@@ -1,0 +1,26 @@
+Hollowmere
+Copyright 2026 Hollowmere contributors
+
+This product includes software developed for the Hollowmere project.
+
+Public snapshot modifications dated 2026-07-29:
+- Replaced the development README with verified public documentation.
+- Added eight README translations, selected QA screenshots, an asset-credit
+  ledger, and Apache-2.0 licensing documents.
+- Corrected the media description from fully procedural to a hybrid of
+  procedural systems and curated CC0 media payload files.
+- Hardened tools/relic-qa.mjs so it verifies ownership of its preview server
+  and accepts an explicit RELIC_QA_PORT override.
+
+Revised 2026-07-30 after the v0.5.1 work merged to the trunk:
+- Corrected stale counts that the earlier snapshot had inherited: 54 tests (not
+  44), 10 screenshot fixtures (not 9), four relics (not three).
+- Added the nine Kenney Particle Pack CC0 particle textures to the ledger, which
+  had shipped undocumented, taking the recorded payload total to 62 files.
+- Added the five README screenshots as real files; the previous snapshot linked
+  images that were never published.
+- Documented the parry (`F`) added in v0.5.1 in the controls table and
+  highlights, and synchronized all eight translations.
+
+Apache-2.0 applies to source code only. Media asset licenses and provenance
+are recorded in CREDITS.md and take precedence for those files.
