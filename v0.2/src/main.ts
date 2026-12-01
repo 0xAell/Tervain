@@ -1,3 +1,4 @@
+// Tervain 0.2 changes: fork version, isolated storage, and arrival copy.
 // Game shell: input, fixed-step loop, save slots, QA flags, menus.
 // QA flags: ?seed=N ?save=slot ?fresh=1 ?bot=1 ?class=reaver|vessel ?fixture=p1|p2|boss|bossrush|bossp2|inventory|victory|death|z2 ?mute=1 ?nofps=1 ?touch=1
 import {
@@ -10,15 +11,15 @@ import { Renderer } from './render/renderer'
 import { Hud } from './render/hud'
 import { Sfx } from './render/audio'
 
-const VERSION = 'v0.5.1 — the shield answers'
+const VERSION = `v${import.meta.env.VITE_GAME_VERSION}`
 const Q = new URLSearchParams(location.search)
 const SEED = Number(Q.get('seed') ?? 20260727)
 const SLOT = Q.get('save') ?? 'main'
 const BOT = Q.get('bot') === '1'
 const FIXTURE = Q.get('fixture')
 const FORCED_CLASS = Q.get('class') as 'reaver' | 'vessel' | null
-const SAVE_KEY = `hollowmere:save:${SLOT}`
-const OPT_KEY = `hollowmere:opt`
+const SAVE_KEY = `tervain:0.2:save:${SLOT}`
+const OPT_KEY = 'tervain:0.2:options'
 
 if (Q.get('fresh') === '1') localStorage.removeItem(SAVE_KEY)
 
@@ -523,7 +524,7 @@ const assetsReady = renderer.preloadAssets().finally(() => {
 
 function startWhenAssetsReady(go: () => void): void {
   if (assetsLoaded) { go(); return }
-  hud.banner('WAKING THE MERE…')
+  hud.banner('ENTERING RILLFORD FORD…')
   void assetsReady.finally(go)
 }
 

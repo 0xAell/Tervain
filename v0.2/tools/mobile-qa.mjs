@@ -1,3 +1,4 @@
+// Tervain 0.2 exercises the ordinary title and class buttons on a touch screen.
 import { mkdirSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
@@ -62,7 +63,7 @@ async function centerOf(page, selector) {
 
 try {
   mkdirSync('shots', { recursive: true })
-  browser = await chromium.launch({ headless: true })
+  browser = await chromium.launch({ headless: true, args: ['--mute-audio'] })
 
   // ---------- (a) portrait touch probe: joystick move, attack tap, dodge tap ----------
   const mobileCtx = await browser.newContext({
@@ -74,7 +75,12 @@ try {
   const mobile = await mobileCtx.newPage()
   watchErrors(mobile, 'mobile-portrait')
 
-  await mobile.goto(`${base}/?touch=1&class=reaver&save=mqa&fresh=1&mute=1&nofps=1`, { waitUntil: 'load' })
+  await mobile.goto(`${base}/?touch=1&save=mqa&fresh=1&mute=1&nofps=1`, { waitUntil: 'load' })
+  await mobile.getByRole('button', { name: 'New Journey' }).tap()
+  await mobile.locator('[data-class="reaver"]').tap()
+  await mobile.waitForFunction(() => window.__hm?.mode === 'play')
+  await mobile.getByRole('button', { name: 'Pause', exact: true }).tap()
+  await mobile.getByRole('button', { name: 'Resume', exact: true }).tap()
   await mobile.waitForFunction(() => window.__hm?.mode === 'play')
 
   const touchActive = await mobile.evaluate(() => document.documentElement.classList.contains('hm-touch'))

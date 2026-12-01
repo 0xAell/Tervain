@@ -1,5 +1,11 @@
 # Tervain
 
+## Tervain 0.2 · Rillford Causeway
+
+The new combat foundation lives in [v0.2](v0.2/README.md). Pick the melee Reaver or the ranged Vessel, cross the flooded grain road, and descend into the ossuary. This playable fork of Hollowmere includes its 60 Hz simulation, two connected zones, boss, relics, and checkpoints. From the repository root, run `npm ci --prefix v0.2` and `npm run dev:0.2`.
+
+## Bellwether Vale · 0.1
+
 Tervain is a single-player, isometric pixel-art RPG set in Bellwether Vale. You wake on the Grey Strand beside a shattered boat. Salvage from the beach can earn your first four coin at Joss Merrin’s wagon. Inland, mill hands need grain ground, quarry crews need wages and the shrine keeps the water records. Who gets the stream changes what you hear at the mill and the quarry.
 
 The browser game runs locally with `npm ci` and `npm run dev`. To create a single HTML file that opens offline, run `node tools/pack-isometric.mjs` and open `dist/Play Tervain.html`. Move with WASD or click a destination. E interacts, Space attacks, I opens the inventory, J opens the journal and M opens the map. F5 and F9 save and restore a journey.

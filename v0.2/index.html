@@ -1,9 +1,11 @@
 <!doctype html>
+<!-- Tervain 0.2 changes the page identity, title layout, and touch menus. -->
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<title>HOLLOWMERE</title>
+<title>Tervain · Bellwether Vale</title>
+<link rel="icon" type="image/png" href="./tervain-seal.png">
 <style>
   :root {
     --amber: #ffb35c; --cyan: #6fe3d4; --blood: #c2453a; --bone: #d8d3c2;
@@ -86,12 +88,20 @@
   .inventoryclose { margin-top: 24px; }
   .emptyrelics { grid-column: 1 / -1; padding: 38px; border: 1px solid #46586155; text-align: center; line-height: 1.8; opacity: 0.6; }
   #controlsnote { position: absolute; bottom: 26px; left: 0; right: 0; text-align: center; font-size: 12px; letter-spacing: 0.12em; opacity: 0.45; line-height: 1.9; }
-  #version { position: absolute; bottom: 10px; right: 14px; font-size: 11px; opacity: 0.35; font-family: ui-monospace, Menlo, monospace; }
+  .ford-premise { max-width: min(38ch, 86vw); margin-top: 20px; text-align: center; line-height: 1.5; color: #bab6aa; }
+  #gamecredits { position: absolute; bottom: max(6px, env(safe-area-inset-bottom)); font-size: 12px; color: #a7a599; }
+  #gamecredits a { color: inherit; padding: 6px 2px; text-underline-offset: 3px; }
+  #gamecredits a:hover, #gamecredits a:focus-visible { color: var(--cyan); }
+  #touchnote { display: none; }
   #botbadge { position: absolute; top: 60px; right: 20px; font-size: 11px; letter-spacing: 0.2em; color: #9fd49f; border: 1px solid #9fd49f66; padding: 3px 8px; }
 
   /* ---------- Touch controls (mobile) ---------- */
   #touchui { position: fixed; inset: 0; display: none; z-index: 6; }
-  html.hm-touch #touchui { display: block; }
+  html.hm-touch body:not(:has(.panel)) #touchui { display: block; }
+  html.hm-touch #controlsnote { display: none; }
+  html.hm-touch #touchnote { display: block; margin-top: 14px; text-align: center; font-size: 13px; color: #a7a599; }
+  html.hm-touch .panel { overflow-y: auto; justify-content: safe center; touch-action: pan-y; }
+  html.hm-touch .panel h2, html.hm-touch .panel .stats { text-align: center; }
   html.hm-touch #bottomright { display: none; }
   /* the pause/relics buttons live top-left; give the objective line room to clear them */
   html.hm-touch #objective { left: max(122px, calc(env(safe-area-inset-left) + 122px)); }
@@ -160,7 +170,6 @@
     html.hm-touch .classrow { flex-direction: column; gap: 14px; }
     html.hm-touch .classcard { width: min(320px, 84vw); }
     html.hm-touch .relicgrid { width: 92vw; grid-template-columns: 1fr; }
-    html.hm-touch #controlsnote { display: none; } /* keyboard hint is meaningless on touch */
   }
 </style>
 </head>

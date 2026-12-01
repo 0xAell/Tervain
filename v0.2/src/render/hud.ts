@@ -1,3 +1,4 @@
+// Tervain 0.2 changes: Bellwether Vale story, title credits, and touch instructions.
 // DOM HUD + menu panels. Reads sim; emits user intents via callbacks.
 import type { Sim, SimEvent } from '../sim/sim'
 import { objective } from '../sim/sim'
@@ -155,15 +156,17 @@ export class Hud {
 
   showTitle(hasSave: boolean, version: string): void {
     const el = this.openPanel(`
-      <h1>HOLLOWMERE</h1>
-      <div class="sub">A LANTERN AGAINST THE MERE</div>
+      <h1>TERVAIN</h1>
+      <div class="sub">BELLWETHER VALE</div>
+      <p class="ford-premise">The flood has cut the grain road to Rillford. Clear the causeway and follow the dead beneath the ford.</p>
       <div class="btnrow">
         ${hasSave ? '<button id="btn-continue">CONTINUE</button>' : ''}
         <button id="btn-new">NEW JOURNEY</button>
       </div>
       <div id="controlsnote">WASD MOVE &nbsp;·&nbsp; MOUSE AIM &nbsp;·&nbsp; LMB STRIKE &nbsp;·&nbsp; Q SKILL &nbsp;·&nbsp; F PARRY &nbsp;·&nbsp; SPACE DODGE<br/>
       1 FLASK &nbsp;·&nbsp; E KINDLE SHRINE &nbsp;·&nbsp; TAB RELICS &nbsp;·&nbsp; ESC PAUSE &nbsp;·&nbsp; M MUTE &nbsp;·&nbsp; V FPS</div>
-      <div id="version">${version}</div>
+      <p id="touchnote">Drag on the left to move. Hold and drag ATK to aim.</p>
+      <footer id="gamecredits"><span>${version} · Built on Hollowmere</span> · <a href="./licenses/index.html">Credits</a></footer>
     `)
     el.querySelector('#btn-new')?.addEventListener('click', () => this.showClassSelect())
     el.querySelector('#btn-continue')?.addEventListener('click', () => this.onChoice({ t: 'continue' }))
@@ -177,7 +180,7 @@ export class Hud {
         <span class="hint">HP ${c.hp} · ${c.melee ? 'BLADE' : 'BOLT'} · ${c.skill.toUpperCase()}</span>
       </button>`).join('')
     const el = this.openPanel(`
-      <h2 id="class-dialog-title">CHOOSE YOUR VESSEL</h2>
+      <h2 id="class-dialog-title">CHOOSE YOUR CALLING</h2>
       <div class="classrow">${cards}</div>
       <div class="btnrow"><button id="btn-back">BACK</button></div>
     `)
@@ -192,7 +195,7 @@ export class Hud {
 
   showDeath(souls: number): void {
     const el = this.openPanel(`
-      <h2 id="death-dialog-title" style="color:#c2453a">YOU FADE INTO THE MERE</h2>
+      <h2 id="death-dialog-title" style="color:#c2453a">THE FORD CLAIMS YOU</h2>
       <div class="sub">THE SHRINE STILL BURNS &nbsp;·&nbsp; ◆ ${souls} KEPT</div>
       <div class="btnrow">
         <button id="btn-respawn">RISE AGAIN</button>
@@ -207,9 +210,9 @@ export class Hud {
   showVictory(sim: Sim, timeSec: number, deaths: number): void {
     const mm = Math.floor(timeSec / 60), ss = Math.floor(timeSec % 60).toString().padStart(2, '0')
     const el = this.openPanel(`
-      <h2 id="victory-dialog-title" style="color:#6fe3d4">THE MERE IS QUIET</h2>
+      <h2 id="victory-dialog-title" style="color:#6fe3d4">THE FORD IS OPEN</h2>
       <div class="stats">
-        THE BARROW KNIGHT LIES STILL<br/>
+        At first light, the grain carts will cross into Rillford.<br/>
         ◆ ${sim.souls} SOULS &nbsp;·&nbsp; LEVEL ${sim.level} &nbsp;·&nbsp; ${mm}:${ss} &nbsp;·&nbsp; ${deaths} ${deaths === 1 ? 'DEATH' : 'DEATHS'}
       </div>
       <div class="btnrow">
@@ -264,15 +267,15 @@ export class Hud {
     }).join('')
 
     const el = this.openPanel(`
-      <h2 id="relic-dialog-title">RELICS OF THE MERE</h2>
+      <h2 id="relic-dialog-title">RELICS OF THE FORD</h2>
       <div class="sub">ONE RELIC MAY ANSWER YOUR CALL</div>
       <div class="inventorysummary">
         ACTIVE BOON &nbsp;·&nbsp; ${effectSummary}
       </div>
       <div class="relicgrid">
-        ${cards || '<div class="emptyrelics">The mere has yielded nothing yet.<br/>Defeat encounters and their rulers to claim relics.</div>'}
+        ${cards || '<div class="emptyrelics">Your pack holds no relics yet.<br/>Clear the causeway encounters to find your first.</div>'}
       </div>
-      <div class="btnrow inventoryclose"><button id="btn-resume">RETURN TO THE MERE</button></div>
+      <div class="btnrow inventoryclose"><button id="btn-resume">RETURN TO THE FORD</button></div>
     `)
     el.querySelectorAll<HTMLElement>('[data-equip]').forEach((button) => {
       button.addEventListener('click', () => {

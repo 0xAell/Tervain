@@ -1,3 +1,4 @@
+// Tervain runs these captures muted and can use an installed Chromium binary.
 // In-engine look-QA + browser proof: serves the built game, captures canonical
 // fixture screenshots, fails on console errors, and reports a headless fps probe.
 // Usage: npm run shots   (expects `npm run build` output in dist/)
@@ -105,7 +106,11 @@ async function waitForShotReady(page, shot) {
 }
 
 try {
-  browser = await chromium.launch()
+  browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.CHROME || undefined,
+    args: ['--mute-audio'],
+  })
   for (const s of SHOTS) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 810 } })
     page.on('pageerror', (e) => errors.push(`[${s.name}] pageerror: ${e.message}`))

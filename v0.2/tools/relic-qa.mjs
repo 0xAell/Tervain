@@ -1,3 +1,4 @@
+// Tervain 0.2 changes the save namespace and verifies isolation from Hollowmere.
 import { mkdirSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
@@ -45,7 +46,7 @@ const watchErrors = (target, label) => {
 }
 
 try {
-  browser = await chromium.launch({ headless: true })
+  browser = await chromium.launch({ headless: true, args: ['--mute-audio'] })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
   watchErrors(page, 'inventory')
 
@@ -68,7 +69,7 @@ try {
     throw new Error(`Barrow Heart should add 20 max HP (${startingHp} -> ${equippedHp})`)
   }
 
-  const heartStored = await page.evaluate(() => JSON.parse(localStorage.getItem('hollowmere:save:relic-qa')))
+  const heartStored = await page.evaluate(() => JSON.parse(localStorage.getItem('tervain:0.2:save:relic-qa')))
   if (heartStored?.v !== 3 || heartStored?.equipped?.relic !== 'barrow-heart') {
     throw new Error(`v3 equipped save missing: ${JSON.stringify(heartStored)}`)
   }
@@ -82,7 +83,7 @@ try {
   if (crownHp !== startingHp + 8) {
     throw new Error(`Barrow Crown should add 8 max HP (${startingHp} -> ${crownHp})`)
   }
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('hollowmere:save:relic-qa')))
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('tervain:0.2:save:relic-qa')))
   if (stored?.v !== 3 || stored?.equipped?.relic !== 'barrow-crown') {
     throw new Error(`Barrow Crown save missing: ${JSON.stringify(stored)}`)
   }
@@ -127,7 +128,7 @@ try {
     waitUntil: 'load',
   })
   await newJourneyPage.evaluate(() => {
-    localStorage.setItem('hollowmere:save:new-journey-reset', JSON.stringify({
+    const oldJourney = JSON.stringify({
       v: 2,
       classId: 'vessel',
       souls: 777,
@@ -137,7 +138,9 @@ try {
       victory: false,
       inventory: ['mourning-edge'],
       equipped: { relic: 'mourning-edge' },
-    }))
+    })
+    localStorage.setItem('tervain:0.2:save:new-journey-reset', oldJourney)
+    localStorage.setItem('hollowmere:save:new-journey-reset', oldJourney)
   })
   await newJourneyPage.goto(`${base}/?save=new-journey-reset&mute=1&nofps=1`, {
     waitUntil: 'load',
@@ -146,8 +149,12 @@ try {
   await newJourneyPage.locator('#btn-new').click()
   await newJourneyPage.locator('[data-class="reaver"]').click()
   const resetSave = await newJourneyPage.evaluate(() =>
-    JSON.parse(localStorage.getItem('hollowmere:save:new-journey-reset'))
+    JSON.parse(localStorage.getItem('tervain:0.2:save:new-journey-reset'))
   )
+  const originalSouls = await newJourneyPage.evaluate(() =>
+    JSON.parse(localStorage.getItem('hollowmere:save:new-journey-reset')).souls
+  )
+  if (originalSouls !== 777) throw new Error('New Journey overwrote the Hollowmere slot')
   if (
     resetSave?.v !== 3
     || resetSave?.classId !== 'reaver'

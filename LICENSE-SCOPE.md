@@ -14,6 +14,10 @@ No contributor copyright assignment is recorded or created here. A contribution 
 
 ## Material expressly outside this license
 
+### Hollowmere foundation for Tervain 0.2
+
+The fork under `v0.2/` includes third-party software from Hollowmere under its [Apache 2.0 license](v0.2/LICENSE) and [contributor notice](v0.2/NOTICE). Its models, sound recordings, textures and generated media have separate terms in the [asset register](v0.2/CREDITS.md). Tervain names and narrative remain subject to the exclusions above.
+
 ### Gothic 3 references, study, and reconstruction
 
 All Gothic 3-specific code, research, extracted or converted game material, and reconstructed content remain outside this license, including:

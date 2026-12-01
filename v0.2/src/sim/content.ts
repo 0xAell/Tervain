@@ -1,3 +1,4 @@
+// Tervain 0.2 changes the causeway's display name for its place in Bellwether Vale.
 // Authored content contracts (data only — no runtime state). Single source for tuning.
 // Units: world meters, seconds, 60Hz fixed step.
 
@@ -138,14 +139,14 @@ export const PLAYER = {
   invulnAfterHit: 0.35,   // brief grace so packs can't stunlock
 }
 
-// ---- Zone: Hollowmere Causeway (single authored zone) ----
+// ---- Zone: Rillford Causeway ----
 export interface Rect { x0: number; z0: number; x1: number; z1: number }
 export interface Obstacle { x: number; z: number; r: number; kind: 'pillar' | 'grave' | 'arch' | 'stone' }
 export interface SpawnDef { kind: 'husk' | 'warden' | 'wight'; x: number; z: number; elite?: boolean }
 export interface PocketDef { id: string; zone: 1 | 2; trigger: Rect; spawns: SpawnDef[] }
 
 export const ZONE = {
-  name: 'Hollowmere Causeway',
+  name: 'Rillford Causeway',
   walk: <Rect[]>[
     { x0: -7, z0: -5, x1: 7, z1: 9 },      // start plaza (shrine)
     { x0: -2.2, z0: 8, x1: 2.2, z1: 65 },  // causeway spine
