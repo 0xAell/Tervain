@@ -40,4 +40,4 @@ The foundation was imported as a Git subtree from [Hollowmere revision c6660c6](
 
 Tervain’s first changes give the causeway a place in Bellwether Vale, isolate its saves and settings, make title and pause menus respond to touch, and package credits with the game. Combat timing, encounters, models and sound come from the pinned game. The [original README](README.hollowmere.md) records the upstream release and its design.
 
-Hollowmere source carries the [Apache 2.0 license](LICENSE) and [contributor notice](NOTICE). Its [media register](CREDITS.md) identifies each third-party asset and the terms for generated content. The title screen links to the credits shipped in each playable build.
+Hollowmere source carries the [Apache 2.0 license](LICENSE) and [contributor notice](NOTICE). Its [media register](CREDITS.md) identifies each third-party asset and the terms for generated content. The browser icon comes from the [Bellwether seal](../public/vale/icons/seal.png) in Tervain 0.1 and retains its [Tervain artwork terms](../LICENSE-SCOPE.md). The title screen links to the credits shipped in each playable build.

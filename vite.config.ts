@@ -7,7 +7,7 @@ import { gothic3LocalData } from './tools/gothic3LocalData.ts';
 import { hostedModelDelivery, productionModelAssetBase } from './tools/modelAssetDelivery.ts';
 
 if (!/^0\.1\.(?:0|[1-9]\d*)$/.test(packageJson.version)) {
-  throw new Error(`Tervain development stays on 0.1.x until the project owner explicitly authorizes a new version line (got ${packageJson.version}).`);
+  throw new Error(`The root package builds Bellwether Vale 0.1.x (got ${packageJson.version}). Set the causeway version in v0.2/package.json.`);
 }
 
 if (packageLock.version !== packageJson.version || packageLock.packages[''].version !== packageJson.version) {

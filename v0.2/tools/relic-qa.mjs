@@ -46,7 +46,11 @@ const watchErrors = (target, label) => {
 }
 
 try {
-  browser = await chromium.launch({ headless: true, args: ['--mute-audio'] })
+  browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.CHROME || undefined,
+    args: ['--mute-audio'],
+  })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
   watchErrors(page, 'inventory')
 

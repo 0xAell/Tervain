@@ -63,7 +63,11 @@ async function centerOf(page, selector) {
 
 try {
   mkdirSync('shots', { recursive: true })
-  browser = await chromium.launch({ headless: true, args: ['--mute-audio'] })
+  browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.CHROME || undefined,
+    args: ['--mute-audio'],
+  })
 
   // ---------- (a) portrait touch probe: joystick move, attack tap, dodge tap ----------
   const mobileCtx = await browser.newContext({
@@ -80,7 +84,7 @@ try {
   await mobile.locator('[data-class="reaver"]').tap()
   await mobile.waitForFunction(() => window.__hm?.mode === 'play')
   await mobile.getByRole('button', { name: 'Pause', exact: true }).tap()
-  await mobile.getByRole('button', { name: 'Resume', exact: true }).tap()
+  await mobile.locator('#btn-resume').tap()
   await mobile.waitForFunction(() => window.__hm?.mode === 'play')
 
   const touchActive = await mobile.evaluate(() => document.documentElement.classList.contains('hm-touch'))
