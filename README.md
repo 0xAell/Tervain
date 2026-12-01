@@ -2,7 +2,7 @@
 
 ## Tervain 0.2.1 · The Grey Strand
 
-Choose the Reaver or the Vessel beside the wreck on the Grey Strand. The grain road crosses the Deepwood and Rillford’s ford. The journey uses Bellwether Vale’s original terrain, sprite art, homes and animated water, with Hollowmere’s combat running at 60 Hz. From the repository root, run `npm ci --prefix v0.2` and `npm run dev:0.2`. [Controls, playable build and source guide](v0.2/README.md).
+Select **New Journey** to start beside the wreck on the Grey Strand with the Reaver’s blade and cleave. The grain road crosses the Deepwood and Rillford’s ford. The journey uses Bellwether Vale’s original terrain, sprite art, homes and animated water, with Hollowmere’s combat running at 60 Hz. From the repository root, run `npm ci --prefix v0.2` and `npm run dev:0.2`. [Controls, playable build and source guide](v0.2/README.md).
 
 ## Bellwether Vale · 0.1
 

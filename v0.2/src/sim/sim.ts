@@ -816,6 +816,25 @@ function stepProjectiles(sim: Sim, dt: number): void {
 export function shrineAt(sim: Sim) {
   return ZONE.shrines.find(sh => dist(sim.px, sim.pz, sh.x, sh.z) <= 1.8)
 }
+
+export function canEquipCheckpointWeapon(sim: Sim): boolean {
+  return !sim.dead && sim.atk === 'idle' && sim.dodgeT < 0 && sim.parryT < 0 && sim.sipT < 0
+    && sim.bossState !== 'active' && !sim.pockets.some(p => p.state === 'active') && !!shrineAt(sim)
+}
+
+export function equipCheckpointWeapon(sim: Sim, classId: ClassDef['id']): boolean {
+  const next = CLASSES.find(c => c.id === classId)
+  if (!next || !canEquipCheckpointWeapon(sim)) return false
+  if (next === sim.cls) return true
+
+  const maxHp = sim.maxHp + next.hp - sim.cls.hp
+  sim.hp = (sim.hp / sim.maxHp) * maxHp
+  sim.skillCd = (Math.max(0, sim.skillCd) / sim.cls.skillCd) * next.skillCd
+  sim.maxHp = maxHp
+  sim.cls = next
+  return true
+}
+
 export function canRingBell(sim: Sim): boolean {
   return !sim.victory && sim.bossState === 'dead' && inRect(ZONE.victoryTrigger, sim.px, sim.pz)
     && sim.pockets.some(p => p.id === 'p3' && p.state === 'cleared')

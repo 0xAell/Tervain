@@ -68,15 +68,6 @@
   button:hover { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 14px #6fe3d422; }
   button:disabled { cursor: default; border-color: #ffb35c88; color: var(--amber); box-shadow: 0 0 14px #ffb35c22; }
   button.warn:hover { border-color: var(--blood); color: #ff9a8b; box-shadow: 0 0 14px #c2453a33; }
-  .classrow { margin-top: 40px; display: flex; gap: 26px; }
-  .classcard {
-    width: 240px; padding: 26px 22px; border: 1px solid #46586155; background: #10161d; cursor: pointer; text-align: center;
-  }
-  .classcard:hover, .classcard:focus-visible, .classcard.sel { border-color: var(--amber); box-shadow: 0 0 18px #ffb35c22; }
-  .classcard:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
-  .classcard-title { display: block; font-size: 21px; letter-spacing: 0.25em; margin-bottom: 12px; font-weight: normal; }
-  .classcard-blurb { display: block; font-size: 13px; opacity: 0.65; line-height: 1.6; letter-spacing: normal; }
-  .classcard .hint { display: block; margin-top: 14px; font-size: 11px; opacity: 0.4; letter-spacing: 0.2em; }
   .inventorysummary { margin-top: 24px; font-size: 11px; letter-spacing: 0.18em; color: var(--amber); }
   .relicgrid { width: min(720px, 90vw); margin-top: 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
   .reliccard { min-height: 250px; padding: 24px; border: 1px solid #46586177; background: linear-gradient(145deg, #121b23, #0b1118); text-align: left; }
@@ -168,8 +159,6 @@
   /* narrow portrait phones: keep panels legible without horizontal scroll (touch only, never desktop) */
   @media (max-width: 420px) {
     html.hm-touch .panel h1 { font-size: 38px; letter-spacing: 0.35em; }
-    html.hm-touch .classrow { flex-direction: column; gap: 14px; }
-    html.hm-touch .classcard { width: min(320px, 84vw); }
     html.hm-touch .relicgrid { width: 92vw; grid-template-columns: 1fr; }
   }
   :root { --amber:#e3bf79; --cyan:#b9d8c1; --bone:#f4e9cf; --ink:#162321; }
@@ -178,7 +167,7 @@
   #objective, #topright, #bottomleft, #field-prompt { background:#15211eed; border:1px solid #9d8959; color:#f3e7cb; box-shadow:0 2px 7px #13201855; }
   #objective { display:flex; align-items:center; gap:10px; max-width:min(48vw,380px); padding:6px 10px 6px 5px; opacity:1; letter-spacing:.015em; font-size:14px; }
   #field-map { pointer-events:auto; padding:2px; width:36px; height:36px; flex:none; }
-  #field-map img,.class-icon,.title-seal { image-rendering:pixelated; width:100%; height:100%; object-fit:contain; }
+  #field-map img,.title-seal { image-rendering:pixelated; width:100%; height:100%; object-fit:contain; }
   #route-distance { display:block; color:var(--amber); font:11px/1.4 system-ui,sans-serif; }
   #topright { padding:6px 10px; } #fps:empty { display:none; }
   #bottomleft { padding:8px 12px; } #hpbar { width:clamp(92px,17vw,200px); }
@@ -199,7 +188,6 @@
   .title-copy .btnrow { justify-content:flex-start; margin-top:25px; }
   #controlsnote { font:11px/1.7 system-ui,sans-serif; opacity:.82; }
   #gamecredits { left:0; right:0; text-align:center; }
-  .class-icon { display:block; width:48px; height:48px; margin:0 auto 12px; }
   .field-sheet { width:min(590px,94vw); max-height:92dvh; overflow:auto; padding:22px; background:#182923; border:1px solid #978456; }
   .field-sheet h2 { color:#efd795; margin-bottom:14px; } .field-text { white-space:pre-line; font:17px/1.5 Georgia,serif; }
   .field-choices { display:grid; gap:8px; margin:14px 0; }

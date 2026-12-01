@@ -36,7 +36,6 @@ try {
   )
   await page.goto(base.href)
   await page.locator('#btn-new').click()
-  await page.locator('[data-class="reaver"]').click()
   const playing = () => page.waitForFunction(() => window.__hm?.mode === 'play' && window.__hmR.debugWorld().heroDrawn)
   await playing()
   await page.waitForFunction(() => window.__hmR.debugWorld().hasWater)
@@ -52,6 +51,7 @@ try {
     }),
     key,
   )
+  assert.equal(initial.save.classId, 'reaver', 'New Journey starts and saves the default combat kit')
   await page.screenshot({ path: 'shots/vale-grey-strand.png' })
   await page.keyboard.down('KeyW')
   try {

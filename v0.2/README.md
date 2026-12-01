@@ -1,6 +1,6 @@
 # Tervain 0.2.1 · The Grey Strand
 
-Start beside the wreck, fight through the strand trail and follow the grain road past Joss Merrin’s wagon. In Rillford, cross the actual ford to face the Barrow Knight. Clear the sluice road and return to ring the village bell. Both the melee Reaver and the ranged Vessel can finish the route and keep exploring.
+Select **New Journey** to start beside the wreck with the Reaver’s blade and cleave. Fight through the strand trail and follow the grain road past Joss Merrin’s wagon. In Rillford, cross the ford to face the Barrow Knight. Clear the sluice road and return to ring the village bell, then explore the Vale at your own pace.
 
 The 0.1 terrain, sprites, inhabitants, household interiors and river system run directly from the shared Vale source. Sea swells break against the headland, the bridge cuts across the current, and the player and floating debris disturb the water. The same metres drive Hollowmere’s fixed 60 Hz combat and the pixel renderer.
 
@@ -30,7 +30,9 @@ Open the URL Vite prints. The 0.2 build lives at `/Tervain/v0.2/` on Pages after
 
 Touch controls provide movement, directional attack, actions and the map. The folded-map icon opens the chart and marks the next combat objective. Residents, the wagon tally and household activities use the Vale’s dialogue, inventory and journal. The two class kits and their defensive timings come from Hollowmere.
 
-The current 0.2 slot stores combat progress and the Vale world together. Continue resumes safe travel or a visit inside a house. An interrupted fight resumes at the saved checkpoint. A save from the original 0.2.0 causeway restores its class, relics and encounter progress at the corresponding Vale checkpoint. The 0.1 game has its own save system.
+At an outdoor checkpoint, open **Relics** with Tab or the touch button to change weapons. Equip the Vessel’s votive reed for ranged bolts and frost nova. Equip the Reaver’s blade to return to melee strikes and cleave.
+
+The current 0.2 slot stores combat progress and the Vale world together. **Continue** resumes your saved character, including an existing ranged Vessel, on the road or inside a house. An interrupted fight resumes at the saved checkpoint. A save from the original 0.2.0 causeway restores its class, relics and encounter progress at the corresponding Vale checkpoint. The 0.1 game has its own save system.
 
 ## Build and verify
 

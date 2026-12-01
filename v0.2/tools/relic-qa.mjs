@@ -133,7 +133,7 @@ try {
       souls: 777,
       level: 2,
       cleared: ['p1'],
-      checkpoint: 'mere-gate',
+      checkpoint: 'barrow-door',
       victory: false,
       inventory: ['mourning-edge'],
       equipped: { relic: 'mourning-edge' },
@@ -145,8 +145,32 @@ try {
     waitUntil: 'load',
   })
   await newJourneyPage.waitForFunction(() => window.__hm?.mode === 'title')
+  await newJourneyPage.locator('#btn-continue').click()
+  await newJourneyPage.waitForFunction(() => {
+    const sim = window.__hm?.sim
+    return window.__hm?.mode === 'play' && sim?.cls.id === 'vessel' && sim.souls === 777
+      && sim.inventory.equipped.relic === 'mourning-edge'
+      && sim.pockets.some((pocket) => pocket.id === 'p1' && pocket.state === 'cleared')
+  })
+  await newJourneyPage.keyboard.press('Tab')
+  await newJourneyPage.locator('[data-weapon-kit="reaver"]').click()
+  await newJourneyPage.waitForFunction(() => window.__hm.sim?.cls.id === 'reaver')
+  await newJourneyPage.reload()
+  await newJourneyPage.locator('#btn-continue').click()
+  await newJourneyPage.waitForFunction(() => {
+    const sim = window.__hm?.sim
+    return window.__hm?.mode === 'play' && sim?.cls.id === 'reaver' && sim.souls === 777
+      && sim.checkpoint === 'barrow-door' && sim.inventory.equipped.relic === 'mourning-edge'
+  })
+  await newJourneyPage.keyboard.press('Tab')
+  await newJourneyPage.locator('[data-weapon-kit="vessel"]').click()
+  await newJourneyPage.waitForFunction(() => window.__hm.sim?.cls.id === 'vessel')
+  if (await newJourneyPage.evaluate(() => window.__hm.mode === 'inventory')) {
+    await newJourneyPage.keyboard.press('Escape')
+  }
+  await newJourneyPage.keyboard.press('Escape')
+  await newJourneyPage.locator('#btn-title').click()
   await newJourneyPage.locator('#btn-new').click()
-  await newJourneyPage.locator('[data-class="reaver"]').click()
   await newJourneyPage.waitForFunction(() => window.__hm?.mode === 'play' && window.__hm.sim?.cls.id === 'reaver')
   const resetSave = await newJourneyPage.evaluate(() =>
     JSON.parse(localStorage.getItem('tervain:0.2:save:new-journey-reset'))
@@ -166,9 +190,6 @@ try {
   ) {
     throw new Error(`new journey did not replace the previous save atomically: ${JSON.stringify(resetSave)}`)
   }
-  await newJourneyPage.waitForFunction(() =>
-    window.__hm?.mode === 'play' && window.__hm.sim?.cls.id === 'reaver'
-  )
   await newJourneyPage.keyboard.press('Escape')
   await newJourneyPage.waitForFunction(() => window.__hm?.mode === 'pause')
   await newJourneyPage.locator('#btn-title').click()
@@ -195,12 +216,10 @@ try {
   await keyboardPage.keyboard.press('Tab')
   await keyboardPage.waitForFunction(() => document.activeElement?.id === 'btn-new')
   await keyboardPage.keyboard.press('Enter')
-  await keyboardPage.waitForFunction(() => document.activeElement?.dataset?.class === 'reaver')
-  await keyboardPage.screenshot({ path: 'shots/keyboard-class-select.png', fullPage: true })
-  await keyboardPage.keyboard.press('Enter')
   await keyboardPage.waitForFunction(() =>
-    window.__hm?.mode === 'play' && window.__hm.sim?.cls.id === 'reaver'
+    window.__hm?.mode === 'play' && window.__hm.sim?.cls.id === 'reaver' && window.__hmR.debugWorld().heroDrawn
   )
+  await keyboardPage.screenshot({ path: 'shots/keyboard-journey-start.png', fullPage: true })
   const keyboardJourney = await keyboardPage.evaluate(() => window.__hm.sim.cls.id)
   await keyboardPage.keyboard.press('KeyF')
   const blockMotionHandle = await keyboardPage.waitForFunction(() => {
@@ -415,7 +434,7 @@ try {
     keyboardJourney,
     keyboardParry,
     keyboardParryScreenshot: 'shots/parry-ready.png',
-    keyboardScreenshot: 'shots/keyboard-class-select.png',
+    keyboardScreenshot: 'shots/keyboard-journey-start.png',
     focusPauseJourney,
     perfectParry,
     parryScreenshot: 'shots/parry-success.png',

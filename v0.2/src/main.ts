@@ -2,7 +2,7 @@
 // Game shell: input, fixed-step loop, save slots, QA flags, menus.
 // QA flags: ?seed=N ?save=slot ?fresh=1 ?bot=1 ?class=reaver|vessel ?fixture=p1|p2|boss|bossrush|bossp2|inventory|victory|death|z2 ?mute=1 ?nofps=1 ?touch=1
 import {
-  createSim, step, respawn, makeSave, equipItem, grantPocketReward, grantBossReward, canRingBell, shrineAt, NULL_INPUT,
+  createSim, step, respawn, makeSave, equipItem, canEquipCheckpointWeapon, equipCheckpointWeapon, grantPocketReward, grantBossReward, canRingBell, shrineAt, NULL_INPUT,
   type Sim, type Input, type SaveData,
 } from './sim/sim'
 import { SIM_DT, CLASSES, fixtureAnchor } from './sim/content'
@@ -28,7 +28,7 @@ const OPT_KEY = 'tervain:0.2:options'
 if (Q.get('fresh') === '1') localStorage.removeItem(SAVE_KEY)
 
 type JourneySave = SaveData & { vale?: unknown; returnToCheckpoint?: boolean }
-type Mode = 'title' | 'class' | 'play' | 'dead' | 'victory' | 'pause' | 'inventory' | 'world' | 'map'
+type Mode = 'title' | 'play' | 'dead' | 'victory' | 'pause' | 'inventory' | 'world' | 'map'
 
 document.documentElement.style.setProperty('--title-art', 'url("' + gameFile('vale/title.png') + '")')
 const app = document.getElementById('app')!
@@ -139,7 +139,7 @@ addEventListener('keydown', (e) => {
     e.preventDefault()
     resetHeldInput()
     mode = 'inventory'
-    hud.showInventory(sim)
+    showRelics(sim)
   }
   if (e.code === 'Escape') {
     if (mode === 'play') enterPause()
@@ -356,6 +356,9 @@ function showMap(): void {
   mode = 'map'
   hud.showMap(sim, canvas => renderer.drawMap(canvas))
 }
+function showRelics(s: Sim): void {
+  hud.showInventory(s, !journey.indoors && canEquipCheckpointWeapon(s))
+}
 function showWorldPanel(): void {
   if (!journey.panel) return
   resetHeldInput()
@@ -376,8 +379,9 @@ function handleExit(s: Sim): void {
   const exit = journey.takeExit()
   if (exit) { s.px = exit.x; s.pz = exit.z; writeSave(s) }
 }
-function startNewJourney(classId: 'reaver' | 'vessel'): void {
-  // Commit the chosen class immediately, including on a cold load that the player closes early.
+function startNewJourney(): void {
+  const classId = 'reaver'
+  // Save the new journey even when the player closes the page during its first load.
   if (!assetsLoaded && !loadError) storeSlot(makeSave(createSim(SEED, classId)))
   startWhenAssetsReady(() => { startGame(classId, null); saveCurrent() })
 }
@@ -415,7 +419,7 @@ function startGame(classId: 'reaver' | 'vessel', save: JourneySave | null): void
   hud.setHudVisible(true)
   if (!FIXTURE) hud.banner(save ? 'BELLWETHER VALE' : 'GREY STRAND')
   mode = FIXTURE === 'inventory' ? 'inventory' : 'play'
-  if (mode === 'inventory') hud.showInventory(sim)
+  if (mode === 'inventory') showRelics(sim)
   if (FIXTURE === 'victory') { mode = 'victory'; hud.showVictory(sim, playT, deaths) }
   if (!save && !FIXTURE && !BOT && !opt.muted) sounds.tell(['hero.arrival'], 3)
 }
@@ -475,7 +479,7 @@ function applyFixture(s: Sim): void {
 
 hud.onChoice = (c) => {
   switch (c.t) {
-    case 'newgame': startNewJourney(c.classId); break
+    case 'newgame': startNewJourney(); break
     case 'continue': {
       const save = loadSave()
       if (save) startWhenAssetsReady(() => startGame(save.classId, save))
@@ -486,10 +490,16 @@ hud.onChoice = (c) => {
     case 'journal': journey.openJournal(); showWorldPanel(); break
     case 'satchel': journey.openSatchel(); showWorldPanel(); break
     case 'map': showMap(); break
+    case 'weapon':
+      if (sim && mode === 'inventory' && !journey.indoors && equipCheckpointWeapon(sim, c.classId)) {
+        writeSave(sim)
+        showRelics(sim)
+      }
+      break
     case 'equip':
       if (sim && equipItem(sim, c.itemId)) {
         writeSave(sim)
-        hud.showInventory(sim)
+        showRelics(sim)
       }
       break
     case 'restartAtShrine': if (sim) { returnToCheckpoint(sim); resumePlay() } break
@@ -559,6 +569,9 @@ function frame(now: number): void {
       }
       renderer.onEvents(events, sim)
       hud.onEvents(events, sim)
+      if (events.some(ev => ev.t === 'shrine') && canEquipCheckpointWeapon(sim)) {
+        hud.notice(TOUCH_ACTIVE ? 'Open Relics to change weapons here.' : 'Press Tab to change weapons here.')
+      }
       sfx.onEvents(events)
       const gainedReward = events.some(ev => ev.t === 'itemGain')
       for (const ev of events) {

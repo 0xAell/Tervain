@@ -1,4 +1,4 @@
-// Tervain 0.2 exercises the ordinary title and class buttons on a touch screen.
+// Tervain 0.2 starts a journey with one tap and exercises the in-game touch controls.
 import { mkdirSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
@@ -81,8 +81,7 @@ try {
 
   await mobile.goto(`${base}/?touch=1&save=mqa&fresh=1&mute=1&nofps=1`, { waitUntil: 'load' })
   await mobile.getByRole('button', { name: 'New Journey' }).tap()
-  await mobile.locator('[data-class="reaver"]').tap()
-  await mobile.waitForFunction(() => window.__hm?.mode === 'play')
+  await mobile.waitForFunction(() => window.__hm?.mode === 'play' && window.__hm.sim?.cls.id === 'reaver')
   await mobile.getByRole('button', { name: 'Pause', exact: true }).tap()
   await mobile.locator('#btn-resume').tap()
   await mobile.waitForFunction(() => window.__hm?.mode === 'play')

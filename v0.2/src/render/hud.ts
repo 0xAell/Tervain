@@ -4,11 +4,12 @@ import { gameFile } from '../../../src/isometric/files'
 import type { Sim, SimEvent } from '../sim/sim'
 import { objectiveTarget } from '../sim/sim'
 import { chartPoint } from '../../../src/isometric/valeMap'
-import { PLAYER, CLASSES } from '../sim/content'
+import { PLAYER, type ClassDef } from '../sim/content'
 import { ITEMS, inventoryEffect, type ItemId } from '../sim/items'
 
 export type PanelChoice =
-  | { t: 'newgame'; classId: 'reaver' | 'vessel' }
+  | { t: 'newgame' }
+  | { t: 'weapon'; classId: ClassDef['id'] }
   | { t: 'continue' }
   | { t: 'respawn' }
   | { t: 'title' | 'journal' | 'satchel' | 'map' }
@@ -223,29 +224,8 @@ export class Hud {
       <footer id="gamecredits"><span>${version} · Built on Hollowmere</span> · <a href="${gameFile('licenses/index.html')}">Credits</a></footer>
     `)
     el.classList.add('vale-title')
-    el.querySelector('#btn-new')?.addEventListener('click', () => this.showClassSelect())
+    el.querySelector('#btn-new')?.addEventListener('click', () => this.onChoice({ t: 'newgame' }))
     el.querySelector('#btn-continue')?.addEventListener('click', () => this.onChoice({ t: 'continue' }))
-  }
-
-  showClassSelect(): void {
-    const cards = CLASSES.map(c => `
-      <button type="button" class="classcard" data-class="${c.id}">
-        <img class="class-icon" src="${gameFile(c.melee ? 'vale/icons/rusted_sword.png' : 'vale/icons/votive_reed.png')}" alt=""><span class="classcard-title">${c.name.toUpperCase()}</span>
-        <span class="classcard-blurb">${c.blurb}</span>
-        <span class="hint">HP ${c.hp} · ${c.melee ? 'BLADE' : 'BOLT'} · ${c.skill.toUpperCase()}</span>
-      </button>`).join('')
-    const el = this.openPanel(`
-      <h2 id="class-dialog-title">CHOOSE YOUR CALLING</h2>
-      <div class="classrow">${cards}</div>
-      <div class="btnrow"><button id="btn-back">BACK</button></div>
-    `)
-    el.querySelectorAll('.classcard').forEach(card => {
-      card.addEventListener('click', () => {
-        this.onChoice({ t: 'newgame', classId: (card as HTMLElement).dataset.class as 'reaver' | 'vessel' })
-      })
-    })
-    el.querySelector('#btn-back')?.addEventListener('click', () => this.onChoice({ t: 'title' }))
-    this.prepareDialog(el, 'class-dialog-title', '.classcard')
   }
 
   showDeath(souls: number): void {
@@ -301,7 +281,11 @@ export class Hud {
     this.prepareDialog(el, 'pause-dialog-title', '#btn-resume')
   }
 
-  showInventory(sim: Sim): void {
+  showInventory(sim: Sim, canChangeWeapon: boolean): void {
+    const otherKit = sim.cls.melee ? 'vessel' : 'reaver'
+    const weaponButton = canChangeWeapon
+      ? `<button data-weapon-kit="${otherKit}">${sim.cls.melee ? 'EQUIP VOTIVE REED' : 'EQUIP REAVER BLADE'}</button>`
+      : ''
     const equipped = sim.inventory.equipped.relic
     const effect = inventoryEffect(sim.inventory)
     const effectSummary = [
@@ -332,8 +316,9 @@ export class Hud {
       <div class="relicgrid">
         ${cards || '<div class="emptyrelics">Your pack holds no relics yet.<br/>Follow the road east from the Grey Strand.</div>'}
       </div>
-      <div class="btnrow inventoryclose"><button id="btn-pack">FIELD PACK</button><button id="btn-resume">RETURN TO THE FORD</button></div>
+      <div class="btnrow inventoryclose">${weaponButton}<button id="btn-pack">FIELD PACK</button><button id="btn-resume">RETURN TO THE FORD</button></div>
     `)
+    el.querySelector('[data-weapon-kit]')?.addEventListener('click', () => this.onChoice({ t: 'weapon', classId: otherKit }))
     el.querySelector('#btn-pack')?.addEventListener('click', () => this.onChoice({ t: 'satchel' }))
     el.querySelectorAll<HTMLElement>('[data-equip]').forEach((button) => {
       button.addEventListener('click', () => {

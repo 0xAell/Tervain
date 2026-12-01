@@ -6,7 +6,7 @@ import { doorsById } from '../../src/isometric/doorways'
 import { createInitialState } from '../../src/core/game/state'
 import {
   createSim, step, respawn, simHash, makeSave, objective, equipItem, grantPocketReward, grantBossReward,
-  enemyAttackTiming, NULL_INPUT, type Input, type Sim, walkable, traversable,
+  canEquipCheckpointWeapon, equipCheckpointWeapon, enemyAttackTiming, NULL_INPUT, type Input, type Sim, walkable, traversable,
 } from '../src/sim/sim'
 import { CLASSES, ENEMIES, PLAYER, ZONE, BOSS, ELITE, SIM_DT, fixtureAnchor } from '../src/sim/content'
 import { runBot, botInput } from '../src/sim/bot'
@@ -481,6 +481,59 @@ describe('relic inventory', () => {
 })
 
 describe('death, checkpoint, save', () => {
+  it('changes weapon at the bell, keeps the health and cooldown fractions, and saves the kit', () => {
+    const original = makeSave(createSim(19, 'reaver'))
+    const sim = createSim(19, 'reaver', {
+      ...original, checkpoint: 'barrow-door', souls: 325, level: 2, cleared: ['p1', 'p2'],
+      inventory: ['barrow-heart'], equipped: { relic: 'barrow-heart' },
+    })
+    const originalMax = sim.maxHp
+    sim.hp = 37
+    sim.skillCd = sim.cls.skillCd * 0.75
+    sim.flasks = 1
+    const bladeCooldown = sim.skillCd
+    const saved = makeSave(sim)
+
+    expect(equipCheckpointWeapon(sim, 'vessel')).toBe(true)
+    expect(sim.cls.skill).toBe('nova')
+    expect(sim.maxHp).toBe(sim.cls.hp + 2 * PLAYER.levelHp + ITEMS['barrow-heart'].effect.maxHp)
+    expect(sim.hp / sim.maxHp).toBeCloseTo(37 / originalMax)
+    expect(sim.skillCd).toBeCloseTo(sim.cls.skillCd * 0.75)
+    expect(sim.flasks).toBe(1)
+    const switched = makeSave(sim)
+    expect(switched).toEqual({ ...saved, classId: 'vessel' })
+    const resumed = createSim(19, switched.classId, switched)
+    expect(resumed.cls.skill).toBe('nova')
+    expect(resumed.maxHp).toBe(sim.maxHp)
+    expect(equipCheckpointWeapon(sim, 'reaver')).toBe(true)
+    expect(sim.hp).toBeCloseTo(37)
+    expect(sim.maxHp).toBe(originalMax)
+    expect(sim.skillCd).toBeCloseTo(bladeCooldown)
+    expect(makeSave(sim)).toEqual(saved)
+  })
+
+  it('allows a weapon change at a reached checkpoint once the hero is idle and the fight has ended', () => {
+    const sim = createSim(20, 'reaver')
+    expect(canEquipCheckpointWeapon(sim)).toBe(false) // New Journey starts beside the wreck.
+    const shrine = ZONE.shrines[0]!
+    stand(sim, shrine, 0, -1.2)
+    expect(canEquipCheckpointWeapon(sim)).toBe(true)
+    step(sim, inp({ attack: true }))
+    expect(equipCheckpointWeapon(sim, 'vessel')).toBe(false)
+    runTicks(sim, 60)
+    expect(canEquipCheckpointWeapon(sim)).toBe(true)
+    stand(sim, strand)
+    step(sim, NULL_INPUT)
+    stand(sim, shrine)
+    expect(equipCheckpointWeapon(sim, 'vessel')).toBe(false)
+    expect(sim.cls.id).toBe('reaver')
+    sim.dead = true
+    expect(canEquipCheckpointWeapon(sim)).toBe(false)
+    respawn(sim)
+    stand(sim, shrine)
+    expect(equipCheckpointWeapon(sim, 'vessel')).toBe(true)
+  })
+
   it('death → respawn at checkpoint, souls kept, active pockets reset', () => {
     const sim = createSim(10, 'reaver')
     sim.souls = 120
