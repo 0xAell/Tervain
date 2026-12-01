@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>HOLLOWMERE</title>
+<style>
+  :root {
+    --amber: #ffb35c; --cyan: #6fe3d4; --blood: #c2453a; --bone: #d8d3c2;
+    --ink: #0b1622;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--ink); touch-action: none; -webkit-user-select: none; user-select: none; }
+  body { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; color: var(--bone); }
+  #app { position: fixed; inset: 0; touch-action: none; }
+  canvas { display: block; touch-action: none; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; user-select: none; }
+  .hidden { display: none !important; }
+
+  #objective { position: absolute; top: 18px; left: 22px; font-size: 15px; letter-spacing: 0.06em; opacity: 0.85; text-shadow: 0 1px 3px #000; }
+  #zonebanner { position: absolute; top: 34%; left: 0; right: 0; text-align: center; font-size: 30px; letter-spacing: 0.35em; opacity: 0; transition: opacity 1.2s; text-shadow: 0 2px 12px #000; }
+
+  #topright { position: absolute; top: 16px; right: 20px; text-align: right; font-size: 15px; text-shadow: 0 1px 3px #000; }
+  #souls { color: var(--amber); }
+  #fps { margin-top: 6px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; opacity: 0.75; color: #9fd49f; }
+
+  #bossbar { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); width: min(520px, 60vw); }
+  #bossname { text-align: center; font-size: 14px; letter-spacing: 0.25em; margin-bottom: 5px; text-shadow: 0 1px 3px #000; }
+  #bosshp { height: 10px; background: #1c1214; border: 1px solid #574041; }
+  #bosshpfill { height: 100%; width: 100%; background: linear-gradient(180deg, #8e3f4d, #5f2430); transition: width 0.15s; }
+
+  #bottomleft { position: absolute; left: 22px; bottom: 20px; }
+  #hpbar { width: 240px; height: 14px; background: #14100f; border: 1px solid #4a3f38; box-shadow: 0 2px 8px #0009; }
+  #hpfill { height: 100%; width: 100%; background: linear-gradient(180deg, #b8524a, #7e2f2c); transition: width 0.12s; }
+  #flasks { margin-top: 8px; display: flex; gap: 7px; }
+  .flask { width: 13px; height: 13px; background: #2c4148; border: 1px solid #67d8c6aa; transform: rotate(45deg); }
+  .flask.full { background: var(--cyan); box-shadow: 0 0 8px #6fe3d488; }
+  #playerclass { margin-top: 8px; font-size: 12px; letter-spacing: 0.2em; opacity: 0.6; }
+  #relic { margin-top: 5px; color: var(--amber); font-size: 10px; letter-spacing: 0.12em; opacity: 0.78; }
+
+  #bottomright { position: absolute; right: 22px; bottom: 20px; display: flex; gap: 10px; align-items: flex-end; }
+  .skillbox { width: 46px; height: 46px; border: 1px solid #5a5245; background: #171310cc; position: relative; display: flex; align-items: center; justify-content: center; font-size: 11px; letter-spacing: 0.08em; }
+  .skillbox .cd { position: absolute; inset: 0; background: #000a; transform-origin: bottom; }
+  .skillbox .key { position: absolute; bottom: -16px; right: 0; left: 0; text-align: center; font-size: 10px; opacity: 0.55; }
+
+  .dmgnum { position: absolute; font-size: 15px; font-weight: bold; color: #ffd9a0; text-shadow: 0 1px 2px #000; pointer-events: none; transition: transform 0.7s ease-out, opacity 0.7s; }
+  .dmgnum.hurt { color: #ff7a6b; font-size: 17px; }
+
+  #vignette { position: absolute; inset: 0; box-shadow: inset 0 0 120px 30px #000c; }
+  #hitflash { position: absolute; inset: 0; background: radial-gradient(ellipse at center, #0000 55%, #a3272799); opacity: 0; }
+
+  /* ---------- Panels ---------- */
+  .panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #060b11ee; pointer-events: auto; }
+  .panel h1 { font-size: 54px; letter-spacing: 0.5em; text-indent: 0.5em; font-weight: normal; color: var(--bone); text-shadow: 0 0 30px #6fe3d433, 0 2px 10px #000; }
+  .panel h2 { font-size: 30px; letter-spacing: 0.3em; font-weight: normal; }
+  .panel .sub { margin-top: 14px; font-size: 14px; letter-spacing: 0.2em; opacity: 0.6; }
+  .panel .stats { margin-top: 18px; font-size: 14px; opacity: 0.8; line-height: 1.8; text-align: center; }
+  .btnrow { margin-top: 42px; display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+  button {
+    font: inherit; font-size: 15px; letter-spacing: 0.18em; color: var(--bone);
+    background: #131b22; border: 1px solid #46586155; padding: 12px 30px; cursor: pointer;
+  }
+  button:hover { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 14px #6fe3d422; }
+  button:disabled { cursor: default; border-color: #ffb35c88; color: var(--amber); box-shadow: 0 0 14px #ffb35c22; }
+  button.warn:hover { border-color: var(--blood); color: #ff9a8b; box-shadow: 0 0 14px #c2453a33; }
+  .classrow { margin-top: 40px; display: flex; gap: 26px; }
+  .classcard {
+    width: 240px; padding: 26px 22px; border: 1px solid #46586155; background: #10161d; cursor: pointer; text-align: center;
+  }
+  .classcard:hover, .classcard:focus-visible, .classcard.sel { border-color: var(--amber); box-shadow: 0 0 18px #ffb35c22; }
+  .classcard:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+  .classcard-title { display: block; font-size: 21px; letter-spacing: 0.25em; margin-bottom: 12px; font-weight: normal; }
+  .classcard-blurb { display: block; font-size: 13px; opacity: 0.65; line-height: 1.6; letter-spacing: normal; }
+  .classcard .hint { display: block; margin-top: 14px; font-size: 11px; opacity: 0.4; letter-spacing: 0.2em; }
+  .inventorysummary { margin-top: 24px; font-size: 11px; letter-spacing: 0.18em; color: var(--amber); }
+  .relicgrid { width: min(720px, 90vw); margin-top: 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .reliccard { min-height: 250px; padding: 24px; border: 1px solid #46586177; background: linear-gradient(145deg, #121b23, #0b1118); text-align: left; }
+  .reliccard.equipped { border-color: #ffb35c99; box-shadow: inset 0 0 30px #ffb35c0c, 0 0 20px #ffb35c12; }
+  .reliccard .rarity { color: var(--cyan); font-size: 9px; letter-spacing: 0.24em; opacity: 0.75; }
+  .reliccard h3 { margin-top: 13px; font-size: 19px; font-weight: normal; letter-spacing: 0.18em; }
+  .reliccard p { min-height: 58px; margin-top: 13px; font-size: 13px; line-height: 1.6; opacity: 0.62; }
+  .reliceffect { margin: 18px 0; padding-top: 13px; border-top: 1px solid #46586144; color: var(--amber); font-size: 12px; letter-spacing: 0.06em; }
+  .reliccard button { width: 100%; padding: 9px 16px; font-size: 12px; }
+  .inventoryclose { margin-top: 24px; }
+  .emptyrelics { grid-column: 1 / -1; padding: 38px; border: 1px solid #46586155; text-align: center; line-height: 1.8; opacity: 0.6; }
+  #controlsnote { position: absolute; bottom: 26px; left: 0; right: 0; text-align: center; font-size: 12px; letter-spacing: 0.12em; opacity: 0.45; line-height: 1.9; }
+  #version { position: absolute; bottom: 10px; right: 14px; font-size: 11px; opacity: 0.35; font-family: ui-monospace, Menlo, monospace; }
+  #botbadge { position: absolute; top: 60px; right: 20px; font-size: 11px; letter-spacing: 0.2em; color: #9fd49f; border: 1px solid #9fd49f66; padding: 3px 8px; }
+
+  /* ---------- Touch controls (mobile) ---------- */
+  #touchui { position: fixed; inset: 0; display: none; z-index: 6; }
+  html.hm-touch #touchui { display: block; }
+  html.hm-touch #bottomright { display: none; }
+  /* the pause/relics buttons live top-left; give the objective line room to clear them */
+  html.hm-touch #objective { left: max(122px, calc(env(safe-area-inset-left) + 122px)); }
+
+  #touch-movezone {
+    position: absolute; left: 0; top: 0; width: 52vw; height: calc(100% - 130px);
+    pointer-events: auto; touch-action: none;
+  }
+  .tjoy-base, .tjoy-knob {
+    position: fixed; top: 0; left: 0; border-radius: 50%; pointer-events: none;
+    opacity: 0; transition: opacity 0.12s;
+  }
+  .tjoy-base { width: 96px; height: 96px; margin: -48px 0 0 -48px; background: #0b1622a0; border: 1px solid #6fe3d466; }
+  .tjoy-knob { width: 44px; height: 44px; margin: -22px 0 0 -22px; background: #6fe3d43a; border: 1px solid #6fe3d4b0; }
+  .tjoy-base.on, .tjoy-knob.on { opacity: 1; transition: none; }
+
+  #touch-actions { position: absolute; inset: 0; pointer-events: none; }
+  .tbtn {
+    position: absolute; pointer-events: auto; touch-action: none; box-sizing: border-box;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border-radius: 50%; border: 1px solid #6fe3d455; background: #131b22cc; color: var(--bone);
+    font: inherit; font-size: 11px; letter-spacing: 0.08em; user-select: none; line-height: 1.1;
+    padding: 0; /* override the generic `button { padding: 12px 30px }` menu rule — at these
+                   small circular diameters that padding alone exceeds the box width and forces
+                   every button to the same clamped minimum size */
+  }
+  .tbtn .tkey { display: block; font-size: 8px; opacity: 0.5; margin-top: 2px; }
+  .tbtn.pressed { background: #6fe3d444; border-color: var(--cyan); transform: scale(0.92); }
+  .tbtn .tcd { position: absolute; inset: 0; border-radius: 50%; background: #0009; transform-origin: bottom; transform: scaleY(0); pointer-events: none; }
+  .tbtn.depleted { opacity: 0.4; }
+
+  .tbtn-attack { width: 74px; height: 74px; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); font-size: 13px; }
+  .tbtn-dodge  { width: 58px; height: 58px; right: max(100px, calc(env(safe-area-inset-right) + 100px)); bottom: max(26px, calc(env(safe-area-inset-bottom) + 26px)); }
+  .tbtn-skill  { width: 58px; height: 58px; right: max(20px, calc(env(safe-area-inset-right) + 20px)); bottom: max(100px, calc(env(safe-area-inset-bottom) + 100px)); }
+  .tbtn-parry  { width: 56px; height: 56px; right: max(150px, calc(env(safe-area-inset-right) + 150px)); bottom: max(110px, calc(env(safe-area-inset-bottom) + 110px)); }
+  .tbtn-flask  { width: 56px; height: 56px; right: max(92px, calc(env(safe-area-inset-right) + 92px)); bottom: max(88px, calc(env(safe-area-inset-bottom) + 88px)); }
+  .tbtn-interact { width: 56px; height: 56px; right: max(160px, calc(env(safe-area-inset-right) + 160px)); bottom: max(44px, calc(env(safe-area-inset-bottom) + 44px)); }
+
+  #touch-topbar {
+    position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left));
+    display: flex; gap: 10px; pointer-events: none;
+  }
+  .ttopbtn {
+    pointer-events: auto; width: 44px; height: 44px; border-radius: 10px; touch-action: none;
+    box-sizing: border-box; padding: 0; /* same button-padding override as .tbtn, see above */
+    border: 1px solid #6fe3d455; background: #131b22cc; color: var(--bone); font-size: 17px; line-height: 1;
+  }
+  .ttopbtn.pressed { background: #6fe3d444; border-color: var(--cyan); }
+
+  /* short landscape phones: the action cluster is bottom-RIGHT and the HP bar is
+     bottom-LEFT, so the reduced height doesn't force the buttons to shrink — every
+     tap target stays >= 56px (>= 62px for attack) in every orientation. Only the
+     movezone and panel text need adjusting for the tighter vertical space. */
+  @media (max-height: 430px) {
+    #touch-movezone { height: calc(100% - 96px); }
+    html.hm-touch .panel h1 { font-size: 34px; letter-spacing: 0.3em; }
+    html.hm-touch .panel .btnrow { margin-top: 20px; }
+    html.hm-touch .relicgrid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    html.hm-touch .reliccard { min-height: 0; padding: 12px; }
+    html.hm-touch .reliccard p { min-height: 0; }
+  }
+
+  /* narrow portrait phones: keep panels legible without horizontal scroll (touch only, never desktop) */
+  @media (max-width: 420px) {
+    html.hm-touch .panel h1 { font-size: 38px; letter-spacing: 0.35em; }
+    html.hm-touch .classrow { flex-direction: column; gap: 14px; }
+    html.hm-touch .classcard { width: min(320px, 84vw); }
+    html.hm-touch .relicgrid { width: 92vw; grid-template-columns: 1fr; }
+    html.hm-touch #controlsnote { display: none; } /* keyboard hint is meaningless on touch */
+  }
+</style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="hud">
+    <div id="objective"></div>
+    <div id="zonebanner"></div>
+    <div id="topright">
+      <div><span id="souls">◆ 0</span>&nbsp;&nbsp;<span id="level">Lv 0</span></div>
+      <div id="fps"></div>
+    </div>
+    <div id="bossbar" class="hidden">
+      <div id="bossname">THE BARROW KNIGHT</div>
+      <div id="bosshp"><div id="bosshpfill"></div></div>
+    </div>
+    <div id="bottomleft">
+      <div id="hpbar"><div id="hpfill"></div></div>
+      <div id="flasks"></div>
+      <div id="playerclass"></div>
+      <div id="relic">NO RELIC</div>
+    </div>
+    <div id="bottomright">
+      <div class="skillbox" id="skillF"><span>PARRY</span><div class="cd" id="parrycd"></div><div class="key">F</div></div>
+      <div class="skillbox" id="skillQ"><span id="skillname">SKILL</span><div class="cd" id="skillcd"></div><div class="key">Q</div></div>
+    </div>
+    <div id="vignette"></div>
+    <div id="hitflash"></div>
+    <div id="botbadge" class="hidden">BOT</div>
+  </div>
+  <div id="touchui">
+    <div id="touch-movezone">
+      <div class="tjoy-base" id="tjoy-base"></div>
+      <div class="tjoy-knob" id="tjoy-knob"></div>
+    </div>
+    <div id="touch-actions">
+      <button type="button" class="tbtn tbtn-interact" id="tbtn-interact">USE<span class="tkey">E</span></button>
+      <button type="button" class="tbtn tbtn-flask" id="tbtn-flask">FLASK<span class="tkey">1</span><div class="tcd" id="tbtn-flask-cd"></div></button>
+      <button type="button" class="tbtn tbtn-skill" id="tbtn-skill">SKILL<span class="tkey">Q</span><div class="tcd" id="tbtn-skill-cd"></div></button>
+      <button type="button" class="tbtn tbtn-parry" id="tbtn-parry">PARRY<span class="tkey">F</span><div class="tcd" id="tbtn-parry-cd"></div></button>
+      <button type="button" class="tbtn tbtn-dodge" id="tbtn-dodge">DODGE<div class="tcd" id="tbtn-dodge-cd"></div></button>
+      <button type="button" class="tbtn tbtn-attack" id="tbtn-attack">ATK</button>
+    </div>
+    <div id="touch-topbar">
+      <button type="button" class="ttopbtn" id="tbtn-pause" aria-label="Pause">&#10073;&#10073;</button>
+      <button type="button" class="ttopbtn" id="tbtn-inventory" aria-label="Relics">&#9638;</button>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
