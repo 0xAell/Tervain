@@ -6,8 +6,24 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
-    "lib": ["ES2022", "DOM"],
-    "types": ["vite/client"]
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "vite/client"
+    ],
+    "resolveJsonModule": true,
+    "paths": {
+      "@dimforge/rapier3d-compat": [
+        "./node_modules/@dimforge/rapier3d-compat/dist/rapier.d.ts"
+      ]
+    }
   },
-  "include": ["src", "tests"]
+  "include": [
+    "src",
+    "tests",
+    "../src/vite-env.d.ts"
+  ]
 }

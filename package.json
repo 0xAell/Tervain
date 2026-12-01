@@ -9,7 +9,7 @@
     "perf:load": "node tools/load-stages.mjs",
     "perf:frame": "node tools/frame-passes.mjs",
     "perf:programs": "node tools/shader-programs.mjs",
-    "dev:0.2": "npm --prefix v0.2 run dev",
+    "dev:0.2": "npm --prefix v0.2 run dev --",
     "dev": "vite --host 127.0.0.1",
     "build": "npm run typecheck && vite build",
     "typecheck": "npm run typecheck:game && npm run typecheck:gothic3",

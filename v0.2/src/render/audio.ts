@@ -1,11 +1,12 @@
+// Tervain resolves its samples through the Vale archive and uses regional ambience.
 // WebAudio SFX + music — $0 procedural synths as the always-on baseline, upgraded
 // opportunistically with sourced CC0 samples (public/audio/, see PROVENANCE.md) once
 // they are fetched+decoded after the first user gesture. Unlocks on first user gesture.
+import { gameFile } from '../../../src/isometric/files'
 import type { SimEvent } from '../sim/sim'
 
 export type MusicState = 'off' | 'explore' | 'boss'
 
-const AUDIO_BASE = `${import.meta.env.BASE_URL}audio/`
 const BED_BASE_GAIN = 0.18       // ambient bed sits under SFX (master ~0.55)
 const BED_WRAP_CROSSFADE = 2.5   // s — masks the seam in non-seamless source recordings
 const MUSIC_STATE_CROSSFADE = 1.5 // s — explore <-> boss transition
@@ -97,7 +98,6 @@ class BedLoop {
 export class Sfx {
   private ctx: AudioContext | null = null
   private master: GainNode | null = null
-  private windGain: GainNode | null = null
   muted = false
 
   // sourced-sample layer (lazy-loaded post-gesture; absent = silent no-op fallback to synth)
@@ -119,7 +119,6 @@ export class Sfx {
     this.master = this.ctx.createGain()
     this.master.gain.value = this.muted ? 0 : 0.55
     this.master.connect(this.ctx.destination)
-    this.startWind()
 
     this.bedMaster = this.ctx.createGain()
     this.bedMaster.gain.value = this.muted ? 0 : BED_BASE_GAIN
@@ -200,7 +199,7 @@ export class Sfx {
   private ensureBed(state: 'explore' | 'boss'): void {
     if (this.muted || !this.ctx || this.bedRequested.has(state)) return
     this.bedRequested.add(state)
-    void this.decode(AUDIO_BASE + BED_FILES[state]).then((buf) => {
+    void this.decode(gameFile('audio/' + BED_FILES[state])).then((buf) => {
       if (!buf) return
       this.samplesLoaded++
       const bed = state === 'explore' ? this.exploreBed : this.bossBed
@@ -216,7 +215,7 @@ export class Sfx {
 
     for (const [category, files] of Object.entries(SAMPLE_FILES)) {
       for (const file of files) {
-        void this.decode(AUDIO_BASE + file).then((buf) => {
+        void this.decode(gameFile('audio/' + file)).then((buf) => {
           if (!buf) return
           this.samplesLoaded++
           const arr = this.samples.get(category) ?? []
@@ -245,32 +244,6 @@ export class Sfx {
     src.connect(g).connect(this.master)
     src.start()
     return true
-  }
-
-  private startWind(): void {
-    if (!this.ctx || !this.master) return
-    const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate)
-    const d = buf.getChannelData(0)
-    let last = 0
-    for (let i = 0; i < d.length; i++) {
-      const white = Math.random() * 2 - 1
-      last = (last + 0.02 * white) / 1.02
-      d[i] = last * 3
-    }
-    const src = this.ctx.createBufferSource()
-    src.buffer = buf; src.loop = true
-    const filt = this.ctx.createBiquadFilter()
-    filt.type = 'bandpass'; filt.frequency.value = 320; filt.Q.value = 0.6
-    this.windGain = this.ctx.createGain()
-    this.windGain.gain.value = 0.05
-    src.connect(filt).connect(this.windGain).connect(this.master)
-    src.start()
-    // slow swell
-    const lfo = this.ctx.createOscillator()
-    const lfoGain = this.ctx.createGain()
-    lfo.frequency.value = 0.07; lfoGain.gain.value = 0.025
-    lfo.connect(lfoGain).connect(this.windGain.gain)
-    lfo.start()
   }
 
   private tone(freq: number, dur: number, type: OscillatorType, vol: number, sweepTo?: number): void {

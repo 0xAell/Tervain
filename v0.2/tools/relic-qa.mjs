@@ -1,4 +1,4 @@
-// Tervain 0.2 changes the save namespace and verifies isolation from Hollowmere.
+// Tervain verifies the shared Vale renderer, world save and fork-specific combat namespace.
 import { mkdirSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
@@ -7,7 +7,7 @@ import { chromium } from 'playwright'
 let ownedServer = null
 let base = process.env.HOLLOWMERE_URL
 if (!base) {
-  const port = 4181
+  const port = Number(process.env.RELIC_QA_PORT ?? 4181)
   base = `http://127.0.0.1:${port}`
   let serverLog = ''
   ownedServer = spawn(process.execPath, [
@@ -95,13 +95,10 @@ try {
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => window.__hm?.mode === 'play')
   await page.waitForFunction(() => {
-    const visual = window.__hmR?.debugRelicVisual?.()
-    return visual?.id === 'barrow-crown'
-      && visual.group === 'relic-barrow-crown'
-      && visual.parts >= 7
-      && visual.weaponGlow === false
+    const view = window.__hmR?.debugWorld()
+    return view?.relicKey === 'relic-barrow-crown' && view.heroDrawn && view.draws > 0
   })
-  const crownVisual = await page.evaluate(() => window.__hmR.debugRelicVisual())
+  const crownVisual = await page.evaluate(() => window.__hmR.debugWorld())
   await page.screenshot({ path: 'shots/relic-barrow-crown.png', fullPage: true })
   await page.locator('#relic').waitFor()
   const visibleRelic = (await page.locator('#relic').textContent())?.trim()
@@ -120,13 +117,11 @@ try {
     window.__hm?.mode === 'play'
     && window.__hm.sim?.inventory.equipped.relic === 'barrow-crown'
     && window.__hm.sim?.maxHp === 118
-    && window.__hmR?.debugRelicVisual?.().group === 'relic-barrow-crown'
+    && window.__hmR?.debugWorld().relicKey === 'relic-barrow-crown'
   )
   const continuedRelic = await page.evaluate(() => window.__hm.sim.inventory.equipped.relic)
 
-  // Reuse one browser page for the entire matrix. New pages create new WebGL
-  // contexts; repeated GLB-heavy contexts eventually crash SwiftShader even
-  // when each page is explicitly closed.
+  // Reuse one page so that sequential fixtures release their terrain and water resources.
   const newJourneyPage = page
   await newJourneyPage.goto(`${base}/?save=new-journey-reset&fresh=1&mute=1&nofps=1`, {
     waitUntil: 'load',
@@ -152,6 +147,7 @@ try {
   await newJourneyPage.waitForFunction(() => window.__hm?.mode === 'title')
   await newJourneyPage.locator('#btn-new').click()
   await newJourneyPage.locator('[data-class="reaver"]').click()
+  await newJourneyPage.waitForFunction(() => window.__hm?.mode === 'play' && window.__hm.sim?.cls.id === 'reaver')
   const resetSave = await newJourneyPage.evaluate(() =>
     JSON.parse(localStorage.getItem('tervain:0.2:save:new-journey-reset'))
   )
@@ -160,7 +156,7 @@ try {
   )
   if (originalSouls !== 777) throw new Error('New Journey overwrote the Hollowmere slot')
   if (
-    resetSave?.v !== 3
+    resetSave?.v !== 3 || !resetSave.vale
     || resetSave?.classId !== 'reaver'
     || resetSave?.souls !== 0
     || resetSave?.level !== 0
@@ -208,8 +204,8 @@ try {
   const keyboardJourney = await keyboardPage.evaluate(() => window.__hm.sim.cls.id)
   await keyboardPage.keyboard.press('KeyF')
   const blockMotionHandle = await keyboardPage.waitForFunction(() => {
-    const motion = window.__hmR?.debugPlayerMotion?.()
-    return window.__hm.sim?.parryCd > 0 && motion?.clip === 'Block' ? motion : null
+    const view = window.__hmR?.debugWorld()
+    return window.__hm.sim?.parryCd > 0 && view?.heroDrawn && view.heroKey.endsWith('--sword-guard') ? view : null
   })
   const blockMotion = await blockMotionHandle.jsonValue()
   const keyboardParry = await keyboardPage.evaluate(() => ({
@@ -217,8 +213,8 @@ try {
     label: document.querySelector('#skillF span')?.textContent?.trim(),
     cooldown: window.__hm.sim.parryCd,
   }))
-  keyboardParry.clip = blockMotion.clip
-  if (keyboardParry.key !== 'F' || keyboardParry.label !== 'PARRY' || keyboardParry.clip !== 'Block') {
+  keyboardParry.clip = blockMotion.heroKey
+  if (keyboardParry.key !== 'F' || keyboardParry.label !== 'PARRY' || !keyboardParry.clip.endsWith('--sword-guard')) {
     throw new Error(`F parry HUD/input contract missing: ${JSON.stringify(keyboardParry)}`)
   }
   await keyboardPage.screenshot({ path: 'shots/parry-ready.png', fullPage: true })
@@ -352,9 +348,9 @@ try {
       const parryHp = await fixturePage.evaluate(() => {
         const sim = window.__hm.sim
         const boss = sim.enemies.find((enemy) => enemy.kind === 'barrow')
-        sim.px = 0; sim.pz = 60
+        // Arrange contact within the east-bank arena from the fixture's current position.
+        boss.x = sim.px; boss.z = sim.pz + 1
         sim.invulnT = 0; sim.parryT = -1; sim.parryCd = 0
-        boss.x = 0; boss.z = 61
         boss.state = 'windup'; boss.attack = 'rush'; boss.t = 0.58
         boss.lockX = 0; boss.lockZ = -1; boss.contactDone = false
         return sim.hp
@@ -363,16 +359,16 @@ try {
       const successMotionHandle = await fixturePage.waitForFunction((hp) => {
         const sim = window.__hm?.sim
         const boss = sim?.enemies.find((enemy) => enemy.kind === 'barrow')
-        const motion = window.__hmR?.debugPlayerMotion?.()
+        const view = window.__hmR?.debugWorld()
         return sim?.hp === hp
           && boss?.state === 'recover'
-          && motion?.clip === 'Block_Hit'
+          && view?.heroDrawn && view.perfectParry && view.effects > 0 && view.heroKey.endsWith('--sword-counter')
           && document.getElementById('zonebanner')?.textContent === 'PERFECT PARRY'
           ? {
               hp: sim.hp,
               bossState: boss.state,
               banner: document.getElementById('zonebanner')?.textContent,
-              clip: motion.clip,
+              clip: view.heroKey, effects: view.effects,
             }
           : null
       }, parryHp)
@@ -382,11 +378,14 @@ try {
     if (label === 'victory') {
       await fixturePage.waitForFunction(() =>
         document.querySelector('.panel[role="dialog"][aria-modal="true"]')
-        && document.activeElement?.id === 'btn-title'
+        && document.activeElement?.id === 'btn-explore'
       )
       await fixturePage.keyboard.press('Enter')
+      await fixturePage.waitForFunction(() => window.__hm?.mode === 'play' && window.__hm.sim?.victory)
+      await fixturePage.keyboard.press('Escape')
+      await fixturePage.locator('#btn-title').click()
       await fixturePage.waitForFunction(() => window.__hm?.mode === 'title' && window.__hm.sim === null)
-      terminalKeyboardJourney.victory = 'title'
+      terminalKeyboardJourney.victory = 'explore and return to title'
     }
     if (label === 'death') {
       await fixturePage.waitForFunction(() =>

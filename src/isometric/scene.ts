@@ -40,6 +40,15 @@ import { strandResident, buildResidentWalks } from './strandResidents';
 import { Meadow } from './meadow';
 import { buildWindArt, windFrame, windPhase, type WindSprite } from './wind';
 
+/** Transient actors and ground marks from a game using the Vale's outdoor world. */
+export interface SceneCast {
+  hero?: Stamp;
+  opponent?: Stamp;
+  stamps: readonly Stamp[];
+  impact?: Stamp['contact'];
+  drawGround?: (ctx: CanvasRenderingContext2D, ox: number, oy: number) => void;
+}
+
 export class Scene {
   readonly context: CanvasRenderingContext2D;
   private ground: Ground;
@@ -54,6 +63,7 @@ export class Scene {
   private bridges: Stamp[][];
   private props = new Map<string, Scenery[]>();
   private reveal = new HeroReveal();
+  private treeOpacity = new WeakMap<Scenery, number>();
   private opponentReveal = new HeroReveal('rgba(88,54,46,.82)', '#f6c096', 0.63);
   private bounds = new WeakMap<Scenery, { left: number; top: number; right: number; bottom: number }>();
   private reach = { across: 100, above: 250, below: 160 };
@@ -84,6 +94,23 @@ export class Scene {
   private curtain?: HTMLElement;
   private initialized = false;
   private pixelScale = 1;
+  private zoom = 1;
+  setZoom(zoom: number) {
+    if (this.zoom !== zoom) this.viewWidth = 0;
+    this.zoom = zoom;
+  }
+  get waterView() {
+    return { accelerated: this.ground.accelerated, visible: this.ground.hasWater && !this.indoors,
+      reflections: this.water.reflected, wakes: this.water.wakeCount };
+  }
+  /** CSS pixels for DOM labels and picking, including the fractional compositor pan. */
+  screenAt(at: V2, lift = 0) {
+    const p = project(at.x, at.z, supportHeight(at) + lift);
+    const rect = this.canvas.getBoundingClientRect();
+    const x = p.x + Math.round(this.canvas.width / 2 - this.center.x + this.kick.x);
+    const y = p.y + Math.round(this.canvas.height * 0.54 - this.center.y + 24 + this.kick.y);
+    return { x: rect.left + x * this.pixelScale, y: rect.top + y * this.pixelScale };
+  }
   private viewWidth = 0;
   private viewHeight = 0;
   private density = 0;
@@ -193,7 +220,7 @@ export class Scene {
     this.viewWidth = width;
     this.viewHeight = height;
     this.density = density;
-    this.pixelScale = Math.max(1, Math.round(height * density / 368)) / density;
+    this.pixelScale = Math.max(1, Math.round(height * density / 368)) / density * this.zoom;
     // An extra texel on each side covers the compositor's fractional pan, even at the viewport edges.
     const w = Math.max(1, Math.ceil(width / this.pixelScale)) + 2;
     const h = Math.max(1, Math.ceil(height / this.pixelScale)) + 2;
@@ -234,7 +261,7 @@ export class Scene {
       if (this.curtain === curtain) this.curtain = undefined;
     };
   }
-  render(valley: Valley, dt: number, conversation?: { speaker?: V2 }) {
+  render(valley: Valley, dt: number, conversation?: { speaker?: V2 }, cast?: SceneCast) {
     const ctx = this.context;
     this.crossThreshold(valley.roomKey);
     this.sizeViewport();
@@ -258,7 +285,8 @@ export class Scene {
       this.indoors = false;
       this.resetCamera();
     }
-    const target = project(valley.player.x, valley.player.z, supportHeight(valley.player));
+    const feet = cast?.hero ?? valley.player;
+    const target = project(feet.x, feet.z, supportHeight(feet));
     const dir = valley.bow?.direction ?? { x: Math.sin(valley.player.yaw), z: Math.cos(valley.player.yaw) };
     const ahead = valley.bow && !this.reducedMotion.matches ? 3.8 : 0;
     const gaze = project(dir.x * ahead, dir.z * ahead);
@@ -284,7 +312,7 @@ export class Scene {
     this.center.x += (target.x + this.lead.x - this.center.x) * across;
     this.center.y += (target.y + this.lead.y - this.center.y) * vertical;
     this.initialized = true;
-    const hit = valley.contacts.at(-1);
+    const hit = cast?.impact ?? valley.contacts.at(-1);
     this.kick.x = this.kick.y = 0;
     if (hit && hit.kind !== 'earth' && !this.reducedMotion.matches) {
       const age = valley.time - hit.born;
@@ -310,6 +338,10 @@ export class Scene {
     this.lastDraws = 0;
     this.heroDrawn = false;
     const time = valley.time;
+    const tracked = cast ? [cast.hero, cast.opponent].flatMap(body => body ? [{
+      depth: spriteDepth(body), at: groundProject(body), chest: body.width >= 48 && !body.hero ? 21 : 18,
+    }] : []) : [];
+
     const windTime = this.reducedMotion.matches ? 0 : ambient;
     const ringAge = time - valley.bellStruckAt;
     const bellFrame = !this.reducedMotion.matches && ringAge < 1.1
@@ -381,8 +413,25 @@ export class Scene {
                   offset
                 )
               : Math.floor(ambient * (motion === 'bob' ? 2.5 : 6) + offset);
+          let canopyOpacity: number | undefined;
+          if (tracked.length && isTree(prop.key)) {
+            const high = this.atlas.height(key, prop.width);
+            let cover = 0;
+            for (const body of tracked) {
+              if (spriteDepth(prop) <= body.depth) continue;
+              const chestY = body.at.y - body.chest;
+              const horizontal = 1 - Math.max(0, Math.abs(body.at.x - screen.x) - prop.width * 0.29) / (prop.width * 0.23 + 5);
+              const vertical = Math.min(1, (screen.y - chestY + 8) / 14, (chestY - (screen.y - high) + 8) / 14);
+              cover = Math.max(cover, Math.min(horizontal, vertical));
+            }
+            const targetOpacity = 1 - cover * 0.78;
+            const oldOpacity = this.treeOpacity.get(prop) ?? 1;
+            canopyOpacity = oldOpacity + (targetOpacity - oldOpacity) * (1 - Math.exp(-Math.max(0, dt) * 12));
+            this.treeOpacity.set(prop, canopyOpacity);
+          }
           stamps.push({
             ...prop,
+            canopyOpacity,
             sway: valley.props?.sway(prop),
             reflect: prop.key !== 'rill_lilies',
             anchor: prop.key === 'rill_lilies' ? 0.55 : 1,
@@ -516,7 +565,8 @@ export class Scene {
           wakeId: v.wet > 0.02 || v.moving ? 'cargo/' + v.spec.id : undefined,
         });
       }
-    const pose = heroPose(valley, this.atlas, 38);
+    if (cast) stamps.push(...cast.stamps);
+    const pose = cast?.hero ?? heroPose(valley, this.atlas, 38);
     const hop = valley.hop * 8;
     const immersed = immersion(valley.player, valley.swimming);
     if (valley.dash && !this.reducedMotion.matches) {
@@ -531,7 +581,7 @@ export class Scene {
       ...immersed,
       ...pose,
       hero: true,
-      tint: !this.reducedMotion.matches && hit?.actorId === 'player' && time - hit.born < 2 / 60 ? '#fff6dc' : undefined,
+      tint: cast?.hero?.tint ?? (!this.reducedMotion.matches && hit?.actorId === 'player' && time - hit.born < 2 / 60 ? '#fff6dc' : undefined),
       wakeId: 'player',
       moving: valley.walk,
       airborne: hop > 1,
@@ -615,6 +665,7 @@ export class Scene {
     this.riverLife.drawShoals(ctx, this.ground, ox, oy, ambient);
     this.water.draw(ctx, this.ground, stamps, ox, oy, ambient);
     this.sun.draw(ctx, stamps, buildings, ox, oy, hour);
+    cast?.drawGround?.(ctx, ox, oy);
     for (const enemy of valley.actors) {
       if (!enemy.enemy || enemy.dead || !enemy.attack || inBuilding(enemy)) continue;
       const def = ENEMY_ARCHETYPES[enemy.key === 'thornback' ? 'thornback' : 'bandit'];
@@ -629,7 +680,8 @@ export class Scene {
       drawWaterSpray(ctx, this.ground.waterImpacts, ox, oy);
     const drawCues = this.interactionCues(ctx, valley, ox, oy);
     const opponent = valley.combatTarget;
-    const outlines = opponent && !opponent.dead ? [this.reveal, this.opponentReveal] : [this.reveal];
+    const opponentId = cast?.opponent?.wakeId ?? (opponent && !opponent.dead ? opponent.id : undefined);
+    const outlines = opponentId ? [this.reveal, this.opponentReveal] : [this.reveal];
     for (const outline of outlines) outline.reset();
     for (const stamp of stamps) {
       drawCues(spriteDepth(stamp, stamp.prop));
@@ -654,7 +706,7 @@ export class Scene {
       const margin = stamp.prop || stamp.arrow || stamp.contact ? Math.max(20, stamp.width) : 3;
       if (x + stamp.width / 2 + margin < 0 || x - stamp.width / 2 - margin > w ||
         bottom + margin < 0 || bottom - spriteHeight - margin > h) continue;
-      ctx.globalAlpha = stamp.alpha ?? 1;
+      ctx.globalAlpha = (stamp.alpha ?? 1) * (stamp.canopyOpacity ?? 1);
       if (stamp.contact) {
         drawContact(ctx, stamp.contact, time, ox, oy, this.reducedMotion.matches);
         continue;
@@ -702,13 +754,13 @@ export class Scene {
         const mask = outline.foreground(left, top, stamp.width + margin * 2, spriteHeight + margin * 2);
         if (mask) {
           mask.save();
-          mask.globalAlpha = stamp.alpha ?? 1;
+          mask.globalAlpha = (stamp.alpha ?? 1) * (stamp.canopyOpacity ?? 1);
           this.paintBody(mask, stamp, x, y, bottom, spriteHeight, ox, oy, valley, sky.night);
           mask.restore();
         }
       }
       this.lastDraws++;
-      const outline = stamp.hero ? this.reveal : opponent && !opponent.dead && stamp.wakeId === opponent.id ? this.opponentReveal : undefined;
+      const outline = stamp.hero ? this.reveal : opponentId && stamp.wakeId === opponentId ? this.opponentReveal : undefined;
       if (outline) {
         if (stamp.hero) this.heroDrawn = true;
         const foot = y + (stamp.hero ? 1 : 0);

@@ -568,7 +568,8 @@ export class Valley {
   get bowFocus() {
     return this.bow?.phase === 'hold' ? Math.min(1, (this.bow.elapsed + 1e-9) / FOCUS_TIME) : 0;
   }
-  step(dt: number, dx: number, dz: number, run: boolean, walkThrough = true, pace = 1) {
+  step(dt: number, dx: number, dz: number, run: boolean, walkThrough = true, pace = 1,
+    outdoorMotion?: { position: V2; yaw: number }) {
     run = run && pace > 0.55;
     this.time += dt;
     this.clockElapsed += dt;
@@ -618,7 +619,17 @@ export class Valley {
     const from = { x: this.position.x, z: this.position.z },
       fromRoom = this.roomKey;
     if (this.room) this.stepInside(dt, dx, dz, run, walkThrough, pace);
-    else {
+    else if (outdoorMotion) {
+      // The 0.2 fixed-step combat simulation has already resolved movement and collision.
+      // Use that exact displacement for footprints, wakes, discovery and resident schedules.
+      const { position, yaw } = outdoorMotion;
+      p.x = position.x;
+      p.z = position.z;
+      p.yaw = yaw;
+      this.facing = facing(Math.sin(yaw), Math.cos(yaw));
+      this.walk = distance(from, position) > 0.0001;
+      this.swimming = waterAt(p.x, p.z) === 'sea' && !onBridge(p);
+    } else {
       const water = onBridge(p) ? null : wetPoint(p.x, p.z);
       const wade = water?.kind === 'river' ? Math.min(1, water.bank / 1.9) : 0;
       const norm = Math.hypot(dx, dz);

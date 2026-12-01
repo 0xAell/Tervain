@@ -15,6 +15,8 @@ export interface Stamp extends V2 {
   lift?: number;
   elevation?: number;
   hero?: boolean;
+  /** Camera-side foliage opacity. Shadows and water retain the actual foliage silhouette. */
+  canopyOpacity?: number;
   alpha?: number;
   anchor?: number;
   submerged?: number;

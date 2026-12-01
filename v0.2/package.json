@@ -1,7 +1,7 @@
 {
   "name": "tervain-causeway",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,9 +10,12 @@
     "test": "vitest run",
     "shots": "node tools/shot.mjs",
     "relic-qa": "node tools/relic-qa.mjs",
-    "gate": "npm run test && npm run build && npm run shots && npm run relic-qa"
+    "gate": "npm run test && npm run build && npm run shots && npm run relic-qa",
+    "vale-qa": "node tools/vale-qa.mjs",
+    "offline": "node tools/pack-vale.mjs"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
     "three": "^0.169.0"
   },
   "devDependencies": {
@@ -22,5 +25,5 @@
     "vite": "^6.0.0",
     "vitest": "^2.1.0"
   },
-  "description": "Tervain 0.2 at the Rillford Causeway, built on the Hollowmere combat foundation."
+  "description": "Explore Bellwether Vale with Tervain\u2019s living water and Hollowmere\u2019s action combat."
 }

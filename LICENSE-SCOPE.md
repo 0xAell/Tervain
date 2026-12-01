@@ -16,7 +16,7 @@ No contributor copyright assignment is recorded or created here. A contribution 
 
 ### Hollowmere foundation for Tervain 0.2
 
-The fork under `v0.2/` includes third-party software from Hollowmere under its [Apache 2.0 license](v0.2/LICENSE) and [contributor notice](v0.2/NOTICE). Its models, sound recordings, textures and generated media have separate terms in the [asset register](v0.2/CREDITS.md). Tervain names and narrative remain subject to the exclusions above.
+The fork under `v0.2/` includes third-party software from Hollowmere under its [Apache 2.0 license](v0.2/LICENSE) and [contributor notice](v0.2/NOTICE). Its models, sound recordings, textures and generated media have separate terms in the [asset register](v0.2/CREDITS.md). The shared Vale code in `src/core/` and `src/isometric/` continues under the Tervain source terms above. Reusing its assets from `public/vale/`, `public/valley/` and `public/assets/audio/` in the 0.2 build preserves their original media terms. The [playable credits](v0.2/tools/foundation-credits.html) identify both sources. Tervain names and narrative remain subject to the exclusions above.
 
 ### Gothic 3 references, study, and reconstruction
 

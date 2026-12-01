@@ -2,12 +2,16 @@
 // Game shell: input, fixed-step loop, save slots, QA flags, menus.
 // QA flags: ?seed=N ?save=slot ?fresh=1 ?bot=1 ?class=reaver|vessel ?fixture=p1|p2|boss|bossrush|bossp2|inventory|victory|death|z2 ?mute=1 ?nofps=1 ?touch=1
 import {
-  createSim, step, respawn, makeSave, equipItem, grantPocketReward, grantBossReward, NULL_INPUT,
+  createSim, step, respawn, makeSave, equipItem, grantPocketReward, grantBossReward, canRingBell, shrineAt, NULL_INPUT,
   type Sim, type Input, type SaveData,
 } from './sim/sim'
-import { SIM_DT, ZONE, CLASSES } from './sim/content'
+import { SIM_DT, CLASSES, fixtureAnchor } from './sim/content'
 import { botInput } from './sim/bot'
-import { Renderer } from './render/renderer'
+import { ValeRenderer } from './render/valeRenderer'
+import { ValeJourney } from './valeJourney'
+import { Sound } from '../../src/isometric/audio'
+import { gameFile } from '../../src/isometric/files'
+import type { PropPhysics } from '../../src/isometric/propPhysics'
 import { Hud } from './render/hud'
 import { Sfx } from './render/audio'
 
@@ -23,12 +27,20 @@ const OPT_KEY = 'tervain:0.2:options'
 
 if (Q.get('fresh') === '1') localStorage.removeItem(SAVE_KEY)
 
-type Mode = 'title' | 'class' | 'play' | 'dead' | 'victory' | 'pause' | 'inventory'
+type JourneySave = SaveData & { vale?: unknown; returnToCheckpoint?: boolean }
+type Mode = 'title' | 'class' | 'play' | 'dead' | 'victory' | 'pause' | 'inventory' | 'world' | 'map'
 
+document.documentElement.style.setProperty('--title-art', 'url("' + gameFile('vale/title.png') + '")')
 const app = document.getElementById('app')!
-const renderer = new Renderer(app)
+const renderer = new ValeRenderer(app)
 const hud = new Hud((x, y, z) => renderer.worldToScreen(x, y, z))
 const sfx = new Sfx()
+const sounds = new Sound(0.75)
+let journey: ValeJourney
+let Props: typeof PropPhysics
+let soundClock = 0
+let saveClock = 0
+let pendingStart = 0
 
 let sim: Sim | null = null
 let mode: Mode = 'title'
@@ -41,7 +53,8 @@ const opt = ((): { muted: boolean } => {
 })()
 if (Q.get('mute') === '1') opt.muted = true
 sfx.muted = opt.muted
-if (Q.get('nofps') === '1') hud.fpsVisible = false
+sounds.setVolume(opt.muted ? 0 : 0.75)
+hud.fpsVisible = Q.get('fps') === '1' && Q.get('nofps') !== '1'
 
 // ---------- input ----------
 const keys = new Set<string>()
@@ -81,12 +94,15 @@ function enterPause(): void {
   resetHeldInput()
   mode = 'pause'
   sfx.setMusicState('off')
+  sounds.mixer.sleep()
   hud.showPause(opt.muted)
 }
 
 function resumePlay(): void {
   resetHeldInput()
   mode = 'play'
+  acc = 0
+  if (!opt.muted) sounds.unlock()
   hud.closePanel()
 }
 
@@ -98,13 +114,26 @@ function pauseForFocusLoss(): void {
 addEventListener('keydown', (e) => {
   if (e.repeat) return
   keys.add(e.code)
-  sfx.unlock()
+  unlockAudio()
+  if (sim && mode === 'play' && ['KeyJ','KeyI','KeyL'].includes(e.code)) {
+    e.preventDefault()
+    if (e.code === 'KeyJ') showMap()
+    else {
+      if (e.code === 'KeyI') journey.openSatchel()
+      else journey.openJournal()
+      showWorldPanel()
+    }
+    return
+  }
+  if (mode === 'pause' && e.code === 'KeyJ' && sim) { showMap(); return }
+  if (mode === 'world' && e.code === 'Escape') { dismissWorldPanel(); return }
+  if (mode === 'map' && (e.code === 'KeyJ' || e.code === 'Escape')) { resumePlay(); return }
   if (e.code === 'KeyQ') pressed.skill = true
   if (e.code === 'KeyF') pressed.parry = true
-  if (e.code === 'Space') { pressed.dodge = true; e.preventDefault() }
+  if (mode === 'play' && e.code === 'Space') { pressed.dodge = true; e.preventDefault() }
   if (e.code === 'Digit1' || e.code === 'KeyR') pressed.flask = true
   if (e.code === 'KeyE') pressed.interact = true
-  if (e.code === 'KeyM') { opt.muted = !opt.muted; sfx.setMuted(opt.muted); persistOpt() }
+  if (e.code === 'KeyM') { toggleMute() }
   if (e.code === 'KeyV') hud.fpsVisible = !hud.fpsVisible
   if (e.code === 'Tab' && sim && mode === 'play') {
     e.preventDefault()
@@ -119,19 +148,32 @@ addEventListener('keydown', (e) => {
 })
 addEventListener('keyup', (e) => keys.delete(e.code))
 addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY })
-addEventListener('mousedown', (e) => { sfx.unlock(); if (e.button === 0) lmb = true })
+addEventListener('mousedown', (e) => { unlockAudio(); if (mode === 'play' && e.button === 0 && app.contains(e.target as Node)) lmb = true })
 addEventListener('mouseup', (e) => { if (e.button === 0) lmb = false })
 // Touch/pen pointerdown also unlocks audio — mousedown above already covers desktop, but a
 // pure-touch first tap on a touch-only device may not synthesize a compatibility mousedown.
-addEventListener('pointerdown', () => sfx.unlock(), { passive: true })
+addEventListener('pointerdown', unlockAudio, { passive: true })
 addEventListener('blur', pauseForFocusLoss)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pauseForFocusLoss()
 })
 addEventListener('contextmenu', (e) => e.preventDefault())
-addEventListener('hm-mute-toggle', () => { opt.muted = !opt.muted; sfx.setMuted(opt.muted); persistOpt() })
+addEventListener('hm-mute-toggle', () => { toggleMute() })
 
-function persistOpt(): void { localStorage.setItem(OPT_KEY, JSON.stringify(opt)) }
+function unlockAudio(): void {
+  if (!opt.muted) {
+    sfx.unlock()
+    sounds.unlock()
+    if (mode === 'title') sounds.titleMusic()
+  }
+}
+function toggleMute(): void {
+  opt.muted = !opt.muted
+  sfx.setMuted(opt.muted)
+  sounds.setVolume(opt.muted ? 0 : 0.75)
+  if (!opt.muted) unlockAudio()
+  try { localStorage.setItem(OPT_KEY, JSON.stringify(opt)) } catch { /* private browsing */ }
+}
 
 // camera-relative WASD: camera sits at +x+z looking to -x-z
 const F = [-Math.SQRT1_2, -Math.SQRT1_2] as const // screen-up in world
@@ -259,6 +301,7 @@ function setupTouchControls(): void {
 }
 
 if (TOUCH_ACTIVE) setupTouchControls()
+document.getElementById('field-map')!.addEventListener('click', () => { if (mode === 'play') showMap() })
 
 function gatherInput(s: Sim): Input {
   if (BOT) return botInput(s)
@@ -278,6 +321,7 @@ function gatherInput(s: Sim): Input {
   }
   const inp: Input = {
     mx: ix, mz: iz,
+    sprint: keys.has('ShiftLeft') || keys.has('ShiftRight') || (TOUCH_ACTIVE && Math.hypot(touchMoveX, touchMoveZ) >= 0.94),
     aimX, aimZ,
     attack: lmb || touchAttackHeld,
     skill: pressed.skill, parry: pressed.parry,
@@ -288,41 +332,92 @@ function gatherInput(s: Sim): Input {
 }
 
 // ---------- save ----------
-function loadSave(): SaveData | null {
+function loadSave(): JourneySave | null {
   try {
-    const raw = localStorage.getItem(SAVE_KEY)
-    if (!raw) return null
-    const s = JSON.parse(raw) as SaveData
-    return s.v === 1 || s.v === 2 || s.v === 3 ? s : null
+    const data: JourneySave = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')
+    return data && [1,2,3].includes(data.v) && CLASSES.some(c => c.id === data.classId) ? data : null
   } catch { return null }
 }
-function writeSave(s: Sim): void { localStorage.setItem(SAVE_KEY, JSON.stringify(makeSave(s))) }
-
-// ---------- flow ----------
-function startNewJourney(classId: 'reaver' | 'vessel'): void {
-  // Replace the previous slot as soon as the player commits to a class. Asset
-  // loading can take seconds; closing the tab during that wait must not revive
-  // the old journey on the next Continue.
-  writeSave(createSim(SEED, classId))
-  startWhenAssetsReady(() => startGame(classId, null))
+function storeSlot(save: JourneySave): void {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)) }
+  catch { hud.notice('Browser storage is unavailable. This journey can continue in this tab.') }
 }
+function writeSave(s: Sim): void {
+  const threatened = s.bossState === 'active' || s.pockets.some(p => p.state === 'active')
+  storeSlot({ ...makeSave(s), vale: journey.snapshot(), returnToCheckpoint: threatened || s.dead })
+}
+function saveCurrent(): void { if (sim) writeSave(sim) }
+addEventListener('pagehide', saveCurrent)
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveCurrent() })
 
-function startGame(classId: 'reaver' | 'vessel', save: SaveData | null): void {
+function showMap(): void {
+  if (!sim) return
+  resetHeldInput()
+  mode = 'map'
+  hud.showMap(sim, canvas => renderer.drawMap(canvas))
+}
+function showWorldPanel(): void {
+  if (!journey.panel) return
+  resetHeldInput()
+  mode = 'world'
+  hud.showWorld(journey.panel, (index) => {
+    journey.choose(index)
+    saveCurrent()
+    if (journey.panel) showWorldPanel()
+    else resumePlay()
+  })
+}
+function dismissWorldPanel(): void {
+  journey.dismiss()
+  saveCurrent()
+  resumePlay()
+}
+function handleExit(s: Sim): void {
+  const exit = journey.takeExit()
+  if (exit) { s.px = exit.x; s.pz = exit.z; writeSave(s) }
+}
+function startNewJourney(classId: 'reaver' | 'vessel'): void {
+  // Commit the chosen class immediately, including on a cold load that the player closes early.
+  if (!assetsLoaded && !loadError) storeSlot(makeSave(createSim(SEED, classId)))
+  startWhenAssetsReady(() => { startGame(classId, null); saveCurrent() })
+}
+function startGame(classId: 'reaver' | 'vessel', save: JourneySave | null): void {
+  resetHeldInput()
+  journey?.valley.props?.dispose()
+  sounds.reset()
+  sounds.enabled = true
+  journey = new ValeJourney(save?.vale)
   sim = createSim(SEED, classId, save)
-  const cls = CLASSES.find(c => c.id === classId)!
-  renderer.setClass(classId, cls.tint)
+  const restored = journey.restoredPosition
+  if (save && !save.returnToCheckpoint && restored) { sim.px = restored.x; sim.pz = restored.z }
+  if (!restored || save?.returnToCheckpoint || FIXTURE) journey.syncExterior({ x: sim.px, z: sim.pz }, Math.atan2(sim.faceX, sim.faceZ))
+  journey.onChange = () => { saveClock = 8 }
+  journey.reconcileEncounters(sim.bossState === 'dead', sim.pockets.some(p => p.id === 'cut' && p.state === 'cleared'))
+  journey.onMessage = text => hud.notice(text)
+  journey.onStory = ids => { if (!opt.muted) sounds.story(ids) }
+  journey.valley.game.subscribe(events => { for (const event of events) sounds.event(event, journey.valley) })
+  journey.onHeal = amount => { if (sim) sim.hp = Math.min(sim.maxHp, sim.hp + amount) }
+  sounds.setCaption(text => hud.caption(text))
+  journey.valley.onFieldSound = (cue, range, pan) => sounds.field(cue, range, pan)
+  const physics = new Props(() => journey.valley.game.state)
+  journey.valley.enableProps(physics)
+  physics.onContact = (material, energy, at) => sounds.contact(material, energy, at, journey.valley.position)
+  renderer.setValley(journey.valley)
   applyFixture(sim)
+  if (FIXTURE) journey.syncExterior({ x: sim.px, z: sim.pz }, Math.atan2(sim.faceX, sim.faceZ))
   deaths = 0
   playT = 0
+  acc = 0
+  saveClock = 0
+  soundClock = 0
   hud.closePanel()
   hud.setBotBadge(BOT)
-  hud.banner(sim.pz > ZONE.zone2GateZ ? 'THE DROWNED OSSUARY' : ZONE.name.toUpperCase())
-  if (FIXTURE === 'inventory') {
-    mode = 'inventory'
-    hud.showInventory(sim)
-  } else {
-    mode = 'play'
-  }
+  hud.setHudVisible(true)
+  if (!FIXTURE) hud.banner(save ? 'BELLWETHER VALE' : 'GREY STRAND')
+  mode = FIXTURE === 'inventory' ? 'inventory' : 'play'
+  if (mode === 'inventory') hud.showInventory(sim)
+  if (FIXTURE === 'victory') { mode = 'victory'; hud.showVictory(sim, playT, deaths) }
+  if (!save && !FIXTURE && !BOT && !opt.muted) sounds.tell(['hero.arrival'], 3)
 }
 
 function applyFixture(s: Sim): void {
@@ -345,13 +440,13 @@ function applyFixture(s: Sim): void {
     clearPocket('p1'); clearPocket('p2')
     s.gateOpen = true
   }
-  if (FIXTURE === 'p1') { s.px = 0; s.pz = 16 }
-  if (FIXTURE === 'p2') { clearPocket('p1'); s.px = 0; s.pz = 34 }
+  const spot = fixtureAnchor(FIXTURE)
+  s.px = spot.x; s.pz = spot.z
+  if (FIXTURE === 'p2') clearPocket('p1')
   if (FIXTURE === 'inventory') clearPockets()
   if (FIXTURE === 'boss' || FIXTURE === 'bossrush' || FIXTURE === 'bossp2') {
     clearZone1()
     s.checkpoint = 'barrow-door'
-    s.px = 0; s.pz = 58
     step(s, NULL_INPUT) // arena trigger spawns boss
     if (FIXTURE === 'bossp2') {
       const b = s.enemies.find(e => e.kind === 'barrow')!
@@ -375,7 +470,6 @@ function applyFixture(s: Sim): void {
     grantBossReward(s)
     s.zone2Seen = true
     s.checkpoint = 'ossuary-gate'
-    s.px = 0; s.pz = 91.5
   }
 }
 
@@ -387,21 +481,34 @@ hud.onChoice = (c) => {
       if (save) startWhenAssetsReady(() => startGame(save.classId, save))
       break
     }
-    case 'respawn': if (sim) { respawn(sim); resumePlay() } break
-    case 'resume': resumePlay(); break
+    case 'respawn': if (sim) { returnToCheckpoint(sim); resumePlay() } break
+    case 'resume': if (mode === 'world') dismissWorldPanel(); else resumePlay(); break
+    case 'journal': journey.openJournal(); showWorldPanel(); break
+    case 'satchel': journey.openSatchel(); showWorldPanel(); break
+    case 'map': showMap(); break
     case 'equip':
       if (sim && equipItem(sim, c.itemId)) {
         writeSave(sim)
         hud.showInventory(sim)
       }
       break
-    case 'restartAtShrine': if (sim) { sim.hp = 0; sim.dead = true; respawn(sim); resumePlay() } break
+    case 'restartAtShrine': if (sim) { returnToCheckpoint(sim); resumePlay() } break
     case 'title': showTitle(); break
   }
 }
 
+function returnToCheckpoint(s: Sim): void {
+  respawn(s)
+  journey.syncExterior({ x: s.px, z: s.pz }, Math.atan2(s.faceX, s.faceZ))
+  renderer.setValley(journey.valley)
+  writeSave(s)
+}
 function showTitle(): void {
+  pendingStart++
+  saveCurrent()
   resetHeldInput()
+  sounds.stop()
+  hud.setHudVisible(false)
   sfx.setMusicState('off')
   mode = 'title'
   sim = null
@@ -420,80 +527,77 @@ function frame(now: number): void {
   last = now
   if (dtReal > 0) { fps = 1 / dtReal; fpsSmooth += (fps - fpsSmooth) * 0.06 }
 
-  if (sim && (mode === 'play' || mode === 'dead' || mode === 'victory')) {
-    if (mode === 'play') {
-      acc += dtReal
-      let guard = 0
-      while (acc >= SIM_DT && guard < 6) {
-        renderer.beforeTick(sim) // tick N-1 snapshot for render interpolation
-        const inp = gatherInput(sim)
-        const events = step(sim, inp)
-        playT += SIM_DT
-        renderer.onEvents(events)
-        renderer.vfx.onEvents(events, sim)
-        hud.onEvents(events, sim)
-        sfx.onEvents(events)
-        const gainedReward = events.some(ev => ev.t === 'itemGain')
-        for (const ev of events) {
-          if (ev.t === 'save' || ev.t === 'pocketCleared' || ev.t === 'gateOpen' || ev.t === 'victory' || ev.t === 'bossDown') writeSave(sim)
-          if (ev.t === 'gateOpen') sfx.prewarmBossBed() // decode the boss bed before the arena, not during the fight
-          if (ev.t === 'slam' || ev.t === 'bossSpawn') renderer.addShake(0.7)
-          if (ev.t === 'rush') renderer.addShake(0.45)
-          if (ev.t === 'parry') renderer.addShake(0.3)
-          if (ev.t === 'bossDown') {
-            renderer.addShake(0.9)
-            if (!gainedReward) hud.banner('THE BARROW KNIGHT FALLS')
-          }
-          if (ev.t === 'zone2') hud.banner('THE DROWNED OSSUARY')
-          if (ev.t === 'playerHit') renderer.addShake(0.35)
-        }
-        if (sim.dead) {
-          deaths++
-          if (BOT) { respawn(sim) } else { mode = 'dead'; hud.showDeath(sim.souls) }
-          resetHeldInput()
-          break
-        }
-        if (sim.victory && mode === 'play') {
-          resetHeldInput()
-          mode = 'victory'
-          hud.showVictory(sim, playT, deaths)
-          break
-        }
-        acc -= SIM_DT
-        guard++
+  if (sim && mode === 'play') {
+    acc += dtReal
+    let guard = 0
+    while (acc >= SIM_DT && guard < 6) {
+      renderer.beforeTick(sim)
+      const inp = gatherInput(sim)
+      journey.setVitals(sim.hp, sim.maxHp)
+      const combatInteraction = !journey.indoors && (shrineAt(sim) || canRingBell(sim))
+      if (inp.interact && !combatInteraction && journey.interact()) {
+        inp.interact = false
+        handleExit(sim)
+        writeSave(sim)
+        if (journey.panel) { showWorldPanel(); break }
       }
-      if (acc >= SIM_DT) acc = 0 // dropped ticks under heavy stall
+      sim.doorAccess = journey.valley.game.state
+      const events = journey.indoors ? [] : step(sim, inp)
+      if (events.some(ev => ev.t === 'bossDown' || ev.t === 'pocketCleared')) {
+        journey.reconcileEncounters(sim.bossState === 'dead', sim.pockets.some(p => p.id === 'cut' && p.state === 'cleared'))
+      }
+      journey.step(SIM_DT, { x: sim.px, z: sim.pz }, Math.atan2(sim.faceX, sim.faceZ), { x: inp.mx, z: inp.mz })
+      handleExit(sim)
+      playT += SIM_DT
+      saveClock += SIM_DT
+      if (saveClock > 8) { writeSave(sim); saveClock = 0 }
+      sounds.movement(journey.valley)
+      soundClock -= SIM_DT
+      if (soundClock <= 0) {
+        sounds.update(journey.valley, !journey.indoors && sim.enemies.some(e => e.state !== 'dead' && Math.hypot(e.x - sim!.px, e.z - sim!.pz) < 14))
+        soundClock = 0.48
+      }
+      renderer.onEvents(events, sim)
+      hud.onEvents(events, sim)
+      sfx.onEvents(events)
+      const gainedReward = events.some(ev => ev.t === 'itemGain')
+      for (const ev of events) {
+        if (ev.t === 'save' || ev.t === 'pocketCleared' || ev.t === 'gateOpen' || ev.t === 'victory' || ev.t === 'bossDown') writeSave(sim)
+        if (ev.t === 'bossDown') {
+          if (!gainedReward) hud.banner('THE BARROW KNIGHT FALLS')
+        }
+        if (ev.t === 'zone2') hud.banner('RILLFORD MILL LANE')
+      }
+      if (sim.dead) {
+        deaths++
+        if (BOT) { returnToCheckpoint(sim) } else { mode = 'dead'; hud.showDeath(sim.souls) }
+        resetHeldInput()
+        break
+      }
+      if (events.some(ev => ev.t === 'victory') && mode === 'play') {
+        resetHeldInput()
+        mode = 'victory'
+        if (!opt.muted) sounds.field('village_bell')
+        hud.showVictory(sim, playT, deaths)
+        break
+      }
+      acc -= SIM_DT
+      guard++
     }
-    {
-      const barrow = sim.enemies.find(e => e.kind === 'barrow')
-      const bossActive = !!barrow && barrow.state !== 'idle' && barrow.state !== 'dead'
-      sfx.setMusicState(sim.dead ? 'off' : bossActive ? 'boss' : 'explore')
-    }
-    renderer.setAimMarker(mode === 'play' && !BOT ? renderer.groundPoint(mouseX, mouseY) : null)
+    if (acc >= SIM_DT) acc = 0 // dropped ticks under heavy stall
+  }
+  if (sim) {
+    renderer.setAimMarker(mode === 'play' && !BOT && !TOUCH_ACTIVE && !journey.indoors ? renderer.groundPoint(mouseX, mouseY) : null)
     renderer.sync(sim, dtReal, now, mode === 'play' ? Math.min(1, acc / SIM_DT) : 1)
     hud.sync(sim, fpsSmooth)
-  } else if (sim) {
-    renderer.sync(sim, dtReal, now)
-    hud.sync(sim, fpsSmooth)
-  } else {
-    // ambient title backdrop: slow camera drift over the mere
-    const t = now / 1000
-    const idle = createIdleSimOnce()
-    renderer.sync(idle, dtReal, now)
-    idle.px = Math.sin(t * 0.05) * 2
-    idle.pz = 20 + Math.sin(t * 0.033) * 14
+    hud.setInteraction(mode === 'play' ? interactionLabel(sim) : null)
   }
 }
-
-let idleSim: Sim | null = null
-function createIdleSimOnce(): Sim {
-  if (!idleSim) {
-    idleSim = createSim(1, 'reaver')
-    renderer.setClass('reaver', 0x000000)
-    // hide the "player" for the title backdrop by sinking it
-    idleSim.px = 0; idleSim.pz = 26
-  }
-  return idleSim
+function interactionLabel(s: Sim): string | null {
+  if (journey.indoors) return journey.prompt
+  if (canRingBell(s)) return 'Ring the Rillford bell'
+  const shrine = shrineAt(s)
+  return shrine ? 'Rest at ' + shrine.label : journey.prompt
 }
 
 // ---------- boot ----------
@@ -507,32 +611,35 @@ window.__hmA = sfx
   version: VERSION,
   get sim() { return sim },
   get mode() { return mode },
+  get journey() { return journey },
   get fps() { return fpsSmooth },
   bot: BOT,
 }
 
-// Cold-load: the title screen must not wait for ~21MB of GLBs. Show it immediately,
-// load assets in the background, and gate only the transition into play (avatars are
-// instanced from the resolved cache at startGame time, so starting early would lock
-// in capsule placeholders). QA paths (?fixture/?bot/?class) keep full-ready semantics
-// so shots and probes never race the loader.
 let assetsLoaded = false
-const assetsReady = renderer.preloadAssets().finally(() => {
+let loadError = false
+const physicsReady = Promise.all([import('../../src/isometric/propPhysics'), import('../../src/physics/initialize')]).then(async ([physics, engine]) => {
+  await engine.initializePhysics()
+  Props = physics.PropPhysics
+})
+const assetsReady = Promise.all([renderer.preloadAssets(), physicsReady]).then(() => {
   assetsLoaded = true
   window.__hmReady = true
+}).catch(error => {
+  loadError = true
+  console.error('Could not load Bellwether Vale', error)
+  hud.notice('The Vale could not load. Reload this page to try again.')
 })
 
 function startWhenAssetsReady(go: () => void): void {
+  const request = ++pendingStart
   if (assetsLoaded) { go(); return }
-  hud.banner('ENTERING RILLFORD FORD…')
-  void assetsReady.finally(go)
+  if (loadError) { hud.notice('Reload this page to load the Vale.'); return }
+  hud.loading()
+  void assetsReady.then(() => { if (assetsLoaded && request === pendingStart) go() })
 }
 
 if (FIXTURE || BOT || FORCED_CLASS) {
-  void assetsReady.finally(() => {
-    startGame(FORCED_CLASS ?? 'reaver', null)
-  })
-} else {
-  showTitle()
-}
-requestAnimationFrame((n) => { last = n; requestAnimationFrame(frame) })
+  startWhenAssetsReady(() => startGame(FORCED_CLASS === 'vessel' ? 'vessel' : 'reaver', null))
+} else showTitle()
+requestAnimationFrame(n => { last = n; requestAnimationFrame(frame) })

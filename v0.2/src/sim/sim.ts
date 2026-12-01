@@ -1,8 +1,18 @@
+// Tervain uses Vale terrain, checkpoint sites and local encounter boundaries.
+import type { WorldState } from '../../../src/core/game/types'
+import { WORLD, type V2 } from '../../../src/core/world/layout'
+import { realmRadius } from '../../../src/core/world/terrain'
+import { inBuilding, navigable, waterAt } from '../../../src/isometric/land'
+import { canClimb, terrainHeight } from '../../../src/isometric/relief'
+import { passesRocks } from '../../../src/isometric/waterObstacles'
+import { deckAt } from '../../../src/isometric/crossing'
+import { passesTrunks, rootsNear } from '../../../src/isometric/propCatalogue'
+import { isTree, trunkRadius } from '../../../src/isometric/treeHabitat'
 // Deterministic simulation core. No DOM, no three.js, no wall clock — fixed 60Hz steps.
 // Renderer/HUD consume state + per-step events; they never mutate sim outcomes.
 import { Rng, Hasher } from './rng'
 import {
-  CLASSES, ENEMIES, BOSS, ELITE, PLAYER, ZONE, SIM_DT,
+  CLASSES, ENEMIES, BOSS, ELITE, PLAYER, ZONE, SIM_DT, fixtureAnchor, checkpointLanding,
   type ClassDef, type EnemyDef, type Rect,
 } from './content'
 import {
@@ -11,6 +21,7 @@ import {
 } from './items'
 
 export interface Input {
+  sprint?: boolean
   mx: number; mz: number          // move axis, -1..1 (renderer normalizes)
   aimX: number; aimZ: number      // world-space aim direction (may be 0,0)
   attack: boolean; skill: boolean; parry: boolean; dodge: boolean; flask: boolean; interact: boolean
@@ -72,12 +83,14 @@ export interface SaveData {
 }
 
 export interface Sim {
+  doorAccess?: WorldState // Both doors retain their individual permissions from the Vale journey.
   tick: number
   time: number
   rng: Rng
   cls: ClassDef
   // player
   px: number; pz: number
+  roadRun: number
   faceX: number; faceZ: number
   hp: number; maxHp: number
   dmgBonus: number
@@ -109,25 +122,18 @@ function inRect(r: Rect, x: number, z: number): boolean {
   return x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1
 }
 function walkable(x: number, z: number, pr: number): boolean {
-  let ok = false
-  for (const r of ZONE.walk) {
-    if (x >= r.x0 + pr && x <= r.x1 - pr && z >= r.z0 + pr && z <= r.z1 - pr) { ok = true; break }
-  }
-  if (!ok) {
-    // allow standing across overlapping rect seams: full-point test against union with radius against outer hull
-    for (const r of ZONE.walk) if (inRect(r, x, z)) { ok = true; break }
-    if (!ok) return false
-  }
-  for (const o of ZONE.obstacles) {
-    if (o.kind === 'arch') continue // arch is visual framing, walk-through
-    const dx = x - o.x, dz = z - o.z
-    if (dx * dx + dz * dz < (o.r + pr) * (o.r + pr)) return false
-  }
-  return true
+  if (x <= WORLD.minX + 1 || x >= WORLD.maxX - 1 || z <= WORLD.minZ + 1 || z >= WORLD.maxZ - 1 ||
+      realmRadius(x, z) >= 1.01 || inBuilding({ x, z })) return false
+  return !rootsNear({ x, z }, pr + 1.5).some(tree =>
+    isTree(tree.key) && Math.hypot(x - tree.x, z - tree.z) < trunkRadius(tree) + pr)
+}
+
+export function traversable(from: V2, to: V2, access: boolean | WorldState = false): boolean {
+  return navigable(from, to, access) && passesTrunks(from, to)
 }
 
 function zone1Pockets(sim: Sim): PocketState[] {
-  return sim.pockets.filter(p => ZONE.pockets.find(zp => zp.id === p.id)?.zone === 1)
+  return sim.pockets.filter(p => ZONE.pockets.some(zp => zp.id === p.id && zp.zone === 1 && !zp.optional))
 }
 
 function len(x: number, z: number): number { return Math.hypot(x, z) }
@@ -137,30 +143,29 @@ function norm(x: number, z: number): [number, number] {
 }
 function dist(ax: number, az: number, bx: number, bz: number): number { return Math.hypot(ax - bx, az - bz) }
 
-// Axis-separated slide move with boss-gate wall.
-function moveCircle(sim: Sim, x: number, z: number, dx: number, dz: number, pr: number, isPlayer: boolean): [number, number] {
-  let nx = x, nz = z
-  const gateBlocked = isPlayer && !sim.gateOpen
-  // Soulslike fog gate: while the boss lives, no retreating out of the arena.
-  const arenaLocked = isPlayer && sim.bossState === 'active'
-  // Zone-2 gate: bars the sunken stair corridor northward until the Barrow Knight is dead.
-  const zone2Blocked = isPlayer && sim.bossState !== 'dead'
-  const tryPos = (tx: number, tz: number): boolean => {
-    if (gateBlocked && z < ZONE.bossGateZ && tz > ZONE.bossGateZ - pr) return false
-    // If the wall activates while a center is inside its radius-wide collision
-    // band, allow travel farther into the arena but never back through the wall.
-    if (
-      arenaLocked
-      && z >= ZONE.arenaLockZ
-      && tz < ZONE.arenaLockZ + pr
-      && tz < z
-    ) return false
-    if (zone2Blocked && z < ZONE.zone2GateZ && tz > ZONE.zone2GateZ - pr) return false
-    return walkable(tx, tz, pr)
+// Axis-separated collision uses the same physical ground, doors, bridge rails, rocks and
+// tree footprints as the Vale. The boss arena is local to the east bank of the ford.
+function moveCircle(sim: Sim, x: number, z: number, dx: number, dz: number, isPlayer: boolean, followSlope = false): [number, number] {
+  let from = { x, z }
+  const tryMove = (to: V2) => {
+    if (isPlayer && sim.bossState === 'active' && inRect(ZONE.arenaBounds, from.x, from.z) &&
+        !inRect(ZONE.arenaBounds, to.x, to.z)) return
+    if (traversable(from, to, sim.doorAccess ?? false) && (isPlayer || !inBuilding(to))) { from = to; return true }
+    return false
   }
-  if (dx !== 0 && tryPos(nx + dx, nz)) nx += dx
-  if (dz !== 0 && tryPos(nx, nz + dz)) nz += dz
-  return [nx, nz]
+  if (dx && dz && tryMove({ x: x + dx, z: z + dz })) return [from.x, from.z]
+  if (dx !== 0) tryMove({ x: from.x + dx, z: from.z })
+  if (dz !== 0) tryMove({ x: from.x, z: from.z + dz })
+  if (followSlope && from.x === x && from.z === z && !canClimb(from, { x: x + dx, z: z + dz })) {
+    // On a steep terrace, try an oblique ascent before stopping. Both candidates pass
+    // through the same swept collision and climb checks as a hand-steered diagonal.
+    const k = Math.SQRT1_2
+    const left = { x: x + (dx - dz) * k, z: z + (dx + dz) * k }
+    const right = { x: x + (dx + dz) * k, z: z + (dz - dx) * k }
+    if (terrainHeight(left.x, left.z) < terrainHeight(right.x, right.z)) tryMove(left) || tryMove(right)
+    else tryMove(right) || tryMove(left)
+  }
+  return [from.x, from.z]
 }
 
 // ---------- construction ----------
@@ -207,7 +212,7 @@ export function createSim(seed: number, classId: ClassDef['id'], save?: SaveData
   const restoredEffect = inventoryEffect(inventory)
   const sim: Sim = {
     tick: 0, time: 0, rng: new Rng(seed), cls,
-    px: ZONE.playerSpawn.x, pz: ZONE.playerSpawn.z,
+    px: ZONE.playerSpawn.x, pz: ZONE.playerSpawn.z, roadRun: 0,
     faceX: 0, faceZ: 1,
     hp: cls.hp, maxHp: cls.hp, dmgBonus: 0,
     atk: 'idle', atkT: 0, atkAimX: 0, atkAimZ: 1,
@@ -236,9 +241,9 @@ export function createSim(seed: number, classId: ClassDef['id'], save?: SaveData
       const p = sim.pockets.find(q => q.id === pid); if (p) p.state = 'cleared'
     }
     sim.gateOpen = zone1Pockets(sim).every(p => p.state === 'cleared')
-    sim.checkpoint = validSave.checkpoint
-    const sh = ZONE.shrines.find(s => s.id === validSave.checkpoint)
-    if (sh) { sim.px = sh.x; sim.pz = sh.z - 1.5 }
+    sim.checkpoint = ZONE.shrines.find(s => s.id === validSave.checkpoint)?.id ?? ZONE.shrines[0]!.id
+    const landing = checkpointLanding(sim.checkpoint)
+    sim.px = landing.x; sim.pz = landing.z
     if (validSave.v === 3) {
       if (validSave.bossDown) sim.bossState = 'dead'
       if (validSave.victory) sim.victory = true
@@ -249,7 +254,7 @@ export function createSim(seed: number, classId: ClassDef['id'], save?: SaveData
       if (validSave.victory) sim.bossState = 'dead'
     }
   }
-  sim.zone2Seen = sim.checkpoint === 'ossuary-gate'
+  sim.zone2Seen = sim.bossState === 'dead' && sim.checkpoint === 'ossuary-gate'
   return sim
 }
 
@@ -311,7 +316,7 @@ export function equipItem(sim: Sim, itemId: ItemId): boolean {
 type DefenseOutcome = 'evade' | 'parry' | 'hit'
 
 function hurtPlayer(sim: Sim, dmg: number, source: Enemy | null = null, parryable = false): DefenseOutcome {
-  if (sim.dead || sim.victory) return 'evade'
+  if (sim.dead) return 'evade'
   const dodging = sim.dodgeT >= PLAYER.dodgeIframe0 && sim.dodgeT <= PLAYER.dodgeIframe1
   if (dodging || sim.invulnT > 0) return 'evade'
   if (parryable && sim.parryT >= 0 && sim.parryT <= PLAYER.parryWindow) {
@@ -423,7 +428,7 @@ function stepPlayer(sim: Sim, inp: Input, dt: number): void {
   // dodge
   if (sim.dodgeT >= 0) {
     sim.dodgeT += dt
-    const [nx, nz] = moveCircle(sim, sim.px, sim.pz, sim.dodgeDX * PLAYER.dodgeSpeed * dt, sim.dodgeDZ * PLAYER.dodgeSpeed * dt, PLAYER.radius, true)
+    const [nx, nz] = moveCircle(sim, sim.px, sim.pz, sim.dodgeDX * PLAYER.dodgeSpeed * dt, sim.dodgeDZ * PLAYER.dodgeSpeed * dt, true)
     sim.px = nx; sim.pz = nz
     if (sim.dodgeT >= PLAYER.dodgeTime) { sim.dodgeT = -1; sim.dodgeCd = PLAYER.dodgeCd }
   } else if (inp.dodge && sim.dodgeCd <= 0 && sim.sipT < 0 && sim.parryT < 0) {
@@ -445,15 +450,26 @@ function stepPlayer(sim: Sim, inp: Input, dt: number): void {
     sim.events.push({ t: 'parryStart', x: sim.px, z: sim.pz })
   }
 
-  // movement (blocked mid-dodge; slowed during sip windup)
+  // Running is a travel pace. Combat inputs and nearby enemies always use the class timing.
+  const surface = waterAt(sim.px, sim.pz)
+  const wading = surface && !deckAt({ x: sim.px, z: sim.pz })
+  const striding = (inp.mx !== 0 || inp.mz !== 0) && !wading && sim.dodgeT < 0 && sim.sipT < 0 &&
+    sim.atk === 'idle' && sim.parryT < 0 && !(inp.attack || inp.skill || inp.parry || inp.dodge || inp.flask)
+  const threatened = (inp.sprint || sim.roadRun > 0) && sim.enemies.some(e =>
+    e.state !== 'dead' && dist(sim.px, sim.pz, e.x, e.z) <= PLAYER.roadRunThreat)
+  if (!striding || threatened) sim.roadRun = 0
+  else sim.roadRun = Math.max(0, Math.min(1, sim.roadRun + (inp.sprint ? 1 : -1) * dt / PLAYER.roadRunRamp))
+
+  // Movement is blocked mid-dodge and slowed during the sip windup.
   if (sim.dodgeT < 0) {
     let [mx, mz] = norm(inp.mx, inp.mz)
-    let spd = cls.speed
+    let spd = cls.speed * (1 + (PLAYER.roadRunScale - 1) * sim.roadRun)
     if (sim.sipT >= 0) spd *= 0.4
     if (sim.parryT >= 0) spd *= 0.35
     if (sim.atk === 'windup' || sim.atk === 'active') spd *= cls.melee ? 0.25 : 0.5
     if (mx !== 0 || mz !== 0) {
-      const [nx, nz] = moveCircle(sim, sim.px, sim.pz, mx * spd * dt, mz * spd * dt, PLAYER.radius, true)
+      if (wading) spd *= surface === 'sea' ? 0.55 : 0.80
+      const [nx, nz] = moveCircle(sim, sim.px, sim.pz, mx * spd * dt, mz * spd * dt, true, true)
       sim.px = nx; sim.pz = nz
       if (sim.atk === 'idle') { sim.faceX = mx; sim.faceZ = mz }
     }
@@ -468,7 +484,7 @@ function stepPlayer(sim: Sim, inp: Input, dt: number): void {
       const dashLen = 3.0
       const steps = 6
       for (let i = 0; i < steps; i++) {
-        const [nx, nz] = moveCircle(sim, sim.px, sim.pz, ax * (dashLen / steps), az * (dashLen / steps), PLAYER.radius, true)
+        const [nx, nz] = moveCircle(sim, sim.px, sim.pz, ax * (dashLen / steps), az * (dashLen / steps), true)
         sim.px = nx; sim.pz = nz
       }
       sim.faceX = ax; sim.faceZ = az
@@ -538,18 +554,12 @@ function stepPlayer(sim: Sim, inp: Input, dt: number): void {
       break
   }
 
-  // shrine interact
-  if (inp.interact) {
-    for (const sh of ZONE.shrines) {
-      if (dist(sim.px, sim.pz, sh.x, sh.z) <= 1.8) {
-        sim.checkpoint = sh.id
-        sim.flasks = PLAYER.flaskMax
-        sim.hp = sim.maxHp
-        sim.events.push({ t: 'shrine', s: sh.id })
-        sim.events.push({ t: 'save' })
-        break
-      }
-    }
+  const shrine = inp.interact && shrineAt(sim)
+  if (shrine) {
+    sim.checkpoint = shrine.id
+    sim.flasks = PLAYER.flaskMax
+    sim.hp = sim.maxHp
+    sim.events.push({ t: 'shrine', s: shrine.id }, { t: 'save' })
   }
 }
 
@@ -599,7 +609,7 @@ function stepEnemy(sim: Sim, e: Enemy, dt: number): void {
   e.t += dt
 
   const d = dist(e.x, e.z, sim.px, sim.pz)
-  const playerAlive = !sim.dead && !sim.victory
+  const playerAlive = !sim.dead
 
   // boss phase check
   if (e.kind === 'barrow' && !sim.phase2 && e.hp <= e.maxHp * BOSS.phase2At) {
@@ -609,7 +619,7 @@ function stepEnemy(sim: Sim, e: Enemy, dt: number): void {
 
   const moveToward = (tx: number, tz: number, mul = 1): void => {
     const [dx, dz] = norm(tx - e.x, tz - e.z)
-    const [nx, nz] = moveCircle(sim, e.x, e.z, dx * enemySpeed(e, sim) * mul * dt, dz * enemySpeed(e, sim) * mul * dt, e.def.radius, false)
+    const [nx, nz] = moveCircle(sim, e.x, e.z, dx * enemySpeed(e, sim) * mul * dt, dz * enemySpeed(e, sim) * mul * dt, false)
     e.x = nx; e.z = nz
     if (dx !== 0 || dz !== 0) { e.faceX = dx; e.faceZ = dz }
   }
@@ -624,7 +634,7 @@ function stepEnemy(sim: Sim, e: Enemy, dt: number): void {
       break
     case 'chase': {
       if (!playerAlive) { e.state = 'return'; e.t = 0; break }
-      if (e.kind !== 'barrow' && dist(e.x, e.z, e.homeX, e.homeZ) > e.def.leash) { e.state = 'return'; e.t = 0; break }
+      if (e.kind !== 'barrow' && (dist(e.x, e.z, e.homeX, e.homeZ) > e.def.leash || dist(sim.px, sim.pz, e.homeX, e.homeZ) > e.def.leash + e.def.aggro * 0.5)) { e.state = 'return'; e.t = 0; break }
       // pick attack
       if (e.kind === 'barrow') {
         if (sim.phase2 && d >= BOSS.volleyMinRange && e.volleyCd <= 0) {
@@ -738,7 +748,7 @@ function stepEnemy(sim: Sim, e: Enemy, dt: number): void {
         }
         if (e.attack === 'strike') {
           // lunge step
-          const [nx, nz] = moveCircle(sim, e.x, e.z, e.lockX * 6 * dt, e.lockZ * 6 * dt, e.def.radius, false)
+          const [nx, nz] = moveCircle(sim, e.x, e.z, e.lockX * 6 * dt, e.lockZ * 6 * dt, false)
           e.x = nx; e.z = nz
         }
       }
@@ -746,7 +756,7 @@ function stepEnemy(sim: Sim, e: Enemy, dt: number): void {
         const [nx, nz] = moveCircle(
           sim, e.x, e.z,
           e.lockX * BOSS.rushSpeed * dt, e.lockZ * BOSS.rushSpeed * dt,
-          e.def.radius, false,
+          false,
         )
         e.x = nx; e.z = nz
         if (!e.contactDone && dist(e.x, e.z, sim.px, sim.pz) <= e.def.radius + PLAYER.radius + 0.25) {
@@ -766,11 +776,12 @@ function stepEnemy(sim: Sim, e: Enemy, dt: number): void {
 // ---------- projectiles ----------
 function stepProjectiles(sim: Sim, dt: number): void {
   for (const p of sim.projs) {
+    const previous = { x: p.x, z: p.z }
     p.x += p.vx * dt
     p.z += p.vz * dt
     p.ttl -= dt
     if (p.ttl <= 0) { p.ttl = -1; continue }
-    if (!walkable(p.x, p.z, 0.05)) { p.ttl = -1; sim.events.push({ t: 'projHit', x: p.x, z: p.z }); continue }
+    if (!walkable(p.x, p.z, p.r) || !passesRocks(previous, p, 0.7)) { p.ttl = -1; sim.events.push({ t: 'projHit', x: p.x, z: p.z }); continue }
     if (p.from === 'player') {
       for (const e of sim.enemies) {
         if (e.state === 'dead') continue
@@ -801,10 +812,20 @@ function stepProjectiles(sim: Sim, dt: number): void {
   sim.projs = sim.projs.filter(p => p.ttl > 0)
 }
 
+// The prompt and the authoritative interact tick use the same reach and progression checks.
+export function shrineAt(sim: Sim) {
+  return ZONE.shrines.find(sh => dist(sim.px, sim.pz, sh.x, sh.z) <= 1.8)
+}
+export function canRingBell(sim: Sim): boolean {
+  return !sim.victory && sim.bossState === 'dead' && inRect(ZONE.victoryTrigger, sim.px, sim.pz)
+    && sim.pockets.some(p => p.id === 'p3' && p.state === 'cleared')
+}
+
 // ---------- world triggers ----------
-function stepTriggers(sim: Sim): void {
+function stepTriggers(sim: Sim, interact: boolean): void {
   for (const pd of ZONE.pockets) {
     const ps = sim.pockets.find(p => p.id === pd.id)!
+    if (pd.zone === 2 && sim.bossState !== 'dead') continue
     if (ps.state === 'idle' && inRect(pd.trigger, sim.px, sim.pz)) {
       ps.state = 'active'
       for (const s of pd.spawns) spawnEnemy(sim, s.kind, s.x, s.z, pd.id, s.elite === true)
@@ -813,33 +834,27 @@ function stepTriggers(sim: Sim): void {
   }
   if (sim.gateOpen && sim.bossState === 'unspawned' && inRect(ZONE.arenaTrigger, sim.px, sim.pz)) {
     sim.bossState = 'active'
-    // The trigger plane and fog wall share a boundary. A player can enter by less
-    // than one radius in the activation tick; place their center on the legal
-    // arena side so ordinary movement never starts inside the collision band.
-    sim.pz = Math.max(sim.pz, ZONE.arenaLockZ + PLAYER.radius + 0.02)
     spawnEnemy(sim, 'barrow', ZONE.bossSpawn.x, ZONE.bossSpawn.z, null)
     sim.events.push({ t: 'bossSpawn' })
     sim.events.push({ t: 'arenaLock' })
   }
-  if (!sim.zone2Seen && sim.pz > ZONE.zone2GateZ) {
+  if (!sim.zone2Seen && sim.bossState === 'dead' && inRect(ZONE.millLane, sim.px, sim.pz)) {
     sim.zone2Seen = true
     sim.events.push({ t: 'zone2' })
   }
-  if (!sim.victory) {
-    const p3 = sim.pockets.find(p => p.id === 'p3')
-    if (p3?.state === 'cleared' && inRect(ZONE.victoryTrigger, sim.px, sim.pz)) {
-      sim.victory = true
-      sim.events.push({ t: 'victory' })
-    }
+  if (interact && canRingBell(sim)) {
+    sim.victory = true
+    sim.events.push({ t: 'victory' })
   }
 }
 
 // ---------- respawn / death ----------
 export function respawn(sim: Sim): void {
   if (!sim.dead) return
-  const sh = ZONE.shrines.find(s => s.id === sim.checkpoint) ?? ZONE.shrines[0]!
-  sim.px = sh.x; sim.pz = sh.z - 1.5
+  const landing = checkpointLanding(sim.checkpoint)
+  sim.px = landing.x; sim.pz = landing.z
   sim.hp = sim.maxHp
+  sim.roadRun = 0
   sim.flasks = PLAYER.flaskMax
   sim.dead = false
   sim.invulnT = 1
@@ -860,30 +875,34 @@ export function respawn(sim: Sim): void {
 }
 
 // ---------- objective ----------
-export function objective(sim: Sim): string {
-  if (sim.victory) return 'The deep is quiet.'
-  if (sim.bossState === 'dead') {
-    const p3 = sim.pockets.find(p => p.id === 'p3')
-    return p3?.state === 'cleared' ? 'Descend the Deep Stair' : 'Cleanse the Drowned Ossuary'
+export function objectiveTarget(sim: Sim): V2 & { label: string } {
+  const p1 = sim.pockets.find(p => p.id === 'p1')!
+  const p2 = sim.pockets.find(p => p.id === 'p2')!
+  const p3 = sim.pockets.find(p => p.id === 'p3')!
+  const target = (id: string, label: string) => {
+    const foe = sim.enemies.find(e => e.pocket === id && e.state !== 'dead')
+    return { ...(foe ? { x: foe.x, z: foe.z } : fixtureAnchor(id)), label }
   }
-  if (sim.bossState === 'active') return 'Slay the Barrow Knight'
-  if (sim.gateOpen) return 'Enter the Barrow door'
-  const zone1 = zone1Pockets(sim)
-  const cleared = zone1.filter(p => p.state === 'cleared').length
-  return `Clear the causeway (${cleared}/${zone1.length})`
+  if (p1.state !== 'cleared') return target('p1', 'Clear the trail at the Grey Strand signpost')
+  if (p2.state !== 'cleared') return target('p2', 'Secure the grain road outside the waystation')
+  if (sim.bossState !== 'dead') return { ...ZONE.bossSpawn, label: sim.bossState === 'active'
+    ? 'Defeat the Barrow Knight on the far bank' : 'Cross Rillford ford and confront the Barrow Knight' }
+  if (p3.state !== 'cleared') return target('p3', 'Drive the drowned from the sluice road north of Rillford')
+  return { ...fixtureAnchor('victory'), label: sim.victory ? 'The grain road is open' : 'Return to Rillford and ring the bell' }
 }
+export function objective(sim: Sim): string { return objectiveTarget(sim).label }
 
 // ---------- main step ----------
 export function step(sim: Sim, inp: Input): SimEvent[] {
   sim.events = []
-  if (sim.dead || sim.victory) {
+  if (sim.dead) {
     sim.tick++
     sim.time += SIM_DT
     return sim.events
   }
   const dt = SIM_DT
   stepPlayer(sim, inp, dt)
-  stepTriggers(sim)
+  stepTriggers(sim, inp.interact)
   for (const e of sim.enemies) stepEnemy(sim, e, dt)
   // enemy-player separation: enemies press to the player's edge, never inside it
   for (const e of sim.enemies) {
@@ -893,7 +912,7 @@ export function step(sim: Sim, inp: Input): SimEvent[] {
     const d = Math.hypot(dx, dz)
     if (d > 1e-6 && d < minD) {
       const push = minD - d
-      const [ex2, ez2] = moveCircle(sim, e.x, e.z, (dx / d) * push, (dz / d) * push, e.def.radius, false)
+      const [ex2, ez2] = moveCircle(sim, e.x, e.z, (dx / d) * push, (dz / d) * push, false)
       e.x = ex2; e.z = ez2
     }
   }
@@ -910,9 +929,9 @@ export function step(sim: Sim, inp: Input): SimEvent[] {
       if (d > 1e-6 && d < minD) {
         const push = (minD - d) / 2
         const ux = dx / d, uz = dz / d
-        const [ax2, az2] = moveCircle(sim, a.x, a.z, -ux * push, -uz * push, a.def.radius, false)
+        const [ax2, az2] = moveCircle(sim, a.x, a.z, -ux * push, -uz * push, false)
         a.x = ax2; a.z = az2
-        const [bx2, bz2] = moveCircle(sim, b.x, b.z, ux * push, uz * push, b.def.radius, false)
+        const [bx2, bz2] = moveCircle(sim, b.x, b.z, ux * push, uz * push, false)
         b.x = bx2; b.z = bz2
       }
     }
@@ -927,7 +946,7 @@ export function step(sim: Sim, inp: Input): SimEvent[] {
 export function simHash(sim: Sim): number {
   const h = new Hasher()
   h.add(sim.tick)
-  h.add(sim.px); h.add(sim.pz); h.add(sim.hp); h.add(sim.flasks)
+  h.add(sim.px); h.add(sim.pz); h.add(sim.roadRun); h.add(sim.hp); h.add(sim.flasks)
   h.add(sim.parryT); h.add(sim.parryCd)
   h.add(sim.souls); h.add(sim.level)
   h.add(sim.inventory.owned.includes('mourning-edge') ? 1 : 0)

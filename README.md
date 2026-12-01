@@ -1,8 +1,8 @@
 # Tervain
 
-## Tervain 0.2 · Rillford Causeway
+## Tervain 0.2.1 · The Grey Strand
 
-The new combat foundation lives in [v0.2](v0.2/README.md). Pick the melee Reaver or the ranged Vessel, cross the flooded grain road, and descend into the ossuary. This playable fork of Hollowmere includes its 60 Hz simulation, two connected zones, boss, relics, and checkpoints. From the repository root, run `npm ci --prefix v0.2` and `npm run dev:0.2`.
+Choose the Reaver or the Vessel beside the wreck on the Grey Strand. The grain road crosses the Deepwood and Rillford’s ford. The journey uses Bellwether Vale’s original terrain, sprite art, homes and animated water, with Hollowmere’s combat running at 60 Hz. From the repository root, run `npm ci --prefix v0.2` and `npm run dev:0.2`. [Controls, playable build and source guide](v0.2/README.md).
 
 ## Bellwether Vale · 0.1
 

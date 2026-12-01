@@ -1,4 +1,5 @@
-// Tervain 0.2 changes the causeway's display name for its place in Bellwether Vale.
+// Tervain 0.2 places Hollowmere's combat encounters on the authored Bellwether Vale map.
+import { ARRIVAL_ROUTE, BELL, ENEMY_SPAWNS, FORD, SPAWN, type V2 } from '../../../src/core/world/layout'
 // Authored content contracts (data only — no runtime state). Single source for tuning.
 // Units: world meters, seconds, 60Hz fixed step.
 
@@ -122,6 +123,7 @@ export const BOSS = {
 }
 
 export const PLAYER = {
+  roadRunScale: 1.6, roadRunRamp: 0.4, roadRunThreat: 12,
   radius: 0.42,
   dodgeSpeed: 11.5, dodgeTime: 0.28, dodgeIframe0: 0.04, dodgeIframe1: 0.24, dodgeCd: 0.9,
   // VESPERKNELL-inspired perfect guard, adapted as a discrete Hollowmere skill.
@@ -139,86 +141,73 @@ export const PLAYER = {
   invulnAfterHit: 0.35,   // brief grace so packs can't stunlock
 }
 
-// ---- Zone: Rillford Causeway ----
+// Simulation positions, world scenery, and player input all use Vale metres.
 export interface Rect { x0: number; z0: number; x1: number; z1: number }
-export interface Obstacle { x: number; z: number; r: number; kind: 'pillar' | 'grave' | 'arch' | 'stone' }
 export interface SpawnDef { kind: 'husk' | 'warden' | 'wight'; x: number; z: number; elite?: boolean }
-export interface PocketDef { id: string; zone: 1 | 2; trigger: Rect; spawns: SpawnDef[] }
+export interface PocketDef { id: string; zone: 1 | 2; optional?: boolean; trigger: Rect; spawns: SpawnDef[] }
+
+const strand = { x: ARRIVAL_ROUTE[0]!.x + 4, z: ARRIVAL_ROUTE[0]!.z }
+const waystation = { x: -103, z: 20 }
+const farBank = { x: FORD.x + 23, z: FORD.z + 8 }
+const sluiceRoad = { x: 4, z: -43 }
+const cut = ENEMY_SPAWNS.find(p => p.id === 'cut_creature')!
+function around(p: V2, width: number, depth: number): Rect {
+  return { x0: p.x - width, z0: p.z - depth, x1: p.x + width, z1: p.z + depth }
+}
+function spawn(kind: SpawnDef['kind'], p: V2, dx: number, dz: number, elite = false): SpawnDef {
+  return { kind, x: p.x + dx, z: p.z + dz, elite }
+}
 
 export const ZONE = {
-  name: 'Rillford Causeway',
-  walk: <Rect[]>[
-    { x0: -7, z0: -5, x1: 7, z1: 9 },      // start plaza (shrine)
-    { x0: -2.2, z0: 8, x1: 2.2, z1: 65 },  // causeway spine
-    { x0: -8.5, z0: 15, x1: 8.5, z1: 28 }, // pocket 1 flats
-    { x0: -9.5, z0: 33, x1: 9.5, z1: 46 }, // pocket 2 flats
-    { x0: -12.5, z0: 51, x1: 12.5, z1: 77 }, // barrow arena
-    // -- zone 2: beyond the Barrow Knight --
-    { x0: -2.2, z0: 76, x1: 2.2, z1: 96 },  // sunken stair corridor
-    { x0: -9, z0: 95, x1: 9, z1: 110 },     // ossuary flats (p3)
-    { x0: -6, z0: 109, x1: 6, z1: 122 },    // deep-stair sanctum
-  ],
-  obstacles: <Obstacle[]>[
-    { x: -4.6, z: 2, r: 0.55, kind: 'pillar' }, { x: 4.6, z: 2, r: 0.55, kind: 'pillar' },
-    { x: -6, z: 19, r: 0.5, kind: 'grave' }, { x: -4.4, z: 24.5, r: 0.5, kind: 'grave' },
-    { x: 5.6, z: 17.5, r: 0.5, kind: 'grave' }, { x: 6.4, z: 23, r: 0.55, kind: 'pillar' },
-    { x: -7.2, z: 36, r: 0.55, kind: 'pillar' }, { x: 7.4, z: 40, r: 0.5, kind: 'grave' },
-    { x: -5.5, z: 43, r: 0.5, kind: 'grave' }, { x: 5.8, z: 35, r: 0.5, kind: 'grave' },
-    { x: 0, z: 30.5, r: 0.9, kind: 'arch' },   // broken arch pinch on the spine (visual; walk-through center)
-    { x: -9.5, z: 58, r: 0.8, kind: 'stone' }, { x: 9.5, z: 58, r: 0.8, kind: 'stone' },
-    { x: -10.5, z: 68, r: 0.8, kind: 'stone' }, { x: 10.5, z: 68, r: 0.8, kind: 'stone' },
-    // -- zone 2 --
-    { x: -1.9, z: 82, r: 0.45, kind: 'grave' }, { x: 1.9, z: 88, r: 0.45, kind: 'grave' },
-    { x: -8.2, z: 96.5, r: 0.55, kind: 'pillar' }, { x: 8.2, z: 106.5, r: 0.55, kind: 'pillar' },
-    { x: 0, z: 97, r: 0.6, kind: 'arch' },  // ossuary threshold, walk-through
-    { x: -5.5, z: 111, r: 0.5, kind: 'stone' }, { x: 5.5, z: 111, r: 0.5, kind: 'stone' },
-  ],
-  lanterns: [
-    { x: -1.9, z: 10 }, { x: 1.9, z: 14 }, { x: -1.9, z: 30.8 }, { x: 1.9, z: 30.2 },
-    { x: -1.9, z: 48 }, { x: 1.9, z: 48 }, { x: -8, z: 21.5 }, { x: 8.6, z: 39.5 },
-    { x: -8.6, z: 56.5 }, { x: 8.6, z: 56.5 }, { x: -9.6, z: 69.5 }, { x: 9.6, z: 69.5 },
-    // -- zone 2 --
-    { x: -1.9, z: 80 }, { x: 1.9, z: 86 }, { x: -1.9, z: 92 }, { x: 1.9, z: 92 },
-    { x: -8, z: 99 }, { x: 8, z: 105 }, { x: -5.5, z: 112 }, { x: 5.5, z: 112 },
-  ],
+  name: 'Grey Strand',
+  playerSpawn: { x: SPAWN.x, z: SPAWN.z },
+  // IDs are persistent. Existing 0.2 saves resume at the corresponding Vale checkpoint.
   shrines: [
-    { id: 'mere-gate', x: 0, z: 0 },
-    { id: 'barrow-door', x: 0, z: 49 },
-    { id: 'ossuary-gate', x: 0, z: 93 },
+    { id: 'mere-gate', label: 'Grey Strand', x: SPAWN.x - 2, z: SPAWN.z + 3.2 },
+    { id: 'barrow-door', label: 'Rillford bell', x: BELL.x + 2, z: BELL.z + 2 },
+    { id: 'ossuary-gate', label: 'Mill lane', x: 5, z: -26 },
   ],
   pockets: <PocketDef[]>[
-    {
-      id: 'p1', zone: 1, trigger: { x0: -8.5, z0: 15, x1: 8.5, z1: 28 },
-      spawns: [
-        { kind: 'husk', x: -5, z: 21 }, { kind: 'husk', x: 5, z: 20 }, { kind: 'husk', x: 0, z: 26 },
-      ],
-    },
-    {
-      id: 'p2', zone: 1, trigger: { x0: -9.5, z0: 33, x1: 9.5, z1: 46 },
-      spawns: [
-        { kind: 'husk', x: -4, z: 38 }, { kind: 'husk', x: 4, z: 42 },
-        { kind: 'warden', x: -7, z: 44, elite: true }, { kind: 'warden', x: 7.5, z: 37 },
-      ],
-    },
-    {
-      id: 'p3', zone: 2, trigger: { x0: -9, z0: 95, x1: 9, z1: 110 },
-      spawns: [
-        { kind: 'wight', x: -5, z: 100 }, { kind: 'wight', x: 5, z: 104, elite: true },
-        { kind: 'husk', x: 0, z: 107 }, { kind: 'warden', x: -6.5, z: 108 },
-      ],
-    },
+    { id: 'p1', zone: 1, trigger: around(strand, 9, 9), spawns: [
+      spawn('husk', strand, -1, -3), spawn('husk', strand, 4, 1), spawn('husk', strand, 1, 5),
+    ] },
+    { id: 'p2', zone: 1, trigger: around(waystation, 9, 8), spawns: [
+      spawn('husk', waystation, -3, -2), spawn('husk', waystation, 3, 2),
+      spawn('warden', waystation, 1, -4, true), spawn('warden', waystation, 3, -1),
+    ] },
+    { id: 'p3', zone: 2, trigger: around(sluiceRoad, 9, 8), spawns: [
+      spawn('wight', sluiceRoad, -2, 3), spawn('wight', sluiceRoad, -3, -3, true),
+      spawn('husk', sluiceRoad, 2, -1), spawn('warden', sluiceRoad, 1, -5),
+    ] },
+    // The quarry rescue lives alongside the road campaign and uses the same persistent pocket state.
+    { id: 'cut', zone: 1, optional: true, trigger: around(cut, 8, 8), spawns: [
+      spawn('wight', cut, 0, 0, true),
+    ] },
   ],
-  // Boss gate: bars the causeway at z=50 until p1+p2 cleared.
-  bossGateZ: 50,
-  bossSpawn: { x: 0, z: 64 },
-  arenaTrigger: <Rect>{ x0: -12.5, z0: 53, x1: 12.5, z1: 77 },
-  // While the Barrow Knight lives, the player cannot retreat below this line (fog gate).
-  arenaLockZ: 53,
-  // Zone-2 gate: bars the sunken stair corridor until the Barrow Knight is dead.
-  zone2GateZ: 78,
-  // Victory: the deep stair, only live once the ossuary pocket (p3) is cleared.
-  victoryTrigger: <Rect>{ x0: -6, z0: 117, x1: 6, z1: 122 },
-  playerSpawn: { x: 0, z: -1.5 },
+  bossSpawn: farBank,
+  arenaTrigger: around(farBank, 9, 9),
+  arenaBounds: around(farBank, 15, 14),
+  millLane: around({ x: 5, z: -28 }, 15, 24),
+  victoryTrigger: around(BELL, 3, 3),
+}
+
+/** The opening waystone stands clear of the wreck provisions; waking places the player on the original landing. */
+export function checkpointLanding(id: string): V2 {
+  const shrine = ZONE.shrines.find(s => s.id === id)
+  if (!shrine || shrine.id === 'mere-gate') return ZONE.playerSpawn
+  return { x: shrine.x, z: shrine.z - 1.5 }
+}
+
+export function fixtureAnchor(name: string): V2 {
+  switch (name) {
+    case 'p1': return strand
+    case 'p2': return waystation
+    case 'boss': case 'bossrush': case 'bossp2': return { x: farBank.x, z: farBank.z - 5 }
+    case 'p3': case 'z2': return sluiceRoad
+    case 'cut': return cut
+    case 'victory': return BELL
+    default: return ZONE.playerSpawn
+  }
 }
 
 export const SIM_DT = 1 / 60

@@ -1,10 +1,13 @@
+// Tervain's bot follows the same Vale road, ford and bell objectives as the player.
+import { ARRIVAL_ROUTE, FORD, ROADS, type V2 } from '../../../src/core/world/layout'
+import { walkingRoute } from '../../../src/isometric/walkingRoute'
 // Deterministic scripted player ("bot"): proves the slice is completable and powers ?bot=1.
 // Reads sim state only — no randomness of its own beyond sim.rng-free heuristics.
 import {
   type Sim, type Input, type Enemy, NULL_INPUT, step, respawn, simHash, createSim,
-  enemyAttackTiming, walkable,
+  enemyAttackTiming, traversable,
 } from './sim'
-import { ZONE, BOSS, ENEMIES } from './content'
+import { ZONE, BOSS, fixtureAnchor } from './content'
 
 function dist(ax: number, az: number, bx: number, bz: number): number { return Math.hypot(ax - bx, az - bz) }
 function norm(x: number, z: number): [number, number] {
@@ -23,29 +26,68 @@ function nearestFoe(sim: Sim): Enemy | null {
   return best
 }
 
-function currentTarget(sim: Sim): { x: number; z: number; interact: boolean } {
-  const p1 = sim.pockets.find(p => p.id === 'p1')!
-  const p2 = sim.pockets.find(p => p.id === 'p2')!
-  const p3 = sim.pockets.find(p => p.id === 'p3')!
-  if (p1.state !== 'cleared') return { x: 0, z: 21.5, interact: false }
-  if (p2.state !== 'cleared') return { x: 0, z: 39.5, interact: false }
+const village = ARRIVAL_ROUTE[ARRIVAL_ROUTE.length - 1]!
+const fordRoad = [village, ...ROADS.find(road => road.points[road.points.length - 1]?.x === FORD.x)!.points,
+  { x: 64, z: 44 }, ZONE.bossSpawn]
+const millRoad = [village, ...ROADS.find(road => road.points[road.points.length - 1]?.z === -58)!.points]
+const strandRoad = [ZONE.playerSpawn, ...ARRIVAL_ROUTE]
+
+// Join the road at its nearest station and walk forward to a point a few metres ahead.
+function follow(sim: Sim, road: readonly V2[], end: V2, interact = false): V2 & { interact: boolean } {
+  const line = [...road, end]
+  let best = Infinity
+  let destination = end
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1]!, b = line[i]!
+    const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz)
+    if (!length) continue
+    const t = Math.max(0, Math.min(1, ((sim.px - a.x) * dx + (sim.pz - a.z) * dz) / (length * length)))
+    const d = Math.hypot(sim.px - a.x - dx * t, sim.pz - a.z - dz * t)
+    if (d > best) continue
+    best = d
+    const forward = t + 4 / length
+    const next = line[i + 1]
+    if (forward > 1 && next) {
+      const [nx, nz] = norm(next.x - b.x, next.z - b.z)
+      const remaining = Math.min((forward - 1) * length, Math.hypot(next.x - b.x, next.z - b.z))
+      destination = { x: b.x + nx * remaining, z: b.z + nz * remaining }
+    } else destination = { x: a.x + dx * Math.min(1, forward), z: a.z + dz * Math.min(1, forward) }
+  }
+  return { ...destination, interact: interact && Math.hypot(end.x - sim.px, end.z - sim.pz) <= 1.6 }
+}
+
+function currentTarget(sim: Sim): V2 & { interact: boolean } {
+  const needs = (id: string) => sim.pockets.find(p => p.id === id)?.state !== 'cleared'
+  if (needs('p1')) return follow(sim, [ZONE.playerSpawn], fixtureAnchor('p1'))
+  if (needs('p2')) return follow(sim, strandRoad.slice(0, 8), fixtureAnchor('p2'))
+  const bell = ZONE.shrines[1]!
   if (sim.bossState !== 'dead') {
-    // checkpoint may have already advanced past 'barrow-door' (e.g. the zone-2
-    // shrine) by the time we loop back here after a death — only chase the
-    // barrow-door save while the fight itself is still unresolved.
-    if (sim.checkpoint !== 'barrow-door') {
-      const sh = ZONE.shrines[1]!
-      return { x: sh.x, z: sh.z - 1, interact: true }
-    }
-    return { x: ZONE.bossSpawn.x, z: ZONE.bossSpawn.z - 4, interact: false }
+    if (sim.checkpoint !== bell.id) return follow(sim, strandRoad, bell, true)
+    return follow(sim, fordRoad, fixtureAnchor('boss'))
   }
-  // zone 2: beyond the Barrow Knight
-  if (sim.checkpoint !== 'ossuary-gate') {
-    const sh = ZONE.shrines.find(s => s.id === 'ossuary-gate')!
-    return { x: sh.x, z: sh.z - 1, interact: true }
+  const laneShrine = ZONE.shrines[2]!
+  if (sim.checkpoint !== laneShrine.id) {
+    return follow(sim, [...fordRoad].reverse().concat(millRoad.slice(1, 3)), laneShrine, true)
   }
-  if (p3.state !== 'cleared') return { x: 0, z: 102, interact: false }
-  return { x: 0, z: 120, interact: false }
+  if (needs('p3')) return follow(sim, [laneShrine], fixtureAnchor('p3'))
+  return follow(sim, [...millRoad].reverse(), fixtureAnchor('victory'), true)
+}
+
+// Use the Vale's short-range path search when a tree, rail or foundation blocks the next station.
+type Detour = { path: V2[]; until: number }
+const detours = new WeakMap<Sim, Detour>()
+function travelDirection(sim: Sim, goal: V2): [number, number] {
+  let waypoint = goal
+  let detour = detours.get(sim)
+  if (!detour || sim.tick > detour.until || !detour.path.length) {
+    const from = { x: sim.px, z: sim.pz }
+    const path = traversable(from, goal) ? [] : walkingRoute(from, goal, false, traversable)
+    detour = { path, until: sim.tick + 100 }
+    detours.set(sim, detour)
+  }
+  while (detour.path[0] && dist(sim.px, sim.pz, detour.path[0].x, detour.path[0].z) < 0.4) detour.path.shift()
+  if (detour.path[0]) waypoint = detour.path[0]
+  return norm(waypoint.x - sim.px, waypoint.z - sim.pz)
 }
 
 // Perpendicular strafe dir (deterministic side pick by tick parity window).
@@ -59,29 +101,8 @@ export function botInput(sim: Sim): Input {
   if (sim.dead || sim.victory) return inp
   const cls = sim.cls
   const foe = nearestFoe(sim)
-  // Line-of-fire check: projectiles die on non-walkable ground, and enemies have no
-  // pathfinding. A blocked line means a wall standoff (observed: warden duel across the
-  // p1/p2 void — both sides plinked the wall forever). Break engagement and walk the
-  // objective route instead; the line clears once both stand in the same pocket.
-  // 'void' = the line crosses water between pockets: no shot will ever connect from
-  // here — take the objective route (spine) instead. 'prop' = a grave/pillar in the
-  // same pocket: advancing a few meters restores the line. Two different answers.
-  const lineState = (e: Enemy): 'clear' | 'prop' | 'void' => {
-    const d = dist(e.x, e.z, sim.px, sim.pz)
-    const steps = Math.max(2, Math.ceil(d / 0.8))
-    for (let i = 1; i < steps; i++) {
-      const x = sim.px + ((e.x - sim.px) * i) / steps
-      const z = sim.pz + ((e.z - sim.pz) * i) / steps
-      if (!walkable(x, z, 0.05)) {
-        const inAnyRect = ZONE.walk.some(r => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1)
-        return inAnyRect ? 'prop' : 'void'
-      }
-    }
-    return 'clear'
-  }
-  // Melee doesn't need a firing line — gating it on obstacles makes the reaver refuse
-  // every fight behind a gravestone. Ranged is the class whose damage dies on walls.
-  const foeLine = foe && !cls.melee ? lineState(foe) : 'clear'
+  // A boulder, house or trunk can cover a ranged opponent even on the same road.
+  const foeLine = !foe || cls.melee || traversable({ x: sim.px, z: sim.pz }, foe) ? 'clear' : 'prop'
   const engaged = !!foe && dist(foe.x, foe.z, sim.px, sim.pz) < 12
     && (foe.state !== 'idle' || dist(foe.x, foe.z, sim.px, sim.pz) < foe.def.aggro + 1)
     && foeLine === 'clear'
@@ -168,13 +189,9 @@ export function botInput(sim: Sim): Input {
     return inp
   }
 
-  // Prop-blocked skirmish (ranged only): a live foe is nearby in the SAME pocket but a
-  // grave/pillar eats the shot — parking at the waypoint deadlocks (observed at the p2
-  // waypoint). Close on the foe; moveCircle slides around the prop and the engagement
-  // resumes the moment the line clears. Void-blocked lines fall through to waypoint
-  // travel instead (advancing into a rect corner just pins the bot).
+  // Close around tree cover to re-establish line of sight for the Vessel's bolts.
   if (foe && !cls.melee && foeLine === 'prop' && foe.state !== 'idle' && dist(foe.x, foe.z, sim.px, sim.pz) < 12) {
-    const [dx, dz] = norm(foe.x - sim.px, foe.z - sim.pz)
+    const [dx, dz] = travelDirection(sim, foe)
     inp.mx = dx; inp.mz = dz
     if (Math.floor(sim.tick / 45) % 6 === 5) {
       const [sx, sz] = strafe(sim, dx, dz)
@@ -185,17 +202,11 @@ export function botInput(sim: Sim): Input {
 
   // travel to objective waypoint
   const tgt = currentTarget(sim)
-  const d = dist(tgt.x, tgt.z, sim.px, sim.pz)
-  if (d > 0.6) {
-    const [dx, dz] = norm(tgt.x - sim.px, tgt.z - sim.pz)
+  inp.sprint = true
+  if (tgt.interact) inp.interact = true
+  if (dist(tgt.x, tgt.z, sim.px, sim.pz) > 0.32) {
+    const [dx, dz] = travelDirection(sim, tgt)
     inp.mx = dx; inp.mz = dz
-    // deterministic wiggle to slip around obstacle circles
-    if (Math.floor(sim.tick / 45) % 6 === 5) {
-      const [sx, sz] = strafe(sim, dx, dz)
-      inp.mx = (dx + sx * 0.7); inp.mz = (dz + sz * 0.7)
-    }
-  } else if (tgt.interact) {
-    inp.interact = true
   }
   return inp
 }

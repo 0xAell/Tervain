@@ -1,3 +1,5 @@
+import { angleOf } from './propRotation';
+export { angleOf, rotate } from './propRotation';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { PhysicalObjectPose, WorldState } from '../core/game/types';
 import {
@@ -63,18 +65,7 @@ function immersed(p: Point, height: number, water: WetPoint | null, time: number
   const surface = water.course === 'ocean' ? floatHeight(p.x, p.z, water.bank, time) / 8 : 0;
   return Math.max(0, Math.min(1, (surface - p.y + height / 2) / height));
 }
-export const angleOf = (q: Turn) => Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x));
 const distance = (a: V2, b: V2) => Math.hypot(a.x - b.x, a.z - b.z);
-export function rotate(p: Point, q: Turn): Point {
-  const x = 2 * (q.y * p.z - q.z * p.y),
-    y = 2 * (q.z * p.x - q.x * p.z),
-    z = 2 * (q.x * p.y - q.y * p.x);
-  return {
-    x: p.x + q.w * x + q.y * z - q.z * y,
-    y: p.y + q.w * y + q.z * x - q.x * z,
-    z: p.z + q.w * z + q.x * y - q.y * x,
-  };
-}
 function geometry(s: PropSpec, body: RAPIER.RigidBody, world: RAPIER.World) {
   const hh = s.height / 2;
   const collider = (shape: RAPIER.ColliderDesc, mass: number) =>
