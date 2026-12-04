@@ -5,10 +5,16 @@ import { chromium } from 'playwright';
 const base = new URL(process.argv[2] ?? 'http://127.0.0.1:4173/');
 base.searchParams.set('qa', '1');
 base.searchParams.set('mute', '1');
+const software = process.env.SOFTWARE_GL === '1';
+const routeTimeout = software ? 90000 : 35000;
 const browser = await chromium.launch({
   headless: true,
   executablePath: process.env.CHROME || undefined,
-  args: ['--mute-audio', '--enable-unsafe-swiftshader'],
+  args: [
+    '--mute-audio',
+    '--enable-unsafe-swiftshader',
+    ...(software ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
+  ],
 });
 const shots = process.env.SHOTS;
 if (shots) await mkdir(shots, { recursive: true });
@@ -41,6 +47,7 @@ try {
     .filter((key) => catalog[key].url)
     .sort();
   assert.deepEqual(slots.sort(), supplied);
+  console.log('Loaded the 3D world and its ' + supplied.length + ' supplied models.');
   await page.locator('#sound').click();
   await page.waitForFunction(() => {
     const a = tervainQA.audio;
@@ -48,8 +55,14 @@ try {
   });
   await page.locator('#sound').click();
   assert.equal(await page.evaluate(() => tervainQA.audio.muted), true);
+  const beforeDodge = await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]);
   await page.locator('#roll').click();
-  await page.waitForFunction(() => tervainQA.state.roll > 0);
+  await page.waitForFunction(
+    (p) =>
+      Math.hypot(tervainQA.state.x - p[0], tervainQA.state.z - p[1]) > 1.5 &&
+      tervainQA.state.roll === 0,
+    beforeDodge,
+  );
   const first = await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]);
   await page.keyboard.down('d');
   await page.waitForFunction(
@@ -60,15 +73,16 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('#resume').click();
   await snap(page, 'strand');
+  console.log('Both recordings, dodge displacement, keyboard movement and pause passed.');
   const clickSite = async (i) => {
     const [x, y] = await page.evaluate((i) => tervainQA.project(i), i);
     await page.mouse.click(x, y);
   };
   await clickSite(0);
-  await page.waitForFunction(() => tervainQA.state.timber === 1, null, { timeout: 25000 });
+  await page.waitForFunction(() => tervainQA.state.timber === 1, null, { timeout: routeTimeout });
   const stage = async (test) => {
     await page.locator('#objective').click();
-    await page.waitForFunction(test, null, { timeout: 35000 });
+    await page.waitForFunction(test, null, { timeout: routeTimeout });
   };
   await stage(() => tervainQA.state.rush === 1);
   await page.locator('#pause').click();
@@ -78,6 +92,7 @@ try {
   assert.equal(await page.evaluate(() => tervainQA.state.timber + tervainQA.state.rush), 2);
   await stage(() => tervainQA.state.rope === 1);
   await stage(() => tervainQA.state.built === 1);
+  console.log('Restored inventory, crafted rope and repaired the bridge.');
   await snap(page, 'bridge');
   await page.locator('#objective').click();
   await page.waitForFunction(
@@ -86,7 +101,7 @@ try {
       return Math.hypot(s.x - s.guardX, s.z - s.guardZ) < 2.4;
     },
     null,
-    { timeout: 35000 },
+    { timeout: routeTimeout },
   );
   for (let i = 0; i < 3; i++) {
     const hp = await page.evaluate(() => tervainQA.state.guardHealth);
@@ -100,6 +115,7 @@ try {
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
   assert.equal(await page.evaluate(() => tervainQA.state.bell), 1);
+  console.log('Defeated the guard, rang the bell and restored the completed journey.');
   const mobile = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -111,7 +127,7 @@ try {
   await phone.goto(base.href);
   await phone.getByRole('button', { name: 'New Journey', exact: true }).tap({ timeout: 60000 });
   await phone.locator('#objective').tap();
-  await phone.waitForFunction(() => tervainQA.state.timber === 1, null, { timeout: 35000 });
+  await phone.waitForFunction(() => tervainQA.state.timber === 1, null, { timeout: routeTimeout });
   await phone.locator('#pause').tap();
   await phone.locator('#resume').tap();
   await snap(phone, 'mobile');
@@ -138,6 +154,16 @@ try {
       supplied.length +
       ' catalogued GLBs, placeholder fallback, pointer travel, WASD, touch, both recordings, dodge, crafting, bridge repair, combat, bell and saved journey.',
   );
+} catch (error) {
+  for (const context of browser.contexts())
+    for (const page of context.pages()) {
+      console.error(
+        'Last journey state:',
+        await page.evaluate(() => window.tervainQA?.state).catch(() => null),
+      );
+    }
+  console.error('Browser errors:', errors);
+  throw error;
 } finally {
   await browser.close();
 }

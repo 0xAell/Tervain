@@ -82,6 +82,7 @@ jobs:
       - name: Play the crossing at its Pages path
         env:
           CHROME: /usr/bin/google-chrome
+          SOFTWARE_GL: 1
         run: |
           npm run preview -- --base /Tervain/v0.3/ --port 4173 --strictPort &
           server=$!

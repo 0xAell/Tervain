@@ -96,8 +96,8 @@ void main(){
  #include <colorspace_fragment>
 }
 `;
-function landscape(core, scene) {
-  const n = 178,
+function landscape(core, scene, softwareRenderer) {
+  const n = softwareRenderer ? 112 : 178,
     span = 92,
     field = core.Landscape(n, span);
   const positions = [],
@@ -161,10 +161,18 @@ function landscape(core, scene) {
   }
   waterGeo.setAttribute('position', new T.Float32BufferAttribute(wp, 3));
   waterGeo.setAttribute('bank', new T.Float32BufferAttribute(banks, 1));
-  waterGeo.setIndex(indices);
+  // The water shader discards dry land. Avoid submitting those triangles in the first place.
+  const wet = [];
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i],
+      b = indices[i + 1],
+      c = indices[i + 2];
+    if (Math.min(banks[a], banks[b], banks[c]) <= 0.31) wet.push(a, b, c);
+  }
+  waterGeo.setIndex(wet);
   const water = new Reflector(waterGeo, {
-    textureWidth: 448,
-    textureHeight: 336,
+    textureWidth: softwareRenderer ? 160 : 448,
+    textureHeight: softwareRenderer ? 120 : 336,
     multisample: 0,
     clipBias: 0.002,
     shader: {
@@ -179,6 +187,13 @@ function landscape(core, scene) {
     },
   });
   water.rotation.x = -Math.PI / 2;
+  if (softwareRenderer) {
+    const reflect = water.onBeforeRender.bind(water);
+    let frame = 0;
+    water.onBeforeRender = (...args) => {
+      if (frame++ % 3 === 0) reflect(...args);
+    };
+  }
   scene.add(water);
   return { terrain, water, road };
 }
@@ -243,8 +258,17 @@ export class ValeScene {
       alpha: false,
       powerPreference: 'high-performance',
     }));
-    r.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+    const gl = r.getContext();
+    const gpuInfo = gl.getExtension('WEBGL_debug_renderer_info');
+    const rendererName = gpuInfo
+      ? gl.getParameter(gpuInfo.UNMASKED_RENDERER_WEBGL)
+      : gl.getParameter(gl.RENDERER);
+    this.softwareRenderer = /swiftshader|llvmpipe|softpipe|software rasterizer|lavapipe/i.test(
+      rendererName,
+    );
     r.shadowMap.enabled = true;
+    r.shadowMap.autoUpdate = !this.softwareRenderer;
+    this.shadowFrame = 0;
     r.shadowMap.type = T.PCFShadowMap;
     r.toneMapping = T.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.02;
@@ -255,12 +279,13 @@ export class ValeScene {
     const sun = new T.DirectionalLight(0xffe5bd, 1.84);
     sun.position.set(-23, 39, 13);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    const shadowSize = this.softwareRenderer ? 512 : 2048;
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
     Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 30, bottom: -30, far: 105 });
     sun.shadow.normalBias = 0.036;
     sun.shadow.bias = -0.00028;
     scene.add(sun);
-    const { terrain, water, road } = landscape(core, scene);
+    const { terrain, water, road } = landscape(core, scene, this.softwareRenderer);
     this.land = terrain;
     this.water = water;
     const decor = new T.Group();
@@ -469,6 +494,8 @@ export class ValeScene {
   resize() {
     const w = this.canvas.clientWidth || innerWidth,
       h = this.canvas.clientHeight || innerHeight;
+    const pixelRatio = this.softwareRenderer ? Math.min(1, Math.sqrt(170000 / (w * h))) : 1.6;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -585,6 +612,8 @@ export class ValeScene {
     }
     if (this.cursor.visible && this.t - this.cursorAtTime > 1.5) this.cursor.visible = false;
     this.cameraPose(dt, playing);
+    if (this.softwareRenderer && this.shadowFrame++ % 4 === 0)
+      this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
   }
 }
