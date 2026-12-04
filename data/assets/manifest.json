@@ -42,8 +42,8 @@
   },
   "totals": {
     "all": {
-      "files": 1943,
-      "bytes": 482966195
+      "files": 2017,
+      "bytes": 486673536
     },
     "shipped": {
       "files": 1005,
@@ -59,8 +59,8 @@
         "bytes": 186290894
       },
       "keep": {
-        "files": 938,
-        "bytes": 157769183
+        "files": 1012,
+        "bytes": 161476524
       },
       "rework": {
         "files": 0,
@@ -1397,6 +1397,32 @@
       "replaceBeforeShip": null,
       "files": 1,
       "bytes": 105760
+    },
+    {
+      "id": "vale-3d-kit",
+      "title": "Vale 3D kit (original low-poly models for the 3D rework)",
+      "role": "scenery",
+      "plan": "keep",
+      "why": "Original models for a cel-shaded 3D Tervain on a hex grid: one mesh each, with named palette materials an engine maps to its own toon materials, and footprints on the small hex tile of the BitCraft open-source code.",
+      "source": "tools/vale-kit/build.mjs; see docs/art/vale-3d-kit.md",
+      "fab": null,
+      "replaceWith": null,
+      "replaceBeforeShip": null,
+      "files": 73,
+      "bytes": 3593472
+    },
+    {
+      "id": "vale-3d-kit-catalogue",
+      "title": "Vale 3D kit catalogue",
+      "role": "scenery",
+      "plan": "keep",
+      "why": "Each model’s hex footprint, size, triangle count and materials, and the palette’s lit and shaded colours.",
+      "source": "Written by tools/vale-kit/build.mjs.",
+      "fab": null,
+      "replaceWith": null,
+      "replaceBeforeShip": null,
+      "files": 1,
+      "bytes": 113869
     }
   ],
   "assets": [
@@ -9633,6 +9659,1407 @@
       },
       "plan": "drop",
       "unreal": null
+    },
+    {
+      "path": "assets/models/vale-kit/grotto/ambercap-cluster.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 135884,
+      "sha256": "49f7622cb39e0fc6ff17106ce269d70a99f41d282ab75a880763f2df25e46258",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_AmbercapCluster",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/grotto/cave-rock-mossy.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 108460,
+      "sha256": "50858e4fa25aaf28a28c1622cae1ba1457c25c821baec43bd43b080fd995c670",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_CaveRockMossy",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/grotto/glow-motes.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 37348,
+      "sha256": "a9521666511f616fc92905f800e9a76c735c0bb02ed8145daa47810c5b54426b",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_GlowMotes",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/grotto/glowcap-cluster.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 172860,
+      "sha256": "c1445cabf615c08cdbd2d8ac76263fb28d27aa6527725791f465e3ed0fee98d0",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_GlowcapCluster",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/grotto/glowcap-giant.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 139724,
+      "sha256": "3731a1e8e462bd9a7960f26d26a7e05c7841e1b433495fed5a36b137d92af742",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_GlowcapGiant",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/grotto/glowcap-violet.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 101316,
+      "sha256": "d53a00afd619481c3f5cda23d4165879baef380285d0eed34ceb1a77cb180a54",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_GlowcapViolet",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/grotto/glowfin-newt.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 39564,
+      "sha256": "609267da312e024adf83e616809c399791558f97a4e1fea205cad8de5a4c5992",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_GlowfinNewt",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/grotto/grove-spirit.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 15596,
+      "sha256": "01d03b12c48b85d3d312c3cbe662b26586b0abbab77ba26df659214da1d09019",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_GroveSpirit",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/grotto/lilycap-pads.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 92928,
+      "sha256": "b919022ed145ac1dc00a26ec94a0d87646e776f454b0b69f7b2f19d6512d1e82",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_LilycapPads",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/grotto/skiff-lantern.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 71232,
+      "sha256": "c383cfe599b913e86e7792188cef27bd566a165f50967526146d6ad3bc2246fb",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_SkiffLantern",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/grotto/wellkeeper.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 92124,
+      "sha256": "7997ac7eb1601efa18b66a1f18c33c214f84cff6c29329d31831c34495afbc2c",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Wellkeeper",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/kit.json",
+      "group": "vale-3d-kit-catalogue",
+      "kind": "data",
+      "bytes": 113869,
+      "sha256": "1b9051f39576e2affdce11ba3bcfe72ec793b207a1bd40eedccca06f3194af34",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": null
+    },
+    {
+      "path": "assets/models/vale-kit/nature/apple-tree.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 33444,
+      "sha256": "9f09b2caf437b71a6406deb9dea7da99c8708cf8271d52f7abadff546e0626f1",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_AppleTree",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/birch-strand.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 59656,
+      "sha256": "639ba74df4712e392d0e37eac6253444a808c49c74e5ff9fa33efbbfb920bba0",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_BirchStrand",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/boulder-granite.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 18908,
+      "sha256": "e885d1e1a8d374223e955249cac87818971bfd4bc9e9549cc2b735681164c906",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_BoulderGranite",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/bush-bramble.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 14196,
+      "sha256": "bda626cce3c916cc4bc2b7d7109dd675b4827d7308fb9c3193e8a3a887aaf34b",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_BushBramble",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/crop-wheat.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 102116,
+      "sha256": "c9041fb248848ac722601905a6e2347606338c1ec96bd353155db1323206561d",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_CropWheat",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/driftwood.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 9752,
+      "sha256": "2185ee8dee882232296ec479ad5d6327a7b8bd507d0724a081eced0f72d1d168",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Driftwood",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/herb-patch.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 48776,
+      "sha256": "d8a0811468601dee1305f08d084bd8e2c4007f33102372c389818e33d7b17a42",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_HerbPatch",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/log-fallen.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 20924,
+      "sha256": "964fc96774344ac67ffe320e9490d141402768466b4913b819274b6ed63586a5",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_LogFallen",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/mushroom-cluster.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 48936,
+      "sha256": "eb522e2214c29530c92a1c487d1e426efde857bc7c9637c82ddeb6fdd1bf64be",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_MushroomCluster",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/oak-vale-young.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 39060,
+      "sha256": "1004f6d0bc8e7f08b1aef5d443bbf256683b83756d62a3fd3a2133b2f4b5e09d",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_OakValeYoung",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/oak-vale.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 67868,
+      "sha256": "a3458ac753369d518b74e0b95e276a7535461db77428a5b6b5f7d76b933a0492",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_OakVale",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/ore-copper.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 28832,
+      "sha256": "b790e12bafacd7ac45375b6a0556faa7fb934bc6577ee69e2864b6eb192d3a15",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_OreCopper",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/ore-iron.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 26484,
+      "sha256": "e388a0579db42bdab12c59fab5c89734a36f449f20947bc7e26e8941094f49da",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_OreIron",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/pine-deepwood-young.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 36508,
+      "sha256": "c246f4c6f572fcc9848cbad4bfcc9a71b1acb7999ca81928a4e16a9dd988d652",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_PineDeepwoodYoung",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/pine-deepwood.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 42112,
+      "sha256": "9c940a075288bd28c5cabfebbee45d261d478181752c49a8b3dbe7ea6581b1aa",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_PineDeepwood",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/quarry-outcrop.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 59788,
+      "sha256": "d44b99e7ba381aec0a6e2b875e47174d771f68fbbf1a0bf8b732911162b9276c",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_QuarryOutcrop",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/reed-clump.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 21764,
+      "sha256": "9de81ee0e004b3996f74f1cfbf5a40e6ba083c105fdf7a2b9abaa32ea00fce02",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_ReedClump",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/rock-cluster.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 6800,
+      "sha256": "770e5dd1e08d952e701541e2ce52db674762516429bf72d0cd7832205fb987e2",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_RockCluster",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/nature/stump-oak.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 21496,
+      "sha256": "0be950e194cdaf64dc998fc4f2b192cb767de1ac58f02bf10391d427db079bf4",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_StumpOak",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/stations/anvil.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 18648,
+      "sha256": "59e7a0c0edf1ec3f774a85dd83847bc55b37e2b25c4aab3e08f96ba93a88b2bf",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Anvil",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/stations/barrel.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 33480,
+      "sha256": "408160e6c7bbbba913f295cd5823898f878d16e39f23d54afb3dd86a515c1962",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Barrel",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/stations/campfire.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 86392,
+      "sha256": "e6562bcad3f42e8faf578eeb4f833917c8e80216dd9577d964808cf36e110f8c",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Campfire",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/stations/chest.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 24100,
+      "sha256": "6b3e63158f5566ad963d2bf517b2fb2e49325cea7b1003cc1a36ae6fa39adf21",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Chest",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/stations/crate.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 21612,
+      "sha256": "f1d6aa0e3f7d5b15701e763c8b447e50f7176425eb390f24d023ba7fb20332bb",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Crate",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/stations/forge.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 50252,
+      "sha256": "42070af671472747b13d2fa73e58a422f26e49bf21e5415e85588c038a1c3692",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Forge",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/stations/grain-sacks.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 26292,
+      "sha256": "3d3799187f7ccd7f170a5d8e2450ab0cfd452fd7005dad8eab6d7b054e822f47",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_GrainSacks",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/stations/kiln.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 49308,
+      "sha256": "0163adcf4cfbc4880f97393e9b32a3a4b80d4b5ab643c569d8b570cf482ad25b",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Kiln",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/stations/loom.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 47196,
+      "sha256": "4787aac34883ee87c19bb8facbea7a8fb19010a21b1bea7e854f4d29ad830e01",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Loom",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/stations/quern.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 33644,
+      "sha256": "16224a6f9c5f860354ed4e1e111ed6b5b6a8ac6b88684edfa394a5371934cb0e",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Quern",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/stations/tanning-rack.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 30444,
+      "sha256": "40baf7004421129be86a4ef82be5e6661135f38dfb6fdb5f3542c9860e39df59",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_TanningRack",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/stations/woodpile.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 59588,
+      "sha256": "5a91d9d21179fe95334a4d4cf74b745d8a51d73c5559110dec85fc3e57ba4aa4",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Woodpile",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/stations/workbench.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 34500,
+      "sha256": "df751365db26213426e6d9f19fd73feb95707a183ae46d047230c7844f6db4cd",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Workbench",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/tools/axe.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 10848,
+      "sha256": "a7401fefb6c14659b1ce4c0830868aa2b62393259834746c45fb7e7e426815d7",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Axe",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/tools/bow.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 24432,
+      "sha256": "5bc7d509add4bfbb5c9e0a7a07bdd01f8c1dfd61d9808adb0e1aa949be706599",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Bow",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/tools/hammer.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 11784,
+      "sha256": "1d3c73e1721edf36cd815962ef8fb36462e9667b87c1695e35a6da557cbb7b41",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Hammer",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/tools/knife.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 6956,
+      "sha256": "8537f130386fa231392d69c553c0cd3b5b2722c288cc8eee7d4dffcabc0c458e",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Knife",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/tools/pickaxe.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 15856,
+      "sha256": "4c11c789d5bcdd38e8305cccaae4cfbea8290b538d65094628a5baef6d66aa3f",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Pickaxe",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/tools/sickle.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 12252,
+      "sha256": "7fc01fce9ea2caa92aaa0ac9ebc586aa714b891d14587064db98929379cb4972",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Sickle",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/tools/spade.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 11320,
+      "sha256": "548e7e10e3fd3d8e9886b86e39722702a4875a13e5721d02a24c99966613cd5e",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Spade",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/tools/sword.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 13520,
+      "sha256": "d81245695dcf27b4648755aab0f6dcd559ee5b4e67b4083b25c25ce1e7e664fa",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Sword",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/tools/torch.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 15304,
+      "sha256": "4c34f7a6a4f768edd7031cdd0b64ceeb08161081c5debb0a05e0d936e8b18c4e",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Torch",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/bell-frame-dry.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 68776,
+      "sha256": "791861fb7e4bd20b13e36d433d95b20fb84d0538f88334252556293263c43d4c",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_BellFrameDry",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/bench-log.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 10080,
+      "sha256": "c743f5321e36ee49a8b9c17c19d291a275ff3f6573e5b4ad469bd35dcbefff69",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_BenchLog",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/boat-wreck.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 141436,
+      "sha256": "5ab172e6dfdb56cb4307381a70b529792e861aa0865de14d0c3bef6aec5b7952",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_BoatWreck",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/cottage-rillford.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 130208,
+      "sha256": "e957bcdab49fcae33fc87c14972f0ef9b80954207dc3705e2fcb611fc5beedeb",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_CottageRillford",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/fence-gate.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 21032,
+      "sha256": "67b3fe567164db86122e55b4f37caa58e32f21f76fc11be74fe454464b3f78d2",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_FenceGate",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/fence-section.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 13244,
+      "sha256": "ebbec54fd22d6fd51f77f384336bcb6fb16ba3a50087bedcf9333761d3b04746",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_FenceSection",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/footbridge.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 70220,
+      "sha256": "18474c5bc82ebf7c09ddd4fb9d0bc1cc6901ada1a5a38644f0abd81ffbb15983",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Footbridge",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/hegemony-standard.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 36288,
+      "sha256": "cc185418fe11448e9e751361125b64c7072bdcf3ea9a5a57191e7de3185838e9",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_HegemonyStandard",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/lantern-post.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 20896,
+      "sha256": "fd7b9cdb1839ceb988bcc6f71e2adf588c386d4679154f4d7544bbc2981d3b0c",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_LanternPost",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/market-stall.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 66996,
+      "sha256": "df8847c0dbfe8e28dc42b5099e937b959c566b76b1bc4c521d0b890bb6b71335",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_MarketStall",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/merchant-wagon.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 152504,
+      "sha256": "ab779e0e9af49f29a5c5e541b76c6604c272254568b35437413a16c121f747f7",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_MerchantWagon",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/noticeboard.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 21936,
+      "sha256": "97d36bd36f1e2300bb6da4b81c1936bb8f7443dee4b65490c76cd7d2d19f314c",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Noticeboard",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/paving-cobble.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 49368,
+      "sha256": "1aba8fe12540201b1d3529c10125b14d6f861d5bb5089a2051cf2a302bd4c0c4",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_PavingCobble",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/paving-gravel.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 45352,
+      "sha256": "143b7799764b1ac8314d8cdbe12f117383472ed3a0af361dbaf1324a7370cc4c",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_PavingGravel",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/paving-planks.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 10356,
+      "sha256": "ec44d88f425a12372e5fc4c40d86ebcdf060e14ba3b4b5f8fca069303657f2d5",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_PavingPlanks",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/signpost.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 26644,
+      "sha256": "9a2462fd7745ed32175ca1524413569570605ac852f19e599930ea71730a81dd",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Signpost",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/sluice-gate.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 69444,
+      "sha256": "d4906e948111c2a31a507d923641d6c1be2c0ce9f02277fea53bfaffa1ba237f",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_SluiceGate",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/tent-caravan.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 25448,
+      "sha256": "95963c0297108c65152217e8a2c43e8fda8c731298de4ec1c1329b52861904a0",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_TentCaravan",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/watermill.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 155344,
+      "sha256": "7085bc22b297fd5ad86ebb2157d20ca8aabe0e413bf89ab050aa040cee289d59",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Watermill",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/waystone.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 37900,
+      "sha256": "ca8a9b24c9c1e45f38a6a9518ac6ea69cd42e750e5af6a8c907d78ee2f9039ca",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Waystone",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/village/well-accord.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 67816,
+      "sha256": "10b50232c9f1b42a20446d54db8f5308eb0505b1327e9b9faaafb32fb6cf5238",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_WellAccord",
+        "lod": null
+      }
     },
     {
       "path": "assets/pixellab/provenance.json",

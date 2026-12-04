@@ -32,6 +32,7 @@ The editable PNG sequences, original provider images and typeface are in `assets
 - **Web build.** [Play Bellwether Vale in your browser](https://0xaell.github.io/Tervain/). The [Gothic 3 study](gothic3/) has its own build.
 - **Port seed.** Phase 0 of the [roadmap](docs/unreal/roadmap.md) is done: the engine-agnostic core, the exported data, the asset manifest, the porting docs and the C++ skeleton. All of it was prepared without the engine at hand. CI compiles, links and runs the skeleton against stand-ins for the engine's headers, but nothing has been built or imported in Unreal Engine yet. That is the first job of phase 1. A dated [review](docs/unreal/seed-review.md) scores each piece and says what is missing.
 - **Assets.** The playable cast, animals, scenery and instruments are built from editable source. [Valley art and sound](docs/art/valley-craft.md).
+- **3D kit.** 73 original low-poly models for the planned 3D rework on a hex grid, cel-shaded and single-player: the [Vale 3D kit](docs/art/vale-3d-kit.md).
 - **Not started.** A desktop package, and anything to do with a store release.
 
 The road leads from the wreck through the old pines to a caravan camp above Rillford. An original waltz, *The Ford at First Light*, opens the journey.
