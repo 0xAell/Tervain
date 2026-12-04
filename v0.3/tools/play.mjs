@@ -116,6 +116,8 @@ try {
   await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
   assert.equal(await page.evaluate(() => tervainQA.state.bell), 1);
   console.log('Defeated the guard, rang the bell and restored the completed journey.');
+  // Release the desktop WebGL context before a small software-rendering runner starts the phone.
+  await ctx.close();
   const mobile = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -125,14 +127,14 @@ try {
   const phone = await mobile.newPage();
   monitor(phone);
   await phone.goto(base.href);
-  await phone.getByRole('button', { name: 'New Journey', exact: true }).tap({ timeout: 60000 });
+  await phone.waitForFunction(() => window.tervainQA?.draws > 0, null, { timeout: routeTimeout });
+  await phone.getByRole('button', { name: 'New Journey', exact: true }).tap({ timeout: routeTimeout });
   await phone.locator('#objective').tap();
   await phone.waitForFunction(() => tervainQA.state.timber === 1, null, { timeout: routeTimeout });
   await phone.locator('#pause').tap();
   await phone.locator('#resume').tap();
   await snap(phone, 'mobile');
   await mobile.close();
-  await ctx.close();
   assert.deepEqual(errors, []);
   const fallback = await browser.newPage({ viewport: { width: 640, height: 480 } });
   const missing = supplied.includes('guard') ? 'guard' : supplied[0];
