@@ -1,7 +1,6 @@
 import { CONIFER_MAX_SCALE, ORCHARD_MAX_SCALE, PALM_MAX_SCALE } from '../core/world/treeScale';
 import * as THREE from 'three';
-import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { createGltfLoader } from './assets/gltfLoader';
+import { parseModel, type ModelGltf } from './assets/gltfLoader';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Species, TreeVariant } from './treeGen';
 import { assertNaturalModelBudget } from './naturalModelBudget';
@@ -83,9 +82,9 @@ const heroNoTwigs = () => heroFlag('heronotwigs');
 export function activeMeshyTreeIds(enabled = heroOakEnabled(), birches = heroBirchEnabled(), bushes = heroBushEnabled(), orchards = heroOrchardEnabled(), sentinels = heroSentinelEnabled()): readonly string[] {
   return enabled ? [...MESHY_TREE_IDS, ...HERO_OAK_IDS, ...(birches ? HERO_BIRCH_IDS : []), ...(bushes ? HERO_BUSH_IDS : []), ...(orchards ? HERO_ORCHARD_IDS : []), ...(sentinels ? HERO_SENTINEL_IDS : [])] : MESHY_TREE_IDS;
 }
-export type MeshyTreeTemplates = ReadonlyMap<string, readonly [GLTF, GLTF, GLTF]>;
+export type MeshyTreeTemplates = ReadonlyMap<string, readonly [ModelGltf, ModelGltf, ModelGltf]>;
 export const MESHY_TREE_LODS = ['near', 'mid', 'far'] as const;
-const pending = new Map<string, Promise<GLTF>>();
+const pending = new Map<string, Promise<ModelGltf>>();
 
 /** Broadleaf kinds whose exported leaflets leave a thin crown (A70). */
 const BROADLEAF = new Set<Species>(['oak', 'birch', 'orchard']);
@@ -130,6 +129,11 @@ export const CLUSTER_SCALE = 0.85;
 /** Cluster-canopy cards (A134): a near crown's cap, and a middle crown's share of its source triangles. */
 export const CANOPY_NEAR_CARDS = 6000;
 export const CANOPY_MID_SHARE = 1.2;
+/** A supplied oak's middle clumps and cards, as a share of MID_CANOPY: its middle crown has a third of its near crown's
+ * cards, and at MID_CANOPY's size it read 28% smaller than the near one (A170). */
+const SUPPLIED_OAK_MID_SCALE = 1.25;
+/** Supplied trees whose far file's trunk is holed by its decimation: the far level draws the middle wood (A170). */
+const FAR_WOOD_FROM_MIDDLE: ReadonlySet<string> = new Set(['palm-date']);
 /** A rebuilt far crown (A168) takes as many cards as its far file has, in fewer, larger clumps (FAR_CANOPY). */
 export const CANOPY_FAR_SHARE = 1.0;
 /** A generated oak's far clumps and cards, as a share of FAR_CANOPY: at that size its lobed crown read a quarter smaller than its middle one. */
@@ -332,11 +336,22 @@ function thicken(leaf: THREE.BufferGeometry | null, enabled: boolean, room: numb
 export function meshyTreeUrl(id: string, lod: typeof MESHY_TREE_LODS[number], base = import.meta.env.BASE_URL, page = document.baseURI): URL {
   return modelAssetUrl(`${meshyTreeModelPath(id, lod)}`, base, page);
 }
-export const meshyTreeModelPath = (id: string, lod: typeof MESHY_TREE_LODS[number]): string => `flora/${isHeroTree(id) ? 'hero' : 'meshy-012'}/${id}-${lod}.glb`;
+// Save files and authored placements keep their original planting keys. Every key resolves to a model built for Tervain.
+const authoredTreePaths: Readonly<Record<string, string>> = {
+  'fir-spire': 'craft/silver-fir', 'palm-date': 'craft/date-palm', 'palm-lean': 'craft/wind-palm', 'palm-fan': 'craft/fan-palm',
+  'oak-elder': 'hero/hero-oak', 'tree-0208': 'hero/hero-oak', 'tree-1505': 'hero/hero-oak-c',
+  'tree-1527': 'hero/hero-birch', 'tree-4815': 'hero/hero-birch-b', 'tree-1521': 'hero/hero-bush',
+  'tree-4949': 'hero/hero-apple', 'tree-1537': 'hero/hero-birch-c', 'verdant-sentinel': 'hero/hero-sentinel',
+};
+export function meshyTreeModelPath(id: string, lod: typeof MESHY_TREE_LODS[number]): string {
+  if (!/^[a-z0-9-]+$/.test(id)) throw new Error(`Invalid woodland model ${id}.`);
+  const path = isHeroTree(id) ? `hero/${id}` : authoredTreePaths[id] ?? `craft/${id}`;
+  return `flora/${path}-${lod}.glb`;
+}
 interface Part { geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial; matrix: THREE.Matrix4 }
 interface Parts { wood: Part | null; leaf: Part | null }
 /** Only a rejected, not-yet-pooled parse owns these images; accepted templates stay immutable and cached. */
-function disposeRejectedTree(gltf: GLTF): void {
+function disposeRejectedTree(gltf: ModelGltf): void {
   const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>(), images = new Set<unknown>();
   for (const scene of new Set([gltf.scene, ...gltf.scenes])) scene.traverse(object => {
     const mesh = object as THREE.Mesh;
@@ -350,7 +365,7 @@ function disposeRejectedTree(gltf: GLTF): void {
   geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => t.dispose());
   for (const image of images) if (typeof (image as { close?: unknown } | null)?.close === 'function') (image as { close(): void }).close();
 }
-function assertDecodedTreeTextures(gltf: GLTF, decoded: Parts): void {
+function assertDecodedTreeTextures(gltf: ModelGltf, decoded: Parts): void {
   const json = gltf.parser.json as { materials?: { pbrMetallicRoughness?: { baseColorTexture?: unknown; metallicRoughnessTexture?: unknown }; normalTexture?: unknown; occlusionTexture?: unknown; emissiveTexture?: unknown }[] };
   for (const part of [decoded.wood!, decoded.leaf!]) {
     const material = part.material;
@@ -370,7 +385,7 @@ function assertDecodedTreeTextures(gltf: GLTF, decoded: Parts): void {
   }
 }
 /** Semantic names are authored by the preparation pipeline; opaque leaf volumes are still foliage. */
-export function meshyTreeParts(gltf: GLTF): Parts {
+export function meshyTreeParts(gltf: ModelGltf): Parts {
   gltf.scene.updateMatrixWorld(true);
   const result: Parts = { wood: null, leaf: null };
   gltf.scene.traverse(object => {
@@ -389,18 +404,18 @@ export function meshyTreeParts(gltf: GLTF): Parts {
   return result;
 }
 /** The file a tree model's images come from when it carries none of its own (A71). */
-function sharedImages(gltf: GLTF): string | null {
+function sharedImages(gltf: ModelGltf): string | null {
   const extras = (gltf.parser.json as { asset?: { extras?: { tervainSharedImages?: unknown } } }).asset?.extras;
   return typeof extras?.tervainSharedImages === 'string' ? extras.tervainSharedImages : null;
 }
 
 const TEXTURE_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'] as const;
-const borrowed = new WeakSet<GLTF>();
+const borrowed = new WeakSet<ModelGltf>();
 /**
  * Give a model that carries no images the textures of the near model that does, material by material (matched by role,
  * the name before its `|`: a bush borrows the oak's), slot by slot (A71).
  */
-function borrowTextures(near: GLTF, lod: GLTF) {
+function borrowTextures(near: ModelGltf, lod: ModelGltf) {
   if (!sharedImages(lod) || borrowed.has(lod)) return;
   const source = new Map<string, THREE.MeshStandardMaterial>();
   const role = (name: string) => name.split('|')[0]!.trim().toLowerCase();
@@ -420,7 +435,7 @@ function borrowTextures(near: GLTF, lod: GLTF) {
  * The near model whose images a tree's models share: its own, or the one beside it that its near file names. The hero oaks
  * draw the same bark and leaves, so only hero-oak-near carries them (A159).
  */
-async function imageOwner(id: string, near: GLTF): Promise<GLTF> {
+async function imageOwner(id: string, near: ModelGltf): Promise<ModelGltf> {
   const file = sharedImages(near);
   if (!file) return near;
   const owner = /^(.+)-near\.glb$/.exec(file)?.[1];
@@ -432,8 +447,8 @@ async function imageOwner(id: string, near: GLTF): Promise<GLTF> {
   return source;
 }
 
-async function load(id: string, lod: typeof MESHY_TREE_LODS[number]): Promise<GLTF> {
-  const key = `${id}:${lod}`, existing = pending.get(key);
+async function load(id: string, lod: typeof MESHY_TREE_LODS[number]): Promise<ModelGltf> {
+  const key = meshyTreeModelPath(id, lod), existing = pending.get(key);
   if (existing) return existing;
   const request = withModelLoadSlot(async () => {
     const url = meshyTreeUrl(id, lod);
@@ -441,7 +456,7 @@ async function load(id: string, lod: typeof MESHY_TREE_LODS[number]): Promise<GL
     if (buffer.byteLength < 12) throw new Error(`Tree ${id} download is incomplete.`);
     const header = new DataView(buffer);
     if (header.getUint32(0, true) !== 0x46546c67 || header.getUint32(4, true) !== 2 || header.getUint32(8, true) !== buffer.byteLength) throw new Error(`Tree ${id} is not a complete GLB 2 file.`);
-    const gltf = await createGltfLoader().parseAsync(buffer, new URL('.', url).href);
+    const gltf = await parseModel(buffer, new URL('.', url).href);
     try {
       const bounds = new THREE.Box3().setFromObject(gltf.scene);
       if (bounds.isEmpty() || ![...bounds.min, ...bounds.max].every(Number.isFinite)) throw new Error(`Tree ${id} has invalid geometry bounds.`);
@@ -461,7 +476,7 @@ async function load(id: string, lod: typeof MESHY_TREE_LODS[number]): Promise<GL
 }
 /** Decode a bounded number of trees concurrently; failed requests can be retried by the loading screen. */
 export async function loadMeshyTrees(ids: readonly string[] = activeMeshyTreeIds(), onProgress?: (loaded: number, total: number) => void): Promise<MeshyTreeTemplates> {
-  const result = new Map<string, readonly [GLTF, GLTF, GLTF]>();
+  const result = new Map<string, readonly [ModelGltf, ModelGltf, ModelGltf]>();
   const selected = [...new Set(ids)];
   // B12: the procedural leaf atlases load beside the models (a failure keeps the earlier leaf art).
   if (leafAtlasWanted()) await loadLeafAtlas();
@@ -474,7 +489,7 @@ export async function loadMeshyTrees(ids: readonly string[] = activeMeshyTreeIds
         const lods = await Promise.all(MESHY_TREE_LODS.map(lod => load(id, lod)));
         const owner = await imageOwner(id, lods[0]!);
         for (const lod of lods) if (lod !== owner) borrowTextures(owner, lod);
-        result.set(id, lods as unknown as readonly [GLTF, GLTF, GLTF]);
+        result.set(id, lods as unknown as readonly [ModelGltf, ModelGltf, ModelGltf]);
         if (active) onProgress?.(result.size, selected.length);
       }
     }));
@@ -517,10 +532,6 @@ export interface MeshyForest {
   materialsFor(variant: TreeVariant): readonly { wood: THREE.Material | null; leaf: THREE.Material | null }[];
   dispose(): void;
 }
-/** Albedo lift of a conifer's source needle sheet (measured texture means; see cloneMaterial). */
-export const CONIFER_LEAF_LIFT: Partial<Record<Species, THREE.Color>> = {
-  fir: new THREE.Color(2.3, 2.45, 2.2), shorepine: new THREE.Color(2.3, 2.45, 2.2),
-};
 /**
  * The fir's attached leaf atlas (8×8 cells) keeps a pale blue-green fern sheet in its top-right cell, unlike every other
  * cell's dark needles; near firs mapped about a thousand card vertices onto it and, once conifers were lit (0.0.16), it
@@ -559,10 +570,8 @@ export function createMeshyForest(templates: MeshyTreeTemplates): MeshyForest {
     if (wood && treeCutoutIsRedundant(source, geometry)) material.alphaTest = 0;
     material.transparent = false;
     if (!wood) { material.side = THREE.DoubleSide; material.shadowSide = THREE.DoubleSide; }
-    // Playtest 7: the fir sheet's needles average a linear albedo of about 0.035 (broadleaf sheets 0.10-0.15), so firs
-    // read near-black at dusk beside lit broadleaf crowns. Lift them to a dark but lit green (~0.085).
-    if (!wood && species && CONIFER_LEAF_LIFT[species]) {
-      // B12: the procedural needle pads are painted at the lifted mean, so they take no lift and keep their own mips.
+    // The embedded and full-resolution fir sprays share a palette. An optional atlas replaces the embedded sheet.
+    if (!wood && species && CONIFER.has(species)) {
       const pads = leafAtlasInUse();
       if (pads) {
         const cutoff = Math.max(0.05, material.alphaTest) / 1.3, key = cutoff.toFixed(3);
@@ -570,7 +579,7 @@ export function createMeshyForest(templates: MeshyTreeTemplates): MeshyForest {
         if (!needles) { needles = leafAtlasTexture(pads.fir, 'fir', cutoff, 'fir-needle-sheet'); conifers.set(key, needles); }
         material.map = needles; material.color.set(0xffffff);
         material.defines = { ...material.defines, TV_COVERAGE_MIPS: '' };
-      } else material.color.multiply(CONIFER_LEAF_LIFT[species]!);
+      }
     }
     // A133: a broadleaf trunk's source atlas is soft and has no normal map, so close up it read flat and untextured. It
     // takes metre-scale triplanar oak bark with relief (the procedural trees' and pines' detail), deeper than theirs.
@@ -605,10 +614,15 @@ export function createMeshyForest(templates: MeshyTreeTemplates): MeshyForest {
       const id = superseding && templates.has(superseding) ? superseding : family && templates.has(family[0]!) ? heroFamilyId(species, seed)! : meshyTreeId(species, seed, explicit), key = `${species}:${id}`;
       // How the drawn model's crown is handled follows the species it was grown as (the sentinel's as a birch's: no lobes);
       // its size and placement follow the slot.
-      const hero = isHeroTree(id), model = HERO_MODEL[id] ?? species;
       const cached = variants.get(key); if (cached) return cached;
       const source = templates.get(id); if (!source) throw new Error(`Required tree ${id} is missing from the art catalog.`);
+      const grownAs = authoredTreePaths[id]?.startsWith('hero/') ? authoredTreePaths[id]!.slice(5) : id;
+      const hero = !!source[0].parser?.json?.asset?.extras?.tervainHeroTree || isHeroTree(id);
+      const model = hero ? HERO_MODEL[grownAs] ?? species : species;
       const decoded = source.map(meshyTreeParts), bounds = new THREE.Box3().setFromObject(source[0].scene);
+      // A170: a far file whose trunk was decimated into holes draws its middle file's wood (the same shared images).
+      const nativeCraft = source[0].parser?.json?.asset?.extras?.artwork === 'Tervain original procedural model';
+      if (!nativeCraft && !hero && FAR_WOOD_FROM_MIDDLE.has(id)) decoded[2] = { ...decoded[2]!, wood: decoded[1]!.wood };
       // A generated tree's roots and trunk foot are modelled below its ground plane (y = 0): that plane stays the ground.
       const bottom = hero ? 0 : bounds.min.y, nativeHeight = bounds.max.y - bottom;
       if (!(nativeHeight > 0)) throw new Error(`Tree ${id} has no height.`);
@@ -617,7 +631,7 @@ export function createMeshyForest(templates: MeshyTreeTemplates): MeshyForest {
       const prepare = (part: Part | null, leaf: boolean) => {
         if (!part || leaf && species === 'dead') return null;
         const geometry = part.geometry.clone().applyMatrix4(part.matrix);
-        if (leaf && (species === 'fir' || species === 'shorepine')) remapStrayFernCell(geometry);
+        if (!nativeCraft && leaf && (species === 'fir' || species === 'shorepine')) remapStrayFernCell(geometry);
         // A hero tree's branch pivots (_pivot, see foliageWind.ts) are points in the model's space: they follow it.
         const pivot = geometry.getAttribute('_pivot') as THREE.BufferAttribute | undefined;
         if (pivot) {
@@ -687,7 +701,8 @@ export function createMeshyForest(templates: MeshyTreeTemplates): MeshyForest {
           const triangles = (g: THREE.BufferGeometry | null) => (g ? (g.index?.count ?? g.getAttribute('position').count) / 3 : 0);
           // A164: a generated orchard tree is under half an oak's height: its clumps and cards are scaled to it.
           const base = lod === 0 ? NEAR_CANOPY : lod === 1 ? MID_CANOPY : FAR_CANOPY;
-          const k = hero && model === 'orchard' ? (lod === 2 ? ORCHARD_FAR_CANOPY_SCALE : ORCHARD_CANOPY_SCALE) : hero && model === 'oak' && lod === 2 ? OAK_FAR_CANOPY_SCALE : 1;
+          const k = hero && model === 'orchard' ? (lod === 2 ? ORCHARD_FAR_CANOPY_SCALE : ORCHARD_CANOPY_SCALE) : hero && model === 'oak' && lod === 2 ? OAK_FAR_CANOPY_SCALE
+            : !hero && model === 'oak' && lod === 1 ? SUPPLIED_OAK_MID_SCALE : 1;
           // Its open crown shows the sky between lobes, where a long twig out to a far clump read as a bare stick: such
           // clumps are dropped instead.
           const shape = k === 1 ? base : { ...base, size: [base.size[0] * k, base.size[1] * k] as const, clump: base.clump * k, ...(model === 'orchard' ? { anchorDrop: ORCHARD_ANCHOR_DROP } : {}) };

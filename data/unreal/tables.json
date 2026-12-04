@@ -5,7 +5,7 @@
       "file": "DT_Items.json",
       "rowStruct": "FTervainItemRow",
       "note": "An item. The row name is the item’s id.",
-      "rows": 20,
+      "rows": 21,
       "members": {
         "NameKey": {
           "type": "FString",
@@ -309,7 +309,7 @@
       "file": "DT_Trees.json",
       "rowStruct": "FTervainTreeRow",
       "note": "One tree or shrub of the forest as the web build plants it. Row names are stable only for one export.",
-      "rows": 453,
+      "rows": 451,
       "members": {
         "Species": {
           "type": "FName",

@@ -3,10 +3,11 @@ import type { Quality } from './context';
 import { loadFurniture } from './furniture';
 import { warmContentCache } from './assets/download';
 import { modelAssetUrl } from './assets/modelUrl';
-import { loadMeshyTrees, MESHY_TREE_IDS, MESHY_TREE_LODS } from './meshyTrees';
+import { HERO_PINE_FILES, heroPineEnabled } from './heroPine';
+import { loadMeshyTrees, MESHY_TREE_LODS, meshyTreeModelPath } from './meshyTrees';
+import { forestTreeIds } from './forestPlanting';
 import { loadSolitaryPine, PINE_FILES } from './solitaryPine';
 import { loadSourceRockPile, ROCK_PILE_FILE } from './sourceRockPile';
-import { MAIN_HERO_FILE } from './assets/heroFile';
 import { prefetchTerrainTextureData, TERRAIN_TEXTURE_SIZE } from './terrainTextures';
 
 /**
@@ -20,23 +21,20 @@ import { prefetchTerrainTextureData, TERRAIN_TEXTURE_SIZE } from './terrainTextu
 export function prefetchJourney(quality: Quality, options: { deferFurniture?: boolean } = {}) {
   const quiet = (request: Promise<unknown>) => { void request.catch(() => {}); };
   prefetchTerrainTextureData(TERRAIN_TEXTURE_SIZE[quality]);
-  quiet(loadMeshyTrees());
+  quiet(loadMeshyTrees(forestTreeIds()));
   quiet(loadSolitaryPine());
   quiet(loadSourceRockPile());
   if (!options.deferFurniture) quiet(loadFurniture());
   quiet(loadBakedTextures(quality));
 }
 
-/**
- * The largest files a journey downloads before its world opens, in the order it needs them (A86): the wanderer, the
- * forest's trees (27 MiB, near files first), the conifers and the rock pile.
- */
-export const JOURNEY_MODEL_FILES: readonly string[] = [
-  MAIN_HERO_FILE,
-  ...MESHY_TREE_LODS.flatMap((lod) => MESHY_TREE_IDS.map((id) => `flora/meshy-012/${id}-${lod}.glb`)),
+/** Files shared with the world. Native characters are built in memory. Planting aliases can share an original model. */
+export const JOURNEY_MODEL_FILES: readonly string[] = [...new Set([
+  ...MESHY_TREE_LODS.flatMap((lod) => forestTreeIds().map((id) => meshyTreeModelPath(id, lod))),
   ...PINE_FILES.map((file) => `flora/${file}`),
+  ...(heroPineEnabled() ? HERO_PINE_FILES.map((file) => `flora/${file}`) : []),
   `scenery/${ROCK_PILE_FILE}`,
-];
+])];
 
 /**
  * While the title menu is idle, fetch the journey's largest files into the content cache (A86). Before this they were

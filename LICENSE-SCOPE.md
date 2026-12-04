@@ -33,7 +33,7 @@ These exclusions leave all files and their current records in place. This licens
 
 The following existing terms and notices remain unchanged and are not replaced by the root license:
 
-- Warpkeep-derived Apache-2.0 adaptations in `src/presentation/environment.ts`, `src/presentation/vegetation.ts`, `src/presentation/ground/grass.ts`, `src/presentation/ground/patchMaterial.ts`, and `src/presentation/ground/tileStream.ts`, with their source headers and attribution in [NOTICE](NOTICE).
+- Warpkeep-derived Apache-2.0 adaptations in `src/presentation/environment.ts`, `src/presentation/vegetation.ts`, and `src/presentation/ground/tileStream.ts`, with their source headers and attribution in [NOTICE](NOTICE).
 - Three.js and its unmodified Reflector addon under MIT, and `@dimforge/rapier3d-compat` under Apache-2.0, with their existing notices in `public/third-party-notices.txt`.
 - GPL-3.0-only terms and full license retained for the offline Gothic 3 tools under `tools/gothic3/`.
 
@@ -45,8 +45,16 @@ Creative Commons assets retain their own grants, including any permitted commerc
 
 Tervain's original art, music, models, story and setting text, visual identity, marks, and other non-code content are separately governed and are not included in this software license. Owner-supplied or externally produced content keeps the permission and provenance stated in its existing record. This notice does not resolve any open authorship or service-term questions recorded for Suno, Meshy, or Mixamo-related material.
 
+### AI-generated game media
+
+Provider terms reviewed on 25 November 2026. The following permissions concern Tervain’s use of its commissioned outputs. The source-code license covers eligible software only.
+
+- **PixelLab.** The pixel-art characters, animation frames, terrain, buildings, objects, title panorama, UI artwork and typeface were generated for Tervain. PixelLab permits creators to modify, distribute and use their outputs commercially and holds them responsible for third-party rights. Training another model on the generated images requires PixelLab’s express written permission. Its terms also incorporate the Open RAIL-M conditions. [Art provenance and hashes](assets/pixellab/provenance.json) · [PixelLab Terms of Service, §§1, 3–4](https://www.pixellab.ai/termsofservice).
+- **ElevenLabs speech and sound effects.** The Bellwether Vale production ledger records paid generation for character dialogue, narration, foley and ambience. ElevenLabs permits commercial use of eligible paid-plan output generated during the subscription, subject to the necessary rights, its terms and its use policy. Beta output is excluded from commercial and production use. For noncommercial publication of free or signed-out speech and effects, ElevenLabs requires `elevenlabs.io` or `11.ai` in the title. Six older hunting effects and seventeen water sounds have outstanding generation-plan evidence and remain uncleared for commercial use. [Vale production ledger](docs/engineering/spoken-vale.json) · [Historical exceptions](NOTICE) · [ElevenLabs publishing policy](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform).
+- **Eleven Music.** The three prerecorded cues for the title, river and hearth were generated with `music_v1`. The Music Terms permit eligible indie-game use on self-serve paid plans and reserve Studio Games for plans with the corresponding media rights. The Indie Game definition includes both lifetime game revenue and the developer’s or publisher’s annual games revenue. A change in eligibility starts a 60-day period to obtain the appropriate rights. Creating or supplying a music library requires written authorization. Free or signed-out music requires an Eleven Music credit on distribution. Tervain’s records establish paid generation for these cues. Commercial qualification of a future release depends on its actual publisher and distribution. [Track briefs](tools/world-audio/vale-score.json) · [Eleven Music Terms, §4 and Exhibit A](https://elevenlabs.io/music-terms).
+
 ## Commercial permissions
 
-PolyForm Noncommercial 1.0.0 does not grant commercial permission for code it covers. Separate commercial permission may be requested at [ael.dev@proton.me](mailto:ael.dev@proton.me). Any permission would require separate authorization from the relevant rights holder; no rate, royalty, guarantee, or other commercial term is set by this notice.
+PolyForm Noncommercial 1.0.0 does not grant commercial permission for code it covers. Separate commercial permission may be requested at [ael@mail.grokbot.com](mailto:ael@mail.grokbot.com). Any permission would require separate authorization from the relevant rights holder; no rate, royalty, guarantee, or other commercial term is set by this notice.
 
 The application package remains marked private in `package.json`. It has no package-wide license metadata because the root license is deliberately narrower than the package and repository contents.

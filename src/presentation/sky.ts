@@ -48,6 +48,7 @@ void main() {
 const SKY_FRAG = /* glsl */ `
 uniform vec3 uTop;
 uniform vec3 uHorizon;
+uniform vec3 uLowAir;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
 uniform float uSunI;
@@ -87,6 +88,10 @@ void main() {
   col = mix(col, uTop * 0.78, smoothstep(0.5, 1.0, yy) * 0.55);
   // Sunlit side of the horizon glows warmer and brighter, the anti-solar side stays cool.
   float towardSun = pow(sd, 3.0);
+  // The lowest sliver still meets the terrain fog exactly. Above the ridge the sun warms a
+  // band of air; above that, the blue returns. Dusk and moonlight keep their own palettes.
+  float airBand = smoothstep(0.0, 0.075, yy) * (1.0 - smoothstep(0.09, 0.48, yy));
+  col += (uLowAir - uHorizon) * airBand * day * (0.25 + 0.65 * towardSun);
   col = mix(col, uHorizon * (1.0 + 0.55 * lowSun) + uSunColor * 0.35 * lowSun, towardSun * (1.0 - e) * (0.35 + 0.65 * lowSun) * min(uSunI, 1.0));
   // Scattering halo and the disc.
   col += uSunColor * (pow(sd, 6.0) * 0.09 + pow(sd, 32.0) * 0.16 + pow(sd, 260.0) * 0.62) * uSunI * (0.6 + 0.4 * day);
@@ -143,16 +148,18 @@ void main() {
     float c1 = cloudEdge(thr, 0.12, n1);
     if (c1 > 0.002) {
       float n2 = cumulusField(bank * vec2(0.82, 1.36) + uSunDir.xz * 0.12);
-      float lightT = clamp(0.56 + (n1 - n2) * 2.8, 0.0, 1.0);
+      float lightT = clamp(0.54 + (n1 - n2) * 4.4, 0.0, 1.0);
       float thick = smoothstep(thr, thr + 0.24, n1);
       vec3 ambient = mix(uHorizon, uTop, 0.35);
-      vec3 shade = ambient * (0.55 + 0.20 * day) + vec3(0.024, 0.026, 0.032);
+      vec3 shade = mix(ambient, uTop, 0.34 * day) * (0.53 + 0.15 * day) + vec3(0.024, 0.026, 0.032);
       // The directional light already carries the sunlight. Painted cloud bodies
       // stay pearl/slate rather than producing white HDR sheets across the bay.
       vec3 lit = (uSunColor * min(uSunI, 2.8) * 0.24 + ambient * 0.68) * (1.0 + 0.28 * lowSun * pow(sd, 3.0));
       lit += uSunColor * pow(sd, 8.0) * (1.0 - thick) * 0.24 * uSunI;
       vec3 moonLit = vec3(0.5, 0.6, 0.9) * (0.18 + 0.5 * pow(max(dot(d, uMoonDir), 0.0), 6.0)) * uNight;
-      vec3 cc = mix(shade, lit, lightT * (0.4 + 0.6 * (1.0 - thick * 0.5))) + moonLit * 0.55;
+      // The sun-facing shoulders catch light while the dense belly sees open sky.
+      float shoulder = lightT * (1.0 - 0.42 * thick);
+      vec3 cc = mix(shade, lit, shoulder) + moonLit * 0.55;
       col = mix(col, cc, c1 * horizonFade * (0.86 - 0.12 * uNight));
     }
     // High layer: thin, stretched cirrus.
@@ -226,6 +233,7 @@ export class SkyRig {
   private uniforms = {
     uTop: SKY.top,
     uHorizon: SKY.horizon,
+    uLowAir: { value: new THREE.Color() },
     uSunDir: SKY.sunDir,
     uSunColor: SKY.sunColor,
     uSunI: SKY.sunI,
@@ -315,6 +323,7 @@ export class SkyRig {
     const { a, b, t } = skyKeysAt(hour);
     const top = lerpHex(SKY.top.value, a.top, b.top, t);
     lerpHex(SKY.sunColor.value, a.sun, b.sun, t);
+    lerpHex(this.uniforms.uLowAir!.value, a.horizon, b.horizon, t);
     const sunI = a.sunI + (b.sunI - a.sunI) * t;
     SKY.sunI.value = sunI;
     SKY.cover.value = a.cover + (b.cover - a.cover) * t;
@@ -395,6 +404,9 @@ export class SkyRig {
     if (!reducedMotion) this.cloudTime = (this.cloudTime + dt) % SHADER_CLOCK_WRAP;
     SKY.time.value = this.cloudTime;
     this.starUniforms.uNight.value = clampNum(nightAmt * 1.3 - 0.15, 0, 1);
+    // By day every star's alpha is zero (STAR_VERT): drawn, they would leave every pixel as it was, at a draw call in the
+    // main view and another in the water's reflection.
+    this.stars.visible = this.starUniforms.uNight.value > 0;
     this.starUniforms.uTime.value = this.cloudTime;
     this.starUniforms.uPx.value = RENDER_PX.value;
 

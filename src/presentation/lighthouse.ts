@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { makeStrandBell } from './strandBell';
 import { LANTERN_ROUTE, LANTERN_TRAIL_WIDTH, LIGHTHOUSE, LIGHTHOUSE_CONSTRUCTION as L } from '../core/world/layout';
 import { LIGHTHOUSE_DOOR_OUTER_WIDTH, LIGHTHOUSE_STAIR_ANGLE, lighthouseTreadTop, lighthouseWallSectors } from '../core/world/lighthouse';
 import { mulberry32 } from '../core/world/noise';
@@ -108,7 +109,7 @@ function keeperFoundation(R: Region, rnd: Rnd, sink: number) {
 }
 
 /** Heavy stone tower, connected timber stair and keeper's house. All geometry is original and batched by material. */
-export function authorLighthouse(R: Region, terrain: Terrain, out: { lanterns: THREE.Vector3[] }): { lampY: number; lampWorld: THREE.Vector3; base: number } {
+export function authorLighthouse(R: Region, terrain: Terrain, out: { lanterns: THREE.Vector3[]; chimneys?: THREE.Vector3[] }): { lampY: number; lampWorld: THREE.Vector3; base: number } {
   const { x, z, r } = LIGHTHOUSE;
   const base = terrain.heightAt(x, z);
   const rnd = mulberry32(90210);
@@ -116,6 +117,10 @@ export function authorLighthouse(R: Region, terrain: Terrain, out: { lanterns: T
   const stone = () => jitterTone(TINT.stone, rnd, 0.11);
   const dark = () => jitterTone(TINT.woodDark, rnd, 0.11);
   keeperTrackEdges(R, terrain, rnd);
+  const bellX = x + L.fogBell.x, bellZ = z + L.fogBell.z;
+  ctx.push(bellX, terrain.heightAt(bellX, bellZ), bellZ);
+  for (const face of makeStrandBell()) R[face.material].quad(face.points.flat(), face.color);
+  ctx.pop();
   ctx.push(x, base, z);
   // The connected rubble plinth sinks below the lowest local sample instead of perching on boulders.
   let lowest = base;
@@ -171,10 +176,14 @@ export function authorLighthouse(R: Region, terrain: Terrain, out: { lanterns: T
     const top = lighthouseTreadTop(i);
     radialPlank(R.planks, L.stairInner, L.stairOuter, a0, a1, top, L.treadThickness, jitterTone(TINT.woodPale, rnd, 0.12));
     const mid = (a0 + a1) / 2;
-    innerStringer.push(radial(L.stairInner + 0.08, mid, top - 0.19));
-    outerStringer.push(radial(L.stairOuter - 0.12, mid, top - 0.19));
-    lowerRail.push(radial(L.stairOuter - 0.02, mid, top + 0.46));
-    upperRail.push(radial(L.stairOuter - 0.02, mid, top + L.railHeight));
+    // Two treads per rail segment, with both end points. Every post still meets its rail.
+    // At this radius the difference from the arc is about a centimetre.
+    if (i % 2 === 0 || i === L.stairSteps - 1) {
+      innerStringer.push(radial(L.stairInner + 0.08, mid, top - 0.19));
+      outerStringer.push(radial(L.stairOuter - 0.12, mid, top - 0.19));
+      lowerRail.push(radial(L.stairOuter - 0.02, mid, top + 0.46));
+      upperRail.push(radial(L.stairOuter - 0.02, mid, top + L.railHeight));
+    }
     // Closely spaced joists and wall corbels visually bear the stair into the stone.
     if (i % 4 === 0) {
       const inP = radial(radiusAt(top) - 0.15, mid, top - 0.34);
@@ -253,7 +262,8 @@ export function authorLighthouse(R: Region, terrain: Terrain, out: { lanterns: T
   windowAt(R, rnd, { x: -2.7, y: 2.7, z: house.d / 2 + 0.035, w: 1.05, h: 1.05 });
   windowAt(R, rnd, { x: 2, y: 2.7, z: house.d / 2 + 0.035, w: 0.85, h: 1.05 });
   windowAt(R, rnd, { x: -house.w / 2 - 0.035, y: house.wallTop + 0.6, z: 0, ry: -Math.PI / 2, w: 1.15, h: 1.1 });
-  chimney(R, rnd, -1.3, -1.2, house.wallTop - 0.2, roof.rise + 0.95, 0.8);
+  const outlet = chimney(R, rnd, -1.3, -1.2, house.wallTop - 0.2, roof.rise + 0.95, 0.8);
+  out.chimneys?.push(outlet);
   lantern(R, -1.65, 2.7, house.d / 2 + 0.2);
   out.lanterns.push(ctx.toWorld(-1.65, 2.4, house.d / 2 + 0.6));
   woodpile(R, rnd, -house.w / 2 + 0.8, house.d / 2 + 0.7, 0, 1.5, 3);

@@ -1,5 +1,7 @@
 import { S } from '../../core/content/strings';
 import { clear, h } from './dom';
+import { mountJourneyBell } from './journeyBell';
+import { mountStrandChart } from './strandChart';
 import { LOADING_PHASES, LoadingProgress } from './loadingProgress';
 import type { LoadingPhase, LoadingUpdate } from './loadingProgress';
 
@@ -10,6 +12,7 @@ export interface LoadingStart {
   mode: LoadingMode;
   phase?: LoadingPhase;
   tip?: LoadingTip;
+  landfall?: boolean;
 }
 
 export interface LoadingFailure {
@@ -25,7 +28,7 @@ export interface LoadingFailure {
 
 let screenId = 0;
 
-/** Original parchment/sepia chart and bronze work bar, informed by the repository's Gothic 3 interface study. */
+/** Lighthouse bell study with a progress rail driven by the work actually completed. */
 export class LoadingScreen {
   readonly el: HTMLElement;
   readonly progress: LoadingProgress;
@@ -38,6 +41,7 @@ export class LoadingScreen {
   private bar!: HTMLElement;
   private segments: HTMLElement[] = [];
   private failed = false;
+  private stopIllustration?: () => void;
   private retry: HTMLButtonElement | null = null;
   private controls: HTMLButtonElement[] = [];
   private errorCard: HTMLElement | null = null;
@@ -54,6 +58,7 @@ export class LoadingScreen {
     const active = document.activeElement as HTMLElement | null;
     if (active && active !== document.body && !this.el.contains(active)) this.focusBefore = active;
     this.mode = options.mode;
+    this.el.setAttribute('data-journey', this.mode);
     this.failed = false;
     this.retry = null;
     this.controls = [];
@@ -66,8 +71,17 @@ export class LoadingScreen {
     this.el.removeAttribute('aria-labelledby');
     this.el.setAttribute('aria-label', S(`loading.title.${this.mode}`));
     this.el.setAttribute('aria-busy', 'true');
+    this.stopIllustration?.();
     clear(this.el);
-    const title = h('h1', { class: 'loading-title', id: `${this.id}-title` }, S('game.title'));
+    const illustration = h('canvas', { class: 'journey-bell', 'aria-hidden': 'true' });
+    this.el.append(illustration);
+    const stop = options.landfall ? mountStrandChart(illustration) : mountJourneyBell(illustration, options.mode === 'rebuild');
+    this.stopIllustration = () => {
+      stop();
+      // The hidden loading screen stays mounted during play. Release its backing store now.
+      illustration.width = illustration.height = 0;
+    };
+    const title = h('h1', { class: 'loading-title', id: `${this.id}-title` }, S(options.landfall ? 'place.shore' : 'game.title'));
     this.status = h('p', { class: 'loading-status', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
     this.detail = h('p', { class: 'loading-detail' });
     this.count = h('span', { class: 'loading-count', 'aria-hidden': 'true' });
@@ -75,11 +89,10 @@ export class LoadingScreen {
     this.segments = this.progress.phases.map(() => h('span', { class: 'loading-segment', 'aria-hidden': 'true' }, h('span', { class: 'loading-fill' })));
     this.bar.append(...this.segments);
     this.el.append(h('section', { class: 'loading-page', 'aria-labelledby': `${this.id}-title` },
-      h('header', { class: 'loading-heading' }, h('p', { class: 'loading-kicker' }, S(`loading.title.${this.mode}`)), title),
-      createJourneyChart(),
+      h('header', { class: 'loading-heading' }, h('p', { class: 'loading-kicker' }, S(options.landfall ? 'menu.new' : `loading.title.${this.mode}`)), title),
       h('div', { class: 'loading-work' }, h('div', { class: 'loading-status-line' }, this.status, this.count), this.bar, this.detail),
       h('aside', { class: 'loading-tip' }, h('p', { class: 'loading-tip-label' }, S('loading.tip.label')),
-        h('p', {}, S(`loading.tip.${options.tip ?? 'explore'}`)))));
+        h('p', {}, S(options.landfall ? 'loading.tip.landfall' : `loading.tip.${options.tip ?? 'explore'}`)))));
     this.render();
   }
 
@@ -91,6 +104,8 @@ export class LoadingScreen {
 
   /** Returns Retry for the app's existing controller navigation and held-confirmation guard. */
   fail(options: LoadingFailure): HTMLButtonElement | null {
+    this.stopIllustration?.();
+    this.stopIllustration = undefined;
     this.failed = true;
     this.el.classList.remove('off');
     this.el.classList.add('loading-failed');
@@ -148,6 +163,8 @@ export class LoadingScreen {
   }
 
   finish(restoreFocus = true) {
+    this.stopIllustration?.();
+    this.stopIllustration = undefined;
     this.el.classList.add('off');
     this.el.setAttribute('aria-busy', 'false');
     this.el.removeAttribute('role');
@@ -165,7 +182,7 @@ export class LoadingScreen {
   private render() {
     const snapshot = this.progress.snapshot;
     const label = S(`loading.phase.${snapshot.phase}`);
-    this.status.textContent = label;
+    if (this.status.textContent !== label) this.status.textContent = label;
     this.detail.textContent = snapshot.detail ?? (this.mode === 'rebuild' ? S('loading.rebuild.paused') : '');
     const count = snapshot.completed !== null && snapshot.total !== null
       ? S('loading.count', { completed: snapshot.completed, total: snapshot.total }) : '';
@@ -189,24 +206,4 @@ export class LoadingScreen {
       segment.style.setProperty('--loading-fill', String(fraction));
     });
   }
-}
-
-function createJourneyChart(): HTMLElement {
-  // An original illustrative chart, deliberately approximate rather than revealing unvisited map locations.
-  const chart = h('div', { class: 'loading-chart', 'aria-hidden': 'true', html: `<svg viewBox="0 0 760 275" xmlns="http://www.w3.org/2000/svg" fill="none">
-    <g stroke="currentColor" stroke-width="1.4" opacity=".3">
-      <path d="M36 247C65 191 63 146 112 117S184 105 224 58 274 12 327 24M47 266C82 206 77 159 126 133S199 114 238 67 285 29 332 36M27 204C41 159 48 126 80 98S138 92 179 47 217 9 247 8"/>
-      <path d="M373 24C386 67 367 93 406 127S465 153 488 196 522 222 552 252M397 20C414 67 391 87 428 116S491 143 512 189 548 218 575 253M426 20C440 53 426 85 450 101S515 131 537 173 570 209 610 251"/>
-      <path d="M475 29C528 49 561 21 605 56S647 102 698 109M489 13C541 33 574 9 621 42S659 88 723 94"/>
-    </g>
-    <g stroke="currentColor" stroke-width="2" opacity=".65">
-      <path d="M151 236C193 204 172 154 223 142S302 135 320 95 350 74 386 83 421 67 455 71 509 89 541 103 563 117 590 118" stroke-dasharray="5 7"/>
-      <path d="M584 122l17-17 17 17v31h-34zM580 125l21-23 21 23M595 153v-15h12v15M641 134l14-14 14 14v24h-28zM637 136l18-19 18 19M634 179l50 8M576 170l44 7"/>
-      <path d="M92 214l20-11 21 8-1 8-32 1zM109 203l-2-25 14 16-12 2M80 239l61 1M72 247l73 2M86 256l44 1"/>
-      <path d="M328 91l-12 24h7l-14 24h36l-13-24h8zM328 139v11M367 116l-11 23h7l-14 25h35l-12-25h7zM367 164v9M398 104l-12 24h7l-13 23h33l-11-23h7zM398 151v11M295 143l-10 19h6l-12 22h32l-12-22h6zM295 184v8"/>
-      <path d="M698 45v42M678 65h40M689 56l18 18M706 56l-17 18M698 41l-4 11h8z"/>
-    </g>
-    <g fill="currentColor" opacity=".42"><circle cx="222" cy="143" r="3"/><circle cx="455" cy="71" r="3"/></g>
-  </svg>` });
-  return chart;
 }

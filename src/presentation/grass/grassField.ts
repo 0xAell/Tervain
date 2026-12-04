@@ -124,6 +124,8 @@ export interface GrassField {
   layers: TileLayer[];
   materials: GrassMaterial[];
   update(camera: THREE.Vector3, reserve?: GrassReserve): void;
+  /** Show the tiles the main camera draws nothing of for a capture's draws; returns how to hide them again. */
+  showForCaptures(): () => void;
   stats(): { instances: number; triangles: number; draws: number; tiles: number };
   dispose(): void;
 }
@@ -167,6 +169,7 @@ export function createGrassField(terrain: Terrain, habitat: Habitat, quality: Qu
       name, tileSize: T, capacity, geometry: createGrassClump(level.clump), material: material.material,
       writesSlope: true,
       trimFadedTail: true,
+      compactOuterBand: name === 'grass-near',
       fadeStart: level.fade.start, fadeEnd: level.fade.end, power: level.fade.power,
       ...grassReach(level), receiveShadow: spec.shadows,
       // Do not submit the blade tail that the shader already collapses to zero-width triangles.
@@ -217,6 +220,10 @@ export function createGrassField(terrain: Terrain, habitat: Habitat, quality: Qu
       const reserve = sharedReserve ?? { remaining: 2 };
       reserve.deadline ??= performance.now() + 2;
       for (const layer of layers) { layer.enabled = ok; layer.update(camera, reserve); }
+    },
+    showForCaptures() {
+      const hide = layers.map((layer) => layer.showForCaptures());
+      return () => { for (const restore of hide) restore(); };
     },
     stats() {
       let instances = 0, triangles = 0, draws = 0, tiles = 0;

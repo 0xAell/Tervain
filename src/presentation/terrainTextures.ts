@@ -253,21 +253,24 @@ function sand(n: number): Layer {
   const L = newLayer(n);
   const low = fbmField(n, 4, 4, 3, 91);
   const grain = fbmField(n, 96, 96, 2, 92);
-  const rip = fbmField(n, 5, 40, 2, 93);
+  const ripple = fbmField(n, 3, 4, 2, 93);
   const shell = voronoi(n, 16, 94, 0.9);
   for (let o = 0; o < n * n; o++) {
-    const r = Math.sin((rip[o]! * 7 + (o / n | 0) / n * 24) * Math.PI * 2) * 0.5 + 0.5;
-    let c = mixc([0.47, 0.38, 0.27], [0.6, 0.5, 0.37], low[o]!);
-    const k = 0.9 + grain[o]! * 0.2 + (r - 0.5) * 0.08;
-    c = [c[0] * k, c[1] * k, c[2] * k];
-    const sp = rnd(o, 95);
-    if (sp > 0.985) c = [c[0] * 0.55, c[1] * 0.55, c[2] * 0.5];
-    else if (sp < 0.008) c = [0.7, 0.66, 0.58];
-    if (shell.f1[o]! < 0.06 && shell.id[o]! > 0.8) c = [0.62, 0.58, 0.5];
-    // Fine sandy marks remain colour detail. Oversized normal ridges made an
-    // otherwise dry beach look like embossed foil under low coastal sunlight.
-    put(L, o, c, clamp01(0.46 + (r - 0.5) * 0.12 + grain[o]! * 0.12));
+    // Dry shell sand crests over thin seams of darker, heavier grains. The seams
+    // disappear where coarser grit interrupts them. Relief stays shallow and matte.
+    const phase = (o / n | 0) / n * 9 + ripple[o]! * 1.8;
+    const ridge = Math.sin(phase * Math.PI * 2) * .5 + .5;
+    const ripplePatch = sstep(.34, .64, low[o]!);
+    const seam = sstep(.62, .96, ridge) * (.04 + .25 * ripplePatch);
+    const base = mixc([.45, .405, .335], [.71, .655, .54], low[o]!);
+    const grit = .90 + grain[o]! * .20;
+    let c = mixc([base[0] * grit, base[1] * grit, base[2] * grit], [.32, .315, .30], seam);
+    const chip = rnd(o, 95);
+    if (chip > .984) c = mixc(c, [.23, .245, .24], .54);
+    if (chip < .006 || (shell.f1[o]! < .075 && shell.id[o]! > .8)) c = [.75, .715, .625];
+    put(L, o, c, .44 + ridge * (.006 + .022 * ripplePatch) + grain[o]! * .10);
   }
+  groundFragments(L, n, 96, 120, 1);
   return L;
 }
 
@@ -275,14 +278,16 @@ function wetsand(n: number): Layer {
   const L = newLayer(n);
   const low = fbmField(n, 4, 4, 3, 101);
   const grain = fbmField(n, 64, 64, 2, 102);
-  const rip = fbmField(n, 6, 30, 2, 103);
+  const wash = fbmField(n, 3, 4, 2, 103);
   for (let o = 0; o < n * n; o++) {
-    const r = Math.sin((rip[o]! * 5 + (o / n | 0) / n * 16) * Math.PI * 2) * 0.5 + 0.5;
-    let c = mixc([0.24, 0.19, 0.13], [0.33, 0.27, 0.2], low[o]!);
-    const k = 0.92 + grain[o]! * 0.14 + (r - 0.5) * 0.1;
-    c = [c[0] * k, c[1] * k, c[2] * k];
-    if (rnd(o, 105) > 0.995) c = [0.14, 0.12, 0.1];
-    put(L, o, c, clamp01(0.48 + (r - 0.5) * 0.11 + grain[o]! * 0.035));
+    const phase = (o / n | 0) / n * 7 + wash[o]! * 2.1;
+    const ridge = Math.sin(phase * Math.PI * 2) * .5 + .5;
+    const silt = sstep(.60, .98, ridge) * (.1 + .26 * sstep(.32, .64, low[o]!));
+    let c = mixc([.25, .245, .225], [.435, .405, .34], low[o]!);
+    c = mixc(c, [.19, .213, .203], silt);
+    const grit = .94 + grain[o]! * .12;
+    if (rnd(o, 105) > .993) c = [.17, .18, .17];
+    put(L, o, [c[0] * grit, c[1] * grit, c[2] * grit], .46 + ridge * .026 + grain[o]! * .035);
   }
   return L;
 }
@@ -327,7 +332,7 @@ function path(n: number): Layer {
   const low = fbmField(n, 4, 4, 4, 121);
   const mid = fbmField(n, 11, 11, 3, 124);
   const grit = voronoi(n, 22, 122, 0.85);
-  const big = voronoi(n, 9, 126, 0.9);
+  const slabs = voronoi(n, 7, 126, 0.96, 10);
   const fine = fbmField(n, 64, 64, 2, 123);
   for (let o = 0; o < n * n; o++) {
     // Trodden earth in blotches of damp dark and dry pale, with stones pressed in.
@@ -335,11 +340,19 @@ function path(n: number): Layer {
     const peb = 1 - sstep(0.02, 0.28, grit.f1[o]!);
     const pl = 0.26 + grit.id[o]! * 0.2;
     c = mixc(c, [pl * 1.03, pl, pl * 0.91], peb * 0.54 * (grit.id[o]! > 0.68 ? 1 : 0));
-    const stone = 1 - sstep(0.0, 0.18, big.f1[o]!);
-    if (big.id[o]! > 0.82) c = mixc(c, [0.32, 0.3, 0.265], stone * 0.65);
-    const k = 0.9 + fine[o]! * 0.19;
+    // Footfall exposes patches of flat local stone. Their irregular edges roll into
+    // the soil, and grading the exposure across the tile leaves breaks of plain dirt.
+    const face = slabs.id[o]!;
+    const joint = slabs.f2[o]! - slabs.f1[o]!;
+    const exposed = sstep(0.46, 0.62, low[o]! * 0.69 + face * 0.31);
+    const lip = sstep(0.075, 0.24, joint + (fine[o]! - 0.5) * 0.09);
+    const cover = exposed * lip * (1 - sstep(0.40, 0.73, slabs.f1[o]!));
+    const slate = mixc([0.255, 0.27, 0.265], [0.475, 0.45, 0.385], face);
+    c = mixc(c, slate, cover * 0.90);
+    const seam = exposed * (1 - sstep(0.01, 0.14, joint));
+    const k = (0.9 + fine[o]! * 0.19) * (1 - 0.10 * seam);
     c = [c[0] * k, c[1] * k, c[2] * k];
-    put(L, o, c, clamp01(0.41 + peb * (grit.id[o]! > 0.68 ? 0.13 : 0) + stone * (big.id[o]! > 0.82 ? 0.12 : 0) + fine[o]! * 0.1));
+    put(L, o, c, clamp01(0.41 + peb * (grit.id[o]! > 0.68 ? 0.13 : 0) + cover * 0.12 - seam * 0.035 + fine[o]! * 0.1));
   }
   groundThreads(L, n, 128, 210, 0.95);
   groundDebris(L, n, 129, 25);

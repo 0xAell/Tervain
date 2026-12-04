@@ -95,6 +95,7 @@ export type ItemId =
   | 'skinning_knife'
   | 'animal_hide'
   | 'raw_meat'
+  | 'trail_stew'
   | 'sluice_brace'
   | 'gate_wrench'
   | 'archive_key'
@@ -166,7 +167,18 @@ export interface KnownOffense {
   atClock: number;
 }
 
+export type InteriorLevel = 'ground' | 'loft' | 'cellar';
+export interface InteriorPosition {
+  building: string;
+  level: InteriorLevel;
+  x: number;
+  z: number;
+  rear?: boolean;
+}
+
 export interface PlayerState {
+  /** Local floor coordinates while x/z retain the building's position on the valley map. */
+  interior?: InteriorPosition;
   x: number;
   y: number;
   z: number;
@@ -195,6 +207,8 @@ export interface QuestState {
 /** Plain transforms only; no physics-engine handles belong in a format-1 save. */
 export interface PhysicalObjectPose {
   id: string;
+  /** Isometric bodies may move between the open vale and individual household storeys. */
+  space?: string;
   position: { x: number; y: number; z: number };
   rotation: { x: number; y: number; z: number; w: number };
 }
@@ -294,6 +308,9 @@ export type Command =
   | { t: 'swapQuickSlots'; from: number; to: number }
   | { t: 'equipWeapon'; item: ItemId | null }
   | { t: 'setMapMarker'; marker: MapMarker | null }
+  | { t: 'roomStorage'; item: ItemId; direction: 'deposit' | 'withdraw' }
+  | { t: 'deliverWagonIron' }
+  | { t: 'roomCraft'; recipe: 'herbs' | 'fletch' | 'cook' | 'pack_stew' }
   | { t: 'damagePlayer'; amount: number }
   | { t: 'healPlayer'; amount: number }
   | { t: 'setFact'; key: string; value: FactValue }

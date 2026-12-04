@@ -1,22 +1,41 @@
 # Tervain
 
-A single-player fantasy RPG, playable in the browser today and on its way to Unreal Engine.
+Tervain is a single-player, isometric pixel-art RPG set in Bellwether Vale. You wake on the Grey Strand beside a shattered boat. Salvage from the beach can earn your first four coin at Joss Merrin’s wagon. Inland, mill hands need grain ground, quarry crews need wages and the shrine keeps the water records. Who gets the stream changes what you hear at the mill and the quarry.
 
-**[Launch Tervain](https://0xaell.github.io/Tervain/)** · [Teaser (45 s, 42 MB)](docs/media/teaser/tervain-teaser-presentable.mp4) · [Documentation](docs/README.md)
+The browser game runs locally with `npm ci` and `npm run dev`. To create a single HTML file that opens offline, run `node tools/pack-isometric.mjs` and open `dist/Play Tervain.html`. Move with WASD or click a destination. E interacts, Space attacks, I opens the inventory, J opens the journal and M opens the map. F5 and F9 save and restore a journey.
 
-<p align="center">
-  <a href="https://0xaell.github.io/Tervain/"><img src="docs/media/screenshots/village-road.jpg" width="100%" alt="Tervain: the wanderer walks down the road into the village, between timber houses, with the stream on his right."></a>
-</p>
+The Grey Strand rises into coastal terraces, the woodland roads pass exposed ledges and the quarry has stepped rock faces. The wanderer, wildlife and shadows follow the shape of the land. Rillford’s houses stand on masonry foundations. Inside, stairs connect raised chambers, and window light falls across their floors.
 
-You start on a grey beach with no name and no explanation, walk inland through old woodland, and reach a village that was managing fine without you. The browser build is the prototype, where the design is tried out. The destination is Unreal Engine (5.9 first, 6 when it arrives), and this repository is being reworked into the seed for that port: the game's rules and data are kept apart from the renderer so they can move.
+The coast has crossing swells, breaking crests, run-up on the sand and reflections from the wreck and surrounding world. Currents follow the bends of each inland channel and the sluice allocation changes their speed and water level. Rillford’s timber footbridge follows the quarry road across the main channel. Waves break against the coastal rocks, scatter spray and ripple their reflections. River current parts around stones and piers. Floating timber rides the swell and collides with these obstacles. Dropped objects send ripples downstream. Wading scatters nearby trout. Kingfishers and dragonflies fly above planted shallows. Village doorsteps and footpaths meet the local ground. The spring has a separate surface driven by the inlet. The PixelLab art library includes the cast, animation sequences, terrain, structures, items, interface and typeface. The WebGL 2 water renderer shades each logical pixel and writes the local surface displacement into a second texture. That same displacement bends reflected sprites and swimming wakes. Canvas 2D provides a software rendering path. Run `node tools/check-isometric-water.mjs "dist/Play Tervain.html"` to check a standalone build, and append `--canvas` to exercise the software path.
+
+Deepwood thins into glades and meadow, with taller firs in sheltered stands. Trees stand clear of beaches, water, roads, door paths and crop fields. The world map follows the shoreline, relief, roads and tree placements you see in play.
+
+Cloud shadows move inland from the Grey Strand. Dusk brings warm light to the roads, and campfires and lanterns light the ground at night. The wanderer leaves bootprints in sand and earth. Footfalls follow each stride.
+
+Gusts travel inland from the Grey Strand. Grass, crops, reeds and tree canopies bend as the wind passes. The wreck’s sail, the Hegemony standards and the cloth hanging in houses move at their ties.
+
+The Hegemony marks a handful of civic buildings and checkpoints with its gold sword-and-wings crest on plum cloth. The world map shows the principal standards. Loose apples can be found among the Grey Strand wreck provisions and by Rillford’s supply crates.
+
+Gold lanterns mark building entrances, exits and stairs between floors. Click a lantern to walk to it or use the interact key up close. Walk through interior arches to move between rooms. The 22 buildings each have a ground floor, a loft and a cellar. The map shows the current floor indoors. Household chests keep their contents between visits and the journal keeps the books you read.
+
+The wanderer can pet village cats and dogs, take a seat, gather wild herbs and mushrooms, and cook at a campfire or household hearth. Carry trail stew for later or eat at the fire. An equipped bow has a travelling stance, a held draw and a release. Arrows travel through the scene and woodland game can be harvested with a knife.
+
+Lift loose cargo with **G**, turn it with **R** or the mouse wheel, and click a nearby surface to set it down. Press **G** again to let go or use **Space** to toss it. Hold a movement direction into lighter cargo to give it a push. Click routes go around cargo. Heavy benches and tables move when you drag or shove them. Possessions keep their position and rotation when you leave a room or save your journey.
+
+The wanderer and all twelve residents speak their dialogue. Choose a reply to hear the wanderer answer. Reading a book in a house, examining a noticeboard or inspecting something in the field can start narration. Press V to replay or stop an open book, note or conversation. Interface narration is off by default. To hear menus, journal entries, inventory descriptions and nearby prompts, open **Settings → Spoken audio** and select **Characters, world and interface narration**. With this setting, V can also read the current page or your surroundings. Your choice carries over between sessions. Petting the dog still earns an audible reaction. Voice, music and effects have separate controls in Settings. [Music and recording credits](public/world-audio-licenses.html).
+
+The editable PNG sequences, original provider images and typeface are in `assets/pixellab/sources.zip`. The source ledger records frame hashes in `assets/pixellab/provenance.json`. Rebuild the atlas with `python3 tools/pack-vale.py` using Pillow.
 
 ## Status
 
-- **Version.** `0.0.x`, and held there on purpose until a [quality gate](docs/production/versioning.md) is met. `package.json` has the number, and the title screen shows it.
-- **Web build.** Playable and deployed. Every merge to `main` is built, tested and published, and the published build is then loaded and played by a smoke test. It is a prototype: it still contains prototype geometry, and nothing has been measured on reference hardware.
+- **Version.** The current patch is [`0.1.26`](docs/production/releases/0.1.26.md) in the Astra 6.2 Ultra `0.1.x` series. The title screen shows the running version. [Version policy](docs/production/versioning.md).
+- **Web build.** [Play Bellwether Vale in your browser](https://0xaell.github.io/Tervain/). The [Gothic 3 study](gothic3/) has its own build.
 - **Port seed.** Phase 0 of the [roadmap](docs/unreal/roadmap.md) is done: the engine-agnostic core, the exported data, the asset manifest, the porting docs and the C++ skeleton. All of it was prepared without the engine at hand. CI compiles, links and runs the skeleton against stand-ins for the engine's headers, but nothing has been built or imported in Unreal Engine yet. That is the first job of phase 1. A dated [review](docs/unreal/seed-review.md) scores each piece and says what is missing.
-- **Assets.** Most models and building surfaces, and the title music, are stand-ins. The [asset manifest](data/assets/README.md) names what replaces each in the port.
+- **Assets.** The playable cast, animals, scenery and instruments are built from editable source. [Valley art and sound](docs/art/valley-craft.md).
+- **3D kit.** 73 original low-poly models for the planned 3D rework on a hex grid, cel-shaded and single-player: the [Vale 3D kit](docs/art/vale-3d-kit.md).
 - **Not started.** A desktop package, and anything to do with a store release.
+
+The road leads from the wreck through the old pines to a caravan camp above Rillford. An original waltz, *The Ford at First Light*, opens the journey.
 
 ## What is in the prototype
 
@@ -24,30 +43,29 @@ Tervain is meant to be a serious RPG about a region that already has people, wor
 
 The prototype is one small region, 580 m by 340 m: a coast, a wood, a waystation and a village. In it today:
 
-- Buildings you can walk into, with furnished rooms and a fire in the hearth.
+- Walkable household interiors with side rooms, staircases, animated hearths, storage, beds and trade workstations.
 - Twelve named residents with a day of their own. They work a trade, sit on benches, talk, go home and sleep.
-- Nineteen animals of eight kinds. Thirteen can be hunted with a bow and skinned. The cats, the dogs and the saddled deer are left alone, and the deer can be ridden.
+- Nineteen animals of six kinds. Thirteen can be hunted with a bow and skinned, including highland wolves and hill boar. The cats, the dogs and the saddled deer are left alone during a hunt. You can pet the village animals and ride the saddled deer.
 - Sword and bow against two kinds of hostile. One is the Thornback from the teaser, without the hat.
-- One water system for the sea, the streams and the spring. You can wade, swim and look under the surface.
-- Grass and trees that move in one wind. The grass parts for whoever walks through it and closes behind them.
+- Reflective seas, flowing rivers and a spring. You can swim along the coast and wade among trout inland.
+- Planted banks, trout shoals, kingfishers and dragonflies.
 - A day and a night, adaptive music, footsteps by surface, and captioned speech.
 - Inventory, equipment, a ten-slot hotbar, a journal and a map.
 
-Not in it yet: dialogue choices. The first quest exists as rules, data and scenario tests, not as something you can play to its end.
+The Dry Bell has branching conversations, training, evidence and competing claims on the sluice. The journal records the choices you make in the Vale.
 
 <p align="center">
-  <img src="docs/media/screenshots/meadow-evening.jpg" width="100%" alt="Tervain: the wanderer wades through long grass at low sun, with the houses of the village behind him.">
+  <img src="docs/media/screenshots/weavers-house.webp" width="100%" alt="Inside the Weaver’s House, lanterns mark the open side rooms and stairs beside a woven hall runner.">
+  <img src="docs/media/screenshots/rillford-riverlands.webp" width="100%" alt="The wanderer stands on Rillford’s timber bridge above the bright river and planted banks.">
 </p>
-
-<sub>Both pictures are frames of the `0.0.48` build on the High preset, with the interface hidden.</sub>
 
 ## Playing it
 
 The [live build](https://0xaell.github.io/Tervain/) is published from `main` on every merge.
 
-- Use a desktop browser with WebGL 2. There is no touch or phone layout.
-- Click the view to capture the mouse. WASD moves, Shift runs, Space jumps, E interacts. Tab, M and I open the journal, the map and the inventory. Esc pauses.
-- A controller works too. Keys can be rebound in Settings, and the [prototype guide](docs/engineering/prototype.md#controls) has the full table.
+- The game supports keyboard, pointer, controller and touch. WebGL 2 accelerates the river. Touch a destination to walk, drag from Attack to aim a bow, and use Guard or Dodge in a fight.
+- Walk with WASD or click a destination. Shift runs, X jumps, C dodges and E interacts. A dodge with no movement input steps away from an engaged opponent. With a bow equipped, hold the right mouse button to aim with the pointer and release to shoot. Hold Space to draw. WASD strafes while the arrow keys aim. A chime and a closed sight mark full focus. A sword can chain a cut, a return and a finishing thrust. J or Tab opens the journal, M opens the map, I opens the inventory and Esc pauses.
+- A controller works too. Open Controls on the title screen to review or change key bindings.
 - Progress is saved in that browser. F5 saves and F9 loads.
 
 ## Run and build locally
@@ -61,7 +79,7 @@ npm ci
 npm run dev
 ```
 
-The dev server prints its address, normally `http://localhost:5173/`. The working tree is more than a gigabyte of models, textures, audio and the separate study's data, hence the shallow clone.
+The dev server prints its address, `http://127.0.0.1:5173/`; it and `npm run preview` listen on this machine only. The working tree is more than a gigabyte of models, textures, audio and the separate study's data, hence the shallow clone.
 
 To build the static site and serve the result:
 
@@ -75,11 +93,15 @@ npm run preview
 To check a change:
 
 ```bash
-npm run typecheck:game
-npm run test:game
+npm run check
 ```
 
-Those two cover the game and the port seed. `npm run typecheck` and `npm test` add the separate Gothic 3 study and take much longer. After changing the core's data or the shipped assets, regenerate the exports with `npm run data:export` and `npm run assets:manifest`; CI fails when they are stale. `npm run unreal:check` confirms that the C++ skeleton still agrees with the core, and needs a C++ compiler.
+It typechecks the game and the port seed, checks the exported data against the core, runs their tests and checks the commits not yet on the main branch for anything private: what CI runs on a pull request, short of the play gate, the C++ check and the study. `npm run typecheck:game` and `npm run test:game` run the typecheck and the tests alone. `npm run typecheck` and `npm test` add the separate Gothic 3 study and take much longer. After changing the core's data or the shipped assets, regenerate the exports with `npm run data:export` and `npm run assets:manifest`; CI fails when they are stale. `npm run unreal:check` confirms that the C++ skeleton still agrees with the core, and needs a C++ compiler.
+
+`npm run perf:load -- --url http://127.0.0.1:4173/` times each stage of a journey's load in a served build; given a
+second `--url`, it alternates between the two and compares their medians. `npm run perf:frame` counts where a frame's
+draw calls and triangles go, pass by pass, at the benchmark route's stops. `npm run perf:programs` lists the shader
+programs compiled before the first view and finds any compiled inside a draw during play.
 
 ## Repository map
 
@@ -115,6 +137,8 @@ What it consists of:
 Neither route grants rights to Gothic 3 material or establishes commercial-release clearance. Gothic 3 is © THQ Nordic GmbH, developed by Piranha Bytes; this project is not affiliated with or endorsed by them.
 
 ## License and commercial permissions
+
+**AI-generated media.** Tervain used PixelLab to make the isometric sprites, animations, scenery, title art, interface artwork and typeface. ElevenLabs generated prerecorded character voices, narration, sound effects and ambience. Eleven Music generated the title, riverside and hearthside instrumentals. The game plays these assets locally. Commercial use depends on the provider, the type of asset and, for ElevenLabs, the terms of the plan used for generation. [Commercial terms and provenance](LICENSE-SCOPE.md#ai-generated-game-media) · [Game credits](public/world-audio-licenses.html).
 
 Source-available, not open source. Eligible original Tervain software code is offered under the [PolyForm Noncommercial License 1.0.0](LICENSE), subject to the [exact scope and exceptions](LICENSE-SCOPE.md). **Commercial use of covered code requires separate permission**; [how to ask](LICENSE-SCOPE.md#commercial-permissions) is in the same document.
 

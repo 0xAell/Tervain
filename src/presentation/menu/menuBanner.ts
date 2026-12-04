@@ -1,19 +1,11 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../../core/world/noise';
 import { createWindCloth, type WindCloth } from '../menuWind';
-
-/**
- * The one Hegemony standard at the vigil (A24: exactly one banner, on a grounded post). The owner-approved emblem (A22) is
- * painted into the cloth unchanged in shape, but the cloth has lived outdoors: the dye has faded unevenly, rain has left
- * tide lines, the lower third is splashed with mud from the track, the hem is torn into uneven tails and there are a couple
- * of holes. The PNG itself is never modified; weathering happens on the canvas the emblem is drawn into.
- */
+import crest from './hegemonyCrest.json';
 
 export interface CanvasSource {
   /** A 2D canvas; in tests a stub. */
   canvas(w: number, h: number): HTMLCanvasElement;
-  /** Load an image by URL; resolves null on failure. */
-  image(url: string): Promise<CanvasImageSource | null>;
 }
 
 export const BANNER_W = 1.45;
@@ -176,18 +168,21 @@ export function weatherEmblemPixels(data: Uint8ClampedArray, w: number, h: numbe
  * Paint the emblem into the cloth: dulled, a little sun-bleached and rubbed thin, as if dyed and embroidered years ago.
  * With `thickness`, only its shape is painted, dark: embroidered thread stops the light that shines through the cloth.
  */
-export function paintBannerEmblem(c: Ctx2D, w: number, h: number, emblem: CanvasImageSource, iw: number, ih: number, scratch: HTMLCanvasElement, thickness = false) {
-  const size = Math.round(w * 0.74);
-  const eh = Math.round((size * ih) / Math.max(1, iw));
-  const x = Math.round((w - size) / 2);
-  const y = Math.round(h * 0.2);
-  scratch.width = size;
-  scratch.height = eh;
+function paintBannerEmblem(c: Ctx2D, w: number, h: number, scratch: HTMLCanvasElement, thickness = false) {
+  const columns = crest[0]!.length, rows = crest.length;
+  scratch.width = columns;
+  scratch.height = rows;
   const s = scratch.getContext('2d', { willReadFrequently: true })!;
-  s.clearRect(0, 0, size, eh);
-  s.drawImage(emblem, 0, 0, size, eh);
-  const img = s.getImageData(0, 0, size, eh);
-  weatherEmblemPixels(img.data, size, eh);
+  const img = s.getImageData(0, 0, columns, rows);
+  const gold = [233, 179, 98, 255], rose = [175, 104, 134, 255];
+  for (const [y, row] of crest.entries()) {
+    for (let x = 0; x < columns; x++) {
+      const thread = row[x];
+      if (thread === '.') continue;
+      img.data.set(thread === 'g' ? gold : rose, (y * columns + x) * 4);
+    }
+  }
+  weatherEmblemPixels(img.data, columns, rows);
   if (thickness) {
     for (let i = 0; i < img.data.length; i += 4) {
       img.data[i] = img.data[i + 1] = img.data[i + 2] = 20;
@@ -198,12 +193,14 @@ export function paintBannerEmblem(c: Ctx2D, w: number, h: number, emblem: Canvas
   c.save();
   // Only where the cloth still exists (not in the tears).
   c.globalCompositeOperation = 'source-atop';
-  c.drawImage(scratch, x, y);
+  c.imageSmoothingEnabled = false;
+  const width = Math.round(w * .78), height = width * rows / columns, x = (w - width) / 2, y = h * .14;
+  c.drawImage(scratch, x, y, width, height);
   // Weave and grime over the print.
   if (!thickness) {
     c.globalAlpha = 0.2;
     c.fillStyle = '#1a0f10';
-    for (let yy = y; yy < y + eh; yy += 3) c.fillRect(x, yy, size, 1);
+    for (let yy = y; yy < y + height; yy += 3) c.fillRect(x, yy, width, 1);
   }
   c.restore();
 }
@@ -211,8 +208,6 @@ export function paintBannerEmblem(c: Ctx2D, w: number, h: number, emblem: Canvas
 export interface MenuBanner {
   group: THREE.Group;
   cloth: WindCloth;
-  /** True once the emblem is on the cloth. */
-  printed(): boolean;
   update(time: number, strength: number): void;
   dispose(): void;
 }
@@ -223,7 +218,6 @@ export interface MenuBanner {
  */
 export function buildMenuBanner(
   src: CanvasSource,
-  emblemUrl: string,
   groundAt: (x: number, z: number) => number,
   hardware: (group: THREE.Group, poleTop: THREE.Vector3, barY: number) => void,
 ): MenuBanner {
@@ -269,30 +263,16 @@ export function buildMenuBanner(
   group.add(cloth.mesh);
   hardware(group, poleTop, barY);
   void groundAt;
-  let printed = false;
-  let disposed = false;
-  void src.image(emblemUrl).then((img) => {
-    if (!img || disposed) return;
-    const iw = (img as HTMLImageElement).naturalWidth || (img as { width?: number }).width || 1;
-    const ih = (img as HTMLImageElement).naturalHeight || (img as { height?: number }).height || 1;
-    // Repaint from scratch so a late load never double-prints.
-    paintBannerCloth(c, TEX_W, TEX_H);
-    paintBannerEmblem(c, TEX_W, TEX_H, img, iw, ih, src.canvas(4, 4));
-    tex.needsUpdate = true;
-    paintBannerCloth(tc, TEX_W, TEX_H, 27, true);
-    paintBannerEmblem(tc, TEX_W, TEX_H, img, iw, ih, src.canvas(4, 4), true);
-    thin.needsUpdate = true;
-    printed = true;
-  });
+  const scratch = src.canvas(128, 128);
+  paintBannerEmblem(c, TEX_W, TEX_H, scratch);
+  paintBannerEmblem(tc, TEX_W, TEX_H, scratch, true);
   return {
     group,
     cloth,
-    printed: () => printed,
     update(time: number, strength: number) {
       cloth.update(time, strength);
     },
     dispose() {
-      disposed = true;
       cloth.mesh.geometry.dispose();
       mat.dispose();
       tex.dispose();

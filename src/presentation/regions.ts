@@ -14,6 +14,13 @@ export type MatKey = TexKey | 'vc' | 'metal' | 'leaf' | 'glow' | 'pane' | 'dayli
  */
 export const DEPTH_RANK: Partial<Record<MatKey, number>> = { stone: 1, rock: 1, vc: 2, glow: 2, daylight: 2, pane: 3, timber: 4, metal: 5 };
 
+/**
+ * The surfaces that give light or let it through: the lanterns' and windows' glow, the panes, the daylight seen from a
+ * room, glass and its night glow. They cast no shadow and take none, and the settlement keeps them as meshes of their own
+ * (recoloured every frame, or sorted by their distance) when it batches its shells.
+ */
+export const LIT_SURFACES: ReadonlySet<MatKey> = new Set<MatKey>(['glow', 'pane', 'daylight', 'glass', 'nightGlow']);
+
 /** Surfaces laid on a face that need the slope-scaled offset too (none of them is seen edge-on through a wall). */
 const SLOPE_OFFSET = new Set<MatKey>(['stone', 'rock', 'vc', 'glow', 'daylight', 'pane']);
 
@@ -120,6 +127,8 @@ export class MaterialSet {
 /** A spatial chunk of the scenery: separate regions cull independently when far from the camera. */
 export class Region {
   readonly batches = new Map<MatKey, Batch>();
+  /** Merged into its meshes (toGroup): it takes no more geometry. */
+  private merged = false;
   constructor(
     readonly name: string,
     readonly ctx: Ctx,
@@ -128,6 +137,7 @@ export class Region {
   get(key: MatKey): Batch {
     let b = this.batches.get(key);
     if (!b) {
+      if (this.merged) throw new Error(`Region ${this.name} has been merged into its meshes and takes no more geometry.`);
       const textured = key in TILE_M;
       b = new Batch(this.ctx, key, textured ? 1 / TILE_M[key as TexKey] : 1);
       if (key === 'glow' || key === 'pane' || key === 'daylight' || key === 'glass' || key === 'nightGlow') b.amp = 0;
@@ -205,8 +215,13 @@ export class Region {
     return t;
   }
 
-  /** One mesh per material used. Static regions freeze their matrices. */
+  /**
+   * One mesh per material used. Static regions freeze their matrices. The meshes copy what they draw, and the batches
+   * then let go of their building arrays (Batch.release): the settlement's and the scatter's regions are kept by the
+   * closures of the world they were built for, and held 65 MB of them. A region is merged once.
+   */
   toGroup(mats: { get(key: MatKey): THREE.Material }, opts: { isStatic?: boolean; shadows?: boolean } = {}): THREE.Group {
+    if (this.merged) throw new Error(`Region ${this.name} has already been merged into its meshes.`);
     const g = new THREE.Group();
     g.name = this.name;
     for (const [key, b] of this.batches) {
@@ -214,7 +229,8 @@ export class Region {
       if (!geo) continue;
       const mesh = new THREE.Mesh(geo, mats.get(key));
       mesh.name = `${this.name}:${key}`;
-      const emissive = key === 'glow' || key === 'pane' || key === 'daylight' || key === 'glass' || key === 'nightGlow';
+      mesh.userData.surface = key;
+      const emissive = LIT_SURFACES.has(key);
       mesh.castShadow = (opts.shadows ?? true) && !emissive;
       mesh.receiveShadow = !emissive;
       if (opts.isStatic ?? true) {
@@ -224,6 +240,8 @@ export class Region {
       mesh.userData.tris = b.tris;
       g.add(mesh);
     }
+    for (const b of this.batches.values()) b.release();
+    this.merged = true;
     return g;
   }
 }

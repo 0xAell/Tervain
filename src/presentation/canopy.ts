@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { components, contactDistances, detachedClumpSet, farClumps } from '../diagnostics/canopyConnectivity';
+import { buildCache } from './buildCaches';
+import { canopyAtlas, canopyRandom, type CanopyAtlasLevel } from './canopyAtlasTexels';
+import { closestPointOnTriangle, components, contactDistances, detachedClumpSet, farClumps } from '../diagnostics/canopyConnectivity';
 
 /**
  * Cluster canopies for broadleaf trees (A134).
@@ -65,22 +67,13 @@ export function weightedCell(weights: readonly number[], r: number): number {
   return weights.length - 1;
 }
 
+export { canopyAtlas, canopyRandom, type CanopyAtlasLevel };
+
 export const NEAR_CANOPY = { size: [0.6, 1.2], clump: 0.95, perClump: 8, cells: 2 } as const;
 export const MID_CANOPY = { size: [1.0, 1.9], clump: 1.4, perClump: 6, cells: 2 } as const;
 /** A broadleaf's far crown (A168): fewer, larger clumps of the same cards, so it reads as the nearer crowns do. */
 export const FAR_CANOPY = { size: [1.5, 2.8], clump: 2.0, perClump: 5, cells: 2 } as const;
 
-/** Small stable PRNG (mulberry32). */
-export function canopyRandom(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 export interface CanopyCrown { centre: THREE.Vector3; radii: THREE.Vector3 }
 
@@ -199,16 +192,21 @@ function clumpCentres(leaf: THREE.BufferGeometry, crown: CanopyCrown, tips: THRE
   // Between the lobes only a few clumps stay (`between`), so the gaps open without a clean cut edge.
   const keeps = (q: THREE.Vector3) => !shape.length || lobeDepth(shape, q) <= 1 || random() < lobes!.between;
   const out = tips.filter(keeps).slice(0, count);
-  const cell = spacing, grid = new Map<string, THREE.Vector3[]>();
-  const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
+  const cell = spacing, grid = new Map<number | string, THREE.Vector3[]>();
+  // A cell's key: one small integer within 512 cells of the crown's origin on every axis (where every crown is), its
+  // coordinates as text beyond, so that 27 cells are looked up per sample without building a string for each.
+  const key = (x: number, y: number, z: number) => x >= -512 && x < 512 && y >= -512 && y < 512 && z >= -512 && z < 512
+    ? ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512) : `${x},${y},${z}`;
   const add = (q: THREE.Vector3) => {
     const k = key(Math.floor(q.x / cell), Math.floor(q.y / cell), Math.floor(q.z / cell));
     let list = grid.get(k); if (!list) { list = []; grid.set(k, list); } list.push(q);
   };
   const near = (q: THREE.Vector3, d: number) => {
     const cx = Math.floor(q.x / cell), cy = Math.floor(q.y / cell), cz = Math.floor(q.z / cell);
-    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++)
-      for (const o of grid.get(key(cx + x, cy + y, cz + z)) ?? []) if (o.distanceToSquared(q) < d * d) return true;
+    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+      const list = grid.get(key(cx + x, cy + y, cz + z));
+      if (list) for (const o of list) if (o.distanceToSquared(q) < d * d) return true;
+    }
     return false;
   };
   out.forEach(add);
@@ -248,9 +246,9 @@ export const ANCHOR_LIMIT = 0.75;
 /** Twigs stay above the player's 2.6 m slab (source space is metres): see treeWoodCollisionRadius. */
 const TWIG_FLOOR = 3.2;
 
-/** Nearest point on the wood's triangles: returns the distance and writes the point to `hit` (Infinity without wood). */
-/** With `max`, the search stops there: a point farther from the wood returns Infinity. */
-export function woodAnchor(wood: THREE.BufferGeometry | null): (p: THREE.Vector3, hit: THREE.Vector3, max?: number) => number {
+/** Finds the nearest wood point within `max`, or returns Infinity. Support checks may accept the first hit within
+ * `acceptWithin`; outside that radius the result is still the exact nearest point for moving a detached leaf. */
+export function woodAnchor(wood: THREE.BufferGeometry | null): (p: THREE.Vector3, hit: THREE.Vector3, max?: number, acceptWithin?: number) => number {
   const position = wood?.getAttribute('position');
   if (!wood || !position || position.count === 0) return () => Infinity;
   const index = wood.index, count = Math.floor((index?.count ?? position.count) / 3);
@@ -272,11 +270,15 @@ export function woodAnchor(wood: THREE.BufferGeometry | null): (p: THREE.Vector3
   const build = (start: number, end: number): number => {
     const id = nodeStart.length;
     nodeStart.push(start); nodeEnd.push(end); nodeLeft.push(-1); nodeRight.push(-1);
-    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    for (let i = start; i < end; i++) { const t = order[i]!; for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c]!, boxes[t * 6 + c]!); hi[c] = Math.max(hi[c]!, boxes[t * 6 + 3 + c]!); } }
-    nodeBox.push(...lo, ...hi);
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    for (let i = start; i < end; i++) {
+      const o = order[i]! * 6;
+      x0 = Math.min(x0, boxes[o]!); y0 = Math.min(y0, boxes[o + 1]!); z0 = Math.min(z0, boxes[o + 2]!);
+      x1 = Math.max(x1, boxes[o + 3]!); y1 = Math.max(y1, boxes[o + 4]!); z1 = Math.max(z1, boxes[o + 5]!);
+    }
+    nodeBox.push(x0, y0, z0, x1, y1, z1);
     if (end - start <= 8) return id;
-    const axis = hi[0]! - lo[0]! >= hi[1]! - lo[1]! && hi[0]! - lo[0]! >= hi[2]! - lo[2]! ? 0 : hi[1]! - lo[1]! >= hi[2]! - lo[2]! ? 1 : 2;
+    const axis = x1 - x0 >= y1 - y0 && x1 - x0 >= z1 - z0 ? 0 : y1 - y0 >= z1 - z0 ? 1 : 2;
     order.subarray(start, end).sort((a, b) => centres[a * 3 + axis]! - centres[b * 3 + axis]!);
     const middle = (start + end) >> 1;
     const left = build(start, middle), right = build(middle, end);
@@ -284,28 +286,50 @@ export function woodAnchor(wood: THREE.BufferGeometry | null): (p: THREE.Vector3
     return id;
   };
   build(0, count);
-  const boxDistance = (array: ArrayLike<number>, o: number, p: THREE.Vector3) => Math.hypot(
-    Math.max(array[o]! - p.x, 0, p.x - array[o + 3]!), Math.max(array[o + 1]! - p.y, 0, p.y - array[o + 4]!), Math.max(array[o + 2]! - p.z, 0, p.z - array[o + 5]!));
-  const triangle = new THREE.Triangle(), near = new THREE.Vector3();
-  return (p, hit, max = Infinity) => {
-    let best = max, found = false;
-    const visit = (node: number) => {
-      if (boxDistance(nodeBox, node * 6, p) > best) return;
+  // Boxes are compared by squared distance, which orders and prunes as the distance does without a square root (Math.hypot
+  // was a fifth of the trees' build time).
+  const boxDistanceSq = (array: ArrayLike<number>, o: number, x: number, y: number, z: number) => {
+    const dx = Math.max(array[o]! - x, 0, x - array[o + 3]!), dy = Math.max(array[o + 1]! - y, 0, y - array[o + 4]!), dz = Math.max(array[o + 2]! - z, 0, z - array[o + 5]!);
+    return dx * dx + dy * dy + dz * dz;
+  };
+  const near = new Float64Array(3);
+  // The nodes still to visit, depth first, each with its box's squared distance. The tree halves at every level, so at
+  // most one sibling per level waits: 64 entries hold any tree of fewer than 2^31 triangles.
+  const pendingNode = new Int32Array(64), pendingDistance = new Float64Array(64);
+  // The point is read once, as the search starts: `p` and `hit` may be one vector.
+  return (p, hit, max = Infinity, acceptWithin = -1) => {
+    const x = p.x, y = p.y, z = p.z;
+    let best = max, bestSq = max * max, found = false, pending = 1;
+    pendingNode[0] = 0; pendingDistance[0] = boxDistanceSq(nodeBox, 0, x, y, z);
+    while (pending > 0) {
+      pending--;
+      const node = pendingNode[pending]!;
+      if (pendingDistance[pending]! > bestSq) continue;
       if (nodeLeft[node]! < 0) {
         for (let i = nodeStart[node]!; i < nodeEnd[node]!; i++) {
           const t = order[i]!;
-          if (boxDistance(boxes, t * 6, p) > best) continue;
-          triangle.a.fromArray(corners, t * 9); triangle.b.fromArray(corners, t * 9 + 3); triangle.c.fromArray(corners, t * 9 + 6);
-          triangle.closestPointToPoint(p, near);
-          const d = near.distanceTo(p);
-          if (d <= best) { best = d; hit.copy(near); found = true; }
+          if (boxDistanceSq(boxes, t * 6, x, y, z) > bestSq) continue;
+          // three's closest point on the triangle and its distance, to the same doubles, in scalars.
+          closestPointOnTriangle(corners, t * 9, x, y, z, near);
+          const dx = near[0]! - x, dy = near[1]! - y, dz = near[2]! - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if (d <= best) {
+            hit.set(near[0]!, near[1]!, near[2]!);
+            if (d <= acceptWithin) return d;
+            best = d; bestSq = d * d; found = true;
+          }
         }
-        return;
+        continue;
       }
-      const a = nodeLeft[node]!, b = nodeRight[node]!;
-      if (boxDistance(nodeBox, a * 6, p) <= boxDistance(nodeBox, b * 6, p)) { visit(a); visit(b); } else { visit(b); visit(a); }
-    };
-    visit(0);
+      // The nearer child first (pushed last); the other is tested against the best found by then, when its turn comes.
+      const a = nodeLeft[node]!, b = nodeRight[node]!, da = boxDistanceSq(nodeBox, a * 6, x, y, z), db = boxDistanceSq(nodeBox, b * 6, x, y, z);
+      if (da <= db) {
+        pendingNode[pending] = b; pendingDistance[pending++] = db;
+        pendingNode[pending] = a; pendingDistance[pending++] = da;
+      } else {
+        pendingNode[pending] = a; pendingDistance[pending++] = da;
+        pendingNode[pending] = b; pendingDistance[pending++] = db;
+      }
+    }
     return found ? best : Infinity;
   };
 }
@@ -534,7 +558,7 @@ export function buildCanopy(leaf: THREE.BufferGeometry, wood: THREE.BufferGeomet
       return added;
     };
     const seeds: Item[] = [];
-    for (const it of items) if (!it.linked && anchor(it.at, tmp) <= reach) seeds.push(...spread(it));
+    for (const it of items) if (!it.linked && anchor(it.at, tmp, reach, reach) <= reach) seeds.push(...spread(it));
     join(seeds);
     while (seeds.length && near.size) {
       let best: Item | null = null, bd = Infinity;
@@ -636,7 +660,7 @@ export function woodReachLocal(metres: number, scale: number): number { return m
  * far cards hang beyond the audit reach; no card is moved. Every attribute of a kept card is kept: the branch wind data
  * (`_wind`, `_pivot`) let each card ride its limb, and without it the whole crown swayed as one (A166).
  */
-export function cullFarCards(canopy: THREE.BufferGeometry, anchor: (p: THREE.Vector3, hit: THREE.Vector3, max?: number) => number, reach: number): { geometry: THREE.BufferGeometry; removed: number } {
+export function cullFarCards(canopy: THREE.BufferGeometry, anchor: ReturnType<typeof woodAnchor>, reach: number): { geometry: THREE.BufferGeometry; removed: number } {
   const position = canopy.getAttribute("position");
   const index = canopy.index;
   if (!position || !index) return { geometry: canopy, removed: 0 };
@@ -648,7 +672,7 @@ export function cullFarCards(canopy: THREE.BufferGeometry, anchor: (p: THREE.Vec
     centre.set(0, 0, 0);
     for (let k = 0; k < 4; k++) centre.add(new THREE.Vector3().fromBufferAttribute(position, first + k));
     centre.multiplyScalar(0.25);
-    if (anchor(centre, hit, reach) > reach) { removed++; continue; }
+    if (anchor(centre, hit, reach, reach) > reach) { removed++; continue; }
     const base = keptVertices.length;
     for (let k = 0; k < 4; k++) keptVertices.push(first + k);
     kept.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -723,8 +747,8 @@ export function snapDetachedClumps(canopy: THREE.BufferGeometry, wood: THREE.Buf
       for (const i of members) {
         let before = Infinity, after = Infinity;
         for (const sample of set.parts[i]!.samples) {
-          before = Math.min(before, anchor(sample, supportHit));
-          after = Math.min(after, anchor(p.copy(sample).add(delta), supportHit));
+          before = Math.min(before, anchor(sample, supportHit, before));
+          after = Math.min(after, anchor(p.copy(sample).add(delta), supportHit, after));
         }
         if (!(after < before - 1e-5)) return;
       }
@@ -779,7 +803,7 @@ export function seatFarCards(canopy: THREE.BufferGeometry, wood: THREE.BufferGeo
     }
     let distance = Infinity;
     for (const sample of part.samples) {
-      const d = anchor(at.copy(sample).add(held), hit);
+      const d = anchor(at.copy(sample).add(held), hit, distance, reach);
       if (d < distance) { distance = d; nearest.copy(hit); from.copy(at); }
       // One supporting sample already keeps this card. Later samples cannot increase its minimum distance.
       if (distance <= reach) break;
@@ -841,7 +865,7 @@ export function anchorFarFoliage(leaf: THREE.BufferGeometry, wood: THREE.BufferG
     set.far.forEach((far, i) => {
       if (!far) return;
       let best = Infinity; const from = new THREE.Vector3(), to = new THREE.Vector3();
-      for (const sample of set.parts[i]!.samples) { const d = anchor(sample, hit); if (d < best) { best = d; from.copy(hit); to.copy(sample); } }
+      for (const sample of set.parts[i]!.samples) { const d = anchor(sample, hit, best); if (d < best) { best = d; from.copy(hit); to.copy(sample); } }
       const length = from.distanceTo(to);
       if (Number.isFinite(length) && length > reach * inside) twigs.push({ from, to: from.clone().lerp(to, (length - reach * inside) / length) });
     });
@@ -895,7 +919,6 @@ export function trimExposedWood(wood: THREE.BufferGeometry, canopy: THREE.Buffer
 
 /* ---- Leaf-cluster atlas ---- */
 
-export interface CanopyAtlasLevel { width: number; height: number; data: Uint8Array }
 
 /** Fraction of texels whose alpha (0..255) clears `cutoff` (0..1). */
 export function alphaCoverage(level: CanopyAtlasLevel, cutoff: number, scale = 1): number {
@@ -929,66 +952,24 @@ export function downsampleCoverage(level: CanopyAtlasLevel, target: number, cuto
   return out;
 }
 
+
 /**
- * A procedural atlas of `cells` x `cells` dense leaf clusters: many small pointed leaves in olive greens, the back leaves
- * darker than the front, thinning toward the cluster's rim so its edge is soft. Pixel rows run from v = 0 upward.
+ * A full-size level a worker made ahead of the build (woodTexels.ts), for the next atlas of its size, cells and seed.
+ * Let go when the build ends, taken or not.
  */
-export function canopyAtlas(size: number, cells: number, seed: number): CanopyAtlasLevel {
-  const random = canopyRandom(seed);
-  const data = new Uint8Array(size * size * 4);
-  // Background colour under the leaves (alpha 0) is a dark green, so filtered edges never pick up white or black.
-  for (let i = 0; i < size * size; i++) { data[i * 4] = 52; data[i * 4 + 1] = 66; data[i * 4 + 2] = 30; }
-  const cell = size / cells;
-  for (let cv = 0; cv < cells; cv++) for (let cu = 0; cu < cells; cu++) {
-    const cx = (cu + 0.5) * cell, cy = (cv + 0.5) * cell, R = cell * 0.47;
-    const leaves = 340;
-    for (let l = 0; l < leaves; l++) {
-      const depth = l / leaves; // drawn back to front
-      const rr = R * Math.sqrt(random()) * (0.55 + 0.45 * (1 - depth * 0.4));
-      const ang = random() * Math.PI * 2;
-      const lx = cx + Math.cos(ang) * rr, ly = cy + Math.sin(ang) * rr;
-      const rim = rr / R;
-      // Leaves point roughly outward from the cluster's stem, with scatter.
-      const heading = ang + (random() - 0.5) * 1.6;
-      const len = cell * (0.075 + random() * 0.05) * (1 - 0.3 * rim), wid = len * (0.36 + random() * 0.14);
-      const hx = Math.cos(heading), hy = Math.sin(heading);
-      const shade = 0.68 + 0.42 * depth + (random() - 0.5) * 0.2;
-      const hue = random();
-      const base = [84 + hue * 40, 112 + hue * 30 + random() * 14, 40 + random() * 20];
-      const fade = 1 - 0.55 * THREE.MathUtils.smoothstep(rim, 0.62, 1.0);
-      const reach = len + 2;
-      const x0 = Math.max(0, Math.floor(lx - reach)), x1 = Math.min(size - 1, Math.ceil(lx + reach));
-      const y0 = Math.max(0, Math.floor(ly - reach)), y1 = Math.min(size - 1, Math.ceil(ly + reach));
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-        let cover = 0, along = 0, across = 0;
-        for (let sub = 0; sub < 4; sub++) {
-          const px = x + 0.25 + 0.5 * (sub & 1) - lx, py = y + 0.25 + 0.5 * (sub >> 1) - ly;
-          const u = (px * hx + py * hy) / len, v = (-px * hy + py * hx) / wid; // u in -0.5..0.5 along the leaf
-          const t = u + 0.5;
-          if (t <= 0 || t >= 1) continue;
-          const half = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.8)), 0.75) * 0.5;
-          if (Math.abs(v) < half) { cover += 0.25; along += t * 0.25; across += Math.abs(v) / Math.max(half, 1e-3) * 0.25; }
-        }
-        if (cover <= 0) continue;
-        along /= cover; across /= cover;
-        // A lighter midrib, a darker leaf edge and base.
-        const light = shade * (0.82 + 0.18 * along) * (1.05 - 0.2 * across) * (across < 0.12 ? 1.12 : 1);
-        const i = (y * size + x) * 4, a = cover * fade, prev = data[i + 3]! / 255;
-        const outA = a + prev * (1 - a);
-        for (let k = 0; k < 3; k++) {
-          const c = Math.min(255, base[k]! * light);
-          data[i + k] = outA > 0 ? (c * a + data[i + k]! * prev * (1 - a)) / outA : data[i + k]!;
-        }
-        data[i + 3] = Math.round(outA * 255);
-      }
-    }
-  }
-  return { width: size, height: size, data };
+let madeAhead: { size: number; cells: number; seed: number; level: CanopyAtlasLevel } | null = null;
+buildCache(() => { madeAhead = null; });
+
+/** Hand over a full-size level made ahead (woodTexels.ts). */
+export function adoptCanopyAtlasLevel(size: number, cells: number, seed: number, level: CanopyAtlasLevel) {
+  madeAhead = { size, cells, seed, level };
 }
 
 /** The atlas with coverage-preserving mips, as a texture (A134). */
 export function canopyAtlasTexture(size: number, cells: number, cutoff: number, seed = 1340): THREE.DataTexture {
-  const top = canopyAtlas(size, cells, seed);
+  const ahead = madeAhead && madeAhead.size === size && madeAhead.cells === cells && madeAhead.seed === seed ? madeAhead.level : null;
+  if (ahead) madeAhead = null;
+  const top = ahead ?? canopyAtlas(size, cells, seed);
   const target = alphaCoverage(top, cutoff);
   const mipmaps: CanopyAtlasLevel[] = [top];
   while (mipmaps[mipmaps.length - 1]!.width > 1) mipmaps.push(downsampleCoverage(mipmaps[mipmaps.length - 1]!, target, cutoff));

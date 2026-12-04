@@ -170,6 +170,11 @@ export const HUNTER_CAMP = {
   worker: { x: 1.62, z: 0 },
 } as const;
 
+export const COOKFIRES = [
+  { id: 'hunter', x: HUNTER_CAMP.x + 2, z: HUNTER_CAMP.z + 1 },
+  { id: 'waystation', x: -86, z: 34 },
+] as const;
+
 export function hunterCampPoint(localX: number, localZ: number): V2 {
   const c = Math.cos(HUNTER_CAMP.yaw), s = Math.sin(HUNTER_CAMP.yaw);
   return { x: HUNTER_CAMP.x + localX * c + localZ * s, z: HUNTER_CAMP.z - localX * s + localZ * c };
@@ -285,7 +290,7 @@ export const BENCH_SEAT_HEIGHT = 0.55;
 export const BENCHES = {
   inn: { x: -9, z: 35.6, yaw: 0 },
   ford: { x: 44, z: 32.4, yaw: 1.0 },
-  square: { x: 10, z: 17, yaw: 0.2 },
+  square: { x: 5.1, z: 17.5, yaw: 0.2 },
 } as const;
 
 /**
@@ -378,9 +383,9 @@ export const PLACES: Record<PlaceId, { x: number; z: number; r: number }> = {
   archive: { x: -46, z: -100, r: 8 },
 };
 
-/** The player wakes alone above the tide, facing the faint track inland into the trees. */
+/** The player wakes above the tide with the stranded hull and the first recoverable weapon in sight. */
 const LANDING = { x: -268, z: 27 };
-export const SPAWN = { ...LANDING, yaw: Math.atan2(ARRIVAL_ROUTE[0]!.x - LANDING.x, ARRIVAL_ROUTE[0]!.z - LANDING.z) };
+export const SPAWN = { ...LANDING, yaw: Math.atan2(ARRIVAL_WRECK.x - LANDING.x, ARRIVAL_WRECK.z - LANDING.z) };
 
 export interface WorldPoint {
   id: string;
@@ -449,21 +454,17 @@ export const PICKUP_LOCATIONS: (WorldPoint & { item: ItemId; qty: number; nameKe
   { id: 'tide_bread', x: -266, z: 12, r: 1.85, item: 'bread', qty: 1, nameKey: 'item.bread', yaw: 1.1 },
   { id: 'wreck_iron_a', x: -269, z: -6, r: 1.85, item: 'iron_scrap', qty: 1, nameKey: 'item.iron_scrap', yaw: -0.4 },
   { id: 'wreck_iron_b', x: -266, z: -14, r: 1.85, item: 'iron_scrap', qty: 1, nameKey: 'item.iron_scrap', yaw: 0.9 },
-  { id: 'shoretrack_apple', x: -246, z: 31, r: 1.85, item: 'shore_apple', qty: 1, nameKey: 'item.shore_apple', yaw: 2.1 },
   { id: 'dune_herb', x: -253, z: 47, r: 1.85, item: 'healing_herb', qty: 1, nameKey: 'item.healing_herb', yaw: 0.8 },
   // Close to the trail rather than concealed inside geometry: the woodland rewards looking without turning into a loot field.
   { id: 'deepwood_mushroom_a', x: -225, z: 22, r: 1.85, item: 'field_mushroom', qty: 1, nameKey: 'item.field_mushroom', yaw: 0.3 },
   { id: 'deepwood_herb_a', x: -214, z: 16, r: 1.85, item: 'healing_herb', qty: 1, nameKey: 'item.healing_herb', yaw: 2.2 },
   { id: 'deepwood_mushroom_b', x: -198, z: 7, r: 1.85, item: 'field_mushroom', qty: 1, nameKey: 'item.field_mushroom', yaw: -0.7 },
-  { id: 'deepwood_apple_a', x: -184, z: 12, r: 1.85, item: 'shore_apple', qty: 1, nameKey: 'item.shore_apple', yaw: 1.9 },
   { id: 'deepwood_herb_b', x: -169, z: 24, r: 1.85, item: 'healing_herb', qty: 1, nameKey: 'item.healing_herb', yaw: -1.2 },
   { id: 'deepwood_mushroom_c', x: -156, z: 26, r: 1.85, item: 'field_mushroom', qty: 1, nameKey: 'item.field_mushroom', yaw: 1.2 },
   { id: 'deepwood_mushroom_d', x: -140, z: 33, r: 1.85, item: 'field_mushroom', qty: 1, nameKey: 'item.field_mushroom', yaw: 2.8 },
   { id: 'deepwood_herb_c', x: -125, z: 26, r: 1.85, item: 'healing_herb', qty: 1, nameKey: 'item.healing_herb', yaw: 0.1 },
   { id: 'oldtrack_iron', x: -113, z: 19, r: 1.85, item: 'iron_scrap', qty: 1, nameKey: 'item.iron_scrap', yaw: 1.5 },
-  { id: 'waystation_apple_a', x: -104, z: 14, r: 1.85, item: 'shore_apple', qty: 1, nameKey: 'item.shore_apple', yaw: 0.6 },
   { id: 'waystation_bread_a', x: -101, z: 22, r: 1.85, item: 'bread', qty: 1, nameKey: 'item.bread', yaw: -0.6 },
-  { id: 'waystation_apple_b', x: -90, z: 46, r: 1.85, item: 'shore_apple', qty: 1, nameKey: 'item.shore_apple', yaw: 1.4 },
   { id: 'waystation_bread_b', x: -89, z: 34, r: 1.85, item: 'bread', qty: 1, nameKey: 'item.bread', yaw: 0.3 },
   { id: 'waystation_iron', x: -102, z: 46, r: 1.85, item: 'iron_scrap', qty: 1, nameKey: 'item.iron_scrap', yaw: 2.3 },
   { id: 'waystation_herb', x: -81, z: 59, r: 1.85, item: 'healing_herb', qty: 1, nameKey: 'item.healing_herb', yaw: -0.4 },
@@ -471,8 +472,8 @@ export const PICKUP_LOCATIONS: (WorldPoint & { item: ItemId; qty: number; nameKe
   { id: 'lantern_iron', x: -315, z: 110, r: 1.85, item: 'iron_scrap', qty: 1, nameKey: 'item.iron_scrap', yaw: 0.7 },
   { id: 'lantern_herb', x: -311, z: 101, r: 1.85, item: 'healing_herb', qty: 1, nameKey: 'item.healing_herb', yaw: 1.6 },
   { id: 'lantern_bread', x: -334, z: 111.5, r: 1.85, item: 'bread', qty: 1, nameKey: 'item.bread', yaw: -0.8 },
-  { id: 'lantern_apple', x: -327, z: 114, r: 1.85, item: 'shore_apple', qty: 1, nameKey: 'item.shore_apple', yaw: 1.4 },
-  { id: 'rillford_apple', x: -18, z: 32, r: 1.85, item: 'shore_apple', qty: 1, nameKey: 'item.shore_apple', yaw: 0.2 },
+  // An apple lost beside the village supply crates.
+  { id: 'rillford_apple', x: -2.1, z: 18.7, r: 1.85, item: 'shore_apple', qty: 1, nameKey: 'item.shore_apple', yaw: 0.2 },
   { id: 'rillford_bread', x: 7, z: 32, r: 1.85, item: 'bread', qty: 1, nameKey: 'item.bread', yaw: 2.2 },
   { id: 'rillford_mushroom', x: -26, z: 12, r: 1.85, item: 'field_mushroom', qty: 1, nameKey: 'item.field_mushroom', yaw: -1.1 },
   { id: 'rillford_herb', x: 24, z: 4, r: 1.85, item: 'healing_herb', qty: 1, nameKey: 'item.healing_herb', yaw: 0.7 },
@@ -520,6 +521,8 @@ export const ENEMY_SPAWNS: EnemySpawn[] = [
 ];
 
 export const WAGON = { x: -96, z: 25.5, yaw: 1.2 };
+export const WAGON_TALLY = { x: WAGON.x - 2.6, z: WAGON.z + 1.6, reach: 2.6 };
+
 /** Connected wagon dimensions, shared by the mesh and collision authoring. Longitudinal axis is local x. */
 export const WAGON_CONSTRUCTION = {
   length: 4.6, width: 2.2, wheelRadius: 0.74, wheelTrack: 1.3,
@@ -540,6 +543,7 @@ export const VILLAGE_HANDCART = { x: 21, z: 24, yaw: 0.7 } as const;
 export const LIGHTHOUSE = { x: -324, z: 104, r: 3.3, h: 17, rockH: 12, rockR: 44 } as const;
 /** The original keeper compound and stair use the same measurements for rendering, standing support and collision. */
 export const LIGHTHOUSE_CONSTRUCTION = {
+  fogBell: { x: 4.2, z: 5.5, postOffset: .98 },
   shaftTop: 15.8, shaftTopRadius: 2.94,
   stairInner: 3.48, stairOuter: 4.84, stairStart: -Math.PI / 2,
   stairBottom: 0.38, stairTop: 15.8, stairSteps: 92, treadThickness: 0.14,
@@ -583,7 +587,7 @@ export const LEDGE = { x: 122, z: -72, r: 12, h: 0 };
 
 /** Bench and lantern positions for the environment art. */
 export const LANTERNS: V2[] = [
-  { x: -88, z: 20 }, { x: -74, z: 38 }, { x: -94, z: 62 }, { x: 2, z: 12 }, { x: 22, z: 4 }, { x: -20, z: -3 }, { x: -8, z: 32 }, { x: 14, z: 21 },
+  { x: -88, z: 20 }, { x: -74, z: 38 }, { x: -94, z: 62 }, { x: 2, z: 12 }, { x: 22, z: 4 }, { x: -23, z: -3 }, { x: -8, z: 32 }, { x: 14, z: 21 },
   { x: -16, z: -96 }, { x: -44, z: -95 }, { x: 88, z: -20 }, { x: 78, z: -10 }, { x: -132, z: 30 },
 ];
 

@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { createGltfLoader } from './assets/gltfLoader';
+import { parseModel, type ModelGltf } from './assets/gltfLoader';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { NPCS } from '../core/content/npcs';
 import type { NpcId } from '../core/game/types';
-import { createNpcAttachments, createStandInRig, setArmed, type Grip, type Rig, type NpcEquipment, type Mode, type Pose } from './characters';
+import { ANGLE_KEYS, createNpcAttachments, createStandInRig, setArmed, type Grip, type Rig, type NpcEquipment, type Mode, type Pose } from './characters';
 import { BONES, type BoneName } from './human/skin';
 import { repairNpcSurfaceGeometry, repairNpcSurfaceMaterial } from './npcSurface';
+import { prepareActorShadow } from './actorShadow';
 import { installDualQuaternionSkinning } from './npc/dualQuaternionSkinning';
 import { applyNpcSkinRepair, computeNpcSkinRepair, type LowerGarment, type SkinRepairJoints } from './npc/skinRepair';
-import { fitNpcJoints, measuredPalm, type NpcJointFit } from './npc/jointFit';
+import { fitNpcJoints, measuredPalm, sceneFrame, type NpcJointFit } from './npc/jointFit';
 import { fitNpcPoses, measureBody, type FittedWork, type NpcPoseFit } from './npc/poseFit';
 import { createWorkProp } from './npc/workProps';
 import { installResidentSurface, patchResidentShadow, residentHiddenLayersSteps, residentSkinPrior, type ResidentAxis } from './npc/residentSurface';
@@ -64,7 +64,6 @@ const PARENT: Record<BoneName, BoneName | null> = {
   hips: null, torso: 'hips', head: 'torso', armL: 'torso', elbowL: 'armL',
   armR: 'torso', elbowR: 'armR', legL: 'hips', kneeL: 'legL', legR: 'hips', kneeR: 'legR',
 };
-const ANGLES = ['legL', 'legR', 'armLx', 'armLy', 'armLz', 'armRx', 'armRy', 'armRz', 'torsoX', 'torsoZ', 'headX', 'headY', 'lower', 'bodyX', 'bodyY', 'kneeL', 'kneeR', 'elbowL', 'elbowR'];
 
 /** Relative to the served page: works under /Tervain/ and another PC host. */
 export function meshyNpcUrl(file = 'manifest.json', base = import.meta.env.BASE_URL, page = document.baseURI): URL {
@@ -121,7 +120,7 @@ function bindNpcBones(scene: THREE.Group): Record<BoneName, THREE.Bone> {
 }
 
 /** Count complete mesh instances, including hidden parts, and verify real skinning rather than trusting the manifest. */
-export function validateMeshyNpcAsset(asset: Pick<GLTF, 'scene' | 'animations'>, entry: MeshyNpcEntry): number {
+export function validateMeshyNpcAsset(asset: Pick<ModelGltf, 'scene' | 'animations'>, entry: MeshyNpcEntry): number {
   const bones = bindNpcBones(asset.scene);
   let triangles = 0, skins = 0;
   asset.scene.traverse(object => {
@@ -311,13 +310,14 @@ function residentPalm(mesh: THREE.SkinnedMesh, hand: THREE.Bone, scene: THREE.Gr
   const joints = handJoints(mesh, hand);
   const position = mesh.geometry.getAttribute('position'), index = mesh.geometry.getAttribute('skinIndex'), weight = mesh.geometry.getAttribute('skinWeight');
   const sum = new THREE.Vector3(), point = new THREE.Vector3();
+  // Into the scene's frame as localToWorld and worldToLocal take each point, their matrices worked out once.
+  const toScene = sceneFrame(mesh, scene);
   let count = 0;
   for (let vertex = 0; vertex < position.count; vertex++) {
     let w = 0;
     for (let slot = 0; slot < 4; slot++) if (joints.has(index.getComponent(vertex, slot))) w += weight.getComponent(vertex, slot);
     if (w < 0.6) continue;
-    point.fromBufferAttribute(position, vertex);
-    mesh.localToWorld(point); scene.worldToLocal(point);
+    point.fromBufferAttribute(position, vertex).applyMatrix4(mesh.matrixWorld).applyMatrix4(toScene);
     sum.add(point); count++;
   }
   return count ? sum.multiplyScalar(1 / count) : scene.worldToLocal(hand.getWorldPosition(new THREE.Vector3()));
@@ -349,7 +349,7 @@ function fittedJoints(template: THREE.Object3D, scene: THREE.Group, bones: Recor
 const poseFits = new WeakMap<THREE.BufferGeometry, Map<string, NpcPoseFit>>();
 
 /** A private animated skeleton and GPU resources per actor/world; only decoded image pixels are shared. */
-export function createMeshyNpcRig(asset: Pick<GLTF, 'scene' | 'animations'>, entry: MeshyNpcEntry, heightScale = 1, grip: Grip = 'none', equipment?: NpcEquipment,
+export function createMeshyNpcRig(asset: Pick<ModelGltf, 'scene' | 'animations'>, entry: MeshyNpcEntry, heightScale = 1, grip: Grip = 'none', equipment?: NpcEquipment,
   options: NpcRigOptions = {}, motion?: ResidentMotionSource): Rig {
   return finish(createMeshyNpcRigSteps(asset, entry, heightScale, grip, equipment, options, motion));
 }
@@ -365,8 +365,8 @@ export function finish<T>(steps: Generator<void, T, void>): T {
  * so nothing is shared; a figure who takes their model after the world has opened therefore builds it a step at a time
  * (each a few to a few tens of milliseconds), instead of stalling one frame for all of it.
  */
-export function* createMeshyNpcRigSteps(asset: Pick<GLTF, 'scene' | 'animations'>, entry: MeshyNpcEntry, heightScale = 1, grip: Grip = 'none', equipment?: NpcEquipment,
-  options: NpcRigOptions = {}, motion?: ResidentMotionSource): Generator<void, Rig, void> {
+export function* createMeshyNpcRigSteps(asset: Pick<ModelGltf, 'scene' | 'animations'>, entry: MeshyNpcEntry, heightScale = 1, grip: Grip = 'none', equipment?: NpcEquipment,
+  options: NpcRigOptions = {}, motion?: ResidentMotionSource, worldResident = false): Generator<void, Rig, void> {
   const settings = { ...NPC_RIG_DEFAULTS, ...options };
   // On its own rig a resident plays authored clips: the eleven-joint repairs and fitted poses do not apply.
   const authored = settings.authoredMotion && motion ? motion : null;
@@ -479,6 +479,7 @@ export function* createMeshyNpcRigSteps(asset: Pick<GLTF, 'scene' | 'animations'
         skin.customDepthMaterial = depth; skin.customDistanceMaterial = distance;
         owner?.addEventListener('dispose', () => { depth.dispose(); distance.dispose(); });
       }
+      if (worldResident) void prepareActorShadow(skin, sourceOf(geometry));
       if (settings.surface) {
         for (const shadow of [skin.customDepthMaterial, skin.customDistanceMaterial]) if (shadow) patchResidentShadow(shadow as THREE.MeshDepthMaterial);
       }
@@ -545,7 +546,7 @@ export function* createMeshyNpcRigSteps(asset: Pick<GLTF, 'scene' | 'animations'
     }),
     weapon: attachments?.weapon ?? null, shield: null, scabbard: attachments?.scabbard ?? null, sheathed: attachments?.sheathed ?? null, sash: null,
     grip, height: entry.height * heightScale, hipY: own ? own.Hips.position.y : bones.hips.position.y,
-    cur: Object.fromEntries(ANGLES.map(key => [key, 0])), materials: paint, hitFlash: 0, kind: 'humanoid',
+    cur: Object.fromEntries(ANGLE_KEYS.map(key => [key, 0])), materials: paint, hitFlash: 0, kind: 'humanoid',
   };
   let residentWork: { gesture: WorkGesture; props: THREE.Object3D[] } | undefined;
   let handsDriver: ((p: Pose, dt: number, working: boolean) => void) | undefined;
@@ -837,7 +838,7 @@ const ROLE_MOTION: Readonly<Record<string, { build: Build; work?: WorkGesture }>
 };
 
 export class MeshyNpcCatalog {
-  constructor(readonly manifest: MeshyNpcManifest, private readonly templates: ReadonlyMap<string, GLTF>,
+  constructor(readonly manifest: MeshyNpcManifest, private readonly templates: ReadonlyMap<string, ModelGltf>,
     private readonly rigs: ReadonlyMap<string, ResidentRigData> = new Map(), readonly library: ResidentMotionLibrary | null = null) {}
   /** Whether this catalog holds the role's model: a world opened with only the near residents lacks the rest (stage 2). */
   has(role: string): boolean {
@@ -873,7 +874,7 @@ export class MeshyNpcCatalog {
       seed: style?.faceSeed ?? [...role].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261),
       fighter: role.startsWith('enemy:'), work: task ?? known?.work,
     } : undefined;
-    return createMeshyNpcRigSteps(asset, entry, heightScale, grip, equipment, { work, ...options }, motion);
+    return createMeshyNpcRigSteps(asset, entry, heightScale, grip, equipment, { work, ...options }, motion, !!resident || role.startsWith('ambient:'));
   }
 }
 
@@ -911,14 +912,14 @@ function loadResidentMotionLibrary(file: MeshyNpcFile | undefined): Promise<Resi
   if (!file) return Promise.resolve(null);
   if (!libraryRequest) {
     libraryRequest = fetchChecked(file)
-      .then(buffer => createGltfLoader().parseAsync(buffer, new URL('.', meshyNpcUrl(file.file)).href))
+      .then(buffer => parseModel(buffer, new URL('.', meshyNpcUrl(file.file)).href))
       .then(gltf => residentMotionLibrary(gltf))
       .catch(error => { console.warn('Residents keep their procedural poser:', error); libraryRequest = null; return null; });
   }
   return libraryRequest;
 }
 
-const templates = new Map<string, Promise<GLTF>>();
+const templates = new Map<string, Promise<ModelGltf>>();
 interface CatalogProgress { loaded: number; total: number; complete: boolean; failed: boolean; listeners: Set<ModelLoadProgress> }
 const catalogs = new Map<string, { request: Promise<MeshyNpcCatalog>; progress: CatalogProgress }>();
 let manifestRequest: Promise<MeshyNpcManifest> | null = null;
@@ -958,7 +959,7 @@ export function loadMeshyNpcCatalog(progress?: ModelLoadProgress, requiredRoles:
   const request = (async () => {
     const manifest = await loadNpcManifest();
     const selected = [...new Set(roles.map(role => manifest.roles[role]!))];
-    const loaded = new Map<string, GLTF>();
+    const loaded = new Map<string, ModelGltf>();
     let next = 0, done = 0, failed = false;
     report(0, selected.length);
     await Promise.all(Array.from({ length: Math.min(4, selected.length) }, async () => {
@@ -973,7 +974,7 @@ export function loadMeshyNpcCatalog(progress?: ModelLoadProgress, requiredRoles:
               if (buffer.byteLength < 20) throw new Error(`Resident ${id} download is incomplete.`);
               const header = new DataView(buffer);
               if (header.getUint32(0, true) !== 0x46546c67 || header.getUint32(4, true) !== 2 || header.getUint32(8, true) !== buffer.byteLength) throw new Error(`Resident ${id} is not a complete GLB 2 file.`);
-              const asset = await createGltfLoader().parseAsync(buffer, new URL('.', url).href);
+              const asset = await parseModel(buffer, new URL('.', url).href);
               validateMeshyNpcAsset(asset, entry);
               return asset;
             }).catch(error => { templates.delete(key); throw error; });

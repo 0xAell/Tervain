@@ -1,3 +1,4 @@
+import { MISSED_MS } from '../platform/renderScale';
 import type * as THREE from 'three';
 
 /**
@@ -8,6 +9,9 @@ import type * as THREE from 'three';
 export interface FrameSample { interval: number; cpu: number; gpu: number | null; calls: number; triangles: number }
 
 interface TimerExt { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }
+
+const GPU_COLLECT_BATCH = 4;
+const MAX_PENDING_QUERIES = 6;
 
 export class PerfMeter {
   /** The most recent samples (about 15 s at 60 Hz). */
@@ -29,7 +33,7 @@ export class PerfMeter {
   }
 
   /** Called as the frame begins, before any simulation step. */
-  begin() {
+  begin(immediate = true) {
     this.started = performance.now();
     this.renderer.info.reset?.();
     // A frame that threw never reached end(): its query is still open, and a second one cannot begin while it is (A90
@@ -39,8 +43,10 @@ export class PerfMeter {
       this.gl.deleteQuery(this.open);
       this.open = null;
     }
-    this.collect();
-    if (this.gl && this.ext && this.pending.length < 6) {
+    // Collect finished timings together unless someone is watching them. The disjoint flag is sticky
+    // until read: a reset discards the whole outstanding batch before any result can be accepted.
+    if (immediate || this.pending.length === 0 || this.pending.length >= GPU_COLLECT_BATCH) this.collect();
+    if (this.gl && this.ext && this.pending.length < MAX_PENDING_QUERIES) {
       this.open = this.gl.createQuery();
       if (this.open) this.gl.beginQuery(this.ext.TIME_ELAPSED_EXT, this.open);
     }
@@ -82,7 +88,8 @@ export class PerfMeter {
 
 export interface FrameSummary {
   frames: number;
-  interval: { median: number; p95: number; p99: number; worst: number };
+  /** Frame intervals (ms); `missed` is the share of frames shown later than a 60 Hz refresh allows (MISSED_MS), 0 to 1. */
+  interval: { median: number; p95: number; p99: number; worst: number; missed: number };
   cpu: { median: number; p95: number };
   gpu: { median: number; p95: number; frames: number } | null;
   calls: { median: number; max: number };
@@ -101,7 +108,8 @@ export function summarise(samples: readonly FrameSample[]): FrameSummary {
   const gpu = samples.flatMap((s) => (s.gpu === null ? [] : [s.gpu]));
   return {
     frames: samples.length,
-    interval: { median: quantile(intervals, 0.5), p95: quantile(intervals, 0.95), p99: quantile(intervals, 0.99), worst: Math.max(0, ...intervals) },
+    interval: { median: quantile(intervals, 0.5), p95: quantile(intervals, 0.95), p99: quantile(intervals, 0.99), worst: Math.max(0, ...intervals),
+      missed: intervals.length ? intervals.filter((i) => i > MISSED_MS).length / intervals.length : 0 },
     cpu: { median: quantile(cpu, 0.5), p95: quantile(cpu, 0.95) },
     gpu: gpu.length ? { median: quantile(gpu, 0.5), p95: quantile(gpu, 0.95), frames: gpu.length } : null,
     calls: { median: quantile(calls, 0.5), max: Math.max(0, ...calls) },

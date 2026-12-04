@@ -1,6 +1,8 @@
 // Runs the seed's mirrored rules and unit conversions on cases read from standard input, one per line, and prints
 // one line of results for each. Driven by tests/tools/unrealRulesParity.test.ts.
+#include "Rules/TervainBowRules.h"
 #include "Rules/TervainHeroRules.h"
+#include "Rules/TervainRidingRules.h"
 #include "TervainUnits.h"
 
 #include <cstdio>
@@ -13,6 +15,10 @@ int main()
 	FTervainStaminaTuning Stamina;
 	FTervainGuardTuning Guard;
 	FTervainGuardArms Arms[2];
+	FTervainWadeTuning Wade;
+	FTervainBowTuning Bow;
+	FTervainRideTuning Ride;
+	FTervainMountStaminaTuning Mount;
 	std::string Line;
 	while (std::getline(std::cin, Line))
 	{
@@ -52,6 +58,51 @@ int main()
 			In >> Index >> Damage >> Heavy >> BlockSeconds >> Meter >> Steady;
 			const FTervainGuardedHit Hit = TervainRules::ResolveGuardedHit(Guard, Arms[Index], Damage, Heavy != 0, BlockSeconds, Meter, Steady != 0);
 			std::printf("%d %d %.9g %.9g %d\n", Hit.bParried ? 1 : 0, Hit.Damage, Hit.Cost, Hit.Stamina, Hit.bGuardBroken ? 1 : 0);
+		}
+		else if (Kind == "wade-tuning")
+		{
+			In >> Wade.From >> Wade.Span >> Wade.Slowest;
+		}
+		else if (Kind == "wade")
+		{
+			float Depth = 0.f;
+			In >> Depth;
+			std::printf("%.9g\n", TervainRules::WadeFactor(Wade, Depth));
+		}
+		else if (Kind == "bow-tuning")
+		{
+			In >> Bow.ArrowSpeed >> Bow.Gravity;
+		}
+		else if (Kind == "bow")
+		{
+			double X = 0, Y = 0, Z = 0;
+			In >> X >> Y >> Z;
+			const FVector Direction = TervainRules::ArrowLaunchDirection(Bow, FVector(X, Y, Z));
+			std::printf("%.17g %.17g %.17g\n", Direction.X, Direction.Y, Direction.Z);
+		}
+		else if (Kind == "ride-tuning")
+		{
+			In >> Ride.Walk >> Ride.Run >> Ride.Back >> Ride.Accel >> Ride.Brake >> Ride.TurnStill >> Ride.TurnRun >> Ride.BackCone;
+		}
+		else if (Kind == "ride")
+		{
+			FTervainRideMotion Motion;
+			float DirX = 0.f, DirZ = 0.f, Push = 0.f, DeltaSeconds = 0.f;
+			int Gallop = 0;
+			In >> Motion.Speed >> Motion.Yaw >> DirX >> DirZ >> Push >> Gallop >> DeltaSeconds;
+			const float Turned = TervainRules::SteerMount(Motion, Ride, DirX, DirZ, Push, Gallop != 0, DeltaSeconds);
+			std::printf("%.9g %.9g %.9g\n", Motion.Speed, Motion.Yaw, Turned);
+		}
+		else if (Kind == "mount-tuning")
+		{
+			In >> Mount.Max >> Mount.Drain >> Mount.Recover;
+		}
+		else if (Kind == "mount")
+		{
+			float Meter = 0.f, DeltaSeconds = 0.f;
+			int Galloping = 0;
+			In >> Meter >> Galloping >> DeltaSeconds;
+			std::printf("%.9g\n", TervainRules::MountStaminaStep(Mount, Meter, Galloping != 0, DeltaSeconds));
 		}
 		else if (Kind == "position")
 		{

@@ -6,8 +6,8 @@ import { defineConfig } from 'vitest/config';
 import { gothic3LocalData } from './tools/gothic3LocalData.ts';
 import { hostedModelDelivery, productionModelAssetBase } from './tools/modelAssetDelivery.ts';
 
-if (!/^0\.0\.\d+$/.test(packageJson.version)) {
-  throw new Error(`Tervain must stay on the 0.0.x build line until its quality gate is met (got ${packageJson.version}).`);
+if (!/^0\.1\.(?:0|[1-9]\d*)$/.test(packageJson.version)) {
+  throw new Error(`Tervain development stays on 0.1.x until the project owner explicitly authorizes a new version line (got ${packageJson.version}).`);
 }
 
 if (packageLock.version !== packageJson.version || packageLock.packages[''].version !== packageJson.version) {
@@ -37,7 +37,6 @@ function buildStamp() {
   };
 }
 
-/** The tests of the separate Gothic 3 study: a project of their own, outside the game's and the seed's checks. */
 /**
  * How long one of the game's tests may run before it fails as a timeout (ms), wherever it runs. A dozen scene tests
  * build rigs, trees and terrain and take two to six seconds on an idle machine. Under vitest's own default of five
@@ -45,9 +44,10 @@ function buildStamp() {
  * quarter turn among them (docs/decisions.md, 15 November 2026). Local runs and CI now read this one number.
  */
 export const GAME_TEST_TIMEOUT = 90_000;
+/** The tests of the separate Gothic 3 study: a project of their own, outside the game's and the seed's checks. */
 export const GOTHIC3_STUDY_TESTS = ['tests/gothic3*/**/*.test.ts', 'tests/gothic3*.test.ts'];
 
-// The site is served from https://ael-dev3.github.io/Tervain/ so assets need a repo-relative base.
+// The site is served from https://0xaell.github.io/Tervain/ so assets need a repo-relative base.
 export default defineConfig(({ command, mode }) => {
   const modelBase = productionModelAssetBase(command, mode, process.env);
   return {

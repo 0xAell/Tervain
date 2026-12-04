@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { createGltfLoader } from './assets/gltfLoader';
+import { parseModel, type ModelGltf } from './assets/gltfLoader';
 import { FURNITURE, pieceSize, type FurniturePlacement } from '../core/world/furniture';
 import { FURNITURE_SIZES, type FurnitureId } from '../core/world/furnitureSizes';
 import { DRESSING, MODEL_SCALE, rugPattern, type Dressing } from '../core/world/dressing';
@@ -14,7 +13,7 @@ import { roughnessFloor } from './matte';
 import { clutterGeometry, clutterMaterial, clutterOnPiece, firewoodGeometry, firewoodMaterial, hungGeometry, hungMaterial, pegRailGeometry, type ClutterKind, type HungKind } from './clutter';
 
 /**
- * The rooms' furniture, drawn (A66): the prepared Meshy pieces in public/models/furniture, placed as world/furniture.ts
+ * The rooms' furniture, drawn (A66): the original joinery and household pieces in public/models/craft/furniture, placed as world/furniture.ts
  * places them (the colliders use the same placements). One instanced mesh per kind of piece. A room is drawn only while
  * it can be seen into: the camera is inside it, or near it while its door stands open or its windows are in sight (A79).
  * Since 0.0.38 a room's furniture fades in and out with the dither the trees fade with, over the last metres of its range
@@ -31,13 +30,13 @@ const DRAW_FADE = 4;
 /** Every piece stays under this many triangles. */
 export const FURNITURE_TRIANGLE_LIMIT = 6000;
 
-const url = (file: string) => modelAssetUrl(`furniture/${file}`, import.meta.env.BASE_URL, document.baseURI);
+const url = (file: string) => modelAssetUrl(`craft/furniture/${file}`, import.meta.env.BASE_URL, document.baseURI);
 
 const fetchChecked = (file: string, bytes?: number, sha256?: string): Promise<ArrayBuffer> =>
   downloadAsset(url(file), { label: `Furniture ${file}`, bytes, sha256, holds: 'data' });
 
 /** A prepared piece's one mesh, checked against its budget. */
-function pieceMesh(id: FurnitureId, gltf: GLTF) {
+function pieceMesh(id: FurnitureId, gltf: ModelGltf) {
   let mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
   gltf.scene.traverse((object) => {
     const candidate = object as THREE.Mesh;
@@ -69,7 +68,7 @@ export function loadFurniture(progress?: ModelLoadProgress): Promise<FurnitureTe
     // Each piece downloads and decodes in its own load slot, side by side with the other models (A68).
     const meshes = await Promise.all(pieces.map((piece) => withModelLoadSlot(async () => {
       const data = await fetchChecked(piece.file, piece.bytes, piece.sha256);
-      const mesh = pieceMesh(piece.id, await createGltfLoader().parseAsync(data, new URL('.', url(piece.file)).href));
+      const mesh = pieceMesh(piece.id, await parseModel(data, new URL('.', url(piece.file)).href));
       // Worn wood and old iron: nothing in a room is polished (A67).
       roughnessFloor(mesh.material, 0.72).envMapIntensity = 0.8;
       return mesh;
@@ -329,7 +328,10 @@ function rugMaterial(pattern: number): THREE.MeshStandardMaterial {
   ][pattern % 4]!;
   const size = 256, canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  const g = canvas.getContext('2d')!;
+  // Read back below for the weave: a CPU canvas. The rugs arrive while the world is already drawing, and reading back a
+  // GPU canvas waits for the graphics process to finish every frame queued before it (a stall of seconds on a software
+  // renderer, a hitch on a GPU).
+  const g = canvas.getContext('2d', { willReadFrequently: true })!;
   g.fillStyle = palettes[0]!; g.fillRect(0, 0, size, size);
   // Border and bands.
   g.fillStyle = palettes[3]!; g.fillRect(0, 0, size, 14); g.fillRect(0, size - 14, size, 14); g.fillRect(0, 0, 14, size); g.fillRect(size - 14, 0, 14, size);

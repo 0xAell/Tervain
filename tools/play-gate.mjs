@@ -2,7 +2,7 @@
 /**
  * The play gate: plays the hosted build the way a player does and fails on what a player would see.
  *
- *   node tools/play-gate.mjs [--url https://ael-dev3.github.io/Tervain/] [--profile desktop|mac|all]
+ *   node tools/play-gate.mjs [--url https://0xaell.github.io/Tervain/] [--profile desktop|mac|all]
  *                            [--against main|head|<sha>|none] [--tag name] [--out dir] [--video false]
  *
  * 1. The served build's version.json must name the commit it is checked against (main by default), and the page
@@ -26,12 +26,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { NO_GPU_WATCHDOG, openPage } from './cdp.mjs';
 import { textureUploadBytes } from './webgl-upload-bytes.mjs';
+import { observeHeroDraws } from './hero-draw-observer.mjs';
 import { recordBudgetFrames } from './budget-frame-samples.mjs';
+import { comparePopulatedBudgets, completePopulation, expectedPopulation, maximumBudget, populationLabel, readPopulation, servedRoster, waitForPopulation } from './budget-population.mjs';
 import { LoadFailure, PROBE_INIT, waitUntilReady } from './budget-probe.mjs';
-import { waitForSettledDeploy } from './live-deploy.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]?.startsWith('--') || all[i + 1] === undefined ? 'true' : all[i + 1]]] : acc), []));
-const URL_ = args.url ?? 'https://ael-dev3.github.io/Tervain/';
+const URL_ = args.url ?? 'https://0xaell.github.io/Tervain/';
 const AGAINST = args.against ?? 'main';
 const TAG = args.tag ?? new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const OUT = path.resolve(args.out ?? 'play-gate-runs');
@@ -54,24 +55,45 @@ const VIDEO = args.video !== 'false';
 // is still being published is waited for, not measured. A page that is merely slow still fails after ten minutes,
 // with what it was showing.
 if (args['budget-url']) {
+  const { waitForSettledDeploy } = await import('./live-deploy.mjs');
   const probe = async (url, label) => {
     const page = await openPage(url + '?shot=1&quality=high&settle=1&hud=0', { w: 1440, h: 900, headed: true, init: PROBE_INIT, flags: [NO_GPU_WATCHDOG] });
     try {
       await page.cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
       // The shot query starts gameplay automatically; there is no title screen to wait for or click.
       await waitUntilReady(page, { label });
+      const served = await page.eval(`const T = window.tervain;
+        window.__readBudgetPopulation = ${readPopulation.toString()};
+        window.__budgetWorldSettled = 'pending';
+        T.world.arrived.then(() => { window.__budgetWorldSettled = 'done'; }, () => { window.__budgetWorldSettled = 'failed'; });
+        return (${servedRoster.toString()})(T);`);
+      const expected = label === 'candidate' ? expectedPopulation : served;
       await page.wait(15000);
-      await page.eval(`window.__budgetFrames = (${recordBudgetFrames.toString()})(window.tervain); const T = window.tervain; T.hud.show(false); T.debugTime?.(11); T.player.setPosition(-33.4, 55, 0, T.world.terrain); T.cam.yaw = 0; T.cam.manual = null; return 1`);
-      await page.wait(6000);
-      // The first four completed frames after placement include refreshed auxiliary passes.
-      // On software renderers a single frame can exceed all four former 1.5 s waits.
-      for (let k = 0; k < 2400 && !(await page.eval('return window.__budgetFrames.samples.length === 4')); k++) await page.wait(250);
-      const samples = await page.eval('const r = window.__budgetFrames; r.stop(); return r.samples');
-      if (samples.length !== 4) throw new Error('Budget gate did not receive four completed frames');
+      const samplePose = async () => {
+        await page.eval(`const T = window.tervain;
+          window.__budgetFrames = (${recordBudgetFrames.toString()})(T, 4, window.__readBudgetPopulation);
+          T.hud.show(false); T.debugTime?.(11); T.player.setPosition(-33.4, 55, 0, T.world.terrain); T.cam.yaw = 0; T.cam.manual = null; return 1;`);
+        await page.wait(6000);
+        for (let k = 0; k < 2400 && !(await page.eval('return window.__budgetFrames.samples.length === 4')); k++) await page.wait(250);
+        const samples = await page.eval('const r = window.__budgetFrames; r.stop(); return r.samples');
+        if (samples.length !== 4) throw new Error('Budget gate did not receive four completed frames');
+        return samples;
+      };
+      // The ordinary fifteen-second visit and its first four completed frames still count. Some visits
+      // already have their animals and residents, while others are drawing empty streamed stand-ins.
+      const entry = await page.eval('const T = window.tervain; return [T.player.x, T.player.z, T.player.yaw, T.cam.yaw]');
+      const early = await samplePose();
+      // Restoring the original view between samples lets arrivals adopt their rigs out of sight as in play.
+      // Wait for two presented frames so the follow camera actually returns before the second placement.
+      await page.eval(`const T = window.tervain, [x,z,face,yaw] = ${JSON.stringify(entry)};
+        T.player.setPosition(x, z, face, T.world.terrain); T.cam.yaw = yaw;
+        return new Promise(resolve => window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve(1))));`);
+      await waitForPopulation(page, label, expected);
+      const full = await samplePose();
+      if (!full.every((row) => completePopulation(row[2], expected))) throw new Error(`Budget population changed during full sample (${label})`);
       const version = await page.eval('return fetch(new URL("version.json", document.baseURI)).then((r) => r.json()).catch(() => null)');
       const errors = page.console().filter((l) => l.startsWith('[error]') || l.startsWith('[exception]'));
-      const calls = Math.max(...samples.map((x) => x[0])), triangles = Math.max(...samples.map((x) => x[1]));
-      return { url, calls, triangles, errors, revision: version?.revision ?? null, samples, stable: true };
+      return { url, early, full, errors, revision: version?.revision ?? null };
     } finally { await page.close?.(); }
   };
   // Live is probed twice: its own run-to-run spread (a dynamic draw can appear in one run and not the next) is the band the candidate is compared against.
@@ -98,22 +120,34 @@ if (args['budget-url']) {
     console.error(`Budget gate: FAIL: Live budget revision changed or is unavailable (${liveA.revision ?? 'missing'} -> ${liveB.revision ?? 'missing'}). Retry against a single published revision.`);
     process.exit(1);
   }
-  const live = { ...liveA, calls: Math.max(liveA.calls, liveB.calls), triangles: Math.max(liveA.triangles, liveB.triangles), errors: [...liveA.errors, ...liveB.errors] };
   const candidate = await probe(URL_, 'candidate');
-  const headOk = !args.head || (candidate.revision !== null && args.head.startsWith(candidate.revision));
-  // --tri-allowance: an owner-approved triangle exception over live (0 by default), recorded in the PR.
+  const revisionOk = typeof candidate.revision === 'string' && /^[0-9a-f]{7,40}$/i.test(candidate.revision);
+  const headOk = revisionOk && (!args.head || args.head.startsWith(candidate.revision));
+  // --tri-allowance is the existing explicit, owner-approved exception. Defaults to zero in both stages.
   const triAllowance = Number(args['tri-allowance'] ?? 0);
-  const drawsOk = candidate.calls <= live.calls, trisOk = candidate.triangles <= live.triangles + triAllowance;
-  const errorsOk = candidate.errors.length === 0 && live.errors.length === 0;
-  const ok = drawsOk && trisOk && errorsOk && headOk;
-  const out = [
-    `# Budget gate: ${ok ? 'PASS' : 'FAIL'}`, '',
-    `- Live (${live.url}, revision ${live.revision}): draw calls ${live.calls}, triangles ${live.triangles}, console errors ${live.errors.length}`,
-    `- Candidate (${candidate.url}, revision ${candidate.revision}): draw calls ${candidate.calls}, triangles ${candidate.triangles}, console errors ${candidate.errors.length}`,
-    `- Draws not above live: ${drawsOk ? 'yes' : 'NO'}; triangles not above live: ${trisOk ? 'yes' : 'NO'}; no console errors: ${errorsOk ? 'yes' : 'NO'}; revision matches head ${args.head ?? '(not given)'}: ${headOk ? 'yes' : 'NO'}; maximum over four samples; live is the larger of two live probes`,
+  const comparisons = comparePopulatedBudgets([liveA, liveB], candidate, triAllowance);
+  const errorsOk = ![liveA, liveB, candidate].some((p) => p.errors.length);
+  const ok = comparisons.every((p) => p.drawsOk && p.trisOk) && errorsOk && headOk;
+  const out = [`# Budget gate: ${ok ? 'PASS' : 'FAIL'}`, ''];
+  for (const [name, p] of [['Live A', liveA], ['Live B', liveB], ['Candidate', candidate]]) {
+    out.push(`- ${name} (${p.url}, revision ${p.revision}, console errors ${p.errors.length})`);
+    const groups = new Map();
+    for (const row of p.early) {
+      const key = JSON.stringify(row[2]);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    }
+    for (const rows of groups.values()) {
+      const { calls, triangles } = maximumBudget(rows);
+      out.push(`  - 15 s: draw calls ${calls}, triangles ${triangles}; ${populationLabel(rows[0][2])}; ${rows.length} frames`);
+    }
+    const { calls, triangles } = maximumBudget(p.full);
+    out.push(`  - Fully streamed: draw calls ${calls}, triangles ${triangles}; ${populationLabel(p.full[0][2])}; 4 frames`);
+  }
+  for (const row of comparisons) out.push(`- ${row.stage} (${row.baseline}): draws ${row.head.calls}/${row.live.calls} ${row.drawsOk ? 'PASS' : 'FAIL'}, triangles ${row.head.triangles}/${row.live.triangles} ${row.trisOk ? 'PASS' : 'FAIL'}`);
+  out.push(`- No console errors: ${errorsOk ? 'yes' : 'NO'}; revision matches head ${args.head ?? '(not given)'}: ${headOk ? 'yes' : 'NO'}`,
     '- Not measured by the page: texture taps, shader cost, JS frame CPU. Each PR posts its own cost table; the gate does not claim them.',
-    '- Wall-clock pacing (over-25 ms share, p95): advisory only, see docs/perf/LATEST.md (A/A band 1.7 points). Not a pass/fail condition.', '',
-  ];
+    '- Wall-clock pacing (over-25 ms share, p95): advisory only, see docs/perf/LATEST.md (A/A band 1.7 points). Not a pass/fail condition.', '');
   if (ok && args.head) out.push(`play-gate: PASS ${candidate.revision}`);
   console.log(out.join('\n'));
   process.exit(ok ? 0 : 1);
@@ -154,7 +188,7 @@ async function staleCheck() {
 const quantile = (v, q) => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
 
 const SAMPLER = `
-  const T = window.tervain, R = T.renderer, render = R.render.bind(R), P = T.player;
+  const T = window.tervain, R = T.renderer, render = R.render.bind(R);
   const V = T.world.scene.position.constructor, Q = T.world.scene.quaternion.constructor;
   const hips = new V(), head = new V(), root = new V(), up = new V(), q = new Q(), ndc = new V();
   window.__gate = { samples: [], longTasks: [], phase: 'setup', shots: [], upload: 0, frameStart: performance.now(), afterShot: false, last: 0 };
@@ -169,15 +203,16 @@ const SAMPLER = `
     gl[name] = (...a) => { window.__gate.upload += textureUploadBytes(name, a); return f(...a); }; }
   const shotCanvas = document.createElement('canvas'); shotCanvas.width = 480; shotCanvas.height = 270; const shotCtx = shotCanvas.getContext('2d');
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__gate.longTasks.push([e.startTime, e.duration, window.__gate.phase]); }).observe({ type: 'longtask', buffered: false }); } catch {}
-  const shown = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
-  let body = null; P.group.traverse((o) => { if (o.isSkinnedMesh) body = o; });
+  const hero = (${observeHeroDraws.toString()})(T);
   R.render = function (scene, camera) {
+    if (scene === T.world.scene && camera === T.cam.camera) hero.beforeWorld();
     const out = render(scene, camera);
     if (R.getRenderTarget() === null) {
+      const P = T.player;
       const cam = T.cam.camera; P.rig.hips.getWorldPosition(hips); P.rig.head.getWorldPosition(head); P.rig.root.getWorldPosition(root);
       P.rig.root.getWorldQuaternion(q); up.set(0, 1, 0).applyQuaternion(q);
       ndc.copy(hips).project(cam);
-      window.__gate.samples.push([document.timeline.currentTime ?? performance.now(), window.__gate.phase, shown(body) ? 1 : 0, +(T.cam.curDist ?? 0).toFixed(3), +up.y.toFixed(3),
+      window.__gate.samples.push([document.timeline.currentTime ?? performance.now(), window.__gate.phase, hero.presented() ? 1 : 0, +(T.cam.curDist ?? 0).toFixed(3), +up.y.toFixed(3),
         +(head.y - root.y).toFixed(3), +ndc.x.toFixed(3), +ndc.y.toFixed(3), T.simStep, P.swimming ? 1 : 0, R.getPixelRatio(), T.cam.bodyVisible ? 1 : 0,
         +(performance.now() - window.__gate.frameStart).toFixed(2), window.__gate.upload, window.__gate.afterShot ? 1 : 0, (window.__gate.settle > 0 ? (window.__gate.settle--, 1) : 0) || (T.cam.aimBlend > 0.001 && T.cam.aimBlend < 0.999 ? 1 : 0)]);
       const g = window.__gate, now = g.samples.at(-1)[0], interval = g.last ? now - g.last : 0;
@@ -204,8 +239,8 @@ async function runProfile(name) {
   let page;
   const failures = [];
   const notes = [];
-  const keyCode = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyZ: 90, KeyC: 67, ShiftLeft: 16, Escape: 27 };
-  const key = (type, code) => page.cdp('Input.dispatchKeyEvent', { type, code, key: code === 'Escape' ? 'Escape' : code === 'ShiftLeft' ? 'Shift' : code.slice(3).toLowerCase(), windowsVirtualKeyCode: keyCode[code] ?? 0 });
+  const keyCode = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyZ: 90, KeyC: 67, ShiftLeft: 16, Escape: 27, Space: 32 };
+  const key = (type, code) => page.cdp('Input.dispatchKeyEvent', { type, code, key: code === 'Escape' ? 'Escape' : code === 'ShiftLeft' ? 'Shift' : code === 'Space' ? ' ' : code.slice(3).toLowerCase(), windowsVirtualKeyCode: keyCode[code] ?? 0 });
   const hold = async (codes, ms) => {
     for (const c of codes) await key('rawKeyDown', c);
     const end = Date.now() + ms;
@@ -223,41 +258,51 @@ async function runProfile(name) {
     if (prof.cpu > 1) await page.cdp('Emulation.setCPUThrottlingRate', { rate: prof.cpu });
     for (let i = 0; i < 1200 && !(await page.eval('return window.tervain?.mode === "title"').catch(() => false)); i++) await page.wait(250);
     await page.wait(3000);
-    const printed = await page.eval(`return document.querySelector('.menu-build span')?.textContent ?? ''`);
+    const printed = await page.eval(`return document.querySelector('.menu-build span, .title-screen .version')?.textContent ?? ''`);
+    const isometric = await page.eval('return !!window.tervain?.scene?.atlas');
     // Start a journey with a real click on the menu's first choice.
     const rect = await page.eval(`const b = [...document.querySelectorAll('.menu-choices button')].find((x) => /new/i.test(x.textContent)); const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]`);
     await page.cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: rect[0], y: rect[1], button: 'left', buttons: 1, clickCount: 1 });
     await page.cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: rect[0], y: rect[1], button: 'left', buttons: 0, clickCount: 1 });
-    for (let i = 0; i < 2400 && !(await page.eval('const T = window.tervain; return T.mode === "play" && !!T.world && T.loadingEl.classList.contains("off")').catch(() => false)); i++) await page.wait(250);
+    for (let i = 0; i < 2400 && !(await page.eval('const T = window.tervain; return T.mode === "play" && (T.scene?.renderedFrames > 0 || (!!T.world && T.loadingEl.classList.contains("off")))').catch(() => false)); i++) await page.wait(250);
     await page.wait(2000);
-    await page.eval(SAMPLER);
+    const iso = isometric ? await import('./isometric-play-gate.mjs') : null;
+    if (iso) await page.eval(`(${iso.observeIsometricFrames.toString()})(${VIDEO}, ${textureUploadBytes.toString()});`);
+    else await page.eval(SAMPLER);
     page.console();
     if (VIDEO) await page.cdp('Page.startScreencast', { format: 'jpeg', quality: 70, everyNthFrame: 1, maxWidth: 1280, maxHeight: 800 });
     await page.wait(500);
 
     await phase('pause'); await tap('Escape'); await page.wait(1200);
+    if (isometric && !await page.eval('return window.tervain.mode === "pause"')) throw new Error('Escape did not pause play');
     await phase('resume'); await tap('Escape'); await page.wait(1500);
 
-    await phase('setup'); await place(-2, 40, Math.PI); await page.wait(1200);
-    await phase('walk-fence'); await hold(['KeyW'], 4000);
-    await phase('turn-walk'); await hold(['KeyW', 'KeyC'], 2000);
-    await phase('run-fence'); await hold(['KeyW', 'ShiftLeft'], 4000);
-    await phase('run-turn'); await hold(['KeyW', 'ShiftLeft', 'KeyZ'], 2500);
-    await phase('run-round'); await hold(['KeyW', 'ShiftLeft', 'KeyD'], 3000);
+    if (iso) {
+      if (!await page.eval('return window.tervain.mode === "play"')) throw new Error('Escape did not resume play');
+      await iso.playIsometricStages(page, { phase, hold, tap });
+    } else {
+      await phase('setup'); await place(-2, 40, Math.PI); await page.wait(1200);
+      await phase('walk-fence'); await hold(['KeyW'], 4000);
+      await phase('turn-walk'); await hold(['KeyW', 'KeyC'], 2000);
+      await phase('run-fence'); await hold(['KeyW', 'ShiftLeft'], 4000);
+      await phase('run-turn'); await hold(['KeyW', 'ShiftLeft', 'KeyZ'], 2500);
+      await phase('run-round'); await hold(['KeyW', 'ShiftLeft', 'KeyD'], 3000);
 
-    await phase('setup'); await place(-5.43, -5.58, Math.atan2(-2.9 + 5.43, -1.0 + 5.58)); await page.wait(1200);
-    await phase('inside-window'); await hold(['KeyC'], 3000); await hold(['KeyW'], 800); await hold(['KeyZ'], 2000);
+      await phase('setup'); await place(-5.43, -5.58, Math.atan2(-2.9 + 5.43, -1.0 + 5.58)); await page.wait(1200);
+      await phase('inside-window'); await hold(['KeyC'], 3000); await hold(['KeyW'], 800); await hold(['KeyZ'], 2000);
 
-    await phase('setup');
-    await page.eval(`const T = window.tervain, S = T.game.state; S.inventory.hunting_bow = 1; S.inventory.arrow = 6; S.equippedWeapon = 'hunting_bow'; T.player.syncEquipment(T.game); return 1`);
-    await place(-4, 46, 0); await page.wait(1200);
-    await phase('bow');
-    for (let i = 0; i < 2; i++) { await mouse('mousePressed'); await hold(['KeyC'], 1500); await mouse('mouseReleased'); await page.wait(800); }
+      await phase('setup');
+      await page.eval(`const T = window.tervain, S = T.game.state; S.inventory.hunting_bow = 1; S.inventory.arrow = 6; S.equippedWeapon = 'hunting_bow'; T.player.syncEquipment(T.game); return 1`);
+      await place(-4, 46, 0); await page.wait(1200);
+      await phase('bow');
+      for (let i = 0; i < 2; i++) { await mouse('mousePressed'); await hold(['KeyC'], 1500); await mouse('mouseReleased'); await page.wait(800); }
+    }
     await phase('end'); await page.wait(300);
     if (VIDEO) await page.cdp('Page.stopScreencast');
 
     const gate = await page.eval('return window.__gate');
     const logs = page.console().filter((l) => l.startsWith('[error]') || l.startsWith('[exception]'));
+    if (isometric && gate.device) notes.push('Hardware renderer: ' + gate.device);
     fs.writeFileSync(path.join(dir, 'samples.json'), JSON.stringify(gate));
 
     // Clip: presented frames at their own timestamps.
@@ -312,6 +357,7 @@ async function runProfile(name) {
     for (let i = 1; i < play.length; i++) if (play[i].ph === play[i - 1].ph && !play[i].placed && !play[i - 1].placed && play[i].vis && play[i - 1].vis && Math.hypot(play[i].nx - play[i - 1].nx, play[i].ny - play[i - 1].ny) > LIMITS.screenJump) jumps++;
     const longTasks = gate.longTasks.filter(([, , ph]) => !['setup', 'pause', 'end'].includes(ph));
     const fail = (cond, msg) => { if (cond) failures.push(msg); };
+    fail(isometric && (!play.length || !timed.length), 'no presented gameplay frames');
     fail(hidden.length > 0, `hero hidden on ${hidden.length} frames with the camera clear of him`);
     fail(worstToggles > LIMITS.flickerTogglesPerSecond, `hero visibility flips ${worstToggles} times within one second`);
     fail(badPose.length > 0, `hero pose broken on ${badPose.length} frames (tilted or collapsed)`);

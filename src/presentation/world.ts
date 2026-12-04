@@ -2,12 +2,15 @@ import { loadBakedTextures } from './bakedTextures';
 import type { CameraCrown } from '../core/rules/cameraCrowns';
 import { buildFurniture, deferredFurniture, loadFurniture, type FurnitureTemplates } from './furniture';
 import { InteriorLight } from './interiorLight';
+import { sunCasterFrustum } from './softShadows';
 import { buildHearthFires } from './hearthFire';
 import { WINDOW_VIEW_SIZE, WindowView } from './windowView';
 import { smoothDistanceFade } from './distanceVisibility';
 import type { InteriorSpec } from '../core/world/interiors';
 import { DoorSwings, type DoorEvent } from './doors';
+import { drawFromFewerTriangles } from './hero/shadowCaster';
 import * as THREE from 'three';
+import { SandTracks } from './sandTracks';
 import { buildHunterSupplies, disposeHunterSupplies } from './hunterSupplies';
 import { buildAnimalCamp } from './animalCamp';
 import { S } from '../core/content/strings';
@@ -23,7 +26,7 @@ import { SkyRig } from './sky';
 import { buildTerrainTilesAsync } from './terrainMesh';
 import { makeTerrainTextures, TERRAIN_TEXTURE_SIZE, type TerrainTextures } from './terrainTextures';
 import { buildScenery, type SceneryHandles } from './settlement';
-import { buildFlora } from './flora';
+import { buildFloraAsync } from './flora';
 import { buildScatter } from './scatter';
 import { buildAmbient } from './ambient';
 import { buildGroundcover, type Groundcover } from './groundcover';
@@ -35,6 +38,11 @@ import { Exclusions, type SwayUniforms } from './vegetation';
 export interface LoadProgress { loaded: number; total: number; label: string }
 import type { BuildContext, FrameContext, SceneModule } from './context';
 import { WaterSystem } from './water/waterSystem';
+import { LandHorizon } from './water/landHorizon';
+import { adoptWaterTexels, prefetchWaterTexels, waterTexelsSettled } from './water/waterTextures';
+import { adoptWoodTexels, prefetchWoodTexels } from './woodTexels';
+import { NEAR_CANOPY } from './canopy';
+import { leafAtlasWanted } from './leafAtlas';
 import { SkyCapture } from './water/skyCapture';
 import type { WaterRenderInputs } from './waterRenderPass';
 import type { Settings } from '../platform/settings';
@@ -49,8 +57,10 @@ import { RealmPhysics, initializePhysics, type PropMotion } from '../physics/phy
 import { buildPhysicalProps } from './physicalProps';
 import type { MeshyNpcCatalog } from './meshynpcs';
 import { buildSourceRockPiles, loadSourceRockPile } from './sourceRockPile';
-import { activeMeshyTreeIds, loadMeshyTrees, MESHY_TREE_LODS, type MeshyTreeTemplates } from './meshyTrees';
-import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadMeshyTrees, MESHY_TREE_LODS, type MeshyTreeTemplates } from './meshyTrees';
+import { forestTreeIds } from './forestPlanting';
+import { releaseBuildCaches } from './buildCaches';
+import type { ModelGltf } from './assets/gltfLoader';
 import { buildCoastalBackdrop } from './coastalBackdrop';
 import { createGroundContactField } from '../core/world/groundContacts';
 import { buildAnimals, buildAnimalsAsync, deferredWildlife, loadAnimalTemplates, type AnimalTemplates, type AnimalWildlife } from './animals';
@@ -70,6 +80,25 @@ export interface WorldBuildProgress {
   completed?: number;
   total?: number;
 }
+
+/**
+ * Start what a world's build will wait on that needs no world: Rapier's compilation, which runs in the background and
+ * which the build otherwise began only once every model had loaded. The menu calls it when it fetches the world's code
+ * ahead (A86); the build calls it again, and takes up the same promise.
+ */
+export function prepareWorldAhead(): Promise<void> {
+  const ready = initializePhysics();
+  ready.catch(() => {});
+  return ready;
+}
+
+/**
+ * How long the world's cooperative construction (the terrain, its surface and tiles, the walking routes) works before it
+ * lets the browser paint, when the caller names no budget. The loading screen covers the build and its animations run
+ * on the compositor, so a longer slice only updates the progress text less often; the default 8 ms slices, each followed
+ * by a wait for a painted frame, left those stages idle about as long as they worked.
+ */
+export const WORLD_BUILD_SLICE_MS = 48;
 
 export interface WorldCreateOptions extends CooperativeOptions {
   onPhase?: (progress: WorldBuildProgress) => void;
@@ -169,6 +198,7 @@ export class WorldScene {
   private dustNeedsClear = true;
   private riteResponse: RiteResponse;
   private disposeOwned: () => void;
+  readonly sandTracks = new SandTracks();
   time = 0;
   /** Set by the app each frame: true while the player is standing inside the archive. */
   playerInArchive = false;
@@ -177,6 +207,9 @@ export class WorldScene {
 
   /** Load, construct and activate in separate phases. No partial scene escapes this promise. */
   static async create(state: WorldState, settings: Settings, onProgress?: (p: LoadProgress) => void, npcAssets?: MeshyNpcCatalog, options: WorldCreateOptions = {}): Promise<WorldScene> {
+    options = { ...options, budgetMs: options.budgetMs ?? WORLD_BUILD_SLICE_MS };
+    // Rapier compiles in the background while the models load (if the menu has not already started it), not after them.
+    const physicsReady = prepareWorldAhead();
     const yieldNow = options.yieldNow ?? yieldToBrowser;
     const phase = (stage: WorldBuildProgress['phase'], label: string, completed?: number, total?: number) => {
       checkCancelled(options.signal);
@@ -192,7 +225,7 @@ export class WorldScene {
       pine: { completed: 0, total: PINE_FILES.length },
       heroPine: { completed: 0, total: heroPineEnabled() ? HERO_PINE_FILES.length : 0 },
       stone: { completed: 0, total: 1 },
-      trees: { completed: 0, total: new Set(activeMeshyTreeIds()).size * MESHY_TREE_LODS.length },
+      trees: { completed: 0, total: new Set(forestTreeIds()).size * MESHY_TREE_LODS.length },
       animals: { completed: 0, total: options.deferWildlife ? 0 : ANIMALS.length },
       furniture: { completed: 0, total: options.deferFurniture ? 0 : 1 },
     };
@@ -208,18 +241,18 @@ export class WorldScene {
     await checkpoint('models', 'World models', 0, modelTotal);
     // The baked building surfaces download alongside the models; any that fail keep their generated textures.
     const surfaces = loadBakedTextures(settings.quality);
-    let pine: PineTemplates, rockPile: GLTF, treeTemplates: MeshyTreeTemplates, animalTemplates: AnimalTemplates | null, furniture: FurnitureTemplates | null;
+    let pine: PineTemplates, rockPile: ModelGltf, treeTemplates: MeshyTreeTemplates, animalTemplates: AnimalTemplates | null, furniture: FurnitureTemplates | null;
     try {
       [pine, rockPile, treeTemplates, animalTemplates, furniture] = await Promise.all([
         Promise.all([loadSolitaryPine((loaded, total) => modelProgress('pine', loaded, total, 'Coastal pines')), heroPineEnabled() ? loadHeroPine((loaded, total) => modelProgress('heroPine', loaded, total, 'Coastal pines')) : null]).then(([templates]) => templates),
         loadSourceRockPile((loaded, total) => modelProgress('stone', loaded, total, 'Woodland stone')),
-        loadMeshyTrees(undefined, (loaded, total) => modelProgress('trees', loaded, total, 'Woodland models', MESHY_TREE_LODS.length)),
+        loadMeshyTrees(forestTreeIds(), (loaded, total) => modelProgress('trees', loaded, total, 'Woodland models', MESHY_TREE_LODS.length)),
         options.deferWildlife ? Promise.resolve(null) : loadAnimalTemplates((loaded, total) => modelProgress('animals', loaded, total, 'Wildlife models')),
         options.deferFurniture ? Promise.resolve(null) : loadFurniture((loaded, total) => modelProgress('furniture', loaded, total, 'Furniture')),
       ]);
     } finally { modelProgressActive = false; }
     await checkpoint('models', 'World models', modelTotal, modelTotal);
-    await initializePhysics();
+    await physicsReady;
     await checkpoint('textures', 'Ground materials', 0, 8);
     const tex = await makeTerrainTextures(TERRAIN_TEXTURE_SIZE[settings.quality], yieldNow, {
       signal: options.signal,
@@ -246,7 +279,7 @@ export class WorldScene {
   /** Whether a room's window capture is shown (it reads the sun's shadow map in every direction). */
   private windowShown = false;
 
-  private static async build(state: WorldState, settings: Settings, terrainTex: TerrainTextures, pine: PineTemplates, rockPile: GLTF,
+  private static async build(state: WorldState, settings: Settings, terrainTex: TerrainTextures, pine: PineTemplates, rockPile: ModelGltf,
     treeTemplates: MeshyTreeTemplates, animalTemplates: AnimalTemplates | null, furniture: FurnitureTemplates | null, npcAssets: MeshyNpcCatalog | undefined, options: WorldCreateOptions,
     phase: (stage: WorldBuildProgress['phase'], label: string, completed?: number, total?: number) => void,
     checkpoint: (stage: WorldBuildProgress['phase'], label: string, completed?: number, total?: number) => Promise<void>): Promise<WorldScene> {
@@ -274,6 +307,10 @@ export class WorldScene {
     try {
       const groundRows = (WORLD.maxZ - WORLD.minZ) / WORLD.cell + 1, groundTotal = groundRows + 3;
       await checkpoint('terrain', 'Physical ground', 0, groundTotal);
+      // The water's texels are made by a worker meanwhile, and taken before the water is built; then the woodland's
+      // canopy atlas and bark fields, taken before the woodland is built.
+      prefetchWaterTexels();
+      prefetchWoodTexels({ atlas: leafAtlasWanted() ? null : { size: 1024, cells: NEAR_CANOPY.cells, seed: 1340 }, barkSizes: [1024] }, waterTexelsSettled());
       const terrain = await Terrain.create({ ...options, onProgress: completed => phase('terrain', 'Physical ground', completed, groundTotal) });
       const colliders = buildStaticColliders(terrain);
       await checkpoint('terrain', 'Ground contacts', groundRows + 1, groundTotal);
@@ -283,9 +320,11 @@ export class WorldScene {
       // The sky dome and stars are also drawn into the water's own small sky capture, for reflected clouds.
       SkyCapture.include(sky.group);
       await checkpoint('terrain', 'Sky and water', groundRows + 2, groundTotal);
+      await adoptWaterTexels();
       const water = own(new WaterSystem(terrain, settings.quality));
       scene.add(water.group);
       await checkpoint('terrain', 'Physical ground ready', groundTotal, groundTotal);
+      await adoptWoodTexels();
       const sway: SwayUniforms = { uTime: { value: 0 }, uWind: { value: 1 } };
       // One wind for the realm: the grass and the trees answer the same gusts as they cross the land.
       const foliage = createFoliageField(own(new GrassWind(REALM_WIND)));
@@ -294,7 +333,12 @@ export class WorldScene {
       const landmarks = own(buildForestLandmarks(terrain, colliders, settings.quality));
       addModule('woodland landmarks', { group: landmarks.group, update() {}, stats: () => landmarks.stats });
       await checkpoint('woodland', 'Trees and forest floor');
-      const forest = addModule('forest', buildFlora(ctx, pine, true, treeTemplates));
+      const forest = addModule('forest', await buildFloraAsync(ctx, pine, true, treeTemplates, {
+        ...options,
+        onForestProgress: progress => phase('woodland', progress.phase === 'variants'
+          ? `Tree variants prepared · ${progress.completed}`
+          : `Tree groups assembled · ${progress.completed} of ${progress.total}`),
+      }));
       // Tree shadows come from shadow-only casters that the colour pass never draws.
       const casters = forest.shadowCasters as THREE.Group | undefined;
       if (casters) own({ dispose: installShadowOnlyGroup(scene, sky.sun, casters) });
@@ -306,17 +350,18 @@ export class WorldScene {
       addModule('source rock piles', buildSourceRockPiles(ctx, rockPile));
       // The residents' footprints precede grass placement, as in the original construction order.
       await checkpoint('woodland', 'Hamlet neighbours');
-      addModule('ambient', buildAmbient(ctx));
+      const neighbours = addModule('ambient', buildAmbient(ctx));
+      await neighbours.ready;
       // The hunter's camp and the caravan rest register their solid props before grass is sown around them: built after,
       // grass grew through the trough, the panniers and the notice board (A105 scout). They join the scene below.
-      const hunterSupplies = buildHunterSupplies(terrain, colliders), animalCamp = buildAnimalCamp(terrain, colliders);
+      const hunterSupplies = buildHunterSupplies(terrain, colliders), animalCamp = buildAnimalCamp(terrain, colliders, settings.quality !== 'low');
       // Habitat snapshots solid footprints: register fences and hay before grass tiles can be generated.
       // Attach the settlement at its existing scene position below.
       const scenery = own(buildScenery(terrain, colliders, settings.quality));
       await checkpoint('woodland', 'Grass and undergrowth');
       addModule('groundcover', buildGroundcover(ctx));
       await checkpoint('woodland', 'Woodland atmosphere');
-      addModule('wildlife', buildWildlife(ctx));
+      addModule('wildlife', buildWildlife(ctx, scenery.chimneyOutlets));
       addModule('woodland air', buildWoodlandAir(ctx, sky.fog));
       addModule('coastal promontory', buildCoastalBackdrop(terrainTex));
       // Retain the original module update/draw ordering while still attaching each allocation immediately for cleanup.
@@ -327,6 +372,7 @@ export class WorldScene {
       await checkpoint('settlement', 'Buildings and supplies');
       const environment = own(buildEnvironment(scene, settings.quality));
       scene.add(scenery.group);
+      if (settings.quality !== 'low' && scenery.installRegionSun) own({ dispose: scenery.installRegionSun(scene, sky.sun) });
       // A room's furniture shows only while someone can see into it (A66): see WorldScene.roomOpen.
       let roomOpen: (room: InteriorSpec) => number = () => 1;
       // What arrives after the world opens is asked for only once it has opened, so it never competes with what the
@@ -353,6 +399,7 @@ export class WorldScene {
       await checkpoint('settlement', 'Hunter supplies and caravan');
       addModule('hunter supplies', { group: hunterSupplies, update() {}, dispose: () => disposeHunterSupplies(hunterSupplies) });
       addModule('caravan animal rest', animalCamp);
+      if (animalCamp.sunCaster) own({ dispose: installShadowOnlyGroup(scene, sky.sun, animalCamp.sunCaster) });
       await checkpoint('settlement', 'Wildlife');
       // Deferred, the world opens with a stand-in and the animals move in once their models are here (A70).
       const arriving = animalTemplates ? null : deferredWildlife();
@@ -373,7 +420,7 @@ export class WorldScene {
       await checkpoint('physics', 'Preparing terrain surface');
       const grassCover = modules.find((m) => m.name === 'groundcover')?.module as Groundcover | undefined;
       const terrainMesh = await buildTerrainTilesAsync(terrain, terrainTex, ctx.plantedCrowns, undefined, contacts, {
-        ...options, meadow: grassCover?.meadowAt, onProgress: progress => phase('physics', progress.phase === 'surface' ? 'Preparing terrain surface' : 'Ground tiles'),
+        ...options, ownBatch: own, meadow: grassCover?.meadowAt, onProgress: progress => phase('physics', progress.phase === 'surface' ? 'Preparing terrain surface' : 'Ground tiles'),
       });
       scene.add(terrainMesh);
       await checkpoint('physics', 'Physical contacts');
@@ -433,6 +480,8 @@ export class WorldScene {
         physics, nav, lanternLights, dust, dustData, riteResponse, foliage, buildMs: performance.now() - t0, disposeOwned, letIn, arrived: Promise.allSettled(late).then(() => undefined), warming, quality: settings.quality,
       });
       roomOpen = (room) => world.roomOpen(room);
+      // What only the build read (decoded leaf alpha, the trees' basal polygons) goes now, not with the world.
+      releaseBuildCaches();
       phase('finishing', 'Scene ready', 1, 1);
       return world;
     } catch (error) {
@@ -443,6 +492,7 @@ export class WorldScene {
 
   private constructor(state: WorldState, resources: WorldResources) {
     this.scene = resources.scene;
+    this.scene.add(this.sandTracks.mesh);
     this.terrain = resources.terrain;
     this.colliders = resources.colliders;
     this.sky = resources.sky;
@@ -469,7 +519,12 @@ export class WorldScene {
     this.windowView = new WindowView(this.terrain.rooms, this.scenery.daylightMat, WINDOW_VIEW_SIZE[resources.quality]);
     this.windowView.painted = (room) => room.building.kind === 'shrine';
     // The window views draw the trees with their middle models, as the water's reflection does (A77).
-    this.windowView.lighten = () => (this.modules.find((m) => m.name === 'forest')?.module as { lighterForReflection?: () => () => void } | undefined)?.lighterForReflection?.() ?? (() => {});
+    this.windowView.lighten = () => {
+      const forest = (this.modules.find((m) => m.name === 'forest')?.module as { lighterForReflection?: () => () => void } | undefined)?.lighterForReflection?.() ?? (() => {});
+      // The grass tiles the main camera draws nothing of are hidden from it; the capture may still see their anchors.
+      const grass = this.groundcover?.showForCaptures() ?? (() => {});
+      return () => { grass(); forest(); };
+    };
     this.doorSwings = new DoorSwings(this.scenery.doors ?? []);
     this.scene.add(this.interiorLight.light);
     this.skyFill = this.scene.environmentIntensity;
@@ -510,6 +565,9 @@ export class WorldScene {
       sc.archiveDoor.rotation.y = this.scenery.archiveDoor.rotation.y;
       this.applyDynamic(1, true);
     }
+    // The batched parts follow at once: a pickup taken, a board put up or a gate snapped open is drawn so from this frame.
+    sc.doorBatch?.update();
+    sc.shellBatch?.update();
     this.nav.ensureFresh();
   }
 
@@ -596,6 +654,15 @@ export class WorldScene {
   }
 
   /** Draw the grass and water fields' passes once before the world opens (A81): they are drawn off the scene. */
+  /**
+   * Compile, with `compile`, what the shrine hall's panes draw once its window capture is whole (WindowView.asCaptured):
+   * the first view's preparation makes it, or three made it inside the frame that first showed the capture.
+   */
+  compileCapturedPanes(compile: (pane: THREE.Object3D) => unknown): unknown[] {
+    const panes = this.windowView.panesIn(this.scene);
+    return panes.length ? this.windowView.asCaptured(() => panes.map(compile)) : [];
+  }
+
   warmPasses(renderer: THREE.WebGLRenderer) {
     this.groundcover?.warm(renderer);
     this.water.warm(renderer);
@@ -605,6 +672,14 @@ export class WorldScene {
   crownsNear(x: number, z: number, r: number): readonly CameraCrown[] {
     const forest = this.modules.find((m) => m.name === 'forest')?.module as { crownsNear?(x: number, z: number, r: number): readonly CameraCrown[] } | undefined;
     return forest?.crownsNear?.(x, z, r) ?? [];
+  }
+
+  /**
+   * Renderer work before anything draws the world: the sky's light, repainted in update(), filtered for the surfaces.
+   * Also before the first view's programs are compiled, so they are made with the sky's light they will draw with.
+   */
+  prepareSkyLight(renderer: THREE.WebGLRenderer) {
+    this.environment.prepare?.(renderer);
   }
 
   /** Renderer work the ground cover needs before the frame is drawn (the grass interaction field). */
@@ -636,9 +711,25 @@ export class WorldScene {
       this.unreflected = [];
       this.scene.traverse((o) => { if (o.name === 'grass-near' || o.name === 'grass-far' || o.name === 'deepwood_forest_floor') this.unreflected.push(o); });
     }
-    const forest = this.modules.find((m) => m.name === 'forest')?.module as { lighterForReflection?: () => () => void } | undefined;
-    return { ...inputs, unreflected: this.unreflected, lighten: forest?.lighterForReflection, sunShadowReady: this.sky.sun.shadow.map !== null };
+    return { ...inputs, unreflected: this.unreflected, lighten: this.lightenReflection, sunShadowReady: this.sky.sun.shadow.map !== null, landHides: this.landHides };
   }
+
+  /**
+   * Whether the land surely hides a box of the sea from the eye: the sea's reflection is drawn only where some of the sea
+   * may be seen. Its horizon is made from the terrain on first use.
+   */
+  private landHorizon: LandHorizon | null = null;
+  private readonly landHides = (eye: THREE.Vector3, box: THREE.Box3): boolean => (this.landHorizon ??= new LandHorizon(this.terrain)).hides(eye, box);
+
+  /**
+   * What the water's reflection draws lighter, until the returned function is called: the trees with their middle models
+   * (A76), and the wanderer from the 15,000 triangles his shadow is drawn from (hero/shadowCaster.ts).
+   */
+  private readonly lightenReflection = (): (() => void) => {
+    const forest = this.modules.find((m) => m.name === 'forest')?.module as { lighterForReflection?: () => () => void } | undefined;
+    const trees = forest?.lighterForReflection?.() ?? null, figures = drawFromFewerTriangles();
+    return () => { figures(); trees?.(); };
+  };
   private unreflected: THREE.Object3D[] = [];
   private unreflectedLook = 0;
 
@@ -688,6 +779,7 @@ export class WorldScene {
    */
   update(dt: number, state: WorldState, focus: THREE.Vector3, settings: Settings, hour: number, camera: THREE.Camera, wildlifeActive = true, clockRuns = true) {
     this.time += dt;
+    if (clockRuns) this.sandTracks.update(dt);
     this.view = worldView(state);
     const v = this.view;
     const reduced = settings.reducedMotion;
@@ -725,7 +817,7 @@ export class WorldScene {
       // shadow volume now, so off-screen trees that shade visible ground remain submitted.
       this.sky.sun.updateMatrixWorld(); this.sky.sun.target.updateMatrixWorld();
       this.sky.sun.shadow.updateMatrices(this.sky.sun);
-      shadowFrustum = this.sky.sun.shadow.getFrustum();
+      shadowFrustum = sunCasterFrustum(this.sky.sun, this.casterFrustum);
     }
     const frame: FrameContext = { time: this.time, camera, focus, nightness: night, sunDir: this.sky.state.sunDir, shadowFrustum, shadowsForViewOnly: indoor <= 0 && !this.windowShown, reducedMotion: reduced, hour, view: v, quality: settings.quality, treeDetailByDistance: settings.treeDetailByDistance, wildlifeActive };
     this.animals.setRunning(wildlifeActive);
@@ -789,6 +881,7 @@ export class WorldScene {
   }
 
   private readonly doorSwings: DoorSwings;
+  private readonly casterFrustum = new THREE.Frustum();
   private readonly interiorLight: InteriorLight;
   private readonly windowView: WindowView;
   private readonly letIn: () => void;
@@ -828,8 +921,14 @@ export class WorldScene {
     return roomShowing(this.doorSwings.openness(room), Math.hypot(this.eye.x - b.x, this.eye.z - b.z));
   }
 
-  /** Swing the rooms' doors for the wanderer and residents near them (A66); returns door sounds to play. */
+  /**
+   * Swing the rooms' doors for the wanderer and residents near them (A66); returns door sounds to play. Called after the
+   * frame's update, so the batched parts follow everything that moved this frame: the doors, the signs, wheels and gates.
+   */
   updateDoors(dt: number, visitors: readonly { x: number; z: number }[]): DoorEvent[] {
-    return this.doorSwings.update(dt, visitors);
+    const events = this.doorSwings.update(dt, visitors);
+    this.scenery.doorBatch?.update();
+    this.scenery.shellBatch?.update();
+    return events;
   }
 }

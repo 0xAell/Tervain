@@ -1,6 +1,6 @@
 # Contributing to Tervain
 
-The repository begins as a connected development outline. Contributions should make the next production decision or playable milestone more concrete.
+Tervain is a playable browser prototype and the seed of an Unreal Engine port ([README](README.md)). Contributions should make the next production decision or playable milestone more concrete.
 
 ## Read before working
 
@@ -23,12 +23,32 @@ Use stable identifiers for quest facts and content once implementation begins. D
 - Check controller navigation, text readability, and save behavior alongside the main interaction when they are affected.
 - Test on the packaged target when packaging or runtime behavior changes; browser success alone is not desktop proof.
 - For documentation-only changes, verify links, consistency, and clean diffs without pretending to run a game.
+- For a change to loading, `npm run perf:load -- --url <one build> --url <another>` times each stage of a journey's load in
+  each, alternating between them (three runs each by default), and prints the medians: serve each build on its own port with
+  `npx vite preview --outDir <its dist> --port <n>`. Without a GPU the last stage is mostly the software renderer compiling
+  shaders: `--until view` ends each run where it begins.
+- For a change to what a frame draws, `npm run perf:frame -- --url <build>` counts one frame's draw calls and triangles at
+  each stop of the benchmark route, by pass and by part of the world, before and after: the numbers a pull request's cost
+  table can give without a GPU.
+- For a change to materials, lights or what is prepared before the first view, `npm run perf:programs -- --url <build>`
+  lists the shader programs compiled for the first view, then tours the route and two rooms at noon and at night and
+  counts each program compiled meanwhile: by a preparation ahead of its first draw, or inside a draw, which stalls it.
 - After a merge, CI plays the published build once it is live (`live-smoke`: it must load, draw, take input and log no error). `npm run smoke:live` runs the same test against the live link from any machine with a browser.
 - Preserve required checks, workflow triggers, and deployment behavior. Passing local checks or pushing a commit does not establish that a release is live; verify the published build separately.
 
-## A public repository
+## Checks before a pull request
 
-This repository is public, so a pull request must not add anything private to it. CI checks every pull request (*Hygiene / Nothing private in new commits*), and `npm run hygiene:check -- --base origin/main` runs the same check before a push:
+CI runs these on every pull request; running them first saves a round trip. `npm run check` runs the game's typecheck
+and tests, the check of the exported data and the hygiene check in turn; the C++ check and the play gate are separate.
+
+- `npm run typecheck:game` and `npm run test:game`: the game and the port seed. `npm run typecheck` and `npm test` add the separate Gothic 3 study and take much longer.
+- `npm run unreal:check`: the exported data matches the core, and the Unreal ids, row structs, mirrored rules and C++ seed agree with it. After changing the core's content, `npm run data:export` regenerates `data/`; after adding or changing a shipped file, `npm run assets:manifest` regenerates the asset manifest and `node tools/model-files.mjs` the model table.
+- `npm run hygiene:check -- --base origin/main`: nothing private in the new commits (below).
+- The play gate on the pull request's head, which branch protection requires: `npm run build`, `npm run preview`, then `npm run play-gate -- --budget-url https://0xaell.github.io/Tervain/ --url http://127.0.0.1:4173/ --head <head commit>`, and its last line, `play-gate: PASS <commit>`, in the pull request's description or a comment. [The play gate](docs/engineering/play-gate.md) says how to run it without a GPU.
+
+## Repository privacy
+
+Keep private information out of commits and pull requests, including while the repository is private. CI checks every pull request (*Hygiene / Nothing private in new commits*), and `npm run hygiene:check -- --base origin/main` runs the same check before a push:
 
 - Commit with a GitHub no-reply address as both author and committer: `git config user.email "<id>+<login>@users.noreply.github.com"`.
 - Keep links to working sessions, machine host names, network addresses, paths inside a home or temporary folder, and keys or tokens out of commit messages, pull request titles and descriptions, branch names and committed files.

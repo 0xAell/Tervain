@@ -8,6 +8,8 @@ import { npcStyle, type WorkGesture } from './npcStyle';
 import type { NpcPoseFit } from './npc/poseFit';
 import { seatLegs } from '../core/rules/seat';
 import { Frame } from './human/frame';
+import { RUN_STEP, WALK_STEP, walkingFoot } from './human/gait';
+import { poseJump, type JumpPose } from './human/jump';
 import { buildHead, type HairCut, type HeadFit } from './human/head';
 import { makeFaceShape, type BeardStyle, type Build, type FaceShape } from './human/headShape';
 import { dress, dressHead, sashBand, type Outfit } from './human/dress';
@@ -20,7 +22,8 @@ import { personMaterial } from './human/sheetMaterial';
 import { paintSheetJob, track } from './human/sheetPool';
 import { banditOutfit, lookOutfit, npcOutfit, playerOutfit, linear } from './human/outfits';
 import { BI, BONES, box, ellipsoid, loft, Mesher, mul3, rigid, tube, type BoneName, type V3 } from './human/skin';
-import { poseHeroRig } from './hero/rig';
+import { createResidentTools } from './npc/residentProps';
+import { batchParts, type PartBatch } from './partBatch';
 import type { HeroAnimationController } from './hero/animation';
 import type { ResidentMotion } from './npc/residentMotion';
 import type { ResidentFingers } from './npc/residentFingers';
@@ -74,6 +77,7 @@ export interface Pose {
   amp: number;
   /** Imported hero locomotion uses controller travel, never clip root motion. */
   grounded?: boolean;
+  jump?: JumpPose;
   travel?: number;
   moveSpeed?: number;
   /** The hero's way of travel against the way he faces, radians (0 ahead), where guard or aim lets them differ (A70). */
@@ -141,7 +145,7 @@ export interface Rig {
    * arm angles fitted to this figure's own body (npc/poseFit.ts).
    */
   npc?: {
-    settle(mode: Mode, dt: number): void; fit?: NpcPoseFit; work?: { gesture: WorkGesture; props: THREE.Object3D[] };
+    settle?(mode: Mode, dt: number): void; fit?: NpcPoseFit; work?: { gesture: WorkGesture; props: THREE.Object3D[] };
     /** A resident's fingers (A72): closed on what each hand holds, in a fist to fight bare-handed, relaxed otherwise. */
     hands?(p: Pose, dt: number, working: boolean): void;
     /** The finger chains themselves. */
@@ -157,6 +161,8 @@ export interface Rig {
   armR: THREE.Object3D;
   legL: THREE.Object3D;
   legR: THREE.Object3D;
+  /** Wrist and ankle pivots for tools, archery and kneeling on a valley sculpt. */
+  extremities?: Record<'LeftHand' | 'RightHand' | 'LeftFoot' | 'RightFoot', THREE.Bone>;
   /** Joints that only humanoids have: knees and elbows bend as they move. */
   kneeL?: THREE.Object3D;
   kneeR?: THREE.Object3D;
@@ -177,9 +183,12 @@ export interface Rig {
   cur: Record<string, number>;
   materials: THREE.MeshStandardMaterial[];
   hitFlash: number;
+  /**
+   * The thornback's parts drawn as two batches, one a material (partBatch.ts), each part following its joint: put where
+   * the pose left them by `update()` after each pose.
+   */
+  parts?: PartBatch | null;
   kind: 'humanoid' | 'thornback';
-  /** Whether the rig currently casts shadows (see setRigShadow). */
-  shadowOn?: boolean;
   /** A person's skinned mesh, its sheet and how the sheet was laid out (people only). */
   person?: PersonRigInfo;
 }
@@ -217,7 +226,7 @@ export interface Look {
   accent?: number;
 }
 
-export const ANGLE_KEYS = ['legL', 'legR', 'armLx', 'armLy', 'armLz', 'armRx', 'armRy', 'armRz', 'torsoX', 'torsoZ', 'headX', 'headY', 'lower', 'bodyX', 'bodyY', 'kneeL', 'kneeR', 'elbowL', 'elbowR'] as const;
+export const ANGLE_KEYS = ['legL', 'legR', 'armLx', 'armLy', 'armLz', 'armRx', 'armRy', 'armRz', 'torsoX', 'torsoZ', 'headX', 'headY', 'lower', 'bodyX', 'bodyY', 'hipSide', 'hipYaw', 'shoulderYaw', 'stepL', 'stepR', 'soleL', 'soleR', 'kneeL', 'kneeR', 'elbowL', 'elbowR'] as const;
 
 /* ================================================================ people */
 
@@ -249,7 +258,7 @@ export const personBuildOptions = {
   /** Default sheet size (square, pixels). */
   sheetSize: 1024,
   /** Ignore replacement images in src/assets/people (to compare with the painted sheets). */
-  ignoreOverrides: false,
+  ignoreOverrides: true,
 };
 
 const IRISES: RGB[] = [
@@ -332,8 +341,15 @@ export function createPersonRig(p: PersonSpec): Rig {
     bones[name].position.set(at[0] - pp[0], at[1] - pp[1], at[2] - pp[2]);
     (par ? bones[par] : body).add(bones[name]);
   }
+  const end = (name: string, parent: THREE.Bone, dy: number) => {
+    const b = new THREE.Bone(); b.name = name; b.position.y = dy; parent.add(b); return b;
+  };
+  const extremities = {
+    LeftHand: end('handL', bones.elbowL, -frame.fore), RightHand: end('handR', bones.elbowR, -frame.fore),
+    LeftFoot: end('footL', bones.kneeL, -frame.shin), RightFoot: end('footR', bones.kneeR, -frame.shin),
+  };
   root.updateMatrixWorld(true);
-  const skeleton = new THREE.Skeleton(BONES.map((n) => bones[n]));
+  const skeleton = new THREE.Skeleton([...BONES.map(n => bones[n]), ...Object.values(extremities)]);
 
   // One skinned mesh and one sheet for the whole person. The face is painted in the head's own (u, v) and projected
   // into the face panel with everything else.
@@ -369,6 +385,21 @@ export function createPersonRig(p: PersonSpec): Rig {
     mesh.castShadow = true;
     return mesh;
   };
+  // Retain the painter's original joint indices for its projection. Bind the visible fingers, heels and toes to
+  // their own wrists and ankles so the two-link bow and kneeling solves move the skin with the equipment.
+  const mapped = built.geometry.getAttribute('skinIndex').clone(), points = built.geometry.getAttribute('position');
+  const ends = [
+    [BI.elbowL, frame.shoulderY-frame.upper-frame.fore], [BI.elbowR, frame.shoulderY-frame.upper-frame.fore],
+    [BI.kneeL, frame.hipY-frame.thigh-frame.shin], [BI.kneeR, frame.hipY-frame.thigh-frame.shin],
+  ] as const;
+  const distal = new Map(ends.map(([joint, y], i) => [joint, { y, index: BONES.length + i }]));
+  for (let i = 0; i < points.count; i++) {
+    for (let j = 0; j < 4; j++) {
+      const end = distal.get(mapped.getComponent(i, j));
+      if (end && points.getY(i) < end.y) mapped.setComponent(i, j, end.index);
+    }
+  }
+  built.geometry.setAttribute('skinIndex', mapped);
   const personMesh = addSkinned(built.geometry, material);
   personMesh.name = 'person';
   // Hidden until its sheet arrives (the loading screen waits for every sheet; see sheetsSettled).
@@ -420,7 +451,7 @@ export function createPersonRig(p: PersonSpec): Rig {
       }),
     );
   } else {
-    person.ready = paint();
+    person.ready = track(paint());
   }
 
   // The sash of local standing, recoloured at runtime.
@@ -444,9 +475,9 @@ export function createPersonRig(p: PersonSpec): Rig {
   materials.push(metalM, leatherM, woodM);
   const hs = frame.handScale * frame.H;
   const hand = new THREE.Object3D();
-  hand.position.set(0.013 * hs, -frame.fore - 0.058 * hs, 0.012 * hs);
+  hand.position.set(0.013 * hs, -0.058 * hs, 0.012 * hs);
   hand.rotation.x = 1.9;
-  bones.elbowR.add(hand);
+  extremities.RightHand.add(hand);
   let weapon: THREE.Object3D | null = null;
   let scabbard: THREE.Object3D | null = null;
   let sheathed: THREE.Object3D | null = null;
@@ -469,6 +500,7 @@ export function createPersonRig(p: PersonSpec): Rig {
     sc.add(hilt);
     sheathed = hilt;
   }
+  for (const holder of [weapon, scabbard]) if (holder) mergeRigMeshes(holder);
   for (const holder of [hand, scabbard]) if (holder) holder.traverse((c) => ((c as THREE.Mesh).isMesh ? ((c as THREE.Mesh).castShadow = true) : null));
 
   const cur: Record<string, number> = {};
@@ -487,6 +519,7 @@ export function createPersonRig(p: PersonSpec): Rig {
     kneeR: bones.kneeR,
     elbowL: bones.elbowL,
     elbowR: bones.elbowR,
+    extremities,
     weapon,
     shield: null,
     scabbard,
@@ -649,7 +682,7 @@ export function createNpcAttachments(kind: NpcEquipment): {
 
 export function createNpcRig(def: NpcDef): Rig {
   const st = npcStyle(def.id);
-  return createPersonRig({
+  const rig = createPersonRig({
     build: st.build,
     height: def.look.height,
     girth: def.look.girth,
@@ -664,10 +697,20 @@ export function createNpcRig(def: NpcDef): Rig {
     weapon: def.id === 'shrine_warden' ? 'sheathed' : undefined,
     id: def.id,
   });
+  if (st.work && rig.extremities) {
+    const joints = { ...rig.extremities, LeftForeArm: rig.elbowL!, RightForeArm: rig.elbowR! };
+    const tools = createResidentTools(st.work, joints, rig.root, side =>
+      joints[side].localToWorld(new THREE.Vector3(0, -.054 * def.look.height, 0)));
+    if (tools.props.length) {
+      rig.materials.push(...tools.materials);
+      rig.npc = { work: { gesture: st.work, props: tools.props } };
+    }
+  }
+  return rig;
 }
 
-/** The wanderer's look (a proposal): a Gothic hero's plain start, unarmed. */
-export const PLAYER_LOOK: Look = { skin: 0xd2a07c, primary: 0x4d5a44, secondary: 0x6a5a44, hair: 0x3a2818, height: 1.0, girth: 1.0, accessory: 'none', accent: PAL.templarBlue };
+/** Reed-dyed wool, saddle leather and a brass pin mark a traveller from the ford. */
+export const PLAYER_LOOK: Look = { skin: 0xd2a07c, primary: 0x4e686a, secondary: 0x6b5741, hair: 0x3a2818, height: 1.0, girth: 1.0, accessory: 'none', accent: PAL.templarBlue };
 
 export function createPlayerRig(): Rig {
   const rig = createPersonRig({
@@ -811,7 +854,8 @@ export function createThornback(): Rig {
   const trunk = rigidLoft(trunkSecs, 14, { wobble: 0.09, seed, capBottom: true, capTop: true });
   trunk.rotateX(Math.PI / 2);
   trunk.deleteAttribute('uv');
-  put(trunk, hideM, torso);
+  // Alone on its joint, the trunk is not merged: given the merged parts' layout, it joins their batch (below).
+  put(uniformAttrs(trunk), hideM, torso);
   // Spines along the back, set into the hide and leaning back.
   for (let i = 0; i < 9; i++) {
     const z = -0.85 + i * 0.22;
@@ -863,12 +907,16 @@ export function createThornback(): Rig {
   const cur: Record<string, number> = {};
   for (const k of ANGLE_KEYS) cur[k] = 0;
   mergeRigMeshes(root);
+  // Twelve merged parts, one a joint and material, were a draw each in every pass that drew the creature; two batches
+  // draw them, each part following its joint. The materials are the creature's own, so the hit flash still shows.
+  const parts = batchParts([body], root, { name: 'thornback', copyMaterials: false });
   return {
     root,
     body,
     hips,
     torso,
     head,
+    parts,
     armL: legs[0]!,
     armR: legs[1]!,
     legL: legs[2]!,
@@ -908,14 +956,14 @@ function idleEnvelope(clock: number): number {
  * attack and guard poses depend on whether it holds a blade or fights with fists.
  */
 export function poseRig(rig: Rig, p: Pose, dt: number) {
-  if (poseHeroRig(rig, p, dt)) return;
+  if (rig.hero) { rig.hero.pose(p, dt, rig.grip === 'blade'); return; }
   if (rig.resident) {
     rig.resident.pose(p, dt);
     const tools = rig.npc?.work;
     const working = !!tools && p.mode === 'work' && (p.workGesture ?? 'general') === tools.gesture;
     if (tools) for (const prop of tools.props) prop.visible = working;
     rig.npc?.hands?.(p, dt, working);
-    rig.npc?.settle(p.mode, Number.isFinite(dt) ? Math.max(0, dt) : 0);
+    rig.npc?.settle?.(p.mode, Number.isFinite(dt) ? Math.max(0, dt) : 0);
     return;
   }
   const frameDt = Number.isFinite(dt) ? Math.max(0, dt) : 0;
@@ -940,9 +988,13 @@ export function poseRig(rig: Rig, p: Pose, dt: number) {
 
   if (rig.kind === 'thornback') {
     poseCreature(rig, p, a);
+  } else if (p.jump?.airborne) {
+    poseJump(a, p.jump, speed, amp);
+    fast = 28;
   } else {
     switch (p.mode) {
       case 'idle': {
+        if (rig.person && p.travel !== undefined) a.soleL = a.soleR = -a.kneeL!;
         // Arms hang a little away from the body (+z lifts the left arm outward, -z the right).
         a.armLx = 0.04 + breathe * 3;
         a.armRx = 0.04 - breathe * 3;
@@ -977,23 +1029,45 @@ export function poseRig(rig: Rig, p: Pose, dt: number) {
       }
       case 'walk':
       case 'run': {
-        const run = p.mode === 'run' ? 1 : 0;
-        const swing = (0.55 + run * 0.35) * speed * amp;
-        a.legL = sw * swing;
-        a.legR = -sw * swing;
-        a.armLx = -sw * swing * 0.8 * armSwing;
-        a.armRx = sw * swing * 0.8 * armSwing;
-        // The fitted lift, plus what a swinging hand needs to pass a flared skirt or coat at either end of its arc.
-        const reach = Math.min(1, swing / 0.43);
-        a.armLz = 0.1 + hangL + (fit ? (fit.swing[0][0] * Math.max(0, sw) + fit.swing[0][1] * Math.max(0, -sw)) * reach : 0);
-        a.armRz = -0.1 - hangR - (fit ? (fit.swing[1][0] * Math.max(0, -sw) + fit.swing[1][1] * Math.max(0, sw)) * reach : 0);
-        a.torsoX = 0.06 + run * 0.14;
-        a.torsoZ = sw * 0.03 * amp;
-        a.lower = -Math.abs(sw) * 0.035 * amp;
-        a.kneeL = 0.1 + swing * 1.1 * Math.max(0, -cw);
-        a.kneeR = 0.1 + swing * 1.1 * Math.max(0, cw);
-        a.elbowL = -0.24 - swing * 0.9 * Math.max(0, sw);
-        a.elbowR = -0.24 - swing * 0.9 * Math.max(0, -sw);
+        const running = p.mode === 'run', scale = rig.hipY / 0.95;
+        const active = speed * amp;
+        const phase = TAU * p.time;
+        // At full pace the support foot sweeps back 0.82 m per walking stance or 0.94 m per
+        // running stance, matching the distance the controller covers in that part of the cycle.
+        const step = running ? RUN_STEP : WALK_STEP;
+        // The player traverses the same metres with reduced motion. Keep the supporting boot at its
+        // contact point while the smaller pelvis, arm and head motion quiet the view.
+        const reach = step.reach * scale * Math.min(1, speed / 0.78) * (p.travel === undefined ? amp : 1);
+        // At a walk the hips rise over the planted foot. At a run the knee flexes under
+        // load and the body rises in flight. The controller still owns the root.
+        a.lower = -active * (running
+          ? 0.152 + 0.040 * Math.cos(2 * (phase - TAU * step.contact / 2))
+          : 0.069 + 0.060 * Math.cos(2 * phase));
+        const heading = Number.isFinite(p.heading) ? p.heading! : 0;
+        const left = walkingFoot(p.time, step, reach, a.lower * scale, heading, scale);
+        const right = walkingFoot(p.time + 0.5, step, reach, a.lower * scale, heading, scale);
+        a.legL = left.hip;
+        a.legR = right.hip;
+        a.kneeL = left.knee;
+        a.kneeR = right.knee;
+        a.stepL = left.side;
+        a.stepR = right.side;
+        a.soleL = left.pitch * active - left.hip - left.knee;
+        a.soleR = right.pitch * active - right.hip - right.knee;
+        a.hipSide = 0.024 * sw * active;
+        a.hipYaw = -0.085 * cw * active;
+        a.shoulderYaw = 0.16 * cw * active;
+        const swing = (running ? 0.82 : 0.60) * active;
+        const armPhase = Math.cos(phase - 0.14);
+        a.armLx = armPhase * swing * armSwing;
+        a.armRx = -a.armLx;
+        a.armLz = 0.1 + hangL + (fit ? (fit.swing[0][0] * Math.max(0, -armPhase) + fit.swing[0][1] * Math.max(0, armPhase)) * active : 0);
+        a.armRz = -0.1 - hangR - (fit ? (fit.swing[1][0] * Math.max(0, armPhase) + fit.swing[1][1] * Math.max(0, -armPhase)) * active : 0);
+        a.torsoX = 0.05 + (running ? 0.14 : 0.03) * active;
+        a.torsoZ = -sw * 0.040 * active;
+        a.headY = -0.06 * cw * active;
+        a.elbowL = -0.23 - (running ? 0.67 : 0.20) * active - swing * 0.28 * Math.max(0, -armPhase);
+        a.elbowR = -0.23 - (running ? 0.67 : 0.20) * active - swing * 0.28 * Math.max(0, armPhase);
         if (blade) {
           a.armRx = -0.25 + sw * swing * 0.3;
           a.armRz = 0.12;
@@ -1302,38 +1376,64 @@ export function poseRig(rig: Rig, p: Pose, dt: number) {
     }
   }
 
+  if (p.jump && !p.jump.airborne) {
+    poseJump(a, p.jump, speed, amp);
+    fast = 36;
+  }
   const work = rig.npc?.work;
   if (work) {
     const working = (p.mode === 'work' || (p.mode === 'sit' && seated && p.seatHeight !== undefined)) && p.workGesture === work.gesture;
     for (const prop of work.props) prop.visible = working;
   }
   const k = 1 - Math.exp(-frameDt * fast);
-  const peaceful = rig.kind === 'humanoid' && ['idle', 'walk', 'run', 'work', 'sit', 'talk'].includes(p.mode);
-  const seatTransition = peaceful && (a.lower! <= -.1 || rig.cur.lower! <= -.1);
+  const peaceful = !p.jump && rig.kind === 'humanoid' && ['idle', 'walk', 'run', 'work', 'sit', 'talk'].includes(p.mode);
+  const gait = p.mode === 'walk' || p.mode === 'run';
+  const authoredGait = gait && !!rig.person;
+  const playerStride = authoredGait && !p.jump && p.grounded && p.travel !== undefined;
+  const strideK = playerStride ? 1 - Math.exp(-frameDt * (p.mode === 'run' ? 34 : 26)) : k;
+  const seatTransition = peaceful && ((!gait && a.lower! <= -.1) || rig.cur.lower! <= -.22);
   let supportK = k;
   if (seatTransition) {
     // Hips and both legs fold together. Independent joint caps would tuck the feet away
     // before the body has lowered, or straighten the knees while the pelvis is still seated.
     for (const key of ['lower', 'legL', 'legR', 'kneeL', 'kneeR']) {
-      const difference = Math.abs(a[key]! - rig.cur[key]!);
+      const difference = Math.abs(a[key]! - (rig.cur[key] ?? 0));
       if (difference > 1e-8) supportK = Math.min(supportK, (key === 'lower' ? .72 : 2.6) * frameDt / difference);
     }
   }
   for (const key of ANGLE_KEYS) {
-    const previous = rig.cur[key]!;
+    // Partial and older rigs acquire a new channel at its neutral angle on first use.
+    const previous = rig.cur[key] ?? 0;
     const supported = seatTransition && ['lower', 'legL', 'legR', 'kneeL', 'kneeR'].includes(key);
-    let change = (a[key]! - previous) * (supported ? supportK : k);
+    // A running foot bears weight for only a fraction of a second. The upper-body blend
+    // otherwise consumes nearly half its contact time, visibly dragging the boot on starts and turns.
+    const strideJoint = playerStride && (key === 'lower' || key.startsWith('leg') || key.startsWith('knee') || key.startsWith('sole') || key.startsWith('step'));
+    let change = (a[key]! - previous) * (supported ? supportK : strideJoint ? strideK : k);
     // Peaceful transitions cannot fling a shoulder or drop the hips when a task changes.
     // Attack/hurt/death timing and the imported hero controller retain their own authored response.
     if (peaceful) {
-      const limit = (key === 'lower' ? .72 : key.startsWith('head') ? 1.5 : 4) * frameDt;
+      const limit = (key === 'lower' ? (authoredGait ? 1.7 : .72) : key.startsWith('head') ? 1.5 : strideJoint ? 18 : authoredGait ? 10 : 4) * frameDt;
       change = Math.max(-limit, Math.min(limit, change));
     }
     rig.cur[key] = previous + change;
   }
-  if (rig.kind === 'humanoid') applyRigAngles(rig, rig.cur);
+  if (rig.kind === 'humanoid') {
+    applyRigAngles(rig, rig.cur);
+    const m = p.straddle ? THREE.MathUtils.clamp(p.mountSwing ?? 1, 0, 1) : 0;
+    const lift = Math.sin(m * Math.PI);
+    rig.legL.rotation.z = rig.cur.stepL! * (1 - m) + .46 * m;
+    rig.legR.rotation.z = rig.cur.stepR! * (1 - m) - .46 * m - .68 * lift;
+    if (p.straddle) {
+      // The root already follows the moving seat; bring the hips to the pad and the right boot over its edge.
+      rig.hips.position.y = rig.hipY * (1 - m) + .075 * m;
+      rig.legL.rotation.x = -.74 * m;
+      rig.legR.rotation.x = -.74 * m - .52 * lift;
+      if (rig.kneeL) rig.kneeL.rotation.x = .96 * m;
+      if (rig.kneeR) rig.kneeR.rotation.x = .96 * m + .30 * lift;
+    }
+  }
   // The body pivot has just been reset from this frame's pose, so visual clearance cannot accumulate between frames.
-  rig.npc?.settle(p.mode, frameDt);
+  rig.npc?.settle?.(p.mode, frameDt);
   // Hit flash tints materials briefly.
   if (rig.hitFlash > 0) {
     rig.hitFlash = Math.max(0, rig.hitFlash - frameDt * 4);
@@ -1349,7 +1449,15 @@ export function applyRigAngles(rig: Rig, angles: Readonly<Record<string, number>
   // y turns the arm about its own length (the forearm folds across the body, not forward).
   rig.armL.rotation.set(c.armLx, c.armLy, c.armLz);
   rig.armR.rotation.set(c.armRx, c.armRy, c.armRz);
-  rig.torso.rotation.set(c.torsoX, c.bodyY * 0.6, c.torsoZ);
+  if (rig.person) {
+    rig.hips.rotation.y = c.hipYaw;
+    rig.hips.position.x = c.hipSide * scale;
+  }
+  rig.torso.rotation.set(c.torsoX, c.bodyY * 0.6 + c.shoulderYaw, c.torsoZ);
+  if (rig.extremities) {
+    rig.extremities.LeftFoot.rotation.x = c.soleL;
+    rig.extremities.RightFoot.rotation.x = c.soleR;
+  }
   rig.head.rotation.set(c.headX, c.headY, 0);
   if (rig.kneeL) rig.kneeL.rotation.x = c.kneeL;
   if (rig.kneeR) rig.kneeR.rotation.x = c.kneeR;
@@ -1516,7 +1624,7 @@ function poseCreature(rig: Rig, p: Pose, a: Record<string, number>) {
   // The creature's rig writes onto its own joints directly (creature poses are coarse).
   const c = rig.cur;
   const k = 0.35;
-  for (const key of ANGLE_KEYS) c[key] = lerpA(c[key]!, a[key]!, k);
+  for (const key of ANGLE_KEYS) c[key] = lerpA(c[key] ?? 0, a[key]!, k);
   rig.armL.rotation.x = c.armLx!;
   rig.armR.rotation.x = c.armRx!;
   rig.legL.rotation.x = c.legL!;
@@ -1572,15 +1680,6 @@ export function mergeRigMeshes(root: THREE.Object3D) {
       g.add(mesh);
     }
   }
-}
-
-/** Shadows only matter close up: far people stop casting so the shadow pass does not pay for them. */
-export function setRigShadow(rig: Rig, cast: boolean) {
-  if (rig.shadowOn === cast) return;
-  rig.shadowOn = cast;
-  rig.root.traverse((o) => {
-    if ((o as THREE.Mesh).isMesh) o.castShadow = cast;
-  });
 }
 
 /** Tint the rig briefly when hit (called every frame with the flash amount). */

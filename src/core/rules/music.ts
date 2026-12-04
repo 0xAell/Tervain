@@ -9,9 +9,9 @@ import { villageCover } from './soundscape';
  * a low pulsing loop, a fight the battle loop, and when it is over the world falls quiet again. Short stings mark a
  * discovered place, a step of the story, a victory and a fall.
  *
- * Two voices share the score: pieces generated from prompts, and pieces composed in code around one Tervain theme
- * (`origin: 'composed'`). The first time a mood is heard, its own arrangement of the theme plays; a fight keeps one
- * voice from warning to battle; each region announces itself with the theme's opening in its own instruments.
+ * Each exploration mood opens with a different movement of the ford suite. Later visits vary the score with Tervain's
+ * other original pieces. A fight keeps one voice from warning to battle, and each region announces
+ * itself with its own discovery motif.
  *
  * Moods: `vale` (Rillford and the hamlet, the ford, the mill, the sluice, the quarry by day), `wild` (the strand, the
  * deepwood, the overlook, Lantern Point, the Cut), `sacred` (the spring shrine and the archive), `night` (anywhere after
@@ -42,6 +42,11 @@ export type MusicAction =
   | { t: 'sting'; id: MusicId };
 
 type Origin = MusicOrigin;
+
+// The first visit to each kind of place opens with a movement from the same chamber performance.
+const OPENING_PIECES = {
+  vale: 'ford_lanterns', wild: 'bough_watch', sacred: 'spring_stones', night: 'banked_embers',
+} as const satisfies Record<Mood, MusicId>;
 
 const entries = Object.entries(MUSIC) as [MusicId, MusicEntry][];
 const ids = (pick: (e: MusicEntry) => boolean) => entries.filter(([, e]) => pick(e)).map(([id]) => id);
@@ -142,7 +147,7 @@ export class MusicDirector {
   private last: MusicId | null = null;
   private readonly heard = new Set<Mood>();
   /** Flips at each encounter; the first fight of a session hears the composed music. */
-  private fightVoice: Origin = 'generated';
+  private fightVoice: Origin = 'ensemble';
   private readonly random: () => number;
 
   constructor(random: () => number = Math.random) {
@@ -164,11 +169,9 @@ export class MusicDirector {
   private pick(mood: Mood): MusicId | null {
     const list = PLAYLISTS[mood].length ? PLAYLISTS[mood] : PLAYLISTS.wild;
     if (!list.length) return null;
-    // The first time a mood is heard, its own arrangement of the theme: the place's voice before its variations.
     if (!this.heard.has(mood)) {
       this.heard.add(mood);
-      const own = list.find((id) => MUSIC[id].origin === 'composed');
-      if (own) return own;
+      return OPENING_PIECES[mood];
     }
     const choices = list.length > 1 ? list.filter((id) => id !== this.last) : list;
     return choices[Math.floor(this.random() * choices.length)] ?? null;
@@ -201,7 +204,7 @@ export class MusicDirector {
     if (ctx.threat !== 'none') {
       if (st.s !== 'threat') {
         // Each new encounter alternates the voice of its fight music.
-        this.fightVoice = this.fightVoice === 'composed' ? 'generated' : 'composed';
+        this.fightVoice = this.fightVoice === 'composed' ? 'ensemble' : 'composed';
         const combat = ctx.threat === 'combat';
         out.push({ t: 'loop', id: this.loopFor(combat ? 'combat' : 'alert'), fadeIn: combat ? MUSIC_PACING.fade.combat : MUSIC_PACING.fade.alert });
         this.state = { s: 'threat', level: ctx.threat, calm: 0 };
@@ -258,9 +261,9 @@ export class MusicDirector {
     return out;
   }
 
-  /** The composed form two times in three; the generated one keeps some variety. */
-  private either(composed: MusicId, generated: MusicId): MusicId {
-    return this.random() < MUSIC_PACING.composedShare ? composed : generated;
+  /** The composed form two times in three; the ensemble one keeps some variety. */
+  private either(composed: MusicId, ensemble: MusicId): MusicId {
+    return this.random() < MUSIC_PACING.composedShare ? composed : ensemble;
   }
 
   /** A sting over the quiet: never over a fight. A discovery names its place, so its region can answer. */

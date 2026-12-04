@@ -2,7 +2,10 @@
 /**
  * Account for the generated hero-tree GLBs in the model ledger and the model-file table:
  *
- *   node tools/tree-gen/build.mjs && node tools/tree-gen/record.mjs
+ *   node tools/tree-gen/build.mjs && node tools/optimise-models.mjs --geometry flora/hero && node tools/tree-gen/record.mjs
+ *
+ * The middle step compresses the files' geometry losslessly (EXT_meshopt_compression, checked byte for byte when
+ * decoded), as every shipped model's is: the generator writes it uncompressed, a third more to download.
  *
  * The files are original procedural work (tools/tree-gen: generated geometry, generated bark and a generated placeholder
  * leaf atlas; no third-party model, image or Meshy output), so they are recorded under their own source, not a Meshy one.
@@ -12,14 +15,13 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { writeLedger } from '../model-ledger/meshy.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ledgerPath = path.join(root, 'public/model-licenses.json');
 const ledger = JSON.parse(fs.readFileSync(ledgerPath, 'utf8'));
 const SOURCE_ID = 'tervain-hero-oak';
 const dir = 'public/models/flora/hero';
-const files = fs.readdirSync(path.join(root, dir)).filter((f) => f.endsWith('.glb')).sort();
+const files = fs.readdirSync(path.join(root, dir)).filter((f) => f.endsWith('.glb') && !f.startsWith('hero-pine-')).sort();
 
 ledger.sources[SOURCE_ID] = {
   filename: 'tools/tree-gen (procedural generator, no input files)',

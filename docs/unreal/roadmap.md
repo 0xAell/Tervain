@@ -16,7 +16,7 @@ Done here, without the engine:
 - The game's data and rules are in an engine-agnostic core with a boundary CI enforces, and unit tests for its rules.
 - The core's data is exported as JSON with schemas, Landscape rasters and DataTable-shaped files in Unreal's units.
 - Every asset is listed with its source, licence and a plan.
-- A source-only Unreal project mirrors the data types, and two rules as a worked example.
+- A source-only Unreal project mirrors the data types, and six rules as a worked example.
 - Each system has a proposed Unreal counterpart ([system mapping](system-mapping.md)).
 
 Not done, and the first thing the next phase does: none of the Unreal code has been built by the engine (CI compiles
@@ -53,10 +53,11 @@ passes in 24 minutes; the measurements are written down with the machine they we
 ## Phase 3: the player
 
 1. Movement on the engine's character movement: paces, step height, jump, slopes, swimming and wading, from
-   `tuning.json`.
+   `tuning.json`. The pace kept wading is already mirrored (`TervainRules::WadeFactor`).
 2. The camera: boom, limits, aim view, room view, with the field of view converted.
-3. Stamina and combat on plain components, calling the mirrored rules; then the bow.
-4. Riding.
+3. Stamina and combat on plain components, calling the mirrored rules; then the bow, whose launch is mirrored too
+   (`TervainRules::ArrowLaunchDirection`).
+4. Riding: the reins and the gallop's stamina are mirrored (`TervainRules::SteerMount`, `MountStaminaStep`).
 5. Mirror each ported rule's unit tests as automation tests. The player's action state machine is one description
    to port: `src/core/rules/wanderer.ts`, with its tests in `tests/core/rules/wanderer.test.ts`.
 
@@ -81,8 +82,7 @@ step, as the scenario tests describe; every resident is where their schedule say
    manifest names a first choice for each, with a brief and the other candidates; check each listing's licence, LODs
    and engine version first.
 2. Replace the grey stand-ins family by family, keeping the placements.
-3. Import the kept sound: voice takes and world clips. The title music comes from the pack the manifest names.
-   Rebuild the ambience and the music director.
+3. Import the voice takes, world clips and Alderweir score. Rebuild the ambience and the music director around the same cues.
 4. Interface in UMG; effects in Niagara; grass and ground cover.
 
 **Holds when:** no asset marked `replace` in the manifest is still in the build; every asset in the build has a clear
@@ -95,7 +95,9 @@ Fab content stays out of this repository.
 1. Budgets per view on the minimum desktop hardware chosen for release: triangles, draw calls, memory, frame time.
 2. Quality tiers: a desktop tier that may use Nanite, Virtual Shadow Maps and Lumen, and a compatibility tier that
    does not.
-3. Packaging, save locations, controller support and text scale.
+3. Packaging, save locations, controller support and text scale. The data subsystem reads `tuning.json` from `data/`
+   beside the project, which a packaged game does not carry: import the tuning into an asset, or stage the folder with
+   the package as the string table must be, and check a packaged build reads every value.
 
 **Holds when:** the measured numbers meet the budgets on the minimum hardware with the compatibility tier.
 

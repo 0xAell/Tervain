@@ -1,5 +1,8 @@
 import { buildFenceRun } from './fenceContacts';
 import * as THREE from 'three';
+import { batchParts, type PartBatch } from './partBatch';
+import { buildRegionSun } from './regionSun';
+import { installShadowOnlyGroup } from './foliage/shadowCasters';
 import { addCartColliders, PROP_COLLIDER, type Colliders, type VerticalBounds } from '../core/world/colliders';
 import {
   ANCHORS,
@@ -36,10 +39,11 @@ import { buildArchiveShell, buildLighthouse, buildStandard, DOOR_LEAF_INSET, gro
 import { roomOf } from '../core/world/interiors';
 import { FURNITURE } from '../core/world/furniture';
 import { benchSet, campfire, cart, palisade, pot, ropeCoil, stockadeGate, wagon, watchtower, well, workTable, wreck } from './props';
-import { MaterialSet, Region } from './regions';
+import { LIT_SURFACES, MaterialSet, Region, type MatKey } from './regions';
 import { signSway, type SwingingPart } from './innSign';
 import { TINT, buildShrineHallShell, crate, door, fieldstone, jitterTone, roofFor, sack, villageBell, windowAt, woodpile, type Rnd } from './structures';
 import { buildWorldPickups, isWorldPickupItem } from './worldPickups';
+import { strandWrack } from './strandWreckage';
 
 export function makeTextTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -126,7 +130,21 @@ export interface SceneryHandles {
   daylightMat: THREE.MeshBasicMaterial;
   /** Every room's door leaf (A66), hinged in its doorway. */
   doors: DoorLeaf[];
+  /**
+   * The doors' leaves and the other parts that move or come and go (signs, gates, wheels, the bell, the quest's pickups) as
+   * drawn: one batch per material, each part following what holds it (partBatch.ts). Update it once they have moved.
+   */
+  doorBatch?: PartBatch | null;
+  /**
+   * The regions' merged shells as drawn once the sun's casters are packed (installRegionSun): one batch per surface, each
+   * region an instance. Updated each step with the doors' batch, so its copies of the materials follow their sources.
+   * The batched shells' own geometry is let go (`release`): they stay hidden, the batches their only drawing.
+   */
+  readonly shellBatch?: PartBatch | null;
+  /** Draw structural materials together only during the sun's shadow pass. */
+  installRegionSun?(scene: THREE.Scene, light: THREE.DirectionalLight): () => void;
   lanternPositions: THREE.Vector3[];
+  chimneyOutlets: THREE.Vector3[];
   millWheel: THREE.Object3D;
   bell: THREE.Object3D;
   bellPos: THREE.Vector3;
@@ -182,10 +200,10 @@ export function buildScenery(terrain: Terrain, colliders: Colliders, quality: 'l
   const group = new THREE.Group();
   group.name = 'settlement';
   const mats = new MaterialSet(quality === 'low' ? 192 : 256);
-  const lanternPositions: THREE.Vector3[] = [];
+  const lanternPositions: THREE.Vector3[] = [], chimneyOutlets: THREE.Vector3[] = [];
   const doors: DoorLeaf[] = [];
   const swinging: SwingingPart[] = [];
-  const out: BuildOut = { lanterns: lanternPositions, doors, swinging };
+  const out: BuildOut = { lanterns: lanternPositions, chimneys: chimneyOutlets, doors, swinging };
   const rng: Rnd = mulberry32(909);
   const gy = (x: number, z: number) => terrain.heightAt(x, z);
 
@@ -600,6 +618,7 @@ export function buildScenery(terrain: Terrain, colliders: Colliders, quality: 'l
     // it (a pickup), beside a stove-in sea chest.
     const wr = ARRIVAL_WRECK;
     wreck(region('coast'), rnd, wr.x, gy(wr.x, wr.z) - 0.1, wr.z, wr.yaw, wr.length);
+    strandWrack(region('coast'), gy);
     {
       const C = region('coast');
       const bx = wr.x + 1.9;
@@ -883,20 +902,34 @@ export function buildScenery(terrain: Terrain, colliders: Colliders, quality: 'l
     g.position.set(pk.x, y, pk.z);
     pickups[pk.id] = g;
   }
+  // The quest's own pickups, built here; the loose provisions draw from their own material batches.
+  const questPickups = Object.values(pickups);
   const loosePickups = buildWorldPickups(terrain, PICKUP_LOCATIONS, mats);
   group.add(loosePickups.group);
   Object.assign(pickups, loosePickups.objects);
 
   /* ---------------- Merge the regions ---------------- */
-  for (const R of regions.values()) group.add(R.toGroup(mats, { isStatic: true, shadows: true }));
+  const fixed = [...regions.values()].map(region => region.toGroup(mats, { isStatic: true, shadows: true }));
+  group.add(...fixed);
+  // The parts that move or come and go drawn in one batch per material, each following what holds it: the rooms' door
+  // leaves on their pivots, the signs swinging on their brackets, the archive's door and shutter, the bell, the mill and
+  // sluice wheels, the sluice gate, brace and cracks, the shortcut gate and lever, the schedule board's posts, the guard's
+  // pole and the quest's pickups. Their materials are the merged shells' own, so the batches draw with copies of them.
+  const movingParts: THREE.Object3D[] = [
+    ...doors.map((leaf) => leaf.pivot), ...swinging.map((part) => part.pivot), archiveDoor, archiveShutter, bell, millWheel,
+    sluiceGate, sluiceBrace, sluiceCracks, sluiceWheel, shortcutGate, shortcutLever, scheduleBoard, contractGuardPost, ...questPickups,
+  ];
+  const doorBatch = batchParts(movingParts, group, { name: 'parts', copyMaterials: true });
+  let shellBatch: PartBatch | null = null;
 
+  const unlitGlass = new THREE.Color(0x464338), lamplight = new THREE.Color(0xffba69);
   const setNight = (n: number) => {
-    const c = new THREE.Color(0x30302a).lerp(new THREE.Color(0xffb85a), Math.min(1, n * 1.2));
-    mats.windowMat.color.copy(c);
-    mats.lanternMat.color.copy(c);
+    const lit = Math.min(1, n * 1.2);
+    mats.windowMat.color.copy(unlitGlass).lerp(lamplight, lit);
+    mats.lanternMat.color.copy(mats.windowMat.color);
     // A real window's lamplight after dark (A79), over its clear glass, seen from outside.
     const glow = mats.nightGlowMat as THREE.MeshBasicMaterial | undefined;
-    if (glow) glow.opacity = Math.min(1, n * 1.2) * 0.6;
+    if (glow) glow.opacity = lit * 0.6;
     // Seen from inside, a window is the light outside: pale daylight fading to the blue of night.
     mats.daylightMat.color.copy(DAYLIGHT).lerp(NIGHT_SKY, Math.min(1, n * 1.15));
   };
@@ -908,7 +941,38 @@ export function buildScenery(terrain: Terrain, colliders: Colliders, quality: 'l
     lanternMat: mats.lanternMat,
     daylightMat: mats.daylightMat,
     doors,
-    lanternPositions,
+    doorBatch,
+    installRegionSun(scene, light) {
+      const batch = buildRegionSun(fixed);
+      group.add(batch.group);
+      const detach = installShadowOnlyGroup(scene, light, batch.group, batch.update);
+      // With their shadows packed above, the regions' shells are drawn in colour as one batch per surface: each region was
+      // a mesh per material, a draw call each in every colour pass, up to 41 in the main view and 37 more in the water's
+      // reflection on the benchmark route. Each region's shell is an instance culled on its own, as its mesh was; merged
+      // at the settlement's origin, every instance stands at the identity, so every vertex is where it was. A part whose
+      // shadow is packed is drawn here without one; a part still casting its own stays apart or in a batch that casts it.
+      // Glass, the panes and the glows stay meshes of their own: glass is sorted by its distance, and the others are
+      // recoloured every frame (setNight), which a batch's copy would not follow.
+      // Nothing reads a batched shell's own geometry once its batch holds a copy (the camera and the arrows meet the
+      // colliders, not the meshes), so it is let go: the shells are held once, as the batches.
+      shellBatch = batchParts(fixed, group, { name: 'shells', copyMaterials: true, release: true, include: (mesh) => !LIT_SURFACES.has(mesh.userData.surface as MatKey) });
+      return () => {
+        const shells = shellBatch;
+        shellBatch = null;
+        if (shells) {
+          for (const region of fixed) region.traverse((o) => {
+            if (!shells.meshes.includes(o.userData.batchedInto)) return;
+            // A shell whose geometry went has nothing of its own to draw: it stays hidden with the world it was built for.
+            if (!o.userData.batchReleased) o.visible = true;
+            delete o.userData.batchedInto; delete o.userData.batchedInstance;
+          });
+          shells.dispose();
+        }
+        detach(); batch.dispose();
+      };
+    },
+    get shellBatch() { return shellBatch; },
+    lanternPositions, chimneyOutlets,
     millWheel,
     bell,
     bellPos,
@@ -945,6 +1009,9 @@ export function buildScenery(terrain: Terrain, colliders: Colliders, quality: 'l
       if (fade > 0) beam.rotation.y += dt * (reducedMotion ? 0.12 : 0.78);
     },
     dispose() {
+      doorBatch?.dispose();
+      shellBatch?.dispose();
+      loosePickups.dispose();
       mats.dispose();
     },
   };

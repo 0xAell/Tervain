@@ -24,6 +24,11 @@ export interface WaterRenderInputs {
   lighten?: () => () => void;
   /** An initialized sun map can be reused by the reflection while its pending refresh waits for the full main view. */
   sunShadowReady?: boolean;
+  /**
+   * True only where the land surely hides every point of a box of the sea from the eye (LandHorizon). A box of the sea in
+   * the camera's frustum but behind the land does not bring the sea into view: no planar capture is drawn for it.
+   */
+  landHides?: (eye: THREE.Vector3, box: THREE.Box3) => boolean;
 }
 
 export interface WaterUnder {
@@ -63,6 +68,7 @@ export class WaterRenderPass {
   private visibilityFrustum = new THREE.Frustum();
   private visibilityProjection = new THREE.Matrix4();
   private visibilityBox = new THREE.Box3();
+  private readonly eye = new THREE.Vector3();
   private copyScene = new THREE.Scene();
   private reflectionGroup = new THREE.Group();
   private copyCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -80,6 +86,12 @@ export class WaterRenderPass {
   private detailAge = Infinity;
   private detailScene: THREE.Scene | null = null;
   private readonly detailBounds = new ReflectionBounds();
+  /** The batched meshes (partBatch.ts) whose instances hideTinyDetail tests one by one, and the instances it hid. */
+  private batched: THREE.BatchedMesh[] = [];
+  private readonly hiddenInstances: [THREE.BatchedMesh, number][] = [];
+  private readonly instanceSphere = new THREE.Sphere();
+  private readonly instanceBox = new THREE.Box3();
+  private readonly instanceMatrix = new THREE.Matrix4();
   private mirroredEye = new THREE.Vector3();
 
   constructor() {
@@ -97,7 +109,7 @@ export class WaterRenderPass {
     this.reflector?.geometry.dispose(); this.reflector = null;
     this.reflectionAge = Infinity; this.reflectionValid = false; this.reflectionScene = null;
     // The gathered detail holds the scene's meshes: let a disposed world go with it (A87 scout).
-    this.detail = []; this.detailScene = null; this.detailAge = Infinity;
+    this.detail = []; this.batched = []; this.detailScene = null; this.detailAge = Infinity;
     this.copyMaterial.uniforms.tColor!.value = null;
     this.copyMaterial.uniforms.tDepth!.value = null;
   }
@@ -117,8 +129,11 @@ export class WaterRenderPass {
     this.copyMaterial.uniforms.tDepth!.value = source.depthTexture;
   }
 
-  /** Conservative world-space boxes retain wave crests and changing channel levels at screen edges. */
-  private waterInView(mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>, camera: THREE.Camera): boolean {
+  /**
+   * Conservative world-space boxes retain wave crests and changing channel levels at screen edges. With `landHides`, a box
+   * the land hides from the eye is out of view too.
+   */
+  private waterInView(mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>, camera: THREE.Camera, landHides?: WaterRenderInputs['landHides']): boolean {
     if (!camera.layers.test(mesh.layers) || !mesh.material.visible) return false;
     for (let parent: THREE.Object3D | null = mesh; parent; parent = parent.parent) if (!parent.visible) return false;
     mesh.updateWorldMatrix(true, false);
@@ -129,9 +144,10 @@ export class WaterRenderPass {
     // Sea relief is bounded below 0.72 m; inland bounds already include all hydraulic levels and ripples.
     // A full metre in local space deliberately overestimates both so visibility never clips an animated crest.
     const pieces = mesh.userData.waterVisibilityBounds as THREE.Box3[] | undefined;
+    if (landHides) this.eye.setFromMatrixPosition(camera.matrixWorld);
     if (pieces) return pieces.some(bounds => {
       this.visibilityBox.copy(bounds).expandByScalar(1).applyMatrix4(mesh.matrixWorld);
-      return this.visibilityFrustum.intersectsBox(this.visibilityBox);
+      return this.visibilityFrustum.intersectsBox(this.visibilityBox) && !landHides?.(this.eye, this.visibilityBox);
     });
     const bounds = mesh.geometry.boundingBox;
     if (!bounds || bounds.isEmpty()) return false;
@@ -156,10 +172,12 @@ export class WaterRenderPass {
     this.detailAge += Number.isFinite(dt) && dt > 0 ? dt : 0;
     if (this.detailScene === scene && this.detailAge <= 2) return;
     this.detail = [];
+    this.batched = [];
     scene.traverse((object) => {
       if ((object as THREE.Light).isLight) { object.layers.enable(1); return; }
       const mesh = object as THREE.Mesh;
-      if (mesh.isMesh && mesh.visible && !(mesh as THREE.InstancedMesh).isInstancedMesh && !(mesh as THREE.BatchedMesh).isBatchedMesh && mesh.frustumCulled) this.detail.push(mesh);
+      if ((mesh as THREE.BatchedMesh).isBatchedMesh) { if (mesh.visible && mesh.frustumCulled) this.batched.push(mesh as THREE.BatchedMesh); return; }
+      if (mesh.isMesh && mesh.visible && !(mesh as THREE.InstancedMesh).isInstancedMesh && mesh.frustumCulled) this.detail.push(mesh);
     });
     this.detailScene = scene; this.detailAge = 0;
   }
@@ -185,6 +203,21 @@ export class WaterRenderPass {
       }
       if (hide) { mesh.visible = false; hidden.push(mesh); }
     }
+    // A batch's instances were single meshes before they were batched (the doors, the props, the scatter's chunks): each
+    // is tested the same way, by its own bounds, and hidden in the batch for the reflection alone.
+    for (const batch of this.batched) {
+      if (!batch.visible || !batch.parent) continue;
+      for (let i = 0; i < batch.instanceCount; i++) {
+        if (!batch.getVisibleAt(i)) continue;
+        const geometry = batch.getGeometryIdAt(i);
+        const matrix = batch.getMatrixAt(i, this.instanceMatrix).premultiply(batch.matrixWorld);
+        const sphere = batch.getBoundingSphereAt(geometry, this.instanceSphere)!.applyMatrix4(matrix);
+        const distance = sphere.center.distanceTo(this.mirroredEye) - sphere.radius;
+        let hide = distance > 0 && sphere.radius / distance * pixelsPerRadian < REFLECTION_DETAIL_PX;
+        if (!hide && sphere.center.y - sphere.radius < plane) hide = batch.getBoundingBoxAt(geometry, this.instanceBox)!.applyMatrix4(matrix).max.y < plane - 0.01;
+        if (hide) { batch.setVisibleAt(i, false); this.hiddenInstances.push([batch, i]); }
+      }
+    }
     return hidden;
   }
 
@@ -195,7 +228,7 @@ export class WaterRenderPass {
     // Only visible sea needs a planar capture; a map longitude is not a visibility boundary.
     camera.getWorldPosition(this.currentCameraPosition);
     camera.getWorldQuaternion(this.currentCameraRotation);
-    if (WaterRenderPass.captureOff || this.currentCameraPosition.y <= 0.08 || !(seaInView ?? input.meshes.some(m => m.name === 'sea' && this.waterInView(m, camera)))) return;
+    if (WaterRenderPass.captureOff || this.currentCameraPosition.y <= 0.08 || !(seaInView ?? input.meshes.some(m => m.name === 'sea' && this.waterInView(m, camera, input.landHides)))) return;
     if (this.reflectionScene !== scene) { this.reflectionValid = false; this.reflectionScene = scene; }
     const size = input.quality === 'high' ? 512 : 384;
     if (this.reflector && this.reflector.getRenderTarget().texture.type !== source.texture.type) {
@@ -261,6 +294,8 @@ export class WaterRenderPass {
         unreflected.forEach((object, i) => { object.visible = shown[i]!; });
         restoreDetail?.();
         for (const object of hiddenDetail) object.visible = true;
+        for (const [batch, i] of this.hiddenInstances) batch.setVisibleAt(i, true);
+        this.hiddenInstances.length = 0;
         renderer.autoClear = oldAutoClear; renderer.shadowMap.autoUpdate = oldShadow; renderer.shadowMap.needsUpdate = oldShadowUpdate; renderer.xr.enabled = oldXr;
         renderer.setRenderTarget(oldTarget);
       }
@@ -293,22 +328,26 @@ export class WaterRenderPass {
     this.visibilityFrustum.setFromProjectionMatrix(this.visibilityProjection);
     // The sea is usually first. Reuse its result for the planar capture rather than
     // transforming/scanning its visibility boxes twice in the same unchanged view.
-    // Leave it unknown if an earlier channel short-circuits the search.
     let seaInView: boolean | undefined;
+    const sea = input.meshes.find(mesh => mesh.name === 'sea');
     if (!input.meshes.some(mesh => {
-      const visible = this.waterInView(mesh, camera);
-      if (mesh.name === 'sea') seaInView = visible;
+      const visible = this.waterInView(mesh, camera, mesh === sea ? input.landHides : undefined);
+      if (mesh === sea) seaInView = visible;
       return visible;
     })) {
       // Looking inland needs one scene render, with no full-resolution copy or second water traversal. Retain
       // private targets for turning back toward the shore rather than reallocating them at every visibility change.
+      // The sea's grid is laid across the screen whatever the view, so three cannot cull it: out of view, it is not drawn.
       input.meshes.forEach(mesh => detachWaterOptics(mesh.material));
       if (Number.isFinite(dt) && dt > 0) this.reflectionAge += dt;
-      const previous = renderer.getRenderTarget(), previousAutoClear = renderer.autoClear;
+      const previous = renderer.getRenderTarget(), previousAutoClear = renderer.autoClear, seaMask = sea?.layers.mask ?? 0;
+      if (sea) sea.layers.mask = 0;
       try { renderer.autoClear = true; renderer.setRenderTarget(source); renderer.render(scene, camera); }
-      finally { renderer.autoClear = previousAutoClear; renderer.setRenderTarget(previous); }
+      finally { if (sea) sea.layers.mask = seaMask; renderer.autoClear = previousAutoClear; renderer.setRenderTarget(previous); }
       return source.texture;
     }
+    // An earlier channel in view short-circuits the search: the sea is tested here, once.
+    seaInView ??= !!sea && this.waterInView(sea, camera, input.landHides);
     this.prepare(source);
     this.gather(scene, dt);
     const oldTarget = renderer.getRenderTarget(), oldAutoClear = renderer.autoClear;
@@ -319,7 +358,9 @@ export class WaterRenderPass {
     try {
       camera.updateMatrixWorld();
       this.captureReflection(renderer, scene, camera, source, dt, input, seaInView);
-      input.meshes.forEach((mesh, i) => { mesh.layers.mask = (oldMask & meshMasks[i]!) !== 0 ? 2 : 0; });
+      // The sea out of view (out of the frustum, or behind the land) stays out of the water's draw: its grid would only be
+      // discarded or hidden pixel by pixel.
+      input.meshes.forEach((mesh, i) => { mesh.layers.mask = (oldMask & meshMasks[i]!) !== 0 && (mesh !== sea || seaInView) ? 2 : 0; });
       overlays.forEach((o, i) => { o.layers.mask = (oldMask & overlayMasks[i]!) !== 0 ? 2 : 0; });
       camera.layers.mask = oldMask & ~2;
       renderer.autoClear = true;

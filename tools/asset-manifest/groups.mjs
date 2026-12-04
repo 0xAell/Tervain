@@ -28,7 +28,8 @@ export const UNREAL_PREFIX = {
 /**
  * Texture-name suffixes by what the texture holds. Epic's page gives the pattern but no suffix list; these are this
  * project's. A leaf atlas's `-data` image is a packed mask (red alpha, green thickness, blue underside gain), so `_M`;
- * `_ORM` is kept for packed occlusion, roughness and metallic, which no file here holds yet.
+ * `_ORM` is kept for packed occlusion, roughness and metallic, which no file here holds yet. An interface image is none
+ * of a material's maps and takes no suffix.
  */
 export const TEXTURE_SUFFIX = { albedo: '_D', color: '_D', normal: '_N', data: '_M', orm: '_ORM' };
 
@@ -43,6 +44,9 @@ const texture = (folder, name) => (path) => {
   const base = stem(path), kind = Object.keys(TEXTURE_SUFFIX).find((key) => base.endsWith(`-${key}`));
   return { type: 'Texture', folder, name: `${UNREAL_PREFIX.Texture}${name(kind ? base.slice(0, -kind.length - 1) : base)}${kind ? TEXTURE_SUFFIX[kind] : ''}`, lod: null };
 };
+// Two browser encodings describe one sound for import. Each Opus file names its one engine asset.
+const playableSound = (folder, prefix) => (file) => file.endsWith('.ogg')
+  ? sound(`/Game/Tervain/Audio/${folder}`, (base) => `${prefix}_${pascal(base)}`)(file) : null;
 const none = () => null;
 const treeName = (base) => pascal(base.replace(/-(near|mid|far)$/, '').replace(/-under-\d+k$/, ''));
 
@@ -54,6 +58,62 @@ const TREES_WHY = 'The exact species of the game’s woods (oak, with birch, pin
  * that file would produce, or returns null when nothing is imported from it.
  */
 export const GROUPS = [
+  {
+    id: 'vale-village-art', title: 'Coastal village, trail and woodland sprites', kind: 'image', role: 'scenery',
+    match: /^public\/valley\/(?:scenery\.(?:png|json)|icons\/[^/]+\.png)$/, plan: 'keep', fab: null,
+    why: 'The ground-registered cels and matching item icons are used directly in the isometric game.',
+    source: 'Original Tervain image generation and pixel editing documented in docs/production/valley-art.md.',
+    licence: { id: 'LicenseRef-Tervain-Generated-Art', status: 'project-original' }, unreal: none,
+  },
+  {
+    id: 'vale-pixel-art', title: 'Isometric valley artwork', kind: 'image', role: 'scenery',
+    match: /^public\/vale\/.*\.png$/, plan: 'keep', fab: null,
+    why: 'The sprite atlas, opening painting, portraits and interface are the custom art for the isometric edition.',
+    source: 'PixelLab outputs commissioned for Tervain, recorded in assets/pixellab/provenance.json.',
+    licence: { id: 'LicenseRef-PixelLab-Generated', status: 'project-original' }, unreal: none,
+  },
+  {
+    id: 'vale-typeface', title: 'Vale interface typeface', kind: 'font', role: 'interface-art',
+    match: /^public\/vale\/vale\.ttf$/, plan: 'keep', fab: null,
+    why: 'The same pixel typeface appears in the HUD, journal and conversations.',
+    source: 'Custom PixelLab typeface recorded in assets/pixellab/provenance.json.',
+    licence: { id: 'LicenseRef-PixelLab-Generated', status: 'project-original' }, unreal: none,
+  },
+  {
+    id: 'vale-sprite-data', title: 'Sprite sources, atlas coordinates and provenance', kind: 'data', role: 'scenery',
+    match: /^(?:public\/vale\/sprites\.json|assets\/pixellab\/(?:provenance\.json|sources\.zip))$/, plan: 'keep', fab: null,
+    why: 'These files preserve the editable art, frame order and corresponding source hashes.',
+    source: 'The project sprite packer and the PixelLab source library for the isometric edition.',
+    licence: { id: 'LicenseRef-Tervain-PixelLab-Collection', status: 'project-original' }, unreal: none,
+  },
+  {
+    id: 'craft-trees', title: 'Silver fir, shore pine and three coastal palms', kind: 'model', role: 'tree',
+    match: /^public\/models\/flora\/craft\/[^/]+\.glb$/, plan: 'keep', fab: null,
+    why: 'Three original levels of detail preserve whorled branches, needle clusters and palm fronds.',
+    source: 'tools/craft-environment/woodland.mjs and tools/leaf-atlas/conifer.mjs',
+    licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' },
+    unreal: mesh('StaticMesh', '/Game/Tervain/Flora/Trees', base => `Tree_${treeName(base)}`),
+  },
+  {
+    id: 'craft-furniture', title: 'Original village furniture', kind: 'model', role: 'furniture',
+    match: /^public\/models\/craft\/furniture\/[^/]+\.glb$/, plan: 'keep', fab: null,
+    why: 'Original joinery, ironwork, woven cloth and pottery fit the furnishing and room-collision plans.',
+    source: 'tools/craft-environment/furniture.mjs', licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' },
+    unreal: mesh('StaticMesh', '/Game/Tervain/Interiors', base => `Furniture_${pascal(base)}`),
+  },
+  {
+    id: 'craft-furniture-manifest', title: 'Original furnishings inventory', kind: 'data', role: 'furniture',
+    match: /^public\/models\/craft\/furniture\/manifest\.json$/, plan: 'drop', fab: null,
+    why: 'The browser uses these dimensions, byte counts and hashes.', source: 'tools/craft-environment/build.mjs',
+    licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' }, unreal: none,
+  },
+  {
+    id: 'craft-schist', title: 'Intertidal schist outcrop', kind: 'model', role: 'scenery',
+    match: /^public\/models\/scenery\/intertidal-schist\.glb$/, plan: 'keep', fab: null,
+    why: 'The visible bedding planes form the walkable surface.', source: 'tools/craft-environment/woodland.mjs',
+    licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' },
+    unreal: mesh('StaticMesh', '/Game/Tervain/Scenery', () => 'IntertidalSchist'),
+  },
   {
     id: 'hero', title: 'The wanderer (hero body and animation)', kind: 'model', role: 'hero', match: /^public\/models\/hero\//,
     plan: 'replace', fab: 'characters', pack: 'Modular Medieval NPC V2 - Metahuman', webTarget: 'Medieval NPC Pack v1',
@@ -160,10 +220,9 @@ export const GROUPS = [
   },
   {
     id: 'leaf-atlas-fir', title: 'Fir leaf atlas', kind: 'texture', role: 'foliage-texture', match: /^public\/textures\/leaf\/fir-/,
-    plan: 'replace', fab: 'trees', pack: 'Megaplants: English Oak', webTarget: 'European Beech', packWhy: TREES_WHY,
-    why: 'The supplied fir’s needle sheet redrawn needle by needle in its own layout, inside its alpha mask and from its colour, for the web build’s fir crowns. Replaced together with the trees.',
-    source: 'Built by tools/leaf-atlas from the needle sheet of the supplied fir model (public/models/flora/meshy-012/fir-spire-near.glb), whose licence it carries.',
-    licence: { id: 'CC0-1.0', status: 'meshy-community-cc0' },
+    plan: 'keep', fab: null, why: 'Sixty-four needle sprays follow the whorled branches of the original silver fir.',
+    source: 'tools/leaf-atlas/build.mjs and tools/leaf-atlas/conifer.mjs',
+    licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' },
     unreal: texture('/Game/Tervain/Flora/Textures', (base) => `Leaf_${pascal(base)}`),
   },
   {
@@ -174,58 +233,63 @@ export const GROUPS = [
     unreal: texture('/Game/Tervain/Flora/Textures', (base) => `Leaf_${pascal(base)}`),
   },
   {
-    id: 'emblem', title: 'Hegemony emblem', kind: 'image', role: 'identity', match: /^public\/assets\/menu\//,
-    plan: 'keep', fab: null, why: 'The approved faction emblem of the title screen: part of the game’s identity. Import the PNG; the WebP is the web build’s smaller copy.',
-    source: 'Approved identity artwork from the Warpkeep-Assets repository; see docs/engineering/menu-assets.json.', licence: { id: 'LicenseRef-Tervain-Identity', status: 'project-owned' },
-    unreal: (path) => (path.endsWith('.png') ? { type: 'Texture', folder: '/Game/Tervain/UI/Textures', name: 'T_UI_HegemonyEmblem', lod: null } : null),
-  },
-  {
-    id: 'menu-music', title: 'Title music: The Sovereign’s Oath', kind: 'audio', role: 'music', match: /^(public\/assets\/audio\/the-sovereigns-oath\.|assets\/audio\/source\/the-sovereigns-oath)/,
+    id: 'menu-music', title: 'Archived 0.0.x title music: The Sovereign’s Oath', kind: 'audio', role: 'archive', match: /^assets\/audio\/source\/the-sovereigns-oath/,
     plan: 'replace', fab: 'audio', pack: 'Medieval Fantasy Game Music Pack',
-    packWhy: 'The music listing among the candidates: 32 tracks, an hour of music with full pieces, loops and diegetic pieces, so a title theme and quiet loops come from one set under one licence. The menu’s grove is choreographed to the present theme’s timing and is re-timed to the piece chosen.',
-    why: 'The title theme the menu’s grove is choreographed to. The terms of the service it was made with are not settled, so it is replaced before anything is released; until then it stands in for length and mood.',
+    packWhy: 'The historical port proposal selected 32 instrumental tracks, including full pieces, loops and diegetic music. The active game now uses the original Tervain ford score.',
+    why: 'Preserve the source for attribution and history. The web game and future ports use the original Tervain score.',
     source: 'Supplied by the project owner; see docs/engineering/menu-score.md and menu-audio-assets.json.', licence: { id: 'LicenseRef-Service-Terms', status: 'unresolved' },
-    beforeShip: 'Whether the terms of the service the theme was made with allow a commercial release is not settled.',
-    unreal: (path) => (path.startsWith('assets/') ? { type: 'SoundWave', folder: '/Game/Tervain/Audio/Music', name: 'SW_Music_TheSovereignsOath', lod: null } : null),
+    beforeShip: 'Whether the terms of the service the archived theme was made with allow a commercial release is not settled.',
+    unreal: none,
   },
   {
-    id: 'voice-web', title: 'Spoken lines, web sprites (240 sprite files in two encodings)', kind: 'audio', role: 'voice', match: /^public\/assets\/audio\/voice\//,
-    plan: 'drop', fab: null, why: 'Each speaker’s lines joined end to end for the browser. A port imports the single takes from the source archive.',
-    source: 'Cut from assets/audio/source/voice by tools/world-audio/prepare.mjs.', licence: { id: 'LicenseRef-ElevenLabs-Paid-Output', status: 'service-terms' }, unreal: none,
+    id: 'vale-spoken-sound', title: 'Bellwether voice performances, field recordings and music', kind: 'audio', role: 'sound', match: /^public\/assets\/audio\/vale\//,
+    plan: 'keep', fab: null, why: 'The web and standalone editions share the dialogue, narration, footsteps, wildlife, environmental beds and region music.',
+    source: 'ElevenLabs paid output, mastered by tools/world-audio/prepare-vale.py. See public/world-audio-licenses.html and the per-file hashes.',
+    licence: { id: 'LicenseRef-ElevenLabs-Paid-Output', status: 'service-terms' },
+    unreal: (file) => ({ type: 'SoundWave', folder: '/Game/Tervain/Audio/Bellwether', name: `SW_Vale_${pascal(stem(file))}`, lod: null }),
   },
   {
-    id: 'voice-source', title: 'Spoken lines, single takes', kind: 'audio', role: 'voice', match: /^assets\/audio\/source\/voice\//,
-    plan: 'keep', fab: null, why: 'The game’s own dialogue, one file a line, keyed as data/game/voice.json. Synthetic voices: keep as the working track and decide on recorded actors before release.',
-    source: 'ElevenLabs text to speech with designed voices; see docs/engineering/voice-assets.json.', licence: { id: 'LicenseRef-ElevenLabs-Paid-Output', status: 'service-terms' },
-    unreal: sound('/Game/Tervain/Audio/Voice', (base) => `Voice_${pascal(base)}`),
+    id: 'voice-web', title: 'Tervain speaker gestures, Opus and AAC', kind: 'audio', role: 'voice', match: /^public\/assets\/audio\/voice\//,
+    plan: 'keep', fab: null, why: 'Each bank carries a distinct character’s nonverbal gestures. The dialogue is written on screen.',
+    source: 'Tervain synthesis. See tools/world-audio/ford_foley.py and docs/engineering/tervain-audio.json.',
+    licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' }, unreal: playableSound('Voices', 'Voice'),
   },
   {
-    id: 'world-audio-web', title: 'World sound, web banks and loops', kind: 'audio', role: 'sound', match: /^public\/assets\/audio\/world\//,
-    plan: 'drop', fab: null, why: 'Effects packed into banks, and loops and music re-encoded, for the browser. A port imports the source clips.',
-    source: 'Packed from assets/audio/source/world by tools/world-audio/prepare.mjs.', licence: { id: 'LicenseRef-ElevenLabs-Paid-Output', status: 'service-terms' }, unreal: none,
+    id: 'voice-source', title: 'Historical ElevenLabs spoken lines', kind: 'audio', role: 'archive', match: /^assets\/audio\/source\/voice\//,
+    plan: 'drop', fab: null, why: 'Original actor takes used to master the Bellwether speech banks. Port imports use the prepared recordings.',
+    source: 'ElevenLabs text to speech; see the historical docs/engineering/voice-assets.json.', licence: { id: 'LicenseRef-ElevenLabs-Paid-Output', status: 'service-terms' }, unreal: none,
   },
   {
-    id: 'world-audio-source', title: 'World sound, source clips (effects, ambience beds, music)', kind: 'audio', role: 'sound', match: /^assets\/audio\/source\/world\//,
-    plan: 'keep', fab: 'audio',
-    why: 'Foley, ambience and the adaptive score, generated for this world and already balanced against each other. Keep them; where a bed or effect is weak, a sound library from Fab fills the gap.',
-    source: 'ElevenLabs Sound Effects and Eleven Music; see docs/engineering/world-audio-assets.json.', licence: { id: 'LicenseRef-ElevenLabs-Paid-Output', status: 'service-terms' },
-    unreal: sound('/Game/Tervain/Audio/World', (base) => `World_${pascal(base)}`),
+    id: 'ford-audio', title: 'The Ford at First Light and regional opening arrangements', kind: 'audio', role: 'sound', match: /^public\/assets\/audio\/world\/ford\//,
+    plan: 'keep', fab: null, why: 'The Tervain theme, regional cues, rivers and timber foley are original score and synthesis.',
+    source: 'tools/world-audio/ford-score.json, ford_score.py and ford_foley.py. See docs/engineering/tervain-audio.json.',
+    licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' },
+    unreal: (file) => file.endsWith('.ogg') ? { type: 'SoundWave', folder: '/Game/Tervain/Audio/Ford', name: `SW_Ford_${pascal(stem(file))}`, lod: null } : null,
   },
   {
-    id: 'animal-audio-web', title: 'Animal calls, web encodings', kind: 'audio', role: 'sound', match: /^public\/audio\/animals\//,
-    plan: 'drop', fab: null, why: 'Browser encodings of the calls in the source archive.',
-    source: 'Encoded from assets/audio/source/animals.', licence: { id: 'LicenseRef-ElevenLabs-Paid-Output', status: 'service-terms' }, unreal: none,
+    id: 'world-audio-web', title: 'Tervain sound effects, ambient beds and adaptive score', kind: 'audio', role: 'sound', match: /^public\/assets\/audio\/world\//,
+    plan: 'keep', fab: null, why: 'The active game score, region ambience and world interaction sounds.',
+    source: 'Tervain composition and synthesis. See docs/engineering/tervain-audio.json.', licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' }, unreal: playableSound('World', 'World'),
   },
   {
-    id: 'animal-audio-source', title: 'Animal calls, source clips', kind: 'audio', role: 'sound', match: /^assets\/audio\/source\/animals\//,
-    plan: 'keep', fab: 'audio', why: 'Two generated calls per kind, made for these animals. Keep them: no Fab library with the calls of all of them was found. Where the chosen animal pack brings recorded calls for an animal, use those.',
-    source: 'ElevenLabs Sound Effects; see docs/engineering/animal-audio-assets.json.', licence: { id: 'LicenseRef-ElevenLabs-Paid-Output', status: 'service-terms' },
-    unreal: sound('/Game/Tervain/Audio/Animals', (base) => `Animal_${pascal(base)}`),
+    id: 'world-audio-source', title: 'Historical ElevenLabs world recordings', kind: 'audio', role: 'archive', match: /^assets\/audio\/source\/world\//,
+    plan: 'drop', fab: null, why: 'Historical generations excluded from the playable build and future port imports.',
+    source: 'ElevenLabs Sound Effects and Eleven Music; see the historical docs/engineering/world-audio-assets.json.', licence: { id: 'LicenseRef-ElevenLabs-Paid-Output', status: 'service-terms' }, unreal: none,
   },
   {
-    id: 'hunting-audio', title: 'Hunting sounds (bow, arrow, skinning)', kind: 'audio', role: 'sound', match: /^public\/assets\/audio\/hunting\/[^/]+\.mp3$/,
-    plan: 'keep', fab: 'audio', why: 'Six effects made for the bow and the knife. Keep; a weapon foley library can replace any that read as synthetic.',
-    source: 'ElevenLabs Sound Effects; see docs/engineering/hunting-sounds.json.', licence: { id: 'LicenseRef-ElevenLabs-Paid-Output', status: 'service-terms' },
+    id: 'animal-audio-web', title: 'Synthesized animal calls, Opus and AAC', kind: 'audio', role: 'sound', match: /^public\/audio\/animals\//,
+    plan: 'keep', fab: null, why: 'Two original, spatializable calls for every animal species.',
+    source: 'Tervain species profiles in tools/world-audio/ford_foley.py.', licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' }, unreal: playableSound('Animals', 'Animal'),
+  },
+  {
+    id: 'animal-audio-source', title: 'Historical ElevenLabs animal calls', kind: 'audio', role: 'archive', match: /^assets\/audio\/source\/animals\//,
+    plan: 'drop', fab: null, why: 'Historical generations excluded from the playable build and future port imports.',
+    source: 'ElevenLabs Sound Effects; see the historical docs/engineering/animal-audio-assets.json.', licence: { id: 'LicenseRef-ElevenLabs-Paid-Output', status: 'service-terms' }, unreal: none,
+  },
+  {
+    id: 'hunting-audio', title: 'Tervain bow, arrow and skinning sound effects', kind: 'audio', role: 'sound', match: /^public\/assets\/audio\/hunting\/[^/]+\.mp3$/,
+    plan: 'keep', fab: null, why: 'The six synthesized effects for drawing, releasing, striking and using tools.',
+    source: 'Original material foley. See tools/world-audio/ford_foley.py and docs/engineering/hunting-sounds.json.', licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' },
     unreal: sound('/Game/Tervain/Audio/Hunting', (base) => `Hunting_${pascal(base)}`),
   },
   {
@@ -240,6 +304,18 @@ export const GROUPS = [
   {
     id: 'warpkeep-archive-manifest', title: 'Warpkeep archive manifest', kind: 'data', role: 'archive', match: /^assets\/warpkeep\/manifest\.json$/,
     plan: 'drop', fab: null, why: 'The archive’s own file list.', source: 'Written by tools/import-warpkeep-assets.mjs.', licence: { id: 'LicenseRef-Warpkeep-Provenance-Required', status: 'project-specific-permission' }, unreal: none,
+  },
+  {
+    id: 'vale-3d-kit', title: 'Vale 3D kit (original low-poly models for the 3D rework)', kind: 'model', role: 'scenery', match: /^assets\/models\/vale-kit\/[^/]+\/[^/]+\.glb$/,
+    plan: 'keep', fab: null,
+    why: 'Original models for a cel-shaded 3D Tervain on a hex grid: one mesh each, with named palette materials an engine maps to its own toon materials, and footprints on the small hex tile of the BitCraft open-source code.',
+    source: 'tools/vale-kit/build.mjs; see docs/art/vale-3d-kit.md', licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' },
+    unreal: mesh('StaticMesh', '/Game/Tervain/ValeKit', (base) => `ValeKit_${pascal(base)}`),
+  },
+  {
+    id: 'vale-3d-kit-catalogue', title: 'Vale 3D kit catalogue', kind: 'data', role: 'scenery', match: /^assets\/models\/vale-kit\/kit\.json$/,
+    plan: 'keep', fab: null, why: 'Each model’s hex footprint, size, triangle count and materials, and the palette’s lit and shaded colours.',
+    source: 'Written by tools/vale-kit/build.mjs.', licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' }, unreal: none,
   },
 ];
 

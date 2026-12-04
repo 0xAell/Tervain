@@ -115,9 +115,9 @@ describe('the asset manifest', () => {
 
   it('marks every file with an open question replace-before-ship, with a named pack, and keeps none of them', () => {
     const open = committed.assets.filter((asset) => /^unresolved/.test(asset.licence.status));
-    // The hero's two sources of unsettled origin, and the title theme in its three encodings.
+    // The hero's two sources of unsettled origin, and the archived title master.
     expect(open.map((asset) => asset.path)).toEqual([
-      'assets/audio/source/the-sovereigns-oath-original.m4a', 'public/assets/audio/the-sovereigns-oath.m4a', 'public/assets/audio/the-sovereigns-oath.ogg',
+      'assets/audio/source/the-sovereigns-oath-original.m4a',
       'public/models/hero/weathered-wanderer-animated-hero.glb', 'public/models/hero/weathered-wanderer-hero-50k.glb',
     ]);
     expect(committed.assets.filter((asset) => asset.replaceBeforeShip).map((asset) => asset.path)).toEqual(open.map((asset) => asset.path));
@@ -142,7 +142,7 @@ describe('the asset manifest', () => {
       ['hero', 'Modular Medieval NPC V2 - Metahuman'], ['menu-music', 'Medieval Fantasy Game Music Pack'],
     ]);
     expect(committed.replaceBeforeShip).toMatchObject({ decided: '2026-11-15', by: 'the project owner' });
-    expect(committed.totals.replaceBeforeShip).toEqual({ files: 5, bytes: open.reduce((total, asset) => total + asset.bytes, 0) });
+    expect(committed.totals.replaceBeforeShip).toEqual({ files: open.length, bytes: open.reduce((total, asset) => total + asset.bytes, 0) });
   });
 
   it('rejects in its schema a file marked replace-before-ship that is kept', () => {
@@ -153,6 +153,29 @@ describe('the asset manifest', () => {
     expect(validate({ ...committed, assets: [marked] })).toBe(true);
     expect(validate({ ...committed, assets: [{ ...kept, plan: 'keep' }] })).toBe(false);
     expect(validate({ ...committed, assets: [{ ...marked, replaceBeforeShip: false }] })).toBe(false);
+  });
+
+  it('ships original Tervain assets and the receipted Bellwether audio commission', () => {
+    const audio = read('docs/engineering/spoken-vale.json') as {
+      generationLicence: string;
+      deliveries: { file: string; sha256: string }[];
+    };
+    expect(audio.generationLicence).toBe('paid at time of generation');
+    const deliveries = new Map(audio.deliveries.map((d) => ['public/assets/audio/vale/' + d.file, d.sha256]));
+    const shipped = committed.assets.filter((asset) => asset.shipped);
+    for (const asset of shipped) {
+      if (asset.group === 'vale-spoken-sound') {
+        expect(asset.kind).toBe('audio');
+        expect(asset.licence).toMatchObject({ id: 'LicenseRef-ElevenLabs-Paid-Output', status: 'service-terms' });
+        expect(deliveries.get(asset.path), asset.path).toBe(asset.sha256);
+        deliveries.delete(asset.path);
+      } else expect(asset.licence.status, asset.path).toMatch(/^(project-original|tervain-original-procedural)$/);
+      expect(asset.replaceBeforeShip, asset.path).toBeFalsy();
+    }
+    expect(deliveries.size).toBe(0);
+    const archives = committed.assets.filter((asset) => asset.path.startsWith('public/models/npcs/') || asset.path.startsWith('public/models/animals/'));
+    expect(archives.length).toBeGreaterThan(0);
+    expect(archives.every((asset) => !asset.shipped)).toBe(true);
   });
 
   it('adds up', () => {
@@ -173,7 +196,9 @@ describe('Unreal conventions in the manifest', () => {
   });
 
   it('names every imported asset with its type’s prefix, in PascalCase, under the content root', () => {
-    expect(imported.length).toBeGreaterThan(700);
+    const audioMasters = committed.assets.filter((asset) => asset.shipped && asset.path.endsWith('.ogg'));
+    expect(audioMasters.length).toBeGreaterThan(300);
+    for (const asset of audioMasters) expect(asset.unreal?.type, asset.path).toBe('SoundWave');
     for (const asset of imported) {
       const { type, name, folder } = asset.unreal!;
       expect(name.startsWith(committed.unrealConventions.prefixes[type]!), `${asset.path} -> ${name}`).toBe(true);

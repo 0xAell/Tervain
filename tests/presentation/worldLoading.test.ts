@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WorldScene, type WorldBuildProgress } from '../../src/presentation/world';
+import { WORLD_BUILD_SLICE_MS, WorldScene, type WorldBuildProgress } from '../../src/presentation/world';
 import { createInitialState } from '../../src/core/game/state';
 import { defaultSettings } from '../../src/platform/settings';
 import { Colliders } from '../../src/core/world/colliders';
@@ -8,7 +8,8 @@ import type { SceneModule } from '../../src/presentation/context';
 import { disposeSceneResources } from '../../src/presentation/disposeScene';
 import { PINE_FILES } from '../../src/presentation/solitaryPine';
 import { HERO_PINE_FILES } from '../../src/presentation/heroPine';
-import { activeMeshyTreeIds, MESHY_TREE_LODS } from '../../src/presentation/meshyTrees';
+import { MESHY_TREE_LODS } from '../../src/presentation/meshyTrees';
+import { forestTreeIds } from '../../src/presentation/forestPlanting';
 import { ANIMALS } from '../../src/core/content/animals';
 import { WORLD } from '../../src/core/world/layout';
 
@@ -22,6 +23,10 @@ const controls = vi.hoisted(() => ({
   modelsStarted: null as (() => void) | null,
   furnitureGate: null as Promise<void> | null,
   furnitureLoads: 0,
+  /** How often the physics engine was asked to start. */
+  physicsStarts: 0,
+  /** The work slice each cooperative stage was asked to keep to. */
+  budgets: [] as [string, number | undefined][],
   modelCallbacks: {} as Partial<Record<'pine' | 'heroPine' | 'stone' | 'trees' | 'animals' | 'furniture', (loaded: number, total: number) => void>>,
 }));
 
@@ -43,7 +48,8 @@ function owner(name: string) {
 
 vi.mock('../../src/presentation/assets/needs', () => ({ ALL_NEEDS: [] }));
 vi.mock('../../src/core/world/terrain', () => ({ Terrain: class {
-  static async create(options: { onProgress?: (completed: number, total: number) => void }) {
+  static async create(options: { onProgress?: (completed: number, total: number) => void; budgetMs?: number }) {
+    controls.budgets.push(['terrain', options.budgetMs]);
     const nz = (WORLD.maxZ - WORLD.minZ) / WORLD.cell;
     options.onProgress?.(nz + 1, nz + 1);
     return { heightAt: () => 0, nz, rooms: { base: () => 0 } };
@@ -53,17 +59,19 @@ vi.mock('../../src/core/world/colliders', async importOriginal => ({
   ...await importOriginal<typeof import('../../src/core/world/colliders')>(), buildStaticColliders: () => controls.colliders,
 }));
 vi.mock('../../src/core/world/nav', async importOriginal => ({ ...await importOriginal<typeof import('../../src/core/world/nav')>(), NavGrid: class {
-  static async create(terrain: { nz: number }, _colliders: unknown, _radius: number, options: { onProgress?: (completed: number, total: number) => void }) {
+  static async create(terrain: { nz: number }, _colliders: unknown, _radius: number, options: { onProgress?: (completed: number, total: number) => void; budgetMs?: number }) {
+    controls.budgets.push(['walking routes', options.budgetMs]);
     if (controls.navigationGate) await controls.navigationGate;
     options.onProgress?.(terrain.nz, terrain.nz);
     controls.navVersions.push((controls.colliders as Colliders).version);
-    return { ensureFresh() {}, async forRadiusAsync(_radius: number, wider: { onProgress?: (completed: number, total: number) => void }) {
+    return { ensureFresh() {}, async forRadiusAsync(_radius: number, wider: { onProgress?: (completed: number, total: number) => void; budgetMs?: number }) {
+      controls.budgets.push(['large creature routes', wider.budgetMs]);
       wider.onProgress?.(4, terrain.nz); wider.onProgress?.(terrain.nz, terrain.nz);
       controls.navVersions.push((controls.colliders as Colliders).version);
     } };
   }
 } }));
-vi.mock('../../src/physics/physics', () => ({ initializePhysics: async () => {}, RealmPhysics: class {
+vi.mock('../../src/physics/physics', () => ({ initializePhysics: async () => { controls.physicsStarts++; }, RealmPhysics: class {
   dispose = vi.fn(); setWater() {}
   constructor() { controls.owners.push({ name: 'physics', dispose: this.dispose }); }
 } }));
@@ -74,7 +82,8 @@ vi.mock('../../src/presentation/terrainTextures', () => ({ TERRAIN_TEXTURE_SIZE:
   options.onProgress?.(8, 8);
   return textures;
 } }));
-vi.mock('../../src/presentation/terrainMesh', () => ({ buildTerrainTilesAsync: async () => {
+vi.mock('../../src/presentation/terrainMesh', () => ({ buildTerrainTilesAsync: async (...args: unknown[]) => {
+  controls.budgets.push(['ground', (args[5] as { budgetMs?: number } | undefined)?.budgetMs]);
   if (controls.groundFailure) throw controls.groundFailure;
   return owner('ground tiles').group;
 } }));
@@ -97,15 +106,15 @@ vi.mock('../../src/presentation/heroPine', async importOriginal => ({
   },
 }));
 vi.mock('../../src/presentation/meshyTrees', async importOriginal => ({
-  ...await importOriginal<typeof import('../../src/presentation/meshyTrees')>(), loadMeshyTrees: async (_ids: unknown, progress?: (loaded: number, total: number) => void) => {
-    await modelFamily('trees', activeMeshyTreeIds().length, progress); return [];
+  ...await importOriginal<typeof import('../../src/presentation/meshyTrees')>(), loadMeshyTrees: async (ids: readonly string[], progress?: (loaded: number, total: number) => void) => {
+    await modelFamily('trees', new Set(ids).size, progress); return [];
   },
 }));
 vi.mock('../../src/presentation/sourceRockPile', () => ({ loadSourceRockPile: async (progress?: (loaded: number, total: number) => void) => {
   await modelFamily('stone', 1, progress); return {};
 }, buildSourceRockPiles: () => owner('rocks') }));
 vi.mock('../../src/presentation/forestLandmarks', () => ({ buildForestLandmarks: () => ({ ...owner('landmarks'), stats: {} }) }));
-vi.mock('../../src/presentation/flora', () => ({ buildFlora: () => ({ ...owner('forest'), initializeFloor() {}, physicalWood: [] }) }));
+vi.mock('../../src/presentation/flora', () => ({ buildFloraAsync: async () => ({ ...owner('forest'), initializeFloor() {}, physicalWood: [] }) }));
 vi.mock('../../src/presentation/scatter', () => ({ buildScatter: () => owner('scatter') }));
 vi.mock('../../src/presentation/ambient', () => ({ buildAmbient: () => owner('ambient') }));
 vi.mock('../../src/presentation/groundcover', () => ({ buildGroundcover: () => owner('groundcover') }));
@@ -129,6 +138,8 @@ vi.mock('../../src/presentation/furniture', async importOriginal => ({ loadFurni
 vi.mock('../../src/core/world/groundContacts', () => ({ createGroundContactField: () => ({}) }));
 vi.mock('../../src/presentation/physicalProps', () => ({ buildPhysicalProps: () => owner('physical supplies') }));
 vi.mock('../../src/presentation/riteResponse', () => ({ buildRiteResponse: () => owner('rite') }));
+const buildCaches = vi.hoisted(() => ({ release: vi.fn() }));
+vi.mock('../../src/presentation/buildCaches', () => ({ buildCache: () => {}, releaseBuildCaches: buildCaches.release }));
 
 function deferred() {
   let resolve!: () => void;
@@ -139,7 +150,7 @@ function deferred() {
 beforeEach(() => {
   controls.owners = []; controls.navVersions = []; controls.groundFailure = null; controls.navigationGate = null;
   controls.modelGate = null; controls.modelsStarted = null; controls.modelCallbacks = {};
-  controls.furnitureGate = null; controls.furnitureLoads = 0;
+  controls.furnitureGate = null; controls.furnitureLoads = 0; controls.budgets = []; controls.physicsStarts = 0; buildCaches.release.mockClear();
   const colliders = new Colliders();
   for (const id of ['archive_door', 'archive_shutter', 'shortcut_gate']) colliders.circle(id, 0, 0, 1);
   controls.colliders = colliders;
@@ -156,20 +167,20 @@ describe('world load and activation boundary', () => {
     const phases: WorldBuildProgress[] = [], legacy = vi.fn();
     const pending = WorldScene.create(createInitialState(), defaultSettings(), legacy, undefined, { yieldNow: async () => {}, onPhase: p => phases.push(p) });
     await started.promise;
-    const expectedTotal = PINE_FILES.length + HERO_PINE_FILES.length + 1 + activeMeshyTreeIds().length * MESHY_TREE_LODS.length + ANIMALS.length + 1;
+    const expectedTotal = PINE_FILES.length + HERO_PINE_FILES.length + 1 + forestTreeIds().length * MESHY_TREE_LODS.length + ANIMALS.length + 1;
     expect(phases.at(-1)).toMatchObject({ phase: 'models', completed: 0, total: expectedTotal });
     controls.modelCallbacks.pine!(2, PINE_FILES.length);
     expect(phases.at(-1)!.completed).toBe(2);
     controls.modelCallbacks.heroPine!(HERO_PINE_FILES.length, HERO_PINE_FILES.length);
     expect(phases.at(-1)!.completed).toBe(2 + HERO_PINE_FILES.length);
-    controls.modelCallbacks.trees!(3, activeMeshyTreeIds().length);
+    controls.modelCallbacks.trees!(3, forestTreeIds().length);
     expect(phases.at(-1)!.completed).toBe(2 + HERO_PINE_FILES.length + 3 * MESHY_TREE_LODS.length);
     controls.modelCallbacks.animals!(5, ANIMALS.length);
     controls.modelCallbacks.stone!(1, 1);
     const previous = phases.at(-1)!.completed;
     controls.modelCallbacks.pine!(0, PINE_FILES.length); // An older cached observer cannot move the bar backwards.
     expect(phases.at(-1)!.completed).toBe(previous);
-    expect(legacy).toHaveBeenCalledWith({ loaded: 3, total: activeMeshyTreeIds().length, label: 'Woodland models' });
+    expect(legacy).toHaveBeenCalledWith({ loaded: 3, total: forestTreeIds().length, label: 'Woodland models' });
     gate.resolve();
     const world = await pending;
     try {
@@ -188,7 +199,7 @@ describe('world load and activation boundary', () => {
       yieldNow: async () => {}, deferFurniture: true, onPhase: p => phases.push(p),
     });
     try {
-      const expectedTotal = PINE_FILES.length + HERO_PINE_FILES.length + 1 + activeMeshyTreeIds().length * MESHY_TREE_LODS.length + ANIMALS.length;
+      const expectedTotal = PINE_FILES.length + HERO_PINE_FILES.length + 1 + forestTreeIds().length * MESHY_TREE_LODS.length + ANIMALS.length;
       expect(phases.filter(p => p.phase === 'models').at(-1)).toMatchObject({ completed: expectedTotal, total: expectedTotal });
       expect(controls.modelCallbacks.furniture).toBeUndefined();
       const module = world.modules.find(entry => entry.name === 'furniture')!.module as SceneModule & { arrived: boolean };
@@ -240,6 +251,29 @@ describe('world load and activation boundary', () => {
     } finally { disposeSceneResources(world.scene, () => world.dispose()); }
   });
 
+  it('starts the physics engine while the models are still loading, not after them', async () => {
+    const gate = deferred(), started = deferred(); controls.modelGate = gate.promise; controls.modelsStarted = started.resolve;
+    const pending = WorldScene.create(createInitialState(), defaultSettings(), undefined, undefined, { yieldNow: async () => {} });
+    await started.promise;
+    expect(controls.physicsStarts).toBeGreaterThan(0);
+    gate.resolve();
+    const world = await pending;
+    disposeSceneResources(world.scene, () => world.dispose());
+  });
+
+  it('works its cooperative stages in long slices while the loading screen covers them, unless the caller names its own', async () => {
+    expect(WORLD_BUILD_SLICE_MS).toBeGreaterThan(8);
+    for (const [given, expected] of [[undefined, WORLD_BUILD_SLICE_MS], [5, 5]] as const) {
+      controls.budgets = [];
+      const world = await WorldScene.create(createInitialState(), defaultSettings(), undefined, undefined,
+        { yieldNow: async () => {}, ...(given === undefined ? {} : { budgetMs: given }) });
+      try {
+        expect(new Set(controls.budgets.map(([stage]) => stage))).toEqual(new Set(['terrain', 'ground', 'walking routes', 'large creature routes']));
+        expect(controls.budgets.filter(([, budget]) => budget !== expected)).toEqual([]);
+      } finally { disposeSceneResources(world.scene, () => world.dispose()); }
+    }
+  });
+
   it('cleans every completed owner and attached geometry when cancellation arrives before activation', async () => {
     const controller = new AbortController(), reason = new DOMException('Replaced build', 'AbortError');
     const geometryDisposal = vi.spyOn(THREE.BufferGeometry.prototype, 'dispose');
@@ -252,6 +286,17 @@ describe('world load and activation boundary', () => {
     }
     expect(geometryDisposal).toHaveBeenCalled();
     expect(WorldScene.prototype.syncStatic).not.toHaveBeenCalled();
+  });
+
+  it('empties the caches only a build reads once the world is built, and leaves them to the build after a cancelled one', async () => {
+    const controller = new AbortController(), reason = new DOMException('Replaced build', 'AbortError');
+    await expect(WorldScene.create(createInitialState(), defaultSettings(), undefined, undefined, {
+      yieldNow: async () => {}, signal: controller.signal,
+      onPhase: p => { if (p.phase === 'navigation') controller.abort(reason); },
+    })).rejects.toBe(reason);
+    expect(buildCaches.release).not.toHaveBeenCalled();
+    const world = await WorldScene.create(createInitialState(), defaultSettings(), undefined, undefined, { yieldNow: async () => {} });
+    try { expect(buildCaches.release).toHaveBeenCalledOnce(); } finally { disposeSceneResources(world.scene, () => world.dispose()); }
   });
 
   it('cleans earlier modules and private textures when a later ground construction stage fails', async () => {

@@ -1,12 +1,11 @@
 import { PerfMeter, perfLine, summarise, type FrameSample } from './presentation/perfMeter';
 import { FOLIAGE_FOCUS } from './presentation/foliage/foliageMaterial';
-import { loadMeshyTrees, type MeshyTreeTemplates } from './presentation/meshyTrees';
 import { loadBakedTextures } from './presentation/bakedTextures';
 import { pruneContentCache } from './presentation/assets/download';
 import { prefetchJourney, warmJourney } from './presentation/journeyPrefetch';
 import * as THREE from 'three';
 import { beginStaticSkinFrame, endStaticSkinFrame } from './presentation/npc/dualQuaternionSkinning';
-import { figureScale, NPCS } from './core/content/npcs';
+import { NPCS } from './core/content/npcs';
 import { SPEAKER_NAMES, VOICE_LINES, shown, type HeroCue } from './core/content/voice';
 import { S } from './core/content/strings';
 import { CLOCK_RATE, RITE_CALM_MIN } from './core/game/constants';
@@ -18,6 +17,7 @@ import { HEAL_KEY_ITEM, ITEMS, itemAction } from './core/content/items';
 import { hourOfDay, createInitialState, formatClock, clockDay } from './core/game/state';
 import { EVIDENCE_IDS, QUICK_SLOT_COUNT, type Allocation, type GameEvent, type ItemId, type NpcId, type PlaceId, type WorldState } from './core/game/types';
 import { Input } from './platform/input';
+import { finishCooperatively } from './platform/cooperative';
 import { FrameClock, MotionInterpolation, SIM_CATCH_UP, SIM_STEP, cappedFrame } from './platform/frameTiming';
 import { waitForGraphicsReady } from './platform/graphicsReady';
 import { testControlsOffered } from './platform/diagnostics';
@@ -32,7 +32,7 @@ import { SpeechDirector } from './presentation/speech';
 import { eventSting, fightWon, threatFrom } from './core/rules/music';
 import { seaBedNearness, windTone } from './core/rules/soundscape';
 import { CameraRig } from './presentation/cameraRig';
-import { NearFade, heroNearCoverage } from './presentation/nearFade';
+import { NearFade } from './presentation/nearFade';
 import { Grade, WORLD_EXPOSURE } from './presentation/grade';
 import { MENU_LOOK } from './core/content/look';
 import { buildInteractables, type Interactable } from './presentation/interactions';
@@ -54,18 +54,15 @@ import { disposeSceneResources } from './presentation/disposeScene';
 import { BUILD_LABEL, GAME_VERSION, SOURCE_REVISION as REVISION } from './version';
 import { RenderScale, renderScaleFloor, presetPixelRatio, sharpenStrength } from './platform/renderScale';
 import { fetchLiveBuild, newerBuild, shouldReloadFor, type LiveBuild } from './platform/buildCheck';
-import { loadMainHero } from './presentation/mainHero';
-import { createHeroRig, type MainHeroRig } from './presentation/hero/rig';
 import { HuntingController } from './presentation/huntingController';
-import { loadMeshyNpcCatalog, NPC_ROLES, type MeshyNpcCatalog } from './presentation/meshynpcs';
-import { ResidentArrivals, residentRolesNear, type AwaitingFigure } from './presentation/residentArrivals';
+import { AMBIENT_RESIDENTS } from './core/content/ambientPeople';
 import { ANIMALS, loadAnimalTemplates } from './presentation/animals';
 import { REALM_WIND } from './core/world/wind';
 import type { AnimalDefinition } from './core/content/animals';
-import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { npcStyle } from './presentation/npcStyle';
+import type { ValleyAnimal } from './presentation/animals/valleyAnimals';
 import { WaterRenderPass } from './presentation/waterRenderPass';
 import { installDepthOnlyShadowPass } from './presentation/softShadows';
+import { installCompleteCompileWait } from './presentation/compileWait';
 import { setHighLodBands, setHighLodSpecies } from './presentation/floraPopulation';
 import type { CircleCollider } from './core/world/colliders';
 import { isNightHour } from './core/rules/dayNight';
@@ -80,12 +77,11 @@ import { MOUNT_ID } from './core/rules/interactables';
 import { AUTOSAVE_SECONDS, bellGain, bellWait, DEATH, DROUGHT_BELL, noThreatNear, SPEECH_SOON_REACH, witnessesOf } from './core/rules/journey';
 import {
   archiveClosesBehind, archiveDoorAttempt, archiveOpen as archiveIsOpen, autosaveAt, autosaveDue, awaitedMountLapsed, momentOf, WHAT_RUNS, belowTheWorld, buriedOnEntry, clockDue, ENTRY_RESTORES, fallRemaining, hitStopFor,
-  journeyBegun, arrivesInView, mayMount, mustDismount, objectiveKey, objectivePlace, placesReached, recoversFromUnderWorld, respawnAfter, riteReady, safePlace, savedMount, savingAllowed, SHAKE,
+  journeyBegun, mayMount, mustDismount, objectiveKey, objectivePlace, placesReached, recoversFromUnderWorld, respawnAfter, riteReady, safePlace, savedMount, savingAllowed, SHAKE,
   STANDING_BODY, standingBodies, strandRespawn, TIMED_WORK, trustedPropTop, underWorldSeconds, WAKING, type AutosaveMoment, type RespawnMoment, type RespawnPoint,
 } from './core/rules/session';
 import { STAMINA_MAX } from './core/rules/hero';
 import { CAMERA } from './core/rules/camera';
-import { banditScale, ENEMY_VARIANT } from './core/content/enemies';
 
 /** How far round the line from the camera to the wanderer leaves give way (A84), metres. */
 const FOLIAGE_FOCUS_RADIUS = 1.3;
@@ -121,28 +117,20 @@ export class App {
   private menuScene!: MenuScene;
   private menuVisitActive = false;
   private menuVisitCounter = 0;
-  cam = new CameraRig();
-  private readonly heroFade = new NearFade();
   player = new Player();
-  private mainHeroInstalled = false;
-  private treeTemplates: MeshyTreeTemplates | undefined;
+  cam = new CameraRig(this.player.rig.root.position);
+  private readonly heroFade = new NearFade();
+  /** Stable gameplay identities used to verify the complete cast against the models actually built. */
+  readonly castRoles = [...Object.keys(NPCS).map(id => 'named:' + id), ...AMBIENT_RESIDENTS.map(npc => 'ambient:' + npc.id),
+    ...ENEMY_SPAWNS.map(spawn => 'enemy:' + spawn.id)];
   /** The stag that grazes across the title meadow: the same template the wildlife uses later, loaded once. */
-  private menuDeer: { template: GLTF; definition: AnimalDefinition } | undefined;
+  private menuDeer: { template: ValleyAnimal; definition: AnimalDefinition } | undefined;
   /** The title's stag is the saddled deer's model. */
   private static readonly MENU_DEER_ID = MOUNT_ID;
-  private npcAssets: MeshyNpcCatalog | null = null;
-  /** The residents' catalog on its way: only the near ones' models before the world opens (stage 2). */
-  private npcAssetsLoad: Promise<void> | null = null;
-  /** Residents, hamlet people and bandits whose models arrive after the world opened (stage 2). */
-  private readonly arrivals = new ResidentArrivals();
-  /** The whole cast's catalog, asked for once the world is open. */
-  private castLoad: Promise<void> | null = null;
-  private readonly viewFrustum = new THREE.Frustum();
   private readonly viewMatrix = new THREE.Matrix4();
   private readonly poseFrustum = new THREE.Frustum();
   private readonly poseCentre = new THREE.Vector3();
   private readonly poseSphere = new THREE.Sphere();
-  private menuAssets: MeshyNpcCatalog | null = null;
   private menuLoad: Promise<void> | null = null;
   private menuGraphicsReady = false;
   /** Whether the journey's files have been asked for ahead, from the menu (A86). */
@@ -205,7 +193,7 @@ export class App {
     // A remark cut short takes its words with it (A70).
     hush: (speaker) => { this.audio.hush(speaker); this.bubbleState?.delete(speaker); this.hud?.hushSpeech?.(speaker); },
     caption: (speaker, text, seconds) => {
-      if (this.settings.captions) this.hud.speech(SPEAKER_NAMES[speaker], text, seconds, speaker);
+      this.hud.speech(SPEAKER_NAMES[speaker], text, seconds, speaker);
     },
   });
   /** Screenshot and film tools start a game without the hero's opening words. */
@@ -230,7 +218,7 @@ export class App {
     this.input = new Input(this.canvas, () => this.settings);
     this.applyUiSettings();
     this.buildShell();
-    // The menu surfaces (dust, leather, bronze, parchment) also dress the loading screen, so make them first.
+    // Install the menu materials before showing the first view.
     installMenuMaterials();
     this.loadingScreen.start({ mode: 'initial', phase: 'prepare' });
     void this.checkLiveBuild(true);
@@ -240,9 +228,11 @@ export class App {
       // Checking each program's link status asks the GPU process to finish compiling there and then: a stall when a
       // material is first drawn in play (A115). Development builds keep the check and its error logs.
       if (import.meta.env.PROD) this.renderer.debug.checkShaderErrors = false;
+      // So that a preparation's wait covers every program its materials hold, not one each (compileWait.ts).
+      installCompleteCompileWait(this.renderer);
       this.perf = new PerfMeter(this.renderer);
     } catch {
-      this.loadingEl.textContent = S('menu.webgl');
+      this.loadingScreen.fail({ message: S('menu.webgl'), retry: () => window.location.reload() });
       return;
     }
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -313,7 +303,7 @@ export class App {
     this.frameClock.tick(performance.now());
     requestAnimationFrame((t) => this.frame(t));
     (window as unknown as { tervain: App }).tervain = this;
-    // The menu needs one resident and one tree; the playable valley is requested by Start/Continue.
+    // The vigil is sculpted at startup. Start or Continue prepares the playable valley.
     void this.prepareMenuAssets().catch(async (error) => {
       console.warn('Menu backdrop unavailable', error);
       // The original vigil remains available if its optional imported backdrop cannot be downloaded.
@@ -443,25 +433,11 @@ export class App {
     };
   }
 
-  private async prepareMainHero() {
-    if (this.mainHeroInstalled) return;
-    this.loadingScreen?.update({ phase: 'prepare', detail: 'Preparing the wanderer…' });
-    const asset = await loadMainHero();
-    const rig = createHeroRig(asset);
-    // The provisional procedural sheet must finish before its GPU targets are released.
-    await sheetsSettled();
-    const previous = this.player;
-    this.player = new Player(rig);
-    const retired = new THREE.Scene();
-    retired.add(previous.group);
-    disposeSceneResources(retired, () => {});
-    this.mainHeroInstalled = true;
-  }
-
   private async buildWorld() {
     this.worldBuilding = true;
     this.worldBuildFailed = false;
     // Keep staged actors owned until the new world adopts them, including on a failed build.
+    const previousWorld = this.world;
     const stagedCast = new THREE.Scene();
     const npcs: NpcActor[] = [];
     const enemies: EnemyActor[] = [];
@@ -469,39 +445,24 @@ export class App {
       // Shared flora caches must be released before replacement assets are constructed.
       if (this.world && !this.worldDisposed) this.rebuildPropPoses = this.world.physics.snapshot();
       if (this.world) this.disposeWorld();
-      if (!this.npcAssets) await (this.npcAssetsLoad ?? this.prepareNpcAssets());
-      const cast = this.npcAssets!;
-      this.arrivals.clear();
-      // The wanderer swims with the authored strokes from the residents' motion library once it is here.
-      const library = this.npcAssets!.library, hero = (this.player.rig as Partial<MainHeroRig> | undefined)?.hero;
-      if (library && hero) hero.useSwimClips(library);
-      // Legacy procedural export/fallback controls; Meshy residents retain their baked 1536 px surface maps in every preset.
-      personBuildOptions.sheetSize = this.settings.quality === 'low' ? 512 : 1024;
-      // Stage private Meshy rigs before the world adopts them, so a failed build can release the complete cast.
-      for (const definition of Object.values(NPCS)) {
-        const height = figureScale(definition.look.height, npcStyle(definition.id).build === 'woman');
-        const role = `named:${definition.id}`, arrived = cast.has(role);
-        // Someone whose model is still on its way keeps their schedule unseen and cannot be met until it is here (stage 2).
-        const npc = new NpcActor(definition, arrived ? cast.create(role, height) : cast.standIn(role, height), arrived);
-        npcs.push(npc);
-        stagedCast.add(npc.rig.root);
-        if (!arrived) this.arrivals.add({ role, position: () => npc, unseen: () => npc.away,
-          adopt: (catalog, rig) => npc.adoptRig(rig ?? catalog.create(role, height)), make: (catalog) => catalog.createSteps(role, height) });
-      }
-      for (const spawn of ENEMY_SPAWNS) {
-        const variant = ENEMY_VARIANT[spawn.id] ?? 0;
-        const role = `enemy:${spawn.id}`, scale = banditScale(variant), arrived = spawn.kind === 'thornback' || cast.has(role);
-        const rig = spawn.kind === 'thornback' ? undefined : arrived ? cast.create(role, scale, 'blade') : cast.standIn(role, scale, 'blade');
-        // A bandit still waiting for their model is out of every fight until it is here (stage 2).
-        const enemy = new EnemyActor(spawn, rig, arrived);
-        enemies.push(enemy);
-        stagedCast.add(enemy.rig.root);
-        if (!arrived) this.arrivals.add({ role, position: () => enemy, unseen: () => !enemy.rig.root.visible,
-          adopt: (catalog, rig) => enemy.adoptRig(rig ?? catalog.create(role, scale, 'blade')), make: (catalog) => catalog.createSteps(role, scale, 'blade') });
-      }
+      personBuildOptions.sheetSize = this.settings.quality === 'high' ? 1024 : 512;
+      await finishCooperatively((function* () {
+        for (const definition of Object.values(NPCS)) {
+          const npc = new NpcActor(definition);
+          npcs.push(npc);
+          stagedCast.add(npc.rig.root);
+          yield;
+        }
+        for (const spawn of ENEMY_SPAWNS) {
+          const enemy = new EnemyActor(spawn);
+          enemies.push(enemy);
+          stagedCast.add(enemy.rig.root);
+          yield;
+        }
+      })());
       const { WorldScene } = await import('./presentation/world');
-      this.world = await WorldScene.create(this.game.state, structuredClone(this.settings), undefined, this.npcAssets!, {
-        // The animals follow the world in; a first visit downloads about a fifth less before entering (A70).
+      this.world = await WorldScene.create(this.game.state, structuredClone(this.settings), undefined, undefined, {
+        // Sculpt the wildlife after the player reaches the ground.
         deferWildlife: true,
         // So does the rooms' furniture: none of it is needed to set foot in the valley (backlog 4).
         deferFurniture: true,
@@ -510,6 +471,9 @@ export class App {
           : { phase: p.phase, completed: p.completed, total: p.total, detail: p.label }),
       });
       this.worldDisposed = false;
+      // The painters run in workers while terrain, rooms and navigation are built. Only the
+      // handoff to the renderer needs finished sheets, including when loading a populated save.
+      await Promise.all([this.player.rig.person?.ready, ...npcs.map(npc => npc.rig.person?.ready), ...enemies.map(enemy => enemy.rig.person?.ready)]);
       if (this.rebuildPropPoses) this.world.physics.restore(this.rebuildPropPoses);
       this.world.scene.add(this.player.group);
       this.hunting.attach();
@@ -521,65 +485,26 @@ export class App {
       for (const n of this.npcs) this.world.scene.add(n.rig.root);
       this.enemies = enemies;
       for (const e of this.enemies) this.world.scene.add(e.rig.root);
-      const ambient = this.world.modules?.find((m) => m.name === 'ambient')?.module as { awaiting?: AwaitingFigure[] } | undefined;
-      for (const figure of ambient?.awaiting ?? []) this.arrivals.add(figure);
       this.interactables = buildInteractables(this);
       // A new world must know who is in the archive before its door and shutter close: one rebuilt with the player inside
       // a reported archive locked them in (A93 scout).
       this.world.playerInArchive = this.archiveWasOccupied = this.world.occupiesArchive(this.player.x, this.player.z, PLAYER_BODY_RADIUS);
       this.syncWorldFromState();
-      // Settle any provisional hero/procedural-tool sheets; imported NPC surfaces are already baked and loaded.
+      // The cast enters together, with each painted face, coat and work tool ready.
       await sheetsSettled();
       this.rebuildPropPoses = null;
     } catch (error) {
       this.worldBuildFailed = true;
       // Settle late painters before releasing their targets, so recovery cannot leak replaced textures.
       await sheetsSettled();
+      // A failure after construction can leave part of the cast in the world. Dispose both
+      // owners and keep the last good prop snapshot for the next attempt.
+      if (this.world !== previousWorld) this.disposeWorld();
       disposeSceneResources(stagedCast, () => {}, [this.player.group]);
       throw error;
     } finally {
       this.worldBuilding = false;
     }
-  }
-
-  /** No silent runtime fallback: an incomplete resident download uses the existing graphics recovery screen. */
-  /** The residents' models: `roles` only (the near ones before entry, stage 2), else everyone's. */
-  private prepareNpcAssets(roles: readonly string[] = NPC_ROLES): Promise<void> {
-    // Ready only when it holds the roles asked for now: a journey begun elsewhere after a failed one left the new start's
-    // residents as stand-ins until after entry (A104 scout). What is already held is asked for again (from the cache).
-    const held = this.npcAssets, has = (catalog: MeshyNpcCatalog | null) => NPC_ROLES.filter((role) => catalog?.has(role));
-    if (held && roles.every((role) => held.has(role))) return Promise.resolve();
-    if (this.npcAssetsLoad) return this.npcAssetsLoad;
-    const want = [...new Set([...roles, ...has(held)])];
-    const request = loadMeshyNpcCatalog((loaded, total) => {
-      this.loadingScreen?.update({ phase: 'residents', completed: loaded, total });
-    }, want).then((assets) => { if (has(this.npcAssets).every((role) => assets.has(role))) this.npcAssets = assets; });
-    this.npcAssetsLoad = request;
-    void request.catch(() => {}).finally(() => { if (this.npcAssetsLoad === request) this.npcAssetsLoad = null; });
-    return request;
-  }
-
-  /**
-   * Everyone else's models, once the world is open (stage 2): they download behind the first view and the waiting
-   * figures take theirs as they arrive. A failed download is asked for again a little later; until then they stay unseen.
-   */
-  private completeCast() {
-    if (this.castLoad || NPC_ROLES.every((role) => this.npcAssets?.has(role))) return;
-    const request = loadMeshyNpcCatalog(undefined, NPC_ROLES).then((assets) => { this.npcAssets = assets; });
-    this.castLoad = request;
-    void request.catch((error) => {
-      console.warn('Residents still on their way:', error);
-      setTimeout(() => { if (this.castLoad === request) { this.castLoad = null; this.completeCast(); } }, 15_000);
-    });
-  }
-
-  /** Whether the player could see someone standing at `p` now: in the camera's view and near enough to make out. */
-  private inView(p: { x: number; y: number; z: number }): boolean {
-    const camera = this.cam.camera;
-    if (camera.position.distanceTo(new THREE.Vector3(p.x, p.y + 0.9, p.z)) > 150) return false;
-    camera.updateMatrixWorld();
-    this.viewFrustum.setFromProjectionMatrix(this.viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    return this.viewFrustum.intersectsSphere(new THREE.Sphere(new THREE.Vector3(p.x, p.y + 0.9, p.z), 1.4));
   }
 
   private prepareMenuAssets(): Promise<void> {
@@ -595,19 +520,12 @@ export class App {
   private async loadMenuAssets() {
     // The weathered building surfaces never hold up the title: the camp adopts them whenever they arrive.
     void loadBakedTextures(this.settings.quality);
-    const [trees, assets] = await Promise.all([
-      loadMeshyTrees(['tree-0208']), loadMeshyNpcCatalog(undefined, ['menu:warden']),
-    ]);
-    this.treeTemplates = trees;
-    this.menuAssets = assets;
-    this.replaceMenuScene();
     await this.prepareMenuGraphics();
-    void this.loadMenuDeer();
+    void this.loadMenuDeer().catch((error: unknown) => console.warn('Menu deer unavailable', error));
   }
 
   /**
-   * The title meadow's stag is cosmetic and follows the backdrop, so it never delays the menu. If its model cannot load
-   * the menu simply has none; the wildlife retries (and reports) the same download when the world is built.
+   * Attach the meadow’s stag after the title is ready. The same sculpt serves its counterpart in the valley.
    */
   private async loadMenuDeer() {
     const definition = ANIMALS.find((a) => a.id === App.MENU_DEER_ID);
@@ -623,10 +541,9 @@ export class App {
     const traffic = this.menuScene.trafficState;
     const awakening = this.menuScene.awakeningState, clock = this.menuScene.clockState;
     const grove = this.menuScene.grove;
-    const replacement = new MenuScene({ quality: this.settings.quality, treeTemplates: this.treeTemplates,
+    const replacement = new MenuScene({ quality: this.settings.quality,
       trafficSeed: traffic.seed, trafficTime: traffic.elapsed, awakening, grove, clock,
-      // The world's catalog holds the warden only once the whole cast is here (stage 2).
-      wardenRig: (this.menuAssets ?? (this.npcAssets?.has('menu:warden') ? this.npcAssets : null))?.create('menu:warden'), deer: this.menuDeer });
+      deer: this.menuDeer });
     this.menuGraphicsReady = false;
     if (!this.menuSceneDisposed) this.menuScene.dispose();
     this.menuScene = replacement;
@@ -647,6 +564,10 @@ export class App {
       if (!this.journeyWarmed && !this.world) {
         this.journeyWarmed = true;
         void warmJourney(() => !!this.world || this.initialJourneyLoading).catch(() => {});
+        // And the world's own code, its largest script, is fetched and compiled now rather than after the click
+        // (buildWorld imports it), and its physics engine compiled in the background. A failure here is the journey's to
+        // report when it imports and starts them again.
+        void import('./presentation/world').then((world) => { void world.prepareWorldAhead(); }).catch(() => {});
       }
       return;
     }
@@ -659,6 +580,8 @@ export class App {
     this.cam.follow(1, this.player.x, this.player.y, this.player.z, this.world.terrain, this.world.colliders, true, 0);
     this.world.update(0, this.game.state, new THREE.Vector3(this.player.x, this.player.y, this.player.z),
       this.settings, hourOfDay(this.game.state.clock), this.cam.camera, false);
+    // The sky's light is filtered before the first view's programs are compiled: they are made with it (see renderWorld).
+    this.world.prepareSkyLight(this.renderer);
     // Initial reflection/window captures pause regular shadow updates too. Let the
     // first pass initialize the sun's comparison texture before any receiver draws.
     if (this.renderer.shadowMap.enabled && this.world.sky.sun.shadow.map === null) this.renderer.shadowMap.needsUpdate = true;
@@ -671,7 +594,12 @@ export class App {
     });
     // Compiled as the first view will draw them (A108): into the grade's linear target, and the sun's shadow programs too.
     // Compiled for the canvas instead, every scene program was made again inside the first draw, a 6 s frozen frame.
-    if (typeof (this.renderer as Partial<THREE.WebGLRenderer>).compileAsync === 'function') await this.warmShaders(this.world.scene, this.world.scene, false, this.world, true);
+    if (typeof (this.renderer as Partial<THREE.WebGLRenderer>).compileAsync === 'function') {
+      await this.warmShaders(this.world.scene, this.world.scene, false, this.world, true);
+      // Issued now, so the programs exist before anything is drawn; the first view does not wait on them, as nobody
+      // reaches the shrine hall before they are long finished.
+      void this.compileCapturedPanes().catch(() => {});
+    }
     this.world.warmPasses?.(this.renderer);
     this.loadingScreen?.update({ phase: 'graphics', completed: textureCount + 1, total: textureCount + 3, detail: 'Preparing the first view…' });
     this.world.water.splashes.prepareFirstDraw(() => this.renderWorld());
@@ -689,16 +617,10 @@ export class App {
     this.game.replaceState(state);
     const run = async () => {
       if (this.initialJourneyLoading) return;
-      this.pauseForWorldBuild(true);
+      this.pauseForWorldBuild(true, fromLoad === null);
       this.initialJourneyLoading = true;
       try {
-        // Everything the journey downloads starts now (A68): the wanderer, the residents, then the world's models and
-        // surfaces behind them, instead of each group waiting for the one before it to be prepared.
-        const hero = this.prepareMainHero();
-        // Only the residents near where the journey starts come before it; the rest arrive after (stage 2).
-        void this.prepareNpcAssets(residentRolesNear(state)).catch(() => {});
         prefetchJourney(this.settings.quality, { deferFurniture: true });
-        await hero;
         let pass = 0;
         do {
           // A second pass (the quality changed meanwhile) shows its progress from the start again, rather than a bar held at
@@ -710,22 +632,15 @@ export class App {
         } while (this.reloadAgain);
         // A quality changed while the journey loaded reaches the menu's backdrop too (A87 scout).
         if (this.menuScene.quality !== this.settings.quality) { this.replaceMenuScene(); void this.prepareMenuGraphics(); }
-        if (!this.menuAssets) {
-          // A failed optional menu download can recover from the now-loaded world template caches.
-          void this.prepareMenuAssets().catch((error) => console.warn('Menu backdrop unavailable', error));
-        }
+        if (!this.menuDeer) void this.loadMenuDeer().catch((error: unknown) => console.warn('Menu deer unavailable', error));
         this.initialJourneyLoading = false;
         this.finishWorldBuild();
         // Developer aid: what was fetched before the world opened is what started before this mark.
         performance.mark?.('tervain:world-open');
         enter();
         this.firstFrameUnderCurtain();
-        this.completeCast();
-        // Once every file the game needs has been asked for, drop cached models that have since been replaced. That is after
-        // the furniture, animals and remaining residents that follow the world in: pruned at the world's opening, their
-        // cached copies were deleted every visit and downloaded again the next (A95 scout).
         const world = this.world;
-        void Promise.allSettled([world.arrived ?? Promise.resolve(), this.castLoad ?? Promise.resolve()]).then(() => pruneContentCache());
+        void Promise.allSettled([world.arrived ?? Promise.resolve()]).then(() => pruneContentCache());
       } catch (error) {
         this.initialJourneyLoading = false;
         this.showWorldBuildFailure(error, () => { this.initialLoad = run(); return this.initialLoad; }, () => {
@@ -777,7 +692,7 @@ export class App {
     return this.worldBuilding || this.worldBuildFailed || this.initialJourneyLoading || !!this.qualityReload;
   }
 
-  private pauseForWorldBuild(initial = false) {
+  private pauseForWorldBuild(initial = false, landfall = false) {
     this.hunting.reset();
     this.audio?.setWildlifeActive(false);
     this.world?.animals?.setRunning(false);
@@ -791,7 +706,7 @@ export class App {
       this.loadingMenuOnly = menuOnly;
       this.loadingScreen = new LoadingScreen(this.loadingEl, menuOnly ? ['prepare', 'graphics'] : undefined);
     }
-    this.loadingScreen?.start({ mode: initial || !this.world ? 'initial' : 'rebuild', phase: 'prepare', tip: 'hunt' });
+    this.loadingScreen?.start({ mode: initial || !this.world ? 'initial' : 'rebuild', phase: 'prepare', tip: 'hunt', landfall });
     this.loadingEl.classList.remove('off');
     this.loadingEl.setAttribute('role', 'status');
     this.loadingEl.removeAttribute('aria-label');
@@ -1045,7 +960,6 @@ export class App {
     this.beginPlay(null);
     if (!this.quietStart) {
       this.speech.hero('arrival', { delay: HERO_CUE_DELAY.arrival });
-      this.speech.hero('arrival.bell', { delay: HERO_CUE_DELAY.arrivalBell });
     }
     // A brief notice leaves movement, look and the world clock running. The journal keeps the premise.
     this.hud.toast(S('arrival.wake'));
@@ -1066,6 +980,7 @@ export class App {
     // Day or night is judged afresh in the new run: a stale night spoke a wrong "dawn" on arrival (A95 scout).
     this.wasNight = null;
     this.inventoryNotesChanged = false;
+    this.world?.sandTracks?.reset();
     this.hunting.reset();
     this.titleEl.classList.remove('on');
     this.panels.closeAll();
@@ -1186,8 +1101,6 @@ export class App {
   /* ============================== main loop ============================== */
 
   private nextDraw = -Infinity;
-  /** Whether the step running is a frame's second or later (catching up): the arrivals' work runs in a frame's first. */
-  private catchUp = false;
 
   private frame(now: number) {
     // On a display faster than 60 Hz, refreshes between frames are let pass: the same game, less heat (A71).
@@ -1208,18 +1121,16 @@ export class App {
         && this.renderScale.sample(interval * 1000)) this.onResize();
       this.audioClock += dt;
       held = steps === 0;
-      this.perf?.begin();
+      this.perf?.begin(this.settings.showFps || this.bench.active || this.capturing);
       try {
         // The world advances in fixed steps, as many as the frame's time holds (A72). A press or a mouse movement
         // counts in the first alone; the picture is drawn once, between the last two steps.
         try {
           for (let i = 0; i < steps; i++) {
-            this.catchUp = i > 0;
             this.step(SIM_STEP);
             this.input.consumePad(); this.input.endFrame();
           }
         } finally {
-          this.catchUp = false;
         }
         this.present(alpha);
         const sample = this.perf?.end(interval * 1000);
@@ -1263,7 +1174,7 @@ export class App {
     this.motion.capture(this.simStep, objects);
   }
 
-  /** Draw the frame: the HUD from the latest step, the world between its last two steps. */
+  /** World-space HUD anchors and the scene share the same camera and actor positions for each draw. */
   private present(alpha: number) {
     if (this.worldPaused || this.mode === 'loading') return;
     if (this.menuBackgroundActive) {
@@ -1271,15 +1182,18 @@ export class App {
       this.render();
       return;
     }
-    this.updateHud(this.lastFrameDt);
     this.hunting.updateHud();
     if (this.panelKind === 'map' && this.mapCanvas) this.renderMap();
     this.updateDebug(this.lastFrameDt);
     this.motion.apply(alpha, this.simStep);
     try {
+      // Body and equipment share one fade at the actual drawn distance, even if the boom moved sharply this step.
+      this.heroFade.setCoverage(this.player.group, this.cam.bodyCoverage);
+      this.updateHud(this.lastFrameDt);
       this.render();
     } finally {
       this.motion.restore();
+      this.heroFade.setCoverage(this.player.group, this.cam.bodyCoverage);
     }
   }
 
@@ -1311,21 +1225,11 @@ export class App {
       const scene = this.world.scene;
       const world = this.world;
       this.world.warming.warm = (object) => this.warmShaders(object, scene, true, world);
-      // What the world holds hidden at first (rooms' furniture and clutter, shown as one comes near) is prepared the
-      // same way (A79): the renderer's own first-view preparation passes over hidden objects.
+      // What the world holds hidden at first (rooms' furniture and clutter, shown as one comes near) has its textures
+      // handed over the same way (A79). Its programs were made with the first view: three's compile walks hidden objects
+      // too, and on 0.1.2 this pass made none.
       void this.warmHidden(scene);
     }
-    // Once a frame, not once a step (A80): a long frame runs several catch-up steps, and each spending the arrivals'
-    // budget made the next frame longer still.
-    if (this.arrivals.count && this.world && !this.catchUp) {
-      // A rig built while the world runs has its shaders compiled in parallel before it is shown (A78).
-      const scene = this.world.scene;
-      const world = this.world;
-      this.arrivals.warm ??= (rig) => this.warmShaders(rig.root, scene, true, world);
-      // Near enough to matter, a figure arrives even in view (the core's arrivesInView): better seen to appear than missing.
-      this.arrivals.update(this.npcAssets, (p) => this.inView(p), (p) => arrivesInView(Math.hypot(p.x - this.player.x, p.z - this.player.z)));
-    }
-
     if (this.menuBackgroundActive) {
       // The menu vigil is cosmetic. No patrols or game clock run beneath it.
       this.menuScene.update(dt, this.settings.reducedMotion, this.audio.menuMusicPlayback);
@@ -1446,7 +1350,7 @@ export class App {
       this.cam.follow(dt, this.player.x, this.player.y, this.player.z, this.world.terrain, this.world.colliders, this.settings.reducedMotion, this.player.shake, CAMERA.pivotHeight);
       this.cam.clearWater((x, z) => this.world.water.world.surfaceAt(x, z), this.player.swimming);
       // Playtest 7: pulled in against a tree, the lens must never sit inside his arm or shoulder; he dithers out first.
-      const coverage = this.cam.bodyVisible ? (this.cam.manual ? 1 : heroNearCoverage(this.cam.camera.position, this.player)) : 0;
+      const coverage = this.cam.bodyCoverage;
       this.heroFade.apply(this.player.group, coverage);
     }
 
@@ -1503,6 +1407,7 @@ export class App {
       this.worldLook = null;
     }
     this.grade.setLook({ night: this.world.sky.state.nightness });
+    this.world.prepareSkyLight(this.renderer);
     this.world.prepareGrass(this.renderer, this.lastFrameDt);
     // The frame draws the world several times (reflection, water depth, the picture, light probes) and three walks
     // the whole scene graph for matrices before each. Nothing moves between those passes: walk it once (A113).
@@ -2465,6 +2370,7 @@ export class App {
       },
       onDeath: () => this.onPlayerDeath(),
       onBoundary: () => this.hud.toast(S('toast.boundary')),
+      onSandStep: (x: number, feet: number, z: number, yaw: number) => this.world.sandTracks.stamp(this.world.terrain, x, feet, z, yaw),
     };
   }
 
@@ -2612,8 +2518,8 @@ export class App {
 
   /* ==================================== HUD ==================================== */
 
-  private project(v: THREE.Vector3): { x: number; y: number; on: boolean } {
-    const p = v.clone().project(this.cam.camera);
+  private project(head: THREE.Vector3, root: THREE.Object3D): { x: number; y: number; on: boolean } {
+    const p = this.motion.alignAnchor(head, root).project(this.cam.camera);
     return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight, on: p.z >= -1 && p.z <= 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1 };
   }
 
@@ -2650,7 +2556,7 @@ export class App {
       }
       const npc = this.npcs.find((n) => n.id === id);
       if (!npc || npc.hidden) continue;
-      const pr = this.project(npc.headPosition);
+      const pr = this.project(npc.headPosition, npc.rig.root);
       if (pr.on) bubbles.push({ id, x: pr.x, y: pr.y - 6, text: b.text });
     }
     this.hud.setBubbles(bubbles);
@@ -2658,14 +2564,14 @@ export class App {
     if (this.target && this.target.id.startsWith('npc:') && this.overlay === 'none') {
       const npc = this.npcs.find((n) => `npc:${n.id}` === this.target!.id);
       if (npc) {
-        const pr = this.project(npc.headPosition);
+        const pr = this.project(npc.headPosition, npc.rig.root);
         if (pr.on) tags.push({ id: npc.id, x: pr.x, y: pr.y - 22, text: NPCS[npc.id].name });
       }
     }
     let threat: string | null = null;
     for (const e of this.enemies) {
       if (!e.alive || !e.engaged) continue;
-      const pr = this.project(e.headPosition);
+      const pr = this.project(e.headPosition, e.rig.root);
       if (pr.on) tags.push({ id: e.id, x: pr.x, y: pr.y - 6, text: e.name, frac: e.hp / e.maxHp });
       if (e.telegraphing) threat = S('hud.threat');
     }
@@ -2846,26 +2752,53 @@ export class App {
     } finally { r.setRenderTarget?.(previous); }
   }
 
-  /** `compileOnly`: the programs alone, for what is visible now (the first view): no hidden pieces, no uploads. */
+  /**
+   * The shrine hall's panes as they look once its window capture is whole, compiled as the first view draws them (into the
+   * grade's target, under the world's lights): showing the capture made their program inside a frame otherwise.
+   */
+  private compileCapturedPanes(): Promise<unknown> {
+    const r = this.renderer, world = this.world;
+    const previous = r.getRenderTarget();
+    try {
+      if (this.grade?.enabled) r.setRenderTarget(this.grade.target);
+      return Promise.all(world.compileCapturedPanes?.((pane) => r.compileAsync(pane, this.cam.camera, world.scene)) ?? []);
+    } finally {
+      r.setRenderTarget(previous);
+    }
+  }
+
+  /** `compileOnly`: the programs alone, no uploads or first draws (the first view). Three compiles hidden pieces too. */
   private warmShaders(object: THREE.Object3D, scene: THREE.Scene, draws = true, world = this.world, compileOnly = false): Promise<unknown> {
     // A hook set by a world since rebuilt prepares nothing against the new one (A87 scout).
     if (!this.stillWorld(world)) return Promise.resolve();
     const r = this.renderer, previous = r.getRenderTarget();
     const restore: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
     // Pieces held hidden until needed (a room's furniture and clutter, an animal not yet out) are prepared too: shown
-    // only while their programs are compiled, synchronously, so nothing is drawn meanwhile.
+    // only while their programs are compiled, synchronously, so nothing is drawn meanwhile. A part drawn by a batch
+    // (partBatch.ts) stays hidden for good: its batch is what draws it, and its own programs would never be used.
     const hidden: THREE.Object3D[] = [];
-    if (!compileOnly) object.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+    if (!compileOnly) object.traverse((o) => { if (!o.visible && !o.userData.batchedInto) { hidden.push(o); o.visible = true; } });
     try {
       if (this.grade?.enabled) r.setRenderTarget(this.grade.target);
-      const colour = r.compileAsync(object, this.cam.camera, scene);
+      // Three compiles hidden meshes too, so a part drawn by a batch is out of the compile for the length of the call, its
+      // material set aside as for the shadow programs below: compiled, its own programs would be made and never drawn.
+      const batched: [THREE.Object3D & { material?: unknown }, unknown][] = [];
+      object.traverse((o) => {
+        const part = o as THREE.Object3D & { material?: unknown };
+        if (part.material && part.userData.batchedInto) { batched.push([part, part.material]); part.material = null; }
+      });
+      let colour: Promise<unknown>;
+      try { colour = r.compileAsync(object, this.cam.camera, scene); } finally {
+        for (const [part, material] of batched) part.material = material;
+      }
       const after = () => compileOnly ? undefined : this.uploadTextures(object, draws, world);
       // The sun's shadow pass draws casters with their depth material: its own, or three's packed depth material on the
       // side opposite the surface, depth unpacked (as WebGLShadowMap picks it). Compiled the same way, so the first shadow does not stall.
       if (!r.shadowMap.enabled) return colour.then(after);
       object.traverse((o) => {
         const mesh = o as THREE.Mesh;
-        if (!mesh.isMesh || !mesh.castShadow || Array.isArray(mesh.material)) return;
+        // A part drawn by a batch casts through its batch: the shadow pass never draws the hidden part itself.
+        if (!mesh.isMesh || !mesh.castShadow || Array.isArray(mesh.material) || mesh.userData.batchedInto) return;
         const source = mesh.material as THREE.MeshStandardMaterial;
         // As WebGLShadowMap.getDepthMaterial sets it up for a PCF shadow.
         const side = source.shadowSide ?? (source.side === THREE.FrontSide ? THREE.BackSide : source.side === THREE.BackSide ? THREE.FrontSide : THREE.DoubleSide);
@@ -2883,22 +2816,28 @@ export class App {
       });
       if (!restore.length) return colour.then(after);
       // The shadow pass draws with no scene, so without fog (its programs key on the fog's kind even where a depth material
-      // ignores it), under the lighting left from the previous pass, with or without the point lights: the depth programs
-      // are prepared under both, fog-free.
-      const lit = new THREE.Scene(), daylight = new THREE.Scene();
-      scene.traverseVisible((o) => {
-        const light = o as THREE.Light;
-        if (!light.isLight) return;
-        lit.add(light.clone());
-        if (!(light as THREE.PointLight).isPointLight) daylight.add(light.clone());
-      });
+      // ignores it), under the lighting left from the world's previous pass: the depth programs are prepared fog-free,
+      // under the world's lights.
+      const lit = new THREE.Scene();
+      scene.traverseVisible((o) => { if ((o as THREE.Light).isLight) lit.add((o as THREE.Light).clone()); });
       // Lights inside the object itself (the world's, when the whole world is prepared) would be counted on top of the
-      // stand-in scenes' and make programs no shadow pass uses: they are out of these two compiles.
+      // stand-in scene's and make programs no shadow pass uses: they are out of this compile.
       const own: THREE.Object3D[] = [];
       object.traverse((o) => { if ((o as THREE.Light).isLight && o.visible) { o.visible = false; own.push(o); } });
-      let shadows: Promise<unknown>[];
-      try { shadows = [r.compileAsync(object, this.cam.camera, lit), r.compileAsync(object, this.cam.camera, daylight)]; } finally { for (const o of own) o.visible = true; }
-      return Promise.all([colour, ...shadows]).then(after);
+      // The shadow pass draws the casters alone. Everything else is out of this compile too, for the length of the call:
+      // compiled here, fog-free, each would make a copy of its colour program that no pass draws, the world being fogged.
+      const casters = new Set<THREE.Object3D>(restore.map(([mesh]) => mesh));
+      const others: [THREE.Object3D & { material?: unknown }, unknown][] = [];
+      object.traverse((o) => {
+        const drawn = o as THREE.Object3D & { material?: unknown };
+        if (drawn.material && !casters.has(o)) { others.push([drawn, drawn.material]); drawn.material = null; }
+      });
+      let shadows: Promise<unknown>;
+      try { shadows = r.compileAsync(object, this.cam.camera, lit); } finally {
+        for (const o of own) o.visible = true;
+        for (const [drawn, material] of others) drawn.material = material;
+      }
+      return Promise.all([colour, shadows]).then(after);
     } finally {
       for (const [mesh, material] of restore) mesh.material = material;
       for (const o of hidden) o.visible = false;
@@ -3084,11 +3023,11 @@ export class App {
         `gpu ${gpu}`,
         `ua ${navigator.userAgent}`,
         `game hour ${formatClock(this.game.state.clock)}  phase ${this.game.state.quest.phase} (not pinned during the run)`,
-        `frames ${a.length}  median ${q(0.5).toFixed(2)} ms  p95 ${q(0.95).toFixed(2)} ms  p99 ${q(0.99).toFixed(2)} ms  worst ${(a[a.length - 1] ?? 0).toFixed(1)} ms`,
+        `frames ${a.length}  median ${q(0.5).toFixed(2)} ms  p95 ${q(0.95).toFixed(2)} ms  p99 ${q(0.99).toFixed(2)} ms  worst ${(a[a.length - 1] ?? 0).toFixed(1)} ms  missed a 60 Hz refresh ${(whole.interval.missed * 100).toFixed(1)} %`,
         `cpu median ${whole.cpu.median.toFixed(2)} ms  p95 ${whole.cpu.p95.toFixed(2)} ms  gpu ${whole.gpu ? `median ${whole.gpu.median.toFixed(2)} ms  p95 ${whole.gpu.p95.toFixed(2)} ms (${whole.gpu.frames} frames timed)` : 'not measurable in this browser'}`,
         `draw calls median ${whole.calls.median}  max ${whole.calls.max}  triangles median ${(whole.triangles.median / 1e6).toFixed(2)} M  max ${(whole.triangles.max / 1e6).toFixed(2)} M`,
-        'segment  frame-median  cpu-median  gpu-median  draws  M-tris',
-        ...segments.map((g, i) => `${String(i).padStart(7)}  ${g.interval.median.toFixed(2).padStart(12)}  ${g.cpu.median.toFixed(2).padStart(10)}  ${(g.gpu ? g.gpu.median.toFixed(2) : '-').padStart(10)}  ${String(Math.round(g.calls.median)).padStart(5)}  ${(g.triangles.median / 1e6).toFixed(2).padStart(6)}`),
+        'segment  frame-median  missed-%  cpu-median  gpu-median  draws  M-tris',
+        ...segments.map((g, i) => `${String(i).padStart(7)}  ${g.interval.median.toFixed(2).padStart(12)}  ${(g.interval.missed * 100).toFixed(1).padStart(8)}  ${g.cpu.median.toFixed(2).padStart(10)}  ${(g.gpu ? g.gpu.median.toFixed(2) : '-').padStart(10)}  ${String(Math.round(g.calls.median)).padStart(5)}  ${(g.triangles.median / 1e6).toFixed(2).padStart(6)}`),
         'Frame times are wall-clock intervals between animation frames, recorded uncapped; they are limited by the display refresh rate.',
       ].join('\n');
       this.bench.active = false;

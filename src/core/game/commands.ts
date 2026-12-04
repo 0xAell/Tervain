@@ -1,3 +1,4 @@
+import { COOKFIRES, WAGON_TALLY } from '../world/layout';
 import { INSPECT_POINTS } from '../content/inspect';
 import { hotbarEligible, isItemId, itemAction, ITEMS } from '../content/items';
 import { APPLY_DELAY_MIN, REPORT_DELAY_MIN, REWARD_COIN, RITE_CALM_MIN, TRAINING_COST, TRUST_LIMIT } from './constants';
@@ -256,7 +257,7 @@ export function execute(s: WorldState, cmd: Command): CommandResult {
       if (s.discovered[cmd.place]) return ok();
       s.discovered[cmd.place] = true;
       events.push({ t: 'place', id: cmd.place });
-      // The bell brings people to Rillford; walking up to a broken sluice is its own way in.
+      // Keep the historic entry key for saves and the journal when a traveller reaches Rillford.
       if (cmd.place === 'rillford') enterInvestigation(s, 'bell', events);
       if (cmd.place === 'sluice') enterInvestigation(s, 'sluice', events);
       return ok();
@@ -663,6 +664,69 @@ export function execute(s: WorldState, cmd: Command): CommandResult {
       return ok();
     }
 
+    case 'roomStorage': {
+      const room = s.player.interior;
+      if (!room || !isItemId(cmd.item) || !['deposit', 'withdraw'].includes(cmd.direction))
+        return fail('no_chest');
+      const key = 'room_store:' + room.building + ':' + cmd.item;
+      const stored = s.facts[key] ?? 0,
+        held = itemCount(s, cmd.item);
+      if (!validQuantity(stored)) return fail('invalid_quantity');
+      const delta = cmd.direction === 'deposit' ? -1 : 1;
+      if ((delta < 0 && held < 1) || (delta > 0 && stored < 1)) return fail('missing_item');
+      if (!validQuantity(stored - delta) || !validQuantity(held + delta)) return fail('invalid_quantity');
+      if (cmd.item === 'arrow' && held + delta > ARROW_QUIVER_CAPACITY) return fail('quiver_full');
+      const err = applyEffect(s, { t: 'item', id: cmd.item, delta }, events);
+      if (err) return fail(err);
+      s.facts[key] = stored - delta;
+      return ok();
+    }
+    case 'deliverWagonIron': {
+      if (s.player.interior || Math.hypot(s.player.x - WAGON_TALLY.x, s.player.z - WAGON_TALLY.z) > WAGON_TALLY.reach)
+        return fail('out_of_reach');
+      if (hasFact(s, 'wagon_iron_paid') || !hasFact(s, 'read_wagon_tally')) return fail('order_closed');
+      const err = applyEffects(s, [
+        { t: 'item', id: 'iron_scrap', delta: -1 },
+        { t: 'item', id: 'coin', delta: 4 },
+        { t: 'trust', npc: 'caravan_master', delta: 1 },
+        { t: 'fact', key: 'wagon_iron_paid', value: true },
+      ], events);
+      return err ? fail(err) : ok();
+    }
+    case 'roomCraft': {
+      const cooking = cmd.recipe === 'cook' || cmd.recipe === 'pack_stew';
+      const atFire = cooking && COOKFIRES.some(p => Math.hypot(p.x - s.player.x, p.z - s.player.z) <= 2.6);
+      if ((!s.player.interior && !atFire) || !['herbs', 'fletch', 'cook', 'pack_stew'].includes(cmd.recipe))
+        return fail('no_workstation');
+      const input =
+        cmd.recipe === 'herbs'
+          ? 'healing_herb'
+          : cmd.recipe === 'fletch'
+            ? 'iron_scrap'
+            : itemCount(s, 'raw_meat')
+              ? 'raw_meat'
+              : 'field_mushroom';
+      if (itemCount(s, input) < 1) return fail('missing_ingredient');
+      if (cmd.recipe === 'cook' && s.player.health >= s.player.maxHealth) return fail('already_well');
+      if (cmd.recipe === 'fletch' && itemCount(s, 'arrow') + 4 > ARROW_QUIVER_CAPACITY)
+        return fail('quiver_full');
+      const err = applyEffect(s, { t: 'item', id: input, delta: -1 }, events);
+      if (err) return fail(err);
+      if (cmd.recipe === 'cook') s.player.health = Math.min(s.player.maxHealth, s.player.health + 30);
+      else {
+        const result = applyEffect(
+          s,
+          {
+            t: 'item',
+            id: cmd.recipe === 'herbs' ? 'poultice' : cmd.recipe === 'pack_stew' ? 'trail_stew' : 'arrow',
+            delta: cmd.recipe === 'fletch' ? 4 : 1,
+          },
+          events
+        );
+        if (result) return fail(result);
+      }
+      return ok();
+    }
     case 'setMapMarker': {
       if (cmd.marker !== null && !validMapMarker(cmd.marker)) return fail('invalid_marker');
       s.mapMarker = cmd.marker === null ? null : { x: cmd.marker.x, z: cmd.marker.z };

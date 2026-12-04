@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { installSkinDetail } from './skinDetail';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import type { Pose, Rig } from '../characters';
+import type { Rig } from '../characters';
 import { roughnessFloor } from '../matte';
 import { installDualQuaternionSkinning } from '../npc/dualQuaternionSkinning';
 import { HeroAnimationController } from './animation';
 import { createHeroAttachments } from './attachments';
 import { bindHeroBones } from './bones';
+import { castShadowFromFewerTriangles } from './shadowCaster';
 
 export interface HeroAsset {
   scene: THREE.Group;
@@ -61,6 +62,8 @@ export function createHeroRig(asset: HeroAsset): MainHeroRig {
   scene.traverse((object) => {
     if ((object as THREE.SkinnedMesh).isSkinnedMesh) installDualQuaternionSkinning(object as THREE.SkinnedMesh);
   });
+  // His shadow from a coarser set of his own triangles, within 2 mm of his surface, once a worker has chosen them.
+  scene.traverse((object) => { if ((object as THREE.SkinnedMesh).isSkinnedMesh) void castShadowFromFewerTriangles(object as THREE.Mesh); });
   const hero = new HeroAnimationController(scene, body, bones, asset.animations);
   const attachments = createHeroAttachments(bones);
   materials.push(...attachments.materials);
@@ -72,11 +75,4 @@ export function createHeroRig(asset: HeroAsset): MainHeroRig {
     sash: attachments.sash, shield: null, grip: 'none', height: 1.899, hipY: bones['mixamorig:Hips'].position.y,
     cur: {}, materials, hitFlash: 0, kind: 'humanoid', hero,
   };
-}
-
-/** Return true when the authored hero handled the pose, so the legacy procedural poser can return early. */
-export function poseHeroRig(rig: Rig & { hero?: HeroAnimationController }, pose: Pose, dt: number): boolean {
-  if (!rig.hero) return false;
-  rig.hero.pose(pose, dt, rig.grip === 'blade');
-  return true;
 }

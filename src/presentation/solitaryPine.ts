@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { createGltfLoader } from './assets/gltfLoader';
+import { parseModel, type ModelGltf } from './assets/gltfLoader';
 import { mulberry32 } from '../core/world/noise';
 import type { Species, TreeVariant } from './treeGen';
 import { barkTextures } from './treeTextures';
@@ -11,10 +10,10 @@ import { modelAssetUrl } from './assets/modelUrl';
 import { withModelLoadSlot, type ModelLoadProgress } from './assets/modelLoadQueue';
 import { downloadAsset } from './assets/download';
 
-export const PINE_FILES = ['solitary-pine-under-10k.glb', 'solitary-pine-mid.glb', 'solitary-pine-far.glb'] as const;
+export const PINE_FILES = ['craft/shore-pine-near.glb', 'craft/shore-pine-mid.glb', 'craft/shore-pine-far.glb'] as const;
 export type PineSpecies = 'pine' | 'fir' | 'shorepine';
-export type PineTemplates = readonly [GLTF, GLTF, GLTF];
-const pending = new Map<string, Promise<GLTF>>();
+export type PineTemplates = readonly [ModelGltf, ModelGltf, ModelGltf];
+const pending = new Map<string, Promise<ModelGltf>>();
 
 export function isPineSpecies(species: Species): species is PineSpecies {
   return species === 'pine' || species === 'fir' || species === 'shorepine';
@@ -25,7 +24,7 @@ export function solitaryPineUrl(file: string, base = import.meta.env.BASE_URL, p
 }
 
 /** Required art: failures reach the existing loading screen's Retry rather than restoring old conifers. */
-function load(file: string): Promise<GLTF> {
+function load(file: string): Promise<ModelGltf> {
   const existing = pending.get(file);
   if (existing) return existing;
   const request = withModelLoadSlot(async () => {
@@ -36,7 +35,7 @@ function load(file: string): Promise<GLTF> {
     if (header.getUint32(0, true) !== 0x46546c67 || header.getUint32(4, true) !== 2 || header.getUint32(8, true) !== buffer.byteLength) {
       throw new Error('The forest model download is not a complete GLB 2 file.');
     }
-    const gltf = await createGltfLoader().parseAsync(buffer, new URL('.', url).href);
+    const gltf = await parseModel(buffer, new URL('.', url).href);
     if (new THREE.Box3().setFromObject(gltf.scene).isEmpty()) throw new Error('The forest model contains no geometry.');
     const decoded = parts(gltf);
     if (file !== PINE_FILES[2] && !decoded.wood) throw new Error('Close forest models must include real woody branches.');
@@ -66,7 +65,7 @@ export async function loadSolitaryPine(progress?: ModelLoadProgress): Promise<Pi
 
 interface Part { geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial; matrix: THREE.Matrix4 }
 interface Parts { wood: Part | null; leaf: Part }
-function parts(gltf: GLTF): Parts {
+function parts(gltf: ModelGltf): Parts {
   gltf.scene.updateMatrixWorld(true);
   let wood: Part | null = null, leaf: Part | null = null;
   gltf.scene.traverse((object) => {
@@ -93,9 +92,6 @@ function parts(gltf: GLTF): Parts {
   assertNaturalModelBudget('Solitary Pine', [complete.wood?.geometry ?? null, leafPart.geometry]);
   return { wood: complete.wood, leaf: leafPart };
 }
-
-/** Far-model needle lift onto the near needles' measured mean albedo (see createPineForest). */
-export const PINE_FAR_LEAF_LIFT = new THREE.Color(2.7, 3.3, 2.55);
 
 const PROFILE: Record<PineSpecies, { height: number }> = {
   pine: { height: 25 }, fir: { height: 22 }, shorepine: { height: 8.5 },
@@ -167,7 +163,7 @@ export function createPineForest(templates: PineTemplates): PineForest {
       const texture = value as THREE.Texture;
       fields[key] = cloneTexture(texture);
     }
-    material.vertexColors = false;
+
     material.alphaToCoverage = material.alphaTest > 0;
     ownedMaterials.add(material);
     return material;
@@ -185,9 +181,6 @@ export function createPineForest(templates: PineTemplates): PineForest {
   }
   // Needle UVs match near; remeshed mid wood has its own baked bark atlas.
   const materials = [nearMaterials, { wood: cloneMaterial(source[1]!.wood!.material), leaf: nearMaterials.leaf }, { wood: source[2]!.wood ? cloneMaterial(source[2]!.wood.material) : null, leaf: cloneMaterial(source[2]!.leaf.material) }];
-  // Playtest 7: the far model's baked needle planes average a linear albedo of 0.04 against the near needles' 0.16, so
-  // a pine went dark as it handed over to its far model. Lifted to match the near model's rendered crown at dusk.
-  materials[2]!.leaf.color.multiply(PINE_FAR_LEAF_LIFT);
   const bark = barkTextures('pine', 1024);
   const detail = { map: cloneTexture(bark.map) as THREE.DataTexture, surface: cloneTexture(bark.surface) as THREE.DataTexture };
   for (const level of materials) if (level.wood) installBarkDetail(level.wood, detail);
