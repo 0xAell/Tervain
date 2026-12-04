@@ -93,6 +93,7 @@ describe('budgeted Meshy NPC replacement and lifetime', () => {
 
   it.each([
     { triangles: 50_001 }, { triangles: -1 }, { triangles: 3.5 }, { height: NaN }, { sha256: '' }, { file: '../outside.glb' }, { bytes: 1 }, { surfaceBake: 'unknown-bake' },
+    { rig: { file: 'rigs/resident-json', bytes: 64, sha256: 'a'.repeat(64) } },
   ])('rejects unsafe or over-budget catalog data %j', invalid => {
     const value = manifest(); Object.assign(value.assets[0]!, invalid);
     expect(() => validateMeshyNpcManifest(value)).toThrow(/invalid entry/);
