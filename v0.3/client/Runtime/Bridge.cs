@@ -1,0 +1,54 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Runtime.InteropServices.JavaScript;
+using System.Runtime.Versioning;
+
+namespace Tervain;
+
+[SupportedOSPlatform("browser")]
+public static partial class Bridge
+{
+    static Journey game = new();
+    public static void Main() { }
+    [JSExport] public static string Version() => "0.3.0";
+    [JSExport] public static void Start(string save) => game = Journey.Load(save);
+    [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
+    [JSExport] public static bool Go(double x, double z) => game.Go((float)x, (float)z);
+    [JSExport] public static void Visit(int i) => game.Visit(i);
+    [JSExport] public static void Act() => game.Interact();
+    [JSExport] public static void Attack() => game.Attack();
+    [JSExport] public static void Dodge() => game.Dodge();
+    [JSExport] public static string Save() => game.SaveGame();
+    [JSExport] public static string Notice() => game.ReadNotice();
+    [JSExport] public static string Objective() => game.Objective;
+    [JSExport] public static string SiteName(int i) => Vale.Sites[i].Name;
+    [JSExport] public static double[] Site(int i) => [Vale.Sites[i].X, Vale.Sites[i].Z];
+    [JSExport] public static double Height(double x, double z) => Vale.Ground((float)x, (float)z);
+    [JSExport] public static double Bank(double x, double z) => Vale.Bank((float)x, (float)z);
+    [JSExport]
+    public static double[] Landscape(int cells, double span)
+    {
+        cells = Math.Clamp(cells, 1, 260);
+        var data = new double[(cells + 1) * (cells + 1) * 2]; int i = 0;
+        for (int z = 0; z <= cells; z++) for (int x = 0; x <= cells; x++)
+        {
+            float px = (float)((x / (double)cells - .5) * span), pz = (float)((z / (double)cells - .5) * span);
+            data[i++] = Vale.Ground(px, pz); data[i++] = Vale.Bank(px, pz);
+        }
+        return data;
+    }
+    [JSExport]
+    public static double[] Dressing(int seed, int count)
+    {
+        var rng = new BitCraft.CommonRNG(seed); var result = new List<double>();
+        for (var i = 0; i < Math.Clamp(count, 0, 24000); i++) result.Add(rng.NextDouble01());
+        return result.ToArray();
+    }
+    [JSExport]
+    public static double[] State() => [game.Player.X,game.Player.Y,game.Facing,game.Speed,
+        game.Timber,game.Rush,game.Rope?1:0,game.Built?1:0,game.Bell?1:0,game.Hp,
+        game.Guard.X,game.Guard.Y,game.GuardHp,game.GuardPhase,game.Strike,game.Roll,
+        game.Work,game.WorkFraction,game.Nearest(),game.ObjectiveSite,game.Dirty?1:0,game.Planned,
+        Vale.Surface(game.Player,game.Built)];
+}

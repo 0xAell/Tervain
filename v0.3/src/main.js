@@ -1,0 +1,365 @@
+import { unpackState } from './state.js';
+import { Models } from './models.js';
+import { ValeScene } from './scene.js';
+import { Soundscape } from './sound.js';
+
+const el = (id) => document.getElementById(id);
+const saveKey = 'tervain:0.3:reed-crossing:1';
+const readSave = () => {
+  try {
+    return localStorage.getItem(saveKey) ?? '';
+  } catch {
+    return '';
+  }
+};
+const sound = new Soundscape();
+let core,
+  view,
+  models,
+  state,
+  playing = false,
+  paused = false,
+  last = 0,
+  saveAt = 0,
+  hideAt = 0;
+const keys = new Set(),
+  actionNames = [
+    'Gather timber',
+    'Cut river rushes',
+    'Braid ferry rope',
+    'Repair crossing',
+    'Ring the bell',
+  ];
+const names = ['Timber', 'Rushes', 'Rope'];
+const controls = new Set([
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'ArrowUp',
+  'ArrowLeft',
+  'ArrowDown',
+  'ArrowRight',
+  'ShiftLeft',
+  'ShiftRight',
+]);
+let lastHud = '';
+function message(text) {
+  if (!text) return;
+  el('status').textContent = text;
+  hideAt = performance.now() + 3700;
+}
+function save() {
+  if (!playing || !core) return;
+  try {
+    localStorage.setItem(saveKey, core.Save());
+  } catch {
+    message('Browser storage is unavailable on this device.');
+  }
+}
+function showTitle() {
+  if (playing) save();
+  playing = false;
+  paused = false;
+  keys.clear();
+  sound.pause();
+  el('hud').hidden = true;
+  el('title').hidden = false;
+  el('start').disabled = false;
+  const has = !!readSave();
+  el('start').textContent = has ? 'Continue' : 'New Journey';
+  el('new').hidden = !has;
+}
+function start(fresh = false) {
+  core.Start(fresh ? '' : readSave());
+  playing = true;
+  paused = false;
+  keys.clear();
+  lastHud = '';
+  state = unpackState(core.State());
+  el('status').textContent = '';
+  el('title').hidden = true;
+  el('hud').hidden = false;
+  sound.start();
+  syncSound();
+  view.arrive(state);
+  el('world').focus({ preventScroll: true });
+  save();
+  refreshHud();
+}
+function refreshHud() {
+  const sig = [
+    state.timber,
+    state.rush,
+    state.rope,
+    state.built,
+    state.bell,
+    state.health,
+    state.guardHealth,
+    state.near,
+    state.objective,
+  ].join(',');
+  if (sig !== lastHud) {
+    const site = state.objective;
+    el('objective-text').textContent = core.Objective();
+    el('objective').disabled = site < 0;
+    el('hearts').replaceChildren(
+      ...[0, 1, 2].map((i) => {
+        const b = document.createElement('i');
+        if (i >= state.health) b.className = 'spent';
+        return b;
+      }),
+    );
+    el('hearts').setAttribute('aria-label', state.health + ' of 3 health');
+    const supplies = [state.timber, state.rush, state.rope];
+    const inventory = names.filter((_, i) => supplies[i] > 0);
+    el('pack').textContent = inventory.join(' · ');
+    const near = state.near;
+    const examined = [
+      state.timber || state.built,
+      state.rush || state.rope || state.built,
+      state.rope || state.built,
+      state.built,
+      state.bell,
+    ];
+    el('use').hidden = near < 0;
+    el('use').textContent =
+      near < 0
+        ? ''
+        : examined[near]
+          ? [
+              'Inspect timber',
+              'Inspect rushes',
+              'Inspect workbench',
+              'Inspect crossing',
+              'Inspect bell',
+            ][near]
+          : actionNames[near];
+    lastHud = sig;
+  }
+  el('work').hidden = state.work < 0;
+  if (state.work >= 0) el('work').value = state.workFraction;
+}
+function syncSound() {
+  el('sound').textContent = sound.muted ? 'Muted' : 'Sound';
+  el('sound').setAttribute('aria-label', sound.muted ? 'Enable sound' : 'Mute sound');
+}
+function pause() {
+  if (!playing || paused) return;
+  paused = true;
+  keys.clear();
+  save();
+  sound.pause();
+  el('journal').textContent = core.Objective();
+  el('menu').showModal();
+  el('resume').focus();
+}
+function resume() {
+  if (!playing) return;
+  el('menu').close();
+  paused = false;
+  last = performance.now();
+  sound.start();
+  el('world').focus();
+}
+el('start').onclick = () => start();
+el('new').onclick = () => el('restart').showModal();
+el('confirm').onclick = () => {
+  el('restart').close();
+  start(true);
+};
+el('keep').onclick = () => el('restart').close();
+el('pause').onclick = pause;
+el('resume').onclick = resume;
+el('menu').addEventListener('cancel', (e) => {
+  e.preventDefault();
+  resume();
+});
+el('to-title').onclick = () => {
+  el('menu').close();
+  showTitle();
+};
+el('sound').onclick = () => {
+  sound.toggle();
+  syncSound();
+};
+el('use').onclick = () => core.Act();
+el('strike').onclick = () => core.Attack();
+el('roll').onclick = () => core.Dodge();
+el('objective').onclick = () => {
+  if (state.objective >= 0) core.Visit(state.objective);
+};
+addEventListener('keydown', (e) => {
+  if (!playing || paused || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (controls.has(e.code)) {
+    e.preventDefault();
+    keys.add(e.code);
+    return;
+  }
+  if (e.repeat) return;
+  if (e.code === 'Escape') {
+    e.preventDefault();
+    pause();
+    return;
+  }
+  if (e.target.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space')) return;
+  const act = {
+    KeyE: () => core.Act(),
+    KeyF: () => core.Attack(),
+    Space: () => core.Dodge(),
+    KeyM: () => {
+      sound.toggle();
+      syncSound();
+    },
+  }[e.code];
+  if (act) {
+    e.preventDefault();
+    act();
+  }
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => {
+  if (playing) pause();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && playing) pause();
+});
+addEventListener('pagehide', save);
+let pointer;
+el('world').addEventListener('pointerdown', (e) => {
+  if (!playing || paused || pointer || e.button !== 0) return;
+  pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, bearing: view.bearing, drag: false };
+  el('world').setPointerCapture(e.pointerId);
+});
+el('world').addEventListener('pointermove', (e) => {
+  if (!pointer || pointer.id !== e.pointerId) return;
+  const dx = e.clientX - pointer.x;
+  if (Math.hypot(dx, e.clientY - pointer.y) > 7) pointer.drag = true;
+  if (pointer.drag) view.bearing = pointer.bearing - dx * 0.007;
+});
+el('world').addEventListener('pointerup', (e) => {
+  if (!pointer || pointer.id !== e.pointerId) return;
+  const click = !pointer.drag;
+  pointer = null;
+  if (!click || !playing || paused) return;
+  const hit = view.pick(e.clientX, e.clientY);
+  if (!hit) return;
+  if (hit.guard) {
+    if (Math.hypot(state.x - state.guardX, state.z - state.guardZ) < 2.65) core.Attack();
+    else core.Go(state.guardX, state.guardZ);
+  } else if (hit.site !== undefined) core.Visit(hit.site);
+  else if (core.Go(hit.x, hit.z)) view.cursorAt(hit.x, hit.z);
+});
+el('world').addEventListener('lostpointercapture', () => {
+  pointer = null;
+});
+el('world').addEventListener(
+  'wheel',
+  (e) => {
+    if (!playing || paused) return;
+    e.preventDefault();
+    view.zoom = Math.max(0.7, Math.min(1.55, view.zoom * Math.exp(e.deltaY * 0.001)));
+  },
+  { passive: false },
+);
+function frame(now) {
+  const dt = Math.min((now - (last || now)) / 1000, 0.12);
+  last = now;
+  if (playing && !paused) {
+    const x =
+      +(keys.has('KeyD') || keys.has('ArrowRight')) - +(keys.has('KeyA') || keys.has('ArrowLeft'));
+    const z =
+      +(keys.has('KeyS') || keys.has('ArrowDown')) - +(keys.has('KeyW') || keys.has('ArrowUp'));
+    const a = view.cameraBearing;
+    core.Tick(
+      dt,
+      x * Math.cos(a) + z * Math.sin(a),
+      -x * Math.sin(a) + z * Math.cos(a),
+      keys.has('ShiftLeft') || keys.has('ShiftRight'),
+    );
+    state = unpackState(core.State());
+    refreshHud();
+    for (let s = core.Notice(); s; s = core.Notice()) {
+      const i = s.indexOf('|');
+      sound.cue(s.slice(0, i));
+      message(s.slice(i + 1));
+    }
+    if (hideAt && now > hideAt) {
+      el('status').textContent = '';
+      hideAt = 0;
+    }
+    if (now - saveAt > 1800 && state.dirty) {
+      save();
+      saveAt = now;
+    }
+  }
+  if (!paused) view.frame(state, dt, playing);
+  requestAnimationFrame(frame);
+}
+async function open() {
+  const runtimeUrl = new URL('runtime/dotnet.js', document.baseURI).href;
+  const [{ dotnet }, response] = await Promise.all([
+    import(/* @vite-ignore */ runtimeUrl),
+    fetch(new URL('models.json', document.baseURI)),
+  ]);
+  if (!response.ok) throw Error('The model catalogue could not load.');
+  models = new Models(await response.json());
+  const [runtime] = await Promise.all([dotnet.create(), models.load()]);
+  const assembly = await runtime.getAssemblyExports('Tervain.Client.dll');
+  core = assembly.Tervain.Bridge;
+  core.Start('');
+  state = unpackState(core.State());
+  view = new ValeScene(el('world'), core, models);
+  showTitle();
+  syncSound();
+  if (new URLSearchParams(location.search).has('qa')) {
+    window.tervainQA = {
+      version: core.Version(),
+      get state() {
+        return { ...state };
+      },
+      get playing() {
+        return playing;
+      },
+      get paused() {
+        return paused;
+      },
+      get assets() {
+        return [
+          ...new Set(
+            models.objects
+              .filter((o) => o.userData.source === 'catalogue')
+              .map((o) => o.userData.slot),
+          ),
+        ];
+      },
+      get failedModels() {
+        return models.failures;
+      },
+      get draws() {
+        return view.renderer.info.render.calls;
+      },
+      get audio() {
+        return {
+          muted: sound.muted,
+          streams: (sound.loops ?? []).map((m) => ({ ready: m.readyState, paused: m.paused })),
+        };
+      },
+      project(i) {
+        const v = view.siteWorld[i].clone();
+        v.y += 0.5;
+        v.project(view.camera);
+        return [(v.x + 1) * innerWidth * 0.5, (1 - v.y) * innerHeight * 0.5];
+      },
+    };
+  }
+  requestAnimationFrame(frame);
+}
+open().catch((error) => {
+  console.error('The Vale could not open.', error);
+  el('start').textContent = 'Reload the Vale';
+  el('start').disabled = false;
+  el('start').onclick = () => location.reload();
+  document.querySelector('.opening').textContent =
+    'The 3D scene could not open. Check that WebGL and WebAssembly are enabled, then reload.';
+});

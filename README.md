@@ -1,5 +1,9 @@
 # Tervain
 
+## Tervain 0.3.0 · The Reed Crossing
+
+The spring flood has cut Rillford off from the grain road. Walk the riverbank, braid a ferry rope, rebuild the bridge and ring the village bell. This single-player 3D expedition uses Tervain’s models and sound, a reflective river and navigation compiled from Clockwork Labs’ open-source BitCraft client. Select **New Journey** to play. [Play the 0.3 preview (owner sign-in)](https://tervain-reed-crossing.white-alder-8468.chatgpt.site) · [Build, controls and 3D model contributions](v0.3/README.md).
+
 ## Tervain 0.2.1 · The Grey Strand
 
 Select **New Journey** to start beside the wreck on the Grey Strand with the Reaver’s blade and cleave. The grain road crosses the Deepwood and Rillford’s ford. The journey uses Bellwether Vale’s original terrain, sprite art, homes and animated water, with Hollowmere’s combat running at 60 Hz. From the repository root, run `npm ci --prefix v0.2` and `npm run dev:0.2`. [Controls, playable build and source guide](v0.2/README.md).

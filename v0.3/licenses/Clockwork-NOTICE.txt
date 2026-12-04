@@ -1,0 +1,41 @@
+BitCraft
+Copyright © Clockwork Laboratories, Inc. ("Clockwork Labs")
+
+This repository contains the source code and the assets of BitCraft.
+
+SOURCE CODE
+
+The source code in this repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+Source code means source code files (for example .cs, .rs, .py and .sh files, and shader source such
+as .shader, .hlsl and .cginc files) and build and project files (for example .sln, .csproj, .asmdef
+and Cargo.toml files).
+
+ASSETS
+
+Everything else in this repository is an Asset and is NOT licensed under the Apache License. This
+includes, among others:
+- Art, textures, sprites, models, animations, materials, fonts made by Clockwork Labs and icons
+- Audio, music and sound effects
+- Scenes, prefabs and other Unity assets
+- Static data, world data, maps, terrain and world-generation data, and game balance
+- Lore, narrative text, dialogue, UI text and localization files
+
+Assets and the BitCraft names, logos and other trademarks are governed by the BitCraft Community
+License (see BITCRAFT-COMMUNITY-LICENSE.md). The official BitCraft game and its network services,
+including the official servers, are governed by the BitCraft End User License Agreement
+(https://bitcraftonline.com/eula).
+
+Third-party components are listed in THIRD-PARTY-NOTICES.md and are distributed under their own
+licenses.
+
+For the avoidance of doubt:
+- The Apache License does not grant use of the BitCraft or BitCraft Online names, logos or any other
+  trademark of Clockwork Labs (Apache License, Section 6).
+- Availability of this repository does not grant permission to operate a BitCraft server of any kind,
+  official, unofficial, private or public, other than running the game on your own machine for
+  development as described in the BitCraft Community License.
+- Availability of this repository does not grant permission to use BitCraft Assets or branding
+  outside that license.
+- Availability of this repository does not imply affiliation with or endorsement by Clockwork Labs.
+
+This NOTICE is provided for informational purposes only and does not modify the Apache License.

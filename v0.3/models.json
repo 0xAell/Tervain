@@ -1,0 +1,43 @@
+{
+  "traveler": {
+    "source": "v0.2/public/models/char/Knight.glb",
+    "height": 1.83,
+    "yaw": 0,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walking_A",
+      "run": "Running_A",
+      "strike": "1H_Melee_Attack_Slice_Horizontal",
+      "roll": "Roll",
+      "work": "Interact"
+    }
+  },
+  "guard": {
+    "source": "v0.2/public/models/char/Skeleton_Warrior.glb",
+    "height": 1.97,
+    "yaw": 0,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walking_A",
+      "strike": "1H_Melee_Attack_Chop",
+      "down": "Death_A"
+    }
+  },
+  "pine": { "source": "public/models/flora/craft/shore-pine-mid.glb", "height": 5.8 },
+  "oak": {
+    "source": "public/models/flora/hero/hero-oak-mid.glb",
+    "height": 5.2,
+    "surface": "vale-oak"
+  },
+  "stone": { "source": "public/models/scenery/intertidal-schist.glb", "height": 0.65 },
+  "barrel": { "source": "public/models/craft/furniture/barrel.glb", "height": 0.9 },
+  "crate": { "source": "public/models/craft/furniture/crate.glb", "height": 0.76 },
+  "bench": { "source": "public/models/craft/furniture/workbench.glb", "height": 1.1 },
+  "cottage": { "source": null, "height": 4.85 },
+  "bell": { "source": null, "height": 3.65 },
+  "timber": { "source": null, "height": 0.95 },
+  "rush": { "source": null, "height": 1.18 },
+  "skiff": { "source": null, "height": 0.72 },
+  "bridgeBroken": { "source": null, "height": 1.2 },
+  "bridgeBuilt": { "source": null, "height": 1.6 }
+}
