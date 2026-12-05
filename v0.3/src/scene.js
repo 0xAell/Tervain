@@ -2,7 +2,8 @@ import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, beam, lantern, part } from './models.js';
-import { RiverLife, lightAt, shoreLights, skiffMooring } from './river-life.js';
+import { RiverLife, skiffMooring } from './river-life.js';
+import { PracticalLights, waterLampCount } from './practical-lights.js';
 import { daylight, dressSurface, environment, paintGeometry, pigment } from './art.js';
 import { hexTerrain, WorldView } from './world-view.js';
 import { makeTargetMark } from './target-mark.js';
@@ -95,12 +96,10 @@ uniform mat4 textureMatrix;
 varying vec4 reflectionUV;
 attribute float bank;
 attribute float bed;
-attribute vec3 shoreLight;
 varying float vBank;
 varying float vBed;
 varying vec3 vPos;
-varying vec3 vLight;
-void main(){reflectionUV=textureMatrix*vec4(position,1.);vBank=bank;vBed=bed;vLight=shoreLight;vPos=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.0);}
+void main(){reflectionUV=textureMatrix*vec4(position,1.);vBank=bank;vBed=bed;vPos=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.0);}
 `;
 const riverFragment = `
 uniform float t;
@@ -108,12 +107,13 @@ uniform sampler2D tDiffuse;
 uniform vec4 swimmer, splash;
 uniform vec4 wader, wadeRipples[${rippleCount}];
 uniform float wadeWake, wadeActive;
+uniform vec4 riverLamps[${waterLampCount}];
+uniform vec3 lampTint;
 uniform vec3 deepWater, flowWater, bankWater, reflectionTint, wave, foam;
 varying vec4 reflectionUV;
 varying float vBank;
 varying float vBed;
 varying vec3 vPos;
-varying vec3 vLight;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
 return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);}
@@ -128,7 +128,17 @@ void main(){
  vec2 uv=reflectionUV.xy/reflectionUV.w + vec2(flow-.5,small-.5)*vec2(.005,.0035);
  vec3 reflected=texture2D(tDiffuse,clamp(uv,vec2(.002),vec2(.998))).rgb;
  col=mix(col,clamp(reflected,vec3(0),vec3(1.4))*reflectionTint,.29+.11*(1.-shallows));
- col+=vLight*(.35+.56*pow(small,2.));
+ // Reflected glass follows the current. Broader, softer light comes from taller posts.
+ float lampWash=0.;
+ for(int i=0;i<${waterLampCount};i++){
+   vec4 lamp=riverLamps[i];
+   vec2 spill=(p-lamp.xz)*vec2(1.,.77);
+   spill.x+=(small-.5)*.22;
+   float radius=1.08+.52*max(0.,lamp.y);
+   float falloff=clamp(1.-dot(spill,spill)/(radius*radius),0.,1.);
+   lampWash+=falloff*falloff*lamp.w;
+ }
+ col+=lampTint*lampWash*(.28+.59*pow(small,2.));
  col+=wave*.43*smoothstep(1.08,1.46,waves)*(.12+.36*flow);
  // Terrain depth clips the true shoreline. This sampled bed only softens the wet edge.
  float rim=1.-smoothstep(.018,.10,abs(vBed+.044+.025*waves));
@@ -164,15 +174,13 @@ void main(){
  #include <colorspace_fragment>
 }
 `;
-function landscape(core, scene, softwareRenderer, lights) {
+function landscape(core, scene, softwareRenderer, riverLamps) {
   const n = softwareRenderer ? 112 : 178,
     span = 92,
     field = core.Landscape(n, span);
   const positions = [],
     banks = [],
     bed = [],
-    lightColors = [],
-    light = new T.Color(),
     indices = [];
   const green = new T.Color(pigment('LeafShade')),
     dry = new T.Color(pigment('Grass')),
@@ -208,10 +216,6 @@ function landscape(core, scene, softwareRenderer, lights) {
       .lerp(sand, smooth((1.7 - bank) * 0.68));
     if (bank > 1) c.lerp(trail, smooth((1.65 - road(px, pz)) * 0.98));
     c.multiplyScalar(0.97 + 0.034 * Math.sin(px * 4.7 - pz * 3.4));
-    lightAt(lights, px, pz, light);
-    c.r += light.r * 0.68;
-    c.g += light.g * 0.68;
-    c.b += light.b * 0.68;
     if (bank < -0.1) c.multiplyScalar(0.42);
     return c;
   }
@@ -222,8 +226,6 @@ function landscape(core, scene, softwareRenderer, lights) {
       positions.push(px, -pz, 0);
       banks.push(field[i * 2 + 1]);
       bed.push(field[i * 2]);
-      lightAt(lights, px, pz, light);
-      lightColors.push(light.r, light.g, light.b);
       if (x < n && z < n) {
         const a = i,
           b = i + 1,
@@ -263,7 +265,6 @@ function landscape(core, scene, softwareRenderer, lights) {
   waterGeo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   waterGeo.setAttribute('bank', new T.Float32BufferAttribute(banks, 1));
   waterGeo.setAttribute('bed', new T.Float32BufferAttribute(bed, 1));
-  waterGeo.setAttribute('shoreLight', new T.Float32BufferAttribute(lightColors, 3));
   // The water shader discards dry land. Avoid submitting those triangles in the first place.
   const wet = [];
   for (let i = 0; i < indices.length; i += 3) {
@@ -281,6 +282,8 @@ function landscape(core, scene, softwareRenderer, lights) {
     shader: {
       uniforms: {
         t: { value: 0 },
+        riverLamps: { value: null },
+        lampTint: { value: new T.Color(pigment('GlowAmber')) },
         ...Object.fromEntries(
           ['deepWater', 'flowWater', 'bankWater', 'reflectionTint', 'wave'].map((name) => [
             name,
@@ -299,6 +302,7 @@ function landscape(core, scene, softwareRenderer, lights) {
       fragmentShader: riverFragment,
     },
   });
+  water.material.uniforms.riverLamps.value = riverLamps;
   water.rotation.x = -Math.PI / 2;
   water.material.transparent = true;
   water.material.depthWrite = false;
@@ -563,7 +567,8 @@ export class ValeScene {
     Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 30, bottom: -30, far: 105 });
     sun.shadow.normalBias = 0.036;
     sun.shadow.bias = -0.00028;
-    const { terrain, water, road, gridStrength } = landscape(core, scene, this.softwareRenderer, shoreLights);
+    this.lighting = new PracticalLights(scene, this.softwareRenderer);
+    const { terrain, water, road, gridStrength } = landscape(core, scene, this.softwareRenderer, this.lighting.waterGlow);
     addStonework(scene, core);
     this.world = new WorldView(scene, core, models, terrain);
     this.gridStrength = gridStrength;
@@ -591,12 +596,14 @@ export class ValeScene {
       const footprint = groundRadius || clearance * 0.85;
       reserve(x, z, footprint);
       settleScenery(object, core, footprint);
+      if (building || slot === 'sign') this.lighting.add(object);
     }
     for (const { slot, x, z } of JSON.parse(core.World()).nodes) {
       reserve(x, z, nodeGroundCover[slot] ?? 0.45);
     }
     this.river = new RiverLife(scene, core, models, water);
     this.skiff = set('skiff', skiffMooring.x, skiffMooring.z, 1.1, skiffMooring.yaw, scene);
+    this.lighting.add(this.skiff, 'skiff');
     if (this.skiff.userData.source === 'placeholder') batch(this.skiff);
     for (let i = 0; i < 7; i++) {
       const x = -19 + i * 0.98,
@@ -622,7 +629,7 @@ export class ValeScene {
       reserve(x, z, 0.36);
       beam(decor, 'Wood', [x, y, z], [x, y + 3.3, z], 0.115);
       beam(decor, 'WoodDark', [x, y + 2.5, z], [x - 0.42, y + 2.5, z], 0.065);
-      lantern(decor, x - 0.41, y + 2.24, z, 0.92);
+      this.lighting.add(lantern(decor, x - 0.41, y + 2.24, z, 0.92), 'post');
       const flag = ferryPennant();
       flag.position.set(x + 0.047, y + 2.97, z);
       decor.add(flag);
@@ -905,6 +912,7 @@ export class ValeScene {
   }
   syncWorld(snapshot) {
     this.world.sync(snapshot);
+    this.lighting.setPlaced(this.world.entries.values());
   }
   setGridVisible(visible) {
     this.gridStrength.value = visible ? 2.2 : 1;
@@ -997,6 +1005,7 @@ export class ValeScene {
     if (this.cursor.visible && this.t - this.cursorAtTime > 1.5) this.cursor.visible = false;
     this.updateFocus();
     this.cameraPose(dt, playing);
+    this.lighting.frame(this.camera, this.target, this.t, dt, this.river.reduced.matches);
     if (this.softwareRenderer && this.shadowFrame++ % 4 === 0)
       this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);

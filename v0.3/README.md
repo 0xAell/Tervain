@@ -1,4 +1,4 @@
-# The Reed Crossing · Tervain 0.3.8
+# The Reed Crossing · Tervain 0.3.9
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
@@ -11,6 +11,8 @@ Mara Venn waits by the west road with a ledger of stranded grain carts. Speak to
 Open the [browser game](https://0xaell.github.io/Tervain/v0.3/) and select **New Journey** or **Continue**. Point at an object to identify it. Click or tap it to select it and see its action. The action button and E perform that action. Right-click does it in one step. Select open ground to walk or select the objective to follow the crossing story. The journal saves your position, supplies and progress in this browser.
 
 Walk or click into the shallows along either bank. Deeper water drags on your stride and the current pulls gently downstream. Footsteps send out ripples and soft splashes. The deep channel still requires the bridge.
+
+Lanterns and campfires cast light onto nearby ground and objects. Cottage windows spill warm light outward, and the landing lamps and skiff light catch on the moving water.
 
 Gather fir, driftwood, rushes, schist and herbs. Each stand holds a limited amount and regrows in play. Use a workbench to make a stone hatchet and pickaxe. The pickaxe opens copper seams. Copper makes a sickle for cutting more rushes and herbs per harvest. Woodcutting, harvesting, and mining improve as you work. Open the pack to review supplies, skills and the closest resource of each kind.
 

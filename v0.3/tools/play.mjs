@@ -56,7 +56,7 @@ try {
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.8');
+  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.9');
   assert.deepEqual(await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip])), [
     ['traveler', 'Idle'],
     ['ferryman', 'Idle'],
@@ -88,6 +88,29 @@ try {
     .sort();
   assert.deepEqual(slots.sort(), supplied);
   console.log('Loaded the 3D world and its ' + supplied.length + ' supplied models.');
+  const lighting = await page.evaluate(() => tervainQA.lighting);
+  const lanterns = lighting.fixtures.filter(({ kind }) => kind === 'lantern');
+  const windows = lighting.fixtures.filter(({ kind }) => kind === 'window');
+  assert.ok(lanterns.length >= 3 && windows.length >= 2, 'The river lamps and inhabited windows emit light');
+  for (const fixture of lighting.fixtures) {
+    assert.ok(fixture.position.every(Number.isFinite));
+    assert.ok(Number.isFinite(fixture.range) && fixture.range > 0);
+    assert.ok(Number.isFinite(fixture.active) && fixture.active >= 0);
+  }
+  assert.ok(
+    windows.every(({ direction }) => direction?.every(Number.isFinite) &&
+      direction[1] < 0 && Math.hypot(direction[0], direction[2]) > 0.25),
+    'Window light points down and outward',
+  );
+  assert.ok(lanterns.filter(({ active }) => active > 0).length <= lighting.budget.points);
+  assert.ok(windows.filter(({ active }) => active > 0).length <= lighting.budget.windows);
+  for (const [x, z] of [[-3.35, -1.6], [6.34, 1.56], [1.6, 5.6]]) {
+    assert.ok(
+      lighting.water.some(({ position, strength }) =>
+        strength > 0 && Math.hypot(position[0] - x, position[2] - z) < 1.25),
+      `A lamp at ${x}, ${z} lights the water beneath it`,
+    );
+  }
   await page.locator('#pause').click();
   assert.equal(await page.locator('#menu').getByRole('slider').count(), 0);
   await page.locator('#sound').click();
@@ -165,6 +188,12 @@ try {
   await stage(() => tervainQA.state.rope === 1);
   await stage(() => tervainQA.state.built === 1);
   console.log('Restored inventory, crafted rope and repaired the bridge.');
+  await page.waitForFunction(
+    () => tervainQA.lighting.fixtures.some(({ kind, active, position }) =>
+      kind === 'lantern' && active > 0 &&
+      Math.hypot(position[0] - tervainQA.state.x, position[2] - tervainQA.state.z) < 6),
+    null, { timeout: routeTimeout },
+  );
   await snap(page, 'bridge');
   const heard = await page.evaluate(() => tervainQA.audio.splashCount);
   await page.keyboard.press('m');
@@ -275,11 +304,18 @@ try {
     if (!localStorage.getItem('tervain:0.3:reed-crossing:1'))
       localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
         Version: 4, X: -2.1, Z: 4, Hp: 3,
+        World: { Placements: [{ Id: 1, Recipe: 'campfire', Q: -7, R: 4, Rotation: 0 }] },
       }));
   });
   await riverPage.goto(base.href);
   await riverPage.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
   await riverPage.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
+  await riverPage.waitForFunction(() => {
+    const fire = tervainQA.world.placements.find(({ slot }) => slot === 'campfire');
+    return fire && tervainQA.lighting.fixtures.some(({ kind, position, active }) =>
+      kind === 'fire' && active > 0 && Math.hypot(fire.x - position[0], fire.z - position[2]) < 0.5);
+  }, null, { timeout: routeTimeout });
+  console.log('Both landing lamps, the skiff, windows and the restored campfire provide local light.');
   await riverPage.keyboard.press('m');
   const shallow = await riverPage.evaluate(() => {
     for (const z of [4, 3.85, 4.35, 3.65, 4.55]) {
@@ -354,24 +390,25 @@ try {
   await mobile.close();
   assert.deepEqual(errors, []);
   const fallback = await browser.newPage({ viewport: { width: 640, height: 480 } });
-  const missing = supplied.includes('guard') ? 'guard' : supplied[0];
-  if (missing)
-    await fallback.route('**/models/' + missing + '.glb', (route) => route.abort('failed'));
+  const missing = ['guard', 'cottage'].filter((slot) => supplied.includes(slot));
+  for (const slot of missing)
+    await fallback.route('**/models/' + slot + '.glb', (route) => route.abort('failed'));
   await fallback.goto(base.href);
   await fallback
     .getByRole('button', { name: 'New Journey', exact: true })
     .click({ timeout: 60000 });
-  assert.deepEqual(await fallback.evaluate(() => tervainQA.failedModels), missing ? [missing] : []);
+  assert.deepEqual((await fallback.evaluate(() => tervainQA.failedModels)).sort(), missing.sort());
+  assert.ok(await fallback.evaluate((slots) => tervainQA.playing &&
+    slots.every((slot) => !tervainQA.assets.includes(slot)), missing));
   assert.ok(
-    await fallback.evaluate(
-      (key) => tervainQA.playing && !tervainQA.assets.includes(key),
-      missing ?? '',
-    ),
+    await fallback.evaluate(() => tervainQA.lighting.fixtures.some(({ kind, position }) =>
+      kind === 'window' && Math.hypot(position[0] + 12, position[2] + 6.8) < 3.5)),
+    'The procedural cottage also lights its windows',
   );
   console.log(
     'PASS: ' +
       supplied.length +
-      ' catalogued GLBs, wading and dry bridge travel, hex construction, touch, both recordings, combat and saved journey.',
+      ' catalogued GLBs, local lighting, wading and dry bridge travel, hex construction, touch, both recordings, combat and saved journey.',
   );
 } catch (error) {
   for (const context of browser.contexts())
