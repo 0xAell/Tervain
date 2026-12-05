@@ -135,8 +135,9 @@ function showStoryCue(clip) {
   storyCaptionUntil = performance.now() + Math.max(4300, 1100 + length * 47);
   playDialogueVoice(lead ?? line, lead ? line : null);
 }
-function openWriting(id) {
+function openWriting(id, inWorld = false) {
   if (!storyReader.open(id)) return;
+  view.bellNight = inWorld && id.startsWith('coda-bell-');
   campaignPanel.close();
   closeDialogue();
   clearStoryCaption();
@@ -792,7 +793,7 @@ function frame(now) {
       const type = s.slice(0, i), text = s.slice(i + 1);
       if (type === 'talk') dialogue(text);
       else if (type === 'story') showStoryCue(text);
-      else if (type === 'reading') openWriting(text);
+      else if (type === 'reading') openWriting(text, true);
       else if (type === 'life-bell-echo') sound.cue('bell', { delay: 0.68 });
       else if (type === 'council') openCampaign(Number(text));
       else if (type === 'warn' && encounter?.residentSite < 0) {
@@ -893,7 +894,10 @@ async function open() {
     },
   });
   storyReader = createStoryReader(el('hud'), {
-    onClose() { if (!paused) el('world').focus({ preventScroll: true }); },
+    onClose() {
+      view.bellNight = false;
+      if (!paused) el('world').focus({ preventScroll: true });
+    },
   });
   refreshWorld(true);
   refreshTown(true);

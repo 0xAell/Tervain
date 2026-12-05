@@ -121,11 +121,23 @@ export function dressSurface(material, roofed = false) {
 export function daylight(scene, renderer) {
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
-  scene.add(new T.HemisphereLight(environment.skyFill, environment.groundFill, 1.48));
+  const fill = new T.HemisphereLight(environment.skyFill, environment.groundFill, 1.48);
   const sun = new T.DirectionalLight(environment.sun, 1.98);
   sun.position.set(-27, 48, 19);
   const rim = new T.DirectionalLight(environment.rim, 0.46);
   rim.position.set(11, 12, -23);
-  scene.add(sun, rim);
-  return sun;
+  scene.add(fill, sun, rim);
+  const daySky = scene.background.clone(), dayMist = scene.fog.color.clone(), dayFill = fill.color.clone();
+  const duskSky = new T.Color('#30465d'), duskMist = new T.Color('#40546b'), duskFill = new T.Color('#96b8e4');
+  return {
+    sun,
+    setDusk(amount) {
+      scene.background.lerpColors(daySky, duskSky, amount);
+      scene.fog.color.lerpColors(dayMist, duskMist, amount);
+      fill.color.lerpColors(dayFill, duskFill, amount);
+      fill.intensity = T.MathUtils.lerp(1.48, 0.95, amount);
+      sun.intensity = T.MathUtils.lerp(1.98, 0.23, amount);
+      rim.intensity = T.MathUtils.lerp(0.46, 0.22, amount);
+    },
+  };
 }

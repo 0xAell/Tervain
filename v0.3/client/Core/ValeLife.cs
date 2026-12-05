@@ -63,7 +63,7 @@ public sealed partial class Journey
         return id != null && !writings.Contains(id) ? id : null;
     }
 
-    bool CanUseLifeSite(int site) => AwaitingCoda && site is (FerryBell or FrostSpire) ||
+    bool CanUseLifeSite(int site) => (AwaitingCoda && site is (FerryBell or FrostSpire)) ||
         DiscoverableWriting(site) != null;
 
     TownSiteView LifeSiteView(TownSiteView original)
@@ -91,7 +91,7 @@ public sealed partial class Journey
                     MarahCistern => "Read the Accord rubbing",
                     _ => "Read the Assembly ledger",
                 },
-                Detail = "Read here, or keep the writing in your journal to return to it later.",
+                Detail = "Read here. Your journal will keep a copy.",
                 Slot = "journal",
                 Enabled = true,
             };
