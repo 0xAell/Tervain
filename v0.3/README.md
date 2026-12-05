@@ -1,4 +1,4 @@
-# The Reed Crossing · Tervain 0.4.1
+# The Reed Crossing · Tervain 0.4.2
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
@@ -39,7 +39,7 @@ Cross the repaired bridge to enter initiative. Click a highlighted hex to move. 
 
 Talk to Mara or Torren to choose an answer or ask for directions. Their optional Insight and Persuasion checks show the die, modifier, DC, and outcome. Each result persists in the journey. Combat and dialogue are separate frontend modules in `src/combat-ui.js` and `src/dialogue-panel.js`, each with its own stylesheet. The combat panel reads the encounter snapshot from `Bridge.Encounter`. The dialogue panel receives the result from `Bridge.RollDialogue`.
 
-The [Vale icons](public/icons/) are individual 128 × 128 transparent PNGs for combat, dialogue, inventory, and world objects. The combat toolbar and skill checks use the icons alongside their text labels.
+The [Vale icons](public/icons/) are individual 128 × 128 transparent PNGs for combat, dialogue, inventory, and world objects. Exploration, combat, and dialogue share the Vale palette, panel surfaces, and icon set alongside their text labels. The [UI kit workbench](src/ui/liquid-glass/) contains the original glass-surface experiments.
 
 ## Build and test
 

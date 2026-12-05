@@ -4,9 +4,6 @@
 }
 
 .turn-combat {
-  --combat-glass: #182826d9;
-  --combat-border: #ebd4a345;
-  --combat-muted: #d4d6c4;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -32,8 +29,8 @@
 }
 
 .combat-round {
-  background: var(--combat-glass);
-  border: 1px solid var(--combat-border);
+  background: var(--vale-glass);
+  border: 1px solid var(--vale-glass-line);
   padding: 3px 10px;
   border-radius: 12px;
   font-size: 11px;
@@ -56,9 +53,10 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   column-gap: 7px;
-  background: var(--combat-glass);
-  border: 1px solid var(--combat-border);
-  border-radius: 5px;
+  background: var(--vale-glass);
+  border: 1px solid var(--vale-glass-line);
+  border-top-color: var(--vale-glass-rim);
+  border-radius: var(--vale-panel-radius);
   padding: 5px 8px 6px;
 }
 
@@ -73,7 +71,7 @@
   place-content: center;
   min-width: 24px;
   padding-right: 6px;
-  border-right: 1px solid var(--combat-border);
+  border-right: 1px solid var(--vale-glass-line);
   color: var(--gold, #e6c792);
   font-size: 17px;
   font-weight: 620;
@@ -94,37 +92,34 @@
 }
 
 .combat-actor-stats {
-  color: var(--combat-muted);
+  color: var(--vale-muted);
   font-size: 11px;
   white-space: nowrap;
 }
 
 .combat-actor-health {
+  --combat-health: var(--vale-success);
   width: 100%;
   height: 4px;
-  accent-color: #b3ceaa;
+  accent-color: var(--combat-health);
+}
+
+.combat-actor[data-combatant='enemy'] .combat-actor-health {
+  --combat-health: var(--vale-hostile);
 }
 
 .combat-actor-health::-webkit-meter-bar {
-  background: #e2eed925;
+  background: var(--vale-control-fill);
   border: 0;
   border-radius: 2px;
 }
 
 .combat-actor-health::-webkit-meter-optimum-value {
-  background: #bdd1af;
+  background: var(--combat-health);
 }
 
 .combat-actor-health::-moz-meter-bar {
-  background: #bdd1af;
-}
-
-.combat-actor[data-combatant='enemy'] .combat-actor-health::-webkit-meter-optimum-value {
-  background: #d29d8b;
-}
-
-.combat-actor[data-combatant='enemy'] .combat-actor-health::-moz-meter-bar {
-  background: #d29d8b;
+  background: var(--combat-health);
 }
 
 .combat-dock {
@@ -133,12 +128,13 @@
   display: grid;
   gap: 7px;
   padding: 8px 9px 7px;
-  background: var(--combat-glass);
-  border: 1px solid var(--combat-border);
-  border-radius: 6px;
-  box-shadow: 0 8px 30px #0b171e38;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: var(--vale-glass);
+  border: 1px solid var(--vale-glass-line);
+  border-top-color: var(--vale-glass-rim);
+  border-radius: var(--vale-panel-radius);
+  box-shadow: var(--vale-glass-shadow);
+  backdrop-filter: var(--vale-glass-blur);
+  -webkit-backdrop-filter: var(--vale-glass-blur);
   pointer-events: auto;
 }
 
@@ -157,17 +153,17 @@
 }
 
 .combat-resource {
-  color: var(--combat-muted);
+  color: var(--vale-muted);
   white-space: nowrap;
   font-size: 12px;
 }
 
 .combat-resource.is-spent {
-  color: #ddd6c5;
+  color: var(--paper, #f3e8ca);
 }
 
 .combat-movement {
-  color: #cde4c3;
+  color: var(--vale-success);
 }
 
 .combat-actions {
@@ -190,9 +186,9 @@
   min-width: 0;
   min-height: 38px;
   padding: 2px 6px;
-  border: 1px solid var(--combat-border);
-  border-radius: 3px;
-  background: #ddebd010;
+  border: 1px solid var(--vale-glass-line);
+  border-radius: var(--vale-control-radius);
+  background: var(--vale-control-fill);
   color: inherit;
   font-weight: 600;
   font-size: 12px;
@@ -210,11 +206,11 @@
 .combat-command:enabled:hover,
 .combat-command:enabled:focus-visible {
   border-color: var(--gold, #e6c792);
-  background: #e9d5a429;
+  background: var(--vale-control-hover);
 }
 
 .combat-command:disabled {
-  color: #c2c9bb;
+  color: var(--vale-muted);
   cursor: default;
   opacity: 0.73;
 }
@@ -226,8 +222,8 @@
   margin: 0;
   padding: 1px 3px;
   min-width: 14px;
-  border: 1px solid var(--combat-border);
-  border-radius: 3px;
+  border: 1px solid var(--vale-glass-line);
+  border-radius: var(--vale-control-radius);
   text-align: center;
 }
 
@@ -237,9 +233,9 @@
 }
 
 .combat-command.combat-primary:enabled {
-  background: #e4cc94;
-  color: #1b2a24;
-  border-color: #e4cc94;
+  background: var(--gold, #e6c792);
+  color: var(--ink, #1b2a24);
+  border-color: var(--gold, #e6c792);
 }
 
 .combat-command.combat-primary:enabled .combat-icon {
@@ -269,7 +265,7 @@
 }
 
 .combat-context {
-  color: var(--combat-muted);
+  color: var(--vale-muted);
 }
 
 .combat-latest {
@@ -289,9 +285,10 @@
   align-items: center;
   gap: 4px;
   padding: 4px 6px;
-  border: 1px solid var(--combat-border);
-  border-radius: 3px;
-  color: var(--combat-muted);
+  background: var(--vale-control-fill);
+  border: 1px solid var(--vale-glass-line);
+  border-radius: var(--vale-control-radius);
+  color: var(--vale-muted);
   cursor: pointer;
   font-weight: 600;
 }
@@ -306,6 +303,7 @@
 }
 
 .combat-history[open] summary {
+  background: var(--vale-control-hover);
   border-color: var(--gold, #e6c792);
 }
 
@@ -324,14 +322,16 @@
   margin: 0;
   padding: 6px 10px;
   list-style: none;
-  background: #162321ed;
-  border: 1px solid var(--combat-border);
-  border-radius: 4px;
+  background: var(--vale-glass-raised);
+  border: 1px solid var(--vale-glass-line);
+  border-top-color: var(--vale-glass-rim);
+  border-radius: var(--vale-panel-radius);
+  box-shadow: var(--vale-glass-shadow);
   overscroll-behavior: contain;
 }
 
 .combat-log-entries li + li {
-  border-top: 1px solid #ebd4a320;
+  border-top: 1px solid var(--vale-glass-line);
 }
 
 .combat-log-entries li {
