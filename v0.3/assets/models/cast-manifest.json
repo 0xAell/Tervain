@@ -1,0 +1,653 @@
+{
+  "schema": "tervain-v0.3-cast-models-v1",
+  "generator": "v0.3/tools/build_cast.py",
+  "license": "LicenseRef-Tervain-Original",
+  "provenance": "100% original rigged & animated procedural Blender geometry authored for Tervain 0.3; zero external or BitCraft proprietary assets copied.",
+  "rig_conventions": {
+    "humanoid_bones": 15,
+    "quadruped_bones": 15,
+    "fps": 30,
+    "forward_axis": "+Z in glTF/Unity (-Y in Blender)",
+    "compatible_with": [
+      "Tervain 0.3 runtime (v0.3/tools/prepare.mjs + v0.3/models.json)",
+      "Unity 2022.3 URP BitCraft fork (BitCraft/VertexColorStylized + URP Lit)"
+    ]
+  },
+  "count": 18,
+  "actors": [
+    {
+      "id": "tervain_hero_waykeeper",
+      "category": "heroes",
+      "role": "Playable Hero",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Cut",
+        "Slip",
+        "Work"
+      ],
+      "description": "Templar Waykeeper explorer in sanctuary teal-and-ivory mantle wielding a glowing cyan spring-crystal crook staff",
+      "triangles": 1776,
+      "vertices": 972,
+      "materials": 14,
+      "bounds_m": {
+        "width_x": 0.872,
+        "depth_y": 0.648,
+        "height_z": 2.077,
+        "min_z": -0.0,
+        "max_z": 2.077
+      },
+      "glb": {
+        "path": "glb/cast/heroes/tervain_hero_waykeeper.glb",
+        "bytes": 318344,
+        "sha256": "d2f89d44c83c3df181525952d34ec14984a29dd06e4549116be27f5b6d266c12"
+      },
+      "fbx": {
+        "path": "fbx/cast/heroes/tervain_hero_waykeeper.fbx",
+        "bytes": 597180,
+        "sha256": "133d01519a139d29d61a3ada8aa154241d8fb9a395159a923885cca142639537"
+      }
+    },
+    {
+      "id": "tervain_hero_warden",
+      "category": "heroes",
+      "role": "Playable Hero",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Cut",
+        "Slip",
+        "Work"
+      ],
+      "description": "Marcher Frontier Warden in burnished steel half-plate and open sallet helm with heater buckler and arming sword",
+      "triangles": 1936,
+      "vertices": 1062,
+      "materials": 11,
+      "bounds_m": {
+        "width_x": 1.215,
+        "depth_y": 0.651,
+        "height_z": 1.965,
+        "min_z": -0.0,
+        "max_z": 1.965
+      },
+      "glb": {
+        "path": "glb/cast/heroes/tervain_hero_warden.glb",
+        "bytes": 344392,
+        "sha256": "f8700ba7b1386f1fd2c05c22fd75d81c252fc3dbe6be2a6d838401193f46d6c5"
+      },
+      "fbx": {
+        "path": "fbx/cast/heroes/tervain_hero_warden.fbx",
+        "bytes": 600924,
+        "sha256": "f06fe22b7d9fabfc56e9b8d57340868a72034406e3c01d34db67795d28fc3760"
+      }
+    },
+    {
+      "id": "tervain_hero_forager",
+      "category": "heroes",
+      "role": "Playable Hero",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Cut",
+        "Slip",
+        "Work"
+      ],
+      "description": "Deepwood Bow-Scout and herbalist with auburn braid, fur shoulder pelt, fletched back quiver, and yew recurve bow",
+      "triangles": 1792,
+      "vertices": 996,
+      "materials": 18,
+      "bounds_m": {
+        "width_x": 0.777,
+        "depth_y": 0.91,
+        "height_z": 1.82,
+        "min_z": -0.0,
+        "max_z": 1.82
+      },
+      "glb": {
+        "path": "glb/cast/heroes/tervain_hero_forager.glb",
+        "bytes": 328868,
+        "sha256": "5843af445470411b8feeb98222bbc746524b247659235bc76d4963f2f1d3b281"
+      },
+      "fbx": {
+        "path": "fbx/cast/heroes/tervain_hero_forager.fbx",
+        "bytes": 606876,
+        "sha256": "0950a202fe86a1c2ff7bbd213af196c0e1854373ba9d383884622b583a98ea38"
+      }
+    },
+    {
+      "id": "tervain_hero_channelwright",
+      "category": "heroes",
+      "role": "Playable Hero",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Cut",
+        "Slip",
+        "Work"
+      ],
+      "description": "Saltward Guild engineer in terracotta work coat with brass survey goggles, hip lantern, and bronze channel hammer",
+      "triangles": 1848,
+      "vertices": 1028,
+      "materials": 14,
+      "bounds_m": {
+        "width_x": 0.944,
+        "depth_y": 0.684,
+        "height_z": 1.879,
+        "min_z": 0.0,
+        "max_z": 1.879
+      },
+      "glb": {
+        "path": "glb/cast/heroes/tervain_hero_channelwright.glb",
+        "bytes": 326344,
+        "sha256": "6740864dc903c5e2363d891b0ed95b9c6ffd79d4df9f742752e99666f183cc0a"
+      },
+      "fbx": {
+        "path": "fbx/cast/heroes/tervain_hero_channelwright.fbx",
+        "bytes": 598908,
+        "sha256": "32ec42d7e46506fe86ec4ad1dfe9934b374923f747ed8e4432880d4b97e6d838"
+      }
+    },
+    {
+      "id": "tervain_npc_mara_venn",
+      "category": "npcs",
+      "role": "Canon NPC (Rillford Reeve)",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Point",
+        "Work"
+      ],
+      "description": "Mara Venn, elected reeve of Rillford, in russet wool overcoat with brass chain of office and rolled water ledger",
+      "triangles": 1534,
+      "vertices": 839,
+      "materials": 15,
+      "bounds_m": {
+        "width_x": 0.738,
+        "depth_y": 0.5,
+        "height_z": 1.777,
+        "min_z": -0.0,
+        "max_z": 1.777
+      },
+      "glb": {
+        "path": "glb/cast/npcs/tervain_npc_mara_venn.glb",
+        "bytes": 273656,
+        "sha256": "1337ae9900c6bca0573e42f6bfb7e2bbe25e2f1968b80773ab88d939da76c117"
+      },
+      "fbx": {
+        "path": "fbx/cast/npcs/tervain_npc_mara_venn.fbx",
+        "bytes": 437660,
+        "sha256": "52cba601e28b9bb4a877668c910e21f73574c0f5af050a4cfbc10d5d02618e00"
+      }
+    },
+    {
+      "id": "tervain_npc_sister_edda",
+      "category": "npcs",
+      "role": "Canon NPC (Spring Steward)",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Point",
+        "Work"
+      ],
+      "description": "Sister Edda Sorn, Templar spring waterkeeper, in plum-and-cream robes carrying a glowing cyan spring-vial censor",
+      "triangles": 1544,
+      "vertices": 850,
+      "materials": 12,
+      "bounds_m": {
+        "width_x": 0.735,
+        "depth_y": 0.556,
+        "height_z": 1.814,
+        "min_z": -0.0,
+        "max_z": 1.814
+      },
+      "glb": {
+        "path": "glb/cast/npcs/tervain_npc_sister_edda.glb",
+        "bytes": 267916,
+        "sha256": "4bdf9757fa21956ce2338683da373eaf378e73be273952b0dd486a15c1dd10d3"
+      },
+      "fbx": {
+        "path": "fbx/cast/npcs/tervain_npc_sister_edda.fbx",
+        "bytes": 431468,
+        "sha256": "4ea2fa5ea7aef35def0eb93cb5044ae03973a5d022cefa1e432e47b9d43fac09"
+      }
+    },
+    {
+      "id": "tervain_npc_darin_kest",
+      "category": "npcs",
+      "role": "Canon NPC (Quarry Foreman)",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Point",
+        "Work"
+      ],
+      "description": "Darin Kest, stocky quarry foreman in canvas work shirt, studded leather apron, flat cap, and iron pickaxe",
+      "triangles": 1620,
+      "vertices": 890,
+      "materials": 10,
+      "bounds_m": {
+        "width_x": 0.937,
+        "depth_y": 0.809,
+        "height_z": 1.915,
+        "min_z": -0.0,
+        "max_z": 1.915
+      },
+      "glb": {
+        "path": "glb/cast/npcs/tervain_npc_darin_kest.glb",
+        "bytes": 278200,
+        "sha256": "e238d550fa177a5e7a5da95f36f1080e6a79b09c5fa8c168ab4d3368dc152928"
+      },
+      "fbx": {
+        "path": "fbx/cast/npcs/tervain_npc_darin_kest.fbx",
+        "bytes": 431020,
+        "sha256": "811f308d8381f7235ed58531978b9788906db759300cc653fae273646110531d"
+      }
+    },
+    {
+      "id": "tervain_npc_ila_rusk",
+      "category": "npcs",
+      "role": "Canon NPC (Rimeward Stoneworker)",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Point",
+        "Work"
+      ],
+      "description": "Ila Rusk, Rimeward Clan stoneworker in fur-trimmed slate coat, ochre scarf, blonde braid, and steel mason mallet",
+      "triangles": 1512,
+      "vertices": 830,
+      "materials": 14,
+      "bounds_m": {
+        "width_x": 0.817,
+        "depth_y": 0.539,
+        "height_z": 1.812,
+        "min_z": -0.0,
+        "max_z": 1.812
+      },
+      "glb": {
+        "path": "glb/cast/npcs/tervain_npc_ila_rusk.glb",
+        "bytes": 264180,
+        "sha256": "9213567460805b4f8d17daa2ac645211d7c9e22067fc8e73193578f4e6f0a022"
+      },
+      "fbx": {
+        "path": "fbx/cast/npcs/tervain_npc_ila_rusk.fbx",
+        "bytes": 434508,
+        "sha256": "258d11f63a9a6e9f6eb6a5f5ae3afe53a9bac268965e28ffde8bc4b7725f301b"
+      }
+    },
+    {
+      "id": "tervain_npc_joss_merrin",
+      "category": "npcs",
+      "role": "Canon NPC (Waystation Trader)",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Point",
+        "Work"
+      ],
+      "description": "Joss Merrin, Hearth League roadside merchant in wide feathered hat, overflowing pack, and warm brass trade lantern",
+      "triangles": 1700,
+      "vertices": 940,
+      "materials": 15,
+      "bounds_m": {
+        "width_x": 0.867,
+        "depth_y": 0.733,
+        "height_z": 1.928,
+        "min_z": -0.0,
+        "max_z": 1.928
+      },
+      "glb": {
+        "path": "glb/cast/npcs/tervain_npc_joss_merrin.glb",
+        "bytes": 287728,
+        "sha256": "b030909bf7ff11197d16ec6ef7544adc6981c1a01fb1c7fff4313ff6f5e0fb29"
+      },
+      "fbx": {
+        "path": "fbx/cast/npcs/tervain_npc_joss_merrin.fbx",
+        "bytes": 438940,
+        "sha256": "b4b298197243a1fce11f8bad0126f53ae5badaf1d5e4ccf876e5ff7023708988"
+      }
+    },
+    {
+      "id": "tervain_npc_oren_halvek",
+      "category": "npcs",
+      "role": "Canon NPC (Estate Steward)",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Point",
+        "Work"
+      ],
+      "description": "Oren Halvek, Marcher estate steward in gold-braided plum doublet, plumed cap, and brass staff of office",
+      "triangles": 1460,
+      "vertices": 802,
+      "materials": 10,
+      "bounds_m": {
+        "width_x": 0.793,
+        "depth_y": 0.588,
+        "height_z": 1.97,
+        "min_z": -0.0,
+        "max_z": 1.97
+      },
+      "glb": {
+        "path": "glb/cast/npcs/tervain_npc_oren_halvek.glb",
+        "bytes": 252872,
+        "sha256": "a15544cb3153288687d0033e044642cb15f024d837c763ae0de1f8414115003e"
+      },
+      "fbx": {
+        "path": "fbx/cast/npcs/tervain_npc_oren_halvek.fbx",
+        "bytes": 427628,
+        "sha256": "069f9f326679978397d096fe6f82cfce2291202d73b46fb3768483074faed5d9"
+      }
+    },
+    {
+      "id": "tervain_npc_sel_anrit",
+      "category": "npcs",
+      "role": "Canon NPC (Ash Witness Recorder)",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Point",
+        "Work"
+      ],
+      "description": "Sel Anrit, Ash Witness archivist in layered charcoal cloak with round amber spectacles, archive codex, and witness rod",
+      "triangles": 1660,
+      "vertices": 912,
+      "materials": 13,
+      "bounds_m": {
+        "width_x": 0.845,
+        "depth_y": 0.642,
+        "height_z": 1.823,
+        "min_z": -0.0,
+        "max_z": 1.823
+      },
+      "glb": {
+        "path": "glb/cast/npcs/tervain_npc_sel_anrit.glb",
+        "bytes": 283660,
+        "sha256": "14e9df7059c7c6d745e67bd24e879f8ae0ed896aac3ecfeb1d479c299d16330d"
+      },
+      "fbx": {
+        "path": "fbx/cast/npcs/tervain_npc_sel_anrit.fbx",
+        "bytes": 435644,
+        "sha256": "3bce85cfac52daa16cf56d50ce6acb63c9829254e208368bbf69a38cc3897ab5"
+      }
+    },
+    {
+      "id": "tervain_enemy_marcher_levy",
+      "category": "enemies",
+      "role": "Humanoid Enemy (Spearman)",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Brace",
+        "Cut",
+        "Fall"
+      ],
+      "description": "Marcher Coalition levy soldier in conical kettle helm and plum brigandine with buckler and iron halberd",
+      "triangles": 1768,
+      "vertices": 970,
+      "materials": 14,
+      "bounds_m": {
+        "width_x": 1.145,
+        "depth_y": 0.624,
+        "height_z": 2.443,
+        "min_z": -0.0,
+        "max_z": 2.443
+      },
+      "glb": {
+        "path": "glb/cast/enemies/tervain_enemy_marcher_levy.glb",
+        "bytes": 317300,
+        "sha256": "f35887b3d2a1be812ce0ced3e68ea5f029a8ed7637d7da3c5af8fbc53d464518"
+      },
+      "fbx": {
+        "path": "fbx/cast/enemies/tervain_enemy_marcher_levy.fbx",
+        "bytes": 594572,
+        "sha256": "8b70f5792263230e86b5ffcaacd129075d00a8c1d0ab4eb6cf4a873bd00af1c7"
+      }
+    },
+    {
+      "id": "tervain_enemy_road_brigand",
+      "category": "enemies",
+      "role": "Humanoid Enemy (Skirmisher)",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Brace",
+        "Cut",
+        "Fall"
+      ],
+      "description": "Alder Basin masked highwayman in patched cloak and spiked leather guard dual-wielding cleaver and dirk",
+      "triangles": 1452,
+      "vertices": 804,
+      "materials": 13,
+      "bounds_m": {
+        "width_x": 0.852,
+        "depth_y": 0.53,
+        "height_z": 1.841,
+        "min_z": -0.0,
+        "max_z": 1.841
+      },
+      "glb": {
+        "path": "glb/cast/enemies/tervain_enemy_road_brigand.glb",
+        "bytes": 280148,
+        "sha256": "af47537f3ca69b064d8bf70482e5c8907661544b9acd35db1c0740dc3d7b4972"
+      },
+      "fbx": {
+        "path": "fbx/cast/enemies/tervain_enemy_road_brigand.fbx",
+        "bytes": 588396,
+        "sha256": "d3d0da05e0f7d627d65cc35bcb1189565cf778c2e28eee25963d9545c15d7cbb"
+      }
+    },
+    {
+      "id": "tervain_enemy_ash_zealot",
+      "category": "enemies",
+      "role": "Humanoid Enemy (Zealot)",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Brace",
+        "Cut",
+        "Fall"
+      ],
+      "description": "Ash Witness Absolutist flame-bearer in soot cowl and brass half-mask wielding a blazing iron ember censer-mace",
+      "triangles": 1392,
+      "vertices": 766,
+      "materials": 8,
+      "bounds_m": {
+        "width_x": 0.96,
+        "depth_y": 0.62,
+        "height_z": 2.037,
+        "min_z": 0.0,
+        "max_z": 2.037
+      },
+      "glb": {
+        "path": "glb/cast/enemies/tervain_enemy_ash_zealot.glb",
+        "bytes": 260348,
+        "sha256": "d449b07b7faec64aae0af02aa79eeecfde1a86f73101cda06354541a2c6bc460"
+      },
+      "fbx": {
+        "path": "fbx/cast/enemies/tervain_enemy_ash_zealot.fbx",
+        "bytes": 575724,
+        "sha256": "60b7f2ae318af7fc950b1f72211de5c068c56286e9f236c44bc35104665df3c0"
+      }
+    },
+    {
+      "id": "tervain_enemy_mire_stalker",
+      "category": "enemies",
+      "role": "Quadruped Beast (15-bone rig)",
+      "rig_type": "quadruped",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Brace",
+        "Cut",
+        "Fall"
+      ],
+      "description": "Deepwood Thorn-Wolf predator with jagged slate mane, glowing amber eyes, ivory fangs, and full quadruped animation rig",
+      "triangles": 1184,
+      "vertices": 666,
+      "materials": 6,
+      "bounds_m": {
+        "width_x": 0.633,
+        "depth_y": 2.601,
+        "height_z": 1.149,
+        "min_z": -0.0,
+        "max_z": 1.149
+      },
+      "glb": {
+        "path": "glb/cast/enemies/tervain_enemy_mire_stalker.glb",
+        "bytes": 261744,
+        "sha256": "86a669b675be39f1f6355f3366d168043095da58ebbde569befdce20ff22bc30"
+      },
+      "fbx": {
+        "path": "fbx/cast/enemies/tervain_enemy_mire_stalker.fbx",
+        "bytes": 580380,
+        "sha256": "e050ee4680e2a068ba7c74c653e07526ce9085bd58268c4ef993d4ccbc73ba73"
+      }
+    },
+    {
+      "id": "tervain_enemy_spore_brute",
+      "category": "enemies",
+      "role": "Grotto Monster (Heavy)",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Brace",
+        "Cut",
+        "Fall"
+      ],
+      "description": "Hulking 2.22 m Under-Spring Myconid Spore-Brute with glowing cyan radial-gill mushroom crown, violet pauldrons, and crystal club",
+      "triangles": 1548,
+      "vertices": 854,
+      "materials": 10,
+      "bounds_m": {
+        "width_x": 1.394,
+        "depth_y": 1.163,
+        "height_z": 2.426,
+        "min_z": -0.0,
+        "max_z": 2.426
+      },
+      "glb": {
+        "path": "glb/cast/enemies/tervain_enemy_spore_brute.glb",
+        "bytes": 291008,
+        "sha256": "75eb9be4224fb8f62bd4f6529bf8556e04c08b5d2784931f94c802d0269263a2"
+      },
+      "fbx": {
+        "path": "fbx/cast/enemies/tervain_enemy_spore_brute.fbx",
+        "bytes": 589516,
+        "sha256": "d10a0c49ca7477c5b4791d3fe2c6452f93b112edfbf1f0f5fc732dd52d9bf8c9"
+      }
+    },
+    {
+      "id": "tervain_enemy_barrow_archer",
+      "category": "enemies",
+      "role": "Ruin Enemy (Ranged)",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Brace",
+        "Cut",
+        "Fall"
+      ],
+      "description": "Slender 2.02 m Barrow Ruin marksman in iron rib-cuirass and hooded cyan skull visor drawing a runed iron warbow",
+      "triangles": 1350,
+      "vertices": 753,
+      "materials": 8,
+      "bounds_m": {
+        "width_x": 0.874,
+        "depth_y": 1.128,
+        "height_z": 2.083,
+        "min_z": -0.0,
+        "max_z": 2.083
+      },
+      "glb": {
+        "path": "glb/cast/enemies/tervain_enemy_barrow_archer.glb",
+        "bytes": 256348,
+        "sha256": "b9fb902cb6edd9fa7e52bcf3140b4bbc5ae487341cfe34f3fa6f771eba544114"
+      },
+      "fbx": {
+        "path": "fbx/cast/enemies/tervain_enemy_barrow_archer.fbx",
+        "bytes": 578444,
+        "sha256": "462e96d2cb25351c37c61fcd4357da7ba41c3ca9281dbabff73588c6f12ea6d7"
+      }
+    },
+    {
+      "id": "tervain_enemy_moss_golem",
+      "category": "enemies",
+      "role": "Mini-Boss (Colossal)",
+      "rig_type": "humanoid",
+      "bones": 15,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Brace",
+        "Cut",
+        "Fall"
+      ],
+      "description": "2.42 m Ancient Catchment Stone Guardian of interlocking granite boulders inlaid with glowing cyan Accord runes and mossy crown",
+      "triangles": 1540,
+      "vertices": 834,
+      "materials": 7,
+      "bounds_m": {
+        "width_x": 1.983,
+        "depth_y": 1.236,
+        "height_z": 2.768,
+        "min_z": -0.0,
+        "max_z": 2.768
+      },
+      "glb": {
+        "path": "glb/cast/enemies/tervain_enemy_moss_golem.glb",
+        "bytes": 330472,
+        "sha256": "9b3640e7223918fbc5dbe8973d75ed89af0d4338818632d6eca53a1e1225598d"
+      },
+      "fbx": {
+        "path": "fbx/cast/enemies/tervain_enemy_moss_golem.fbx",
+        "bytes": 595148,
+        "sha256": "531bca5587e4e0432271c0c7981e900f9ff29a0b004a978a5f6c47d3dc1a84ca"
+      }
+    }
+  ]
+}
