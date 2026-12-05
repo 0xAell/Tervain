@@ -196,9 +196,9 @@ def build_hex_plinth_garden():
 # Category 5: Single-Player RPG Characters & Foes (Stylized Silhouettes) (3)
 # ---------------------------------------------------------------------------
 
-def build_wanderer_hero():
+def build_wanderer_hero(builder=ModelBuilder):
     """Stylized BitCraft-proportioned Tervain Wanderer protagonist in A-pose (1.82 m)."""
-    b = ModelBuilder("tervain_wanderer_hero", seed=501)
+    b = builder("tervain_wanderer_hero", seed=501)
 
     # Sturdy cuffed leather travel boots & greaves
     for sx in (-0.16, 0.16):
@@ -286,9 +286,9 @@ def build_thornback_boar():
     return b.build_object(ground_offset=0.0)
 
 
-def build_barrow_sentinel():
+def build_barrow_sentinel(builder=ModelBuilder):
     """Tervain's Barrow Knight / Ruin Guardian enemy with greathelm, kite shield & runed broadsword (2.12 m)."""
-    b = ModelBuilder("tervain_barrow_sentinel", seed=503)
+    b = builder("tervain_barrow_sentinel", seed=503)
 
     # Heavy plated iron boots & articulated greaves
     for sx in (-0.20, 0.20):

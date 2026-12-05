@@ -39,12 +39,16 @@ try {
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.1');
+  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.2');
+  assert.deepEqual(await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip])), [
+    ['traveler', 'Idle'],
+    ['ferryman', 'Idle'],
+    ['guard', 'Idle'],
+  ]);
   const firstFish = await page.evaluate(() => tervainQA.river.fish);
   await page.waitForFunction((previous) => {
-    const { fish, wake, caps } = tervainQA.river;
+    const { fish, wake } = tervainQA.river;
     return (
-      caps > 0 &&
       Math.hypot(fish[0] - previous[0], fish[2] - previous[2]) > 0.1 &&
       Math.hypot(fish[0] - wake[0], fish[2] - wake[1]) < 0.001
     );
@@ -96,6 +100,20 @@ try {
     const [x, y] = await page.evaluate((i) => tervainQA.project(i), i);
     await page.mouse.click(x, y);
   };
+  await clickSite(5);
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#status').textContent.includes('Torren') &&
+      tervainQA.cast[1].clip === 'Point',
+    null,
+    { timeout: routeTimeout },
+  );
+  await snap(page, 'ferryman');
+  await page.locator('#pause').click();
+  await page.locator('#water-level').fill('0');
+  assert.equal(await page.evaluate(() => tervainQA.audio.waterLevel), 0);
+  await page.locator('#water-level').fill('32');
+  await page.locator('#resume').click();
   await clickSite(0);
   await page.waitForFunction(() => tervainQA.state.timber === 1, null, { timeout: routeTimeout });
   const stage = async (test) => {
@@ -108,6 +126,7 @@ try {
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
   assert.equal(await page.evaluate(() => tervainQA.state.timber + tervainQA.state.rush), 2);
+  assert.equal(await page.evaluate(() => tervainQA.audio.waterLevel), 0.32);
   await stage(() => tervainQA.state.rope === 1);
   await stage(() => tervainQA.state.built === 1);
   console.log('Restored inventory, crafted rope and repaired the bridge.');

@@ -28,7 +28,7 @@ for (const name of await readdir(path.join(root, 'public'))) {
 await mkdir(path.join(site, 'models'), { recursive: true });
 const slots = JSON.parse(await readFile(path.join(root, 'models.json'), 'utf8'));
 const manifest = {};
-function verifyModel(bytes, key) {
+function verifyModel(bytes, key, clips) {
   if (
     bytes.length < 20 ||
     bytes.toString('ascii', 0, 4) !== 'glTF' ||
@@ -38,6 +38,10 @@ function verifyModel(bytes, key) {
   )
     throw Error('Expected a complete glTF 2 binary for ' + key);
   const model = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)));
+  for (const clip of Object.values(clips ?? {})) {
+    if (!model.animations?.some((a) => a.name === clip))
+      throw Error(key + ' is missing its required ' + clip + ' clip');
+  }
   if (!model.meshes?.length || !model.scenes?.length)
     throw Error('Model has no scene or mesh: ' + key);
   if (
@@ -55,14 +59,16 @@ for (const [key, { source, ...options }] of Object.entries(slots)) {
   if (
     source &&
     (!source.endsWith('.glb') ||
-      !/^(public\/models\/|v0\.2\/public\/models\/|v0\.3\/public\/models\/)/.test(source) ||
+      !/^(public\/models\/|v0\.2\/public\/models\/|v0\.3\/public\/models\/|assets\/models\/vale-kit\/|v0\.3\/assets\/models\/glb\/)/.test(
+        source,
+      ) ||
       source.split('/').includes('..'))
   )
     throw Error('Invalid model source for ' + key);
   const url = source ? 'models/' + key + '.glb' : null;
   if (source) {
     const bytes = await readFile(path.join(repo, source));
-    verifyModel(bytes, key);
+    verifyModel(bytes, key, options.clips);
     await writeFile(path.join(site, url), bytes);
   }
   manifest[key] = { ...options, url };
@@ -70,19 +76,11 @@ for (const [key, { source, ...options }] of Object.entries(slots)) {
 await writeFile(path.join(site, 'models.json'), JSON.stringify(manifest));
 await mkdir(path.join(site, 'audio'), { recursive: true });
 await cp(
-  path.join(repo, 'public/assets/audio/world/ford/riverbank.m4a'),
-  path.join(site, 'audio/river.m4a'),
-);
-await cp(
   path.join(repo, 'public/assets/audio/vale/bed-river.mp3'),
   path.join(site, 'audio/water.mp3'),
 );
 await cp(path.join(root, 'licenses'), path.join(site, 'licenses'), { recursive: true });
 for (const file of ['model-licenses.html', 'model-licenses.json', 'world-audio-licenses.html'])
   await cp(path.join(repo, 'public', file), path.join(site, file));
-await cp(
-  path.join(repo, 'v0.2/public/models/char/PROVENANCE.md'),
-  path.join(site, 'licenses/Characters.md'),
-);
 await cp(path.join(repo, 'LICENSE-SCOPE.md'), path.join(site, 'licenses/Tervain-scope.md'));
 await cp(path.join(repo, 'LICENSE'), path.join(site, 'licenses/Tervain-code.txt'));

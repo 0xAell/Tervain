@@ -2,7 +2,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { riverCap, riverTrout } from './river-models.js';
+import { riverTrout } from './river-models.js';
 
 const materials = new Map();
 export function material(color) {
@@ -268,10 +268,11 @@ function person(p, guard) {
   box(p, 0x896547, 0.27, 1.1, 0.13, 0.18, 0.47, 0.2);
 }
 export function placeholder(key, variant = 0) {
-  if (key === 'riverCap') return riverCap(variant);
   if (key === 'riverTrout') return riverTrout();
   const p = new T.Group();
   switch (key) {
+    case 'reedhouse':
+    case 'posthouse':
     case 'cottage':
       cottage(p, variant);
       break;
@@ -283,9 +284,11 @@ export function placeholder(key, variant = 0) {
       bridge(p, key === 'bridgeBuilt');
       break;
     case 'pine':
+    case 'birch':
     case 'oak':
       tree(p, key === 'pine');
       break;
+    case 'ferryman':
     case 'traveler':
     case 'guard':
       person(p, key === 'guard');
@@ -357,6 +360,32 @@ export function placeholder(key, variant = 0) {
   return p;
 }
 
+// Thin shingle courses follow each roof slope. Local coordinates keep them fixed on the building.
+function shingleCourses(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 roofPoint,roofFace;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nroofPoint=position;roofFace=normal;',
+      );
+    shader.fragmentShader =
+      'varying vec3 roofPoint,roofFace;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+      float row=roofPoint.y*4.1;
+      float across=mix(roofPoint.x,roofPoint.z,step(abs(roofFace.z),abs(roofFace.x)))*1.75+.5*mod(floor(row),2.);
+      vec2 f=fract(vec2(across,row)),aa=max(fwidth(vec2(across,row)),vec2(.006));
+      float seam=1.-smoothstep(.007,.021+aa.x,min(f.x,1.-f.x));
+      float lip=1.-smoothstep(.035,.066+aa.y,f.y);
+      float tile=fract(sin(dot(floor(vec2(across,row)),vec2(63.1,141.3)))*1264.69);
+      float visible=(1.-smoothstep(.14,.58,max(aa.x,aa.y)))*smoothstep(.23,.45,abs(roofFace.y));
+      diffuseColor.rgb*=mix(1.,.96+.10*tile-.14*seam-.20*lip,visible);`,
+      );
+  };
+}
+
 export class Models {
   constructor(slots) {
     this.slots = slots;
@@ -366,40 +395,31 @@ export class Models {
   }
   async load() {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    let oakTexture;
-    function leaves() {
-      if (!oakTexture)
-        oakTexture = new T.TextureLoader()
-          .loadAsync(new URL('oak-leaves.webp', document.baseURI).href)
-          .then((t) => {
-            t.colorSpace = T.SRGBColorSpace;
-            t.flipY = false;
-            t.anisotropy = 4;
-            return t;
-          });
-      return oakTexture;
-    }
     await Promise.all(
       Object.entries(this.slots)
         .filter(([, v]) => v.url)
         .map(async ([key, v]) => {
           try {
             const gltf = await loader.loadAsync(new URL(v.url, document.baseURI).href);
-            if (v.surface === 'vale-oak') {
-              const map = await leaves();
-              gltf.scene.traverse((o) => {
-                if (!o.isMesh) return;
-                const m = o.material;
-                if (m.name.startsWith('Foliage')) {
-                  m.map = map;
-                  m.alphaTest = 0.26;
-                  m.color.set(0xb4c490);
-                  m.emissive.set(0x152a25);
-                  m.side = T.DoubleSide;
+            // The imported metal and wood share the same outdoor diffuse light.
+            gltf.scene.traverse((o) => {
+              if (!o.isMesh) return;
+              for (const material of Array.isArray(o.material) ? o.material : [o.material]) {
+                if (material.isMeshStandardMaterial) {
+                  material.metalness = Math.min(0.32, material.metalness);
+                  if (
+                    /M_Tervain_roof_(cedar|slate)/.test(material.name) &&
+                    ['cottage', 'bell', 'posthouse'].includes(key)
+                  )
+                    shingleCourses(material);
+                  if (material.name.startsWith('Vale_')) {
+                    material.flatShading = true;
+                    if (/Leaf|Reed|Herb/.test(material.name))
+                      material.color.lerp(new T.Color(0x738859), 0.23);
+                  }
                 }
-                if (m.name.startsWith('Wood')) m.color.set(0x6d5540);
-              });
-            }
+              }
+            });
             this.templates.set(key, gltf);
           } catch {
             this.failures.push(key);
@@ -449,13 +469,20 @@ export class Models {
       outer.userData.animate = (name, dt) => {
         const next = actions[name] ?? actions.idle;
         if (next && outer.userData.action !== next) {
-          outer.userData.action?.fadeOut(0.12);
-          next.reset().fadeIn(0.12).play();
+          const previous = outer.userData.action;
+          const stride =
+            (name === 'walk' || name === 'run') &&
+            (outer.userData.pose === 'walk' || outer.userData.pose === 'run');
+          const phase = stride ? previous.time / previous.getClip().duration : 0;
+          previous?.fadeOut(0.12);
+          next.reset();
+          const once = ['down', 'roll', 'strike', 'brace', 'talk'].includes(name);
+          next.setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity);
+          next.clampWhenFinished = once;
+          next.time = (phase % 1) * next.getClip().duration;
+          next.fadeIn(0.12).play();
           outer.userData.action = next;
-        }
-        if (name === 'down' && next) {
-          next.setLoop(T.LoopOnce, 1);
-          next.clampWhenFinished = true;
+          outer.userData.pose = name;
         }
         mixer.update(dt);
       };

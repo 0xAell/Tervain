@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as T from 'three';
-import { RiverLife, riverLights } from '../src/river-life.js';
-import { riverCap, riverTrout } from '../src/river-models.js';
+import { RiverLife } from '../src/river-life.js';
+import { riverTrout } from '../src/river-models.js';
 
 test('a breaching trout lands where its rings and spray begin', () => {
   const media = { matches: false };
@@ -17,18 +17,14 @@ test('a breaching trout lands where its rings and spray begin', () => {
       Height: () => 0.1,
       Dressing: (_seed, count) => new Float32Array(count).fill(0.4),
     };
-    const models = {
-      make: (key, options) => (key === 'riverTrout' ? riverTrout() : riverCap(options.variant)),
-      slots: { riverCap: { height: 2.67 } },
-    };
+    const models = { make: () => riverTrout() };
     const water = {
       material: {
         uniforms: { swimmer: { value: new T.Vector4() }, splash: { value: new T.Vector4() } },
       },
     };
-    const { groves } = riverLights(core);
     const scene = new T.Scene(),
-      river = new RiverLife(scene, new T.Group(), core, models, groves, water);
+      river = new RiverLife(scene, core, models, water);
     let landings = 0,
       sprayFrames = 0,
       peak = -Infinity;
@@ -54,7 +50,6 @@ test('a breaching trout lands where its rings and spray begin', () => {
       river.frame(frame / 60, 1 / 60, 700);
       assert.ok(river.trout.position.y < 0);
       assert.equal(river.drops.visible, false);
-      assert.equal(river.motes.material.uniforms.time.value, 0);
     }
   } finally {
     if (original) globalThis.matchMedia = original;

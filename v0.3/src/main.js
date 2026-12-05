@@ -13,6 +13,14 @@ const readSave = () => {
   }
 };
 const sound = new Soundscape();
+const waterLevel = el('water-level'),
+  waterValue = el('water-value');
+waterLevel.value = String(Math.round(sound.waterLevel * 100));
+waterValue.value = waterLevel.value + '%';
+waterLevel.addEventListener('input', () => {
+  sound.setWater(waterLevel.valueAsNumber / 100);
+  waterValue.value = waterLevel.value + '%';
+});
 let core,
   view,
   models,
@@ -29,6 +37,7 @@ const keys = new Set(),
     'Braid ferry rope',
     'Repair crossing',
     'Ring the bell',
+    'Talk to Torren',
   ];
 const names = ['Timber', 'Rushes', 'Rope'];
 const controls = new Set([
@@ -289,8 +298,13 @@ function frame(now) {
     );
     state = unpackState(core.State());
     refreshHud();
+    if (now - (view.lastWaterMix ?? -500) > 200) {
+      sound.riverDistance(core.Bank(state.x, state.z));
+      view.lastWaterMix = now;
+    }
     for (let s = core.Notice(); s; s = core.Notice()) {
       const i = s.indexOf('|');
+      if (s.startsWith('talk|')) view.talkUntil = view.t + 1.32;
       sound.cue(s.slice(0, i));
       message(s.slice(i + 1));
     }
@@ -348,6 +362,13 @@ async function open() {
           ),
         ];
       },
+      get cast() {
+        return [view.hero, view.ferryman, view.guard].map((o) => ({
+          slot: o.userData.slot,
+          pose: o.userData.pose,
+          clip: o.userData.action?.getClip().name,
+        }));
+      },
       get failedModels() {
         return models.failures;
       },
@@ -363,13 +384,13 @@ async function open() {
         return {
           fish: [fish.x, fish.y, fish.z],
           wake: [wake.x, wake.y],
-          caps: models.objects.filter((o) => o.userData.slot === 'riverCap').length,
         };
       },
       get audio() {
         return {
           muted: sound.muted,
           splashCount: sound.splashCount,
+          waterLevel: sound.waterLevel,
           streams: (sound.loops ?? []).map((m) => ({ ready: m.readyState, paused: m.paused })),
         };
       },

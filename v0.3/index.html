@@ -29,7 +29,7 @@
         <button class="text" id="new" hidden>New Journey</button>
       </section>
       <footer>
-        <span>TERVAIN &nbsp; 0.3.1</span
+        <span>TERVAIN &nbsp; 0.3.2</span
         ><a href="credits.html" target="_blank" rel="noopener">Credits</a>
       </footer>
     </div>
@@ -62,9 +62,11 @@
     <dialog id="menu">
       <h2>Camp journal</h2>
       <p id="journal"></p>
+      <label class="water-level" for="water-level">Water volume <output id="water-value"></output></label>
+      <input type="range" id="water-level" min="0" max="100" step="1" />
       <p class="controls">
         Select a landmark to walk there and use it. WASD moves, Shift runs, E interacts, F strikes
-        and Space dodges. Drag the view to turn and scroll to zoom.
+        and Space dodges. Drag to turn or tilt the view. Scroll to zoom.
       </p>
       <button class="primary" id="resume">Return to the Vale</button
       ><button class="text" id="to-title">Save and return to title</button>

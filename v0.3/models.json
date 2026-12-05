@@ -1,45 +1,116 @@
 {
   "traveler": {
-    "source": "v0.2/public/models/char/Knight.glb",
-    "height": 1.83,
-    "yaw": 0,
+    "source": "v0.3/public/models/traveler.glb",
+    "height": 1.82,
     "clips": {
       "idle": "Idle",
-      "walk": "Walking_A",
-      "run": "Running_A",
-      "strike": "1H_Melee_Attack_Slice_Horizontal",
-      "roll": "Roll",
-      "work": "Interact"
+      "walk": "Walk",
+      "run": "Run",
+      "strike": "Cut",
+      "roll": "Slip",
+      "work": "Work"
     }
   },
   "guard": {
-    "source": "v0.2/public/models/char/Skeleton_Warrior.glb",
-    "height": 1.97,
-    "yaw": 0,
+    "source": "v0.3/public/models/sentinel.glb",
+    "height": 2.14,
     "clips": {
       "idle": "Idle",
-      "walk": "Walking_A",
-      "strike": "1H_Melee_Attack_Chop",
-      "down": "Death_A"
+      "walk": "Walk",
+      "brace": "Brace",
+      "strike": "Cut",
+      "down": "Fall"
     }
   },
-  "pine": { "source": "public/models/flora/craft/shore-pine-mid.glb", "height": 5.8 },
-  "oak": {
-    "source": "public/models/flora/hero/hero-oak-mid.glb",
-    "height": 5.2,
-    "surface": "vale-oak"
+  "pine": {
+    "source": "v0.3/assets/models/glb/nature/tervain_silver_fir.glb",
+    "height": 6.15
   },
-  "stone": { "source": "public/models/scenery/intertidal-schist.glb", "height": 0.65 },
-  "barrel": { "source": "public/models/craft/furniture/barrel.glb", "height": 0.9 },
-  "crate": { "source": "public/models/craft/furniture/crate.glb", "height": 0.76 },
-  "bench": { "source": "public/models/craft/furniture/workbench.glb", "height": 1.1 },
-  "cottage": { "source": null, "height": 4.85 },
-  "bell": { "source": null, "height": 3.65 },
-  "timber": { "source": null, "height": 0.95 },
-  "rush": { "source": null, "height": 1.18 },
-  "skiff": { "source": null, "height": 1.08 },
-  "bridgeBroken": { "source": null, "height": 1.2 },
-  "bridgeBuilt": { "source": null, "height": 1.6 },
-  "riverCap": { "source": null, "height": 2.67 },
-  "riverTrout": { "source": null, "height": 0.58, "clips": { "swim": "Swim" } }
+  "oak": {
+    "source": "v0.3/assets/models/glb/nature/tervain_ancient_oak.glb",
+    "height": 5.6
+  },
+  "stone": {
+    "source": "v0.3/assets/models/glb/nature/tervain_schist_outcrop.glb",
+    "height": 0.75
+  },
+  "barrel": {
+    "source": "assets/models/vale-kit/stations/barrel.glb",
+    "height": 0.93
+  },
+  "crate": {
+    "source": "assets/models/vale-kit/stations/crate.glb",
+    "height": 0.77
+  },
+  "bench": {
+    "source": "assets/models/vale-kit/stations/workbench.glb",
+    "height": 1.15
+  },
+  "cottage": {
+    "source": "v0.3/assets/models/glb/buildings/tervain_cottage_rillford.glb",
+    "height": 4.65
+  },
+  "bell": {
+    "source": "v0.3/assets/models/glb/buildings/tervain_bell_belfry.glb",
+    "height": 4.0
+  },
+  "timber": {
+    "source": "assets/models/vale-kit/nature/log-fallen.glb",
+    "height": 0.94
+  },
+  "rush": {
+    "source": "assets/models/vale-kit/nature/reed-clump.glb",
+    "height": 1.2
+  },
+  "skiff": {
+    "source": null,
+    "height": 1.08
+  },
+  "bridgeBroken": {
+    "source": null,
+    "height": 1.2
+  },
+  "bridgeBuilt": {
+    "source": null,
+    "height": 1.6
+  },
+  "riverTrout": {
+    "source": null,
+    "height": 0.58,
+    "clips": {
+      "swim": "Swim"
+    }
+  },
+  "ferryman": {
+    "source": "v0.3/public/models/ferryman.glb",
+    "height": 1.76,
+    "clips": {
+      "idle": "Idle",
+      "talk": "Point"
+    }
+  },
+  "reedhouse": {
+    "source": "assets/models/vale-kit/village/cottage-rillford.glb",
+    "height": 4.55
+  },
+  "posthouse": {
+    "source": "v0.3/assets/models/glb/buildings/tervain_waystation_pavilion.glb",
+    "height": 3.58
+  },
+  "birch": {
+    "source": "v0.3/assets/models/glb/nature/tervain_coastal_birch.glb",
+    "height": 5.1
+  },
+  "shrub": {
+    "source": "assets/models/vale-kit/nature/bush-bramble.glb",
+    "height": 0.6
+  },
+  "sign": {
+    "source": "v0.3/assets/models/glb/props/tervain_road_fingerpost.glb",
+    "height": 1.86
+  },
+  "nettle": {
+    "source": "assets/models/vale-kit/nature/herb-patch.glb",
+    "height": 0.28
+  }
 }
