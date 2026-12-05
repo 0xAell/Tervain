@@ -2,7 +2,7 @@ name: Check and publish the prototype
 
 on:
   push:
-    branches: [main, 'v0.2/**']
+    branches: [main, 'v0.2/**', 'v0.3/**']
   pull_request:
   workflow_dispatch:
 
@@ -57,6 +57,47 @@ jobs:
           path: v0.2/dist/
           if-no-files-found: error
 
+  crossing:
+    name: Tervain 0.3 desktop and touch playthrough
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: v0.3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: v0.3/package-lock.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: v0.3/global.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Play the crossing at its Pages path
+        env:
+          CHROME: /usr/bin/google-chrome
+          SOFTWARE_GL: 1
+        run: |
+          npm run preview -- --base /Tervain/v0.3/ --port 4173 --strictPort &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/Tervain/v0.3/ >/dev/null; then break; fi
+            sleep 1
+          done
+          npm run test:browser -- http://127.0.0.1:4173/Tervain/v0.3/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tervain-0.3-web
+          path: v0.3/dist/
+          if-no-files-found: error
+
   # Every job has a time limit several times its usual length (most take one to four minutes). On 16 November 2026 a
   # checkout hung for 23 minutes until a later push cancelled the run; without a limit a hung job holds its run for six
   # hours. tests/tooling/jobTimeouts.test.ts holds every job in every workflow to having one.
@@ -65,7 +106,7 @@ jobs:
   # through a pull request whose tests ran here first; the tests still run on main below, alongside the publish.
   build:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
-    needs: foundation
+    needs: [foundation, crossing]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -82,6 +123,11 @@ jobs:
         with:
           name: tervain-0.2-web
           path: dist/v0.2/
+      - name: Include Tervain 0.3 at its own address
+        uses: actions/download-artifact@v4
+        with:
+          name: tervain-0.3-web
+          path: dist/v0.3/
       - name: Upload site
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
