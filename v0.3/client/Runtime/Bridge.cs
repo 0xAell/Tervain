@@ -39,6 +39,7 @@ public static partial class Bridge
     [JSExport] public static double[] Nearby() => game.NearbyInteractions();
     [JSExport] public static double[] MapBounds() => [HexWorld.PlayWidth, HexWorld.PlayDepth];
     [JSExport] public static string Town() => game.ReadTown();
+    [JSExport] public static int SiteCount() => Vale.Sites.Length;
     [JSExport] public static double Height(double x, double z) => Vale.Ground((float)x, (float)z);
     [JSExport] public static double Bank(double x, double z) => Vale.Bank((float)x, (float)z);
     [JSExport] public static double WaterDepth(double x, double z, bool built) =>

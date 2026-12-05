@@ -114,6 +114,7 @@ try {
   await openingMap.waitFor();
   await page.locator('#nearby-action').filter({ hasText: 'Westbank notice board' }).waitFor({ timeout: routeTimeout });
   assert.equal(await page.evaluate(() => tervainQA.nearby), 'site:7');
+  assert.ok(await findTarget(page, { site: 7 }), 'The notice board has a selectable world model');
   await page.keyboard.press('f');
   await page.waitForFunction(() => tervainQA.state.objective === 0);
   await page.locator('#pause').click();

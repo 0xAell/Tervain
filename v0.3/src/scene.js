@@ -690,7 +690,7 @@ export class ValeScene {
       this.sites[i] = obj;
     };
     const originalSites = ['timber', 'rush', 'bench', 'bridgeBroken', 'bell', 'ferryman', 'reeve'];
-    const count = core.SiteCount?.() ?? originalSites.length;
+    const count = core.SiteCount();
     for (let i = 0; i < count; i++) makeSite(i, originalSites[i]);
     const petals = new T.IcosahedronGeometry(1, 0),
       flowerRng = core.Dressing(713, 840);
