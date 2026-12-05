@@ -49,6 +49,26 @@ public static class Vale
         at.X >= -2.9f - padding && at.X <= 6.3f + padding && MathF.Abs(at.Y) <= 1.03f + padding;
     public static float Surface(Vector2 p, bool built) => built && Deck(p) ? MathF.Max(.70f, Ground(p.X, p.Y)) : Ground(p.X, p.Y);
 
+    public const float MaxWadeDepth = .54f;
+    const float RiverMaskEdge = 1.6f;
+
+    // The river renderer exposes the same level surface at y=0; the hex bed measures the actual immersion.
+    public static float WaterDepth(Vector2 point, bool built)
+    {
+        if (!float.IsFinite(point.X) || !float.IsFinite(point.Y)
+            || (built && Deck(point)) || Bank(point.X, point.Y) > RiverMaskEdge) return 0;
+        return MathF.Max(0, -Ground(point.X, point.Y));
+    }
+
+    internal static Vector2 WadingCurrent(Vector2 at, float depth)
+    {
+        float drag = Smooth(.025f, MaxWadeDepth, depth);
+        if (drag == 0) return Vector2.Zero;
+        const float probe = .3f;
+        float bend = (RiverX(at.Y + probe) - RiverX(at.Y - probe)) / (2 * probe);
+        return new Vector2(bend, 1) * (.43f * drag / MathF.Sqrt(1 + bend * bend));
+    }
+
     public static float SpeedFactor(Vector2 point, Vector2 heading, bool built)
     {
         const float probe = .34f;
@@ -56,7 +76,8 @@ public static class Vale
         var grade = (Surface(point + heading * probe, built) - Surface(point, built)) / probe;
         var slope = MathF.Max(grade, -grade * .44f);
         var shore = 1 - Smooth(.34f, 1.46f, Bank(point.X, point.Y));
-        return 1 - MathF.Min(.20f, slope * .19f + shore * .10f);
+        var drag = .46f * Smooth(.04f, MaxWadeDepth, WaterDepth(point, built));
+        return (1 - MathF.Min(.20f, slope * .19f + shore * .10f)) * (1 - drag);
     }
 
     const float BodyRadius = .18f;
@@ -103,8 +124,12 @@ public static class Vale
     {
         if (!HexWorld.InPlayArea(p) || occupied?.Invoke(p) == true) return false;
         if (built && Deck(p)) return true;
-        return Bank(p.X, p.Y) > .38f && HexWorld.TileAt(p).Kind != HexGroundKind.Water && !Collides(p);
+        return WaterDepth(p, built) <= MaxWadeDepth && !Collides(p);
     }
+
+    internal static bool CanBuildOn(Vector2 point, bool built) =>
+        Bank(point.X, point.Y) > .38f && WaterDepth(point, built) == 0
+        && HexWorld.TileAt(point).Kind != HexGroundKind.Water && CanStand(point, built);
 
     public static bool Segment(Vector2 start, Vector2 end, bool built, Func<Vector2, bool> occupied = null)
     {
@@ -187,7 +212,11 @@ public sealed class Navigator
             {
                 var destination = n.Center();
                 if (Vale.Segment(position, destination, built, occupied))
-                    yield return new() { Value = n, Distance = 1 + .42f * MathF.Abs(Vale.Surface(position, built) - Vale.Surface(destination, built)) };
+                {
+                    float slopeCost = .42f * MathF.Abs(Vale.Surface(position, built) - Vale.Surface(destination, built));
+                    float waterCost = Vale.WaterDepth(position, built) + Vale.WaterDepth(destination, built);
+                    yield return new() { Value = n, Distance = 1 + slopeCost + waterCost };
+                }
             }
         }
         search.Reset();

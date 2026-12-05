@@ -6,6 +6,7 @@ import { RiverLife, lightAt, shoreLights, skiffMooring } from './river-life.js';
 import { daylight, dressSurface, environment, paintGeometry, pigment } from './art.js';
 import { hexTerrain, WorldView } from './world-view.js';
 import { makeTargetMark } from './target-mark.js';
+import { Wading, rippleCount, wadingUniforms } from './wading.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
@@ -13,6 +14,7 @@ const TAU = Math.PI * 2;
 const siteMarkerRadius = [0.94, 0.65, 0.90, 0.81, 0.82, 0.59, 0.59];
 const buildingSlots = new Set(['cottage', 'reedhouse', 'posthouse']);
 const nodeGroundCover = { pine: 0.65, timber: 0.95, stone: 0.55, copper: 0.55, rush: 0.35, nettle: 0.3 };
+const riverMask = 1.6;
 
 function settleScenery(object, core, radius) {
   const { x, y, z } = object.position;
@@ -92,26 +94,31 @@ const riverVertex = `
 uniform mat4 textureMatrix;
 varying vec4 reflectionUV;
 attribute float bank;
+attribute float bed;
 attribute vec3 shoreLight;
 varying float vBank;
+varying float vBed;
 varying vec3 vPos;
 varying vec3 vLight;
-void main(){reflectionUV=textureMatrix*vec4(position,1.);vBank=bank;vLight=shoreLight;vPos=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.0);}
+void main(){reflectionUV=textureMatrix*vec4(position,1.);vBank=bank;vBed=bed;vLight=shoreLight;vPos=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.0);}
 `;
 const riverFragment = `
 uniform float t;
 uniform sampler2D tDiffuse;
 uniform vec4 swimmer, splash;
+uniform vec4 wader, wadeRipples[${rippleCount}];
+uniform float wadeWake, wadeActive;
 uniform vec3 deepWater, flowWater, bankWater, reflectionTint, wave, foam;
 varying vec4 reflectionUV;
 varying float vBank;
+varying float vBed;
 varying vec3 vPos;
 varying vec3 vLight;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
 return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);}
 void main(){
- if(vBank>.30)discard;
+ if(vBank>${riverMask})discard;
  vec2 p=vPos.xz;
  float flow=noise(vec2(p.x*1.7,p.y*.62-t*.42)),small=noise(vec2(p.x*7.8,p.y*2.5-t*1.15));
  float waves=sin(p.y*6.-t*2.3+flow*5.+p.x*.9)+.5*sin(p.y*11.7-t*3.1+small*3.);
@@ -123,8 +130,9 @@ void main(){
  col=mix(col,clamp(reflected,vec3(0),vec3(1.4))*reflectionTint,.29+.11*(1.-shallows));
  col+=vLight*(.35+.56*pow(small,2.));
  col+=wave*.43*smoothstep(1.08,1.46,waves)*(.12+.36*flow);
- float rim=1.-smoothstep(.015,.10,abs(vBank+.13+.065*waves));
- col=mix(col,foam*.87,rim*(.12+.31*small));
+ // Terrain depth clips the true shoreline. This sampled bed only softens the wet edge.
+ float rim=1.-smoothstep(.018,.10,abs(vBed+.044+.025*waves));
+ col=mix(col,foam*.79,rim*(.07+.20*small));
  vec2 delta=p-swimmer.xy;
  float behind=-dot(delta,swimmer.zw), across=abs(dot(delta,vec2(-swimmer.w,swimmer.z)));
  float wake=(1.-smoothstep(.012,.082,abs(across-(.15+.26*behind))))*smoothstep(-.15,.18,behind)*(1.-smoothstep(.35,2.1,behind));
@@ -133,7 +141,26 @@ void main(){
  float second=(1.-smoothstep(.018,.062,abs(d+.19-age*.91)))*smoothstep(.2,.45,age);
  float disturbance=(ring+.55*second)*(1.-smoothstep(.30,1.85,age))*splash.w;
  col+=foam*.64*(wake*.6+disturbance)*(.55+.45*small);
- gl_FragColor=vec4(col,mix(.89,.68,shallows));
+ if(wadeActive>.5){
+   vec2 stepDelta=p-wader.xy;
+   float trail=-dot(stepDelta,wader.zw), offset=abs(dot(stepDelta,vec2(-wader.w,wader.z)));
+   float arms=1.-smoothstep(.023,.105,abs(offset-(.18+.34*trail)));
+   float legWake=arms*smoothstep(-.15,.20,trail)*(1.-smoothstep(.26,1.38,trail))*wadeWake;
+   float footRings=0.;
+   for(int i=0;i<${rippleCount};i++){
+     vec4 impulse=wadeRipples[i];
+     if(impulse.w>0.){
+       float age=impulse.z;
+       float radius=length(p-impulse.xy);
+       float outer=1.-smoothstep(.020,.073,abs(radius-.10-age*.92));
+       float inner=1.-smoothstep(.017,.065,abs(radius-.03-age*.64));
+       footRings+=(outer+.36*inner)*(1.-smoothstep(.15,1.30,age))*impulse.w;
+     }
+   }
+   col=mix(col,foam*.90,min(.50,(legWake*.48+footRings*.64)*(.72+.28*small)));
+ }
+ float opacity=mix(.89,.68,shallows)*mix(.74,1.,smoothstep(.02,.36,-vBed));
+ gl_FragColor=vec4(col,opacity);
  #include <colorspace_fragment>
 }
 `;
@@ -143,6 +170,7 @@ function landscape(core, scene, softwareRenderer, lights) {
     field = core.Landscape(n, span);
   const positions = [],
     banks = [],
+    bed = [],
     lightColors = [],
     light = new T.Color(),
     indices = [];
@@ -193,6 +221,7 @@ function landscape(core, scene, softwareRenderer, lights) {
         pz = (z / n - 0.5) * span;
       positions.push(px, -pz, 0);
       banks.push(field[i * 2 + 1]);
+      bed.push(field[i * 2]);
       lightAt(lights, px, pz, light);
       lightColors.push(light.r, light.g, light.b);
       if (x < n && z < n) {
@@ -233,6 +262,7 @@ function landscape(core, scene, softwareRenderer, lights) {
   const waterGeo = new T.BufferGeometry();
   waterGeo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   waterGeo.setAttribute('bank', new T.Float32BufferAttribute(banks, 1));
+  waterGeo.setAttribute('bed', new T.Float32BufferAttribute(bed, 1));
   waterGeo.setAttribute('shoreLight', new T.Float32BufferAttribute(lightColors, 3));
   // The water shader discards dry land. Avoid submitting those triangles in the first place.
   const wet = [];
@@ -240,7 +270,7 @@ function landscape(core, scene, softwareRenderer, lights) {
     const a = indices[i],
       b = indices[i + 1],
       c = indices[i + 2];
-    if (Math.min(banks[a], banks[b], banks[c]) <= 0.31) wet.push(a, b, c);
+    if (Math.min(banks[a], banks[b], banks[c]) <= riverMask + 0.01) wet.push(a, b, c);
   }
   waterGeo.setIndex(wet);
   const water = new Reflector(waterGeo, {
@@ -260,6 +290,7 @@ function landscape(core, scene, softwareRenderer, lights) {
         foam: { value: new T.Color(pigment('Foam')) },
         swimmer: { value: new T.Vector4() },
         splash: { value: new T.Vector4(0, 0, 5, 0) },
+        ...wadingUniforms(),
         color: { value: null },
         tDiffuse: { value: null },
         textureMatrix: { value: null },
@@ -665,6 +696,7 @@ export class ValeScene {
     batch(decor);
     this.wind = grass(scene, core, road, hasClearance);
     this.hero = models.make('traveler', { animated: true });
+    this.wading = new Wading(scene, core, this.hero, water, this.river.reduced);
     this.guard = models.make('guard', { animated: true });
     scene.add(this.hero, this.guard);
     this.guardPick = new T.Mesh(new T.SphereGeometry(1.1, 8, 6));
@@ -704,6 +736,9 @@ export class ValeScene {
     this.camera = new T.PerspectiveCamera(38, 1, 0.12, 150);
     this.target = V(-0.25, 1.1, 1.45);
     this.ray = new T.Raycaster();
+    this.waterPlane = new T.Plane(V(0, 1, 0));
+    this.waterPoint = V();
+    this.bedRay = new T.Raycaster(V(), V(0, -1, 0));
     this.point = new T.Vector2();
     this.resize();
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -721,6 +756,7 @@ export class ValeScene {
   }
   arrive(state) {
     this.hero.position.set(state.x, state.ground, state.z);
+    this.wading.reset(state);
     this.target.set(state.x, state.ground + 0.72, state.z);
     this.hero.rotation.y = state.facing;
     this.cameraRadius = undefined;
@@ -783,6 +819,17 @@ export class ValeScene {
     if (near && near.distance < limit) {
       const target = this.focusAnchor(near.object.userData);
       if (target) return { ...axes, ...target };
+    }
+    // An oblique ray hits the riverbed beyond the visible point on the surface.
+    // Resolve water clicks at the surface, preserving normal object target priority.
+    if (ground?.point.y < 0) {
+      const surface = this.ray.ray.intersectPlane(this.waterPlane, this.waterPoint);
+      if (surface && (!blocked || this.ray.ray.origin.distanceToSquared(surface) < blocked.distance ** 2)
+        && this.core.WaterDepth(surface.x, surface.z, this.fixed.visible) > 0) {
+        this.bedRay.ray.origin.set(surface.x, 0.03, surface.z);
+        const tile = this.world.groundHit(this.bedRay)?.tile;
+        return { kind: 'ground', water: true, q: tile?.q, r: tile?.r, x: surface.x, z: surface.z };
+      }
     }
     return ground ? { kind: 'ground', ...axes, x: ground.point.x, z: ground.point.z } : null;
   }
@@ -863,15 +910,22 @@ export class ValeScene {
     this.gridStrength.value = visible ? 2.2 : 1;
   }
   worldToScreen(x, z, lift = 0.5) {
+    return this.projectPoint(V(x, this.core.Height(x, z) + lift, z));
+  }
+  waterToScreen(x, z) {
+    return this.projectPoint(V(x, 0, z));
+  }
+  projectPoint(point) {
     const view = this.canvas.getBoundingClientRect();
-    const point = V(x, this.core.Height(x, z) + lift, z).project(this.camera);
+    point.project(this.camera);
     return [
       view.left + (point.x + 1) * view.width * 0.5,
       view.top + (1 - point.y) * view.height * 0.5,
     ];
   }
   cursorAt(x, z) {
-    this.cursor.position.set(x, Math.max(0.05, this.core.Height(x, z)) + 0.06, z);
+    const wet = this.core.WaterDepth(x, z, this.fixed.visible) > 0;
+    this.cursor.position.set(x, wet ? 0.025 : this.core.Height(x, z) + 0.06, z);
     this.cursor.visible = true;
     this.cursorAtTime = this.t;
   }
@@ -898,20 +952,12 @@ export class ValeScene {
       Math.cos(s.facing - this.hero.rotation.y),
     );
     this.hero.rotation.y += turn * (1 - Math.exp(-17 * dt));
-    this.hero.userData.animate?.(
-      s.roll > 0
-        ? 'roll'
-        : s.strike > 0
-          ? 'strike'
-          : s.work >= 0
-            ? 'work'
-            : s.speed > 4
-              ? 'run'
-              : s.speed > 0.12
-                ? 'walk'
-                : 'idle',
-      dt,
-    );
+    const wet = s.waterDepth > 0.027;
+    const pose = s.roll > 0 ? 'roll' : s.strike > 0 ? 'strike' : s.work >= 0 ? 'work'
+      : s.speed > 4 && !wet ? 'run' : s.speed > 0.12 ? 'walk' : 'idle';
+    const pace = wet && pose === 'walk' ? T.MathUtils.clamp(s.speed / 2.75, 0.43, 1) : 1;
+    this.hero.userData.animate?.(pose, dt * pace);
+    this.wadingEvent = this.wading.frame(s, dt, playing);
     const guardTravel = Math.hypot(
       this.guard.position.x - s.guardX,
       this.guard.position.z - s.guardZ,

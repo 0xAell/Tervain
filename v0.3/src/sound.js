@@ -38,9 +38,50 @@ function waterImpact(ctx) {
   return buffer;
 }
 
+const wadeProfiles = {
+  enter: { duration: 0.36, decay: 12, pull: 0.73, gain: 0.26, seed: 19081 },
+  step: { duration: 0.28, decay: 17, pull: 0.68, gain: 0.22, seed: 38053 },
+  exit: { duration: 0.23, decay: 22, pull: 1, gain: 0.15, seed: 55331 },
+};
+
+// A submerged boot pushes a short, low wash. The second wash is water draining off it.
+function wadeImpact(ctx, { duration, decay, pull, seed }) {
+  const rate = ctx.sampleRate;
+  const buffer = ctx.createBuffer(1, Math.ceil(rate * duration), rate);
+  const samples = buffer.getChannelData(0);
+  const lowPass = (frequency) => 1 - Math.exp((-2 * Math.PI * frequency) / rate);
+  const washCutoff = lowPass(510),
+    grainCutoff = lowPass(1120),
+    bodyCutoff = lowPass(110),
+    softCutoff = lowPass(920);
+  let wash = 0,
+    grain = 0,
+    body = 0,
+    softened = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    const noise = seed / 2147483648 - 1;
+    wash += (noise - wash) * washCutoff;
+    grain += (wash - grain) * grainCutoff;
+    body += (grain - body) * bodyCutoff;
+
+    const push = (1 - Math.exp(-110 * t)) * Math.exp(-decay * t);
+    const d = Math.max(0, t - 0.037);
+    const drain = (1 - Math.exp(-76 * d)) * Math.exp(-21 * d);
+    const dip = Math.sin(2 * Math.PI * (97 * t + (39 * (1 - Math.exp(-21 * t))) / 21));
+    const sample =
+      (1.7 * (grain - 0.7 * body) + 0.12 * dip) * push + pull * (wash - grain) * drain;
+    softened += (sample - softened) * softCutoff;
+    samples[i] = softened * Math.min(1, t / 0.012, Math.max(0, (duration - t) / 0.04));
+  }
+  return buffer;
+}
+
 export class Soundscape {
   constructor() {
     this.splashCount = 0;
+    this.wadeCount = 0;
     let muted = false;
     this.waterLevel = 0.48;
     try {
@@ -93,6 +134,12 @@ export class Soundscape {
         return media;
       });
       this.splashBuffer = waterImpact(ctx);
+      this.wadeBuffers = new Map(
+        Object.entries(wadeProfiles).map(([kind, profile]) => [
+          kind,
+          { gain: profile.gain, buffer: wadeImpact(ctx, profile) },
+        ]),
+      );
     }
     this.playing = true;
     this.sync();
@@ -150,6 +197,25 @@ export class Soundscape {
     };
     source.start();
     this.splashCount++;
+  }
+  wade(kind, energy = 1) {
+    if (!this.ctx || this.muted || !this.playing || this.waterLevel === 0) return;
+    const effect = this.wadeBuffers.get(kind);
+    if (!effect || !Number.isFinite(energy)) return;
+    const force = Math.max(0, Math.min(1, energy));
+    const source = this.ctx.createBufferSource(),
+      level = this.ctx.createGain();
+    const variation = [0.97, 1.035, 0.945, 1.07][this.wadeCount % 4];
+    source.buffer = effect.buffer;
+    source.playbackRate.value = variation * (1.02 - 0.07 * force);
+    level.gain.value = effect.gain * (0.46 + 0.54 * force);
+    source.connect(level).connect(this.waterGain);
+    source.onended = () => {
+      source.disconnect();
+      level.disconnect();
+    };
+    source.start();
+    this.wadeCount++;
   }
   cue(type) {
     if (!this.ctx || this.muted || !this.playing) return;

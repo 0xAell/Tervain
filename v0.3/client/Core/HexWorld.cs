@@ -135,11 +135,11 @@ public static class HexWorld
         if (!TryTile(coordinate, out var tile) || tile.Kind is HexGroundKind.Water or HexGroundKind.Bridge
             || Vale.Deck(tile.Center, Radius) || Vale.NearLandmark(tile.Center, Radius)
             || !Vale.HasFixtureClearance(tile.Center, Radius)) return false;
-        if (!Vale.CanStand(tile.Center, built)) return false;
+        if (!Vale.CanBuildOn(tile.Center, built)) return false;
         for (var i = 0; i < 6; i++)
         {
             var corner = tile.Center + CornerOffset(i);
-            if (!Vale.CanStand(corner, built) || MathF.Abs(tile.CornerElevation(i) - tile.Elevation) > .18f)
+            if (!Vale.CanBuildOn(corner, built) || MathF.Abs(tile.CornerElevation(i) - tile.Elevation) > .18f)
                 return false;
         }
         return true;
