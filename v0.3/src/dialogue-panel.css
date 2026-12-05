@@ -95,6 +95,15 @@ dialog.vale-dialogue::backdrop {
   font-variant-numeric: tabular-nums;
 }
 
+.vale-dialogue-icon {
+  width: 1.2em;
+  height: 1.2em;
+  margin-inline-end: 0.36em;
+  vertical-align: -0.25em;
+  object-fit: contain;
+  pointer-events: none;
+}
+
 @media (max-width: 540px) {
   dialog.vale-dialogue {
     inset-block-end: max(10px, env(safe-area-inset-bottom));

@@ -39,6 +39,8 @@ Cross the repaired bridge to enter initiative. Click a highlighted hex to move. 
 
 Talk to Mara or Torren to choose an answer or ask for directions. Their optional Insight and Persuasion checks show the die, modifier, DC, and outcome. Each result persists in the journey. Combat and dialogue are separate frontend modules in `src/combat-ui.js` and `src/dialogue-panel.js`, each with its own stylesheet. The combat panel reads the encounter snapshot from `Bridge.Encounter`. The dialogue panel receives the result from `Bridge.RollDialogue`.
 
+The [Vale icons](public/icons/) are individual 128 × 128 transparent PNGs for combat, dialogue, inventory, and world objects. The combat toolbar and skill checks use the icons alongside their text labels.
+
 ## Build and test
 
 Use Node.js 24 and the .NET SDK pinned in `global.json`. From this directory run the following commands. The first build restores the managed dependencies from NuGet.
