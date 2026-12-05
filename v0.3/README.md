@@ -1,4 +1,4 @@
-# The Reed Crossing · Tervain 0.3.14
+# The Reed Crossing · Tervain 0.3.15
 
 Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
 
@@ -10,7 +10,7 @@ Mara and Torren speak their histories, current advice, and reactions in their ow
 
 ## Play
 
-Open the [browser game](https://0xaell.github.io/Tervain/v0.3/) and select **New Journey** or **Continue**. Point at an object to identify it. Press F or tap the prompt to use a highlighted object within reach. Click or tap to select an object, then use its action button or press E. Right-click acts in one step. The minimap and arrows follow the main lead or a job you track from the journal. Select open ground to walk or select the objective to approach it. The journal saves your position, supplies and progress in this browser.
+Open the [browser game](https://0xaell.github.io/Tervain/v0.3/) and select **New Journey** or **Continue**. Point at an object to identify it. Press F or tap the prompt to use a highlighted object within reach. Click or tap to select an object, then use its action button or press E. Right-click acts in one step. The minimap and arrows follow the main lead or a job you track from the journal. Click open ground to walk. Hold the mouse down on ground to steer, then release to stop. Select the objective to approach it. The journal saves your position, supplies and progress in this browser.
 
 Walk or click into the shallows along either bank. Deeper water drags on your stride and the current pulls gently downstream. Footsteps send out ripples and soft splashes. The deep channel still requires the bridge.
 
@@ -27,12 +27,12 @@ Trees, rocks, and props leave room around their full silhouettes. The same scene
 | Input | Action |
 | --- | --- |
 | WASD or arrow keys, Shift | Move relative to the camera, run |
-| F, E, Space | Use a nearby object, use the selected object, roll while exploring |
+| F, E, Q, Space | Use a nearby object, use the selected object, target under the cursor, roll while exploring |
 | F, 2, 3, 4, 5, Enter | Attack, Dash, Disengage, Dodge, Stand, End turn in combat |
 | I, B, G, R | Pack, construction, hex grid, rotate a selected plan |
-| Drag the view, mouse wheel | Turn and tilt the camera, change distance |
+| Drag the view or middle mouse, mouse wheel | Turn and tilt the camera, change distance |
 | Escape, M | Cancel active travel or work, open the journal, toggle sound |
-| Click or tap / right-click | Select an object / perform its action immediately |
+| Click or tap / right-click | Select an object / approach and perform its action. While steering with keys, right-click selects peaceful objects. |
 | Touch | Tap ground or a landmark, drag to turn or tilt, use the on-screen combat controls |
 
 ## The sentinel encounter
@@ -103,6 +103,6 @@ The bridge is scaled to an 8.8 m span along local X. The top of the deck sits ab
 
 Clockwork Labs released the Unity client on December 4, 2026. The pinned Tervain source fork holds the upstream client scripts. The playable Vale compiles a local single-player browser port to WebAssembly. The port runs BitCraft’s path search, axial coordinates, dense hex index, seeded generator, timed action validation, profession work limits, project funding and pocket transfers. Those systems power world interactions and tactical hex movement. Tervain supplies the height and water data, recipe quantities, dialogue, and D&D encounter rules. Three.js renders the Vale. [Upstream revision](https://github.com/clockworklabs/BitCraftPublic/commit/2b54b028216a4b479997bfbbf9c2b66edec2551c) · [Tervain source fork](https://github.com/0xAell/Tervain/tree/vendor/client-20261204) · [Adapted source and notices](licenses/README.md).
 
-The object controls follow BitCraft’s WASD targeting and action split. The destination hex marks the end of the accepted route. Gathering repeats one cut at a time, crafting accepts a quantity, and building has separate placement, delivery, and work steps. [Movement controller](https://github.com/clockworklabs/BitCraftPublic/blob/2b54b028216a4b479997bfbbf9c2b66edec2551c/Assets/_Project/Scripts/GameSystems/UserInput/PlayerActionController_Internals.cs#L429-L501) · [Extraction queue](https://github.com/clockworklabs/BitCraftPublic/blob/2b54b028216a4b479997bfbbf9c2b66edec2551c/Assets/_Project/Scripts/GameSystems/UserInput/ActionQueue/RequestManager.cs#L319-L345) · [Crafting](https://github.com/clockworklabs/BitCraftPublic/blob/2b54b028216a4b479997bfbbf9c2b66edec2551c/BitCraftServer/packages/game/src/game/handlers/player_craft/craft.rs) · [Project contributions](https://github.com/clockworklabs/BitCraftPublic/blob/2b54b028216a4b479997bfbbf9c2b66edec2551c/BitCraftServer/packages/game/src/game/handlers/buildings/project_site_add_materials.rs).
+The object controls follow BitCraft’s WASD targeting and action split. Held directions blend into each other and release stops immediately. Click routes and interaction approaches run BitCraft’s corner-shortening algorithm through Vale’s own collision checks. The destination hex marks the chosen route endpoint. Gathering, crafting and building chain each stroke from the previous scheduled end. Gathering time uses BitCraft’s combined skill and gathering speed calculation. [Movement controller](https://github.com/clockworklabs/BitCraftPublic/blob/2b54b028216a4b479997bfbbf9c2b66edec2551c/Assets/_Project/Scripts/GameSystems/UserInput/PlayerActionController_Internals.cs#L429-L501) · [Extraction queue](https://github.com/clockworklabs/BitCraftPublic/blob/2b54b028216a4b479997bfbbf9c2b66edec2551c/Assets/_Project/Scripts/GameSystems/UserInput/ActionQueue/RequestManager.cs#L319-L345) · [Crafting](https://github.com/clockworklabs/BitCraftPublic/blob/2b54b028216a4b479997bfbbf9c2b66edec2551c/BitCraftServer/packages/game/src/game/handlers/player_craft/craft.rs) · [Project contributions](https://github.com/clockworklabs/BitCraftPublic/blob/2b54b028216a4b479997bfbbf9c2b66edec2551c/BitCraftServer/packages/game/src/game/handlers/buildings/project_site_add_materials.rs).
 
 A depleted BitCraft deposit can spawn a replacement and stop the original extraction. The Vale uses that pattern for its firs. Felling finishes the timber job and exposes the stump as a new action. [BitCraft resource depletion](https://github.com/clockworklabs/BitCraftPublic/blob/2b54b028216a4b479997bfbbf9c2b66edec2551c/BitCraftServer/packages/game/src/game/handlers/player/extract.rs#L634-L694).

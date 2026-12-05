@@ -459,7 +459,7 @@ public sealed partial class Journey
             ? "Supplies delivered. You can work on the plan." : "Supplies delivered. Bring more to start the next stage.");
     }
 
-    void CompleteConstruction(int id)
+    void CompleteConstruction(int id, double scheduledEnd)
     {
         var structure = GetPlacement(id);
         if (structure is not { Project: true } || !CanUse(structure)) return;
@@ -474,7 +474,7 @@ public sealed partial class Journey
             structure.Delivered.Clear();
             Say("build", structure.Recipe.Name + " complete.");
         }
-        else if (next < cap) StartWork(new(ActionKind.Build, id), structure.At);
+        else if (next < cap) StartWork(new(ActionKind.Build, id), structure.At, scheduledEnd);
         else Say("build", "Work saved. Bring more supplies to continue the " + structure.Recipe.Name + ".");
     }
 

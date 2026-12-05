@@ -22,11 +22,19 @@ public sealed partial class Journey
         repeatHarvest = work.Kind == ActionKind.Gather && (activeWork == work || arrivalAction == work);
     }
 
-    void CompleteHarvest(WorkTarget work)
+    float GatherDuration(Gathering node)
+    {
+        int level = Rank(experience[(int)SkillFor(node.Output)]).Level;
+        // Vale ranks grant up to the existing twofold extraction speed.
+        float skillSpeed = Math.Min(2f, 1f + .04f * (level - 1));
+        return ProfessionWork.ExtractionDuration(1.05f, skillSpeed, 1f);
+    }
+
+    void CompleteHarvest(WorkTarget work, double scheduledEnd)
     {
         var node = GetNode(work.Id);
         Gather(node, work);
-        if (repeatHarvest && GatherBlock(node, work) == null) StartWork(work, node.At);
+        if (repeatHarvest && GatherBlock(node, work) == null) StartWork(work, node.At, scheduledEnd);
         else repeatHarvest = false;
     }
 
@@ -93,7 +101,7 @@ public sealed partial class Journey
         else StartWork(work, Player);
     }
 
-    void CompleteCraft(WorkTarget work)
+    void CompleteCraft(WorkTarget work, double scheduledEnd)
     {
         var recipe = Recipes[work.Id];
         if (!crafts.TryGetValue(work.Id, out var job) || (recipe.Bench && !NearBench())) return;
@@ -101,7 +109,7 @@ public sealed partial class Journey
         crafts[work.Id] = next;
         Changed();
         if (next.Finished(CraftSteps(recipe))) ClaimCraft(work.Id, next);
-        else StartWork(work, Player);
+        else StartWork(work, Player, scheduledEnd);
     }
 
     void ClaimCraft(int index, ProgressiveCraft job)
