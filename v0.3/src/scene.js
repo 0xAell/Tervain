@@ -5,10 +5,21 @@ import { box, beam, lantern, part } from './models.js';
 import { RiverLife, lightAt, shoreLights } from './river-life.js';
 import { daylight, dressSurface, environment, paintGeometry, pigment } from './art.js';
 import { hexTerrain, WorldView } from './world-view.js';
+import { makeTargetMark } from './target-mark.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
 const TAU = Math.PI * 2;
+const siteMarkerRadius = [0.94, 0.65, 0.90, 0.81, 0.82, 0.59, 0.59];
+
+function visibleMeshes(object, target, meshes, targets) {
+  if (!object.visible) return;
+  if (object.isMesh) {
+    meshes.push(object);
+    targets.set(object, target);
+  }
+  for (const child of object.children) visibleMeshes(child, target, meshes, targets);
+}
 function batch(p) {
   p.updateMatrixWorld(true);
   const worldInverse = p.matrixWorld.clone().invert(),
@@ -523,9 +534,11 @@ export class ValeScene {
       group.add(o);
       return o;
     };
-    set('cottage', -12, -6.8, 1, 0);
-    set('reedhouse', 10, -8.9, 0.96, 0.03);
-    set('posthouse', 15, 2.1, 1.04, -0.06);
+    this.pickOccluders = [
+      set('cottage', -12, -6.8, 1, 0, scene),
+      set('reedhouse', 10, -8.9, 0.96, 0.03, scene),
+      set('posthouse', 15, 2.1, 1.04, -0.06, scene),
+    ];
     this.river = new RiverLife(scene, core, models, water);
     for (const [x, z, scale] of [
       [-19, -8, 0.9],
@@ -709,6 +722,9 @@ export class ValeScene {
     this.guardPick.visible = false;
     this.guardPick.userData.guard = true;
     scene.add(this.guardPick);
+    const groundAt = (x, z) => this.core.Height(x, z);
+    this.hoverMark = makeTargetMark(scene, groundAt, environment.paper, false);
+    this.selectedMark = makeTargetMark(scene, groundAt, environment.gold, true);
     const indicator = new T.MeshBasicMaterial({ color: environment.gold, toneMapped: false });
     this.marker = new T.Mesh(new T.OctahedronGeometry(0.18), indicator);
     scene.add(this.marker);
@@ -755,10 +771,13 @@ export class ValeScene {
     this.camera.updateProjectionMatrix();
   }
   arrive(state) {
+    this.hero.position.set(state.x, state.ground, state.z);
     this.target.set(state.x, state.ground + 0.72, state.z);
     this.hero.rotation.y = state.facing;
     this.cameraRadius = undefined;
     this.cameraBearing = this.bearing;
+    this.cameraTilt = this.tilt;
+    this.cameraPose(0, true);
   }
   cameraPose(dt, playing) {
     const widthAdjust = this.camera.aspect < 1 ? 1.27 : 1;
@@ -790,16 +809,74 @@ export class ValeScene {
   pick(clientX, clientY) {
     this.pointerRay(clientX, clientY);
     const ground = this.world.groundHit(this.ray);
-    const list = [...this.pickables, ...this.world.pickers];
-    if (this.guard.visible && this.guard.userData.alive) list.push(this.guardPick);
-    const hit = this.ray.intersectObjects(list, false)[0];
-    if (hit && (!ground || hit.distance < ground.distance)) {
-      const { site, guard, nodeId, placementId, worldX, worldZ } = hit.object.userData;
-      const x = worldX ?? hit.point.x, z = worldZ ?? hit.point.z;
-      return { site, guard, nodeId, placementId, q: ground?.tile.q, r: ground?.tile.r, x, z };
+    const meshes = [], targets = new Map();
+    const activeGuard = this.guard.visible && this.guard.userData.alive;
+    for (const [site, object] of this.sites.entries()) {
+      visibleMeshes(site === 3 && this.fixed.visible ? this.fixed : object, { site }, meshes, targets);
     }
-    if (!ground) return null;
-    return { q: ground.tile.q, r: ground.tile.r, x: ground.point.x, z: ground.point.z };
+    for (const entry of this.world.entries.values()) {
+      const { nodeId, placementId } = entry.proxy.userData;
+      visibleMeshes(entry.group, { nodeId, placementId }, meshes, targets);
+    }
+    if (activeGuard) visibleMeshes(this.guard, { guard: true }, meshes, targets);
+    const blocked = this.ray.intersectObjects(this.pickOccluders, true)[0];
+    const limit = Math.min(ground?.distance ?? Infinity, blocked?.distance ?? Infinity);
+    const exact = this.ray.intersectObjects(meshes, false)[0];
+    const axes = { q: ground?.tile.q, r: ground?.tile.r };
+    if (exact && exact.distance < limit) {
+      return { ...axes, ...this.focusAnchor(targets.get(exact.object)) };
+    }
+    // Small reeds, models with sparse silhouettes, and touch taps still have a generous
+    // hit area. An actual visible target or intervening building takes precedence.
+    const proxies = [...this.pickables, ...this.world.pickers];
+    if (activeGuard) proxies.push(this.guardPick);
+    const near = this.ray.intersectObjects(proxies, false)[0];
+    if (near && near.distance < limit) {
+      const target = this.focusAnchor(near.object.userData);
+      if (target) return { ...axes, ...target };
+    }
+    return ground ? { kind: 'ground', ...axes, x: ground.point.x, z: ground.point.z } : null;
+  }
+  focusAnchor(target) {
+    if (target?.site !== undefined) {
+      const { site } = target, at = this.siteWorld[site];
+      if (at) return {
+        kind: 'site', id: 'site:' + site, site, x: at.x, z: at.z,
+        radius: siteMarkerRadius[site] ?? 0.66,
+        lift: site === 4 ? 1.65 : 0.86,
+        ...(site === 3 && this.fixed.visible ? { floor: 0.71 } : {}),
+      };
+    }
+    if (target?.guard && this.guard.userData.alive) {
+      const { x, z } = this.guard.position;
+      return { kind: 'guard', id: 'guard', guard: true, x, z, radius: 0.73, lift: 1.90 };
+    }
+    const node = target?.nodeId !== undefined;
+    const id = node ? target.nodeId : target?.placementId;
+    const entry = this.world.entries.get((node ? 'node:' : 'placement:') + id);
+    if (!entry) return null;
+    const { x, z } = entry.data;
+    const radius = Math.max(0.56, 0.33 + 0.27 * Math.max(entry.proxy.scale.x, entry.proxy.scale.z));
+    return {
+      kind: node ? 'node' : 'placement', id: (node ? 'node:' : 'placement:') + id,
+      ...(node ? { nodeId: id } : { placementId: id }),
+      x, z, radius, lift: Math.max(0.45, entry.proxy.scale.y * 0.83),
+    };
+  }
+  setFocus(target, { selected = false } = {}) {
+    if (selected) this.selectedTarget = target;
+    else this.hoverTarget = target;
+    this.updateFocus();
+  }
+  updateFocus() {
+    const selected = this.focusAnchor(this.selectedTarget);
+    const hovered = this.focusAnchor(this.hoverTarget);
+    this.selectedMark.set(selected);
+    this.hoverMark.set(hovered?.id !== selected?.id ? hovered : null);
+  }
+  targetScreen(target) {
+    const anchor = this.focusAnchor(target);
+    return anchor ? this.worldToScreen(anchor.x, anchor.z, anchor.lift) : null;
   }
   pointerRay(clientX, clientY) {
     const b = this.canvas.getBoundingClientRect();
@@ -923,6 +1000,7 @@ export class ValeScene {
       this.marker.rotation.y = this.t;
     }
     if (this.cursor.visible && this.t - this.cursorAtTime > 1.5) this.cursor.visible = false;
+    this.updateFocus();
     this.cameraPose(dt, playing);
     if (this.softwareRenderer && this.shadowFrame++ % 4 === 0)
       this.renderer.shadowMap.needsUpdate = true;

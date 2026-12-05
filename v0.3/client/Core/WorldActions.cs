@@ -319,6 +319,8 @@ public sealed partial class Journey
     bool CanUse(Structure structure, float reach = PlacementReach) =>
         structure != null && Vale.InReach(Player, structure.At, reach + .02f, Built, Blocks);
 
+    public bool CanUsePlacement(int id) => CanUse(GetPlacement(id));
+
     public bool Transfer(int placementId, string itemId, int count)
     {
         var crate = GetPlacement(placementId);

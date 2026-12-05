@@ -30,6 +30,23 @@ function monitor(page) {
 }
 const snap = (page, name) =>
   shots ? page.screenshot({ path: shots + '/' + name + '.png' }) : Promise.resolve();
+function findTarget(page, { site, node, placement }) {
+  return page.evaluate(({ site, node, placement }) => {
+    for (const lift of [0.5, 0.8, 0.28, 1.2, 1.7, 0.05]) {
+      const [cx, cy] = site !== undefined
+        ? tervainQA.project(site, lift)
+        : tervainQA.projectWorld((node ?? placement).x, (node ?? placement).z, lift);
+      for (const [dx, dy] of [[0, 0], [-8, 0], [8, 0], [0, -12], [0, 12], [15, 0], [-15, 0]]) {
+        const x = cx + dx, y = cy + dy;
+        if (document.elementFromPoint(x, y)?.id !== 'world') continue;
+        const hit = tervainQA.pick(x, y);
+        if (hit && (site !== undefined ? hit.site === site
+          : node ? hit.nodeId === node.id : hit.placementId === placement.id)) return [x, y];
+      }
+    }
+    return null;
+  }, { site, node, placement });
+}
 try {
   const ctx = await browser.newContext({ viewport: { width: 1120, height: 700 } });
   const page = await ctx.newPage();
@@ -39,7 +56,7 @@ try {
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.4');
+  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.5');
   assert.deepEqual(await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip])), [
     ['traveler', 'Idle'],
     ['ferryman', 'Idle'],
@@ -71,15 +88,17 @@ try {
     .sort();
   assert.deepEqual(slots.sort(), supplied);
   console.log('Loaded the 3D world and its ' + supplied.length + ' supplied models.');
+  await page.locator('#pause').click();
   await page.locator('#sound').click();
+  await page.locator('#resume').click();
   await page.waitForFunction(() => {
     const a = tervainQA.audio;
     return !a.muted && a.streams.length === 2 && a.streams.every((m) => m.ready >= 2 && !m.paused);
   });
-  await page.locator('#sound').click();
+  await page.keyboard.press('m');
   assert.equal(await page.evaluate(() => tervainQA.audio.muted), true);
   const beforeDodge = await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]);
-  await page.locator('#roll').click();
+  await page.keyboard.press('Space');
   await page.waitForFunction(
     (p) =>
       Math.hypot(tervainQA.state.x - p[0], tervainQA.state.z - p[1]) > 1.5 &&
@@ -97,11 +116,15 @@ try {
   await page.locator('#resume').click();
   await snap(page, 'strand');
   console.log('Both recordings, dodge displacement, keyboard movement and pause passed.');
-  const clickSite = async (i) => {
-    const [x, y] = await page.evaluate((i) => tervainQA.project(i), i);
-    await page.mouse.click(x, y);
-  };
-  await clickSite(6);
+  const mara = await findTarget(page, { site: 6 });
+  assert.ok(mara, 'Mara can be hovered and selected');
+  await page.mouse.move(...mara);
+  await page.locator('#target-hover').filter({ hasText: 'Mara Venn' }).waitFor();
+  assert.equal(await page.evaluate(() => tervainQA.selected), null);
+  await page.mouse.click(...mara);
+  assert.equal(await page.evaluate(() => tervainQA.selected), 'site:6');
+  assert.equal(await page.evaluate(() => tervainQA.state.planned), 0);
+  await page.getByRole('button', { name: 'Talk', exact: true }).click();
   await page.waitForFunction(
     () =>
       document.querySelector('#status').textContent.includes('Mara Venn') &&
@@ -110,7 +133,9 @@ try {
     { timeout: routeTimeout },
   );
   await snap(page, 'reeve');
-  await clickSite(5);
+  const torren = await findTarget(page, { site: 5 });
+  assert.ok(torren, 'Torren has a world target');
+  await page.mouse.click(...torren, { button: 'right' });
   await page.waitForFunction(
     () =>
       document.querySelector('#status').textContent.includes('Torren') &&
@@ -124,7 +149,11 @@ try {
   assert.equal(await page.evaluate(() => tervainQA.audio.waterLevel), 0);
   await page.locator('#water-level').fill('32');
   await page.locator('#resume').click();
-  await clickSite(0);
+  const timber = await findTarget(page, { site: 0 });
+  assert.ok(timber, 'Site zero can be selected');
+  await page.mouse.click(...timber);
+  await page.locator('#target-action').filter({ hasText: 'Gather timber' }).waitFor();
+  await page.keyboard.press('e');
   await page.waitForFunction(() => tervainQA.state.timber === 1, null, { timeout: routeTimeout });
   const stage = async (test) => {
     await page.locator('#objective').click();
@@ -142,11 +171,11 @@ try {
   console.log('Restored inventory, crafted rope and repaired the bridge.');
   await snap(page, 'bridge');
   const heard = await page.evaluate(() => tervainQA.audio.splashCount);
-  await page.locator('#sound').click();
+  await page.keyboard.press('m');
   await page.waitForFunction((count) => tervainQA.audio.splashCount > count, heard, {
     timeout: routeTimeout,
   });
-  await page.locator('#sound').click();
+  await page.keyboard.press('m');
   await page.locator('#objective').click();
   await page.waitForFunction(
     () => {
@@ -168,6 +197,7 @@ try {
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
   assert.equal(await page.evaluate(() => tervainQA.state.bell), 1);
+  assert.equal(await page.locator('#objective').isVisible(), false);
   console.log('Defeated the guard, rang the bell and restored the completed journey.');
   const resources = page.locator('#field-resources summary');
   const gather = async (name, item, minimum) => {
@@ -220,6 +250,7 @@ try {
   await page.waitForFunction(() => tervainQA.world.placements.some((p) => p.slot === 'crate' && p.rotation === 1));
   await gather('Loose schist', 'stone', 1);
   const crate = await page.evaluate(() => tervainQA.world.placements.find(({ slot }) => slot === 'crate'));
+  await page.locator('#pack-toggle').click();
   await page.locator('#build-toggle').click();
   await page.locator('#field-structures summary').click();
   await page.locator('#structure-list button').filter({ hasText: 'Supply crate' }).click();
@@ -249,7 +280,14 @@ try {
   await phone
     .getByRole('button', { name: 'New Journey', exact: true })
     .tap({ timeout: routeTimeout });
-  await phone.locator('#objective').tap();
+  let mobileTimber;
+  for (let i = 0; !mobileTimber && i < 15; i++) {
+    mobileTimber = await findTarget(phone, { site: 0 });
+    if (!mobileTimber) await phone.evaluate(() => new Promise(requestAnimationFrame));
+  }
+  assert.ok(mobileTimber, 'A tap can select the timber pile');
+  await phone.touchscreen.tap(...mobileTimber);
+  await phone.locator('#target-action').filter({ hasText: 'Gather timber' }).tap();
   await phone.waitForFunction(() => tervainQA.state.timber === 1, null, { timeout: routeTimeout });
   await phone.locator('#pause').tap();
   await phone.locator('#resume').tap();

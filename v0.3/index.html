@@ -29,35 +29,32 @@
         <button class="text" id="new" hidden>New Journey</button>
       </section>
       <footer>
-        <span>TERVAIN &nbsp; 0.3.4</span
+        <span>TERVAIN &nbsp; 0.3.5</span
         ><a href="credits.html" target="_blank" rel="noopener">Credits</a>
       </footer>
     </div>
     <main id="hud" hidden>
       <section class="log">
-        <span class="eyebrow">The Reed Crossing</span
-        ><button id="objective" title="Walk to this objective">
+        <button id="objective" title="Walk to this objective">
           <span id="objective-text"></span><i aria-hidden="true">↗</i>
         </button>
       </section>
       <nav>
-        <button id="sound" aria-label="Mute sound">Sound</button
-        ><button id="pause" aria-label="Pause game">Ⅱ</button>
+        <button id="pack-toggle" aria-controls="field-pack" aria-expanded="false" title="Pack and construction (I)">Pack</button>
+        <button id="pause" aria-label="Camp journal" title="Camp journal (Escape)">Ⅱ</button>
       </nav>
-      <div class="vitals">
-        <span class="eyebrow">Traveler</span>
+      <div class="vitals" hidden>
         <div id="hearts" aria-label="Health"></div>
-      </div>
-      <div class="field-tools" role="group" aria-label="World tools">
-        <button id="pack-toggle" aria-controls="field-pack" aria-expanded="false">Pack <kbd>I</kbd></button>
-        <button id="build-toggle" aria-controls="field-pack" aria-expanded="false">Build <kbd>B</kbd></button>
-        <button id="grid-toggle" aria-pressed="false" title="Toggle the hex grid">Grid <kbd>G</kbd></button>
       </div>
       <section id="field-pack" aria-labelledby="field-title" hidden>
         <header>
           <h2 id="field-title"></h2>
           <button id="pack-close" aria-label="Close pack">×</button>
         </header>
+        <div class="pack-pages" role="group" aria-label="Pack pages">
+          <button id="supplies-toggle" aria-pressed="true">Supplies</button>
+          <button id="build-toggle" aria-pressed="false">Construction</button>
+        </div>
         <ul id="field-inventory" aria-label="Carried items"></ul>
         <ul id="field-recipes" aria-label="Available recipes"></ul>
         <details id="field-skills">
@@ -83,25 +80,38 @@
           <button id="placement-cancel">Cancel</button>
         </div>
       </section>
-      <div class="verbs">
+      <div class="verbs" hidden>
         <button id="strike">Strike <kbd>F</kbd></button
         ><button id="roll">Dodge <kbd>Space</kbd></button>
       </div>
+      <div id="target-hover" aria-hidden="true" hidden></div>
+      <section id="target" aria-labelledby="target-name" hidden>
+        <div class="target-heading">
+          <strong id="target-name"></strong>
+          <button id="target-close" aria-label="Clear selected object">×</button>
+        </div>
+        <div class="target-detail">
+          <span id="target-detail"></span>
+          <progress id="target-meter" aria-label="Target remaining" hidden></progress>
+        </div>
+        <button id="target-action"></button>
+      </section>
       <div id="status" role="status" aria-live="polite"></div>
-      <button id="use" hidden></button><progress id="work" hidden max="1"></progress>
-      <p id="keys">
-        Select ground to travel or a resource to gather &nbsp;·&nbsp; WASD move &nbsp;·&nbsp; E use
-      </p>
+      <progress id="work" aria-label="Action progress" hidden max="1"></progress>
     </main>
     <dialog id="menu">
       <h2>Camp journal</h2>
       <p id="journal"></p>
+      <div class="journal-options">
+        <button id="sound" aria-pressed="false">Mute sound</button>
+        <button id="grid-toggle" aria-pressed="false">Show hex grid</button>
+      </div>
       <label class="water-level" for="water-level">Water volume <output id="water-value"></output></label>
       <input type="range" id="water-level" min="0" max="100" step="1" />
       <p class="controls">
-        Select a resource, landmark or structure to walk there and interact. WASD moves, Shift runs,
-        E interacts, F strikes and Space dodges. I opens your pack, B opens construction, G shows the
-        hex grid and R turns a structure before placement. Drag to orbit. Scroll to zoom.
+        Click or tap an object to select it. Use its action button, press E, or right-click the object
+        to act. Select ground to walk. Drag to orbit and scroll to zoom. I opens the pack, B opens
+        construction, F strikes and Space dodges.
       </p>
       <button class="primary" id="resume">Return to the Vale</button
       ><button class="text" id="to-title">Save and return to title</button>
