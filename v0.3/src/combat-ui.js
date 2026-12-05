@@ -1,0 +1,225 @@
+import './combat-ui.css';
+
+const commands = [
+  ['attack', 'Attack', 'F', 'Spend an action to make a melee weapon attack within 5 ft.'],
+  ['dash', 'Dash', '2', 'Spend an action to gain extra movement equal to your speed.'],
+  ['disengage', 'Disengage', '3', 'Spend an action to avoid provoking opportunity attacks for the rest of the turn.'],
+  ['dodge', 'Dodge', '4', 'Spend an action to make attacks you can see harder to land until your next turn.'],
+  ['stand', 'Stand', '5', 'Spend half your movement speed to stand from prone.'],
+];
+
+const shortcuts = {
+  KeyF: 'attack',
+  Digit1: 'attack',
+  Digit2: 'dash',
+  Digit3: 'disengage',
+  Digit4: 'dodge',
+  Digit5: 'stand',
+  Enter: 'end',
+};
+
+function element(tag, className, text = '') {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+function write(node, value) {
+  if (node.textContent !== value) node.textContent = value;
+}
+
+function initiativeEntry(side) {
+  const item = element('li', 'combat-actor');
+  item.dataset.combatant = side;
+  const initiative = element('span', 'combat-actor-initiative');
+  const body = element('div', 'combat-actor-body');
+  const name = element('strong', 'combat-actor-name');
+  const stats = element('span', 'combat-actor-stats');
+  const hp = element('meter', 'combat-actor-health');
+  hp.min = 0;
+  body.append(name, stats, hp);
+  item.append(initiative, body);
+  return { item, initiative, name, stats, hp };
+}
+
+function updateActor(entry, actor, active) {
+  const values = [actor.name, actor.initiative, actor.hp, actor.maxHp, actor.ac, active].join('|');
+  if (entry.values === values) return;
+  entry.values = values;
+  write(entry.name, actor.name);
+  write(entry.initiative, String(actor.initiative));
+  entry.initiative.setAttribute('aria-label', `Initiative ${actor.initiative}`);
+  write(entry.stats, `HP ${actor.hp} / ${actor.maxHp} · AC ${actor.ac}`);
+  entry.hp.max = actor.maxHp;
+  entry.hp.value = actor.hp;
+  entry.hp.setAttribute('aria-label', `${actor.name} health`);
+  entry.item.classList.toggle('is-active', active);
+  if (active) entry.item.setAttribute('aria-current', 'true');
+  else entry.item.removeAttribute('aria-current');
+}
+
+function createAction(action, title, key, help, run) {
+  const button = element('button', 'combat-command');
+  button.type = 'button';
+  button.dataset.combatAction = action;
+  button.title = help;
+  if (key) button.setAttribute('aria-keyshortcuts', key);
+  const label = element('span', '', title);
+  button.append(label);
+  if (key) {
+    const shortcut = element('kbd', '', key === 'Enter' ? '↵' : key);
+    shortcut.setAttribute('aria-hidden', 'true');
+    button.append(shortcut);
+  }
+  button.addEventListener('click', () => run(action));
+  return { button, label };
+}
+
+function contextFor(encounter, playerTurn) {
+  const { phase, enemy, player, canAttack, moving, hint } = encounter;
+  if (phase === 'victory') return `${enemy.name} defeated.`;
+  if (phase === 'defeat') return player.stable ? 'The traveler is stable at 0 HP.' : 'The traveler fell.';
+  if (player.hp === 0) {
+    if (player.stable) return 'Stable at 0 HP.';
+    return `Death saves · ${player.deathSuccesses ?? 0} succeeded, ${player.deathFailures ?? 0} failed.`;
+  }
+  if (!playerTurn) return `${enemy.name} is taking a turn.`;
+  if (moving) return 'Moving…';
+  if (hint) return hint;
+  if (player.prone) return 'Prone · standing costs 15 ft of movement.';
+  if (!player.action) return 'Action spent.';
+  if (!canAttack) return 'Move within 5 ft to attack.';
+  return `${enemy.name} is within melee reach.`;
+}
+
+export function createCombatUI(root, { act }) {
+  const panel = element('section', 'turn-combat');
+  panel.id = 'turn-combat';
+  panel.setAttribute('aria-label', 'Turn-based combat');
+  panel.hidden = true;
+
+  const initiative = element('div', 'combat-initiative');
+  initiative.id = 'combat-initiative';
+  const roundLabel = element('span', 'combat-round');
+  const order = element('ol', 'combat-order');
+  order.setAttribute('aria-label', 'Initiative order');
+  const actors = { player: initiativeEntry('player'), enemy: initiativeEntry('enemy') };
+  initiative.append(roundLabel, order);
+
+  const dock = element('div', 'combat-dock');
+  const log = element('details', 'combat-history');
+  log.id = 'combat-log';
+  const logToggle = element('summary', '', 'Combat log');
+  const history = element('ol', 'combat-log-entries');
+  log.append(logToggle, history);
+
+  const turnState = element('div', 'combat-turn-state');
+  const turnLabel = element('strong', 'combat-turn-label');
+  turnLabel.setAttribute('aria-live', 'polite');
+  const movement = element('span', 'combat-resource combat-movement');
+  const actionStatus = element('span', 'combat-resource');
+  const reactionStatus = element('span', 'combat-resource');
+  turnState.append(turnLabel, movement, actionStatus, reactionStatus);
+
+  const actionBar = element('div', 'combat-actions');
+  actionBar.id = 'combat-actions';
+  actionBar.setAttribute('role', 'group');
+  actionBar.setAttribute('aria-label', 'Turn actions');
+  const actions = Object.fromEntries(commands.map((command) =>
+    [command[0], createAction(...command, act)]));
+  actions.end = createAction('end', 'End turn', 'Enter', 'Let the next combatant take a turn.',
+    (action) => act(panel.dataset.phase === 'victory' ? 'continue' : action));
+  actions.end.button.classList.add('combat-primary');
+  actions.retry = createAction('retry', 'Retry encounter', '', 'Return to the encounter checkpoint.', act);
+  actions.retry.button.classList.add('combat-primary');
+  actionBar.append(...Object.values(actions).map(({ button }) => button));
+
+  const notes = element('div', 'combat-notes');
+  const context = element('p', 'combat-context');
+  context.id = 'combat-context';
+  const latest = element('p', 'combat-latest');
+  latest.setAttribute('role', 'status');
+  latest.setAttribute('aria-live', 'polite');
+  notes.append(context, latest);
+  dock.append(log, turnState, actionBar, notes);
+  panel.append(initiative, dock);
+  root.append(panel);
+
+  let previousOrder = '';
+  let previousLog = '';
+
+  function update(encounter) {
+    const visible = !!encounter && encounter.phase !== 'inactive';
+    panel.hidden = !visible;
+    root.classList.toggle('turn-combat-active', visible);
+    if (!visible) {
+      log.open = false;
+      return;
+    }
+
+    const { phase, turn, round, player, enemy, canAttack, moving } = encounter;
+    panel.dataset.phase = phase;
+    const active = phase === 'active';
+    const playerTurn = active && turn === 'player';
+    const canAct = playerTurn && player.hp > 0 && !moving;
+    const orderKey = encounter.order.join(',');
+    if (orderKey !== previousOrder) {
+      order.replaceChildren(...encounter.order.map((side) => actors[side].item));
+      previousOrder = orderKey;
+    }
+    updateActor(actors.player, player, playerTurn);
+    updateActor(actors.enemy, enemy, active && turn === 'enemy');
+    write(roundLabel, `Round ${round}`);
+    write(turnLabel, playerTurn ? 'Your turn' : active ? 'Enemy turn' : 'Combat ended');
+    for (const slot of [movement, actionStatus, reactionStatus]) slot.hidden = !active;
+    if (active) {
+      write(movement, `Move ${player.remainingFeet} ft`);
+      write(actionStatus, player.action ? 'Action ready' : 'Action spent');
+      write(reactionStatus, player.reaction ? 'Reaction ready' : 'Reaction spent');
+      actionStatus.classList.toggle('is-spent', !player.action);
+      reactionStatus.classList.toggle('is-spent', !player.reaction);
+    }
+
+    for (const [action] of commands) {
+      const button = actions[action].button;
+      button.hidden = !active || (action === 'stand' && !player.prone);
+      button.disabled = !canAct || (action === 'stand' ? player.remainingFeet < 15
+        : !player.action || (action === 'attack' && !canAttack));
+    }
+    actionBar.classList.toggle('has-stand', !actions.stand.button.hidden);
+    actionBar.classList.toggle('is-outcome', !active);
+    actions.end.button.hidden = phase === 'defeat';
+    actions.end.button.disabled = active && (!playerTurn || moving);
+    write(actions.end.label, phase === 'victory' ? 'Continue' : 'End turn');
+    actions.end.button.title = phase === 'victory' ? 'Return to exploring the Vale.' : 'Let the next combatant take a turn.';
+    actions.retry.button.hidden = phase !== 'defeat';
+    write(context, contextFor(encounter, playerTurn));
+
+    const entries = (encounter.log ?? []).map((event) => typeof event === 'string' ? event : event.message);
+    const logKey = entries.join('\n');
+    log.hidden = entries.length === 0;
+    if (logKey !== previousLog) {
+      history.replaceChildren(...entries.slice(-12).reverse().map((line) => element('li', '', line)));
+      write(latest, entries.at(-1) ?? '');
+      previousLog = logKey;
+    }
+  }
+
+  function handleKey(event) {
+    if (panel.hidden || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return false;
+    if (event.target instanceof HTMLElement && (event.target.isContentEditable ||
+        event.target.matches('input, textarea, select') ||
+        (event.code === 'Enter' && event.target.closest('button, summary, a')))) return false;
+    const action = shortcuts[event.code];
+    if (!action) return false;
+    if (!event.repeat) {
+      const button = actions[action].button;
+      if (!button.hidden && !button.disabled) button.click();
+    }
+    event.preventDefault();
+    return true;
+  }
+
+  return { update, handleKey };
+}

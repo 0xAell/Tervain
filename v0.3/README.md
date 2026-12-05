@@ -1,4 +1,4 @@
-# The Reed Crossing · Tervain 0.3.12
+# The Reed Crossing · Tervain 0.4.0
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
@@ -25,12 +25,19 @@ Trees, rocks, and props leave room around their full silhouettes. The same scene
 | Input | Action |
 | --- | --- |
 | WASD or arrow keys, Shift | Move relative to the camera, run |
-| E, F, Space | Use the target or nearest object, strike, dodge |
+| E, Space | Use the target or nearest object, roll while exploring |
+| F, 2, 3, 4, Enter | Attack, Dash, Disengage, Dodge, End turn in combat |
 | I, B, G, R | Pack, construction, hex grid, rotate a selected plan |
 | Drag the view, mouse wheel | Turn and tilt the camera, change distance |
 | Escape, M | Cancel active travel or work, open the journal, toggle sound |
 | Click or tap / right-click | Select an object / perform its action immediately |
 | Touch | Tap ground or a landmark, drag to turn or tilt, use the on-screen combat controls |
+
+## The sentinel encounter
+
+Cross the repaired bridge to enter initiative. Click a highlighted hex to move. Adjacent hexes count as 5 feet, and wading in combat uses difficult terrain. The traveler has 12 HP, AC 15, and a blade with a +5 attack bonus and 1d8 + 3 damage. The sentinel has 9 HP, AC 13, and a +3 attack with 1d6 + 1 damage. Both have 30 feet of movement. Each can Attack, Dash, Disengage, or Dodge as its action. Leaving an enemy’s reach can spend that enemy’s reaction on an opportunity attack. Stand spends half the traveler’s movement when prone. Critical hits double the damage dice. A traveler at zero HP rolls death saves, and a lost encounter can be retried from the ferry road. Combat rolls and turn state persist in saves. [Fifth-edition rules attribution](licenses/SRD-5.1.md).
+
+Talk to Mara or Torren to choose an answer or ask for directions. Their optional Insight and Persuasion checks show the die, modifier, DC, and outcome. Each result persists in the journey. Combat and dialogue are separate frontend modules in `src/combat-ui.js` and `src/dialogue-panel.js`, each with its own stylesheet. The combat panel reads the encounter snapshot from `Bridge.Encounter`. The dialogue panel receives the result from `Bridge.RollDialogue`.
 
 ## Build and test
 

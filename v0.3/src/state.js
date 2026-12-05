@@ -31,6 +31,7 @@ export function unpackState(values) {
     destinationX,
     destinationZ,
     destinationGround,
+    combatRevision,
   ] = values;
   return {
     x,
@@ -63,5 +64,6 @@ export function unpackState(values) {
     destinationX,
     destinationZ,
     destinationGround,
+    combatRevision,
   };
 }

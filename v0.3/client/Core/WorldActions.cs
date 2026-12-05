@@ -226,12 +226,14 @@ public sealed partial class Journey
 
     public void VisitNode(int id)
     {
+        if (CombatLocked) return;
         var node = GetNode(id);
         if (node != null) Approach(new(ActionKind.Gather, id), node.At, node.Reach);
     }
 
     public void VisitPlacement(int id)
     {
+        if (CombatLocked) return;
         if (activeWork == new WorkTarget(ActionKind.Build, id)) return;
         var structure = GetPlacement(id);
         if (structure != null) Approach(new(ActionKind.Placed, id), structure.At, PlacementReach);
@@ -239,6 +241,7 @@ public sealed partial class Journey
 
     public void Craft(string id)
     {
+        if (CombatLocked) return;
         int index = RecipeId(id);
         if (index < 0 || Recipes[index].Places) return;
         var recipe = Recipes[index];
@@ -268,6 +271,7 @@ public sealed partial class Journey
 
     public PlacementCheck CheckPlacement(string id, float x, float z, int rotation)
     {
+        if (CombatLocked) return new(false, "Finish the encounter before building.", 0, 0, 0, 0, 0, "");
         int index = RecipeId(id);
         if (index < 0 || !Recipes[index].Places || !float.IsFinite(x) || !float.IsFinite(z)
             || MathF.Abs(x) > 23 || MathF.Abs(z) > 16)
@@ -318,6 +322,7 @@ public sealed partial class Journey
 
     public bool Transfer(int placementId, string itemId, int count)
     {
+        if (CombatLocked) return false;
         var crate = GetPlacement(placementId);
         int item = Array.IndexOf(ItemIds, itemId);
         if (crate?.Recipe.Id != "crate" || crate.Project || !CanUse(crate) || item < 0 || count == 0 || count > StackLimit || count < -StackLimit)
@@ -336,6 +341,7 @@ public sealed partial class Journey
 
     public bool Remove(int placementId)
     {
+        if (CombatLocked) return false;
         var structure = GetPlacement(placementId);
         if (!CanUse(structure))
         {

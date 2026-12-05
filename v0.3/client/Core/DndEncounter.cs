@@ -1,0 +1,411 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Tervain;
+
+public enum DndSide { Player, Sentinel }
+public enum DndAction { Attack, Dash, Disengage, Dodge, Stand }
+public enum DndOutcome { Ongoing, Victory, Defeat }
+
+public sealed record DndEvent(
+    int Id,
+    string Kind,
+    DndSide Actor,
+    string Message,
+    int? Roll = null,
+    int? OtherRoll = null,
+    int? Bonus = null,
+    int? Total = null,
+    DndSide? Target = null,
+    int? Damage = null,
+    bool Critical = false,
+    bool? Hit = null,
+    int? TargetArmor = null,
+    int? DamageDie = null,
+    int? ExtraDamageDie = null,
+    int? DamageBonus = null,
+    int RollMode = 0);
+
+public sealed record DndBattleSave(
+    uint RandomState,
+    DndSide Turn,
+    int Round,
+    int PlayerInitiative,
+    int SentinelInitiative,
+    int PlayerHp,
+    int SentinelHp,
+    int Movement,
+    bool ActionAvailable,
+    bool PlayerReaction,
+    bool SentinelReaction,
+    bool PlayerDodge,
+    bool SentinelDodge,
+    bool Disengaging,
+    int DeathSuccesses,
+    int DeathFailures,
+    bool PlayerProne,
+    bool PlayerStable,
+    bool PlayerDead,
+    DndOutcome Outcome,
+    int EventSequence,
+    DndEvent[] Events);
+
+// Combat, damage and conditions are implemented against the 2014 SRD 5.1.
+// The Journey supplies line of sight, melee reach, and the movement cost of each hex.
+public sealed class DndEncounter
+{
+    public const int PlayerMaxHp = 12;
+    public const int SentinelMaxHp = 9;
+    public const int PlayerArmor = 15;
+    public const int SentinelArmor = 13;
+    public const int SpeedFeet = 30;
+    public const int HexFeet = 5;
+    const int PlayerDexterity = 2;
+    const int SentinelDexterity = 1;
+    const int PlayerAttackBonus = 5;
+    const int SentinelAttackBonus = 3;
+    const int PlayerDamageBonus = 3;
+    const int SentinelDamageBonus = 1;
+    const int EventLimit = 12;
+    const uint DefaultSeed = 0x9e3779b9U;
+
+    readonly Func<int, int> testDie;
+    readonly List<DndEvent> events = [];
+    uint randomState;
+    int eventSequence;
+    bool disengaging;
+
+    public DndSide Turn { get; private set; }
+    public int Round { get; private set; } = 1;
+    public int PlayerInitiative { get; private set; }
+    public int SentinelInitiative { get; private set; }
+    public DndSide First => PlayerInitiative >= SentinelInitiative ? DndSide.Player : DndSide.Sentinel;
+    public int PlayerHp { get; private set; }
+    public int SentinelHp { get; private set; } = SentinelMaxHp;
+    public int Movement { get; private set; }
+    public bool ActionAvailable { get; private set; }
+    public bool PlayerReaction { get; private set; } = true;
+    public bool SentinelReaction { get; private set; } = true;
+    public bool PlayerDodge { get; private set; }
+    public bool SentinelDodge { get; private set; }
+    public bool Disengaging => disengaging;
+    public int DeathSuccesses { get; private set; }
+    public int DeathFailures { get; private set; }
+    public bool PlayerProne { get; private set; }
+    public bool PlayerStable { get; private set; }
+    public bool PlayerDead { get; private set; }
+    public DndOutcome Outcome { get; private set; }
+    public IReadOnlyList<DndEvent> Events => events;
+    public DndEvent LastEvent => events.Count == 0 ? null : events[^1];
+
+    public DndEncounter(uint seed, int playerHp = PlayerMaxHp)
+        : this(seed, playerHp, null) { }
+
+    internal DndEncounter(Func<int, int> die, int playerHp = PlayerMaxHp)
+        : this(DefaultSeed, playerHp, die ?? throw new ArgumentNullException(nameof(die))) { }
+
+    DndEncounter(uint seed, int playerHp, Func<int, int> die)
+    {
+        testDie = die;
+        randomState = seed == 0 ? DefaultSeed : seed;
+        PlayerHp = Math.Clamp(playerHp, 0, PlayerMaxHp);
+        PlayerProne = PlayerHp == 0;
+        PlayerReaction = PlayerHp > 0;
+        PlayerInitiative = Initiative(DndSide.Player, PlayerDexterity);
+        SentinelInitiative = Initiative(DndSide.Sentinel, SentinelDexterity);
+        StartTurn(First);
+    }
+
+    DndEncounter(DndBattleSave save)
+    {
+        randomState = save.RandomState == 0 ? DefaultSeed : save.RandomState;
+        PlayerInitiative = Math.Clamp(save.PlayerInitiative, 1 + PlayerDexterity, 20 + PlayerDexterity);
+        SentinelInitiative = Math.Clamp(save.SentinelInitiative, 1 + SentinelDexterity, 20 + SentinelDexterity);
+        Turn = IsSide(save.Turn) ? save.Turn : First;
+        Round = Math.Max(1, save.Round);
+        PlayerHp = Math.Clamp(save.PlayerHp, 0, PlayerMaxHp);
+        SentinelHp = Math.Clamp(save.SentinelHp, 0, SentinelMaxHp);
+        PlayerStable = PlayerHp == 0 && save.PlayerStable;
+        PlayerDead = PlayerHp == 0 && !PlayerStable && save.PlayerDead;
+        PlayerProne = PlayerHp == 0 || save.PlayerProne;
+        DeathSuccesses = PlayerHp == 0 && !PlayerStable ? Math.Clamp(save.DeathSuccesses, 0, 2) : 0;
+        DeathFailures = PlayerHp == 0 && !PlayerStable ? Math.Clamp(save.DeathFailures, 0, PlayerDead ? 3 : 2) : 0;
+        Outcome = SentinelHp == 0 ? DndOutcome.Victory
+            : PlayerStable || PlayerDead ? DndOutcome.Defeat : DndOutcome.Ongoing;
+        bool canAct = Outcome == DndOutcome.Ongoing && IsConscious(Turn);
+        Movement = canAct ? Math.Clamp(save.Movement, 0, SpeedFeet * 2) : 0;
+        ActionAvailable = canAct && save.ActionAvailable;
+        disengaging = canAct && save.Disengaging;
+        PlayerReaction = PlayerHp > 0 && save.PlayerReaction;
+        SentinelReaction = SentinelHp > 0 && save.SentinelReaction;
+        PlayerDodge = PlayerHp > 0 && save.PlayerDodge;
+        SentinelDodge = SentinelHp > 0 && save.SentinelDodge;
+        events.AddRange((save.Events ?? []).Where(entry => entry is { Id: > 0 }).TakeLast(EventLimit));
+        eventSequence = Math.Max(Math.Max(0, save.EventSequence), events.Count == 0 ? 0 : events.Max(entry => entry.Id));
+    }
+
+    public DndBattleSave Capture() => new(randomState, Turn, Round, PlayerInitiative, SentinelInitiative, PlayerHp,
+        SentinelHp, Movement, ActionAvailable, PlayerReaction, SentinelReaction, PlayerDodge, SentinelDodge,
+        disengaging, DeathSuccesses, DeathFailures, PlayerProne, PlayerStable, PlayerDead, Outcome, eventSequence,
+        events.ToArray());
+
+    public static DndEncounter Restore(DndBattleSave save) => save == null ? null : new(save);
+
+    public int StepCost(DndSide actor, int feet) => actor == DndSide.Player && PlayerProne ? feet + HexFeet : feet;
+
+    public bool TryStep(DndSide actor, int feet, bool fromMeleeReach, bool toMeleeReach)
+    {
+        if (!CanTakeTurn(actor) || feet < HexFeet || feet > SpeedFeet || feet % HexFeet != 0)
+            return false;
+        int cost = StepCost(actor, feet);
+        if (cost > Movement) return false;
+        var opponent = Other(actor);
+        if (!disengaging && fromMeleeReach && !toMeleeReach && CanReact(opponent))
+        {
+            SetReaction(opponent, false);
+            Attack(opponent, opportunity: true);
+            if (!CanTakeTurn(actor)) return false;
+        }
+        Movement -= cost;
+        return true;
+    }
+
+    public bool TryAction(DndSide actor, DndAction action, bool inMeleeReach)
+    {
+        if (!CanTakeTurn(actor)) return false;
+        if (action == DndAction.Stand)
+        {
+            if (actor != DndSide.Player || !PlayerProne || Movement < SpeedFeet / 2) return false;
+            Movement -= SpeedFeet / 2;
+            PlayerProne = false;
+            Record("stand", actor, "Traveler stands up for 15 feet of movement.");
+            return true;
+        }
+        if (!ActionAvailable || (action == DndAction.Attack && !inMeleeReach)) return false;
+        switch (action)
+        {
+            case DndAction.Attack:
+                ActionAvailable = false;
+                Attack(actor, opportunity: false);
+                return true;
+            case DndAction.Dash:
+                Movement += SpeedFeet;
+                Record("dash", actor, $"{Name(actor)} dashes and gains 30 feet of movement.");
+                break;
+            case DndAction.Disengage:
+                disengaging = true;
+                Record("disengage", actor, $"{Name(actor)} disengages.");
+                break;
+            case DndAction.Dodge:
+                SetDodge(actor, true);
+                Record("dodge", actor, $"{Name(actor)} takes the Dodge action.");
+                break;
+            default:
+                return false;
+        }
+        ActionAvailable = false;
+        return true;
+    }
+
+    public bool EndTurn(DndSide actor)
+    {
+        if (Outcome != DndOutcome.Ongoing || Turn != actor) return false;
+        var next = Other(actor);
+        if (next == First && Round < int.MaxValue) Round++;
+        StartTurn(next);
+        return true;
+    }
+
+    void StartTurn(DndSide actor)
+    {
+        Turn = actor;
+        disengaging = false;
+        SetDodge(actor, false);
+        Record("turn", actor, $"Round {Round} · {Name(actor)}.");
+        if (actor == DndSide.Player && PlayerHp == 0) DeathSave();
+        bool awake = Outcome == DndOutcome.Ongoing && IsConscious(actor);
+        SetReaction(actor, awake);
+        Movement = awake ? SpeedFeet : 0;
+        ActionAvailable = awake;
+    }
+
+    int Initiative(DndSide actor, int dexterity)
+    {
+        int roll = Roll(20), total = roll + dexterity;
+        Record("initiative", actor, $"{Name(actor)} rolls initiative. {roll} + {dexterity} = {total}.",
+            roll: roll, bonus: dexterity, total: total);
+        return total;
+    }
+
+    void Attack(DndSide actor, bool opportunity)
+    {
+        var target = Other(actor);
+        bool targetUnconscious = actor == DndSide.Sentinel && PlayerHp == 0;
+        bool advantage = actor == DndSide.Sentinel && (PlayerProne || targetUnconscious);
+        bool disadvantage = actor == DndSide.Player && PlayerProne
+            || (target == DndSide.Player ? PlayerDodge : SentinelDodge);
+        int mode = (advantage ? 1 : 0) - (disadvantage ? 1 : 0);
+        int roll = Roll(20);
+        int? other = mode == 0 ? null : Roll(20);
+        int chosen = mode > 0 ? Math.Max(roll, other.Value) : mode < 0 ? Math.Min(roll, other.Value) : roll;
+        bool player = actor == DndSide.Player;
+        int armor = player ? SentinelArmor : PlayerArmor;
+        int bonus = player ? PlayerAttackBonus : SentinelAttackBonus;
+        int total = chosen + bonus;
+        bool hit = chosen == 20 || (chosen != 1 && total >= armor);
+        bool critical = hit && (chosen == 20 || targetUnconscious);
+        int damageBonus = player ? PlayerDamageBonus : SentinelDamageBonus;
+        int faces = player ? 8 : 6;
+        int? damageDie = hit ? Roll(faces) : null;
+        int? extraDie = critical ? Roll(faces) : null;
+        int? damage = hit ? damageDie.Value + (extraDie ?? 0) + damageBonus : null;
+
+        string action = opportunity ? "makes an opportunity attack" : "attacks";
+        string rolls = other.HasValue ? $"{roll}/{other} → {chosen}" : roll.ToString();
+        string result = critical ? $"Critical hit, {damage} damage." : hit ? $"{damage} damage." : "Miss.";
+        if (target == DndSide.Player && damage is int dealt)
+        {
+            if (dealt - PlayerHp >= PlayerMaxHp) result += " Traveler dies from massive damage.";
+            else if (PlayerHp == 0 && DeathFailures + (critical ? 2 : 1) >= 3) result += " Traveler dies.";
+            else if (PlayerHp > 0 && dealt >= PlayerHp) result += " Traveler falls unconscious.";
+        }
+        Record(opportunity ? "opportunity" : "attack", actor,
+            $"{Name(actor)} {action}. {rolls} + {bonus} = {total} against AC {armor}. {result}",
+            roll, other, bonus, total, target, damage, critical, hit, armor, damageDie, extraDie,
+            hit ? damageBonus : null, mode);
+        if (damage.HasValue) ApplyDamage(target, damage.Value, critical);
+    }
+
+    void ApplyDamage(DndSide target, int damage, bool critical)
+    {
+        if (target == DndSide.Sentinel)
+        {
+            SentinelHp = Math.Max(0, SentinelHp - damage);
+            if (SentinelHp == 0)
+            {
+                SentinelReaction = false;
+                SentinelDodge = false;
+                Finish(DndOutcome.Victory);
+            }
+            return;
+        }
+
+        int was = PlayerHp;
+        PlayerHp = Math.Max(0, was - damage);
+        if (PlayerHp > 0) return;
+        PlayerProne = true;
+        PlayerReaction = false;
+        PlayerDodge = false;
+        if (Turn == DndSide.Player)
+        {
+            Movement = 0;
+            ActionAvailable = false;
+            disengaging = false;
+        }
+        if (damage - was >= PlayerMaxHp)
+        {
+            PlayerDead = true;
+            Finish(DndOutcome.Defeat);
+        }
+        else if (was == 0)
+        {
+            DeathFailures += critical ? 2 : 1;
+            if (DeathFailures >= 3)
+            {
+                DeathFailures = 3;
+                PlayerDead = true;
+                Finish(DndOutcome.Defeat);
+            }
+        }
+    }
+
+    void DeathSave()
+    {
+        int roll = Roll(20);
+        string result;
+        if (roll == 20)
+        {
+            PlayerHp = 1;
+            DeathFailures = DeathSuccesses = 0;
+            result = "Traveler regains 1 HP and is prone.";
+        }
+        else if (roll >= 10)
+        {
+            DeathSuccesses++;
+            if (DeathSuccesses == 3)
+            {
+                DeathSuccesses = DeathFailures = 0;
+                PlayerStable = true;
+                Finish(DndOutcome.Defeat);
+                result = "Traveler stabilizes and remains unconscious.";
+            }
+            else result = $"Success {DeathSuccesses}/3.";
+        }
+        else
+        {
+            DeathFailures = Math.Min(3, DeathFailures + (roll == 1 ? 2 : 1));
+            if (DeathFailures == 3)
+            {
+                PlayerDead = true;
+                Finish(DndOutcome.Defeat);
+                result = "Traveler dies.";
+            }
+            else result = $"Failure {DeathFailures}/3.";
+        }
+        Record("death-save", DndSide.Player, $"Death save {roll}. {result}",
+            roll: roll, bonus: 0, total: roll, hit: roll >= 10);
+    }
+
+    void Finish(DndOutcome outcome)
+    {
+        Outcome = outcome;
+        Movement = 0;
+        ActionAvailable = false;
+        disengaging = false;
+    }
+
+    int Roll(int faces)
+    {
+        if (testDie != null) return testDie(faces);
+
+        uint bound = uint.MaxValue - uint.MaxValue % (uint)faces;
+        do
+        {
+            randomState ^= randomState << 13;
+            randomState ^= randomState >> 17;
+            randomState ^= randomState << 5;
+        } while (randomState > bound);
+        return 1 + (int)((randomState - 1) % (uint)faces);
+    }
+
+    void Record(string kind, DndSide actor, string message, int? roll = null, int? other = null,
+        int? bonus = null, int? total = null, DndSide? target = null, int? damage = null, bool critical = false,
+        bool? hit = null, int? armor = null, int? damageDie = null, int? extraDie = null, int? damageBonus = null,
+        int rollMode = 0)
+    {
+        if (events.Count == EventLimit) events.RemoveAt(0);
+        if (eventSequence < int.MaxValue) eventSequence++;
+        events.Add(new(eventSequence, kind, actor, message, roll, other, bonus, total, target, damage, critical, hit,
+            armor, damageDie, extraDie, damageBonus, rollMode));
+    }
+
+    bool CanTakeTurn(DndSide actor) => Outcome == DndOutcome.Ongoing && Turn == actor && IsConscious(actor);
+    bool IsConscious(DndSide actor) => actor == DndSide.Player ? PlayerHp > 0 : SentinelHp > 0;
+    bool CanReact(DndSide actor) => IsConscious(actor) && (actor == DndSide.Player ? PlayerReaction : SentinelReaction);
+    static DndSide Other(DndSide actor) => actor == DndSide.Player ? DndSide.Sentinel : DndSide.Player;
+    static bool IsSide(DndSide side) => side is DndSide.Player or DndSide.Sentinel;
+    static string Name(DndSide actor) => actor == DndSide.Player ? "Traveler" : "Barrow Sentinel";
+
+    void SetReaction(DndSide actor, bool available)
+    {
+        if (actor == DndSide.Player) PlayerReaction = available;
+        else SentinelReaction = available;
+    }
+
+    void SetDodge(DndSide actor, bool active)
+    {
+        if (actor == DndSide.Player) PlayerDodge = active;
+        else SentinelDodge = active;
+    }
+}

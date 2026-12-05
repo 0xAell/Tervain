@@ -20,12 +20,12 @@ export function describeTarget(hit, state, world, siteName) {
   if (!targetKey(hit)) return null;
   if (hit.guard) {
     if (!state.built || state.guardHealth <= 0) return null;
-    const close = Math.hypot(state.x - state.guardX, state.z - state.guardZ) < 2.65;
+    const close = Math.hypot(state.x - state.guardX, state.z - state.guardZ) < 2.1;
     return {
       name: 'Barrow sentinel',
-      detail: state.guardPhase === 1 ? 'Preparing a strike' : 'Guarding the bell',
+      detail: 'Guarding the bell',
       action: close ? 'Strike' : 'Approach',
-      meter: [state.guardHealth, 3],
+      meter: [state.guardHealth, 9],
     };
   }
   if (hit.nodeId !== undefined) {

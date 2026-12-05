@@ -7,7 +7,8 @@ using System.Text.Json.Serialization;
 
 namespace Tervain;
 
-public sealed record Save(int Version, float X, float Z, int Timber, int Rush, bool Rope, bool Built, bool GuardDown, bool Bell, int Hp, SavedWorld World = null);
+public sealed record Save(int Version, float X, float Z, int Timber, int Rush, bool Rope, bool Built, bool GuardDown, bool Bell,
+    int Hp, SavedWorld World = null, SavedEncounter Combat = null, uint CombatSeed = 0, SavedTalkCheck[] TalkChecks = null);
 [JsonSerializable(typeof(Save))]
 internal partial class SaveContext : JsonSerializerContext { }
 
@@ -17,9 +18,8 @@ public sealed partial class Journey
     List<Vector2> route = [];
     int next;
     WorkTarget? arrivalAction, activeWork;
-    float workTime, strike, roll, rollLock, enemyTimer;
+    float workTime, strike, roll, rollLock, enemyFlash;
     const float ShinDepth = .22f;
-    int enemyPhase; // Waiting, wind-up, recovery.
     Vector2 rollDirection;
     readonly Queue<string> notices = new();
 
@@ -33,16 +33,16 @@ public sealed partial class Journey
     public bool Rope => Count(Item.Rope) > 0;
     public bool Built { get; private set; }
     public bool Bell { get; private set; }
-    public int Hp { get; private set; } = 3;
-    public int GuardHp { get; private set; } = 3;
+    public int Hp { get; private set; } = DndEncounter.PlayerMaxHp;
+    public int GuardHp { get; private set; } = DndEncounter.SentinelMaxHp;
     public bool Dirty { get; private set; }
     public float WorkFraction => activeWork is WorkTarget target ? workTime / WorkDuration(target) : 0;
     public int Work => activeWork is WorkTarget target ? target.Kind == ActionKind.Site ? target.Id : 6 + (int)target.Kind : -1;
     public float Strike => strike;
     public float Roll => roll;
-    public int GuardPhase => enemyPhase;
-    public int Planned => route.Count - next;
-    public Vector2 Destination => Planned > 0 ? route[^1] : Player;
+    public int GuardPhase => enemyFlash > 0 ? 2 : battle is { Outcome: DndOutcome.Ongoing, Turn: DndSide.Sentinel } && !CombatMoving ? 1 : 0;
+    public int Planned => CombatLocked ? combatPath.Count + (combatStep.HasValue ? 1 : 0) : route.Count - next;
+    public Vector2 Destination => CombatLocked ? CombatDestination : Planned > 0 ? route[^1] : Player;
     float WorkDuration(WorkTarget target) => target.Kind switch
     {
         ActionKind.Site => target.Id == 3 ? 1.2f : .65f,
@@ -68,6 +68,7 @@ public sealed partial class Journey
     }
     public bool Go(float x, float z)
     {
+        if (CombatLocked) return PlanCombatMove(x, z);
         Cancel();
         if (!float.IsFinite(x) || !float.IsFinite(z) || MathF.Abs(x) > 21 || MathF.Abs(z) > 14) return false;
         var destination = new Vector2(x, z);
@@ -90,7 +91,7 @@ public sealed partial class Journey
     }
     public void Visit(int i)
     {
-        if (i < 0 || i >= Vale.Sites.Length) return;
+        if (CombatLocked || i < 0 || i >= Vale.Sites.Length) return;
         var s = Vale.Sites[i];
         var target = new WorkTarget(ActionKind.Site, i);
         // Prefer the dressed approach at a landmark, then fall back to any open neighboring hex.
@@ -116,6 +117,7 @@ public sealed partial class Journey
     }
     public void Interact()
     {
+        if (CombatLocked) return;
         var site = Nearest();
         var node = GetNode(NearNode());
         var placed = GetPlacement(NearPlacement());
@@ -173,7 +175,7 @@ public sealed partial class Journey
                 return;
             }
             var line = Bell ? "Hear that? The grain carts can cross before sundown." :
-                Built ? (GuardHp > 0 ? "Watch the sentinel’s shield. When it drops, strike." : "Give the bell a pull. They’re waiting for us upriver.") :
+                Built ? (GuardHp > 0 ? "Watch your footing near the sentinel. Move in, strike, and keep enough movement to choose your ground." : "Give the bell a pull. They’re waiting for us upriver.") :
                 Rope ? "Good rope. Lash the timbers to the posts on this bank." :
                 Rush > 0 ? "My bench is by the house. Twist those rushes tight." :
                 Timber > 0 ? "Cut the rushes south of my boat. The flood spared a good stand." :
@@ -191,7 +193,7 @@ public sealed partial class Journey
             3 when Built => "The timbers hold. Rillford lies across the river.",
             3 when Timber == 0 || !Rope => "Fit the crossing with timber and braided rope.",
             4 when !Built => "Repair the crossing to reopen the road.",
-            4 when GuardHp > 0 => "The barrow guard watches the bell. Strike from close range.",
+            4 when GuardHp > 0 => "The sentinel watches the bell. Close to melee range on your turn.",
             4 when Bell => "The bell carries across the Vale.",
             _ => ""
         };
@@ -208,7 +210,7 @@ public sealed partial class Journey
             case ActionKind.Craft: CompleteCraft(target); return;
             case ActionKind.Build: CompleteConstruction(target.Id); return;
             case ActionKind.Placed:
-                Hp = 3; Dirty = true; Say("rest", "You warm your hands and recover your health."); return;
+                Hp = DndEncounter.PlayerMaxHp; Dirty = true; Say("rest", "You warm your hands and recover your health."); return;
         }
         switch (target.Id)
         {
@@ -220,20 +222,10 @@ public sealed partial class Journey
         }
         Changed();
     }
-    public void Attack()
-    {
-        if (strike > 0 || roll > 0 || activeWork != null) return;
-        CancelRoute(); strike = .46f;
-        if (Built && GuardHp > 0 && Vector2.Distance(Player, Guard) < 2.65f)
-        {
-            GuardHp--; var to = Guard - Player; Facing = MathF.Atan2(to.X, to.Y);
-            if (GuardHp == 0) { enemyPhase = 0; Dirty = true; Say("defeat", "The guard falls. Ring the Rillford bell."); }
-            else Say("hit", "Your blade catches the guard.");
-        }
-        else Say("swing", "");
-    }
+    public void Attack() => CombatCommand("attack");
     public void Dodge()
     {
+        if (CombatLocked) { CombatCommand("dodge"); return; }
         if (rollLock > 0 || activeWork != null) return;
         if (WaterDepth >= ShinDepth) return;
         CancelRoute(); roll = .29f; rollLock = .95f; rollDirection = new(MathF.Sin(Facing), MathF.Cos(Facing)); Say("roll", "");
@@ -258,11 +250,14 @@ public sealed partial class Journey
     }
     void TickOne(float dt, Vector2 keys, bool sprint)
     {
+        strike = Math.Max(0, strike - dt);
+        enemyFlash = Math.Max(0, enemyFlash - dt);
+        if (CombatLocked) { TickEncounter(dt); TickWorld(dt); return; }
         var before = Player;
         float depth = WaterDepth;
         var current = Vale.WadingCurrent(Player, depth);
         bool walking = true;
-        strike = Math.Max(0, strike - dt); rollLock = Math.Max(0, rollLock - dt);
+        rollLock = Math.Max(0, rollLock - dt);
         if (roll > 0 && depth >= ShinDepth) roll = 0;
         if (roll > 0)
         {
@@ -309,42 +304,18 @@ public sealed partial class Journey
         Speed = walking ? distance / dt : 0;
         if (distance > .01f * dt) Dirty = true;
         TickWorld(dt);
-        if (Built && GuardHp > 0) TickGuard(dt);
+        StartEncounter();
     }
     static float SprintRoom(float depth)
     {
         var wet = Math.Clamp((depth - .05f) / (ShinDepth - .05f), 0, 1);
         return 1 - wet * wet * (3 - 2 * wet);
     }
-    void TickGuard(float dt)
-    {
-        var delta = Player - Guard; var d = delta.Length();
-        if (enemyPhase > 0)
-        {
-            enemyTimer -= dt;
-            if (enemyTimer <= 0 && enemyPhase == 1)
-            {
-                if (d < 2.05f && roll <= 0)
-                {
-                    Hp--; Dirty = true; Say("hurt", "The guard strikes.");
-                    if (Hp <= 0) { Player = Vale.Arrival; Hp = 3; GuardHp = 3; Guard = new(9.4f, -2); Cancel(); Say("recover", "You wake beside the ferryman’s road."); }
-                }
-                enemyPhase = 2; enemyTimer = 1.2f;
-            }
-            else if (enemyTimer <= 0) enemyPhase = 0;
-        }
-        else if (d < 1.8f) { enemyPhase = 1; enemyTimer = .82f; Say("warn", ""); }
-        else if (d < 7 && Player.X > 5.25f)
-        {
-            var to = Guard + Vector2.Normalize(delta) * Math.Min(d, dt * 1.45f);
-            if (Vale.Segment(Guard, to, true, Blocks)) Guard = to;
-        }
-    }
-
     public string SaveGame()
     {
         Dirty = false;
-        return JsonSerializer.Serialize(new Save(4, Player.X, Player.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld()), SaveContext.Default.Save);
+        return JsonSerializer.Serialize(new Save(5, Player.X, Player.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
+            SaveEncounter(), combatSeed, talkChecks.Select(pair => new SavedTalkCheck(pair.Key, pair.Value)).ToArray()), SaveContext.Default.Save);
     }
     public static Journey Load(string json)
     {
@@ -353,9 +324,9 @@ public sealed partial class Journey
         try
         {
             var s = JsonSerializer.Deserialize(json, SaveContext.Default.Save);
-            if (s is null || s.Version is not (3 or 4)) return game;
+            if (s is null || s.Version is not (3 or 4 or 5)) return game;
             game.Built = s.Built; game.Bell = s.Built && s.Bell;
-            game.GuardHp = s.Built && (s.GuardDown || game.Bell) ? 0 : 3;
+            game.GuardHp = s.Built && (s.GuardDown || game.Bell) ? 0 : DndEncounter.SentinelMaxHp;
             if (s.World != null) game.LoadWorld(s.World);
             else
             {
@@ -363,10 +334,15 @@ public sealed partial class Journey
                 game.Add(Item.Rope, !s.Built && s.Rope ? 1 : 0);
                 game.Add(Item.Reeds, s.Built || game.Rope ? 0 : Math.Clamp(s.Rush, 0, 1));
             }
-            game.Hp = Math.Clamp(s.Hp, 1, 3);
+            game.Hp = s.Version >= 5 ? Math.Clamp(s.Hp, 1, DndEncounter.PlayerMaxHp) : Math.Clamp(s.Hp, 1, 3) * (DndEncounter.PlayerMaxHp / 3);
             var pos = new Vector2(s.X, s.Z);
             if (s.Built || pos.X < Vale.RiverX(pos.Y))
                 game.Player = Vale.NearestStandable(pos, s.Built, game.Blocks);
+            game.combatSeed = s.CombatSeed;
+            foreach (var check in s.TalkChecks ?? [])
+                if (check != null && check.Site is (5 or 6) && check.Roll is >= 1 and <= 20)
+                    game.talkChecks.TryAdd(check.Site, check.Roll);
+            game.LoadEncounter(s.Combat);
         }
         catch (JsonException) { }
         return game;
