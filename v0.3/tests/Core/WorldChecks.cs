@@ -1,0 +1,92 @@
+using System;
+using System.Linq;
+using System.Numerics;
+using System.Text.Json;
+using Tervain;
+
+static class WorldChecks
+{
+    static WorldView Snapshot(Journey game) => JsonSerializer.Deserialize(game.ReadWorld(), WorldDisplayContext.Default.WorldView);
+    static int Count(Journey game, string id) => Snapshot(game).Inventory.FirstOrDefault(item => item.Id == id)?.Count ?? 0;
+
+    static void WaitForWork(Journey game)
+    {
+        for (int frame = 0; frame < 2400; frame++)
+        {
+            game.Tick(1f / 60, 0, 0, false);
+            if (game.Planned == 0 && game.Work < 0) return;
+        }
+        throw new Exception("World action did not finish.");
+    }
+
+    public static void Run(Action<bool, string> check)
+    {
+        var game = new Journey();
+        var nodes = Snapshot(game).Nodes;
+        check(nodes.Length == 16 && nodes.All(n => n.Remaining == n.Capacity), "the authored resource stands are on valid hexes");
+        var wood = nodes.First(n => n.Slot == "pine");
+        var stone = nodes.First(n => n.Slot == "stone");
+        var reeds = nodes.First(n => n.Slot == "rush");
+        var copper = nodes.First(n => n.Slot == "copper");
+
+        game.VisitNode(copper.Id);
+        WaitForWork(game);
+        check(Count(game, "copper") == 0 && Snapshot(game).Nodes.Single(n => n.Id == copper.Id).Remaining == copper.Capacity, "copper seams require a pickaxe");
+        game.VisitNode(wood.Id);
+        game.Tick(.16f, 1, 0, false);
+        WaitForWork(game);
+        check(Count(game, "wood") == 0, "manual movement cancels gathering before its reward");
+        for (int i = 0; i < wood.Capacity; i++) { game.VisitNode(wood.Id); WaitForWork(game); }
+        check(Count(game, "wood") == 3 && Snapshot(game).Nodes.Single(n => n.Id == wood.Id).Remaining == 0, "a resource depletes as each completed harvest adds to the pack");
+        game.VisitNode(wood.Id);
+        WaitForWork(game);
+        check(Count(game, "wood") == 3, "depleted resources yield nothing until regrowth");
+        check(Snapshot(game).Skills.Single(s => s.Id == "woodcutting").Level == 2, "finished harvests raise the relevant skill");
+        var save = game.SaveGame();
+        game = Journey.Load(save);
+        check(Count(game, "wood") == 3 && Snapshot(game).Nodes.Single(n => n.Id == wood.Id).Remaining == 0
+            && Snapshot(game).Skills.Single(s => s.Id == "woodcutting").Level == 2, "packs, depleted resources, and skills survive reload");
+        for (int i = 0; i < 600; i++) game.Tick(1f / 6, 0, 0, false);
+        check(Snapshot(game).Nodes.Single(n => n.Id == wood.Id).Remaining == wood.Capacity, "depleted stands recover on the world clock");
+
+        game.VisitNode(reeds.Id);
+        WaitForWork(game);
+        game.Craft("rope");
+        WaitForWork(game);
+        check(Count(game, "reeds") == 0 && Count(game, "rope") == 1, "craft consumes the recipe once when work finishes");
+
+        var candidates = HexWorld.Cells.OrderBy(t => Vector2.DistanceSquared(t.Center, game.Player));
+        var destination = candidates.First(t => game.CheckPlacement("crate", t.Center.X, t.Center.Y, -1).Ok);
+        var at = destination.Center;
+        var checkHex = game.CheckPlacement("crate", at.X + .04f, at.Y, -1);
+        check(checkHex.Ok && checkHex.Rotation == 5 && (checkHex.X, checkHex.Z) == (at.X, at.Y), "placement preview snaps to a hex and normalizes its six rotations");
+        check(game.Place("crate", at.X, at.Y, -1), "a valid nearby hex accepts its structure");
+        var placed = Snapshot(game).Placements.Single();
+        check(Count(game, "wood") == 0 && Count(game, "rope") == 0
+            && !game.Place("crate", at.X, at.Y, 1) && !game.Go(at.X, at.Y), "placement spends once and claims a solid occupied hex");
+
+        for (int i = 0; i < stone.Capacity; i++) { game.VisitNode(stone.Id); WaitForWork(game); }
+        check(Count(game, "stone") == 3 && !game.Transfer(placed.Id, "stone", 2), "storage interacts only in reach of its owning structure");
+        game.VisitPlacement(placed.Id);
+        WaitForWork(game);
+        check(game.Transfer(placed.Id, "stone", 2) && !game.Remove(placed.Id), "a crate stores supplies and protects them from demolition");
+        game = Journey.Load(game.SaveGame());
+        var restored = Snapshot(game).Placements.Single();
+        check(restored.Id == placed.Id && restored.Rotation == 5 && restored.Stored.Single().Count == 2
+            && !game.Go(at.X, at.Y), "structure footprint, rotation, and contents restore together");
+        check(game.Transfer(placed.Id, "stone", -2) && game.Remove(placed.Id) && game.Go(at.X, at.Y)
+            && Count(game, "wood") == 3 && Count(game, "stone") == 3, "empty crate dismantle refunds materials and removes collision");
+
+        game.Craft("pickaxe");
+        WaitForWork(game);
+        check(Count(game, "pickaxe") == 1 && Count(game, "stone") == 0, "tool crafting finds a workbench and consumes its recipe");
+        game.VisitNode(copper.Id);
+        WaitForWork(game);
+        check(Count(game, "copper") == 2, "the completed pickaxe unlocks mining with increased yield");
+
+        const string oldSave = """{"Version":3,"X":-10,"Z":3,"Timber":1,"Rush":0,"Rope":true,"Built":false,"GuardDown":false,"Bell":false,"Hp":3}""";
+        game = Journey.Load(oldSave);
+        check(Count(game, "wood") == 1 && Count(game, "rope") == 1 && game.ObjectiveSite == 3,
+            "previous crossing saves migrate into the field pack without losing quest progress");
+    }
+}

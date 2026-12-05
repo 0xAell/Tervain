@@ -2,6 +2,7 @@ import { unpackState } from './state.js';
 import { Models } from './models.js';
 import { ValeScene } from './scene.js';
 import { Soundscape } from './sound.js';
+import { fieldPack } from './field-pack.js';
 
 const el = (id) => document.getElementById(id);
 const saveKey = 'tervain:0.3:reed-crossing:1';
@@ -25,6 +26,8 @@ let core,
   view,
   models,
   state,
+  field,
+  world,
   playing = false,
   paused = false,
   last = 0,
@@ -40,7 +43,6 @@ const keys = new Set(),
     'Talk to Torren',
     'Talk to Mara Venn',
   ];
-const names = ['Timber', 'Rushes', 'Rope'];
 const controls = new Set([
   'KeyW',
   'KeyA',
@@ -72,6 +74,7 @@ function showTitle() {
   playing = false;
   paused = false;
   keys.clear();
+  field.reset();
   sound.pause();
   el('hud').hidden = true;
   el('title').hidden = false;
@@ -87,6 +90,7 @@ function start(fresh = false) {
   keys.clear();
   lastHud = '';
   state = unpackState(core.State());
+  refreshWorld(true);
   el('status').textContent = '';
   el('title').hidden = true;
   el('hud').hidden = false;
@@ -107,6 +111,9 @@ function refreshHud() {
     state.health,
     state.guardHealth,
     state.near,
+    state.nearNode,
+    state.nearPlacement,
+    world?.revision,
     state.objective,
   ].join(',');
   if (sig !== lastHud) {
@@ -121,10 +128,9 @@ function refreshHud() {
       }),
     );
     el('hearts').setAttribute('aria-label', state.health + ' of 3 health');
-    const supplies = [state.timber, state.rush, state.rope];
-    const inventory = names.filter((_, i) => supplies[i] > 0);
-    el('pack').textContent = inventory.join(' · ');
     const near = state.near;
+    const node = nearResource();
+    const structure = nearStructure();
     const examined = [
       state.timber || state.built,
       state.rush || state.rope || state.built,
@@ -132,10 +138,10 @@ function refreshHud() {
       state.built,
       state.bell,
     ];
-    el('use').hidden = near < 0;
+    el('use').hidden = field.placing || (near < 0 && !node && !structure);
     el('use').textContent =
       near < 0
-        ? ''
+        ? node ? 'Gather ' + node.name : structure ? 'Use ' + structure.name : ''
         : examined[near]
           ? [
               'Inspect timber',
@@ -150,6 +156,31 @@ function refreshHud() {
   el('work').hidden = state.work < 0;
   if (state.work >= 0) el('work').value = state.workFraction;
 }
+function nearResource() {
+  return world?.nodes.find(({ id, remaining }) => id === state.nearNode && remaining > 0);
+}
+function nearStructure() {
+  return world?.placements.find(({ id }) => id === state.nearPlacement);
+}
+let worldContext;
+function refreshWorld(force = false) {
+  const context = [state.worldRevision, state.near, state.nearPlacement].join(',');
+  if (!force && context === worldContext) return;
+  worldContext = context;
+  world = JSON.parse(core.World());
+  view.syncWorld(world);
+  field.update(world, state);
+}
+function interact() {
+  const node = nearResource();
+  const structure = nearStructure();
+  if (state.near >= 0) core.Act();
+  else if (node) core.VisitNode(node.id);
+  else if (structure) {
+    core.VisitPlacement(structure.id);
+    field.openStructure(structure.id);
+  } else core.Act();
+}
 function syncSound() {
   el('sound').textContent = sound.muted ? 'Muted' : 'Sound';
   el('sound').setAttribute('aria-label', sound.muted ? 'Enable sound' : 'Mute sound');
@@ -158,6 +189,7 @@ function pause() {
   if (!playing || paused) return;
   paused = true;
   keys.clear();
+  field.reset();
   save();
   sound.pause();
   el('journal').textContent = core.Objective();
@@ -193,7 +225,7 @@ el('sound').onclick = () => {
   sound.toggle();
   syncSound();
 };
-el('use').onclick = () => core.Act();
+el('use').onclick = interact;
 el('strike').onclick = () => core.Attack();
 el('roll').onclick = () => core.Dodge();
 el('objective').onclick = () => {
@@ -209,13 +241,17 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (e.code === 'Escape') {
     e.preventDefault();
-    pause();
+    if (!field.escape()) pause();
     return;
   }
   if (e.target.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space')) return;
   const act = {
-    KeyE: () => core.Act(),
+    KeyE: interact,
     KeyF: () => core.Attack(),
+    KeyI: () => field.toggle('craft'),
+    KeyB: () => field.toggle('place'),
+    KeyG: () => field.toggleGrid(),
+    KeyR: () => field.turn(),
     Space: () => core.Dodge(),
     KeyM: () => {
       sound.toggle();
@@ -249,6 +285,9 @@ el('world').addEventListener('pointerdown', (e) => {
   el('world').setPointerCapture(e.pointerId);
 });
 el('world').addEventListener('pointermove', (e) => {
+  if (playing && !paused && !pointer && e.pointerType !== 'touch') {
+    field.hover(e.clientX, e.clientY);
+  }
   if (!pointer || pointer.id !== e.pointerId) return;
   const dx = e.clientX - pointer.x;
   if (Math.hypot(dx, e.clientY - pointer.y) > 7) pointer.drag = true;
@@ -262,12 +301,19 @@ el('world').addEventListener('pointerup', (e) => {
   const click = !pointer.drag;
   pointer = null;
   if (!click || !playing || paused) return;
+  if (field.pick(e.clientX, e.clientY)) return;
   const hit = view.pick(e.clientX, e.clientY);
   if (!hit) return;
   if (hit.guard) {
     if (Math.hypot(state.x - state.guardX, state.z - state.guardZ) < 2.65) core.Attack();
     else core.Go(state.guardX, state.guardZ);
   } else if (hit.site !== undefined) core.Visit(hit.site);
+  else if (hit.nodeId !== undefined) core.VisitNode(hit.nodeId);
+  else if (hit.placementId !== undefined) {
+    core.VisitPlacement(hit.placementId);
+    const structure = world.placements.find(({ id }) => id === hit.placementId);
+    if (structure) field.openStructure(structure.id);
+  }
   else if (core.Go(hit.x, hit.z)) view.cursorAt(hit.x, hit.z);
 });
 el('world').addEventListener('lostpointercapture', () => {
@@ -298,6 +344,7 @@ function frame(now) {
       keys.has('ShiftLeft') || keys.has('ShiftRight'),
     );
     state = unpackState(core.State());
+    refreshWorld();
     refreshHud();
     if (now - (view.lastWaterMix ?? -500) > 200) {
       sound.riverDistance(core.Bank(state.x, state.z));
@@ -343,6 +390,8 @@ async function open() {
   core.Start('');
   state = unpackState(core.State());
   view = new ValeScene(el('world'), core, models);
+  field = fieldPack(core, view, () => el('world').focus({ preventScroll: true }));
+  refreshWorld(true);
   showTitle();
   syncSound();
   if (new URLSearchParams(location.search).has('qa')) {
@@ -351,6 +400,14 @@ async function open() {
       get state() {
         return { ...state };
       },
+      get world() { return world; },
+      tilePlacement(recipe, x, z, rotation = 0) {
+        return JSON.parse(core.CheckPlacement(recipe, x, z, rotation));
+      },
+      projectWorld(x, z, lift = 0.5) {
+        return view.worldToScreen(x, z, lift);
+      },
+      pick(x, y) { return view.pick(x, y); },
       get playing() {
         return playing;
       },
@@ -366,6 +423,7 @@ async function open() {
           ),
         ];
       },
+      get loadedAssets() { return [...models.templates.keys()]; },
       get cast() {
         return [view.hero, ...view.residents.values(), view.guard].map((o) => ({
           slot: o.userData.slot,

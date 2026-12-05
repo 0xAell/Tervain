@@ -1,0 +1,310 @@
+export function fieldPack(core, view, focusWorld) {
+  const find = (id) => document.getElementById(id);
+  const pack = find('field-pack');
+  const bag = find('field-inventory');
+  const recipes = find('field-recipes');
+  const placement = find('placement');
+  const confirm = find('placement-confirm');
+  const status = find('placement-status');
+  const toggles = { craft: find('pack-toggle'), place: find('build-toggle') };
+  let data, context, tab, blueprint, tile, rotation, structureId;
+  let grid = false;
+
+  function draw() {
+    if (!tab || !data) return;
+    find('field-skills').hidden = tab !== 'craft';
+    find('field-resources').hidden = tab !== 'craft';
+    find('field-structures').hidden = tab !== 'place' || data.placements.length === 0;
+    if (tab === 'structure') {
+      drawStructure();
+      return;
+    }
+    find('field-title').textContent = tab === 'craft' ? 'Traveler’s pack' : 'Construction';
+    bag.hidden = tab === 'place';
+    bag.replaceChildren(...data.inventory.filter(({ count }) => count > 0).map((item) => {
+      const row = document.createElement('li');
+      const count = document.createElement('strong');
+      count.textContent = item.count;
+      row.append(item.name, count);
+      return row;
+    }));
+    if (!bag.children.length) {
+      const empty = document.createElement('li');
+      empty.textContent = 'Your pack is empty.';
+      bag.append(empty);
+    }
+    find('skill-list').replaceChildren(...(data.skills || []).map((skill) => {
+      const row = document.createElement('li');
+      const label = document.createElement('label');
+      const progress = document.createElement('progress');
+      label.textContent = skill.name + ' · Level ' + skill.level + ' · ' + skill.xp + ' / ' + skill.next;
+      progress.max = skill.next;
+      progress.value = skill.xp;
+      label.append(progress);
+      row.append(label);
+      return row;
+    }));
+    const focused = document.activeElement?.dataset.recipe;
+    recipes.replaceChildren(...data.recipes.filter(({ kind }) => kind === tab).map((recipe) => {
+      const row = document.createElement('li');
+      const button = document.createElement('button');
+      const cost = document.createElement('small');
+      button.dataset.recipe = recipe.id;
+      button.textContent = recipe.name;
+      button.title = recipe.description;
+      cost.textContent = recipe.cost.map(({ count, name }) => count + ' ' + name).join(' · ');
+      button.append(cost);
+      button.disabled = !recipe.canMake;
+      button.onclick = () => {
+        if (tab === 'place') begin(recipe);
+        else core.Craft(recipe.id);
+      };
+      row.append(button);
+      if (recipe.station === 'bench') {
+        const label = document.createElement('small');
+        label.textContent = 'At a workbench';
+        row.append(label);
+      }
+      return row;
+    }));
+    find('field-note').textContent = tab === 'craft'
+      ? 'Select trees, reeds, or deposits to gather. Stand beside a workbench to make tools.'
+      : 'Choose a plan, select a free hex nearby, then place it.';
+    if (focused) recipes.querySelector('[data-recipe="' + CSS.escape(focused) + '"]')?.focus();
+    if (find('field-resources').open && tab === 'craft') drawResources();
+    if (find('field-structures').open && tab === 'place') drawStructures();
+  }
+
+  function drawStructures() {
+    const rows = data.placements.map((structure) => {
+      const row = document.createElement('li');
+      const button = document.createElement('button');
+      button.textContent = structure.name + ' · Hex ' + structure.q + ', ' + structure.r;
+      button.onclick = () => {
+        core.VisitPlacement(structure.id);
+        openStructure(structure.id);
+        focusWorld();
+      };
+      row.append(button);
+      return row;
+    });
+    find('structure-list').replaceChildren(...rows);
+  }
+
+  function openStructure(id) {
+    structureId = id;
+    tab = 'structure';
+    pack.hidden = false;
+    for (const toggle of Object.values(toggles)) toggle.setAttribute('aria-expanded', 'false');
+    draw();
+  }
+
+  function drawResources() {
+    if (!data || !context) return;
+    const closest = new Map();
+    for (const node of data.nodes.filter(({ remaining }) => remaining > 0)) {
+      const distance = Math.hypot(context.x - node.x, context.z - node.z);
+      if (!context.built && Math.sign(node.x) !== Math.sign(context.x)) continue;
+      if (!closest.has(node.name) || closest.get(node.name).distance > distance)
+        closest.set(node.name, { ...node, distance });
+    }
+    const rows = [...closest.values()].sort((a, b) => a.distance - b.distance).map((node) => {
+      const row = document.createElement('li');
+      const button = document.createElement('button');
+      button.textContent = node.name + ' · ' + Math.round(node.distance) + ' m';
+      button.dataset.resource = node.id;
+      button.onclick = () => {
+        close();
+        focusWorld();
+        core.VisitNode(node.id);
+      };
+      row.append(button);
+      return row;
+    });
+    find('resource-list').replaceChildren(...rows);
+  }
+
+  function drawStructure() {
+    const structure = data.placements.find(({ id }) => id === structureId);
+    if (!structure) {
+      close();
+      return;
+    }
+    const reachable = context?.nearPlacement === structure.id;
+    find('field-title').textContent = structure.name;
+    bag.hidden = structure.slot !== 'crate';
+    const transferList = (list, items, direction, heading) => {
+      const section = document.createElement('li');
+      section.className = 'field-caption';
+      section.textContent = heading;
+      list.replaceChildren(section);
+      for (const item of items.filter(({ count }) => count > 0)) {
+        const row = document.createElement('li');
+        const button = document.createElement('button');
+        button.textContent = (direction > 0 ? 'Store ' : 'Take ') + item.name + ' (' + item.count + ')';
+        button.disabled = !reachable;
+        button.onclick = () => core.Transfer(structure.id, item.id, direction);
+        row.append(button);
+        list.append(row);
+      }
+      if (list.children.length === 1) {
+        const empty = document.createElement('li');
+        empty.textContent = 'Empty';
+        list.append(empty);
+      }
+    };
+    recipes.replaceChildren();
+    if (structure.slot === 'crate') {
+      transferList(bag, data.inventory, 1, 'In your pack');
+      transferList(recipes, structure.stored, -1, 'In the crate');
+    }
+    if (structure.slot === 'bench' || structure.slot === 'campfire') {
+      const row = document.createElement('li');
+      const use = document.createElement('button');
+      use.textContent = structure.slot === 'bench' ? 'Open tool recipes' : 'Rest by the fire';
+      use.disabled = !reachable;
+      use.onclick = () => {
+        if (structure.slot === 'bench') toggle('craft');
+        else core.VisitPlacement(structure.id);
+      };
+      row.append(use);
+      recipes.append(row);
+    }
+    const row = document.createElement('li');
+    const remove = document.createElement('button');
+    remove.textContent = structure.slot === 'crate' ? 'Dismantle empty crate' : 'Dismantle';
+    remove.disabled = !reachable || structure.stored.some(({ count }) => count > 0);
+    remove.onclick = () => core.Remove(structure.id);
+    row.append(remove);
+    recipes.append(row);
+    find('field-note').textContent = reachable
+      ? structure.slot === 'crate' ? 'Each transfer moves one item.' : 'Dismantling returns the construction materials.'
+      : 'Move closer to use this structure.';
+  }
+
+  function close() {
+    tab = undefined;
+    pack.hidden = true;
+    for (const toggle of Object.values(toggles)) toggle.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggle(next) {
+    if (tab === next) {
+      close();
+      focusWorld();
+      return;
+    }
+    cancelPlacement(false);
+    tab = next;
+    pack.hidden = false;
+    for (const [name, toggle] of Object.entries(toggles)) {
+      toggle.setAttribute('aria-expanded', String(name === tab));
+    }
+    draw();
+    find('pack-close').focus();
+  }
+
+  function begin(recipe) {
+    close();
+    blueprint = recipe;
+    rotation = 0;
+    tile = undefined;
+    placement.hidden = false;
+    find('placement-name').textContent = recipe.name;
+    refreshPlacement();
+    view.setGridVisible?.(true);
+    focusWorld();
+  }
+
+  function refreshPlacement() {
+    const result = tile?.placement;
+    confirm.disabled = !result?.ok;
+    status.textContent = !result ? 'Select a nearby hex.'
+      : result.ok ? 'Hex ' + result.q + ', ' + result.r + ' ready.'
+      : result.reason || 'This hex is occupied.';
+  }
+
+  function select(x, y) {
+    tile = { x, y, placement: view.preview(x, y, blueprint.id, rotation)?.placement };
+    refreshPlacement();
+  }
+
+  function cancelPlacement(focus = true) {
+    if (!blueprint) return false;
+    blueprint = tile = undefined;
+    placement.hidden = true;
+    view.setGridVisible?.(grid);
+    view.clearPreview();
+    if (focus) focusWorld();
+    return true;
+  }
+
+  function rotate() {
+    rotation = (rotation + 1) % 6;
+    if (tile?.placement) {
+      const selected = tile.placement;
+      tile.placement = view.previewTile(selected.x, selected.z, blueprint.id, rotation);
+      refreshPlacement();
+    }
+  }
+
+  function toggleGrid() {
+    grid = !grid;
+    find('grid-toggle').setAttribute('aria-pressed', String(grid));
+    view.setGridVisible?.(grid || !!blueprint);
+    if (!grid && !blueprint) view.clearPreview();
+  }
+
+  confirm.onclick = () => {
+    const selected = tile?.placement;
+    if (!selected?.ok) return;
+    if (core.Place(blueprint.id, selected.x, selected.z, rotation) !== false) cancelPlacement();
+    else {
+      tile.placement = view.previewTile(selected.x, selected.z, blueprint.id, rotation);
+      refreshPlacement();
+    }
+  };
+  find('placement-rotate').onclick = rotate;
+  find('placement-cancel').onclick = () => cancelPlacement();
+  find('field-resources').ontoggle = () => { if (find('field-resources').open) drawResources(); };
+  find('field-structures').ontoggle = () => {
+    if (find('field-structures').open) drawStructures();
+  };
+  find('pack-close').onclick = () => { close(); focusWorld(); };
+  toggles.craft.onclick = () => toggle('craft');
+  toggles.place.onclick = () => toggle('place');
+  find('grid-toggle').onclick = toggleGrid;
+
+  return {
+    update(world, nearby) {
+      data = world;
+      context = nearby;
+      draw();
+    },
+    openStructure,
+    reset() { close(); cancelPlacement(false); },
+    escape() {
+      if (cancelPlacement()) return true;
+      if (!tab) return false;
+      close();
+      focusWorld();
+      return true;
+    },
+    toggle, toggleGrid,
+    turn() {
+      if (!blueprint) return false;
+      rotate();
+      return true;
+    },
+    pick(x, y) {
+      if (!blueprint) return false;
+      select(x, y);
+      return true;
+    },
+    hover(x, y) {
+      if (blueprint && !tile?.placement?.ok) view.preview(x, y, blueprint.id, rotation);
+      else if (grid && !blueprint) view.preview(x, y);
+    },
+    get placing() { return !!blueprint; },
+  };
+}

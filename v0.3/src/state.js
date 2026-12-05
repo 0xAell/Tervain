@@ -24,6 +24,9 @@ export function unpackState(values) {
     dirty,
     planned,
     ground,
+    worldRevision,
+    nearNode,
+    nearPlacement,
   ] = values;
   return {
     x,
@@ -49,5 +52,8 @@ export function unpackState(values) {
     dirty,
     planned,
     ground,
+    worldRevision,
+    nearNode,
+    nearPlacement,
   };
 }

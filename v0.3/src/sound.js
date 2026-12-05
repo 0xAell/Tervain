@@ -155,9 +155,15 @@ export class Soundscape {
     if (!this.ctx || this.muted || !this.playing) return;
     const notes = {
       wood: [120, 81],
-      rush: [510, 710],
+      rush: [390, 510],
+      stone: [143, 98],
+      copper: [274, 196],
+      herb: [325, 442],
       craft: [195, 300, 415],
       build: [128, 190, 286],
+      place: [141, 95, 186],
+      store: [171, 134],
+      rest: [206, 256, 309],
       bell: [196, 392, 492, 588, 820],
       hit: [124, 60],
       hurt: [86, 55],
@@ -173,7 +179,7 @@ export class Soundscape {
         duration = type === 'bell' ? 2.8 - i * 0.32 : 0.14 + i * 0.05;
       const osc = ctx.createOscillator(),
         env = ctx.createGain();
-      osc.type = type === 'bell' || type === 'craft' ? 'sine' : 'triangle';
+      osc.type = ['bell', 'craft', 'rush', 'herb', 'copper', 'rest'].includes(type) ? 'sine' : 'triangle';
       osc.frequency.setValueAtTime(freq, t);
       if (type !== 'bell') osc.frequency.exponentialRampToValueAtTime(freq * 0.66, t + duration);
       env.gain.setValueAtTime(0.001, t);

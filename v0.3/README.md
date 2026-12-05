@@ -1,19 +1,24 @@
-# The Reed Crossing · Tervain 0.3.3
+# The Reed Crossing · Tervain 0.3.4
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
 Mara Venn waits by the west road with a ledger of stranded grain carts. Speak to her when you arrive and again after ringing the bell. Torren tends the west landing and can give directions at any point. Reeds, schist and a moored skiff line the water. From the bridge, watch the trout breach and listen for the soft splash on the side where it lands. The journal’s water-volume slider controls the current and the splash independently of combat and the bell.
 
-![Torren and the traveler beside the repaired Rillford bridge](docs/rillford.webp)
+![The traveler on Bellwether Vale’s hex terrain with the ferry house and Rillford landing in view](docs/rillford-hex.webp)
 
 ## Play
 
 Open the [browser game](https://0xaell.github.io/Tervain/v0.3/) and select **New Journey** or **Continue**. Select the objective in the upper left to walk to its landmark. Click or tap the ground to set your own route. Selecting a resource or workbench walks up to it and starts the action. The guard has a visible wind-up. Get close to strike or dodge through its attack. The journal saves your position, supplies and progress on this browser.
 
+Gather fir, driftwood, rushes, schist and herbs. Each stand holds a limited amount and regrows in play. Use a workbench to make a stone hatchet and pickaxe. The pickaxe opens copper seams. Copper makes a sickle for cutting more rushes and herbs per harvest. Woodcutting, harvesting, and mining improve as you work. Open the pack to review supplies, skills and the closest resource of each kind.
+
+Open **Build** to select a workbench, supply crate, campfire, or fence. Move within range of a free hex and turn the plan before placing it. Terrain, water, landmarks, and existing objects determine where you can build and walk. Select a supply crate to transfer items, a campfire to recover health, or a bench to make tools. The journal also stores construction, crate contents, and gathering skill progress. Saves from 0.3.3 load on the new terrain.
+
 | Input | Action |
 | --- | --- |
 | WASD or arrow keys, Shift | Move relative to the camera, run |
 | E, F, Space | Use a nearby landmark, strike, dodge |
+| I, B, G, R | Pack, construction, hex grid, rotate a selected plan |
 | Drag the view, mouse wheel | Turn and tilt the camera, change distance |
 | Escape, M | Open the journal, toggle sound |
 | Touch | Tap ground or a landmark, drag to turn or tilt, use the on-screen combat controls |
@@ -60,4 +65,4 @@ The bridge is scaled to an 8.8 m span along local X. The top of the deck sits ab
 
 ## Source
 
-Clockwork Labs released the Unity client on December 4, 2026. Tervain’s repository holds the 2,673 released project scripts at the pinned snapshot. The browser client compiles the forked pathfinder, adapted axial hex math and seeded random generator to WebAssembly. Tervain’s C# code owns movement, crafting, combat and saves. Three.js draws the 3D world. This release runs as a single-player game in the browser. [Upstream revision](https://github.com/clockworklabs/BitCraftPublic/commit/2b54b028216a4b479997bfbbf9c2b66edec2551c) · [Tervain source fork](https://github.com/0xAell/Tervain/tree/vendor/client-20261204) · [Notices](licenses/README.md).
+Clockwork Labs released the Unity client on December 4, 2026. The pinned Tervain source fork holds the upstream client scripts. The browser runtime compiles the adapted pathfinder, axial coordinates, dense hex index and seeded generator to WebAssembly. The C# simulation owns tile elevation, walkability, collision, resource state, crafting, placement, combat and saves. Three.js renders its hex surfaces and objects with Tervain’s original models. The world runs locally as a single-player game in the browser. [Upstream revision](https://github.com/clockworklabs/BitCraftPublic/commit/2b54b028216a4b479997bfbbf9c2b66edec2551c) · [Tervain source fork](https://github.com/0xAell/Tervain/tree/vendor/client-20261204) · [Notices](licenses/README.md).
