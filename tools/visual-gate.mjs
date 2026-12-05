@@ -71,7 +71,7 @@ const SPOTS = {
   // The inn's hanging sign (A136) hangs out from its east end near the front corner, about (1.9, 32.4).
   sign: { item: 'Props: shop sign and supports', hero: [3.2, 36.6, Math.PI], hide: true, still: [[0.2, 1.7, 0.4, -1.3, 2.9, -4.2], [-3.4, 1.7, -1.2, -1.3, 2.9, -4.2], [1.6, 2.1, -2.6, -1.3, 2.9, -4.2]], path: [[-1.5, 1.7, .3, -1.3, 2.9, -4.2], [1.5, 1.7, .3, -1.3, 2.9, -4.2]] },
 };
-const chosen = (args.spots ?? Object.keys(SPOTS).join(',')).split(',').filter((s) => SPOTS[s]);
+const chosen = (args.spots ?? Object.keys(SPOTS).join(',')).split(',').filter((s) => Object.hasOwn(SPOTS, s));
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });

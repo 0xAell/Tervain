@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseFragment } from 'parse5';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const REGISTER = 'docs/unreal/sources.json';
@@ -26,21 +27,36 @@ export function plain(text) {
     .replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
-const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-const decode = (text) => text.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (whole, name) => {
-  if (name[0] === '#') return String.fromCodePoint(name[1].toLowerCase() === 'x' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10));
-  return entities[name.toLowerCase()] ?? whole;
-});
-
-/** A page's readable text: scripts and styles dropped, tags replaced by spaces, entities decoded. */
-export function pageText(html) {
-  return decode(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
+/** Visit the readable parts of an HTML tree, in document order. */
+function* readableNodes(root) {
+  const pending = [root];
+  while (pending.length) {
+    const node = pending.pop();
+    if (node.tagName === 'script' || node.tagName === 'style' || node.tagName === 'template') continue;
+    yield node;
+    const children = node.childNodes ?? [];
+    for (let i = children.length - 1; i >= 0; i--) pending.push(children[i]);
+  }
 }
 
-/** Every table row of a page as its cells' text. */
-export function pageRows(html) {
-  return [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map((row) => [...row[1].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((cell) => pageText(cell[1]).trim()));
+function textOf(root) {
+  const parts = [];
+  for (const node of readableNodes(root)) if (node.nodeName === '#text') parts.push(node.value);
+  return parts.join(' ').replace(/\s+/g, ' ');
 }
+
+function rowsOf(root) {
+  const rows = [];
+  for (const node of readableNodes(root)) {
+    if (node.tagName !== 'tr') continue;
+    const cells = node.childNodes.filter((cell) => cell.tagName === 'td' || cell.tagName === 'th');
+    rows.push(cells.map((cell) => textOf(cell).trim()));
+  }
+  return rows;
+}
+
+export const pageText = (html) => textOf(parseFragment(html));
+export const pageRows = (html) => rowsOf(parseFragment(html));
 
 /** A document's text without the marks Markdown adds: code ticks and emphasis. */
 export const unmarked = (markdown) => markdown.replace(/`/g, '').replace(/\*\*?/g, '');
@@ -127,7 +143,8 @@ export function registerProblems(register, read = (file) => fs.readFileSync(path
 export function pageProblems(register, id, html) {
   // Compared without spaces: a page's markup puts them where a reader sees none (an italic run inside a formula).
   const tight = (value) => plain(value).replace(/ /g, '');
-  const text = tight(pageText(html)), rows = pageRows(html), problems = [];
+  const root = parseFragment(html);
+  const text = tight(textOf(root)), rows = rowsOf(root), problems = [];
   for (const passage of (register.passages ?? []).filter((entry) => entry.source === id)) {
     if (!text.includes(tight(passage.text).replace(/\.$/, ''))) problems.push(`"${passage.text.slice(0, 80)}" is not on the page`);
   }
