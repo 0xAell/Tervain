@@ -3,6 +3,7 @@ import { Models } from './models.js';
 import { ValeScene } from './scene.js';
 import { Soundscape } from './sound.js';
 import { fieldPack } from './field-pack.js';
+import { describeTarget, showHover, showTarget, targetKey } from './target-ui.js';
 
 const el = (id) => document.getElementById(id);
 const saveKey = 'tervain:0.3:reed-crossing:1';
@@ -33,16 +34,8 @@ let core,
   last = 0,
   saveAt = 0,
   hideAt = 0;
-const keys = new Set(),
-  actionNames = [
-    'Gather timber',
-    'Cut river rushes',
-    'Braid ferry rope',
-    'Repair crossing',
-    'Ring the bell',
-    'Talk to Torren',
-    'Talk to Mara Venn',
-  ];
+let selected, hovered, mouse, lastHover = 0, lastTarget = '';
+const keys = new Set();
 const controls = new Set([
   'KeyW',
   'KeyA',
@@ -75,6 +68,7 @@ function showTitle() {
   paused = false;
   keys.clear();
   field.reset();
+  clearTarget();
   sound.pause();
   el('hud').hidden = true;
   el('title').hidden = false;
@@ -89,6 +83,7 @@ function start(fresh = false) {
   paused = false;
   keys.clear();
   lastHud = '';
+  clearTarget();
   state = unpackState(core.State());
   refreshWorld(true);
   el('status').textContent = '';
@@ -102,24 +97,20 @@ function start(fresh = false) {
   refreshHud();
 }
 function refreshHud() {
+  const combat = !!state.built && state.guardHealth > 0 &&
+    Math.hypot(state.x - state.guardX, state.z - state.guardZ) < 5;
   const sig = [
-    state.timber,
-    state.rush,
-    state.rope,
-    state.built,
-    state.bell,
     state.health,
-    state.guardHealth,
-    state.near,
-    state.nearNode,
-    state.nearPlacement,
-    world?.revision,
     state.objective,
+    combat,
   ].join(',');
   if (sig !== lastHud) {
     const site = state.objective;
     el('objective-text').textContent = core.Objective();
     el('objective').disabled = site < 0;
+    el('objective').parentElement.hidden = site < 0;
+    el('hearts').parentElement.hidden = !combat && state.health === 3;
+    document.querySelector('.verbs').hidden = !combat;
     el('hearts').replaceChildren(
       ...[0, 1, 2].map((i) => {
         const b = document.createElement('i');
@@ -128,39 +119,10 @@ function refreshHud() {
       }),
     );
     el('hearts').setAttribute('aria-label', state.health + ' of 3 health');
-    const near = state.near;
-    const node = nearResource();
-    const structure = nearStructure();
-    const examined = [
-      state.timber || state.built,
-      state.rush || state.rope || state.built,
-      state.rope || state.built,
-      state.built,
-      state.bell,
-    ];
-    el('use').hidden = field.placing || (near < 0 && !node && !structure);
-    el('use').textContent =
-      near < 0
-        ? node ? 'Gather ' + node.name : structure ? 'Use ' + structure.name : ''
-        : examined[near]
-          ? [
-              'Inspect timber',
-              'Inspect rushes',
-              'Inspect workbench',
-              'Inspect crossing',
-              'Inspect bell',
-            ][near]
-          : actionNames[near];
     lastHud = sig;
   }
   el('work').hidden = state.work < 0;
   if (state.work >= 0) el('work').value = state.workFraction;
-}
-function nearResource() {
-  return world?.nodes.find(({ id, remaining }) => id === state.nearNode && remaining > 0);
-}
-function nearStructure() {
-  return world?.placements.find(({ id }) => id === state.nearPlacement);
 }
 let worldContext;
 function refreshWorld(force = false) {
@@ -171,25 +133,67 @@ function refreshWorld(force = false) {
   view.syncWorld(world);
   field.update(world, state);
 }
+function targetInfo(hit) {
+  return describeTarget(hit, state, world, (site) => core.SiteName(site));
+}
+function clearTarget() {
+  selected = hovered = mouse = undefined;
+  view?.setFocus(null);
+  view?.setFocus(null, { selected: true });
+  showHover(null);
+  showTarget(null);
+  lastTarget = '';
+}
+function selectTarget(hit) {
+  selected = hit;
+  view.setFocus(hit, { selected: true });
+  refreshTarget();
+}
+function refreshTarget() {
+  const info = targetInfo(selected);
+  if (!info && selected) {
+    selected = undefined;
+    view.setFocus(null, { selected: true });
+  }
+  const shown = field.opened || field.placing ? null : info;
+  const signature = shown ? JSON.stringify(shown) : '';
+  if (signature !== lastTarget) {
+    lastTarget = signature;
+    showTarget(shown);
+  }
+}
 function interact() {
-  const node = nearResource();
-  const structure = nearStructure();
-  if (state.near >= 0) core.Act();
-  else if (node) core.VisitNode(node.id);
-  else if (structure) {
-    core.VisitPlacement(structure.id);
-    field.openStructure(structure.id);
-  } else core.Act();
+  if (field.placing) return;
+  if (!selected) {
+    core.Act();
+    return;
+  }
+  const info = targetInfo(selected);
+  if (!info || info.disabled) return;
+  if (selected.guard) {
+    if (info.action === 'Strike') core.Attack();
+    else core.Go(state.guardX, state.guardZ);
+  } else if (selected.site === 2 && state.objective !== 2) {
+    field.open('craft');
+  } else if (selected.site !== undefined) {
+    core.Visit(selected.site);
+  } else if (selected.nodeId !== undefined) {
+    core.VisitNode(selected.nodeId);
+  } else if (selected.placementId !== undefined) {
+    core.VisitPlacement(selected.placementId);
+    if (info.action !== 'Rest') field.openStructure(selected.placementId);
+  }
 }
 function syncSound() {
-  el('sound').textContent = sound.muted ? 'Muted' : 'Sound';
-  el('sound').setAttribute('aria-label', sound.muted ? 'Enable sound' : 'Mute sound');
+  el('sound').textContent = sound.muted ? 'Enable sound' : 'Mute sound';
+  el('sound').setAttribute('aria-pressed', String(sound.muted));
 }
 function pause() {
   if (!playing || paused) return;
   paused = true;
   keys.clear();
   field.reset();
+  clearTarget();
   save();
   sound.pause();
   el('journal').textContent = core.Objective();
@@ -225,11 +229,15 @@ el('sound').onclick = () => {
   sound.toggle();
   syncSound();
 };
-el('use').onclick = interact;
+el('target-action').onclick = interact;
+el('target-close').onclick = () => { clearTarget(); el('world').focus(); };
 el('strike').onclick = () => core.Attack();
 el('roll').onclick = () => core.Dodge();
 el('objective').onclick = () => {
-  if (state.objective >= 0) core.Visit(state.objective);
+  if (state.objective >= 0) {
+    clearTarget();
+    core.Visit(state.objective);
+  }
 };
 addEventListener('keydown', (e) => {
   if (!playing || paused || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -241,7 +249,9 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (e.code === 'Escape') {
     e.preventDefault();
-    if (!field.escape()) pause();
+    if (field.escape()) return;
+    if (selected) clearTarget();
+    else pause();
     return;
   }
   if (e.target.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space')) return;
@@ -272,6 +282,25 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('pagehide', save);
 let pointer;
+const canvas = el('world');
+function clearHover() {
+  mouse = hovered = undefined;
+  view?.setFocus(null);
+  showHover(null);
+  canvas.style.cursor = '';
+}
+function refreshHover(now) {
+  if (!mouse || pointer || field.placing || now - lastHover < 90) return;
+  lastHover = now;
+  const hit = view.pick(mouse.x, mouse.y);
+  const next = targetKey(hit) && targetKey(hit) !== targetKey(selected) ? hit : null;
+  if (targetKey(next) !== targetKey(hovered)) {
+    hovered = next;
+    view.setFocus(hovered);
+  }
+  canvas.style.cursor = targetKey(hit) ? 'pointer' : '';
+  showHover(targetInfo(hovered), mouse);
+}
 el('world').addEventListener('pointerdown', (e) => {
   if (!playing || paused || pointer || e.button !== 0) return;
   pointer = {
@@ -287,11 +316,16 @@ el('world').addEventListener('pointerdown', (e) => {
 el('world').addEventListener('pointermove', (e) => {
   if (playing && !paused && !pointer && e.pointerType !== 'touch') {
     field.hover(e.clientX, e.clientY);
+    if (!field.placing) {
+      mouse = { x: e.clientX, y: e.clientY };
+      refreshHover(performance.now());
+    }
   }
   if (!pointer || pointer.id !== e.pointerId) return;
   const dx = e.clientX - pointer.x;
   if (Math.hypot(dx, e.clientY - pointer.y) > 7) pointer.drag = true;
   if (pointer.drag) {
+    clearHover();
     view.bearing = pointer.bearing - dx * 0.007;
     view.tilt = Math.max(0.34, Math.min(1.18, pointer.tilt + (e.clientY - pointer.y) * 0.0037));
   }
@@ -302,20 +336,25 @@ el('world').addEventListener('pointerup', (e) => {
   pointer = null;
   if (!click || !playing || paused) return;
   if (field.pick(e.clientX, e.clientY)) return;
-  const hit = view.pick(e.clientX, e.clientY);
-  if (!hit) return;
-  if (hit.guard) {
-    if (Math.hypot(state.x - state.guardX, state.z - state.guardZ) < 2.65) core.Attack();
-    else core.Go(state.guardX, state.guardZ);
-  } else if (hit.site !== undefined) core.Visit(hit.site);
-  else if (hit.nodeId !== undefined) core.VisitNode(hit.nodeId);
-  else if (hit.placementId !== undefined) {
-    core.VisitPlacement(hit.placementId);
-    const structure = world.placements.find(({ id }) => id === hit.placementId);
-    if (structure) field.openStructure(structure.id);
-  }
-  else if (core.Go(hit.x, hit.z)) view.cursorAt(hit.x, hit.z);
+  usePointer(e, false);
 });
+function usePointer(event, act) {
+  field.close();
+  const hit = view.pick(event.clientX, event.clientY);
+  if (targetKey(hit)) {
+    selectTarget(hit);
+    if (act) interact();
+    return;
+  }
+  clearTarget();
+  if (hit && core.Go(hit.x, hit.z)) view.cursorAt(hit.x, hit.z);
+}
+canvas.addEventListener('contextmenu', (e) => {
+  if (!playing || paused) return;
+  e.preventDefault();
+  if (!field.placing) usePointer(e, true);
+});
+canvas.addEventListener('pointerleave', clearHover);
 el('world').addEventListener('lostpointercapture', () => {
   pointer = null;
 });
@@ -345,7 +384,12 @@ function frame(now) {
     );
     state = unpackState(core.State());
     refreshWorld();
+    field.checkReach();
     refreshHud();
+    refreshTarget();
+    if (field.placing) {
+      if (hovered || mouse) clearHover();
+    } else refreshHover(now);
     if (now - (view.lastWaterMix ?? -500) > 200) {
       sound.riverDistance(core.Bank(state.x, state.z));
       view.lastWaterMix = now;
@@ -401,6 +445,7 @@ async function open() {
         return { ...state };
       },
       get world() { return world; },
+      get selected() { return targetKey(selected); },
       tilePlacement(recipe, x, z, rotation = 0) {
         return JSON.parse(core.CheckPlacement(recipe, x, z, rotation));
       },
@@ -456,9 +501,9 @@ async function open() {
           streams: (sound.loops ?? []).map((m) => ({ ready: m.readyState, paused: m.paused })),
         };
       },
-      project(i) {
+      project(i, lift = 0.5) {
         const v = view.siteWorld[i].clone();
-        v.y += 0.5;
+        v.y += lift;
         v.project(view.camera);
         return [(v.x + 1) * innerWidth * 0.5, (1 - v.y) * innerHeight * 0.5];
       },

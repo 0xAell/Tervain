@@ -6,12 +6,14 @@ export function fieldPack(core, view, focusWorld) {
   const placement = find('placement');
   const confirm = find('placement-confirm');
   const status = find('placement-status');
-  const toggles = { craft: find('pack-toggle'), place: find('build-toggle') };
-  let data, context, tab, blueprint, tile, rotation, structureId;
+  const packToggle = find('pack-toggle');
+  const tabs = { craft: find('supplies-toggle'), place: find('build-toggle') };
+  let data, context, tab, blueprint, tile, rotation, structureId, lastReach;
   let grid = false;
 
   function draw() {
     if (!tab || !data) return;
+    pack.querySelector('.pack-pages').hidden = tab === 'structure';
     find('field-skills').hidden = tab !== 'craft';
     find('field-resources').hidden = tab !== 'craft';
     find('field-structures').hidden = tab !== 'place' || data.placements.length === 0;
@@ -95,7 +97,7 @@ export function fieldPack(core, view, focusWorld) {
     structureId = id;
     tab = 'structure';
     pack.hidden = false;
-    for (const toggle of Object.values(toggles)) toggle.setAttribute('aria-expanded', 'false');
+    packToggle.setAttribute('aria-expanded', 'false');
     draw();
   }
 
@@ -130,7 +132,8 @@ export function fieldPack(core, view, focusWorld) {
       close();
       return;
     }
-    const reachable = context?.nearPlacement === structure.id;
+    const reachable = core.CanUsePlacement(structure.id);
+    lastReach = reachable;
     find('field-title').textContent = structure.name;
     bag.hidden = structure.slot !== 'crate';
     const transferList = (list, items, direction, heading) => {
@@ -185,7 +188,7 @@ export function fieldPack(core, view, focusWorld) {
   function close() {
     tab = undefined;
     pack.hidden = true;
-    for (const toggle of Object.values(toggles)) toggle.setAttribute('aria-expanded', 'false');
+    packToggle.setAttribute('aria-expanded', 'false');
   }
 
   function toggle(next) {
@@ -194,11 +197,16 @@ export function fieldPack(core, view, focusWorld) {
       focusWorld();
       return;
     }
+    open(next);
+  }
+
+  function open(next) {
     cancelPlacement(false);
     tab = next;
     pack.hidden = false;
-    for (const [name, toggle] of Object.entries(toggles)) {
-      toggle.setAttribute('aria-expanded', String(name === tab));
+    packToggle.setAttribute('aria-expanded', 'true');
+    for (const [name, button] of Object.entries(tabs)) {
+      button.setAttribute('aria-pressed', String(name === tab));
     }
     draw();
     find('pack-close').focus();
@@ -250,7 +258,9 @@ export function fieldPack(core, view, focusWorld) {
 
   function toggleGrid() {
     grid = !grid;
-    find('grid-toggle').setAttribute('aria-pressed', String(grid));
+    const toggle = find('grid-toggle');
+    toggle.setAttribute('aria-pressed', String(grid));
+    toggle.textContent = grid ? 'Hide hex grid' : 'Show hex grid';
     view.setGridVisible?.(grid || !!blueprint);
     if (!grid && !blueprint) view.clearPreview();
   }
@@ -271,8 +281,12 @@ export function fieldPack(core, view, focusWorld) {
     if (find('field-structures').open) drawStructures();
   };
   find('pack-close').onclick = () => { close(); focusWorld(); };
-  toggles.craft.onclick = () => toggle('craft');
-  toggles.place.onclick = () => toggle('place');
+  packToggle.onclick = () => {
+    if (tab === 'craft' || tab === 'place') { close(); focusWorld(); }
+    else open('craft');
+  };
+  tabs.craft.onclick = () => open('craft');
+  tabs.place.onclick = () => open('place');
   find('grid-toggle').onclick = toggleGrid;
 
   return {
@@ -282,6 +296,10 @@ export function fieldPack(core, view, focusWorld) {
       draw();
     },
     openStructure,
+    close,
+    checkReach() {
+      if (tab === 'structure' && core.CanUsePlacement(structureId) !== lastReach) draw();
+    },
     reset() { close(); cancelPlacement(false); },
     escape() {
       if (cancelPlacement()) return true;
@@ -290,7 +308,7 @@ export function fieldPack(core, view, focusWorld) {
       focusWorld();
       return true;
     },
-    toggle, toggleGrid,
+    open, toggle, toggleGrid,
     turn() {
       if (!blueprint) return false;
       rotate();
@@ -306,5 +324,6 @@ export function fieldPack(core, view, focusWorld) {
       else if (grid && !blueprint) view.preview(x, y);
     },
     get placing() { return !!blueprint; },
+    get opened() { return !!tab; },
   };
 }
