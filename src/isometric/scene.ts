@@ -905,9 +905,10 @@ export class Scene {
       drawProp(ctx, this.atlas, stamp.prop, x, y, stamp.width);
       if (submerged > 0.04) ctx.restore();
     } else {
-      if (stamp.sway) {
+      if (stamp.sway || stamp.fall) {
         ctx.save();
         ctx.translate(x, y);
+        if (stamp.fall) ctx.rotate(stamp.fall);
         if (stamp.sway) ctx.transform(1, 0, stamp.sway * 0.15, 1, 0, 0);
         ctx.translate(-x, -y);
       }
@@ -932,7 +933,7 @@ export class Scene {
       }
       if ((stamp.key.startsWith('fire--') || stamp.key.startsWith('cookfire--')) && !this.reducedMotion.matches)
         drawFireAir(ctx, x, y, valley.time, stamp.x, stamp.z, night);
-      if (stamp.sway) ctx.restore();
+      if (stamp.sway || stamp.fall) ctx.restore();
     }
     if (clip) ctx.restore();
     return clip;
