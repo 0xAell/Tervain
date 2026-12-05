@@ -12,14 +12,14 @@ public sealed record SavedResidentRoll(string Action, int Roll, int? OtherRoll, 
 
 public sealed record SavedResidentSocial(int Site, int Trust, double CharmUntil, bool KnowsCharmed, bool HasProperty,
     bool Apologized, bool Assaulted, double RecoverAt, bool Dead, string FlirtOutcome, SavedResidentRoll[] Rolls,
-    double VerifyClaimAt = 0, bool ClaimExposed = false, bool WitnessedAssault = false);
+    double VerifyClaimAt = 0, bool ClaimExposed = false, bool WitnessedAssault = false, string WitnessedOutcome = null);
 
 public sealed record SavedResidents(uint RandomState = 0, SavedResidentSocial[] Entries = null);
 
 internal sealed record ResidentSocialView(int Site, string Disposition, int Trust, bool Charmed, string Status,
     bool HasProperty, string Property, string[] Actions, bool KnowsCharmed, int SpellSlots,
     double CharmExpiresInHours, double RecoveryInHours, bool Assaulted, bool ClaimExposed, double ClaimVerifyInHours,
-    bool WitnessedAssault, bool CrossingOpen);
+    bool WitnessedAssault, bool CrossingOpen, string ViolenceMemory, bool WitnessedKilling);
 
 internal sealed record ResidentSocialResult(string Code, ResidentSocialView State, SavedResidentRoll Roll = null, bool Close = false);
 
@@ -37,6 +37,9 @@ public sealed partial class Journey
     const int CharmPersonRangeFeet = 30;
     const double VerifyClaimHours = .45;
     const float AssaultWitnessDistance = 5.5f;
+    const string KillingWitnessed = "killing-witnessed";
+    const string KillingSuspected = "killing-suspected";
+    const string KnockoutWitnessed = "knockout-witnessed";
 
     sealed class ResidentState(int site, string propertyId, string property, int wisdom, int insight, int perception, int persuasionDc)
     {
@@ -55,6 +58,7 @@ public sealed partial class Journey
         public bool Apologized;
         public bool Assaulted;
         public bool WitnessedAssault;
+        public string WitnessedOutcome;
         public double RecoverAt;
         public double VerifyClaimAt;
         public bool ClaimExposed;
@@ -62,7 +66,8 @@ public sealed partial class Journey
         public string FlirtOutcome;
         public string Condition => Dead ? "dead" : RecoverAt > 0 ? "unconscious" : "well";
         public bool Charmed => CharmUntil > 0;
-        public bool Hostile => Trust <= -2 && !Charmed;
+        public string ViolenceMemory => WitnessedOutcome ?? (Assaulted ? "assaulted" : WitnessedAssault ? "assault-witnessed" : null);
+        public bool Hostile => ViolenceMemory != null || Trust <= -2 && !Charmed;
     }
 
     readonly ResidentState[] socialResidents =
@@ -122,6 +127,11 @@ public sealed partial class Journey
     IEnumerable<string> ResidentOptions(ResidentState resident)
     {
         if (CombatLocked || resident.Condition != "well") yield break;
+        if (resident.ViolenceMemory != null)
+        {
+            if (resident.HasProperty) yield return "return-property";
+            yield break;
+        }
         if (!resident.Hostile)
         {
             if (!Bell)
@@ -145,13 +155,13 @@ public sealed partial class Journey
     ResidentSocialView ShowResidentSocial(ResidentState resident)
     {
         if (resident == null) return null;
-        string disposition = resident.Charmed || resident.Trust >= 2 ? "friendly" :
-            resident.Hostile ? "hostile" : resident.Trust < 0 ? "wary" : "neutral";
+        string disposition = resident.Hostile ? "hostile" : resident.Charmed || resident.Trust >= 2 ? "friendly" :
+            resident.Trust < 0 ? "wary" : "neutral";
         return new(resident.Site, disposition, resident.Trust, resident.Charmed, resident.Condition, resident.HasProperty,
             resident.Property, ResidentOptions(resident).ToArray(), resident.KnowsCharmed, SharedSpellSlots,
             Math.Max(0, resident.CharmUntil - ResidentTimeHours), Math.Max(0, resident.RecoverAt - ResidentTimeHours),
             resident.Assaulted, resident.ClaimExposed, Math.Max(0, resident.VerifyClaimAt - ResidentTimeHours),
-            resident.WitnessedAssault, Bell);
+            resident.WitnessedAssault, Bell, resident.ViolenceMemory, resident.WitnessedOutcome == KillingWitnessed);
     }
 
     public string ReadResidentSocial(int site)
@@ -194,6 +204,8 @@ public sealed partial class Journey
         if (CombatLocked) return Reply("combat-active");
         if (resident.Condition != "well") return Reply(resident.Condition);
         if (!ResidentInReach(resident, action)) return Reply("out-of-reach");
+        if (resident.ViolenceMemory != null && action != "return-property")
+            return Reply(action == "apologize" ? "apology-refused" : "not-available");
         if (action == "check" && !Bell && !resident.Hostile) return Reply("checked", CheckResidentHint(resident));
         if ((action != null && resident.Rolls.ContainsKey(action)) || (action == "flirt" && resident.FlirtOutcome != null))
             return Reply("already-resolved");
@@ -248,12 +260,13 @@ public sealed partial class Journey
                 return Reply("property-taken", steal);
             case "return-property":
                 resident.HasProperty = false;
-                ChangeResidentTrust(resident, 1);
+                bool underThreat = resident.ViolenceMemory != null;
+                if (!underThreat) ChangeResidentTrust(resident, 1);
                 Changed();
-                return Reply("property-returned");
+                return Reply(underThreat ? "property-returned-under-threat" : "property-returned");
             case "apologize":
                 resident.Apologized = true;
-                ChangeResidentTrust(resident, resident.Assaulted ? 1 : 2);
+                ChangeResidentTrust(resident, 2);
                 return Reply("apology-accepted");
             case "grapple":
             case "fight":
@@ -261,7 +274,7 @@ public sealed partial class Journey
                 Vector2 attackerAt = Player;
                 if (!BeginResidentCombat(site, action == "grapple")) return Reply("not-available");
                 EndResidentCharm(resident);
-                if (!resident.Assaulted) RecordAssaultWitness(resident, assaultAt, attackerAt);
+                RecordAssaultWitness(resident, assaultAt, attackerAt);
                 resident.Assaulted = true;
                 resident.Trust = Math.Min(resident.Trust, -3);
                 Dirty = true;
@@ -273,15 +286,23 @@ public sealed partial class Journey
 
     void RecordAssaultWitness(ResidentState attacked, Vector2 attackAt, Vector2 attackerAt)
     {
+        var witness = FindViolenceWitness(attacked, attackAt, attackerAt);
+        if (witness == null || witness.WitnessedAssault) return;
+        witness.WitnessedAssault = true;
+        witness.Trust = Math.Clamp(witness.Trust - 2, -4, -2);
+        Dirty = true;
+    }
+
+    ResidentState FindViolenceWitness(ResidentState attacked, Vector2 attackAt, Vector2 attackerAt)
+    {
         var witness = SocialResident(attacked.Site == 5 ? 6 : 5);
         RefreshResidentSocial(witness);
-        if (witness.Condition != "well" || witness.WitnessedAssault) return;
         var seenFrom = ResidentPosition(witness.Site);
-        if (Vector2.DistanceSquared(seenFrom, attackAt) > AssaultWitnessDistance * AssaultWitnessDistance ||
-            !Vale.CombatLineOfSight(seenFrom, attackAt, Built, Blocks) ||
-            !Vale.CombatLineOfSight(seenFrom, attackerAt, Built, Blocks)) return;
-        witness.WitnessedAssault = true;
-        ChangeResidentTrust(witness, -2);
+        float reachSquared = AssaultWitnessDistance * AssaultWitnessDistance;
+        return witness.Condition == "well" && Vector2.DistanceSquared(seenFrom, attackAt) <= reachSquared &&
+            Vector2.DistanceSquared(seenFrom, attackerAt) <= reachSquared &&
+            Vale.CombatLineOfSight(seenFrom, attackAt, Built, Blocks) &&
+            Vale.CombatLineOfSight(seenFrom, attackerAt, Built, Blocks) ? witness : null;
     }
 
     SavedResidentRoll CheckResidentHint(ResidentState resident)
@@ -337,6 +358,13 @@ public sealed partial class Journey
         resident.Dead = killed;
         if (killed) resident.VerifyClaimAt = 0;
         resident.RecoverAt = killed ? 0 : ResidentTimeHours + NextResidentDie(4);
+        var witness = FindViolenceWitness(resident, ResidentPosition(site), Player);
+        if (witness != null && (killed || witness.WitnessedOutcome == null))
+        {
+            witness.WitnessedAssault = true;
+            witness.WitnessedOutcome = killed ? KillingWitnessed : KnockoutWitnessed;
+            witness.Trust = Math.Min(witness.Trust, killed ? -4 : -3);
+        }
         Dirty = true;
     }
 
@@ -347,7 +375,7 @@ public sealed partial class Journey
         socialResidents.Select(resident => new SavedResidentSocial(
             resident.Site, resident.Trust, resident.CharmUntil, resident.KnowsCharmed, resident.HasProperty, resident.Apologized,
             resident.Assaulted, resident.RecoverAt, resident.Dead, resident.FlirtOutcome, resident.Rolls.Values.ToArray(),
-            resident.VerifyClaimAt, resident.ClaimExposed, resident.WitnessedAssault)).ToArray());
+            resident.VerifyClaimAt, resident.ClaimExposed, resident.WitnessedAssault, resident.WitnessedOutcome ?? "none")).ToArray());
 
     void LoadResidents(SavedResidents saved)
     {
@@ -365,6 +393,17 @@ public sealed partial class Journey
             resident.Assaulted = entry.Assaulted;
             resident.WitnessedAssault = entry.WitnessedAssault;
             resident.Dead = entry.Dead;
+            resident.WitnessedOutcome = entry.WitnessedOutcome is KillingWitnessed or KillingSuspected or KnockoutWitnessed
+                ? entry.WitnessedOutcome : null;
+            resident.WitnessedAssault |= resident.WitnessedOutcome != null;
+            if (entry.WitnessedOutcome == null && resident.WitnessedAssault &&
+                (saved.Entries?.Any(other => other != null && other.Site == (resident.Site == 5 ? 6 : 5) && other.Dead) ?? false))
+            {
+                // Old saves recorded the opening attack only. Preserve that knowledge without claiming the witness saw the death.
+                resident.WitnessedOutcome = KillingSuspected;
+            }
+            if (resident.ViolenceMemory != null)
+                resident.Trust = Math.Min(resident.Trust, resident.WitnessedOutcome is KillingWitnessed or KillingSuspected ? -4 : -2);
             resident.CharmUntil = !resident.Dead && double.IsFinite(entry.CharmUntil) ? Math.Max(0, entry.CharmUntil) : 0;
             resident.RecoverAt = !resident.Dead && double.IsFinite(entry.RecoverAt) ? Math.Max(0, entry.RecoverAt) : 0;
             resident.ClaimExposed = entry.ClaimExposed;

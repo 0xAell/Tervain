@@ -300,7 +300,13 @@ public sealed partial class Journey
         simulationTime += dt;
         strike = Math.Max(0, strike - dt);
         enemyFlash = Math.Max(0, enemyFlash - dt);
-        if (CombatLocked) { TickEncounter(dt); TickWorld(dt); return; }
+        if (CombatLocked)
+        {
+            TickEncounter(dt);
+            TickWorld(dt);
+            if (combatResidentSite >= 0) TickResidents(dt, combatResidentSite, onlyRetreat: true);
+            return;
+        }
         var before = Player;
         float depth = WaterDepth;
         var current = Vale.WadingCurrent(Player, depth);

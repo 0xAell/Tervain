@@ -1,4 +1,4 @@
-# The Reed Crossing · Tervain 0.7.2
+# The Reed Crossing · Tervain 0.3.13
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
@@ -48,6 +48,8 @@ Cross the repaired bridge to enter initiative. Each turn starts with six movemen
 **The Barrow Sentinel** still obeys an old flood order. No cart crosses the eastern span until the bell. Its oath explains the guard post and survives as an entry in the combat log.
 
 Mara and Torren open with advice about the crossing. Their topics change with the bell, what you’ve told them, and how you’ve treated them. Returning a possession or keeping an invitation can appear at the start of a conversation. Checks display the d20 and modifiers, and contested checks show both results. Conversation, gathering, and theft flow in real time. Walk away or click the world to leave a conversation. Confirming a fight or grapple starts initiative. **Charm Person** spends a first-level slot, calls for a Wisdom save, and gives advantage on social checks during its one-hour effect. The resident knows what happened once it ends.
+
+Residents remember being attacked or seeing a fight. A witness who sees a death reacts differently from someone who saw only the attack. Once someone fears the traveler, they seek safety and refuse ordinary conversation. Returning property settles that debt. Their memory of the attack persists.
 
 Grabbing or fighting a resident starts initiative. Grapples use opposed checks, holds eliminate the target’s movement, and a melee Subdue can leave an opponent stable and unconscious. Harm, witnessed confrontations, theft, agreements, and verified lies affect what a resident is willing to do and where they go. The bridge repair and bell route stay available to a traveler who loses the residents’ help.
 
