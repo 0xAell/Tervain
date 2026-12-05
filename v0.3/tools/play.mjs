@@ -666,13 +666,17 @@ try {
   await continueResidents();
   await residentPage.waitForFunction(() => tervainQA.encounter?.residentSite === 6);
   console.log('Read Mara’s backstory, stole and returned her clasp, then started and reloaded her own tactical encounter.');
-  await residentPage.evaluate(() => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
-    Version: 8, X: -9.13, Z: 1.41, Hp: 12,
-    Residents: { Entries: [
-      { Site: 5, Assaulted: true, Dead: true },
-      { Site: 6, WitnessedAssault: true, Trust: 0, Apologized: true },
-    ] },
-  })));
+  await residentPage.addInitScript(() => {
+    if (sessionStorage.getItem('legacy-witness-fixture')) return;
+    sessionStorage.setItem('legacy-witness-fixture', '1');
+    localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+      Version: 8, X: -9.13, Z: 1.41, Hp: 12,
+      Residents: { Entries: [
+        { Site: 5, Assaulted: true, Dead: true },
+        { Site: 6, WitnessedAssault: true, Trust: 0, Apologized: true },
+      ] },
+    }));
+  });
   await residentPage.reload();
   await continueResidents();
   assert.equal(await residentPage.evaluate(() => tervainQA.residentSocial(6).violenceMemory), 'killing-suspected',
