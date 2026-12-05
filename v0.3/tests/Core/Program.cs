@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using System.Text.Json;
 using Tervain;
 static void Check(bool condition,string message){if(!condition)throw new Exception(message); Console.WriteLine("PASS "+message);}
 static void Travel(Journey j,int site){
@@ -8,9 +9,75 @@ static void Travel(Journey j,int site){
     for(int i=0;i<2400;i++){j.Tick(1f/60,0,0,false);if(j.Planned==0 && j.Work<0)return;}
     throw new Exception("Could not reach "+Vale.Sites[site].Name);
 }
+static CombatView Encounter(Journey game) =>
+    JsonSerializer.Deserialize(game.ReadCombat(), CombatDisplayContext.Default.CombatView);
+
+static Save ReadSave(Journey game) => JsonSerializer.Deserialize(game.SaveGame(), SaveContext.Default.Save);
+
+static Journey FightSentinel(Journey game, Action<bool, string> check)
+{
+    var ready = ReadSave(game) with { CombatSeed = 1 };
+    game = Journey.Load(JsonSerializer.Serialize(ready, SaveContext.Default.Save));
+    game.Visit(4);
+    for (int i = 0; i < 2400 && Encounter(game) == null; i++)
+        game.Tick(1f / 60f, 0, 0, false);
+    var encounter = Encounter(game);
+    check(encounter is { Phase: "active", Round: 1, Turn: "player" } && game.Player.X > 5.25f &&
+        encounter.Player.Initiative >= encounter.Enemy.Initiative,
+        "crossing into the sentinel’s patrol area starts the initiative encounter");
+
+    bool savedTurn = false;
+    bool moved = false;
+    for (int i = 0; i < 9000; i++)
+    {
+        encounter = Encounter(game);
+        if (encounter.Phase != "active") break;
+        if (encounter is { Turn: "player", Moving: false } && encounter.Player.Hp > 0)
+        {
+            if (encounter.CanAttack)
+            {
+                if (!game.CombatCommand("attack")) throw new Exception("An adjacent attack was rejected.");
+                if (!savedTurn)
+                {
+                    var after = Encounter(game);
+                    check(!after.Player.Action && !game.CombatCommand("attack") && !game.CombatCommand("dash"),
+                        "a second action on the same turn is rejected");
+                    var snapshot = ReadSave(game);
+                    game = Journey.Load(JsonSerializer.Serialize(snapshot, SaveContext.Default.Save));
+                    var loaded = Encounter(game);
+                    var persisted = ReadSave(game);
+                    check(loaded is { Phase: "active", Turn: "player" } && loaded.Round == after.Round &&
+                        loaded.Player.Hp == after.Player.Hp && loaded.Enemy.Hp == after.Enemy.Hp &&
+                        !loaded.Player.Action && loaded.Player.RemainingFeet == after.Player.RemainingFeet &&
+                        persisted.CombatSeed == snapshot.CombatSeed &&
+                        persisted.Combat.Battle.RandomState == snapshot.Combat.Battle.RandomState,
+                        "a live encounter keeps its turn, spent action, movement, health, and next roll on reload");
+                    savedTurn = true;
+                }
+            }
+            else if (encounter.Player.Prone && game.CombatCommand("stand")) { }
+            else if (encounter.Player.Action && encounter.Player.RemainingFeet >= 5 &&
+                HexCoordinates.FromPosition(game.Player).DistanceTo(HexCoordinates.FromPosition(game.Guard)) > 1)
+            {
+                var guardCell = HexCoordinates.FromPosition(game.Guard);
+                if (guardCell.ImmediateNeighbors().OrderBy(cell => Vector2.DistanceSquared(cell.Center(), game.Player))
+                    .Any(cell => game.Go(cell.Center().X, cell.Center().Y))) moved = true;
+                else game.CombatCommand("end");
+            }
+            else game.CombatCommand("end");
+        }
+        game.Tick(1f / 60f, 0, 0, false);
+    }
+
+    check(savedTurn && moved && Encounter(game).Phase == "victory" && game.GuardHp == 0 && game.Hp > 0,
+        "the barrow sentinel can be defeated through tactical hex movement and initiative turns");
+    check(game.CombatCommand("continue") && !game.CombatLocked, "victory returns the player to open-world controls");
+    return game;
+}
 HexChecks.Run(Check);
 WorldChecks.Run(Check);
 FieldWorkChecks.Run(Check);
+DndEncounterChecks.Run(Check);
 SceneryChecks.Run(Check);
 WadeChecks.Run(Check);
 var g=new Journey();
@@ -19,7 +86,7 @@ Travel(conversation,6);
 Check(conversation.ReadNotice().StartsWith("talk|Mara Venn") && !conversation.Built && conversation.ObjectiveSite==0,"Mara explains the grain carts without advancing the quest");
 Travel(conversation,5);
 Check(conversation.ReadNotice().StartsWith("talk|Torren") && conversation.Timber==0 && conversation.Work<0,"Torren gives directions without consuming supplies");
-Check(g.Player==Vale.Arrival && g.Hp==3,"arrival on the west bank");
+Check(g.Player==Vale.Arrival && g.Hp==DndEncounter.PlayerMaxHp,"arrival on the west bank");
 Check(!g.Go(Vale.Sites[4].Approach.X,Vale.Sites[4].Approach.Y),"unbuilt crossing blocks a route across the river");
 Check(!g.Go(float.NaN,0),"invalid ray target rejected");
 for(int x=-9;x<9;x++)for(int z=-9;z<9;z++){
@@ -40,12 +107,7 @@ Check(!Vale.CanStand(Vale.Sites[2].At,false) && !Vale.CanStand(Vale.Sites[0].At,
 Travel(g,3);Check(g.Built && !g.Rope && g.Timber==0,"building consumes the recipe and opens the physical deck");
 var route=nav.Route(g.Player,Vale.Sites[4].Approach,true);
 Check(route.Count>0,"the restored crossing connects both banks");
-g.Visit(4);
-for(int i=0;i<2100 && g.GuardHp>0;i++){
-    if(Vector2.Distance(g.Player,g.Guard)<2.4f)g.Attack();
-    g.Tick(1f/60,0,0,false);
-}
-Check(g.GuardHp==0 && g.Hp>0,"the barrow guard can be defeated through ordinary combat");
+g=FightSentinel(g,Check);
 Travel(g,4);Check(g.Bell,"bell completes the crossing");
 while(g.ReadNotice().Length>0){}
 Travel(g,6);Check(g.ReadNotice().StartsWith("talk|Mara Venn: That’s the bell.") && g.Bell,"the reeve sends for the carters after the bell rings");

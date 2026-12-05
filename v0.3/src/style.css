@@ -212,18 +212,8 @@ nav button,
   min-width: 116px;
 }
 #hearts {
-  margin: 6px 0 2px;
-  display: flex;
-  gap: 4px;
-}
-#hearts i {
-  width: 21px;
-  height: 5px;
-  background: var(--danger);
-  border-radius: 2px;
-}
-#hearts i.spent {
-  background: #766d5977;
+  font: 14px/1.25 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 .verbs {
   position: absolute;

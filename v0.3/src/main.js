@@ -5,6 +5,8 @@ import { Soundscape } from './sound.js';
 import { voiceLines } from './voice-lines.js';
 import { fieldPack } from './field-pack.js';
 import { describeTarget, showHover, showTarget, targetKey } from './target-ui.js';
+import { createCombatUI } from './combat-ui.js';
+import { createDialoguePanel } from './dialogue-panel.js';
 
 const el = (id) => document.getElementById(id);
 const saveKey = 'tervain:0.3:reed-crossing:1';
@@ -22,6 +24,10 @@ let core,
   state,
   field,
   world,
+  combatUI,
+  dialoguePanel,
+  encounter = null,
+  combatStamp,
   playing = false,
   paused = false,
   last = 0,
@@ -48,19 +54,21 @@ function showStatus(text, duration = 0) {
 }
 function message(text) {
   if (!text) return;
-  finishConversation();
+  finishConversation(dialoguePanel?.active);
   showStatus(text, 3700);
-}
-function showGuidance(text) {
-  showStatus(text, Math.max(4200, 1200 + text.length * 32));
 }
 function finishConversation(showAdvice = false) {
   if (!conversation) return;
-  const { actor, guidance, phase } = conversation;
+  const { actor, phase } = conversation;
   conversation = null;
   sound.stopVoice();
   if (actor && phase === 'speaking') actor.userData.talkUntil = view.t;
-  if (showAdvice) showGuidance(guidance);
+  if (showAdvice) dialoguePanel?.setSpoken(null);
+}
+function closeDialogue() {
+  finishConversation();
+  dialoguePanel?.close();
+  if (view) view.dialogueFocus = null;
 }
 function gesture(actor) {
   if (actor) actor.userData.talkUntil = view.t + 1.32;
@@ -73,21 +81,24 @@ function dialogue(notice) {
   const actor = view.residents.get(Number(site));
   const colon = caption.indexOf(':');
   const guidance = caption.slice(colon + 1).trimStart();
+  const speaker = caption.slice(0, colon);
+  field.close();
+  keys.clear();
+  clearHover();
+  showStatus('');
+  view.dialogueFocus = actor;
+  dialoguePanel.open({ site: Number(site), speaker, guidance });
   if (!line || sound.muted) {
     gesture(actor);
-    showGuidance(guidance);
     return;
   }
-  const speaker = caption.slice(0, colon);
   const turn = {
     notice,
     actor,
-    guidance,
     phase: 'pending',
     deadline: performance.now() + 600,
   };
   conversation = turn;
-  showStatus('');
   void sound.speak(clip, speaker, line, turn.deadline).then((started) => {
     if (conversation !== turn || turn.phase !== 'pending') return;
     gesture(actor);
@@ -96,7 +107,7 @@ function dialogue(notice) {
       return;
     }
     turn.phase = 'speaking';
-    showStatus(`${speaker}: ${line}`);
+    dialoguePanel.setSpoken(line);
   });
 }
 function updateConversation(now) {
@@ -121,7 +132,9 @@ function showTitle() {
   keys.clear();
   field.reset();
   clearTarget();
-  finishConversation();
+  closeDialogue();
+  encounter = null;
+  combatUI?.update(null);
   sound.pause();
   el('hud').hidden = true;
   el('title').hidden = false;
@@ -131,12 +144,13 @@ function showTitle() {
   el('new').hidden = !has;
 }
 function start(fresh = false) {
-  finishConversation();
+  closeDialogue();
   core.Start(fresh ? '' : readSave());
   playing = true;
   paused = false;
   keys.clear();
   lastHud = '';
+  combatStamp = undefined;
   clearTarget();
   state = unpackState(core.State());
   refreshWorld(true);
@@ -149,34 +163,39 @@ function start(fresh = false) {
   el('world').focus({ preventScroll: true });
   save();
   refreshHud();
+  refreshCombat();
 }
 function refreshHud() {
-  const combat = !!state.built && state.guardHealth > 0 &&
-    Math.hypot(state.x - state.guardX, state.z - state.guardZ) < 5;
   const sig = [
     state.health,
     state.objective,
-    combat,
   ].join(',');
   if (sig !== lastHud) {
     const site = state.objective;
     el('objective-text').textContent = core.Objective();
     el('objective').disabled = site < 0;
     el('objective').parentElement.hidden = site < 0;
-    el('hearts').parentElement.hidden = !combat && state.health === 3;
-    document.querySelector('.verbs').hidden = !combat;
-    el('hearts').replaceChildren(
-      ...[0, 1, 2].map((i) => {
-        const b = document.createElement('i');
-        if (i >= state.health) b.className = 'spent';
-        return b;
-      }),
-    );
-    el('hearts').setAttribute('aria-label', state.health + ' of 3 health');
+    el('hearts').parentElement.hidden = state.health === 12;
+    el('hearts').textContent = `${state.health} / 12 HP`;
     lastHud = sig;
   }
   el('work').hidden = state.work < 0;
   if (state.work >= 0) el('work').value = state.workFraction;
+}
+function refreshCombat() {
+  if (combatStamp === state.combatRevision) return;
+  combatStamp = state.combatRevision;
+  const previous = encounter;
+  encounter = JSON.parse(core.Encounter());
+  view.setCombatArea(encounter?.cells ?? []);
+  if (encounter?.phase === 'active' && previous?.phase !== 'active') {
+    field.reset();
+    closeDialogue();
+    clearTarget();
+    keys.clear();
+    showStatus('');
+  }
+  combatUI.update(encounter);
 }
 let worldContext;
 function refreshWorld(force = false) {
@@ -209,7 +228,7 @@ function refreshTarget() {
     selected = undefined;
     view.setFocus(null, { selected: true });
   }
-  const shown = field.opened || field.placing ? null : info;
+  const shown = encounter || dialoguePanel?.active || field.opened || field.placing ? null : info;
   const signature = shown ? JSON.stringify(shown) : '';
   if (signature !== lastTarget) {
     lastTarget = signature;
@@ -217,6 +236,10 @@ function refreshTarget() {
   }
 }
 function interact() {
+  if (encounter) {
+    if (selected?.guard) core.CombatAction('attack');
+    return;
+  }
   if (field.placing) return;
   if (!selected) {
     core.Act();
@@ -256,11 +279,7 @@ function pause() {
   field.reset();
   clearTarget();
   save();
-  if (conversation) {
-    if (conversation.actor) conversation.actor.userData.talkUntil = view.t;
-    conversation.phase = 'paused';
-    showStatus('');
-  }
+  closeDialogue();
   sound.pause();
   el('journal').textContent = core.Objective();
   el('menu').showModal();
@@ -272,7 +291,6 @@ function resume() {
   paused = false;
   last = performance.now();
   sound.start();
-  if (conversation?.phase === 'paused') finishConversation(true);
   el('world').focus();
 }
 el('start').onclick = () => start();
@@ -295,8 +313,6 @@ el('to-title').onclick = () => {
 el('sound').onclick = toggleSound;
 el('target-action').onclick = interact;
 el('target-close').onclick = () => { clearTarget(); el('world').focus(); };
-el('strike').onclick = () => core.Attack();
-el('roll').onclick = () => core.Dodge();
 el('objective').onclick = () => {
   if (state.objective >= 0) {
     clearTarget();
@@ -305,6 +321,16 @@ el('objective').onclick = () => {
 };
 addEventListener('keydown', (e) => {
   if (!playing || paused || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (dialoguePanel?.active) {
+    if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); toggleSound(); }
+    return;
+  }
+  if (encounter) {
+    if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); pause(); }
+    else if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); toggleSound(); }
+    else combatUI.handleKey(e);
+    return;
+  }
   if (controls.has(e.code)) {
     e.preventDefault();
     keys.add(e.code);
@@ -403,6 +429,13 @@ el('world').addEventListener('pointerup', (e) => {
 function usePointer(event, act) {
   field.close();
   const hit = view.pick(event.clientX, event.clientY);
+  if (encounter) {
+    if (hit?.guard) {
+      selectTarget(hit);
+      if (act) core.CombatAction('attack');
+    } else if (hit && !targetKey(hit) && encounter.phase === 'active') core.Go(hit.x, hit.z);
+    return;
+  }
   if (targetKey(hit)) {
     selectTarget(hit);
     if (act) interact();
@@ -438,18 +471,19 @@ function frame(now) {
     const z =
       +(keys.has('KeyS') || keys.has('ArrowDown')) - +(keys.has('KeyW') || keys.has('ArrowUp'));
     const a = view.cameraBearing;
-    core.Tick(
+    if (!dialoguePanel.active) core.Tick(
       dt,
       x * Math.cos(a) + z * Math.sin(a),
       -x * Math.sin(a) + z * Math.cos(a),
       keys.has('ShiftLeft') || keys.has('ShiftRight'),
     );
     state = unpackState(core.State());
+    refreshCombat();
     refreshWorld();
     field.checkReach();
     refreshHud();
     refreshTarget();
-    if (field.placing) {
+    if (field.placing || dialoguePanel.active) {
       if (hovered || mouse) clearHover();
     } else refreshHover(now);
     if (now - (view.lastWaterMix ?? -500) > 200) {
@@ -475,7 +509,7 @@ function frame(now) {
     }
   }
   if (!paused) {
-    const landed = view.frame(state, dt, playing);
+    const landed = view.frame(state, dt, playing, encounter);
     if (playing && landed) {
       const dx = view.river.landed.x - state.x,
         dz = view.river.landed.y - state.z;
@@ -504,6 +538,14 @@ async function open() {
   state = unpackState(core.State());
   view = new ValeScene(el('world'), core, models);
   field = fieldPack(core, view, () => el('world').focus({ preventScroll: true }));
+  combatUI = createCombatUI(el('hud'), { act: (action) => {
+    if (core.CombatAction(action)) el('world').focus({ preventScroll: true });
+  } });
+  dialoguePanel = createDialoguePanel(el('hud'), {
+    onLeave() { closeDialogue(); el('world').focus({ preventScroll: true }); },
+    onChoose() { finishConversation(); },
+    onRoll({ site }) { return JSON.parse(core.RollDialogue(site)); },
+  });
   refreshWorld(true);
   showTitle();
   syncSound();
@@ -514,6 +556,7 @@ async function open() {
         return { ...state };
       },
       get world() { return world; },
+      get encounter() { return encounter; },
       get selected() { return targetKey(selected); },
       tilePlacement(recipe, x, z, rotation = 0) {
         return JSON.parse(core.CheckPlacement(recipe, x, z, rotation));

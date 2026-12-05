@@ -714,6 +714,12 @@ export class ValeScene {
     this.hoverMark = makeTargetMark(scene, groundAt, environment.paper, false);
     this.selectedMark = makeTargetMark(scene, groundAt, environment.gold, true);
     this.destinationMark = makeTargetMark(scene, groundAt, environment.paper, false);
+    this.combatArea = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({
+      color: '#bbddd1', transparent: true, opacity: 0.34, depthWrite: false,
+    }));
+    this.combatArea.visible = false;
+    this.combatArea.renderOrder = 2;
+    scene.add(this.combatArea);
     const indicator = new T.MeshBasicMaterial({ color: environment.gold, toneMapped: false });
     this.marker = new T.Mesh(new T.OctahedronGeometry(0.18), indicator);
     scene.add(this.marker);
@@ -755,14 +761,21 @@ export class ValeScene {
     this.wading.reset(state);
     this.target.set(state.x, state.ground + 0.72, state.z);
     this.hero.rotation.y = state.facing;
+    this.hero.rotation.z = 0;
     this.cameraRadius = undefined;
     this.cameraBearing = this.bearing;
     this.cameraTilt = this.tilt;
     this.cameraPose(0, true);
   }
-  cameraPose(dt, playing) {
+  cameraPose(dt, playing, encounter) {
     const widthAdjust = this.camera.aspect < 1 ? 1.27 : 1;
-    const distance = (playing ? 14.8 : 20.8) * this.zoom * widthAdjust;
+    const speaking = playing && this.dialogueFocus;
+    const fighting = playing && encounter?.phase === 'active';
+    const separation = fighting ? this.guard.position.distanceTo(this.hero.position) : 0;
+    let range = playing ? 14.8 : 20.8;
+    if (speaking) range = 10.9;
+    if (fighting) range = Math.max(range, separation * (this.camera.aspect < 1 ? 3 : 2.25));
+    const distance = range * this.zoom * widthAdjust;
     this.cameraRadius ??= distance;
     this.cameraRadius += (distance - this.cameraRadius) * (1 - Math.exp(-10 * dt));
     const desiredTilt = playing ? this.tilt : 0.51;
@@ -773,6 +786,8 @@ export class ValeScene {
     const goal = playing
       ? V(this.hero.position.x, this.hero.position.y + 0.72, this.hero.position.z)
       : V(-0.25, 1.1, 1.45);
+    if (speaking) goal.lerp(this.dialogueFocus.position.clone().add(V(0, 1.04, 0)), 0.55);
+    else if (fighting) goal.lerp(this.guard.position.clone().add(V(0, 0.85, 0)), this.camera.aspect < 1 ? .5 : .35);
     this.target.lerp(goal, 1 - Math.exp(-6 * dt));
     const radius = this.cameraRadius;
     this.camera.position
@@ -924,6 +939,23 @@ export class ValeScene {
     this.destination = null;
     this.destinationMark.set(null);
   }
+  setCombatArea(cells) {
+    const radius = this.core.HexRadius() * .83;
+    const positions = [];
+    for (const { x, z, surface } of cells) {
+      for (let side = 0; side < 6; side++) {
+        for (const edge of [side, side + 1]) {
+          const angle = Math.PI / 2 + edge * Math.PI / 3;
+          const px = x + Math.cos(angle) * radius, pz = z + Math.sin(angle) * radius;
+          positions.push(px, Math.max(surface, this.core.Height(px, pz)) + .027, pz);
+        }
+      }
+    }
+    this.combatArea.geometry.dispose();
+    this.combatArea.geometry = new T.BufferGeometry();
+    this.combatArea.geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    this.combatArea.visible = positions.length > 0;
+  }
   updateDestination(state, dt, playing) {
     const { destinationX: x, destinationZ: z, destinationGround: surface } = state;
     if (playing && state.planned > 0 && Number.isFinite(x) && Number.isFinite(z)) {
@@ -946,7 +978,7 @@ export class ValeScene {
       this.destinationMark.setOpacity(0.72 * this.destinationFade);
     else this.clearDestination();
   }
-  frame(s, dt, playing) {
+  frame(s, dt, playing, encounter) {
     this.t += dt;
     this.world.frame(dt);
     this.water.material.uniforms.t.value = this.t;
@@ -964,13 +996,16 @@ export class ValeScene {
       resident.userData.animate?.(this.t < resident.userData.talkUntil ? 'talk' : 'idle', dt);
     }
     this.hero.position.set(s.x, s.ground, s.z);
+    const prone = encounter?.player.prone || s.health <= 0;
+    this.hero.rotation.z += ((prone ? -Math.PI * 0.5 : 0) - this.hero.rotation.z) * (1 - Math.exp(-10 * dt));
+    this.hero.position.y += Math.abs(Math.sin(this.hero.rotation.z)) * 0.19;
     const turn = Math.atan2(
       Math.sin(s.facing - this.hero.rotation.y),
       Math.cos(s.facing - this.hero.rotation.y),
     );
     this.hero.rotation.y += turn * (1 - Math.exp(-17 * dt));
     const wet = s.waterDepth > 0.027;
-    const pose = s.roll > 0 ? 'roll' : s.strike > 0 ? 'strike' : s.work >= 0 ? 'work'
+    const pose = prone ? 'idle' : s.roll > 0 ? 'roll' : s.strike > 0 ? 'strike' : s.work >= 0 ? 'work'
       : s.speed > 4 && !wet ? 'run' : s.speed > 0.12 ? 'walk' : 'idle';
     const pace = wet && pose === 'walk' ? T.MathUtils.clamp(s.speed / 2.75, 0.43, 1) : 1;
     this.hero.userData.animate?.(pose, dt * pace);
@@ -1001,7 +1036,7 @@ export class ValeScene {
     this.warning.position.y += 0.09;
     this.fixed.visible = !!s.built;
     this.broken.visible = !s.built;
-    this.marker.visible = playing && s.objective >= 0;
+    this.marker.visible = playing && s.objective >= 0 && encounter?.phase !== 'active';
     if (this.marker.visible) {
       const i = s.objective;
       this.marker.position.copy(this.siteWorld[i]);
@@ -1013,7 +1048,7 @@ export class ValeScene {
     }
     this.updateDestination(s, dt, playing);
     this.updateFocus();
-    this.cameraPose(dt, playing);
+    this.cameraPose(dt, playing, encounter);
     this.lighting.frame(this.camera, this.target, this.t, dt, this.river.reduced.matches);
     if (this.softwareRenderer && this.shadowFrame++ % 4 === 0)
       this.renderer.shadowMap.needsUpdate = true;

@@ -9,7 +9,7 @@ public sealed partial class Journey
 
     public void HarvestNode(int id)
     {
-        if (GetNode(id) is not Gathering node) return;
+        if (CombatLocked || GetNode(id) is not Gathering node) return;
         var work = new WorkTarget(ActionKind.Gather, id);
         if (activeWork != work && arrivalAction != work) Approach(work, node.At, node.Reach);
         repeatHarvest = activeWork == work || arrivalAction == work;
@@ -34,7 +34,7 @@ public sealed partial class Journey
     public void CraftBatch(string id, int quantity)
     {
         int index = RecipeId(id);
-        if (index < 0 || Recipes[index].Places || quantity <= 0) return;
+        if (CombatLocked || index < 0 || Recipes[index].Places || quantity <= 0) return;
         int count = Math.Min(quantity, CraftLimit(Recipes[index]));
         if (count == 0) { Craft(id); return; }
         var work = new WorkTarget(ActionKind.Craft, index);
@@ -54,7 +54,7 @@ public sealed partial class Journey
 
     public bool CancelAction()
     {
-        if (Planned == 0 && activeWork is null) return false;
+        if (CombatLocked || (Planned == 0 && activeWork is null)) return false;
         Cancel();
         return true;
     }

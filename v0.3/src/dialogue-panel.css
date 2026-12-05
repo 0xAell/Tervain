@@ -1,0 +1,106 @@
+dialog.vale-dialogue {
+  --dialogue-light: #f4ecd9;
+  --dialogue-brass: #e4c995;
+  --dialogue-line: #e4c9953d;
+  position: fixed;
+  inset: auto 0 max(20px, env(safe-area-inset-bottom)) 0;
+  width: min(43rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100% - 40px);
+  max-height: calc(100dvh - 40px);
+  margin: 0 auto;
+  padding: clamp(0.95rem, 2.7vw, 1.6rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: linear-gradient(140deg, #182725de, #0f1a1ccc);
+  color: var(--dialogue-light);
+  border: 1px solid var(--dialogue-line);
+  border-top-color: #e4c9958c;
+  border-radius: 5px;
+  box-shadow: 0 14px 60px #060a0b55;
+  pointer-events: auto;
+}
+
+dialog.vale-dialogue::backdrop {
+  background: linear-gradient(0deg, #07101392, #07101316 66%, #0710132a);
+}
+
+.vale-dialogue h2 {
+  color: var(--dialogue-brass);
+  font: 500 clamp(1.19rem, 3vw, 1.68rem)/1.15 Georgia, serif;
+  margin: 0 0 0.5rem;
+}
+
+.vale-dialogue-response {
+  min-height: 2rem;
+  margin-bottom: 0.85rem;
+}
+
+.vale-dialogue #dialogue-line {
+  margin: 0;
+  font: 400 clamp(1rem, 2.7vw, 1.12rem)/1.45 Georgia, serif;
+  white-space: pre-line;
+}
+
+.vale-dialogue #dialogue-check {
+  color: var(--dialogue-brass);
+  margin: 0 0 0.42rem;
+  font: 650 0.8rem/1.4 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.vale-dialogue #dialogue-check[data-outcome='success'] { color: #b9d8b0; }
+.vale-dialogue #dialogue-check[data-outcome='failure'] { color: #efbbac; }
+
+.vale-dialogue-choices {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.vale-dialogue-choices button {
+  display: block;
+  min-height: 40px;
+  padding: 0.55rem 0.75rem;
+  -webkit-tap-highlight-color: transparent;
+  color: var(--dialogue-light);
+  background: #e5e8cd0d;
+  border: 1px solid #d2c79e25;
+  border-radius: 3px;
+  text-align: left;
+  font: 450 0.94rem/1.35 system-ui, sans-serif;
+}
+
+.vale-dialogue-choices button:hover,
+.vale-dialogue-choices button:focus-visible {
+  outline: none;
+  border-color: #e4c995a3;
+  background: #e4c99521;
+}
+
+.vale-dialogue-choices button:disabled { cursor: wait; }
+
+.vale-dialogue-choices [data-dialogue-choice='leave'] {
+  justify-self: end;
+  min-width: 82px;
+  color: var(--dialogue-brass);
+  background: transparent;
+  text-align: center;
+}
+
+.vale-dialogue-skill {
+  display: inline-block;
+  margin-right: 0.55em;
+  color: #e9cd94;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 540px) {
+  dialog.vale-dialogue {
+    inset-block-end: max(10px, env(safe-area-inset-bottom));
+    width: calc(100% - 1rem);
+    padding: 0.85rem;
+  }
+
+  .vale-dialogue-choices button { min-height: 44px; }
+}
