@@ -21,9 +21,14 @@ try{
  if(!args.baseline){report.foliageGate=canopyGate(report);report.pass&&=report.foliageGate.pass;}
  if(args.baseline){const before=JSON.parse(fs.readFileSync(args.baseline,'utf8'));report.foliageGate=canopyGate(report,before);report.pass&&=report.foliageGate.pass;report.baselineComparison=compareCanopyBaseline(before,report);report.pass&&=before.lod===report.lod&&!!before.alpha===!!report.alpha&&JSON.stringify(before.expectedSpecies)===JSON.stringify(report.expectedSpecies)&&report.baselineComparison.pass;}
  if('repro'in args){
+  const species = args['repro-species'];
+  const fixtureIndex = report.trees.findIndex(tree => !tree.missingWood && !tree.leafless &&
+    (!species || tree.species === species) && tree.candidates.length === 0);
+  if (fixtureIndex < 0) throw new Error('No supported leafy fixture available');
   report.repro=await page.eval(`const T=window.tervain,forest=T.world.modules.find(m=>m.name==='forest').module,original=forest.canopyAuditTargets,targets=original.call(forest,${options.lod}),baseline=await T.auditCanopies(${JSON.stringify(options)});
-   const species=${JSON.stringify(args['repro-species']??null)},index=targets.findIndex((t,i)=>t.wood&&t.leaves&&(!species||t.species===species)&&baseline.trees[i].candidates.length===0);if(index<0)throw new Error('No supported leafy fixture available');
-   const target=targets[index],leaf=target.leaves.clone(),position=target.leaves.getAttribute('position'),saved=position.clone(),savedBox=target.leaves.boundingBox,savedSphere=target.leaves.boundingSphere;target.wood.computeBoundingBox();leaf.computeBoundingBox();const offset=target.wood.boundingBox.max.x-leaf.boundingBox.min.x+10;leaf.translate(offset,0,0);
+   const index=${fixtureIndex},target=targets[index];
+   if(!target?.wood||!target.leaves||baseline.trees[index]?.candidates.length!==0)throw new Error('No supported leafy fixture available');
+   const leaf=target.leaves.clone(),position=target.leaves.getAttribute('position'),saved=position.clone(),savedBox=target.leaves.boundingBox,savedSphere=target.leaves.boundingSphere;target.wood.computeBoundingBox();leaf.computeBoundingBox();const offset=target.wood.boundingBox.max.x-leaf.boundingBox.min.x+10;leaf.translate(offset,0,0);
    const oldRoot=await T.auditPlacement({kind:'root',maxChecks:100000});
    // Mutate the actual shared selected-LOD source geometry, so both old and new checks see the same fixture.
    position.copy(leaf.getAttribute('position'));position.needsUpdate=true;target.leaves.boundingBox=null;target.leaves.boundingSphere=null;
@@ -38,6 +43,7 @@ try{
    const box=target.wood.boundingBox.clone().union(leaf.boundingBox).applyMatrix4(target.matrix),centre=box.getCenter(T.player.group.position.clone()),radius=box.getSize(T.player.group.position.clone()).length()/2,camera=T.cam.camera.clone();camera.position.copy(centre).add(T.player.group.position.clone().set(radius*.35,radius*.2,radius*2.5));camera.lookAt(centre);camera.updateMatrixWorld();T.renderer.setRenderTarget(null);T.renderer.render(scene,camera);
    window.__canopyFixture={scene,camera,wood,crown,leaf,originalLeaf:target.leaves};
    return{tree:target.label,species:target.species,lod:target.lod,before:{rootCandidates:oldRoot.summary.candidates,canopyCandidates:baseline.summary.candidates},detached:{rootCandidates:rootAfter.summary.candidates,canopyCandidates:detached.summary.candidates,fixtureCandidates:detached.trees[index].candidates.length,complete:detached.complete},restored:{canopyCandidates:restored.summary.candidates,complete:restored.complete}};`);
+  if (report.repro.tree !== report.trees[fixtureIndex].label || (species && report.repro.species !== species)) throw new Error('Canopy fixture changed between scans');
   if(args.shot)await page.shot(args.shot);
   report.pass&&=report.repro.detached.complete&&report.repro.restored.complete&&report.repro.detached.rootCandidates===report.repro.before.rootCandidates&&report.repro.detached.canopyCandidates>report.repro.before.canopyCandidates&&report.repro.detached.fixtureCandidates>0&&report.repro.restored.canopyCandidates===report.repro.before.canopyCandidates;
   if(args['restored-shot']){await page.eval('const T=window.tervain,F=window.__canopyFixture;F.crown.geometry=F.originalLeaf;T.renderer.render(F.scene,F.camera);');await page.shot(args['restored-shot']);}
