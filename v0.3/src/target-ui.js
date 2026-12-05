@@ -24,6 +24,13 @@ function cue(action, tone, icon) {
 
 const inspect = cue('Inspect', 'insight', 'inspect');
 const talk = cue('Talk', 'conversation', 'talk');
+const townCues = {
+  7: ['insight', 'inspect'],
+  8: ['storage', 'inventory'],
+  9: ['build', 'lantern'],
+  10: ['record', 'objective'],
+  11: ['build', 'craft'],
+};
 
 const resources = {
   pine: cue('Chop timber', 'gather', 'timber'),
@@ -64,7 +71,7 @@ export function projectStatus(structure, inventory) {
   };
 }
 
-export function describeTarget(hit, state, world, siteName, activity = () => '') {
+export function describeTarget(hit, state, world, siteName, activity = () => '', townSites = []) {
   if (!targetKey(hit)) return null;
   if (hit.guard) {
     if (!state.built || state.guardHealth <= 0) return null;
@@ -116,6 +123,11 @@ export function describeTarget(hit, state, world, siteName, activity = () => '')
     };
   }
   const site = hit.site;
+  const landmark = townSites.find((entry) => entry.site === site);
+  if (landmark) {
+    const [tone, icon] = townCues[site] ?? ['insight', 'inspect'];
+    return { name: landmark.name, detail: landmark.detail, ...cue(landmark.action, tone, icon), disabled: !landmark.enabled };
+  }
   const detail = site === 5 || site === 6 ? activity(site) : '';
   const action = [
     state.timber || state.built ? inspect : resources.timber,
@@ -130,7 +142,7 @@ export function describeTarget(hit, state, world, siteName, activity = () => '')
   return { name: siteName(site), detail, ...(['Unconscious', 'Dead'].includes(detail) ? inspect : action) };
 }
 
-export function showTarget(info) {
+export function showTarget(info, shortcut = false) {
   const panel = byId('target');
   panel.hidden = !info;
   panel.classList.toggle('target-project', !!info?.project);
@@ -142,6 +154,13 @@ export function showTarget(info) {
   const action = byId('target-action');
   action.dataset.actionTone = info.tone;
   action.replaceChildren(actionIcon(info.icon), info.action);
+  if (shortcut) {
+    const key = document.createElement('kbd');
+    key.setAttribute('aria-hidden', 'true');
+    key.textContent = 'F';
+    action.append(key);
+    action.setAttribute('aria-keyshortcuts', 'F');
+  } else action.removeAttribute('aria-keyshortcuts');
   action.disabled = !!info.disabled;
   const meter = byId('target-meter');
   meter.hidden = !info.meter;
@@ -150,6 +169,28 @@ export function showTarget(info) {
     meter.max = info.meter[1];
     meter.value = info.meter[0];
   }
+}
+
+export function nearbyChoice(snapshot, describe, selected, hovered, objectiveSite) {
+  const kinds = ['site', 'nodeId', 'placementId'];
+  const choices = [];
+  for (let i = 0; i < snapshot.length; i += 2) {
+    const hit = { [kinds[snapshot[i]]]: snapshot[i + 1] };
+    const info = describe(hit);
+    if (info && !info.disabled) choices.push({ hit, info, key: targetKey(hit) });
+  }
+  return choices.find(({ key }) => key === targetKey(selected)) ??
+    choices.find(({ key }) => key === targetKey(hovered)) ??
+    choices.find(({ hit }) => hit.site !== undefined && hit.site === objectiveSite) ?? choices[0];
+}
+
+export function showNearby(info) {
+  const prompt = byId('nearby-action');
+  prompt.hidden = !info;
+  if (!info) return;
+  prompt.dataset.actionTone = info.tone;
+  byId('nearby-verb').textContent = info.action;
+  byId('nearby-name').textContent = info.name;
 }
 
 export function showHover(info, pointer) {

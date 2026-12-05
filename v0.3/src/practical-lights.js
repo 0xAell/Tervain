@@ -88,7 +88,7 @@ export class PracticalLights {
     const resident = new Set(pool.map(({ fixture }) => fixture));
     const nearby = [];
     for (const fixture of candidates) {
-      if (Boolean(fixture.direction) !== windows) continue;
+      if (fixture.marker.userData.disabled || Boolean(fixture.direction) !== windows) continue;
       this.sphere.center.copy(fixture.position);
       this.sphere.radius = fixture.style.range + 1;
       if (!this.frustum.intersectsSphere(this.sphere)) continue;

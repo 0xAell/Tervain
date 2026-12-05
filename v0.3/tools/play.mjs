@@ -104,6 +104,27 @@ try {
     ['#pack-toggle', 'storage', 'inventory'],
     ['#pause', 'record', 'camp'],
   ]);
+  const openingMap = page.locator('#vale-map-sheet [role="img"]');
+  await openingMap.waitFor();
+  await page.waitForFunction(() => document.querySelector('#vale-map-sheet [role="img"]')
+    ?.getAttribute('aria-label')?.includes('Read the Westbank notice'));
+  await page.getByRole('button', { name: 'Hide minimap' }).click();
+  await openingMap.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Show minimap' }).click();
+  await openingMap.waitFor();
+  await page.locator('#nearby-action').filter({ hasText: 'Westbank notice board' }).waitFor({ timeout: routeTimeout });
+  assert.equal(await page.evaluate(() => tervainQA.nearby), 'site:7');
+  assert.ok(await findTarget(page, { site: 7 }), 'The notice board has a selectable world model');
+  await page.keyboard.press('f');
+  await page.waitForFunction(() => tervainQA.state.objective === 0);
+  await page.locator('#pause').click();
+  await page.locator('#town-jobs summary').click();
+  await page.getByRole('button', { name: 'Track Watermarked dispatch', exact: true }).click();
+  assert.equal(await page.evaluate(() => tervainQA.guide.site), 8);
+  await page.getByRole('button', { name: 'Untrack Watermarked dispatch', exact: true }).click();
+  assert.equal(await page.evaluate(() => tervainQA.guide.site), 0);
+  await page.locator('#resume').click();
+  console.log('Opened Westbank with F, tested the minimap, and tracked an optional town job.');
   const castAtArrival = await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip]));
   assert.deepEqual(castAtArrival.filter(([slot]) => slot !== 'reeve'), [
     ['traveler', 'Idle'],
@@ -465,7 +486,7 @@ try {
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
   assert.equal(await page.evaluate(() => tervainQA.state.bell), 1);
-  assert.equal(await page.locator('#objective').isVisible(), false);
+  assert.equal(await page.evaluate(() => tervainQA.state.objective), 10);
   console.log('Played the initiative encounter, restored an active turn, defeated the sentinel and rang the bell.');
   const resources = page.locator('#field-resources summary');
   const gather = async (name, item, minimum) => {
@@ -602,6 +623,10 @@ try {
     return [crate.q, crate.r, crate.rotation, crate.stored[0].id];
   }), [crate.q, crate.r, 1, 'stone']);
   console.log('Felled a fir and uprooted its stump, restored crafting and project labor, then built the crate and saved its contents.');
+  await stage(() => tervainQA.state.objective === -1 &&
+    tervainQA.town.jobs.find(({ id }) => id === 'grain-road')?.status === 'complete');
+  assert.equal(await page.locator('#objective').isVisible(), false);
+  console.log('Reported the crossing open at the Rillford waystation and unlocked the Hill Road lead.');
   // Release the desktop WebGL context before a small software-rendering runner starts the phone.
   await ctx.close();
   const residentContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });
