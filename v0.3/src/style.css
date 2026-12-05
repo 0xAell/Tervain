@@ -618,10 +618,10 @@ dialog .text {
 }
 
 #hud:has(#target.target-project:not([hidden])) #status {
-  bottom: max(171px, calc(env(safe-area-inset-bottom) + 166px));
+  bottom: max(181px, calc(env(safe-area-inset-bottom) + 176px));
 }
 @media (max-width: 620px) {
   #hud:has(.verbs:not([hidden])):has(#target.target-project:not([hidden])) #status {
-    bottom: max(216px, calc(env(safe-area-inset-bottom) + 203px));
+    bottom: max(226px, calc(env(safe-area-inset-bottom) + 213px));
   }
 }
