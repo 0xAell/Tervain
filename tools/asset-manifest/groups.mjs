@@ -312,6 +312,18 @@ export const GROUPS = [
     id: 'warpkeep-archive-manifest', title: 'Warpkeep archive manifest', kind: 'data', role: 'archive', match: /^assets\/warpkeep\/manifest\.json$/,
     plan: 'drop', fab: null, why: 'The archive’s own file list.', source: 'Written by tools/import-warpkeep-assets.mjs.', licence: { id: 'LicenseRef-Warpkeep-Provenance-Required', status: 'project-specific-permission' }, unreal: none,
   },
+  {
+    id: 'vale-3d-kit', title: 'Vale 3D kit (original low-poly models for the 3D rework)', kind: 'model', role: 'scenery', match: /^assets\/models\/vale-kit\/[^/]+\/[^/]+\.glb$/,
+    plan: 'keep', fab: null,
+    why: 'Original models for a cel-shaded 3D Tervain on a hex grid: one mesh each, with named palette materials an engine maps to its own toon materials, and footprints on the small hex tile of the BitCraft open-source code.',
+    source: 'tools/vale-kit/build.mjs; see docs/art/vale-3d-kit.md', licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' },
+    unreal: mesh('StaticMesh', '/Game/Tervain/ValeKit', (base) => `ValeKit_${pascal(base)}`),
+  },
+  {
+    id: 'vale-3d-kit-catalogue', title: 'Vale 3D kit catalogue', kind: 'data', role: 'scenery', match: /^assets\/models\/vale-kit\/kit\.json$/,
+    plan: 'keep', fab: null, why: 'Each model’s hex footprint, size, triangle count and materials, and the palette’s lit and shaded colours.',
+    source: 'Written by tools/vale-kit/build.mjs.', licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' }, unreal: none,
+  },
 ];
 
 /** Files under the asset roots that are documents, not assets. */
