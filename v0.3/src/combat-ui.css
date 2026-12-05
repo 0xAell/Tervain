@@ -271,15 +271,17 @@
   text-align: right;
 }
 
-.combat-history {
+.combat-tools {
   position: absolute;
   right: 9px;
   top: 8px;
   z-index: 1;
+  display: flex;
+  gap: 4px;
   font-size: 11px;
 }
 
-.combat-history summary {
+.combat-tools summary {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -290,43 +292,49 @@
   color: var(--vale-muted);
   cursor: pointer;
   font-weight: 600;
+  white-space: nowrap;
 }
 
-.combat-history summary::-webkit-details-marker {
+.combat-tools summary::-webkit-details-marker {
   display: none;
 }
 
-.combat-history .combat-icon {
+.combat-tools summary .combat-icon {
   width: 13px;
   height: 13px;
 }
 
-.combat-history[open] summary {
+.combat-tools details[open] > summary {
   background: var(--vale-control-hover);
   border-color: var(--gold, #e6c792);
 }
 
-.combat-history summary:focus-visible {
+.combat-tools summary:focus-visible,
+.combat-spell-action:focus-visible {
   outline: 2px solid var(--gold, #e6c792);
   outline-offset: 2px;
 }
 
-.combat-log-entries {
+.combat-log-entries,
+.combat-spell-list {
   position: absolute;
   bottom: calc(100% + 16px);
   right: 0;
   width: min(305px, calc(100vw - 34px));
-  max-height: min(200px, 38dvh);
   overflow-y: auto;
-  margin: 0;
-  padding: 6px 10px;
-  list-style: none;
   background: var(--vale-glass-raised);
   border: 1px solid var(--vale-glass-line);
   border-top-color: var(--vale-glass-rim);
   border-radius: var(--vale-panel-radius);
   box-shadow: var(--vale-glass-shadow);
   overscroll-behavior: contain;
+}
+
+.combat-log-entries {
+  max-height: min(200px, 38dvh);
+  margin: 0;
+  padding: 6px 10px;
+  list-style: none;
 }
 
 .combat-log-entries li + li {
@@ -338,7 +346,81 @@
   line-height: 1.4;
 }
 
+.combat-spell-list {
+  display: grid;
+  gap: 4px;
+  max-height: min(250px, 38dvh, max(50px, calc(100dvh - 245px)));
+  padding: 6px;
+}
+
+.combat-spell-action {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 38px;
+  padding: 5px 7px;
+  border: 1px solid var(--vale-glass-line);
+  border-radius: var(--vale-control-radius);
+  background: var(--vale-control-fill);
+  color: inherit;
+  text-align: left;
+}
+
+.combat-spell-action:enabled:is(:hover, :focus-visible) {
+  background: var(--vale-control-hover);
+  border-color: var(--gold, #e6c792);
+}
+
+.combat-spell-action:disabled {
+  cursor: default;
+  opacity: 0.73;
+}
+
+.combat-spell-text {
+  display: grid;
+  gap: 2px;
+  color: var(--vale-muted);
+  line-height: 1.25;
+}
+
+.combat-spell-text strong {
+  color: var(--paper, #f3e8ca);
+  font-size: 12px;
+}
+
+.combat-spell-slots {
+  margin: 0;
+  padding: 4px 2px 0;
+  color: var(--vale-muted);
+}
+
+@media (width > 620px) {
+  .combat-dock:has(.combat-spells:not([hidden])) .combat-turn-state {
+    padding-right: 167px;
+  }
+}
+
+@media (max-width: 620px) {
+  .combat-spells > summary {
+    padding-inline: 5px;
+  }
+
+  .combat-tools:has(.combat-spells:not([hidden])) .combat-history summary {
+    justify-content: center;
+    min-width: 30px;
+  }
+
+  .combat-tools:has(.combat-spells:not([hidden])) .combat-history summary span {
+    display: none;
+  }
+}
+
 @media (max-width: 540px) {
+  .combat-spell-list {
+    max-height: min(250px, 38dvh, max(50px, calc(100dvh - 300px)));
+  }
+
   .combat-initiative {
     top: max(8px, env(safe-area-inset-top));
     left: 7px;
@@ -409,11 +491,20 @@
 }
 
 @media (pointer: coarse) {
-  .combat-history summary {
+  .combat-tools summary {
     min-height: 32px;
   }
 
   .combat-turn-state {
     min-height: 32px;
+  }
+
+  .combat-tools:has(.combat-spells:not([hidden])) {
+    top: 2px;
+  }
+
+  .combat-tools:has(.combat-spells:not([hidden])) summary,
+  .combat-spell-action {
+    min-height: 44px;
   }
 }

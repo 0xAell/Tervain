@@ -8,6 +8,15 @@ const commands = [
   ['stand', 'Stand', '5', 'Spend half your movement speed to stand from prone.'],
 ];
 
+const spells = [
+  ['sacred-flame', 'Sacred Flame', 'canSacredFlame',
+    'Action · Cantrip · 60 ft · DC 12 Dexterity save or 1d8 radiant'],
+  ['guiding-bolt', 'Guiding Bolt', 'canGuidingBolt',
+    'Action · Level 1 · 120 ft · +4 attack, 4d6 radiant. The next attack against the target has advantage before your next turn ends.'],
+  ['cure-wounds', 'Cure Wounds', 'canCureWounds',
+    'Action · Level 1 · Self · Heal 1d8 + 2 HP'],
+];
+
 const shortcuts = {
   KeyF: 'attack',
   Digit1: 'attack',
@@ -86,6 +95,48 @@ function createAction(action, title, key, help, run) {
   return { button, label };
 }
 
+function createSpellMenu(act) {
+  const menu = element('details', 'combat-spells');
+  menu.id = 'combat-spells';
+  menu.name = 'combat-overlay';
+  const toggle = element('summary', '');
+  toggle.append(combatIcon('spellbook'), element('span', '', 'Spells'));
+  const list = element('div', 'combat-spell-list');
+  list.setAttribute('role', 'group');
+  list.setAttribute('aria-label', 'Combat spells');
+  const slots = element('p', 'combat-spell-slots');
+  const buttons = spells.map(([action, title, availability, help]) => {
+    const button = element('button', 'combat-spell-action');
+    button.type = 'button';
+    button.dataset.combatAction = action;
+    const label = element('strong', '', title);
+    const description = element('span', '', help);
+    label.id = action + '-title';
+    description.id = action + '-description';
+    button.setAttribute('aria-labelledby', label.id);
+    button.setAttribute('aria-describedby', description.id);
+    const text = element('span', 'combat-spell-text');
+    text.append(label, description);
+    button.append(combatIcon(action), text);
+    button.addEventListener('click', () => {
+      menu.open = false;
+      act(action);
+    });
+    return { button, availability };
+  });
+  list.append(...buttons.map(({ button }) => button), slots);
+  menu.append(toggle, list);
+  menu.addEventListener('keydown', (event) => {
+    if (event.code !== 'Escape' || !menu.open) return;
+    event.preventDefault();
+    event.stopPropagation();
+    menu.open = false;
+    toggle.focus({ preventScroll: true });
+  });
+
+  return { menu, slots, buttons };
+}
+
 function contextFor(encounter, playerTurn) {
   const { phase, enemy, player, canAttack, moving, hint } = encounter;
   if (phase === 'victory') return `${enemy.name} defeated.`;
@@ -99,6 +150,8 @@ function contextFor(encounter, playerTurn) {
   if (hint) return hint;
   if (player.prone) return 'Prone · standing costs 15 ft of movement.';
   if (!player.action) return 'Action spent.';
+  if (!canAttack && (encounter.canSacredFlame || encounter.canGuidingBolt))
+    return 'Cast from here or move into melee.';
   if (!canAttack) return 'Move within 5 ft to attack.';
   return `${enemy.name} is within melee reach.`;
 }
@@ -118,12 +171,17 @@ export function createCombatUI(root, { act }) {
   initiative.append(roundLabel, order);
 
   const dock = element('div', 'combat-dock');
+  const tools = element('div', 'combat-tools');
+  const spellMenu = createSpellMenu(act);
   const log = element('details', 'combat-history');
   log.id = 'combat-log';
+  log.name = 'combat-overlay';
   const logToggle = element('summary', '');
+  logToggle.setAttribute('aria-label', 'Combat log');
   logToggle.append(combatIcon('combat-log'), element('span', '', 'Combat log'));
   const history = element('ol', 'combat-log-entries');
   log.append(logToggle, history);
+  tools.append(spellMenu.menu, log);
 
   const turnState = element('div', 'combat-turn-state');
   const turnLabel = element('strong', 'combat-turn-label');
@@ -153,7 +211,7 @@ export function createCombatUI(root, { act }) {
   latest.setAttribute('role', 'status');
   latest.setAttribute('aria-live', 'polite');
   notes.append(context, latest);
-  dock.append(log, turnState, actionBar, notes);
+  dock.append(tools, turnState, actionBar, notes);
   panel.append(initiative, dock);
   root.append(panel);
 
@@ -166,6 +224,7 @@ export function createCombatUI(root, { act }) {
     root.classList.toggle('turn-combat-active', visible);
     if (!visible) {
       log.open = false;
+      spellMenu.menu.open = false;
       return;
     }
 
@@ -174,6 +233,12 @@ export function createCombatUI(root, { act }) {
     const active = phase === 'active';
     const playerTurn = active && turn === 'player';
     const canAct = playerTurn && player.hp > 0 && !moving;
+    spellMenu.menu.hidden = !active || encounter.maxSpellSlots == null;
+    if (spellMenu.menu.hidden) spellMenu.menu.open = false;
+    else {
+      for (const { button, availability } of spellMenu.buttons) button.disabled = !encounter[availability];
+      write(spellMenu.slots, `Level 1 slots · ${encounter.spellSlots} / ${encounter.maxSpellSlots}`);
+    }
     const orderKey = encounter.order.join(',');
     if (orderKey !== previousOrder) {
       order.replaceChildren(...encounter.order.map((side) => actors[side].item));
@@ -221,6 +286,7 @@ export function createCombatUI(root, { act }) {
     if (panel.hidden || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return false;
     if (event.target instanceof HTMLElement && (event.target.isContentEditable ||
         event.target.matches('input, textarea, select') ||
+        event.target.closest('#combat-spells') ||
         (event.code === 'Enter' && event.target.closest('button, summary, a')))) return false;
     const action = shortcuts[event.code];
     if (!action) return false;

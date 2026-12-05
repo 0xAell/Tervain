@@ -56,7 +56,7 @@ try {
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.4.2');
+  assert.equal(await page.evaluate(() => tervainQA.version), '0.5.0');
   assert.deepEqual(await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip])), [
     ['traveler', 'Idle'],
     ['ferryman', 'Idle'],
@@ -460,6 +460,52 @@ try {
   console.log('Gathered continuously, braided a batch, restored a funded crate plan, built it, and saved its stored stone.');
   // Release the desktop WebGL context before a small software-rendering runner starts the phone.
   await ctx.close();
+  const spellContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  const spellPage = await spellContext.newPage();
+  monitor(spellPage);
+  await spellPage.addInitScript(() => {
+    const key = 'tervain:0.3:reed-crossing:1';
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+      Version: 5, X: 9.21451, Z: -0.84, Hp: 8, Built: true, CombatSeed: 1574,
+    }));
+  });
+  await spellPage.goto(base.href);
+  const continueSpells = () => spellPage.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+  await continueSpells();
+  await spellPage.waitForFunction(() => tervainQA.encounter?.canAttack && tervainQA.encounter.spellSlots === 2);
+  const openSpells = () => spellPage.locator('#combat-spells summary').click();
+  const spell = (kind) => spellPage.locator(`[data-combat-action="${kind}"]`);
+  const cast = async (kind, slots) => {
+    const started = await spellPage.evaluate(() => tervainQA.combatEffects.started);
+    await openSpells();
+    await spell(kind).click();
+    await spellPage.waitForFunction(({ kind, slots, started }) => {
+      const { encounter, combatEffects } = tervainQA;
+      return encounter.spellSlots === slots && encounter.effects.at(-1)?.kind === kind &&
+        combatEffects.started === started + 1 && combatEffects.last?.kind === kind;
+    }, { kind, slots, started }, { timeout: routeTimeout });
+  };
+  const nextSpellTurn = async (round) => {
+    await spell('end').click();
+    await spellPage.waitForFunction((round) => {
+      const fight = tervainQA.encounter;
+      return fight?.round > round && fight.turn === 'player' && fight.player.action && !fight.moving;
+    }, round, { timeout: routeTimeout });
+  };
+  await cast('cure-wounds', 1);
+  assert.equal(await spellPage.evaluate(() => tervainQA.state.health), 12);
+  await spellPage.locator('#pause').click();
+  await spellPage.reload();
+  await continueSpells();
+  await spellPage.waitForFunction(() => tervainQA.encounter?.spellSlots === 1);
+  assert.equal(await spellPage.evaluate(() => tervainQA.combatEffects.started), 0, 'Reload restores the spent slot without replaying its effect');
+  assert.equal(await spellPage.evaluate(() => tervainQA.encounter.player.action), false);
+  await nextSpellTurn(1);
+  await cast('sacred-flame', 1);
+  await nextSpellTurn(2);
+  await cast('guiding-bolt', 0);
+  console.log('Cast all three spells, matched their live effects, and restored the spent slot without replay.');
+  await spellContext.close();
   const afterBellContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });
   const afterBell = await afterBellContext.newPage();
   monitor(afterBell);

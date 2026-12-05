@@ -47,6 +47,7 @@ const controls = new Set([
   'ShiftLeft',
   'ShiftRight',
 ]);
+const legacyCombatCues = new Set(['swing', 'hit', 'hurt']);
 let lastHud = '';
 function showStatus(text, duration = 0) {
   el('status').textContent = text;
@@ -135,6 +136,7 @@ function showTitle() {
   closeDialogue();
   encounter = null;
   combatUI?.update(null);
+  view?.clearCombatEffects();
   sound.pause();
   el('hud').hidden = true;
   el('title').hidden = false;
@@ -163,7 +165,7 @@ function start(fresh = false) {
   el('world').focus({ preventScroll: true });
   save();
   refreshHud();
-  refreshCombat();
+  refreshCombat({ restored: true });
 }
 function refreshHud() {
   const sig = [
@@ -182,12 +184,20 @@ function refreshHud() {
   el('work').hidden = state.work < 0;
   if (state.work >= 0) el('work').value = state.workFraction;
 }
-function refreshCombat() {
+function refreshCombat({ restored = false } = {}) {
   if (combatStamp === state.combatRevision) return;
   combatStamp = state.combatRevision;
   const previous = encounter;
   encounter = JSON.parse(core.Encounter());
   view.setCombatArea(encounter?.cells ?? []);
+  if (!restored && encounter) {
+    const lastEffect = previous?.effects?.at(-1)?.id ?? 0;
+    for (const effect of encounter.effects) {
+      if (effect.id <= lastEffect) continue;
+      view.playCombatEffect(effect, state);
+      sound.combatEffect(effect.kind, effect.hit, effect.critical);
+    }
+  }
   if (encounter?.phase === 'active' && previous?.phase !== 'active') {
     field.reset();
     closeDialogue();
@@ -495,7 +505,7 @@ function frame(now) {
       const type = s.slice(0, i), text = s.slice(i + 1);
       if (type === 'talk') dialogue(text);
       else {
-        sound.cue(type);
+        if (!encounter || !legacyCombatCues.has(type)) sound.cue(type);
         message(text);
       }
     }
@@ -557,6 +567,7 @@ async function open() {
       },
       get world() { return world; },
       get encounter() { return encounter; },
+      get combatEffects() { return view.combatEffects.snapshot; },
       get selected() { return targetKey(selected); },
       tilePlacement(recipe, x, z, rotation = 0) {
         return JSON.parse(core.CheckPlacement(recipe, x, z, rotation));

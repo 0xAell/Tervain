@@ -6,6 +6,7 @@ namespace Tervain;
 
 public enum DndSide { Player, Sentinel }
 public enum DndAction { Attack, Dash, Disengage, Dodge, Stand }
+public enum DndSpell { SacredFlame, GuidingBolt, CureWounds }
 public enum DndOutcome { Ongoing, Victory, Defeat }
 
 public sealed record DndEvent(
@@ -25,7 +26,10 @@ public sealed record DndEvent(
     int? DamageDie = null,
     int? ExtraDamageDie = null,
     int? DamageBonus = null,
-    int RollMode = 0);
+    int RollMode = 0,
+    int? SaveDc = null,
+    int[] Dice = null,
+    int? Healing = null);
 
 public sealed record DndBattleSave(
     uint RandomState,
@@ -49,7 +53,9 @@ public sealed record DndBattleSave(
     bool PlayerDead,
     DndOutcome Outcome,
     int EventSequence,
-    DndEvent[] Events);
+    DndEvent[] Events,
+    int SpellSlots = DndEncounter.MaxSpellSlots,
+    int GuidingBoltExpiresRound = 0);
 
 // Combat, damage and conditions are implemented against the 2014 SRD 5.1.
 // The Journey supplies line of sight, melee reach, and the movement cost of each hex.
@@ -61,12 +67,16 @@ public sealed class DndEncounter
     public const int SentinelArmor = 13;
     public const int SpeedFeet = 30;
     public const int HexFeet = 5;
+    public const int MaxSpellSlots = 2;
     const int PlayerDexterity = 2;
     const int SentinelDexterity = 1;
     const int PlayerAttackBonus = 5;
     const int SentinelAttackBonus = 3;
     const int PlayerDamageBonus = 3;
     const int SentinelDamageBonus = 1;
+    const int SpellcastingModifier = 2;
+    const int SpellAttackBonus = 4;
+    const int SpellSaveDc = 12;
     const int EventLimit = 12;
     const uint DefaultSeed = 0x9e3779b9U;
 
@@ -75,6 +85,7 @@ public sealed class DndEncounter
     uint randomState;
     int eventSequence;
     bool disengaging;
+    int guidingBoltExpiresRound;
 
     public DndSide Turn { get; private set; }
     public int Round { get; private set; } = 1;
@@ -95,6 +106,7 @@ public sealed class DndEncounter
     public bool PlayerProne { get; private set; }
     public bool PlayerStable { get; private set; }
     public bool PlayerDead { get; private set; }
+    public int SpellSlots { get; private set; } = MaxSpellSlots;
     public DndOutcome Outcome { get; private set; }
     public IReadOnlyList<DndEvent> Events => events;
     public DndEvent LastEvent => events.Count == 0 ? null : events[^1];
@@ -141,6 +153,10 @@ public sealed class DndEncounter
         SentinelReaction = SentinelHp > 0 && save.SentinelReaction;
         PlayerDodge = PlayerHp > 0 && save.PlayerDodge;
         SentinelDodge = SentinelHp > 0 && save.SentinelDodge;
+        SpellSlots = Math.Clamp(save.SpellSlots, 0, MaxSpellSlots);
+        if (Outcome == DndOutcome.Ongoing && save.GuidingBoltExpiresRound >= Round &&
+            (long)save.GuidingBoltExpiresRound <= (long)Round + 1)
+            guidingBoltExpiresRound = save.GuidingBoltExpiresRound;
         events.AddRange((save.Events ?? []).Where(entry => entry is { Id: > 0 }).TakeLast(EventLimit));
         eventSequence = Math.Max(Math.Max(0, save.EventSequence), events.Count == 0 ? 0 : events.Max(entry => entry.Id));
     }
@@ -148,7 +164,7 @@ public sealed class DndEncounter
     public DndBattleSave Capture() => new(randomState, Turn, Round, PlayerInitiative, SentinelInitiative, PlayerHp,
         SentinelHp, Movement, ActionAvailable, PlayerReaction, SentinelReaction, PlayerDodge, SentinelDodge,
         disengaging, DeathSuccesses, DeathFailures, PlayerProne, PlayerStable, PlayerDead, Outcome, eventSequence,
-        events.ToArray());
+        events.ToArray(), SpellSlots, guidingBoltExpiresRound);
 
     public static DndEncounter Restore(DndBattleSave save) => save == null ? null : new(save);
 
@@ -211,9 +227,94 @@ public sealed class DndEncounter
     public bool EndTurn(DndSide actor)
     {
         if (Outcome != DndOutcome.Ongoing || Turn != actor) return false;
+        if (actor == DndSide.Player && guidingBoltExpiresRound == Round) guidingBoltExpiresRound = 0;
         var next = Other(actor);
         if (next == First && Round < int.MaxValue) Round++;
         StartTurn(next);
+        return true;
+    }
+
+    public bool CanCastSpell(DndSpell spell, int distanceFeet, bool hasLineOfSight)
+    {
+        if (!CanTakeTurn(DndSide.Player) || !ActionAvailable) return false;
+        if (spell == DndSpell.CureWounds) return SpellSlots > 0;
+        if (!hasLineOfSight || distanceFeet <= 0) return false;
+        return spell switch
+        {
+            DndSpell.SacredFlame => distanceFeet <= 60,
+            DndSpell.GuidingBolt => SpellSlots > 0 && distanceFeet <= 120,
+            _ => false,
+        };
+    }
+
+    public bool TryCastSpell(DndSpell spell, int distanceFeet, bool hasLineOfSight)
+    {
+        if (!CanCastSpell(spell, distanceFeet, hasLineOfSight)) return false;
+        ActionAvailable = false;
+        if (spell != DndSpell.SacredFlame) SpellSlots--;
+        switch (spell)
+        {
+            case DndSpell.SacredFlame:
+                CastSacredFlame();
+                break;
+            case DndSpell.GuidingBolt:
+                CastGuidingBolt(distanceFeet <= HexFeet);
+                break;
+            case DndSpell.CureWounds:
+                CastCureWounds();
+                break;
+        }
+        return true;
+    }
+
+    void CastSacredFlame()
+    {
+        int roll = Roll(20);
+        int? other = SentinelDodge ? Roll(20) : null;
+        int total = Math.Max(roll, other ?? roll) + SentinelDexterity;
+        int? damage = total < SpellSaveDc ? Roll(8) : null;
+        string result = damage.HasValue ? $"{damage} radiant damage." : "The sentinel evades the flame.";
+        Record("sacred-flame", DndSide.Player,
+            $"Traveler casts Sacred Flame. Sentinel Dexterity save {DescribeRoll(roll, other, total - SentinelDexterity)} + {SentinelDexterity} = {total} against DC {SpellSaveDc}. {result}",
+            roll, other, SentinelDexterity, total, DndSide.Sentinel, damage, hit: damage.HasValue,
+            damageDie: damage, rollMode: other.HasValue ? 1 : 0, saveDc: SpellSaveDc);
+        if (damage.HasValue) ApplyDamage(DndSide.Sentinel, damage.Value, critical: false);
+    }
+
+    void CastGuidingBolt(bool hostileAdjacent)
+    {
+        var attack = RollAttack(SpendGuidingBolt(), hostileAdjacent || PlayerProne || SentinelDodge, SpellAttackBonus, SentinelArmor);
+        int[] dice = attack.Hit ? new int[attack.Critical ? 8 : 4] : [];
+        for (int i = 0; i < dice.Length; i++) dice[i] = Roll(6);
+        int? damage = attack.Hit ? dice.Sum() : null;
+        string result = attack.Critical ? $"Critical hit, {damage} radiant damage."
+            : attack.Hit ? $"{damage} radiant damage." : "Miss.";
+        if (damage < SentinelHp) result += " The next attack against the sentinel has advantage through the end of Traveler’s next turn.";
+        Record("guiding-bolt", DndSide.Player,
+            $"Traveler casts Guiding Bolt. {DescribeRoll(attack.Roll, attack.Other, attack.Total - SpellAttackBonus)} + {SpellAttackBonus} = {attack.Total} against AC {SentinelArmor}. {result}",
+            attack.Roll, attack.Other, SpellAttackBonus, attack.Total, DndSide.Sentinel, damage, attack.Critical,
+            attack.Hit, SentinelArmor, rollMode: attack.Mode, dice: dice);
+        if (damage is int dealt)
+        {
+            ApplyDamage(DndSide.Sentinel, dealt, attack.Critical);
+            if (Outcome == DndOutcome.Ongoing) guidingBoltExpiresRound = Round < int.MaxValue ? Round + 1 : Round;
+        }
+    }
+
+    void CastCureWounds()
+    {
+        int die = Roll(8);
+        int amount = die + SpellcastingModifier;
+        int recovered = Math.Min(PlayerMaxHp - PlayerHp, amount);
+        PlayerHp += recovered;
+        Record("cure-wounds", DndSide.Player, $"Traveler casts Cure Wounds. {die} + {SpellcastingModifier} = {amount}. Restores {recovered} HP.",
+            roll: die, bonus: SpellcastingModifier, total: amount, target: DndSide.Player, hit: true, healing: recovered);
+    }
+
+    bool SpendGuidingBolt()
+    {
+        if (guidingBoltExpiresRound == 0) return false;
+        guidingBoltExpiresRound = 0;
         return true;
     }
 
@@ -243,18 +344,14 @@ public sealed class DndEncounter
         var target = Other(actor);
         bool targetUnconscious = actor == DndSide.Sentinel && PlayerHp == 0;
         bool advantage = actor == DndSide.Sentinel && (PlayerProne || targetUnconscious);
+        if (actor == DndSide.Player) advantage = SpendGuidingBolt();
         bool disadvantage = actor == DndSide.Player && PlayerProne
             || (target == DndSide.Player ? PlayerDodge : SentinelDodge);
-        int mode = (advantage ? 1 : 0) - (disadvantage ? 1 : 0);
-        int roll = Roll(20);
-        int? other = mode == 0 ? null : Roll(20);
-        int chosen = mode > 0 ? Math.Max(roll, other.Value) : mode < 0 ? Math.Min(roll, other.Value) : roll;
         bool player = actor == DndSide.Player;
         int armor = player ? SentinelArmor : PlayerArmor;
         int bonus = player ? PlayerAttackBonus : SentinelAttackBonus;
-        int total = chosen + bonus;
-        bool hit = chosen == 20 || (chosen != 1 && total >= armor);
-        bool critical = hit && (chosen == 20 || targetUnconscious);
+        var (roll, other, mode, total, hit, naturalCritical) = RollAttack(advantage, disadvantage, bonus, armor);
+        bool critical = hit && (naturalCritical || targetUnconscious);
         int damageBonus = player ? PlayerDamageBonus : SentinelDamageBonus;
         int faces = player ? 8 : 6;
         int? damageDie = hit ? Roll(faces) : null;
@@ -262,7 +359,7 @@ public sealed class DndEncounter
         int? damage = hit ? damageDie.Value + (extraDie ?? 0) + damageBonus : null;
 
         string action = opportunity ? "makes an opportunity attack" : "attacks";
-        string rolls = other.HasValue ? $"{roll}/{other} → {chosen}" : roll.ToString();
+        string rolls = DescribeRoll(roll, other, total - bonus);
         string result = critical ? $"Critical hit, {damage} damage." : hit ? $"{damage} damage." : "Miss.";
         if (target == DndSide.Player && damage is int dealt)
         {
@@ -276,6 +373,19 @@ public sealed class DndEncounter
             hit ? damageBonus : null, mode);
         if (damage.HasValue) ApplyDamage(target, damage.Value, critical);
     }
+
+    (int Roll, int? Other, int Mode, int Total, bool Hit, bool Critical) RollAttack(bool advantage, bool disadvantage, int bonus, int armor)
+    {
+        int mode = (advantage ? 1 : 0) - (disadvantage ? 1 : 0);
+        int roll = Roll(20);
+        int? other = mode == 0 ? null : Roll(20);
+        int chosen = mode > 0 ? Math.Max(roll, other.Value) : mode < 0 ? Math.Min(roll, other.Value) : roll;
+        int total = chosen + bonus;
+        bool hit = chosen == 20 || (chosen != 1 && total >= armor);
+        return (roll, other, mode, total, hit, chosen == 20);
+    }
+
+    static string DescribeRoll(int roll, int? other, int chosen) => other.HasValue ? $"{roll}/{other} → {chosen}" : roll.ToString();
 
     void ApplyDamage(DndSide target, int damage, bool critical)
     {
@@ -363,6 +473,7 @@ public sealed class DndEncounter
         Movement = 0;
         ActionAvailable = false;
         disengaging = false;
+        guidingBoltExpiresRound = 0;
     }
 
     int Roll(int faces)
@@ -382,12 +493,12 @@ public sealed class DndEncounter
     void Record(string kind, DndSide actor, string message, int? roll = null, int? other = null,
         int? bonus = null, int? total = null, DndSide? target = null, int? damage = null, bool critical = false,
         bool? hit = null, int? armor = null, int? damageDie = null, int? extraDie = null, int? damageBonus = null,
-        int rollMode = 0)
+        int rollMode = 0, int? saveDc = null, int[] dice = null, int? healing = null)
     {
         if (events.Count == EventLimit) events.RemoveAt(0);
         if (eventSequence < int.MaxValue) eventSequence++;
         events.Add(new(eventSequence, kind, actor, message, roll, other, bonus, total, target, damage, critical, hit,
-            armor, damageDie, extraDie, damageBonus, rollMode));
+            armor, damageDie, extraDie, damageBonus, rollMode, saveDc, dice, healing));
     }
 
     bool CanTakeTurn(DndSide actor) => Outcome == DndOutcome.Ongoing && Turn == actor && IsConscious(actor);

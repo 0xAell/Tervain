@@ -5,6 +5,7 @@ using System.Text.Json;
 using Tervain;
 using static Tervain.DndAction;
 using static Tervain.DndSide;
+using static Tervain.DndSpell;
 
 internal static class DndEncounterChecks
 {
@@ -13,6 +14,8 @@ internal static class DndEncounterChecks
         InitiativeAndAttacks(check);
         MovementAndReactions(check);
         DeathAndRecovery(check);
+        Spellcasting(check);
+        GuidingBoltLight(check);
         SaveAndRestore(check);
     }
 
@@ -140,5 +143,72 @@ internal static class DndEncounterChecks
         copy.TryAction(copy.Turn, Attack, true);
         check(JsonSerializer.Serialize(original.Capture()) == JsonSerializer.Serialize(copy.Capture()),
             "saved random state preserves the next attack and damage rolls");
+    }
+
+    static void Spellcasting(Action<bool, string> check)
+    {
+        var sacred = Script(12, 20, 1, 11, 10, 8);
+        check(!sacred.TryCastSpell(SacredFlame, 65, true) && !sacred.TryCastSpell(SacredFlame, 60, false) &&
+            !sacred.TryCastSpell(GuidingBolt, 125, true) && sacred.ActionAvailable && sacred.SpellSlots == 2,
+            "range and line of sight rejections spend neither an action nor a slot");
+        check(sacred.TryCastSpell(SacredFlame, 60, true) && sacred.LastEvent is { Kind: "sacred-flame", Roll: 11,
+                Target: Sentinel, Total: 12, SaveDc: 12, Hit: false, Damage: null } && sacred.SentinelHp == 9 &&
+            sacred.SpellSlots == 2 && !sacred.TryCastSpell(CureWounds, 0, true),
+            "Sacred Flame deals no damage on a successful Dexterity save and spends the action but no slot");
+        check(sacred.EndTurn(Player) && !sacred.TryCastSpell(SacredFlame, 5, true) && sacred.EndTurn(Sentinel) &&
+            sacred.TryCastSpell(SacredFlame, 60, true) && sacred.LastEvent is { Total: 11, Hit: true, Damage: 8 } &&
+            sacred.SentinelHp == 1, "Sacred Flame deals one d8 on a failed save and cannot be cast out of turn");
+
+        var dodging = Script(12, 20, 1, 2, 12);
+        check(dodging.EndTurn(Player) && dodging.TryAction(Sentinel, Dodge, false) && dodging.EndTurn(Sentinel) &&
+            dodging.TryCastSpell(SacredFlame, 10, true) && dodging.LastEvent is { RollMode: 1, OtherRoll: 12, Hit: false },
+            "Dodge grants advantage on the Dexterity saving throw against Sacred Flame");
+
+        var adjacent = Script(12, 20, 1, 20, 1);
+        check(adjacent.TryCastSpell(GuidingBolt, 5, true) && adjacent.LastEvent is { Kind: "guiding-bolt", RollMode: -1,
+            Roll: 20, OtherRoll: 1, Hit: false, Critical: false } && adjacent.SpellSlots == 1 && adjacent.SentinelHp == 9,
+            "an adjacent conscious hostile imposes disadvantage on Guiding Bolt and a miss still spends a slot");
+        var critical = Script(12, 20, 1, 20, 1, 2, 3, 4, 5, 6, 1, 2);
+        check(critical.TryCastSpell(GuidingBolt, 120, true) && critical.LastEvent is { Critical: true, Damage: 24,
+                Dice.Length: 8 } && critical.Outcome == DndOutcome.Victory && critical.SpellSlots == 1,
+            "Guiding Bolt can reach 120 feet and doubles four d6 damage dice on a critical hit");
+
+        var heal = Script(10, 20, 1, 8, 4, 20);
+        check(heal.TryCastSpell(CureWounds, 30, false) && heal.LastEvent is { Kind: "cure-wounds", Target: Player, Roll: 8,
+                Total: 10, Healing: 2, Hit: true } && heal.PlayerHp == 12 && heal.SpellSlots == 1,
+            "Cure Wounds touches the caster, rolls one d8 plus two, and caps healing at maximum HP");
+        check(heal.EndTurn(Player) && heal.EndTurn(Sentinel) && heal.TryCastSpell(CureWounds, 0, true) &&
+            heal.LastEvent.Healing == 0 && heal.SpellSlots == 0 && heal.EndTurn(Player) && heal.EndTurn(Sentinel) &&
+            !heal.TryCastSpell(CureWounds, 0, true) && !heal.TryCastSpell(GuidingBolt, 5, true) &&
+            heal.TryCastSpell(SacredFlame, 5, true) && heal.SpellSlots == 0,
+            "Cure Wounds at full health still spends a slot, and only the cantrip is usable after both slots are spent");
+        var down = Script(0, 20, 1, 10);
+        check(!down.TryCastSpell(CureWounds, 0, true) && down.SpellSlots == 2, "an unconscious traveler cannot cast a spell");
+    }
+
+    static void GuidingBoltLight(Action<bool, string> check)
+    {
+        var mark = Script(12, 20, 1, 9, 1, 1, 1, 1, 1, 8, 1, 7);
+        check(mark.TryCastSpell(GuidingBolt, 10, true) && mark.LastEvent is { Bonus: 4, Total: 13, Damage: 4,
+                Dice.Length: 4 } && mark.Capture().GuidingBoltExpiresRound == 2 && mark.EndTurn(Player) &&
+            mark.TryStep(Sentinel, 5, true, false) && mark.LastEvent is { Kind: "opportunity", RollMode: 1, Hit: true } &&
+            mark.Capture().GuidingBoltExpiresRound == 0 && mark.EndTurn(Sentinel) &&
+            mark.TryAction(Player, Attack, true) && mark.LastEvent is { RollMode: 0, Hit: false },
+            "the mark grants advantage to the next attack roll against the sentinel, including an opportunity attack, then ends");
+
+        var expires = Script(12, 20, 1, 9, 1, 1, 1, 1, 20, 7);
+        check(expires.TryCastSpell(GuidingBolt, 10, true) && expires.EndTurn(Player) && expires.EndTurn(Sentinel) &&
+            expires.TryCastSpell(SacredFlame, 10, true) && expires.Capture().GuidingBoltExpiresRound == 2 &&
+            expires.EndTurn(Player) && expires.Capture().GuidingBoltExpiresRound == 0 && expires.EndTurn(Sentinel) &&
+            expires.TryAction(Player, Attack, true) && expires.LastEvent is { RollMode: 0, Hit: false },
+            "a saving throw does not consume the mark and an unused mark expires at the end of the caster’s next turn");
+
+        var cast = Script(12, 20, 1, 9, 1, 1, 1, 1);
+        cast.TryCastSpell(GuidingBolt, 10, true);
+        var saved = cast.Capture();
+        var restored = DndEncounter.Restore(saved);
+        check(saved.SpellSlots == 1 && saved.GuidingBoltExpiresRound == 2 &&
+            JsonSerializer.Serialize(saved) == JsonSerializer.Serialize(restored.Capture()),
+            "saved spell slots, Guiding Bolt mark, and combat events restore exactly");
     }
 }

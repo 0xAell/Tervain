@@ -8,6 +8,7 @@ import { daylight, dressSurface, environment, paintGeometry, pigment } from './a
 import { hexTerrain, WorldView } from './world-view.js';
 import { makeTargetMark } from './target-mark.js';
 import { Wading, rippleCount, wadingUniforms } from './wading.js';
+import { CombatEffects } from './combat-effects.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
@@ -706,6 +707,8 @@ export class ValeScene {
     this.wading = new Wading(scene, core, this.hero, water, this.river.reduced);
     this.guard = models.make('guard', { animated: true });
     scene.add(this.hero, this.guard);
+    this.combatEffects = new CombatEffects(scene, this.river.reduced);
+    this.castUntil = 0;
     this.guardPick = new T.Mesh(new T.SphereGeometry(1.1, 8, 6));
     this.guardPick.visible = false;
     this.guardPick.userData.guard = true;
@@ -757,6 +760,7 @@ export class ValeScene {
   }
   arrive(state) {
     this.clearDestination();
+    this.clearCombatEffects();
     this.hero.position.set(state.x, state.ground, state.z);
     this.wading.reset(state);
     this.target.set(state.x, state.ground + 0.72, state.z);
@@ -956,6 +960,18 @@ export class ValeScene {
     this.combatArea.geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
     this.combatArea.visible = positions.length > 0;
   }
+  clearCombatEffects() {
+    this.combatEffects.clear();
+    this.castUntil = 0;
+  }
+  playCombatEffect(effect, state) {
+    const player = V(state.x, state.ground, state.z);
+    const guard = V(state.guardX, this.core.Height(state.guardX, state.guardZ), state.guardZ);
+    this.combatEffects.play(effect, effect.actor === 'player' ? player : guard,
+      effect.target === 'player' ? player : guard);
+    if (effect.actor === 'player' && ['sacred-flame', 'guiding-bolt', 'cure-wounds'].includes(effect.kind)
+      && !this.river.reduced.matches) this.castUntil = this.t + 0.64;
+  }
   updateDestination(state, dt, playing) {
     const { destinationX: x, destinationZ: z, destinationGround: surface } = state;
     if (playing && state.planned > 0 && Number.isFinite(x) && Number.isFinite(z)) {
@@ -1005,7 +1021,8 @@ export class ValeScene {
     );
     this.hero.rotation.y += turn * (1 - Math.exp(-17 * dt));
     const wet = s.waterDepth > 0.027;
-    const pose = prone ? 'idle' : s.roll > 0 ? 'roll' : s.strike > 0 ? 'strike' : s.work >= 0 ? 'work'
+    const pose = prone ? 'idle' : s.roll > 0 ? 'roll' : s.strike > 0 ? 'strike'
+      : this.t < this.castUntil ? 'cast' : s.work >= 0 ? 'work'
       : s.speed > 4 && !wet ? 'run' : s.speed > 0.12 ? 'walk' : 'idle';
     const pace = wet && pose === 'walk' ? T.MathUtils.clamp(s.speed / 2.75, 0.43, 1) : 1;
     this.hero.userData.animate?.(pose, dt * pace);
@@ -1048,6 +1065,7 @@ export class ValeScene {
     }
     this.updateDestination(s, dt, playing);
     this.updateFocus();
+    this.combatEffects.frame(dt);
     this.cameraPose(dt, playing, encounter);
     this.lighting.frame(this.camera, this.target, this.t, dt, this.river.reduced.matches);
     if (this.softwareRenderer && this.shadowFrame++ % 4 === 0)
