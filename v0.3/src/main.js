@@ -71,17 +71,18 @@ function dialogue(notice) {
   const [caption, site, clip] = notice.split('|');
   const line = voiceLines[clip];
   const actor = view.residents.get(Number(site));
+  const colon = caption.indexOf(':');
+  const guidance = caption.slice(colon + 1).trimStart();
   if (!line || sound.muted) {
     gesture(actor);
-    showGuidance(caption);
+    showGuidance(guidance);
     return;
   }
-  const colon = caption.indexOf(':');
   const speaker = caption.slice(0, colon);
   const turn = {
     notice,
     actor,
-    guidance: caption.slice(colon + 1).trimStart(),
+    guidance,
     phase: 'pending',
     deadline: performance.now() + 600,
   };

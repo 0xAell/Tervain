@@ -451,7 +451,7 @@ try {
   await waitForGuidance(phone, 0, 'Three grain carts on my ledger.');
   const mobileCaption = await phone.locator('#status').boundingBox();
   const mobileTarget = await phone.locator('#target').boundingBox();
-  assert.ok(mobileCaption && mobileCaption.x >= 0 && mobileCaption.x + mobileCaption.width <= 390 &&
+  assert.ok(mobileCaption && mobileCaption.width >= 240 && mobileCaption.x >= 0 && mobileCaption.x + mobileCaption.width <= 390 &&
     (!mobileTarget || mobileCaption.y + mobileCaption.height <= mobileTarget.y),
     'Muted dialogue guidance fits above the interaction panel on a phone');
   const mobileTimber = await findMobileSite(0);

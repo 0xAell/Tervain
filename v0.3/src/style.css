@@ -249,6 +249,7 @@ kbd {
 }
 #status {
   bottom: max(150px, calc(env(safe-area-inset-bottom) + 145px));
+  width: max-content;
   max-width: min(88vw, 530px);
   padding: 5px 12px;
   background: var(--panel);
