@@ -168,7 +168,7 @@ export function fieldPack(core, view, focusWorld) {
       section.className = 'field-caption';
       section.textContent = heading;
       list.replaceChildren(section);
-      for (const item of items.filter(({ count }) => count > 0)) {
+      for (const item of items.filter(({ count, bound }) => count > 0 && !bound)) {
         const row = document.createElement('li');
         const button = document.createElement('button');
         button.textContent = (direction > 0 ? 'Store ' : 'Take ') + item.name + ' (' + item.count + ')';

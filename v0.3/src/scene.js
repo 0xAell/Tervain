@@ -538,6 +538,7 @@ export class ValeScene {
     this.cameraTilt = 0.51;
     this.sites = [];
     this.residents = new Map();
+    this.residentProxies = new Map();
     this.siteWorld = [];
     this.pickables = [];
     const r = (this.renderer = new T.WebGLRenderer({
@@ -669,6 +670,7 @@ export class ValeScene {
         proxy.userData.site = i;
         scene.add(proxy);
         this.pickables.push(proxy);
+        if (this.residents.has(i)) this.residentProxies.set(i, proxy);
       }
       if (obj.userData.source === 'placeholder') batch(obj);
       if (key === 'bridgeBroken') batch(this.fixed);
@@ -775,7 +777,8 @@ export class ValeScene {
     const widthAdjust = this.camera.aspect < 1 ? 1.27 : 1;
     const speaking = playing && this.dialogueFocus;
     const fighting = playing && encounter?.phase === 'active';
-    const separation = fighting ? this.guard.position.distanceTo(this.hero.position) : 0;
+    const opponent = this.combatOpponent(encounter);
+    const separation = fighting ? opponent.position.distanceTo(this.hero.position) : 0;
     let range = playing ? 14.8 : 20.8;
     if (speaking) range = 10.9;
     if (fighting) range = Math.max(range, separation * (this.camera.aspect < 1 ? 3 : 2.25));
@@ -791,7 +794,7 @@ export class ValeScene {
       ? V(this.hero.position.x, this.hero.position.y + 0.72, this.hero.position.z)
       : V(-0.25, 1.1, 1.45);
     if (speaking) goal.lerp(this.dialogueFocus.position.clone().add(V(0, 1.04, 0)), 0.55);
-    else if (fighting) goal.lerp(this.guard.position.clone().add(V(0, 0.85, 0)), this.camera.aspect < 1 ? .5 : .35);
+    else if (fighting) goal.lerp(opponent.position.clone().add(V(0, 0.85, 0)), this.camera.aspect < 1 ? .5 : .35);
     this.target.lerp(goal, 1 - Math.exp(-6 * dt));
     const radius = this.cameraRadius;
     this.camera.position
@@ -854,7 +857,7 @@ export class ValeScene {
       if (at) return {
         kind: 'site', id: 'site:' + site, site, x: at.x, z: at.z,
         radius: siteMarkerRadius[site] ?? 0.66,
-        lift: site === 4 ? 1.65 : 0.86,
+        lift: site === 4 ? 1.65 : this.residents.get(site)?.userData.condition ? 0.32 : 0.86,
         ...(site === 3 && this.fixed.visible ? { floor: 0.71 } : {}),
       };
     }
@@ -964,13 +967,43 @@ export class ValeScene {
     this.combatEffects.clear();
     this.castUntil = 0;
   }
-  playCombatEffect(effect, state) {
+  combatOpponent(encounter) {
+    return this.residents.get(encounter?.residentSite) ?? this.guard;
+  }
+  playCharm(site, state, hit) {
+    const actor = this.residents.get(site);
+    if (actor) this.combatEffects.play({ kind: 'charm-person', hit, critical: false },
+      V(state.x, state.ground, state.z), actor.position);
+  }
+  playCombatEffect(effect, state, encounter) {
     const player = V(state.x, state.ground, state.z);
-    const guard = V(state.guardX, this.core.Height(state.guardX, state.guardZ), state.guardZ);
-    this.combatEffects.play(effect, effect.actor === 'player' ? player : guard,
-      effect.target === 'player' ? player : guard);
+    const opponent = this.combatOpponent(encounter);
+    const foe = opponent === this.guard ? V(state.guardX, this.core.Height(state.guardX, state.guardZ), state.guardZ)
+      : opponent.position;
+    this.combatEffects.play(effect, effect.actor === 'player' ? player : foe,
+      effect.target === 'player' ? player : foe);
+    if (effect.actor === 'enemy' && opponent !== this.guard) opponent.userData.strikeUntil = this.t + 0.42;
     if (effect.actor === 'player' && ['sacred-flame', 'guiding-bolt', 'cure-wounds'].includes(effect.kind)
       && !this.river.reduced.matches) this.castUntil = this.t + 0.64;
+  }
+  syncResidents(values) {
+    for (let i = 0; i < values.length; i += 7) {
+      const [site, x, z, facing, activity, condition, ground] = values.slice(i, i + 7);
+      const resident = this.residents.get(site);
+      if (!resident) continue;
+      const data = resident.userData;
+      data.travel = Math.hypot(resident.position.x - x, resident.position.z - z) > .0001;
+      data.facing = facing;
+      data.activity = activity;
+      data.condition = condition;
+      this.siteWorld[site].set(x, ground, z);
+      resident.position.copy(this.siteWorld[site]);
+      const proxy = this.residentProxies.get(site);
+      if (proxy) {
+        proxy.position.set(x, ground + (condition ? 0.28 : 0.77), z);
+        proxy.scale.y = condition ? 0.38 : 1;
+      }
+    }
   }
   updateDestination(state, dt, playing) {
     const { destinationX: x, destinationZ: z, destinationGround: surface } = state;
@@ -1003,13 +1036,24 @@ export class ValeScene {
     this.skiff.position.y = -0.115 + 0.024 * Math.sin(this.t * 1.34);
     this.skiff.rotation.z = 0.037 * Math.sin(this.t * 0.87);
     for (const [site, resident] of this.residents) {
-      if (s.near === site) {
-        const desired = Math.atan2(s.x - resident.position.x, s.z - resident.position.z);
-        const delta = desired - resident.rotation.y;
-        resident.rotation.y +=
-          Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-4 * dt));
+      const data = resident.userData;
+      const fighting = encounter?.residentSite === site;
+      const facingPlayer = fighting || this.dialogueFocus === resident;
+      const desired = facingPlayer ? Math.atan2(s.x - resident.position.x, s.z - resident.position.z)
+        : data.facing ?? resident.rotation.y;
+      const delta = desired - resident.rotation.y;
+      resident.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-8 * dt));
+      const down = data.condition || fighting && encounter.enemy.hp <= 0;
+      resident.rotation.z += ((down ? -Math.PI * .5 : 0) - resident.rotation.z) * (1 - Math.exp(-9 * dt));
+      resident.position.y = this.siteWorld[site].y + Math.abs(Math.sin(resident.rotation.z)) * .16;
+      let pose = 'idle';
+      if (!down) {
+        if (data.activity === 1 || fighting && data.travel) pose = 'walk';
+        else if (this.t < data.strikeUntil) pose = 'work';
+        else if (this.t < data.talkUntil) pose = 'talk';
+        else if (!fighting && this.dialogueFocus !== resident && data.activity === 2) pose = 'work';
       }
-      resident.userData.animate?.(this.t < resident.userData.talkUntil ? 'talk' : 'idle', dt);
+      resident.userData.animate?.(pose, dt);
     }
     this.hero.position.set(s.x, s.ground, s.z);
     const prone = encounter?.player.prone || s.health <= 0;
@@ -1036,19 +1080,20 @@ export class ValeScene {
     this.guardPick.position.copy(this.guard.position).y += 1.0;
     if (s.guardHealth > 0)
       this.guard.rotation.y = s.built ? Math.atan2(s.x - s.guardX, s.z - s.guardZ) : -1.1;
+    const sentinelFighting = encounter && !(encounter.residentSite >= 0);
     this.guard.userData.animate?.(
       s.guardHealth === 0
         ? 'down'
-        : s.guardPhase === 1
+        : sentinelFighting && s.guardPhase === 1
           ? 'brace'
-          : s.guardPhase === 2
+          : sentinelFighting && s.guardPhase === 2
             ? 'strike'
             : s.built && guardTravel > 0.0001
               ? 'walk'
               : 'idle',
       dt,
     );
-    this.warning.visible = this.guard.visible && s.guardHealth > 0 && s.guardPhase === 1;
+    this.warning.visible = !!sentinelFighting && this.guard.visible && s.guardHealth > 0 && s.guardPhase === 1;
     this.warning.position.copy(this.guard.position);
     this.warning.position.y += 0.09;
     this.fixed.visible = !!s.built;

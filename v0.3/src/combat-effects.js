@@ -9,6 +9,7 @@ const palette = {
   healing: '#b9e5bf',
   leaf: '#b0e4a6',
   miss: '#ced9d3',
+  charm: '#d4b8e2',
 };
 const particleLimit = 16;
 const tau = Math.PI * 2;
@@ -23,6 +24,7 @@ const styles = {
   'sacred-flame': { length: 0.90, impact: 0.29, color: palette.radiant },
   'guiding-bolt': { length: 0.82, impact: 0.35, color: palette.radiant },
   'cure-wounds': { length: 0.96, impact: 0.04, color: palette.healing },
+  'charm-person': { length: 0.82, impact: 0.08, color: palette.charm },
 };
 
 function meshMaterial() {
@@ -115,6 +117,7 @@ export class CombatEffects {
     const reduced = this.reducedMotion.matches;
     const melee = kind === 'attack' || kind === 'opportunity';
     const healing = kind === 'cure-wounds';
+    const charming = kind === 'charm-person';
     const flight = kind === 'guiding-bolt';
     const t = progress(age, style.length);
     const arrival = reduced ? 0 : style.impact;
@@ -133,7 +136,7 @@ export class CombatEffects {
     arc.scale.setScalar(0.42 + t * 0.48);
     arc.material.opacity = (hit ? 0.88 : 0.48) * (1 - progress(t, 0.66));
 
-    flare.visible = !reduced && !melee && !healing && !arrived;
+    flare.visible = !reduced && !melee && !healing && !charming && !arrived;
     if (flare.visible) {
       const p = progress(age, arrival);
       if (flight) {
@@ -155,7 +158,7 @@ export class CombatEffects {
     if (flight && !arrived) {
       this.boltTrail(fx, progress(age, arrival));
     } else if (healing || arrived && hit) {
-      this.burst(fx, impact, healing ? 10 : critical ? particleLimit : 11, healing);
+      this.burst(fx, impact, healing || charming ? 10 : critical ? particleLimit : 11, healing || charming);
     } else {
       particles.count = 0;
     }
@@ -188,7 +191,7 @@ export class CombatEffects {
   burst(fx, p, count, healing) {
     const { particles } = fx;
     const { dummy } = this;
-    particles.material.color.set(healing ? palette.leaf : fx.style.color);
+    particles.material.color.set(fx.kind === 'cure-wounds' ? palette.leaf : fx.style.color);
     particles.material.opacity = (1 - p) * 0.88;
     for (let i = 0; i < count; i++) {
       const angle = i * 2.399963 + (healing ? p * 1.85 : fx.angle);

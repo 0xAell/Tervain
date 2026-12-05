@@ -319,6 +319,7 @@ export class Soundscape {
       stone: [143, 98],
       copper: [274, 196],
       herb: [325, 442],
+      charm: [294, 370, 440],
       craft: [195, 300, 415],
       build: [128, 190, 286],
       place: [141, 95, 186],
@@ -339,11 +340,11 @@ export class Soundscape {
         duration = type === 'bell' ? 2.8 - i * 0.32 : 0.14 + i * 0.05;
       const osc = ctx.createOscillator(),
         env = ctx.createGain();
-      osc.type = ['bell', 'craft', 'rush', 'herb', 'copper', 'rest'].includes(type) ? 'sine' : 'triangle';
+      osc.type = ['bell', 'craft', 'rush', 'herb', 'copper', 'rest', 'charm'].includes(type) ? 'sine' : 'triangle';
       osc.frequency.setValueAtTime(freq, t);
       if (type !== 'bell') osc.frequency.exponentialRampToValueAtTime(freq * 0.66, t + duration);
       env.gain.setValueAtTime(0.001, t);
-      env.gain.exponentialRampToValueAtTime(0.46 / (i + 1), t + 0.009);
+      env.gain.exponentialRampToValueAtTime((type === 'charm' ? 0.22 : 0.46) / (i + 1), t + 0.009);
       env.gain.exponentialRampToValueAtTime(0.001, t + duration);
       osc.connect(env).connect(this.gain);
       osc.start(t);

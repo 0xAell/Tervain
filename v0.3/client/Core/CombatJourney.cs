@@ -7,17 +7,19 @@ using System.Text.Json.Serialization;
 
 namespace Tervain;
 
-public sealed record SavedEncounter(DndBattleSave Battle, float PlayerX, float PlayerZ, float GuardX, float GuardZ);
+public sealed record SavedEncounter(DndBattleSave Battle, float PlayerX, float PlayerZ, float GuardX, float GuardZ,
+    int ResidentSite = -1, bool ResidentResolutionReported = false, bool OpeningGrapple = false);
 public sealed record SavedTalkCheck(int Site, int Roll);
 internal sealed record TalkRoll(int Roll, int Modifier, int Dc, int Total, bool Success);
 internal sealed record CombatActorView(string Name, int Hp, int MaxHp, int Ac, int Initiative, bool Action,
     bool Reaction, int RemainingFeet, bool Prone = false, bool Stable = false, bool Dead = false,
-    int DeathSuccesses = 0, int DeathFailures = 0);
+    int DeathSuccesses = 0, int DeathFailures = 0, bool Grappled = false);
 internal sealed record CombatCellView(float X, float Z, float Surface, int Feet, bool Melee);
 internal sealed record CombatEffectView(int Id, string Kind, string Actor, string Target, bool Hit, bool Critical);
 internal sealed record CombatView(string Phase, string Turn, int Round, string[] Order, CombatActorView Player,
     CombatActorView Enemy, bool CanAttack, bool Moving, string[] Log, string Hint, CombatCellView[] Cells,
-    int SpellSlots, int MaxSpellSlots, bool CanSacredFlame, bool CanGuidingBolt, bool CanCureWounds, CombatEffectView[] Effects);
+    int SpellSlots, int MaxSpellSlots, bool CanSacredFlame, bool CanGuidingBolt, bool CanCureWounds, CombatEffectView[] Effects,
+    int ResidentSite, bool CanGrapple, bool Holding, bool Grappled, bool CanEscape, bool CanSubdue);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(CombatView))]
@@ -30,20 +32,43 @@ public sealed partial class Journey
     readonly Dictionary<int, int> talkChecks = new();
     DndEncounter battle;
     HexCoordinates? combatStep;
+    HexCoordinates? combatDragStep;
     float enemyDelay;
     uint combatSeed;
     int combatRevision;
     string combatHint = "";
+    int combatResidentSite = -1;
+    bool residentResolutionReported;
+    bool openingGrapple;
     static readonly Vector2 SentinelHome = new(9.4f, -2);
 
-    public bool CombatLocked => battle is { Outcome: not DndOutcome.Victory };
+    public bool CombatLocked => battle != null && (battle.Outcome != DndOutcome.Victory || combatResidentSite >= 0);
     public int CombatRevision => combatRevision;
     public bool CombatMoving => combatStep.HasValue || combatPath.Count > 0;
     public Vector2 CombatDestination => combatPath.Count > 0 ? combatPath.Last().Center() : combatStep?.Center() ?? Player;
+    public int CombatResidentSite => combatResidentSite;
+    public Vector2 CombatOpponentPosition => combatResidentSite < 0 ? Guard : ResidentPosition(combatResidentSite);
+    public int SharedSpellSlots { get; private set; } = DndEncounter.MaxSpellSlots;
+
+    void LoadSpellSlots(int slots) => SharedSpellSlots = Math.Clamp(slots, 0, DndEncounter.MaxSpellSlots);
+
+    public bool TrySpendSharedSpellSlot()
+    {
+        if (battle != null || SharedSpellSlots == 0) return false;
+        SharedSpellSlots--;
+        Dirty = true;
+        return true;
+    }
+
+    void SetCombatOpponentPosition(Vector2 at)
+    {
+        if (combatResidentSite < 0) Guard = at;
+        else SetResidentCombatPosition(combatResidentSite, at);
+    }
 
     bool InMelee(HexCoordinates from, HexCoordinates to) => from.DistanceTo(to) == 1 &&
         Vale.Segment(from.Center(), to.Center(), Built, Blocks);
-    bool InMelee() => InMelee(HexCoordinates.FromPosition(Player), HexCoordinates.FromPosition(Guard));
+    bool InMelee() => InMelee(HexCoordinates.FromPosition(Player), HexCoordinates.FromPosition(CombatOpponentPosition));
     int TerrainFeet(HexCoordinates cell) => Vale.WaterDepth(cell.Center(), Built) > .027f ? 10 : 5;
 
     Vector2 CombatCenter(Vector2 point, Vector2 other)
@@ -63,7 +88,7 @@ public sealed partial class Journey
         Player = CombatCenter(Player, Guard);
         Guard = CombatCenter(Guard, Player);
         if (combatSeed == 0) combatSeed = (uint)Random.Shared.NextInt64(1, uint.MaxValue);
-        battle = new DndEncounter(combatSeed, Hp);
+        battle = new DndEncounter(combatSeed, Hp, spellSlots: SharedSpellSlots);
         Facing = MathF.Atan2(Guard.X - Player.X, Guard.Y - Player.Y);
         enemyDelay = .58f;
         RefreshBattle();
@@ -71,28 +96,96 @@ public sealed partial class Journey
         return true;
     }
 
+    internal bool BeginResidentCombat(int site, bool grappling = false)
+    {
+        if (battle != null || site is not (5 or 6) || Hp <= 0) return false;
+        var destination = ResidentPosition(site);
+        var resident = CombatCenter(Vale.NearestStandable(destination, Built, Blocks), Player);
+        var traveler = CombatCenter(Player, resident);
+        if (HexCoordinates.FromPosition(traveler) == HexCoordinates.FromPosition(resident) ||
+            !Vale.CanStand(traveler, Built, Blocks) || !Vale.CanStand(resident, Built, Blocks)) return false;
+
+        Cancel();
+        roll = 0;
+        Player = traveler;
+        combatResidentSite = site;
+        SetCombatOpponentPosition(resident);
+        uint seed = (uint)Random.Shared.NextInt64(1, uint.MaxValue);
+        battle = new DndEncounter(seed, Hp, ResidentOpponent(site), SharedSpellSlots);
+        FaceCombatOpponent();
+        enemyDelay = .58f;
+        residentResolutionReported = false;
+        openingGrapple = grappling;
+        TryOpeningGrapple();
+        RefreshBattle();
+        Say("warn", "");
+        return true;
+    }
+
+    static DndOpponent ResidentOpponent(int site) => site == 5 ? DndOpponent.Torren : DndOpponent.Mara;
+
+    void TryOpeningGrapple()
+    {
+        if (!openingGrapple || !battle.TryGrapple(DndSide.Player, InMelee())) return;
+        openingGrapple = false;
+        combatPath.Clear();
+        FaceCombatOpponent();
+    }
+
+    void FaceCombatOpponent()
+    {
+        var direction = CombatOpponentPosition - Player;
+        Facing = MathF.Atan2(direction.X, direction.Y);
+    }
+
     public bool CombatCommand(string command)
     {
         if (command == "attack" && battle == null && !StartEncounter()) return false;
         if (battle == null || CombatMoving) return false;
+        if (command == "release" && battle.TryRelease(DndSide.Player))
+        {
+            combatPath.Clear();
+            RefreshBattle();
+            return true;
+        }
         if (command == "continue" && battle.Outcome == DndOutcome.Victory)
         {
             battle = null;
+            combatResidentSite = -1;
+            residentResolutionReported = false;
             combatRevision++;
             return true;
         }
         if (command == "retry" && battle.Outcome == DndOutcome.Defeat)
         {
+            if (combatResidentSite < 0)
+            {
+                combatSeed = unchecked(combatSeed + 0x9e3779b9u);
+                Guard = SentinelHome;
+                GuardHp = DndEncounter.SentinelMaxHp;
+            }
             battle = null;
-            combatSeed = unchecked(combatSeed + 0x9e3779b9u);
+            combatResidentSite = -1;
+            residentResolutionReported = false;
+            openingGrapple = false;
             Player = Vale.NearestStandable(Vale.Arrival, Built, Blocks);
-            Guard = SentinelHome;
             Hp = DndEncounter.PlayerMaxHp;
-            GuardHp = DndEncounter.SentinelMaxHp;
             enemyFlash = 0;
             strike = 0;
             RefreshBattle();
             Say("recover", "The retry begins beside the ferry road.");
+            return true;
+        }
+        if (command == "grapple")
+        {
+            if (!battle.TryGrapple(DndSide.Player, InMelee())) return false;
+            FaceCombatOpponent();
+            RefreshBattle();
+            return true;
+        }
+        if (command == "escape" && battle.TryEscape(DndSide.Player))
+        {
+            RefreshBattle();
             return true;
         }
         if (battle.Outcome != DndOutcome.Ongoing || battle.Turn != DndSide.Player) return false;
@@ -112,6 +205,7 @@ public sealed partial class Journey
         var action = command switch
         {
             "attack" => DndAction.Attack,
+            "subdue" => DndAction.Subdue,
             "dash" => DndAction.Dash,
             "disengage" => DndAction.Disengage,
             "dodge" => DndAction.Dodge,
@@ -119,16 +213,17 @@ public sealed partial class Journey
             _ => (DndAction?)null,
         };
         if (action == null) return false;
+        int previousHealth = battle.OpponentHp;
         if (!battle.TryAction(DndSide.Player, action.Value, InMelee()))
         {
-            if (action == DndAction.Attack && !InMelee()) SetCombatHint("Move next to the sentinel to attack.");
+            if (action is DndAction.Attack or DndAction.Subdue && !InMelee()) SetCombatHint("Move next to your opponent to attack.");
             return false;
         }
-        if (action == DndAction.Attack)
+        if (action is DndAction.Attack or DndAction.Subdue)
         {
             strike = .46f;
-            Facing = MathF.Atan2(Guard.X - Player.X, Guard.Y - Player.Y);
-            Say(battle.SentinelHp < GuardHp ? "hit" : "swing", "");
+            FaceCombatOpponent();
+            Say(battle.OpponentHp < previousHealth ? "hit" : "swing", "");
         }
         RefreshBattle();
         return true;
@@ -136,8 +231,9 @@ public sealed partial class Journey
 
     (int Feet, bool Visible) SpellTarget()
     {
-        int feet = HexCoordinates.FromPosition(Player).DistanceTo(HexCoordinates.FromPosition(Guard)) * DndEncounter.HexFeet;
-        return (feet, Vale.CombatLineOfSight(Player, Guard, Built, Blocks,
+        var opponent = CombatOpponentPosition;
+        int feet = HexCoordinates.FromPosition(Player).DistanceTo(HexCoordinates.FromPosition(opponent)) * DndEncounter.HexFeet;
+        return (feet, Vale.CombatLineOfSight(Player, opponent, Built, Blocks,
             eyeHeight: battle.PlayerProne ? .35f : .90f));
     }
 
@@ -146,15 +242,15 @@ public sealed partial class Journey
         var (feet, visible) = spell == DndSpell.CureWounds ? (0, true) : SpellTarget();
         if (!battle.TryCastSpell(spell, feet, visible))
         {
-            if (battle.ActionAvailable && !visible) SetCombatHint("The sentinel is out of sight.");
+            if (battle.ActionAvailable && !visible) SetCombatHint("The opponent is out of sight.");
             else if (battle.ActionAvailable && spell != DndSpell.SacredFlame && battle.SpellSlots == 0)
                 SetCombatHint("No first-level spell slots remain.");
             else if (battle.ActionAvailable && spell != DndSpell.CureWounds)
-                SetCombatHint("The sentinel is beyond the spell’s range.");
+                SetCombatHint("The opponent is beyond the spell’s range.");
             return false;
         }
-        if (spell != DndSpell.CureWounds)
-            Facing = MathF.Atan2(Guard.X - Player.X, Guard.Y - Player.Y);
+        if (spell != DndSpell.CureWounds) FaceCombatOpponent();
+        LoadSpellSlots(battle.SpellSlots);
         RefreshBattle();
         return true;
     }
@@ -170,10 +266,20 @@ public sealed partial class Journey
     {
         if (battle != null)
         {
-            bool won = GuardHp > 0 && battle.SentinelHp == 0;
             Hp = battle.PlayerHp;
-            GuardHp = battle.SentinelHp;
-            if (won) Say("defeat", "The sentinel falls. Ring the Rillford bell.");
+            if (battle.Turn == DndSide.Player && !battle.ActionAvailable) openingGrapple = false;
+            if (combatResidentSite < 0)
+            {
+                bool won = GuardHp > 0 && battle.OpponentHp == 0;
+                GuardHp = battle.OpponentHp;
+                if (won) Say("defeat", "The sentinel falls. Ring the Rillford bell.");
+            }
+            else if (!residentResolutionReported && battle.Outcome != DndOutcome.Ongoing)
+            {
+                residentResolutionReported = true;
+                bool defeated = battle.Outcome == DndOutcome.Victory;
+                ResidentCombatResolved(combatResidentSite, defeated, defeated && !battle.OpponentSubdued);
+            }
             if (battle.Outcome != DndOutcome.Ongoing) combatPath.Clear();
         }
         combatHint = "";
@@ -188,7 +294,7 @@ public sealed partial class Journey
         var start = HexCoordinates.FromPosition(Player);
         var goal = HexCoordinates.FromPosition(new(x, z));
         if (start == goal) return false;
-        var (costs, cameFrom) = CombatReach(DndSide.Player, start, HexCoordinates.FromPosition(Guard));
+        var (costs, cameFrom) = CombatReach(DndSide.Player, start, HexCoordinates.FromPosition(CombatOpponentPosition));
         if (!costs.ContainsKey(goal))
         {
             SetCombatHint("That hex is blocked or beyond the movement you have left.");
@@ -232,7 +338,11 @@ public sealed partial class Journey
 
     void EndCombatTurn(DndSide actor)
     {
+        if (actor == DndSide.Player) openingGrapple = false;
+        int round = battle.Round;
         battle.EndTurn(actor);
+        if (battle.Round != round) AdvanceResidentCombatClock();
+        TryOpeningGrapple();
         enemyDelay = .48f;
         RefreshBattle();
     }
@@ -244,18 +354,32 @@ public sealed partial class Journey
         var actor = battle.Turn;
         if (combatStep is HexCoordinates nextCell)
         {
-            var from = actor == DndSide.Player ? Player : Guard;
+            var from = actor == DndSide.Player ? Player : CombatOpponentPosition;
             var to = nextCell.Center();
             var delta = to - from;
             float distance = delta.Length();
             float pace = TerrainFeet(nextCell) == 10 ? 2.6f : 4.6f;
             if (actor == DndSide.Player && battle.PlayerProne) pace = 1.8f;
-            var moved = distance <= pace * dt ? to : from + delta * (pace * dt / distance);
+            if (combatDragStep.HasValue) pace *= .5f;
+            float fraction = distance <= pace * dt ? 1 : pace * dt / distance;
+            var moved = fraction >= 1 ? to : from + delta * fraction;
             if (actor == DndSide.Player) { Player = moved; Speed = Vector2.Distance(from, moved) / dt; }
-            else Guard = moved;
+            else SetCombatOpponentPosition(moved);
+            if (combatDragStep is HexCoordinates dragged)
+            {
+                if (actor == DndSide.Player) SetCombatOpponentPosition(Vector2.Lerp(CombatOpponentPosition, dragged.Center(), fraction));
+                else
+                {
+                    var origin = Player;
+                    Player = Vector2.Lerp(origin, dragged.Center(), fraction);
+                    Speed = Vector2.Distance(origin, Player) / dt;
+                }
+            }
             if (moved == to)
             {
                 combatStep = null;
+                combatDragStep = null;
+                TryOpeningGrapple();
                 enemyDelay = .22f;
                 RefreshBattle();
             }
@@ -263,9 +387,12 @@ public sealed partial class Journey
         }
         if (combatPath.TryDequeue(out var step))
         {
-            var from = HexCoordinates.FromPosition(actor == DndSide.Player ? Player : Guard);
-            var enemy = HexCoordinates.FromPosition(actor == DndSide.Player ? Guard : Player);
-            if (battle.TryStep(actor, TerrainFeet(step), InMelee(from, enemy), InMelee(step, enemy)))
+            var from = HexCoordinates.FromPosition(actor == DndSide.Player ? Player : CombatOpponentPosition);
+            var enemy = HexCoordinates.FromPosition(actor == DndSide.Player ? CombatOpponentPosition : Player);
+            bool dragging = battle.IsHolding(actor);
+            bool inReach = InMelee(from, enemy);
+            int previousHealth = battle.OpponentHp;
+            if ((!dragging || inReach) && battle.TryStep(actor, TerrainFeet(step), inReach, InMelee(step, enemy)))
             {
                 if (actor == DndSide.Player)
                 {
@@ -273,27 +400,39 @@ public sealed partial class Journey
                     Facing = MathF.Atan2(heading.X, heading.Y);
                 }
                 combatStep = step;
+                if (dragging) combatDragStep = from;
             }
             else combatPath.Clear();
             if (battle.PlayerHp < Hp) { enemyFlash = .52f; Say("hurt", ""); }
-            if (battle.SentinelHp < GuardHp) { strike = .46f; Say("hit", ""); }
+            if (battle.OpponentHp < previousHealth) { strike = .46f; Say("hit", ""); }
             RefreshBattle();
             return;
         }
         enemyDelay -= dt;
         if (enemyDelay > 0) return;
-        if (actor == DndSide.Sentinel) SentinelTurn();
+        if (actor == DndSide.Sentinel) OpponentTurn();
         else if (Hp == 0) EndCombatTurn(DndSide.Player);
     }
 
-    void SentinelTurn()
+    void OpponentTurn()
     {
         if (Hp == 0) { EndCombatTurn(DndSide.Sentinel); return; }
-        var start = HexCoordinates.FromPosition(Guard);
+        var start = HexCoordinates.FromPosition(CombatOpponentPosition);
         var enemy = HexCoordinates.FromPosition(Player);
+        if (battle.TryEscape(DndSide.Sentinel))
+        {
+            enemyDelay = .42f;
+            RefreshBattle();
+            return;
+        }
         if (InMelee(start, enemy))
         {
-            if (battle.ActionAvailable && battle.TryAction(DndSide.Sentinel, DndAction.Attack, true))
+            if (combatResidentSite == 5 && battle.Round == 1 && battle.TryGrapple(DndSide.Sentinel, true))
+            {
+                enemyDelay = .42f;
+                RefreshBattle();
+            }
+            else if (battle.ActionAvailable && battle.TryAction(DndSide.Sentinel, DndAction.Attack, true))
             {
                 enemyFlash = .56f;
                 Say(battle.PlayerHp < Hp ? "hurt" : "swing", "");
@@ -322,16 +461,20 @@ public sealed partial class Journey
         bool playerTurn = battle.Turn == DndSide.Player;
         var phase = battle.Outcome == DndOutcome.Ongoing ? "active" : battle.Outcome.ToString().ToLowerInvariant();
         bool canAct = phase == "active" && playerTurn && Hp > 0 && battle.ActionAvailable && !CombatMoving;
+        bool melee = canAct && InMelee();
         var (spellFeet, visible) = canAct ? SpellTarget() : (0, false);
         var view = new CombatView(phase,
             playerTurn ? "player" : "enemy", battle.Round,
             battle.PlayerInitiative >= battle.SentinelInitiative ? ["player", "enemy"] : ["enemy", "player"],
             new("Traveler", Hp, DndEncounter.PlayerMaxHp, DndEncounter.PlayerArmor, battle.PlayerInitiative,
                 playerTurn && battle.ActionAvailable && Hp > 0, battle.PlayerReaction, playerTurn ? battle.Movement : 0,
-                battle.PlayerProne, battle.PlayerStable, battle.PlayerDead, battle.DeathSuccesses, battle.DeathFailures),
-            new("Barrow sentinel", GuardHp, DndEncounter.SentinelMaxHp, DndEncounter.SentinelArmor, battle.SentinelInitiative,
-                !playerTurn && battle.ActionAvailable, battle.SentinelReaction, playerTurn ? 0 : battle.Movement),
-            playerTurn && Hp > 0 && battle.ActionAvailable && InMelee(), CombatMoving,
+                battle.PlayerProne, battle.PlayerStable, battle.PlayerDead, battle.DeathSuccesses, battle.DeathFailures,
+                battle.OpponentHolding),
+            new(battle.OpponentName, battle.OpponentHp, battle.OpponentMaxHp, battle.OpponentArmor, battle.SentinelInitiative,
+                !playerTurn && battle.ActionAvailable, battle.SentinelReaction, playerTurn ? 0 : battle.Movement,
+                Prone: battle.OpponentSubdued, Stable: battle.OpponentSubdued, Dead: battle.OpponentHp == 0 && !battle.OpponentSubdued,
+                Grappled: battle.PlayerHolding),
+            melee, CombatMoving,
             battle.Events.Select(e => e.Message).ToArray(), combatHint, ReachableCombatCells(),
             battle.SpellSlots, DndEncounter.MaxSpellSlots,
             canAct && battle.CanCastSpell(DndSpell.SacredFlame, spellFeet, visible),
@@ -339,18 +482,20 @@ public sealed partial class Journey
             canAct && battle.CanCastSpell(DndSpell.CureWounds, 0, true),
             battle.Events.Where(e => e.Target.HasValue && e.Hit.HasValue && IsCombatEffect(e.Kind))
                 .Select(e => new CombatEffectView(e.Id, e.Kind, SideName(e.Actor), SideName(e.Target.Value), e.Hit.Value, e.Critical))
-                .ToArray());
+                .ToArray(), combatResidentSite, canAct && battle.CanGrapple(DndSide.Player, melee),
+            battle.PlayerHolding, battle.OpponentHolding, canAct && battle.CanEscape(DndSide.Player), melee);
         return JsonSerializer.Serialize(view, CombatDisplayContext.Default.CombatView);
     }
 
-    static bool IsCombatEffect(string kind) => kind is "attack" or "opportunity" or "sacred-flame" or "guiding-bolt" or "cure-wounds";
+    static bool IsCombatEffect(string kind) => kind is "attack" or "opportunity" or "sacred-flame" or "guiding-bolt" or "cure-wounds"
+        or "grapple" or "escape" or "release";
     static string SideName(DndSide side) => side == DndSide.Player ? "player" : "enemy";
 
     CombatCellView[] ReachableCombatCells()
     {
         if (CombatMoving || battle is not { Outcome: DndOutcome.Ongoing, Turn: DndSide.Player, PlayerHp: > 0 }) return [];
         var start = HexCoordinates.FromPosition(Player);
-        var enemy = HexCoordinates.FromPosition(Guard);
+        var enemy = HexCoordinates.FromPosition(CombatOpponentPosition);
         var (costs, _) = CombatReach(DndSide.Player, start, enemy);
         return costs.Where(entry => entry.Value > 0).Select(entry =>
         {
@@ -362,26 +507,38 @@ public sealed partial class Journey
 
     SavedEncounter SaveEncounter()
     {
-        if (battle == null || battle.Outcome == DndOutcome.Victory) return null;
+        if (battle == null || (combatResidentSite < 0 && battle.Outcome == DndOutcome.Victory)) return null;
         // A paid-for step lands on its hex if a save happens between animation frames.
-        Vector2 player = battle.Turn == DndSide.Player && combatStep.HasValue ? combatStep.Value.Center() : Player;
-        Vector2 guard = battle.Turn == DndSide.Sentinel && combatStep.HasValue ? combatStep.Value.Center() : Guard;
-        return new(battle.Capture(), player.X, player.Y, guard.X, guard.Y);
+        bool playerMoving = battle.Turn == DndSide.Player;
+        var player = (playerMoving ? combatStep : combatDragStep)?.Center() ?? Player;
+        var opponent = (playerMoving ? combatDragStep : combatStep)?.Center() ?? CombatOpponentPosition;
+        return new(battle.Capture(), player.X, player.Y, opponent.X, opponent.Y, combatResidentSite,
+            residentResolutionReported, openingGrapple);
     }
 
     void LoadEncounter(SavedEncounter saved, int version)
     {
-        if (saved?.Battle == null || !Built || GuardHp <= 0 || Bell) return;
+        if (saved?.Battle == null) return;
+        int site = version >= 7 ? saved.ResidentSite : -1;
+        if (site is not (-1 or 5 or 6)) return;
+        if (site < 0 && (!Built || GuardHp <= 0 || Bell)) return;
         var player = new Vector2(saved.PlayerX, saved.PlayerZ);
         var guard = new Vector2(saved.GuardX, saved.GuardZ);
         if (!Vale.CanStand(player, Built, Blocks) || !Vale.CanStand(guard, Built, Blocks) || player == guard) return;
-        var state = saved.Battle;
+        var state = saved.Battle with { Opponent = site < 0 ? DndOpponent.Sentinel : ResidentOpponent(site) };
         if (version < 6) state = state with { SpellSlots = DndEncounter.MaxSpellSlots, GuidingBoltExpiresRound = 0 };
+        if (!InMelee(HexCoordinates.FromPosition(player), HexCoordinates.FromPosition(guard)))
+            state = state with { PlayerHolding = false, OpponentHolding = false };
         battle = DndEncounter.Restore(state);
         if (battle == null) return;
+        LoadSpellSlots(battle.SpellSlots);
         Player = player;
-        Guard = guard;
+        combatResidentSite = site;
+        SetCombatOpponentPosition(guard);
+        residentResolutionReported = site >= 0 && saved.ResidentResolutionReported;
+        openingGrapple = site >= 0 && saved.OpeningGrapple;
         enemyDelay = .5f;
+        TryOpeningGrapple();
         RefreshBattle();
     }
 

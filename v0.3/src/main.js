@@ -33,7 +33,7 @@ let core,
   last = 0,
   saveAt = 0,
   hideAt = 0;
-let selected, hovered, mouse, conversation, lastHover = 0, lastTarget = '';
+let selected, hovered, mouse, conversation, dialogueSite = -1, lastHover = 0, lastTarget = '';
 const keys = new Set();
 const controls = new Set([
   'KeyW',
@@ -69,6 +69,7 @@ function finishConversation(showAdvice = false) {
 function closeDialogue() {
   finishConversation();
   dialoguePanel?.close();
+  dialogueSite = -1;
   if (view) view.dialogueFocus = null;
 }
 function gesture(actor) {
@@ -78,8 +79,11 @@ function dialogue(notice) {
   if (conversation?.notice === notice) return;
   finishConversation();
   const [caption, site, clip] = notice.split('|');
-  const line = voiceLines[clip];
-  const actor = view.residents.get(Number(site));
+  const speakerSite = Number(site);
+  const social = JSON.parse(core.ReadResidentSocial(speakerSite));
+  const line = social?.claimExposed || social?.disposition === 'hostile' || social?.charmed || social?.knowsCharmed || social?.witnessedAssault
+    ? null : voiceLines[clip];
+  const actor = view.residents.get(speakerSite);
   const colon = caption.indexOf(':');
   const guidance = caption.slice(colon + 1).trimStart();
   const speaker = caption.slice(0, colon);
@@ -88,7 +92,8 @@ function dialogue(notice) {
   clearHover();
   showStatus('');
   view.dialogueFocus = actor;
-  dialoguePanel.open({ site: Number(site), speaker, guidance });
+  dialogueSite = speakerSite;
+  dialoguePanel.open({ site: dialogueSite, speaker, guidance });
   if (!line || sound.muted) {
     gesture(actor);
     return;
@@ -155,6 +160,7 @@ function start(fresh = false) {
   combatStamp = undefined;
   clearTarget();
   state = unpackState(core.State());
+  view.syncResidents(core.Residents());
   refreshWorld(true);
   showStatus('');
   el('title').hidden = true;
@@ -194,7 +200,7 @@ function refreshCombat({ restored = false } = {}) {
     const lastEffect = previous?.effects?.at(-1)?.id ?? 0;
     for (const effect of encounter.effects) {
       if (effect.id <= lastEffect) continue;
-      view.playCombatEffect(effect, state);
+      view.playCombatEffect(effect, state, encounter);
       sound.combatEffect(effect.kind, effect.hit, effect.critical);
     }
   }
@@ -217,7 +223,10 @@ function refreshWorld(force = false) {
   field.update(world, state);
 }
 function targetInfo(hit) {
-  return describeTarget(hit, state, world, (site) => core.SiteName(site));
+  return describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site));
+}
+function combatTarget(hit) {
+  return encounter?.residentSite >= 0 ? hit?.site === encounter.residentSite : hit?.guard;
 }
 function clearTarget() {
   selected = hovered = mouse = undefined;
@@ -247,7 +256,7 @@ function refreshTarget() {
 }
 function interact() {
   if (encounter) {
-    if (selected?.guard) core.CombatAction('attack');
+    if (combatTarget(selected)) core.CombatAction('attack');
     return;
   }
   if (field.placing) return;
@@ -292,6 +301,8 @@ function pause() {
   closeDialogue();
   sound.pause();
   el('journal').textContent = core.Objective();
+  el('journal-time').textContent = core.ResidentClock();
+  el('long-rest').hidden = !core.CanLongRest();
   el('menu').showModal();
   el('resume').focus();
 }
@@ -312,6 +323,15 @@ el('confirm').onclick = () => {
 el('keep').onclick = () => el('restart').close();
 el('pause').onclick = pause;
 el('resume').onclick = resume;
+el('long-rest').onclick = () => {
+  if (!core.LongRest()) return;
+  el('journal-time').textContent = core.ResidentClock();
+  el('long-rest').hidden = true;
+  save();
+  resume();
+  sound.cue('rest');
+  showStatus('You rest for eight hours and recover your spell slots.', 3700);
+};
 el('menu').addEventListener('cancel', (e) => {
   e.preventDefault();
   resume();
@@ -440,7 +460,7 @@ function usePointer(event, act) {
   field.close();
   const hit = view.pick(event.clientX, event.clientY);
   if (encounter) {
-    if (hit?.guard) {
+    if (combatTarget(hit)) {
       selectTarget(hit);
       if (act) core.CombatAction('attack');
     } else if (hit && !targetKey(hit) && encounter.phase === 'active') core.Go(hit.x, hit.z);
@@ -481,13 +501,18 @@ function frame(now) {
     const z =
       +(keys.has('KeyS') || keys.has('ArrowDown')) - +(keys.has('KeyW') || keys.has('ArrowUp'));
     const a = view.cameraBearing;
-    if (!dialoguePanel.active) core.Tick(
+    if (dialoguePanel.active) {
+      core.TalkTime(dt, dialogueSite);
+      if (dialoguePanel.sync(now)) finishConversation();
+    }
+    else core.Tick(
       dt,
       x * Math.cos(a) + z * Math.sin(a),
       -x * Math.sin(a) + z * Math.cos(a),
       keys.has('ShiftLeft') || keys.has('ShiftRight'),
     );
     state = unpackState(core.State());
+    view.syncResidents(core.Residents());
     refreshCombat();
     refreshWorld();
     field.checkReach();
@@ -555,6 +580,16 @@ async function open() {
     onLeave() { closeDialogue(); el('world').focus({ preventScroll: true }); },
     onChoose() { finishConversation(); },
     onRoll({ site }) { return JSON.parse(core.RollDialogue(site)); },
+    getResidentState(site) { return JSON.parse(core.ReadResidentSocial(site)); },
+    onResidentAction({ site, id }) {
+      const result = JSON.parse(core.ChooseResidentAction(site, id));
+      if (id === 'charm' && result?.roll) {
+        view.playCharm(site, state, result.code === 'charm-applied');
+        sound.cue('charm');
+      }
+      save();
+      return result;
+    },
   });
   refreshWorld(true);
   showTitle();
@@ -567,6 +602,9 @@ async function open() {
       },
       get world() { return world; },
       get encounter() { return encounter; },
+      get residents() { return Array.from(core.Residents()); },
+      residentSocial(site) { return JSON.parse(core.ReadResidentSocial(site)); },
+      get clock() { return core.ResidentClock(); },
       get combatEffects() { return view.combatEffects.snapshot; },
       get selected() { return targetKey(selected); },
       tilePlacement(recipe, x, z, rotation = 0) {

@@ -1,8 +1,8 @@
-# The Reed Crossing · Tervain 0.5.0
+# The Reed Crossing · Tervain 0.6.0
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
-Mara Venn waits by the west road with a ledger of stranded grain carts. Speak to her when you arrive and again after ringing the bell. Torren tends the west landing and can give directions at any point. Reeds, schist and a moored skiff line the water. From the bridge, watch the trout breach and listen for the soft splash on the side where it lands. Press M or use the sound button in the journal to mute or enable all game audio.
+Mara Venn starts the day by the west road with a ledger of stranded grain carts. Torren starts at the landing where he watches the water. They walk between the cottage, workbench, abutment, and river as their work changes. Use the Camp journal to check the time. Reeds, schist and a moored skiff line the water. From the bridge, watch the trout breach and listen for the soft splash on the side where it lands. Press M or use the sound button in the journal to mute or enable all game audio.
 
 Mara and Torren have short recorded lines at the start of the crossing and after you ring the bell. Their current advice appears in the caption as soon as the recording finishes. With sound muted, the advice appears when you talk to them. The original archive takes for Mara are `mara.intro` and `d.mara_ledger`. Torren’s lines use excerpts from Joss’s `d.joss_intro` and `joss.after` performances. [Voice recording credits](../public/world-audio-licenses.html).
 
@@ -37,9 +37,21 @@ Trees, rocks, and props leave room around their full silhouettes. The same scene
 
 Cross the repaired bridge to enter initiative. Click a highlighted hex to move. Adjacent hexes count as 5 feet, and wading in combat uses difficult terrain. The traveler has 12 HP, AC 15, and a blade with a +5 attack bonus and 1d8 + 3 damage. The sentinel has 9 HP, AC 13, and a +3 attack with 1d6 + 1 damage. Both have 30 feet of movement. Each can Attack, Dash, Disengage, or Dodge as its action. Leaving an enemy’s reach can spend that enemy’s reaction on an opportunity attack. Stand spends half the traveler’s movement when prone. Critical hits double the damage dice. A traveler at zero HP rolls death saves, and a lost encounter can be retried from the ferry road. Combat rolls and turn state persist in saves. [Fifth-edition rules attribution](licenses/SRD-5.1.md).
 
-Talk to Mara or Torren to choose an answer or ask for directions. Their optional Insight and Persuasion checks show the die, modifier, DC, and outcome. Each result persists in the journey. Combat and dialogue are separate frontend modules in `src/combat-ui.js` and `src/dialogue-panel.js`, each with its own stylesheet. The combat panel reads the encounter snapshot from `Bridge.Encounter`. The dialogue panel receives the result from `Bridge.RollDialogue`.
+### People on the west bank
 
-Open **Spells** during the duel to cast **Sacred Flame**, **Guiding Bolt**, or **Cure Wounds**. Sacred Flame uses an action and asks the sentinel to make a Dexterity save. Guiding Bolt and Cure Wounds each use an action and one of the Traveler’s two first-level spell slots. This duel uses Wisdom +2, spell attack +4, and save DC 12. Slots and the Guiding Bolt mark survive a save and reload. Combat effects follow the rolls recorded in the combat log, and reduced-motion mode replaces moving effects with a fading ground ring. The game’s mute control includes all spell and combat sounds.
+**Torren** learned the ford from his brother, whose ferry he repaired after the flood. He keeps a notched tally so nobody pays twice. He trusts hands that do their share and wants the carters to read the water before they risk a load.
+
+**Mara Venn** learned rationing at her mother’s table and was elected reeve. The ledger tracks three stranded households and the miller’s child waiting on the far bank. She can be convinced to change the loading order. She will wait for the safe-crossing signal before sending a driver.
+
+**The Barrow Sentinel** still obeys an old flood order. No cart crosses the eastern span until the bell. Its oath explains the guard post and survives as an entry in the combat log.
+
+Talk to a resident to hear their history, ask about the crossing, or try a social or physical action. Checks display the d20 and modifiers, and contested checks show both results. Persuasion and Deception have different stakes for each person. Theft puts their unique property in the pack until it is returned. A welcome invitation can lead to a quiet scene in the evening at the agreed place. **Charm Person** is available in conversation, spends a first-level slot, calls for a Wisdom save, and gives advantage on social checks during its one-hour effect. The resident knows what happened once it ends.
+
+Grabbing or fighting a resident starts initiative. Grapples use opposed checks, holds eliminate the target’s movement, and a melee Subdue can leave an opponent stable and unconscious. Harm, witnessed confrontations, theft, agreements, and verified lies affect what a resident is willing to do and where they go. The bridge repair and bell route stay available to a traveler who loses the residents’ help.
+
+Combat and dialogue are separate frontend modules in `src/combat-ui.js` and `src/dialogue-panel.js`. The rules engine and saved state own their results.
+
+Open **Spells** during a fight to cast **Sacred Flame**, **Guiding Bolt**, or **Cure Wounds**. The Traveler uses Wisdom +2, spell attack +4, and save DC 12. Guiding Bolt, Cure Wounds, and Charm Person draw from the same two first-level slots. An eight-hour long rest at a campfire restores slots once per day. Slots and the Guiding Bolt mark survive a save and reload. Combat effects follow the rolls recorded in the combat log, and reduced-motion mode replaces moving effects with a fading ground ring.
 
 The [Vale icons](public/icons/) are individual 128 × 128 transparent PNGs for combat, spells, dialogue, inventory, and world objects. Exploration, combat, and dialogue share the Vale palette, panel surfaces, and icon set alongside their text labels. The [UI kit workbench](src/ui/liquid-glass/) contains the original glass-surface experiments.
 

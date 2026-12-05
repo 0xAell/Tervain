@@ -11,7 +11,7 @@ public static partial class Bridge
 {
     static Journey game = new();
     public static void Main() { }
-    [JSExport] public static string Version() => "0.5.0";
+    [JSExport] public static string Version() => "0.6.0";
     [JSExport] public static double RiverCenter(double z) => Vale.RiverX((float)z);
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
@@ -22,7 +22,15 @@ public static partial class Bridge
     [JSExport] public static void Dodge() => game.Dodge();
     [JSExport] public static bool CombatAction(string action) => game.CombatCommand(action);
     [JSExport] public static string Encounter() => game.ReadCombat();
-    [JSExport] public static string RollDialogue(int site) => game.RollDialogue(site);
+    [JSExport] public static string RollDialogue(int site) => game.RollResidentCheck(site);
+    [JSExport] public static string ReadResidentSocial(int site) => game.ReadResidentSocial(site);
+    [JSExport] public static string ChooseResidentAction(int site, string action) => game.ChooseResidentAction(site, action);
+    [JSExport] public static double[] Residents() => game.ResidentSnapshot();
+    [JSExport] public static string ResidentActivity(int site) => game.ResidentActivity(site);
+    [JSExport] public static string ResidentClock() => game.ResidentClockLabel();
+    [JSExport] public static void TalkTime(double dt, int site) => game.TickConversation((float)dt, site);
+    [JSExport] public static bool CanLongRest() => game.CanLongRest();
+    [JSExport] public static bool LongRest() => game.LongRest();
     [JSExport] public static string Save() => game.SaveGame();
     [JSExport] public static string Notice() => game.ReadNotice();
     [JSExport] public static string Objective() => game.Objective;

@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Text.Json;
+using Tervain;
+using static Tervain.DndSide;
+
+internal static class NpcCombatChecks
+{
+    public static void Run(Action<bool, string> check)
+    {
+        OpposedGrapples(check);
+        Subdual(check);
+        ResidentJourney(check);
+    }
+
+    static DndEncounter Script(DndOpponent opponent, int hp, params int[] rolls)
+    {
+        var dice = new Queue<int>(rolls);
+        return new DndEncounter(faces =>
+        {
+            if (!dice.TryDequeue(out int roll) || roll < 1 || roll > faces)
+                throw new InvalidOperationException($"Unexpected d{faces} roll.");
+            return roll;
+        }, hp, opponent);
+    }
+
+    static void OpposedGrapples(Action<bool, string> check)
+    {
+        var tied = Script(DndOpponent.Mara, 12, 20, 1, 10, 11);
+        check(!tied.TryGrapple(Player, false) && !tied.TryGrapple(Player, true, hasFreeHand: false) && tied.ActionAvailable,
+            "a grapple requires melee reach and a free hand without spending an action for an invalid target");
+        check(tied.TryGrapple(Player, true) && tied.LastEvent is { Hit: false, Total: 15, OpposedTotal: 15 } &&
+            tied.LastEvent.Message.Contains("Mara Venn’s Acrobatics") && !tied.PlayerHolding && !tied.ActionAvailable,
+            "Mara defends with Acrobatics and a tied grapple preserves the previous state");
+
+        var drag = Script(DndOpponent.Torren, 12, 20, 1, 12, 11, 13, 12);
+        check(drag.TryGrapple(Player, true) && drag.LastEvent.Message.Contains("Torren’s Athletics") &&
+            drag.PlayerHolding && drag.StepCost(Player, 5) == 10 && drag.TryStep(Player, 5, true, false) &&
+            drag.Movement == 20 && drag.SentinelReaction && drag.EndTurn(Player) && drag.Movement == 0 &&
+            !drag.TryStep(Sentinel, 5, true, false), "a grappled resident cannot move and dragging them costs the traveler double movement");
+        check(drag.TryEscape(Sentinel) && drag.LastEvent is { Kind: "escape", Hit: false, Total: 17, OpposedTotal: 17 } &&
+            drag.PlayerHolding && !drag.ActionAvailable && drag.TryRelease(Player) && drag.Movement == 30,
+            "an escape tie preserves the hold and the grappler can release freely outside their turn");
+
+        var enemy = Script(DndOpponent.Torren, 12, 1, 20, 16, 1, 18, 1);
+        check(enemy.TryGrapple(Sentinel, true) && enemy.EndTurn(Sentinel) && enemy.CanEscape(Player) &&
+            enemy.OpponentHolding && enemy.Movement == 0 && enemy.TryEscape(Player) && !enemy.OpponentHolding &&
+            enemy.Movement == 30 && !enemy.ActionAvailable, "a traveler held by an enemy can escape with an opposed action and resume moving");
+
+        var unconscious = Script(DndOpponent.Torren, 2, 20, 1, 14, 1, 15, 1);
+        check(unconscious.TryGrapple(Player, true) && unconscious.EndTurn(Player) &&
+            unconscious.TryAction(Sentinel, DndAction.Attack, true) && unconscious.PlayerHp == 0 &&
+            !unconscious.PlayerHolding && unconscious.Movement == 30, "a grapple ends as soon as the grappler is incapacitated");
+    }
+
+    static void Subdual(Action<bool, string> check)
+    {
+        var subdued = Script(DndOpponent.Torren, 12, 20, 1, 20, 8, 3);
+        check(subdued.OpponentMaxHp == 14 && subdued.OpponentArmor == 12 &&
+            subdued.TryAction(Player, DndAction.Subdue, true) && subdued.Outcome == DndOutcome.Victory &&
+            subdued.OpponentSubdued && subdued.LastEvent is { Kind: "attack", Hit: true } &&
+            subdued.LastEvent.Message.Contains("unconscious and stable"), "a finishing melee subdue knocks Torren out and uses the existing attack effect");
+        var lethal = Script(DndOpponent.Mara, 12, 20, 1, 20, 8, 8);
+        check(lethal.OpponentMaxHp == 16 && lethal.OpponentArmor == 13 &&
+            lethal.TryAction(Player, DndAction.Attack, true) && lethal.Outcome == DndOutcome.Victory &&
+            !lethal.OpponentSubdued, "an ordinary finishing attack kills the resident");
+        var spell = Script(DndOpponent.Mara, 12, 20, 1, 19, 6, 6, 6, 6);
+        check(spell.TryCastSpell(DndSpell.GuidingBolt, 10, true) && spell.Outcome == DndOutcome.Victory &&
+            !spell.OpponentSubdued, "a finishing ranged spell remains lethal");
+    }
+
+    static Save Snapshot(Journey game) => JsonSerializer.Deserialize(game.SaveGame(), SaveContext.Default.Save);
+    static Journey Restore(Save save) => Journey.Load(JsonSerializer.Serialize(save, SaveContext.Default.Save));
+    static CombatView View(Journey game) => JsonSerializer.Deserialize(game.ReadCombat(), CombatDisplayContext.Default.CombatView);
+
+    static void ResidentJourney(Action<bool, string> check)
+    {
+        var traveler = HexCoordinates.FromPosition(new Vector2(-9, 3));
+        var resident = traveler.ImmediateNeighbors().First(cell => Vale.Segment(traveler.Center(), cell.Center(), false));
+        var from = traveler.Center();
+        var target = resident.Center();
+        var seed = Snapshot(new Journey()) with { X = from.X, Z = from.Y };
+        var world = Restore(seed);
+        world.SetResidentCombatPosition(5, target);
+        check(world.TrySpendSharedSpellSlot() && world.BeginResidentCombat(5) && !world.Built && world.CombatResidentSite == 5 &&
+            View(world) is { SpellSlots: 1, Enemy.Name: "Torren" } && world.GuardHp == 9 && !world.TrySpendSharedSpellSlot(),
+            "Torren can enter a tactical encounter on the west bank using the remaining shared spell slot");
+
+        var played = Script(DndOpponent.Torren, 12, 20, 1, 13, 1);
+        played.TryGrapple(Player, true);
+        var fixture = new SavedEncounter(played.Capture() with { SpellSlots = 1 }, from.X, from.Y, target.X, target.Y, 5);
+        var fight = Restore(seed with { Combat = fixture, SharedSpellSlots = 1 });
+        var guard = fight.Guard;
+        check(fight.CombatOpponentPosition == target && View(fight) is { ResidentSite: 5, Holding: true, Enemy.Grappled: true },
+            "the resident’s own position and grapple state restore independently of the sentinel");
+        var step = View(fight).Cells.First(cell => cell.Feet == 10);
+        check(fight.Go(step.X, step.Z), "dragging can plot a legal adjacent hex");
+        fight.Tick(1f / 60f, 0, 0, false);
+        var dragged = Restore(Snapshot(fight));
+        check(dragged.Player == new Vector2(step.X, step.Z) && dragged.CombatOpponentPosition == from &&
+            dragged.Guard == guard && View(dragged) is { Holding: true, Player.RemainingFeet: 20 },
+            "a save during a paid drag lands both participants in their correct hexes and leaves the sentinel untouched");
+
+        var distant = resident.ImmediateNeighbors().First(cell => cell.DistanceTo(traveler) == 2 &&
+            Vale.Segment(target, cell.Center(), false)).Center();
+        var opening = new SavedEncounter(new DndEncounter(1, opponent: DndOpponent.Torren).Capture(),
+            from.X, from.Y, distant.X, distant.Y, 5, OpeningGrapple: true);
+        fight = Restore(seed with { Combat = opening });
+        check(View(fight) is { CanGrapple: false, Player.Action: true } && fight.Go(target.X, target.Y),
+            "opening with a grapple preserves the action while the traveler is outside melee reach");
+        for (int frame = 0; frame < 100 && fight.CombatMoving; ++frame) fight.Tick(1f / 60f, 0, 0, false);
+        check(View(fight) is { Player.Action: false } afterOpening && afterOpening.Effects.Last().Kind == "grapple",
+            "the opening grapple resolves once when the traveler reaches a melee hex");
+
+        var ready = fixture with { Battle = fixture.Battle with
+        {
+            SentinelHp = 1, PlayerHolding = false, ActionAvailable = true, RandomState = 1
+        } };
+        var caster = Restore(seed with { Combat = ready, SharedSpellSlots = 1 });
+        check(caster.CombatCommand("cure-wounds") && caster.SharedSpellSlots == 0 &&
+            Restore(Snapshot(caster)).SharedSpellSlots == 0, "casting in resident combat spends the shared slot and keeps it spent on reload");
+        fight = Restore(seed with { Combat = ready, SharedSpellSlots = 1 });
+        check(fight.CombatCommand("subdue") && View(fight) is { Phase: "victory", Enemy.Stable: true } &&
+            fight.ResidentCondition(5) == "unconscious" && fight.Guard == guard && fight.GuardHp == 9 && !fight.Bell,
+            "subduing a resident sets their world condition and cannot advance the sentinel or bell objective");
+        var finished = Snapshot(fight);
+        fight = Restore(finished);
+        var reopened = Snapshot(fight);
+        check(reopened.Combat.ResidentResolutionReported && finished.Residents.RandomState == reopened.Residents.RandomState &&
+            fight.ResidentCondition(5) == "unconscious" && fight.CombatCommand("continue") && fight.CombatResidentSite == -1,
+            "a saved resident victory does not apply the result a second time and continues back to the world");
+        fight.SetResidentCombatPosition(6, target);
+        check(fight.BeginResidentCombat(6) && View(fight) is { SpellSlots: 1, Enemy.Name: "Mara Venn" },
+            "starting an encounter with another resident does not refill the shared spell slot pool");
+    }
+}

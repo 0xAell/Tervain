@@ -8,7 +8,8 @@ using System.Text.Json.Serialization;
 namespace Tervain;
 
 public sealed record Save(int Version, float X, float Z, int Timber, int Rush, bool Rope, bool Built, bool GuardDown, bool Bell,
-    int Hp, SavedWorld World = null, SavedEncounter Combat = null, uint CombatSeed = 0, SavedTalkCheck[] TalkChecks = null);
+    int Hp, SavedWorld World = null, SavedEncounter Combat = null, uint CombatSeed = 0, SavedTalkCheck[] TalkChecks = null,
+    SavedResidents Residents = null, SavedResidentClock ResidentClock = null, int SharedSpellSlots = DndEncounter.MaxSpellSlots);
 [JsonSerializable(typeof(Save))]
 internal partial class SaveContext : JsonSerializerContext { }
 
@@ -84,8 +85,9 @@ public sealed partial class Journey
         int best = -1; float closest = float.MaxValue;
         for (int i = 0; i < Vale.Sites.Length; i++)
         {
-            var d = Vector2.Distance(Player, Vale.Sites[i].At);
-            if (d < closest && Vale.InReach(Player, Vale.Sites[i].At, Vale.Sites[i].Reach, Built, Blocks)) { best = i; closest = d; }
+            var at = ResidentPosition(i);
+            var d = Vector2.Distance(Player, at);
+            if (d < closest && Vale.InReach(Player, at, Vale.Sites[i].Reach, Built, Blocks)) { best = i; closest = d; }
         }
         return best;
     }
@@ -94,6 +96,16 @@ public sealed partial class Journey
         if (CombatLocked || i < 0 || i >= Vale.Sites.Length) return;
         var s = Vale.Sites[i];
         var target = new WorkTarget(ActionKind.Site, i);
+        if (IsResident(i))
+        {
+            var at = ResidentPosition(i);
+            var approach = at + (s.Approach - s.At);
+            if (!Vale.InReach(Player, at, s.Reach, Built, Blocks)
+                && Vale.InReach(approach, at, s.Reach, Built, Blocks)
+                && RouteTo(target, nav.Route(Player, approach, Built, Blocks))) return;
+            Approach(target, at, s.Reach);
+            return;
+        }
         // Prefer the dressed approach at a landmark, then fall back to any open neighboring hex.
         if (!Vale.InReach(Player, s.At, s.Reach, Built, Blocks)
             && Vale.InReach(s.Approach, s.At, s.Reach, Built, Blocks)
@@ -121,7 +133,7 @@ public sealed partial class Journey
         var site = Nearest();
         var node = GetNode(NearNode());
         var placed = GetPlacement(NearPlacement());
-        var nearest = site < 0 ? float.PositiveInfinity : Vector2.DistanceSquared(Player, Vale.Sites[site].At);
+        var nearest = site < 0 ? float.PositiveInfinity : Vector2.DistanceSquared(Player, ResidentPosition(site));
         if (node != null && Vector2.DistanceSquared(Player, node.At) < nearest
             && (placed == null || Vector2.DistanceSquared(Player, node.At) <= Vector2.DistanceSquared(Player, placed.At)))
             HarvestNode(node.Id);
@@ -144,7 +156,7 @@ public sealed partial class Journey
         {
             case ActionKind.Site:
                 var s = Vale.Sites[target.Id];
-                if (Vale.InReach(Player, s.At, s.Reach + .02f, Built, Blocks)) BeginSite(target.Id);
+                if (Vale.InReach(Player, ResidentPosition(target.Id), s.Reach + .02f, Built, Blocks)) BeginSite(target.Id);
                 break;
             case ActionKind.Gather:
                 var node = GetNode(target.Id);
@@ -164,7 +176,13 @@ public sealed partial class Journey
     {
         if (i is 5 or 6)
         {
-            var toward = Vale.Sites[i].At - Player;
+            var condition = ResidentCondition(i);
+            if (condition != "well")
+            {
+                Say("hint", condition == "dead" ? $"{Vale.Sites[i].Name} is dead." : $"{Vale.Sites[i].Name} is unconscious.");
+                return;
+            }
+            var toward = ResidentPosition(i) - Player;
             Facing = MathF.Atan2(toward.X, toward.Y);
             if (i == 6)
             {
@@ -304,6 +322,7 @@ public sealed partial class Journey
         Speed = walking ? distance / dt : 0;
         if (distance > .01f * dt) Dirty = true;
         TickWorld(dt);
+        TickResidents(dt);
         StartEncounter();
     }
     static float SprintRoom(float depth)
@@ -314,8 +333,9 @@ public sealed partial class Journey
     public string SaveGame()
     {
         Dirty = false;
-        return JsonSerializer.Serialize(new Save(6, Player.X, Player.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
-            SaveEncounter(), combatSeed, talkChecks.Select(pair => new SavedTalkCheck(pair.Key, pair.Value)).ToArray()), SaveContext.Default.Save);
+        return JsonSerializer.Serialize(new Save(7, Player.X, Player.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
+            SaveEncounter(), combatSeed, talkChecks.Select(pair => new SavedTalkCheck(pair.Key, pair.Value)).ToArray(),
+            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots), SaveContext.Default.Save);
     }
     public static Journey Load(string json)
     {
@@ -324,7 +344,7 @@ public sealed partial class Journey
         try
         {
             var s = JsonSerializer.Deserialize(json, SaveContext.Default.Save);
-            if (s is null || s.Version is not (3 or 4 or 5 or 6)) return game;
+            if (s is null || s.Version is not (3 or 4 or 5 or 6 or 7)) return game;
             game.Built = s.Built; game.Bell = s.Built && s.Bell;
             game.GuardHp = s.Built && (s.GuardDown || game.Bell) ? 0 : DndEncounter.SentinelMaxHp;
             if (s.World != null) game.LoadWorld(s.World);
@@ -342,6 +362,9 @@ public sealed partial class Journey
             foreach (var check in s.TalkChecks ?? [])
                 if (check != null && check.Site is (5 or 6) && check.Roll is >= 1 and <= 20)
                     game.talkChecks.TryAdd(check.Site, check.Roll);
+            game.LoadResidentClock(s.ResidentClock);
+            game.LoadResidents(s.Residents);
+            game.LoadSpellSlots(s.Version >= 7 ? s.SharedSpellSlots : DndEncounter.MaxSpellSlots);
             game.LoadEncounter(s.Combat, s.Version);
         }
         catch (JsonException) { }

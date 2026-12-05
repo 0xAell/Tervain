@@ -1,0 +1,52 @@
+using System;
+using System.Linq;
+using System.Numerics;
+
+namespace Tervain;
+
+internal static class ResidentRoutineChecks
+{
+    public static void Run(Action<bool, string> check)
+    {
+        var ferry = Journey.Load("""{"Version":7,"X":-10,"Z":3,"Hp":12,"ResidentClock":{"Hours":8.4,"LastLongRest":-100}}""");
+        var home = ferry.ResidentPosition(5);
+        var initialClock = ferry.ResidentTimeHours;
+        TravelTime(ferry, 9);
+        check(Vector2.Distance(ferry.ResidentPosition(5), home) > 1 && ferry.ResidentActivity(5).Contains("tackle"),
+            "Torren physically follows his morning route to the workbench");
+        var time = ferry.ResidentTimeHours;
+        var position = ferry.ResidentPosition(5);
+        var restored = Journey.Load(ferry.SaveGame());
+        check(time > initialClock && Math.Abs(restored.ResidentTimeHours - time) < 1e-8
+            && Vector2.Distance(restored.ResidentPosition(5), position) < .01f,
+            "clock and resident positions survive save and reload without snapping home");
+        restored.Visit(5);
+        TravelTime(restored, 5);
+        bool spoke = false;
+        for (string notice; (notice = restored.ReadNotice()).Length != 0;)
+            spoke |= notice.StartsWith("talk|Torren");
+        check(spoke, "talk routes follow the resident's live position after the workday moves them");
+
+        var reeve = Journey.Load("""{"Version":7,"X":-10,"Z":3,"Hp":12,"Built":true,"Bell":true,"GuardDown":true,"ResidentClock":{"Hours":11.6,"LastLongRest":-100}}""");
+        TravelTime(reeve, 30);
+        check(reeve.ResidentPosition(6).X > 6.3f && reeve.ResidentActivity(6).Contains("Rillford"),
+            "Mara walks across the repaired span to meet the carters after the bell");
+        check(reeve.ResidentSnapshot().Length == 14, "routine snapshot includes both residents and authoritative elevations");
+
+        var camp = Journey.Load("""
+            {"Version":7,"X":-2.1,"Z":4,"Hp":3,"SharedSpellSlots":0,
+             "World":{"Placements":[{"Id":1,"Recipe":"campfire","Q":-7,"R":4,"Rotation":0}]}}
+            """);
+        camp.VisitPlacement(1);
+        TravelTime(camp, 8);
+        double beforeRest = camp.ResidentTimeHours;
+        check(camp.LongRest() && camp.Hp == DndEncounter.PlayerMaxHp && camp.SharedSpellSlots == DndEncounter.MaxSpellSlots &&
+            Math.Abs(camp.ResidentTimeHours - beforeRest - 8) < .01 && !Journey.Load(camp.SaveGame()).LongRest(),
+            "a campfire rest advances time, restores the traveler, and persists its daily limit");
+    }
+
+    static void TravelTime(Journey world, int seconds)
+    {
+        for (int i = 0; i < seconds * 10; i++) world.Tick(.1f, 0, 0, false);
+    }
+}

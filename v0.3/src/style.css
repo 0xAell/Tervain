@@ -327,6 +327,12 @@ dialog h2 {
   width: 24px;
   height: 24px;
 }
+#journal-time {
+  color: var(--vale-muted);
+  font: 600 13px/1.3 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  margin: 7px 0 0;
+}
 dialog p {
   font-size: 17px;
   line-height: 1.5;

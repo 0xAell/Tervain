@@ -1,0 +1,258 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace Tervain;
+
+public sealed record SavedResidentLocation(int Site, float X, float Z, float Facing);
+public sealed record SavedResidentClock(double Hours, double LastLongRest, SavedResidentLocation[] Locations);
+
+public sealed partial class Journey
+{
+    const double OpeningHour = 7.55;
+    const double HoursPerSecond = 1d / 60d;
+    record ResidentStop(double Hour, Vector2 Position, string Activity, bool Working = false, Vector2? AfterBell = null);
+
+    sealed class ResidentRoute(int site, float facing)
+    {
+        public int Site { get; } = site;
+        public Vector2 Position { get; set; } = Vale.Sites[site].At;
+        public float Facing { get; set; } = facing;
+        public bool Moving { get; set; }
+        public int Stop { get; set; } = -1;
+        public int Plan { get; set; }
+        public bool AfterBell { get; set; }
+        public double RetryAt { get; set; }
+        public Queue<Vector2> Path { get; } = new();
+    }
+
+    static readonly ResidentStop[] FerryDay =
+    [
+        new(0, new(-10.9f,-4.2f), "Keeping a light at the cottage"),
+        new(6, Vale.Sites[5].At, "Watching the river level"),
+        new(8.35, new(-7.35f,-3.7f), "Mending the ferry tackle", true),
+        new(11.5, new(-4.8f, 3.5f), "Checking the mooring after the flood", true),
+        new(14, Vale.Sites[5].At, "Taking stock of the landing", true),
+        new(17.5, new(-10.9f,-4.2f), "Putting his tools away at the cottage", true),
+        new(20, new(-10.9f,-4.2f), "Keeping a light at the cottage"),
+    ];
+    static readonly ResidentStop[] ReeveDay =
+    [
+        new(0, new(-10.35f,-3.4f), "Taking shelter by the ferryman’s cottage"),
+        new(7, Vale.Sites[6].At, "Counting the waiting carts", true),
+        new(8.8, new(-4.15f, 1.1f), "Checking the west abutment", true),
+        new(11.5, Vale.Sites[6].At, "Making room for the grain delivery", true, new(9.6f, 1.9f)),
+        new(15.5, new(-7.4f, 1.6f), "Checking in on the carters", false, new(11.15f, -1.7f)),
+        new(19, new(-10.35f,-3.4f), "Closing the tally at the cottage", true),
+        new(21, new(-10.35f,-3.4f), "Taking shelter by the ferryman’s cottage"),
+    ];
+
+    readonly ResidentRoute[] residents = [new(5, .75f), new(6, -.28f)];
+    readonly Navigator residentNavigator = new();
+    double lastLongRest = -100;
+    double nextResidentUpdate;
+    internal double ResidentTimeHours { get; private set; } = OpeningHour;
+
+    static bool IsResident(int site) => site is 5 or 6;
+    static ResidentStop[] Schedule(int site) => site == 5 ? FerryDay : ReeveDay;
+    static int ScheduledStop(ResidentStop[] day, double hour)
+    {
+        for (int i = day.Length - 1; i > 0; i--)
+            if (hour >= day[i].Hour) return i;
+        return 0;
+    }
+
+    int ResidentPlan(int site, double hour)
+    {
+        var social = SocialResident(site);
+        if (social == null) return 0;
+        if (social.Hostile) return 1;
+        if (site == 5 && social.VerifyClaimAt > ResidentTimeHours) return 2;
+        if (site == 5 && hour is >= 7 and < 11 && social.Rolls.TryGetValue("persuade", out var help) && help.Success)
+            return 3;
+        if (site == 5 && hour is >= 18 and < 20 && social.Trust >= 1 &&
+            social.FlirtOutcome is "flirt-warm" or "flirt-visited")
+            return 4;
+        return 0;
+    }
+
+    static Vector2 PlanPosition(int plan, int site, Vector2 ordinary) => plan switch
+    {
+        1 => site == 5 ? new(-10.9f, -4.2f) : new(-10.35f, -3.4f),
+        2 or 4 => new(-4.8f, 3.5f),
+        3 => new(-4.8f, -.7f),
+        _ => ordinary,
+    };
+
+    bool IsAtDuskMeeting(int site)
+    {
+        double hour = ResidentTimeHours % 24;
+        Vector2 meeting = site == 5 ? PlanPosition(4, site, default) : ReeveDay[^2].Position;
+        return hour >= (site == 5 ? 18 : 19) && hour < (site == 5 ? 20 : 21)
+            && Vector2.DistanceSquared(ResidentPosition(site), meeting) < 1.44f;
+    }
+
+    internal Vector2 ResidentPosition(int site) => IsResident(site) ? residents[site - 5].Position : Vale.Sites[site].At;
+    internal void SetResidentCombatPosition(int site, Vector2 position)
+    {
+        if (!IsResident(site)) return;
+        var resident = residents[site - 5];
+        resident.Position = position;
+        resident.Moving = false;
+        resident.Path.Clear();
+        resident.Stop = -1;
+        Dirty = true;
+    }
+
+    public double[] ResidentSnapshot()
+    {
+        var values = new double[7 * residents.Length];
+        for (int i = 0; i < residents.Length; i++)
+        {
+            var resident = residents[i];
+            var stops = Schedule(resident.Site);
+            int active = resident.Stop >= 0 ? resident.Stop : ScheduledStop(stops, ResidentTimeHours % 24);
+            var condition = ResidentCondition(resident.Site);
+            int offset = i * 7;
+            values[offset] = resident.Site;
+            values[offset + 1] = resident.Position.X;
+            values[offset + 2] = resident.Position.Y;
+            values[offset + 3] = resident.Facing;
+            values[offset + 4] = resident.Moving ? 1 : resident.Plan is 2 or 3 || resident.Plan == 0 && stops[active].Working ? 2 : 0;
+            values[offset + 5] = condition == "dead" ? 2 : condition == "unconscious" ? 1 : 0;
+            values[offset + 6] = Vale.Surface(resident.Position, Built);
+        }
+        return values;
+    }
+
+    public string ResidentActivity(int site)
+    {
+        if (!IsResident(site)) return "";
+        var resident = residents[site - 5];
+        var condition = ResidentCondition(site);
+        if (condition == "dead") return "Dead";
+        if (condition == "unconscious") return "Unconscious";
+        var stops = Schedule(site);
+        int active = resident.Stop >= 0 ? resident.Stop : ScheduledStop(stops, ResidentTimeHours % 24);
+        string plan = resident.Plan switch
+        {
+            1 => resident.Moving ? "Keeping clear of the road" : "Taking shelter by the cottage",
+            2 => resident.Moving ? "Hurrying to the landing" : "Rigging the ferry for the first load",
+            3 => resident.Moving ? "Heading to the abutment" : "Marking sound boards for the carters",
+            4 => resident.Moving ? "Walking down to the river" : "Taking a quiet moment by the water",
+            _ => "",
+        };
+        if (plan.Length > 0) return plan;
+        if (resident.Moving) return active switch
+        {
+            1 => "On the way to the morning watch",
+            2 when site == 5 => "On the way to the workbench",
+            2 => "Walking to the west abutment",
+            _ when Bell && stops[active].AfterBell.HasValue => "Crossing to Rillford",
+            _ => "Walking the west bank",
+        };
+        if (Bell && stops[active].AfterBell.HasValue) return "Meeting the carters in Rillford";
+        return stops[active].Activity;
+    }
+
+    public string ResidentClockLabel()
+    {
+        int minutes = (int)(ResidentTimeHours * 60);
+        return $"Day {1 + minutes / 1440} · {minutes % 1440 / 60:00}:{minutes % 60:00}";
+    }
+
+    void UpdateResidentClock(double elapsedHours)
+    {
+        ResidentTimeHours += elapsedHours;
+        if (ResidentTimeHours < nextResidentUpdate) return;
+        nextResidentUpdate = ResidentTimeHours + 1d / 120d;
+        Dirty = true;
+        AdvanceResidentSocial();
+    }
+
+    internal void AdvanceResidentCombatClock() => UpdateResidentClock(6d / 3600d);
+
+    public void TickConversation(float dt, int site)
+    {
+        if (!IsResident(site) || CombatLocked || !float.IsFinite(dt)) return;
+        TickResidents(Math.Clamp(dt, 0, .18f), site);
+    }
+
+    void TickResidents(float dt, int heldSite = -1)
+    {
+        UpdateResidentClock(dt * HoursPerSecond);
+        double hour = ResidentTimeHours % 24;
+        foreach (var resident in residents)
+        {
+            resident.Moving = false;
+            if (resident.Site == heldSite || arrivalAction is WorkTarget { Kind: ActionKind.Site } target && target.Id == resident.Site
+                || ResidentCondition(resident.Site) != "well") continue;
+            var stops = Schedule(resident.Site);
+            int stop = ScheduledStop(stops, hour);
+            int plan = ResidentPlan(resident.Site, hour);
+            bool afterBell = Bell && stops[stop].AfterBell.HasValue;
+            Vector2 goal = afterBell ? stops[stop].AfterBell.Value : stops[stop].Position;
+            goal = PlanPosition(plan, resident.Site, goal);
+            if (resident.Stop != stop || resident.Plan != plan || resident.AfterBell != afterBell || ResidentTimeHours >= resident.RetryAt)
+            {
+                resident.Stop = stop;
+                resident.Plan = plan;
+                resident.AfterBell = afterBell;
+                resident.Path.Clear();
+                var at = Vale.NearestStandable(goal, Built, Blocks);
+                if (Vector2.DistanceSquared(at, resident.Position) > .06f && Vale.WaterDepth(at, Built) <= .05f)
+                    foreach (var waypoint in residentNavigator.Route(resident.Position, at, Built, Blocks)) resident.Path.Enqueue(waypoint);
+                resident.RetryAt = ResidentTimeHours + .15d;
+            }
+            if (!resident.Path.TryPeek(out var point)) continue;
+            Vector2 offset = point - resident.Position;
+            float distance = offset.Length();
+            float step = 1.6f * dt;
+            Vector2 next = distance <= step ? point : resident.Position + offset * (step / distance);
+            if (!Vale.Segment(resident.Position, next, Built, Blocks))
+            {
+                resident.Path.Clear();
+                resident.RetryAt = ResidentTimeHours + .045d;
+                continue;
+            }
+            if (distance <= step) resident.Path.Dequeue();
+            if (distance < .001f) continue;
+            resident.Position = next;
+            resident.Facing = MathF.Atan2(offset.X, offset.Y);
+            resident.Moving = true;
+        }
+    }
+
+    public bool CanLongRest() => battle == null && Hp > 0 && ResidentTimeHours - lastLongRest >= 24 &&
+        structures.Exists(s => s is { Project: false } && s.Recipe.Id == "campfire" && CanUse(s));
+
+    public bool LongRest()
+    {
+        if (!CanLongRest()) return false;
+        Cancel();
+        UpdateResidentClock(8);
+        lastLongRest = ResidentTimeHours;
+        SharedSpellSlots = DndEncounter.MaxSpellSlots;
+        Hp = DndEncounter.PlayerMaxHp;
+        Dirty = true;
+        return true;
+    }
+
+    SavedResidentClock CaptureResidentClock() => new(ResidentTimeHours, lastLongRest,
+        Array.ConvertAll(residents, resident => new SavedResidentLocation(resident.Site,
+            resident.Position.X, resident.Position.Y, resident.Facing)));
+
+    void LoadResidentClock(SavedResidentClock clock)
+    {
+        if (clock == null) return;
+        if (double.IsFinite(clock.Hours)) ResidentTimeHours = Math.Clamp(clock.Hours, OpeningHour, 20000);
+        if (double.IsFinite(clock.LastLongRest)) lastLongRest = Math.Clamp(clock.LastLongRest, -100, ResidentTimeHours);
+        foreach (var saved in clock.Locations ?? [])
+        {
+            if (saved == null || !IsResident(saved.Site)) continue;
+            var point = new Vector2(saved.X, saved.Z);
+            if (HexWorld.InPlayArea(point) && Vale.CanStand(point, Built, Blocks)) residents[saved.Site - 5].Position = point;
+            if (float.IsFinite(saved.Facing)) residents[saved.Site - 5].Facing = saved.Facing;
+        }
+    }
+}

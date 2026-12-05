@@ -29,7 +29,7 @@
         <button class="text" id="new" hidden>New Journey</button>
       </section>
       <footer>
-        <span>TERVAIN &nbsp; 0.5.0</span
+        <span>TERVAIN &nbsp; 0.6.0</span
         ><a href="credits.html" target="_blank" rel="noopener">Credits</a>
       </footer>
     </div>
@@ -100,6 +100,7 @@
     </main>
     <dialog id="menu">
       <h2><img class="hud-icon" src="./icons/camp.png" alt="" aria-hidden="true" />Camp journal</h2>
+      <p id="journal-time"></p>
       <p id="journal"></p>
       <div class="journal-options">
         <button id="sound" aria-pressed="false">Mute sound</button>
@@ -113,6 +114,7 @@
         You can wade through shallows along the riverbank. Use the bridge to cross the deep channel.
       </p>
       <button class="primary" id="resume">Return to the Vale</button
+      ><button class="text" id="long-rest" hidden>Take a long rest</button
       ><button class="text" id="to-title">Save and return to title</button>
     </dialog>
     <dialog id="restart">
