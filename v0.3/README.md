@@ -1,4 +1,4 @@
-# The Reed Crossing · Tervain 0.3.5
+# The Reed Crossing · Tervain 0.3.6
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
@@ -13,6 +13,8 @@ Open the [browser game](https://0xaell.github.io/Tervain/v0.3/) and select **New
 Gather fir, driftwood, rushes, schist and herbs. Each stand holds a limited amount and regrows in play. Use a workbench to make a stone hatchet and pickaxe. The pickaxe opens copper seams. Copper makes a sickle for cutting more rushes and herbs per harvest. Woodcutting, harvesting, and mining improve as you work. Open the pack to review supplies, skills and the closest resource of each kind.
 
 Open **Construction** in your pack to select a workbench, supply crate, campfire, or fence. Move within range of a free hex and turn the plan before placing it. Terrain, water, landmarks, and existing objects determine where you can build and walk. Select a supply crate to transfer items, a campfire to recover health, or a bench to make tools. Saves store construction, crate contents, and gathering skill progress. Saves from 0.3.3 load on the hex terrain.
+
+Trees, rocks, and props leave room around their full silhouettes. The same scenery layout controls clearance and trunk collision. If a saved structure overlaps the revised scenery, it loads on the nearest clear buildable hex on the same bank with its contents and rotation.
 
 | Input | Action |
 | --- | --- |

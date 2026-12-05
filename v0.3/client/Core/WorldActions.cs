@@ -71,43 +71,29 @@ public sealed partial class Journey
         new("workbench", "Workbench", "bench", false, .48f, [new(Item.Wood, 4), new(Item.Stone, 2), new(Item.Rope, 1)], "Make tools from your own camp."),
     ];
 
-    static readonly (string Slot, string Name, Item Output, float X, float Z, int Capacity, float Radius, Item? Tool, bool NeedsTool)[] NodeSeeds =
+    static readonly (string Slot, string Name, Item Output, int Capacity, float Radius, Item? Tool, bool NeedsTool)[] NodeSeeds =
     [
-        ("pine", "Windfall fir", Item.Wood, -16.4f, 4.6f, 3, .38f, Item.Hatchet, false),
-        ("timber", "Driftwood pile", Item.Wood, -5.2f, 8.2f, 3, .48f, Item.Hatchet, false),
-        ("stone", "Loose schist", Item.Stone, -13.3f, 5.1f, 3, .52f, Item.Pickaxe, false),
-        ("stone", "Loose schist", Item.Stone, -15.3f, -4.4f, 3, .52f, Item.Pickaxe, false),
-        ("rush", "River rushes", Item.Reeds, -4.8f, -7.2f, 3, 0, Item.Sickle, false),
-        ("rush", "River rushes", Item.Reeds, -5.5f, 9.5f, 3, 0, Item.Sickle, false),
-        ("nettle", "River herbs", Item.Herb, -9.2f, 6.2f, 2, 0, Item.Sickle, false),
-        ("pine", "Windfall fir", Item.Wood, -5.6f, -10.9f, 3, .38f, Item.Hatchet, false),
-        ("copper", "Copper seam", Item.Copper, -17.4f, -9.6f, 3, .53f, Item.Pickaxe, true),
-        ("pine", "Windfall fir", Item.Wood, 16.3f, -8.2f, 3, .38f, Item.Hatchet, false),
-        ("timber", "Driftwood pile", Item.Wood, 8.2f, 7.6f, 3, .48f, Item.Hatchet, false),
-        ("stone", "Loose schist", Item.Stone, 11.1f, 8.8f, 3, .52f, Item.Pickaxe, false),
-        ("rush", "River rushes", Item.Reeds, 8.8f, -6.2f, 3, 0, Item.Sickle, false),
-        ("nettle", "River herbs", Item.Herb, 11.6f, 5.3f, 2, 0, Item.Sickle, false),
-        ("copper", "Copper seam", Item.Copper, 17.5f, 7.2f, 3, .53f, Item.Pickaxe, true),
-        ("stone", "Loose schist", Item.Stone, 17.5f, -4.5f, 3, .52f, Item.Pickaxe, false),
+        ("pine", "Windfall fir", Item.Wood, 3, .38f, Item.Hatchet, false),
+        ("timber", "Driftwood pile", Item.Wood, 3, .48f, Item.Hatchet, false),
+        ("stone", "Loose schist", Item.Stone, 3, .52f, Item.Pickaxe, false),
+        ("stone", "Loose schist", Item.Stone, 3, .52f, Item.Pickaxe, false),
+        ("rush", "River rushes", Item.Reeds, 3, 0, Item.Sickle, false),
+        ("rush", "River rushes", Item.Reeds, 3, 0, Item.Sickle, false),
+        ("nettle", "River herbs", Item.Herb, 2, 0, Item.Sickle, false),
+        ("pine", "Windfall fir", Item.Wood, 3, .38f, Item.Hatchet, false),
+        ("copper", "Copper seam", Item.Copper, 3, .53f, Item.Pickaxe, true),
+        ("pine", "Windfall fir", Item.Wood, 3, .38f, Item.Hatchet, false),
+        ("timber", "Driftwood pile", Item.Wood, 3, .48f, Item.Hatchet, false),
+        ("stone", "Loose schist", Item.Stone, 3, .52f, Item.Pickaxe, false),
+        ("rush", "River rushes", Item.Reeds, 3, 0, Item.Sickle, false),
+        ("nettle", "River herbs", Item.Herb, 2, 0, Item.Sickle, false),
+        ("copper", "Copper seam", Item.Copper, 3, .53f, Item.Pickaxe, true),
+        ("stone", "Loose schist", Item.Stone, 3, .52f, Item.Pickaxe, false),
     ];
 
-    static Gathering[] NewNodes()
-    {
-        var reserved = new HashSet<HexCoordinates>();
-        var result = new List<Gathering>();
-        for (int i = 0; i < NodeSeeds.Length; i++)
-        {
-            var seed = NodeSeeds[i];
-            var seedHex = HexCoordinates.FromPosition(new(seed.X, seed.Z));
-            foreach (var cell in seedHex.ImmediateNeighbors().Prepend(seedHex))
-            {
-                if (!HexWorld.CanPlace(cell, false) || !reserved.Add(cell)) continue;
-                result.Add(new(i + 1, seed.Slot, seed.Name, seed.Output, cell, seed.Capacity, seed.Radius, seed.Tool, seed.NeedsTool));
-                break;
-            }
-        }
-        return result.ToArray();
-    }
+    static Gathering[] NewNodes() => NodeSeeds.Select((seed, index) =>
+        new Gathering(index + 1, seed.Slot, seed.Name, seed.Output, ValeScenery.NodeCells[index],
+            seed.Capacity, seed.Radius, seed.Tool, seed.NeedsTool)).ToArray();
 
     readonly int[] inventory = new int[ItemNames.Length];
     readonly int[] experience = new int[SkillNames.Length];
@@ -281,6 +267,7 @@ public sealed partial class Journey
         var at = cell.Center();
         string reason = !HexWorld.CanPlace(cell, Built) ? "This hex cannot hold a structure."
             : occupiedCells.ContainsKey(cell) || gathering.Any(n => n.Cell == cell) ? "This hex is occupied."
+            : !ValeScenery.HasVisualClearance(at, ValeScenery.StructureRadius) ? "Leave room around the trees and objects."
             : Touches(Player, at, .94f) || (Built && GuardHp > 0 && Touches(Guard, at, .94f)) ? "Stand clear of the hex."
             : !Touches(Player, at, PlacementRange + .01f) ? "Move closer to this hex."
             : !Vale.Segment(Player, at, Built, Blocks) ? "Reach this hex from open ground."
@@ -461,15 +448,36 @@ public sealed partial class Journey
             if (node.RecoverIn == 0) node.Remaining = node.Capacity;
         }
         var ids = new HashSet<int>();
+        var displaced = new List<(SavedPlacement Placement, Recipe Recipe, HexCoordinates OldCell)>();
         foreach (var loaded in saved.Placements ?? [])
         {
             if (structures.Count >= PlacementLimit) break;
             if (loaded == null || loaded.Id <= 0 || loaded.Id >= 100_000_000 || loaded.Q < -50 || loaded.Q > 50 || loaded.R < -40 || loaded.R > 40) continue;
             var cell = new HexCoordinates(loaded.Q, loaded.R);
             int i = RecipeId(loaded.Recipe);
-            if (i < 0 || !Recipes[i].Places || !HexWorld.CanPlace(cell, Built) || occupiedCells.ContainsKey(cell)
-                || gathering.Any(n => n.Cell == cell) || !ids.Add(loaded.Id)) continue;
-            var placed = new Structure(loaded.Id, cell, Math.Clamp(loaded.Rotation, 0, 5), Recipes[i]);
+            if (i < 0 || !Recipes[i].Places || !HexWorld.TryTile(cell, out var tile)
+                || tile.Kind is HexGroundKind.Water or HexGroundKind.Bridge || !ids.Add(loaded.Id)) continue;
+            if (CanRestoreAt(cell)) Restore(loaded, Recipes[i], cell);
+            else displaced.Add((loaded, Recipes[i], cell));
+        }
+        // Preserve clear saved cells first so moving one old structure does not displace a second one.
+        foreach (var (loaded, recipe, formerCell) in displaced)
+        {
+            if (structures.Count >= PlacementLimit) break;
+            var former = formerCell.Center();
+            var west = former.X < Vale.RiverX(former.Y);
+            var cell = HexWorld.Cells.Where(tile => (tile.Center.X < Vale.RiverX(tile.Center.Y)) == west)
+                .OrderBy(tile => Vector2.DistanceSquared(tile.Center, former))
+                .Where(tile => CanRestoreAt(tile.Cell)).Select(tile => (HexCoordinates?)tile.Cell).FirstOrDefault();
+            if (cell.HasValue) Restore(loaded, recipe, cell.Value);
+        }
+
+        bool CanRestoreAt(HexCoordinates cell) => HexWorld.CanPlace(cell, Built) && !occupiedCells.ContainsKey(cell)
+            && ValeScenery.HasVisualClearance(cell.Center(), ValeScenery.StructureRadius);
+
+        void Restore(SavedPlacement loaded, Recipe recipe, HexCoordinates cell)
+        {
+            var placed = new Structure(loaded.Id, cell, Math.Clamp(loaded.Rotation, 0, 5), recipe);
             if (placed.Recipe.Id == "crate") LoadStacks(loaded.Contents, placed.Contents);
             AddStructure(placed);
             nextStructureId = Math.Max(nextStructureId, loaded.Id + 1);

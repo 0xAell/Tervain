@@ -3,12 +3,13 @@ import { pigment } from './art.js';
 
 const turn = Math.PI * 2;
 const amber = new T.Color(pigment('GlowAmber'));
+export const skiffMooring = { x: 1.6, z: 5.6, yaw: 1.55 };
 
 // Only lamps on the wharf and the moored skiff spill warm light onto the surface.
 export const shoreLights = [
   [-3.35, -1.6, 2.1, 0.105],
   [6.34, 1.56, 2.1, 0.105],
-  [1.1, 5.6, 1.8, 0.12],
+  [skiffMooring.x, skiffMooring.z, 1.8, 0.12],
 ].map(([x, z, radius, strength]) => ({ x, z, radius, strength, color: amber }));
 
 export function lightAt(lights, x, z, target) {

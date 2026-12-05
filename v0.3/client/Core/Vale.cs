@@ -68,18 +68,6 @@ public static class Vale
         (-12, -6.8f, 2, 1.55f), (10, -8.9f, 1.9f, 1.5f), (15, 2.1f, 2.05f, 1.65f),
         (-13, -1, 1.30f, .56f), (-8, -5, .94f, .44f), (12, -3.8f, .78f, .45f),
     ];
-    // Only stems and solid props collide. Canopies, flowers and thin reeds overhang the walkable ground.
-    static readonly (float X, float Z, float Radius)[] Props =
-    [
-        (-19, -8, .42f), (-15, -13, .54f), (-5, -11, .35f), (-3, -9, .43f),
-        (6, -11, .53f), (15, -5, .36f), (18, 6, .56f), (-18, 3, .49f),
-        (-15, 8, .36f), (-5, 10, .44f), (-8, -13, .54f), (13, 10, .42f),
-        (-18, 9, .29f), (-17, 11, .29f), (-3.9f, -9, .29f), (-8, 10, .29f),
-        (19, -5, .29f), (20, -8, .29f), (-19, -5, .29f), (16, 12, .29f),
-        (-9.4f, -5.8f, .36f), (-10, -4.83f, .32f), (13.3f, 3.9f, .32f), (13, -8.2f, .36f),
-        (-7.25f, -6.25f, .36f), (-4.55f, -3.95f, .15f), (-3.35f, -1.6f, .12f), (6.34f, 1.56f, .12f),
-    ];
-
     static bool Near(Vector2 p, float x, float z, float distance) =>
         Vector2.DistanceSquared(p, new(x, z)) < distance * distance;
 
@@ -91,8 +79,14 @@ public static class Vale
             var end = MathF.Max(0, MathF.Abs(p.Y - z) - halfZ);
             if (side * side + end * end < clearance * clearance) return true;
         }
-        foreach (var (x, z, radius) in Props)
-            if (Near(p, x, z, radius + clearance)) return true;
+        foreach (var prop in ValeScenery.SolidProps)
+            if (Near(p, prop.X, prop.Z, prop.GroundRadius + clearance)) return true;
+        if (Near(p, -3.35f, -1.6f, .12f + clearance) || Near(p, 6.34f, 1.56f, .12f + clearance))
+            return true;
+        // A thin rail runs between its posts along the west paddock.
+        if (p.X >= -19 - clearance && p.X <= -13.12f + clearance &&
+            MathF.Abs(p.Y - (-3.3f + .19f * MathF.Sin((p.X + 19) / .98f))) < .09f + clearance)
+            return true;
         return Vector2.DistanceSquared(p, Sites[5].At) < .22f || Vector2.DistanceSquared(p, Sites[6].At) < .22f;
     }
 

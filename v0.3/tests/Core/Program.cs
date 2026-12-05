@@ -10,6 +10,7 @@ static void Travel(Journey j,int site){
 }
 HexChecks.Run(Check);
 WorldChecks.Run(Check);
+SceneryChecks.Run(Check);
 var g=new Journey();
 var conversation=new Journey();
 Travel(conversation,6);
