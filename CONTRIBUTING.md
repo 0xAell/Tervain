@@ -11,6 +11,8 @@ Tervain is a playable browser prototype and the seed of an Unreal Engine port ([
 
 ## Proposing a change
 
+For a 0.3 art PR, branch from `v0.3/vale-crossing` and target that branch while the release is in review. The model catalogue names each replaceable character, prop and building and sets its dimensions. [3D model contribution guide](v0.3/README.md#replace-a-model).
+
 Explain the player problem, the proposed behavior, the smallest useful implementation, and how we can evaluate it. For a narrative change, identify affected faction motives, quest evidence, and later consequences. For an asset change, identify its source, intended use, and verification state.
 
 Use stable identifiers for quest facts and content once implementation begins. Display names may change without silently breaking saves. Working names in this seed are not an instruction to freeze every proper noun.

@@ -1,0 +1,21 @@
+{
+  "name": "tervain-crossing",
+  "version": "0.3.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare:game": "node tools/prepare.mjs",
+    "dev": "npm run prepare:game && vite --host 127.0.0.1",
+    "build": "npm run prepare:game && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "dotnet run --project tests/Core -c Release && node --test tests/river.test.mjs",
+    "test:browser": "node tools/play.mjs"
+  },
+  "dependencies": {
+    "three": "0.186.0"
+  },
+  "devDependencies": {
+    "vite": "^8.3.8",
+    "playwright": "^1.55.0"
+  }
+}
