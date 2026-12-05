@@ -85,6 +85,10 @@ describe('reading a document and a page', () => {
   it('reads a page as its reader does: no scripts, entities decoded, one kind of quote and space', () => {
     const html = '<html><head><script>var hidden = "x";</script><style>p{}</style></head><body><p>Epic&rsquo;s &ldquo;Mover&rdquo;&nbsp;is  <em>Experimental</em> &amp; new &#8212; use caution.</p><table><tr><th>Feature</th><th>Mobile</th></tr><tr><td>Sky <b>Atmosphere</b></td><td> Yes </td></tr></table></body></html>';
     expect(pageText(html)).not.toContain('hidden');
+    const rawText = '<script>hidden<table><tr><td>fake</td></tr></table></sCrIpT >' +
+      '<style>hidden</style   ><p title="a > b">Visible &amp; readable</p>';
+    expect(pageText(rawText).trim()).toBe('Visible & readable');
+    expect(pageRows(rawText)).toEqual([]);
     expect(plain(pageText(html))).toContain('is experimental & new - use caution.');
     expect(pageRows(html)).toEqual([['Feature', 'Mobile'], ['Sky Atmosphere', 'Yes']]);
     expect(plain('“A”  ‘b’ –— C')).toBe('"a" \'b\' -- c');

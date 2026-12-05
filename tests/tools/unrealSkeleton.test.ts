@@ -19,6 +19,7 @@ interface Tables {
   structs: { name: string; note: string; members: Record<string, Member> }[];
   enums: Record<string, { note: string; values: string[] }>;
 }
+const regexLiteral = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const tables = json<Tables>('data/unreal/tables.json');
 const header = text('unreal/Source/Tervain/Public/Data/TervainRows.h');
 const tracked = execFileSync('git', ['ls-files', '--', 'unreal'], { cwd: root }).toString().trim().split('\n');
@@ -63,7 +64,7 @@ describe('the Unreal row structs and the exported tables', () => {
       expect(start, table.rowStruct).toBeGreaterThan(0);
       const body = header.slice(start, header.indexOf('\n};', start));
       expect(body).toContain('GENERATED_BODY()');
-      for (const [name, member] of Object.entries(table.members)) expect(body, `${table.rowStruct}.${name}`).toMatch(new RegExp(`UPROPERTY\\([^)]*\\)\\n\\t${member.type.replace(/[<>]/g, '\\$&')} ${name}\\b`));
+      for (const [name, member] of Object.entries(table.members)) expect(body, `${table.rowStruct}.${name}`).toMatch(new RegExp(`UPROPERTY\\([^)]*\\)\\n\\t${regexLiteral(member.type)} ${regexLiteral(name)}\\b`));
       expect((body.match(/UPROPERTY\(/g) ?? []).length).toBe(Object.keys(table.members).length);
     }
   });
