@@ -11,7 +11,7 @@ public static partial class Bridge
 {
     static Journey game = new();
     public static void Main() { }
-    [JSExport] public static string Version() => "0.3.3";
+    [JSExport] public static string Version() => "0.3.4";
     [JSExport] public static double RiverCenter(double z) => Vale.RiverX((float)z);
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
@@ -27,6 +27,26 @@ public static partial class Bridge
     [JSExport] public static double[] Site(int i) => [Vale.Sites[i].X, Vale.Sites[i].Z];
     [JSExport] public static double Height(double x, double z) => Vale.Ground((float)x, (float)z);
     [JSExport] public static double Bank(double x, double z) => Vale.Bank((float)x, (float)z);
+    [JSExport] public static string World() => game.ReadWorld();
+    [JSExport] public static void VisitNode(int id) => game.VisitNode(id);
+    [JSExport] public static void VisitPlacement(int id) => game.VisitPlacement(id);
+    [JSExport] public static void Craft(string id) => game.Craft(id);
+    [JSExport] public static string CheckPlacement(string id, double x, double z, int rotation) => game.PreviewPlacement(id, (float)x, (float)z, rotation);
+    [JSExport] public static bool Place(string id, double x, double z, int rotation) => game.Place(id, (float)x, (float)z, rotation);
+    [JSExport] public static bool Remove(int id) => game.Remove(id);
+    [JSExport] public static bool Transfer(int id, string item, int count) => game.Transfer(id, item, count);
+    [JSExport] public static double HexRadius() => HexCoordinates.OuterRadius;
+    [JSExport]
+    public static double[] Tiles()
+    {
+        var data = new List<double>();
+        foreach (var tile in HexWorld.Patch(92))
+        {
+            data.AddRange([tile.Cell.X, tile.Cell.Z, tile.Center.X, tile.Center.Y, tile.Elevation, (int)tile.Kind]);
+            for (int corner = 0; corner < 6; corner++) data.Add(tile.CornerElevation(corner));
+        }
+        return data.ToArray();
+    }
     [JSExport]
     public static double[] Landscape(int cells, double span)
     {
@@ -51,5 +71,5 @@ public static partial class Bridge
         game.Timber,game.Rush,game.Rope?1:0,game.Built?1:0,game.Bell?1:0,game.Hp,
         game.Guard.X,game.Guard.Y,game.GuardHp,game.GuardPhase,game.Strike,game.Roll,
         game.Work,game.WorkFraction,game.Nearest(),game.ObjectiveSite,game.Dirty?1:0,game.Planned,
-        Vale.Surface(game.Player,game.Built)];
+        Vale.Surface(game.Player,game.Built),game.WorldRevision,game.NearNode(),game.NearPlacement()];
 }

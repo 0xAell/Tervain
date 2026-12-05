@@ -39,7 +39,7 @@ try {
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.3');
+  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.4');
   assert.deepEqual(await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip])), [
     ['traveler', 'Idle'],
     ['ferryman', 'Idle'],
@@ -64,7 +64,7 @@ try {
   await page.mouse.up();
   await page.waitForFunction(() => tervainQA.cameraTilt > 0.69);
   assert.deepEqual(await page.evaluate(() => tervainQA.failedModels), []);
-  const slots = await page.evaluate(() => tervainQA.assets);
+  const slots = await page.evaluate(() => tervainQA.loadedAssets);
   const catalog = await (await page.request.get(new URL('models.json', base).href)).json();
   const supplied = Object.keys(catalog)
     .filter((key) => catalog[key].url)
@@ -169,6 +169,71 @@ try {
   await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
   assert.equal(await page.evaluate(() => tervainQA.state.bell), 1);
   console.log('Defeated the guard, rang the bell and restored the completed journey.');
+  const resources = page.locator('#field-resources summary');
+  const gather = async (name, item, minimum) => {
+    while (!(await page.evaluate(([item, minimum]) =>
+      (tervainQA.world.inventory.find((row) => row.id === item)?.count ?? 0) >= minimum,
+      [item, minimum]))) {
+      const before = await page.evaluate((item) =>
+        tervainQA.world.inventory.find((row) => row.id === item)?.count ?? 0, item);
+      await page.locator('#pack-toggle').click();
+      if (!(await resources.evaluate((tag) => tag.parentElement.open))) await resources.click();
+      await page.locator('#resource-list button').filter({ hasText: name }).click();
+      await page.waitForFunction(([item, before]) =>
+        (tervainQA.world.inventory.find((row) => row.id === item)?.count ?? 0) > before,
+        [item, before], { timeout: routeTimeout });
+    }
+  };
+  await gather('Windfall fir', 'wood', 3);
+  await gather('River rushes', 'reeds', 1);
+  assert.ok(await page.evaluate(() => tervainQA.world.skills.find((s) =>
+    s.id === 'woodcutting' && (s.level > 1 || s.xp > 0))));
+  await page.locator('#pack-toggle').click();
+  await page.locator('[data-recipe="rope"]').click();
+  await page.waitForFunction(() => tervainQA.world.inventory.some((row) => row.id === 'rope'));
+  await page.locator('#build-toggle').click();
+  await page.locator('[data-recipe="crate"]').click();
+  const cell = await page.evaluate(() => {
+    const { x, z } = tervainQA.state;
+    const tried = new Set();
+    for (const radius of [1.4, 2, 2.8, 3.5]) {
+      for (let i = 0; i < 16; i++) {
+        const angle = Math.PI * i / 8;
+        const cell = tervainQA.tilePlacement('crate', x + radius * Math.cos(angle), z + radius * Math.sin(angle), 1);
+        const key = cell.q + ',' + cell.r;
+        if (!cell.ok || tried.has(key)) continue;
+        tried.add(key);
+        const screen = tervainQA.projectWorld(cell.x, cell.z, 0);
+        if (document.elementFromPoint(...screen)?.id !== 'world') continue;
+        const picked = tervainQA.pick(...screen);
+        if (picked?.q === cell.q && picked?.r === cell.r && picked.site === undefined &&
+            picked.nodeId === undefined && picked.placementId === undefined) return screen;
+      }
+    }
+    return null;
+  });
+  assert.ok(cell, 'A free visible hex is available for a supply crate');
+  await page.mouse.click(...cell);
+  await page.locator('#placement-rotate').click();
+  await snap(page, 'placement');
+  await page.locator('#placement-confirm').click();
+  await page.waitForFunction(() => tervainQA.world.placements.some((p) => p.slot === 'crate' && p.rotation === 1));
+  await gather('Loose schist', 'stone', 1);
+  const crate = await page.evaluate(() => tervainQA.world.placements.find(({ slot }) => slot === 'crate'));
+  await page.locator('#build-toggle').click();
+  await page.locator('#field-structures summary').click();
+  await page.locator('#structure-list button').filter({ hasText: 'Supply crate' }).click();
+  await page.getByRole('button', { name: /Store Stone/ }).click({ timeout: routeTimeout });
+  await page.waitForFunction(() => tervainQA.world.placements.some((p) => p.stored.some((item) => item.id === 'stone')));
+  await page.locator('#pack-close').click();
+  await page.locator('#pause').click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+  assert.deepEqual(await page.evaluate(() => {
+    const crate = tervainQA.world.placements.find(({ slot }) => slot === 'crate');
+    return [crate.q, crate.r, crate.rotation, crate.stored[0].id];
+  }), [crate.q, crate.r, 1, 'stone']);
+  console.log('Gathered and levelled, braided rope, rotated a crate onto a hex, and restored its stored stone.');
   // Release the desktop WebGL context before a small software-rendering runner starts the phone.
   await ctx.close();
   const mobile = await browser.newContext({
@@ -209,7 +274,7 @@ try {
   console.log(
     'PASS: ' +
       supplied.length +
-      ' catalogued GLBs, placeholder fallback, pointer travel, WASD, touch, both recordings, dodge, crafting, bridge repair, combat, bell and saved journey.',
+      ' catalogued GLBs, hex construction, crafting, storage, gathering, pointer travel, touch, both recordings, combat and saved journey.',
   );
 } catch (error) {
   for (const context of browser.contexts())

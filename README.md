@@ -1,8 +1,8 @@
 # Tervain
 
-## Tervain 0.3.3 · The Reed Crossing
+## Tervain 0.3.4 · The Reed Crossing
 
-The spring flood has cut Rillford off from the grain road. Speak to Torren at the ferry, gather stormfall logs, braid a rope and rebuild the crossing. Across the water, a barrow sentinel guards the village bell. This single-player 3D expedition uses Tervain’s models and sound, a reflective river and navigation compiled from Clockwork Labs’ open-source BitCraft client. Select **New Journey** to play. [Play Tervain 0.3 online](https://0xaell.github.io/Tervain/v0.3/) · [Build, controls and 3D model contributions](v0.3/README.md).
+Work both banks of Bellwether Vale. Gather wood, reeds, stone, herbs, and copper, make tools, and establish a camp on the hex terrain. The spring flood has cut Rillford off from the grain road. Speak to Torren and Mara, rebuild the bridge, and ring the village bell to reopen the crossing. Your camp and gathering skills persist through saves. Select **New Journey** to play. [Play Tervain 0.3 online](https://0xaell.github.io/Tervain/v0.3/) · [Controls, source, and 3D model contributions](v0.3/README.md).
 
 ## Tervain 0.2.1 · The Grey Strand
 

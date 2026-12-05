@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, beam, lantern, part } from './models.js';
 import { RiverLife, lightAt, shoreLights } from './river-life.js';
 import { daylight, dressSurface, environment, paintGeometry, pigment } from './art.js';
+import { hexTerrain, WorldView } from './world-view.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
@@ -117,7 +118,6 @@ function landscape(core, scene, softwareRenderer, lights) {
     span = 92,
     field = core.Landscape(n, span);
   const positions = [],
-    colors = [],
     banks = [],
     lightColors = [],
     light = new T.Color(),
@@ -126,38 +126,51 @@ function landscape(core, scene, softwareRenderer, lights) {
     dry = new T.Color(pigment('Grass')),
     sand = new T.Color(pigment('Bank')),
     trail = new T.Color(pigment('Trail'));
+  const color = new T.Color();
+  const gridStrength = { value: 1 };
   function road(x, z) {
     let s = Math.abs(z - (0.45 * Math.sin(x * 0.57) + 0.55));
     if (x < -7) s = Math.min(s, Math.abs(x + 8 + (z + 2) * 0.17) + Math.max(0, z - 1) * 1.3);
     if (x > 6) s = Math.min(s, Math.abs(x - 10.4 + z * 0.18) + Math.max(0, z - 1));
     return s;
   }
+  function groundColor(px, pz) {
+    const x = Math.min(n - 0.0001, Math.max(0, (px / span + 0.5) * n));
+    const z = Math.min(n - 0.0001, Math.max(0, (pz / span + 0.5) * n));
+    const a = (Math.floor(x) + Math.floor(z) * (n + 1)) * 2 + 1;
+    const u = x % 1,
+      v = z % 1;
+    const bank = T.MathUtils.lerp(
+      T.MathUtils.lerp(field[a], field[a + 2], u),
+      T.MathUtils.lerp(field[a + (n + 1) * 2], field[a + (n + 2) * 2], u),
+      v,
+    );
+    const d =
+      0.49 +
+      0.21 * Math.sin(px * 0.73 + Math.cos(pz * 0.44)) +
+      0.2 * Math.sin(pz * 0.28 + px * 0.26) +
+      0.09 * Math.sin(px * 2.1 + pz * 1.31);
+    const c = color
+      .copy(green)
+      .lerp(dry, smooth(d * 0.8))
+      .lerp(sand, smooth((1.7 - bank) * 0.68));
+    if (bank > 1) c.lerp(trail, smooth((1.65 - road(px, pz)) * 0.98));
+    c.multiplyScalar(0.97 + 0.034 * Math.sin(px * 4.7 - pz * 3.4));
+    lightAt(lights, px, pz, light);
+    c.r += light.r * 0.68;
+    c.g += light.g * 0.68;
+    c.b += light.b * 0.68;
+    if (bank < -0.1) c.multiplyScalar(0.42);
+    return c;
+  }
   for (let z = 0, i = 0; z <= n; z++)
     for (let x = 0; x <= n; x++, i++) {
       const px = (x / n - 0.5) * span,
-        pz = (z / n - 0.5) * span,
-        h = field[i * 2],
-        bank = field[i * 2 + 1];
-      banks.push(bank);
-      positions.push(px, h, pz);
-      const d =
-        0.49 +
-        0.21 * Math.sin(px * 0.73 + Math.cos(pz * 0.44)) +
-        0.2 * Math.sin(pz * 0.28 + px * 0.26) +
-        0.09 * Math.sin(px * 2.1 + pz * 1.31);
-      const c = green
-        .clone()
-        .lerp(dry, smooth(d * 0.8))
-        .lerp(sand, smooth((1.7 - bank) * 0.68));
-      if (bank > 1) c.lerp(trail, smooth((1.65 - road(px, pz)) * 0.98));
-      c.multiplyScalar(0.97 + 0.034 * Math.sin(px * 4.7 - pz * 3.4));
+        pz = (z / n - 0.5) * span;
+      positions.push(px, -pz, 0);
+      banks.push(field[i * 2 + 1]);
       lightAt(lights, px, pz, light);
       lightColors.push(light.r, light.g, light.b);
-      c.r += light.r * 0.68;
-      c.g += light.g * 0.68;
-      c.b += light.b * 0.68;
-      if (bank < -0.1) c.multiplyScalar(0.42);
-      colors.push(c.r, c.g, c.b);
       if (x < n && z < n) {
         const a = i,
           b = i + 1,
@@ -166,21 +179,17 @@ function landscape(core, scene, softwareRenderer, lights) {
         indices.push(a, c, b, b, c, d);
       }
     }
-  const land = new T.BufferGeometry();
-  land.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-  land.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-  land.setIndex(indices);
-  land.computeVertexNormals();
   const soil = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   soil.onBeforeCompile = (shader) => {
+    shader.uniforms.gridStrength = gridStrength;
     shader.vertexShader =
-      'varying vec2 groundXZ;\n' +
+      'attribute float hexEdge, hexShow; varying float cellEdge, cellShow; varying vec2 groundXZ;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\n groundXZ=position.xz;',
+        '#include <begin_vertex>\n groundXZ=position.xz; cellEdge=hexEdge; cellShow=hexShow;',
       );
     shader.fragmentShader =
-      `varying vec2 groundXZ;
+      `uniform float gridStrength; varying float cellEdge, cellShow; varying vec2 groundXZ;
       float fieldHash(vec2 v){return fract(sin(dot(v,vec2(73.19,157.31)))*17341.21);}
       float fieldNoise(vec2 p){vec2 cell=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(fieldHash(cell),fieldHash(cell+vec2(1,0)),f.x),mix(fieldHash(cell+vec2(0,1)),fieldHash(cell+1.),f.x),f.y);}
@@ -190,19 +199,15 @@ function landscape(core, scene, softwareRenderer, lights) {
         `#include <color_fragment>
        float patches=fieldNoise(groundXZ*1.9+.31*fieldNoise(groundXZ))-.5;
        float detail=(fieldNoise(groundXZ*7.2)-.5)*(1.-smoothstep(.035,.21,length(fwidth(groundXZ))));
-       diffuseColor.rgb*=1.+.18*patches+.095*detail;`,
+       float aa=fwidth(cellEdge);
+       float rim=(1.-smoothstep(.017,.023+aa,cellEdge))*(1.-smoothstep(.13,.40,aa));
+       diffuseColor.rgb*=1.+.18*patches+.095*detail-.135*rim*cellShow*gridStrength;`,
       );
   };
-  const terrain = new T.Mesh(land, soil);
-  terrain.receiveShadow = true;
-  scene.add(terrain);
-  const waterGeo = new T.BufferGeometry(),
-    wp = positions.slice();
-  for (let i = 0; i < wp.length; i += 3) {
-    wp[i + 1] = -wp[i + 2];
-    wp[i + 2] = 0;
-  }
-  waterGeo.setAttribute('position', new T.Float32BufferAttribute(wp, 3));
+  const terrain = hexTerrain(core.Tiles(), soil, groundColor, core.HexRadius());
+  scene.add(terrain.mesh);
+  const waterGeo = new T.BufferGeometry();
+  waterGeo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   waterGeo.setAttribute('bank', new T.Float32BufferAttribute(banks, 1));
   waterGeo.setAttribute('shoreLight', new T.Float32BufferAttribute(lightColors, 3));
   // The water shader discards dry land. Avoid submitting those triangles in the first place.
@@ -251,7 +256,7 @@ function landscape(core, scene, softwareRenderer, lights) {
     };
   }
   scene.add(water);
-  return { terrain, water, road };
+  return { terrain, water, road, gridStrength };
 }
 // Flat stones bed into the walking surface. Taller, moss-capped layers rise beyond the upriver bend.
 function addStonework(scene, core) {
@@ -503,9 +508,10 @@ export class ValeScene {
     Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 30, bottom: -30, far: 105 });
     sun.shadow.normalBias = 0.036;
     sun.shadow.bias = -0.00028;
-    const { terrain, water, road } = landscape(core, scene, this.softwareRenderer, shoreLights);
+    const { terrain, water, road, gridStrength } = landscape(core, scene, this.softwareRenderer, shoreLights);
     addStonework(scene, core);
-    this.land = terrain;
+    this.world = new WorldView(scene, core, models, terrain);
+    this.gridStrength = gridStrength;
     this.water = water;
     const decor = new T.Group();
     scene.add(decor);
@@ -707,7 +713,7 @@ export class ValeScene {
     this.marker = new T.Mesh(new T.OctahedronGeometry(0.18), indicator);
     scene.add(this.marker);
     this.cursor = new T.Mesh(
-      new T.RingGeometry(0.33, 0.39, 32),
+      new T.RingGeometry(0.33, 0.39, 6, 1, Math.PI / 2),
       new T.MeshBasicMaterial({
         color: environment.gold,
         side: T.DoubleSide,
@@ -782,19 +788,61 @@ export class ValeScene {
     this.camera.updateMatrixWorld();
   }
   pick(clientX, clientY) {
+    this.pointerRay(clientX, clientY);
+    const ground = this.world.groundHit(this.ray);
+    const list = [...this.pickables, ...this.world.pickers];
+    if (this.guard.visible && this.guard.userData.alive) list.push(this.guardPick);
+    const hit = this.ray.intersectObjects(list, false)[0];
+    if (hit && (!ground || hit.distance < ground.distance)) {
+      const { site, guard, nodeId, placementId, worldX, worldZ } = hit.object.userData;
+      const x = worldX ?? hit.point.x, z = worldZ ?? hit.point.z;
+      return { site, guard, nodeId, placementId, q: ground?.tile.q, r: ground?.tile.r, x, z };
+    }
+    if (!ground) return null;
+    return { q: ground.tile.q, r: ground.tile.r, x: ground.point.x, z: ground.point.z };
+  }
+  pointerRay(clientX, clientY) {
     const b = this.canvas.getBoundingClientRect();
     this.point.set(((clientX - b.left) / b.width) * 2 - 1, 1 - ((clientY - b.top) / b.height) * 2);
     this.ray.setFromCamera(this.point, this.camera);
-    const list = [...this.pickables, this.land];
-    if (this.guard.visible && this.guard.userData.alive) list.push(this.guardPick);
-    const hit = this.ray.intersectObjects(list, false)[0];
-    if (!hit) return null;
-    return {
-      site: hit.object.userData.site,
-      guard: hit.object.userData.guard,
-      x: hit.point.x,
-      z: hit.point.z,
-    };
+  }
+  preview(clientX, clientY, recipeId = null, rotation = 0) {
+    if (!recipeId) {
+      const picked = this.pick(clientX, clientY);
+      this.world.show(picked && this.world.tile(picked.q, picked.r), null);
+      return picked;
+    }
+    this.pointerRay(clientX, clientY);
+    const ground = this.world.groundHit(this.ray);
+    if (!ground) {
+      this.clearPreview();
+      return null;
+    }
+    const { x, z } = ground.point;
+    return this.previewTile(x, z, recipeId, rotation);
+  }
+  previewTile(x, z, recipeId, rotation = 0) {
+    const placement = JSON.parse(this.core.CheckPlacement(recipeId, x, z, rotation));
+    const tile = this.world.tile(placement.q, placement.r);
+    this.world.show(tile, placement);
+    return { q: placement.q, r: placement.r, x, z, placement };
+  }
+  clearPreview() {
+    this.world.clearPreview();
+  }
+  syncWorld(snapshot) {
+    this.world.sync(snapshot);
+  }
+  setGridVisible(visible) {
+    this.gridStrength.value = visible ? 2.2 : 1;
+  }
+  worldToScreen(x, z, lift = 0.5) {
+    const view = this.canvas.getBoundingClientRect();
+    const point = V(x, this.core.Height(x, z) + lift, z).project(this.camera);
+    return [
+      view.left + (point.x + 1) * view.width * 0.5,
+      view.top + (1 - point.y) * view.height * 0.5,
+    ];
   }
   cursorAt(x, z) {
     this.cursor.position.set(x, Math.max(0.05, this.core.Height(x, z)) + 0.06, z);
@@ -803,6 +851,7 @@ export class ValeScene {
   }
   frame(s, dt, playing) {
     this.t += dt;
+    this.world.frame(dt);
     this.water.material.uniforms.t.value = this.t;
     const landed = this.river.frame(this.t, dt);
     this.wind.value = this.river.reduced.matches ? 0 : this.t;

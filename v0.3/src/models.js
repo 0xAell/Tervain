@@ -411,6 +411,31 @@ export function placeholder(key, variant = 0) {
     case 'crate':
       box(p, plank, 0, 0.35, 0, 0.81, 0.7, 0.73);
       break;
+    case 'copper':
+      part(p, stoneGeo, 'StoneDark', 0, 0.34, 0, 0.74, 0.53, 0.65);
+      part(p, stoneGeo, 'Copper', 0.18, 0.55, 0.19, 0.33, 0.34, 0.27);
+      part(p, stoneGeo, 'Verdigris', -0.13, 0.36, 0.31, 0.18, 0.17, 0.13);
+      break;
+    case 'stump':
+      post(p, 'BarkPine', 0, 0.19, 0, 0.28, 0.22, 0.36, 9);
+      post(p, 'WoodLight', 0, 0.38, 0, 0.20, 0.20, 0.026, 9);
+      break;
+    case 'campfire':
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        part(p, stoneGeo, stone, 0.33 * Math.sin(a), 0.09, 0.33 * Math.cos(a), 0.16, 0.13, 0.14);
+      }
+      beam(p, 'Coal', [-0.19, 0.10, -0.21], [0.19, 0.18, 0.21], 0.10);
+      beam(p, 'Bark', [-0.19, 0.12, 0.23], [0.18, 0.22, -0.22], 0.10);
+      post(p, 'Ember', 0, 0.34, 0.01, 0.15, 0.02, 0.29, 5);
+      post(p, 'Flame', -0.01, 0.28, 0.04, 0.09, 0.01, 0.24, 5);
+      break;
+    case 'fence':
+      for (const side of [-1, 1])
+        post(p, 'WoodDark', 0.56 * side, 0.43, 0, 0.075, 0.06, 0.86, 6);
+      beam(p, 'WoodLight', [-0.58, 0.61, 0], [0.58, 0.61, 0], 0.082);
+      beam(p, 'Wood', [-0.58, 0.33, 0], [0.58, 0.33, 0], 0.082);
+      break;
     case 'shrub':
     case 'nettle':
       for (let i = 0; i < 7; i++) {
@@ -479,7 +504,7 @@ export class Models {
         }),
     );
   }
-  make(key, { animated = false, variant = 0 } = {}) {
+  make(key, { animated = false, variant = 0, tracked = true } = {}) {
     const slot = this.slots[key],
       gltf = this.templates.get(key),
       outer = new T.Group();
@@ -539,7 +564,14 @@ export class Models {
         mixer.update(dt);
       };
     }
-    this.objects.push(outer);
+    if (tracked) this.objects.push(outer);
     return outer;
+  }
+  forget(object) {
+    const index = this.objects.indexOf(object);
+    if (index >= 0) this.objects.splice(index, 1);
+    if (object.userData.source === 'placeholder') {
+      object.traverse((mesh) => mesh.geometry?.dispose());
+    }
   }
 }

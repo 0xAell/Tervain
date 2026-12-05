@@ -8,6 +8,8 @@ static void Travel(Journey j,int site){
     for(int i=0;i<2400;i++){j.Tick(1f/60,0,0,false);if(j.Planned==0 && j.Work<0)return;}
     throw new Exception("Could not reach "+Vale.Sites[site].Name);
 }
+HexChecks.Run(Check);
+WorldChecks.Run(Check);
 var g=new Journey();
 var conversation=new Journey();
 Travel(conversation,6);

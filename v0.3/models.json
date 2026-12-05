@@ -117,5 +117,21 @@
   "nettle": {
     "source": "assets/models/vale-kit/nature/herb-patch.glb",
     "height": 0.28
+  },
+  "copper": {
+    "source": "assets/models/vale-kit/nature/ore-copper.glb",
+    "height": 0.84
+  },
+  "stump": {
+    "source": "assets/models/vale-kit/nature/stump-oak.glb",
+    "height": 0.46
+  },
+  "campfire": {
+    "source": "assets/models/vale-kit/stations/campfire.glb",
+    "height": 0.56
+  },
+  "fence": {
+    "source": "assets/models/vale-kit/village/fence-section.glb",
+    "height": 0.86
   }
 }

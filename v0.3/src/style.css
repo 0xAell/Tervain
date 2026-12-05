@@ -64,7 +64,9 @@ nav button,
 #keys,
 .text,
 kbd,
-#pack {
+#field-pack,
+.field-tools,
+#placement {
   font-family: system-ui, sans-serif;
 }
 .eyebrow {
@@ -230,11 +232,6 @@ nav button,
 }
 #hearts i.spent {
   background: #766d5977;
-}
-#pack {
-  font-size: 11px;
-  color: var(--linen);
-  line-height: 1.55;
 }
 .verbs {
   position: absolute;
@@ -409,4 +406,168 @@ dialog .text {
   font-variant-numeric: tabular-nums;
   font-size: 0.9rem;
   color: var(--gold);
+}
+
+.field-tools,
+#field-pack,
+#placement {
+  position: absolute;
+  pointer-events: auto;
+}
+.field-tools {
+  display: flex;
+  gap: 5px;
+  right: 18px;
+  top: max(65px, calc(env(safe-area-inset-top) + 55px));
+}
+.field-tools button,
+#field-pack,
+#placement {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-shadow: 0 2px 14px #14292050;
+}
+.field-tools button {
+  min-height: 38px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.field-tools button:is(:hover, [aria-pressed='true'], [aria-expanded='true']) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+#field-pack {
+  right: 18px;
+  top: max(112px, calc(env(safe-area-inset-top) + 102px));
+  width: min(310px, calc(100vw - 36px));
+  max-height: min(69vh, 570px);
+  overflow: auto;
+  padding: 12px 14px;
+}
+#field-pack header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#field-pack h2 {
+  margin: 0;
+  color: var(--gold);
+  font: 22px Georgia, serif;
+}
+#pack-close {
+  min-width: 36px;
+  min-height: 36px;
+  background: transparent;
+  font-size: 24px;
+}
+#field-pack ul {
+  margin: 6px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+#field-pack li {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  padding: 4px 0;
+}
+#field-inventory li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+#field-pack .field-caption {
+  color: var(--gold);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+#field-pack li button {
+  display: block;
+  width: 100%;
+  min-height: 39px;
+  background: #ffffff0b;
+  border: 1px solid var(--line);
+  padding: 6px 9px;
+  text-align: left;
+}
+#field-pack li button:hover:enabled {
+  background: #e6c79229;
+}
+#field-pack li button:disabled,
+#placement button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+#field-pack li small {
+  display: block;
+  color: var(--linen);
+  margin-top: 2px;
+  font-size: 11px;
+}
+#field-note {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--linen);
+  margin: 4px 0 0;
+}
+#field-skills,
+#field-resources,
+#field-structures {
+  margin: 0 0 10px;
+}
+#field-skills summary,
+#field-resources summary,
+#field-structures summary {
+  cursor: pointer;
+  color: var(--gold);
+  font-size: 13px;
+}
+#skill-list progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 4px;
+  accent-color: var(--gold);
+}
+#placement {
+  left: 50%;
+  bottom: max(58px, env(safe-area-inset-bottom));
+  width: min(340px, calc(100vw - 20px));
+  padding: 10px 12px;
+  text-align: center;
+  transform: translateX(-50%);
+}
+#placement p {
+  margin: 4px 0 8px;
+  color: var(--linen);
+  font-size: 12px;
+}
+#placement button {
+  background: #ffffff12;
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  min-height: 38px;
+  margin: 0 1px;
+  font-size: 13px;
+}
+#placement-confirm:enabled {
+  color: var(--ink);
+  background: var(--gold);
+}
+#hud:has(#placement:not([hidden])) :is(#use, #work, #status) {
+  visibility: hidden;
+}
+@media (max-width: 600px) {
+  .field-tools,
+  #field-pack { right: 8px; }
+  .field-tools { top: 59px; }
+  #field-pack { top: 104px; width: min(285px, calc(100vw - 16px)); }
+}
+@media (pointer: coarse) {
+  .field-tools button,
+  #placement button,
+  #pack-close,
+  #field-pack li button { min-height: 44px; }
 }
