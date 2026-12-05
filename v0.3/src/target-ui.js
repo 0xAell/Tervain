@@ -34,8 +34,9 @@ const resources = {
   nettle: cue('Gather herbs', 'gather', 'reeds'),
 };
 
-export function resourceCue(slot) {
-  return resources[slot] ?? cue('Gather', 'gather', 'inventory');
+export function resourceCue(node) {
+  if (node.stage === 'stump') return cue('Uproot stump', 'gather', 'timber');
+  return resources[node.slot] ?? cue('Gather', 'gather', 'inventory');
 }
 
 const structures = {
@@ -77,14 +78,17 @@ export function describeTarget(hit, state, world, siteName, activity = () => '')
   }
   if (hit.nodeId !== undefined) {
     const node = world.nodes.find(({ id }) => id === hit.nodeId);
-    if (!node) return null;
+    if (!node || node.stage === 'cleared') return null;
+    if (node.stage === 'stump') {
+      return { name: node.name, detail: 'Yields 1 timber', ...resourceCue(node) };
+    }
     const needsPickaxe = node.slot === 'copper' && !world.inventory.some(({ id, count }) =>
       id === 'pickaxe' && count > 0);
     return {
       name: node.name,
       detail: !node.remaining ? 'Regrowing' : needsPickaxe ? 'Requires a stone pickaxe'
         : node.remaining + ' of ' + node.capacity + ' remaining',
-      ...resourceCue(node.slot),
+      ...resourceCue(node),
       disabled: !node.remaining || needsPickaxe,
       meter: [node.remaining, node.capacity],
     };

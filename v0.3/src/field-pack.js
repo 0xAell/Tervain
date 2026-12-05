@@ -156,7 +156,8 @@ export function fieldPack(core, view, focusWorld) {
   function drawResources() {
     if (!data || !context) return;
     const closest = new Map();
-    for (const node of data.nodes.filter(({ remaining }) => remaining > 0)) {
+    for (const node of data.nodes) {
+      if (node.stage !== 'stump' && node.remaining <= 0) continue;
       const distance = Math.hypot(context.x - node.x, context.z - node.z);
       if (!context.built && Math.sign(node.x) !== Math.sign(context.x)) continue;
       if (!closest.has(node.name) || closest.get(node.name).distance > distance)
@@ -164,7 +165,7 @@ export function fieldPack(core, view, focusWorld) {
     }
     const rows = [...closest.values()].sort((a, b) => a.distance - b.distance).map((node) => {
       const row = document.createElement('li');
-      const { action, tone, icon } = resourceCue(node.slot);
+      const { action, tone, icon } = resourceCue(node);
       const button = packButton(action, tone, icon);
       const location = document.createElement('small');
       location.textContent = node.name + ' · ' + Math.round(node.distance) + ' m';

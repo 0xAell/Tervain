@@ -1,6 +1,7 @@
 import { voiceLines } from './voice-lines.js';
 import { combatRecording, renderCombatEffect, renderFootfall } from './combat-sound.js';
 import { fieldSfx } from './sfx-manifest.js';
+import { woodcutSound } from './woodcut-effects.js';
 
 const sfxAliases = {
   wood: 'pickup-wood', rush: 'pickup-reed', herb: 'pickup-reed', stone: 'pickup-stone', copper: 'pickup-stone',
@@ -439,6 +440,20 @@ export class Soundscape {
   }
   cue(type, { pan = 0, delay = 0 } = {}) {
     if (!this.ctx || this.muted || !this.playing) return;
+    if (type === 'tree-fall' || type === 'stump-pull') {
+      const { ctx } = this;
+      let buffer = this.combatBuffers.get(type);
+      if (!buffer) {
+        const samples = woodcutSound(type, ctx.sampleRate);
+        buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+        buffer.copyToChannel(samples, 0);
+        this.combatBuffers.set(type, buffer);
+      }
+      this.playSample(buffer, { gain: type === 'tree-fall' ? 0.88 : 0.72, pan, delay });
+      this.synthesizedEffects++;
+      this.lastEffect = type;
+      return;
+    }
     if (type === 'warn') this.warmCombat();
     if (this.playRecording(sfxAliases[type] ?? type, { pan, delay })) return;
     const notes = {
