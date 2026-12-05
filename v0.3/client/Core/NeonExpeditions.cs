@@ -4,7 +4,7 @@ internal sealed record ExpeditionStop(
     int Site, string Name, string Action, string Objective, string Voice, int Seals, string Icon,
     string Supply = "", int Cost = 0);
 
-internal sealed record ExpeditionDecision(string Id, string Label, string Voice, int Standing);
+internal sealed record ExpeditionDecision(string Id, string Label, string Voice, int Standing, string Consequence = "");
 
 internal sealed record ExpeditionRegion(
     string Id, string Name, ExpeditionStop[] Stops, ExpeditionDecision[] Choices);
@@ -82,8 +82,11 @@ internal static class NeonExpeditions
 
     internal static readonly ExpeditionDecision[] Endings =
     [
-        new("iron-charter", "The Iron Charter", "vespergate-iron-charter", 75),
-        new("open-ledger", "The Open Ledger", "vespergate-open-ledger", 75),
-        new("still-water", "The Still Water", "vespergate-still-water", 85),
+        new("iron-charter", "The Iron Charter", "vespergate-iron-charter", 75,
+            "The High Archive keeps the seals. Marcher crews open the roads and the Marshal signs the levies."),
+        new("open-ledger", "The Open Ledger", "vespergate-open-ledger", 75,
+            "Five witnesses take the seals home. Their councils have to agree on repairs and water draws."),
+        new("still-water", "The Still Water", "vespergate-still-water", 85,
+            "Give the seals to the spring. Neighbors have to settle each water draw in person."),
     ];
 }

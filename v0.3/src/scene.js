@@ -107,7 +107,7 @@ varying vec3 vPos;
 void main(){reflectionUV=textureMatrix*vec4(position,1.);vBank=bank;vBed=bed;vPos=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.0);}
 `;
 const riverFragment = `
-uniform float t;
+uniform float t, dusk;
 uniform sampler2D tDiffuse;
 uniform vec4 swimmer, splash;
 uniform vec4 wader, wadeRipples[${rippleCount}];
@@ -133,6 +133,7 @@ void main(){
  vec2 uv=reflectionUV.xy/reflectionUV.w + vec2(flow-.5,small-.5)*vec2(.005,.0035);
  vec3 reflected=texture2D(tDiffuse,clamp(uv,vec2(.002),vec2(.998))).rgb;
  col=mix(col,clamp(reflected,vec3(0),vec3(1.4))*reflectionTint,.29+.11*(1.-shallows));
+ col*=mix(vec3(1.),vec3(.33,.49,.69),dusk);
  // Reflected glass follows the current. Broader, softer light comes from taller posts.
  float lampWash=0.;
  for(int i=0;i<${waterLampCount};i++){
@@ -287,6 +288,7 @@ function landscape(core, scene, softwareRenderer, riverLamps) {
     shader: {
       uniforms: {
         t: { value: 0 },
+        dusk: { value: 0 },
         riverLamps: { value: null },
         lampTint: { value: new T.Color(pigment('GlowAmber')) },
         ...Object.fromEntries(
@@ -567,7 +569,9 @@ export class ValeScene {
     const scene = (this.scene = new T.Scene());
     scene.background = new T.Color(environment.sky);
     scene.fog = new T.FogExp2(environment.mist, 0.0135);
-    const sun = daylight(scene, r);
+    this.atmosphere = daylight(scene, r);
+    this.bellNight = false;
+    const { sun } = this.atmosphere;
     sun.castShadow = true;
     const shadowSize = this.softwareRenderer ? 512 : 2048;
     sun.shadow.mapSize.set(shadowSize, shadowSize);
@@ -1104,7 +1108,14 @@ export class ValeScene {
   frame(s, dt, playing, encounter) {
     this.t += dt;
     this.world.frame(dt);
-    this.water.material.uniforms.t.value = this.t;
+    const uniforms = this.water.material.uniforms;
+    uniforms.t.value = this.t;
+    const dusk = Number(this.bellNight);
+    if (uniforms.dusk.value !== dusk) {
+      const amount = T.MathUtils.damp(uniforms.dusk.value, dusk, 4.4, dt);
+      uniforms.dusk.value = this.river.reduced.matches || Math.abs(amount - dusk) < 0.002 ? dusk : amount;
+      this.atmosphere.setDusk(uniforms.dusk.value);
+    }
     const landed = this.river.frame(this.t, dt);
     this.wind.value = this.river.reduced.matches ? 0 : this.t;
     this.skiff.position.y = -0.115 + 0.024 * Math.sin(this.t * 1.34);

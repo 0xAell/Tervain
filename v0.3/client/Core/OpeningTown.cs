@@ -11,7 +11,7 @@ internal sealed record TownObjectiveView(int Site, string Title, string Detail);
 internal sealed record TownJobView(string Id, string Title, string Detail, int Site, string Status);
 internal sealed record TownSiteView(int Site, string Id, string Name, float X, float Z, string Action,
     string Detail, bool Enabled, string Slot);
-internal sealed record TownView(int Revision, TownObjectiveView Objective, TownJobView[] Jobs, TownSiteView[] Sites, CampaignStatus Campaign);
+internal sealed record TownView(int Revision, TownObjectiveView Objective, TownJobView[] Jobs, TownSiteView[] Sites, CampaignStatus Campaign, SavedValeLife Life);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(TownView))]
@@ -41,7 +41,7 @@ public sealed partial class Journey
 
     bool DispatchDue => town.DispatchRecovered && !town.DispatchReturned;
 
-    internal bool CanUseTownSite(int site) => site switch
+    internal bool CanUseTownSite(int site) => CanUseLifeSite(site) || site switch
     {
         NoticeSite => !town.Briefed || DispatchDue,
         DispatchSite => !town.DispatchRecovered,
@@ -84,7 +84,7 @@ public sealed partial class Journey
 
     TownSiteView TownSite(int site)
     {
-        if (site >= IntakeSite) return CampaignSiteView(site);
+        if (site >= IntakeSite) return LifeSiteView(CampaignSiteView(site));
         var point = Vale.Sites[site];
         var (action, slot) = site switch
         {
@@ -96,7 +96,9 @@ public sealed partial class Journey
             WatchwordSite => ("Call the watchword · History DC 14", "talk"),
             _ => ("Report the crossing open", "sign"),
         };
-        return new(site, point.Id, point.Name, point.X, point.Z, action, TownSiteDetail(site), CanUseTownSite(site), slot);
+
+        return LifeSiteView(new(site, point.Id, point.Name, point.X, point.Z, action,
+            TownSiteDetail(site), CanUseTownSite(site), slot));
     }
 
     public string ReadTown()
@@ -109,6 +111,7 @@ public sealed partial class Journey
             1 => "Follow the south bank to the rushes, or free the stalled wagon for a spare rope.",
             2 => "Take the cut rushes to the ferryman’s bench and braid them into rope.",
             3 => "Bring the timber and rope to the broken crossing on the west bank.",
+            4 when AwaitingCoda => BellNightView().Detail,
             4 when SentinelBlocksPassage => "Cross the repaired deck and clear the road past the sentinel, or learn his watchword at the flood post.",
             WatchwordSite => TownSiteDetail(WatchwordSite),
             4 => "Ring the far-bank bell so the waiting teams know the road is safe.",
@@ -130,9 +133,11 @@ public sealed partial class Journey
             jobs = [.. jobs, new("flood-watch", "The flood watch", WatchwordLearned ? TownSiteDetail(WatchwordSite) : TownSiteDetail(FloodPostSite),
                 WatchwordLearned && Built ? WatchwordSite : FloodPostSite,
                 SentinelReleased || WatchwordRoll > 0 ? "complete" : WatchwordLearned ? "active" : "available")];
-        jobs = [.. jobs, .. CampaignJobs()];
-        var map = Enumerable.Range(NoticeSite, Vale.Sites.Length - NoticeSite).Select(TownSite).ToArray();
-        return JsonSerializer.Serialize(new TownView(WorldRevision + CombatRevision, objective, jobs, map, CampaignProgress()),
+        jobs = [.. jobs, .. CampaignJobs(), .. CodaJobs()];
+        var sites = Enumerable.Range(NoticeSite, Vale.Sites.Length - NoticeSite).Select(TownSite);
+        if (AwaitingCoda) sites = sites.Prepend(BellNightView());
+        return JsonSerializer.Serialize(new TownView(WorldRevision + CombatRevision, objective, jobs, sites.ToArray(),
+            CampaignProgress(), CaptureValeLife()),
             TownDisplayContext.Default.TownView);
     }
 

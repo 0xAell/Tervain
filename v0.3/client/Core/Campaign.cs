@@ -10,8 +10,8 @@ public sealed record SavedExpedition(int CompletedStops = 0, string Decision = "
 public sealed record SavedCampaign(int Evidence = 0, int SluiceRoll = 0, string Allocation = "",
     int OarRing = 0, bool RoadOpen = false, SavedExpedition[] Expeditions = null, string Ending = "");
 
-internal sealed record CampaignChoice(string Id, string Label, string Voice, string Requirement = "");
-internal sealed record CampaignScene(int Site, string Title, string Voice, CampaignChoice[] Choices);
+internal sealed record CampaignChoice(string Id, string Label, string Voice, string Requirement = "", string Consequence = "");
+internal sealed record CampaignScene(int Site, string Title, string Voice, CampaignChoice[] Choices, string Evidence = "");
 internal sealed record CampaignStatus(string Chapter, int Seals, string Allocation, string Ending, string EndingTitle,
     bool SentinelReleased, string[] Witnesses);
 
@@ -26,9 +26,12 @@ public sealed partial class Journey
     const int InvestigationModifier = 2, SluiceDc = 11;
     static readonly ExpeditionDecision[] WaterDecisions =
     [
-        new("rillford", "Give the mill first draw", "council-rillford", 0),
-        new("quarry", "Give the quarry first draw", "council-quarry", 0),
-        new("rotation", "Sign a witnessed day-and-night rotation", "council-rotation", 0),
+        new("rillford", "Give the mill first draw", "council-rillford", 0,
+            "Rillford can grind its grain. Darin’s crews wait for another draw and another payday."),
+        new("quarry", "Give the quarry first draw", "council-quarry", 0,
+            "Darin can finish the stone order. The mill stays still and the village stretches its rations."),
+        new("rotation", "Sign a witnessed day-and-night rotation", "council-rotation", 0,
+            "The mill draws by day and the quarry by night. Both must keep witnesses and share the shortage."),
     ];
     SavedCampaign campaign = new(Expeditions: NewExpeditions());
 
@@ -91,7 +94,7 @@ public sealed partial class Journey
                 int nextStop = campaign.Expeditions[index].CompletedStops;
                 if (nextStop < region.Stops.Length) return region.Stops[nextStop].Site;
             }
-            return campaign.Ending == "" ? NeonExpeditions.Finale.Site : -1;
+            return campaign.Ending == "" ? NeonExpeditions.Finale.Site : CodaObjectiveSite;
         }
     }
 
@@ -290,10 +293,14 @@ public sealed partial class Journey
     {
         if (site == CouncilSite)
             return new(site, "The Dry Bell", "council-open", WaterDecisions.Select(choice =>
-                new CampaignChoice(choice.Id, choice.Label, choice.Voice + "-choice")).ToArray());
+                new CampaignChoice(choice.Id, choice.Label, choice.Voice + "-choice", Consequence: choice.Consequence)).ToArray(),
+                writings.Contains("mara-ledger-margin")
+                    ? "Mara’s ledger puts a name beside each household waiting for flour."
+                    : "");
         if (site == NeonExpeditions.Finale.Site)
             return new(site, "The Gathering of Witnesses", NeonExpeditions.Finale.Voice,
-                NeonExpeditions.Endings.Select(choice => new CampaignChoice(choice.Id, choice.Label, choice.Voice + "-choice", EndingRequirement(choice.Id))).ToArray());
+                NeonExpeditions.Endings.Select(choice => new CampaignChoice(choice.Id, choice.Label,
+                    choice.Voice + "-choice", EndingRequirement(choice.Id), choice.Consequence)).ToArray());
         int region = ExpeditionIndex(site);
         if (region < 0 || NeonExpeditions.Regions[region].Stops[^1].Site != site) return null;
         var group = NeonExpeditions.Regions[region];
@@ -318,6 +325,7 @@ public sealed partial class Journey
         else if (site == NeonExpeditions.Finale.Site)
         {
             campaign = campaign with { Ending = id };
+            RememberWriting("assembly-ledger");
             voice = NeonExpeditions.Endings.First(choice => choice.Id == id).Voice;
         }
         else

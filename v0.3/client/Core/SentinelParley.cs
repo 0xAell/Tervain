@@ -38,7 +38,7 @@ public sealed partial class Journey
                 return;
             }
             aldric = aldric with { ReadFloodPost = true };
-            Changed();
+            RememberWriting("aldric-flood-post");
             Say("hint", "You copy the old flood watchword into your journal.");
             Say("story", "aldric-flood-post");
             return;

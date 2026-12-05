@@ -684,6 +684,21 @@ try {
   await stage(() => tervainQA.state.objective === 14 &&
     tervainQA.town.jobs.find(({ id }) => id === 'grain-road')?.status === 'complete');
   assert.match(await page.locator('#objective').textContent(), /Sister Edda/);
+  const margin = page.locator('#nearby-action').filter({ hasText: 'Read Mara’s ledger margin' });
+  await margin.click({ timeout: routeTimeout });
+  const writings = page.getByRole('dialog', { name: 'Mara’s ledger margin' });
+  await writings.filter({ hasText: 'a hand’s breadth' }).waitFor();
+  await page.keyboard.press('Escape');
+  await writings.waitFor({ state: 'hidden' });
+  await page.locator('#pause').click();
+  await page.locator('#journal-writings summary').click();
+  const ledgerPage = page.locator('[data-read-writing="mara-ledger-margin"]');
+  await ledgerPage.click();
+  await writings.waitFor();
+  await page.keyboard.press('Escape');
+  await writings.waitFor({ state: 'hidden' });
+  assert.equal(await ledgerPage.evaluate((entry) => document.activeElement === entry), true);
+  await page.locator('#resume').click();
   await stage(() => tervainQA.state.objective === 15);
   await page.locator('#story-caption').filter({ hasText: 'Sister Edda Sorn' }).waitFor({ timeout: routeTimeout });
   console.log('Reported at the waystation and followed Sister Edda’s voiced lead into The Dry Bell.');

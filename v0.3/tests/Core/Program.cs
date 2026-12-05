@@ -135,6 +135,8 @@ ResidentRoutineChecks.Run(Check);
 OpeningTownChecks.Run(Check);
 SentinelParleyChecks.Run(Check);
 NeonCampaignChecks.Run(Check);
+ExpeditionLandmarkChecks.Run(Check);
+ValeLifeChecks.Run(Check);
 SceneryChecks.Run(Check);
 WadeChecks.Run(Check);
 var g=new Journey();

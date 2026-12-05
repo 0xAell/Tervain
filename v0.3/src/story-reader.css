@@ -1,0 +1,65 @@
+#story-reader {
+  position: fixed;
+  inset: auto 0 max(1rem, env(safe-area-inset-bottom));
+  width: min(38rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: min(78vh, 34rem);
+  max-height: min(78dvh, 34rem);
+  margin: 0 auto;
+  padding: clamp(.9rem, 3vw, 1.45rem);
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+#story-reader[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: .75rem;
+}
+
+#story-reader h2 {
+  color: var(--gold);
+  font: 500 clamp(1.2rem, 4vw, 1.5rem)/1.15 Georgia, serif;
+}
+
+.story-reader-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .15rem;
+  font: 400 clamp(1rem, 3vw, 1.1rem)/1.5 Georgia, serif;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.story-reader-body p { margin: 0 0 .7rem; }
+.story-reader-body p:last-child { margin-bottom: 0; }
+
+#story-reader button {
+  justify-self: end;
+  min-width: 5rem;
+  min-height: 44px;
+  padding: .45rem .75rem;
+  color: var(--paper);
+  border: 1px solid var(--vale-glass-line);
+  border-radius: var(--vale-control-radius);
+}
+
+@media (max-width: 540px) {
+  #story-reader {
+    inset-block-end: max(.55rem, env(safe-area-inset-bottom));
+    width: calc(100% - 1rem);
+  }
+}
+
+#journal-writing-list {
+  display: grid;
+  gap: .4rem;
+  padding: 0;
+  margin: .5rem 0 .7rem;
+  list-style: none;
+}
+
+#journal-writing-list button {
+  width: 100%;
+  text-align: start;
+}
