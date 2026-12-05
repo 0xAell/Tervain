@@ -134,7 +134,6 @@
   border-radius: var(--vale-panel-radius);
   box-shadow: var(--vale-glass-shadow);
   backdrop-filter: var(--vale-glass-blur);
-  -webkit-backdrop-filter: var(--vale-glass-blur);
   pointer-events: auto;
 }
 
