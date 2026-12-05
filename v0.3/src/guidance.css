@@ -1,0 +1,112 @@
+#vale-minimap {
+  position: absolute;
+  top: max(66px, calc(env(safe-area-inset-top) + 50px));
+  right: max(18px, env(safe-area-inset-right));
+  width: clamp(158px, 16vw, 192px);
+  overflow: hidden;
+  color: var(--paper);
+  background: var(--vale-glass);
+  border: 1px solid var(--vale-glass-line);
+  border-top-color: var(--vale-glass-rim);
+  border-radius: var(--vale-panel-radius);
+  box-shadow: var(--vale-glass-shadow);
+  pointer-events: auto;
+}
+
+#vale-minimap:has(.vale-map-toggle[aria-expanded='false']) {
+  width: auto;
+}
+
+.vale-map-toggle {
+  width: 100%;
+  min-height: 29px;
+  padding: 4px 9px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--linen);
+  font: 600 11px/1 system-ui, sans-serif;
+}
+
+.vale-map-toggle:hover {
+  background: var(--vale-control-hover);
+  color: var(--paper);
+}
+
+.vale-map-toggle:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: -3px;
+}
+
+.vale-map-toggle span {
+  width: 5px;
+  height: 5px;
+  margin-top: -2px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.vale-map-toggle[aria-expanded='true'] span {
+  margin-top: 2px;
+  transform: rotate(225deg);
+}
+
+#vale-map-sheet {
+  border-top: 1px solid var(--vale-glass-line);
+  background: #1b3331;
+  /* Keep the HUD canvas out of Chromium's opaque-occlusion pass over WebGL. */
+  opacity: 0.99;
+}
+
+#vale-map-sheet canvas {
+  width: 100%;
+  display: block;
+  aspect-ratio: 3 / 2;
+}
+
+#vale-route-arrow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid #f4ca747d;
+  border-radius: 50%;
+  color: #f4ca74;
+  background: #243933de;
+  box-shadow: 0 3px 9px #17262560;
+  pointer-events: none;
+}
+
+#vale-route-arrow::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateX(-2px) rotate(-45deg);
+}
+
+#vale-minimap[hidden], #vale-map-sheet[hidden], #vale-route-arrow[hidden],
+#hud:has(#field-pack:not([hidden]), #placement:not([hidden])) :is(#vale-minimap, #vale-route-arrow) {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  #vale-minimap {
+    top: max(60px, calc(env(safe-area-inset-top) + 51px));
+    right: max(8px, env(safe-area-inset-right));
+    width: clamp(110px, 32vw, 142px);
+  }
+}
+
+@media (pointer: coarse) {
+  .vale-map-toggle { min-height: 44px; }
+}

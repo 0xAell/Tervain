@@ -10,6 +10,16 @@ export const residents = {
     backstoryChoice: 'Why did you keep the old ferry?',
     backstory: 'My brother used to knock three times on the hull before he pushed off. After the flood I found the boat in a willow, still tied to half a post. I fitted new ribs. I still knock three times.',
     hostile: 'Stay on the bank where I can see your hands. If you have something to say to me, say it from there.',
+    violenceRestitutionChoice: 'Set Torren’s tally token down and step back.',
+    violence: {
+      'killing-witnessed': 'Torren keeps both hands on his boat hook. “I saw you kill Mara. I called out to her, and she didn’t answer.” His voice breaks. “Get off my landing.”',
+      'killing-suspected': '“I saw you go for Mara. She’s dead now. I don’t know what happened after I lost sight of you.” Torren keeps the boat hook between you. “Stay away from me.”',
+      'knockout-witnessed': 'Torren steps back from the rail. “I saw Mara go down. I thought she wasn’t going to get up again. I don’t want you any nearer.”',
+      'assault-witnessed': 'Torren grips the boat hook with both hands. “I saw you go for Mara. Stay on the road. Don’t take another step toward me.”',
+      assaulted: 'Torren backs toward the ferry. “You came at me. I won’t stand close enough to see if you’ll do it again. Leave.”',
+      'apology-refused': '“I heard you.” Torren keeps his distance. “I still want you off the landing.”',
+      'property-returned-under-threat': '“Leave it on the boards.” Torren waits until you step away before picking up the tally token.',
+    },
     check: {
       skill: 'Persuasion', icon: 'persuasion', modifier: 2, dc: 12,
       choice: 'Tell me what you know about the sentinel.',
@@ -65,6 +75,16 @@ export const residents = {
     backstoryChoice: 'How did you become the reeve?',
     backstory: 'My mother kept winter rations by making a notch for every bowl. In a lean year she made one more notch than we had bowls. I asked whose it was. She told me someone would knock. Someone always did.',
     hostile: 'Mara keeps her staff across the ledger. “Stand where the light falls. Tell me plainly what you want.”',
+    violenceRestitutionChoice: 'Set Mara’s ledger clasp down and step back.',
+    violence: {
+      'killing-witnessed': 'Mara holds her staff across the path. “I saw you kill Torren. His boat’s still tied up. Someone has to tell the people waiting for him.” She takes a breath. “Keep away from me.”',
+      'killing-suspected': '“I saw you attack Torren. I can’t say what happened after that, but he’s dead now.” Mara backs out of reach. “Leave. I need to speak to his people.”',
+      'knockout-witnessed': 'Mara keeps her staff between you. “I watched Torren hit the ground. I don’t want to find out what you’d do to me. Back away.”',
+      'assault-witnessed': 'Mara moves the ledger behind her. “I saw what you did to Torren. I’m asking you once to give us room.”',
+      assaulted: 'Mara takes a step back, staff raised. “You attacked me. I don’t want to hear you out. Step away from me.”',
+      'apology-refused': 'Mara doesn’t lower her staff. “I won’t turn my back on you because you said you were sorry. Leave.”',
+      'property-returned-under-threat': '“Put it down and back away.” Mara keeps her eyes on you as she retrieves the clasp.',
+    },
     check: {
       skill: 'Insight', icon: 'insight', modifier: 2, dc: 12,
       choice: 'Notice the entry Mara keeps looking at.',
@@ -111,11 +131,20 @@ export const residents = {
   },
 };
 
+export function residentViolence(state) {
+  if (!state) return null;
+  if (state.violenceMemory) return state.violenceMemory;
+  if (state.witnessedKilling) return 'killing-witnessed';
+  if (state.assaulted) return 'assaulted';
+  return state.witnessedAssault ? 'assault-witnessed' : null;
+}
+
 export function residentTopics(writing, state, { hasCheck } = {}) {
   const actions = new Set(state?.actions);
   const hostile = state?.disposition === 'hostile';
   const well = !state || state.status === 'well';
   if (!well) return { main: [], topics: [] };
+  if (residentViolence(state)) return { main: actions.has('return-property') ? ['return-property'] : [], topics: [] };
 
   const next = ['return-property', 'apologize', 'company'].find((id) => actions.has(id));
   const main = hostile ? (next ? [next] : []) : ['advice', ...(next ? [next] : [])];

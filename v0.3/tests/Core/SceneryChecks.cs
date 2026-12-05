@@ -32,6 +32,10 @@ static class SceneryChecks
             && pieces.All(p => float.IsFinite(p.X + p.Z + p.Scale + p.Yaw + p.Clearance + p.GroundRadius)
                 && p.Scale > 0 && p.Clearance >= p.GroundRadius && p.GroundRadius >= 0),
             "the shared scenery layout contains distinct, grounded woodland and coherent footprints");
+        var townFixtures = pieces.Where(p => p.Slot is "relief-canopy" or "shoring-rack").ToArray();
+        check(townFixtures.Length == 2 && townFixtures.All(p => p.X < Vale.RiverX(p.Z) &&
+                !Vale.CanStand(p.At, built: false) && Vale.Track(p.X, p.Z) > .90f),
+            "the supply shelter and timber rack sit off the west bank road with physical ground footprints");
 
         for (int i = 0; i < pieces.Count; i++)
         {
@@ -75,9 +79,11 @@ static class SceneryChecks
             .Where(c => !ValeScenery.HasVisualClearance(c.Center(), probeRadius))
             .Select(c => (HexCoordinates?)c).FirstOrDefault();
         check(affected.HasValue, "the migration fixture contains a legacy crate under a revised scenery margin");
-        var safe = LegacyBuildCells.First(c => HexWorld.CanPlace(c, true)
-            && ValeScenery.HasVisualClearance(c.Center(), probeRadius + .15f)
-            && Vector2.Distance(c.Center(), affected.Value.Center()) > 3);
+        var safe = HexWorld.Patch(24).Select(tile => tile.Cell)
+            .Where(c => c.Center().X < -8 && HexWorld.CanPlace(c, true)
+                && ValeScenery.HasVisualClearance(c.Center(), probeRadius + .15f)
+                && Vector2.Distance(c.Center(), affected.Value.Center()) > 3)
+            .MinBy(c => Vector2.DistanceSquared(c.Center(), new(-17, 7)));
         var payload = new SavedWorld([new("reeds", 2)],
             [new(6, 2, 0)],
             [

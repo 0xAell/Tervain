@@ -73,6 +73,11 @@ public sealed partial class Journey
         if (site == 5 && hour is >= 18 and < 20 && social.Trust >= 1 &&
             social.FlirtOutcome is "flirt-warm" or "flirt-visited")
             return 4;
+        if (!Bell && hour is >= 7 and < 16)
+        {
+            if (site == 5 && town.LandingLit) return 5;
+            if (site == 6 && town.WagonFreed) return 6;
+        }
         return 0;
     }
 
@@ -81,6 +86,8 @@ public sealed partial class Journey
         1 => site == 5 ? new(-10.9f, -4.2f) : new(-10.35f, -3.4f),
         2 or 4 => new(-4.8f, 3.5f),
         3 => new(-4.8f, -.7f),
+        5 => Vale.Sites[LampSite].Approach,
+        6 => Vale.Sites[WagonSite].Approach,
         _ => ordinary,
     };
 
@@ -118,7 +125,7 @@ public sealed partial class Journey
             values[offset + 1] = resident.Position.X;
             values[offset + 2] = resident.Position.Y;
             values[offset + 3] = resident.Facing;
-            values[offset + 4] = resident.Moving ? 1 : resident.Plan is 2 or 3 || resident.Plan == 0 && stops[active].Working ? 2 : 0;
+            values[offset + 4] = resident.Moving ? 1 : resident.Plan is 2 or 3 or 5 or 6 || resident.Plan == 0 && stops[active].Working ? 2 : 0;
             values[offset + 5] = condition == "dead" ? 2 : condition == "unconscious" ? 1 : 0;
             values[offset + 6] = Vale.Surface(resident.Position, Built);
         }
@@ -132,6 +139,8 @@ public sealed partial class Journey
         var condition = ResidentCondition(site);
         if (condition == "dead") return "Dead";
         if (condition == "unconscious") return "Unconscious";
+        if (SocialResident(site).ViolenceMemory != null)
+            return resident.Moving ? "Getting to shelter" : "Keeping away from you";
         var stops = Schedule(site);
         int active = resident.Stop >= 0 ? resident.Stop : ScheduledStop(stops, ResidentTimeHours % 24);
         string plan = resident.Plan switch
@@ -140,6 +149,8 @@ public sealed partial class Journey
             2 => resident.Moving ? "Hurrying to the landing" : "Rigging the ferry for the first load",
             3 => resident.Moving ? "Heading to the abutment" : "Marking sound boards for the carters",
             4 => resident.Moving ? "Walking down to the river" : "Taking a quiet moment by the water",
+            5 => resident.Moving ? "Walking down to the relit marker" : "Checking the mooring light",
+            6 => resident.Moving ? "Going over to the grain wagon" : "Checking the chocks and grain sacks",
             _ => "",
         };
         if (plan.Length > 0) return plan;
@@ -178,15 +189,17 @@ public sealed partial class Journey
         Tick(dt, 0, 0, false, site);
     }
 
-    void TickResidents(float dt, int heldSite = -1)
+    void TickResidents(float dt, int heldSite = -1, bool onlyRetreat = false)
     {
-        UpdateResidentClock(dt * HoursPerSecond);
+        if (!onlyRetreat) UpdateResidentClock(dt * HoursPerSecond);
         double hour = ResidentTimeHours % 24;
         foreach (var resident in residents)
         {
             resident.Moving = false;
-            if (resident.Site == heldSite || arrivalAction is WorkTarget { Kind: ActionKind.Site } target && target.Id == resident.Site
-                || ResidentCondition(resident.Site) != "well") continue;
+            bool retreating = SocialResident(resident.Site).ViolenceMemory != null;
+            if (resident.Site == heldSite && (!retreating || onlyRetreat) ||
+                arrivalAction is WorkTarget { Kind: ActionKind.Site } target && target.Id == resident.Site
+                || ResidentCondition(resident.Site) != "well" || onlyRetreat && !retreating) continue;
             var stops = Schedule(resident.Site);
             int stop = ScheduledStop(stops, hour);
             int plan = ResidentPlan(resident.Site, hour);
@@ -207,7 +220,7 @@ public sealed partial class Journey
             if (!resident.Path.TryPeek(out var point)) continue;
             Vector2 offset = point - resident.Position;
             float distance = offset.Length();
-            float step = 1.6f * dt;
+            float step = (retreating ? 2.6f : 1.6f) * dt;
             Vector2 next = distance <= step ? point : resident.Position + offset * (step / distance);
             if (!Vale.Segment(resident.Position, next, Built, Blocks))
             {

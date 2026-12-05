@@ -70,7 +70,63 @@ function findTarget(page, { site, node, placement }) {
     return null;
   }, { site, node, placement });
 }
+async function checkWorldSteering() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'New Journey', exact: true }).click({ timeout: 60000 });
+    await page.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
+    const board = await findTarget(page, { site: 7 });
+    assert.ok(board, 'The opening board is available for targeting');
+    await page.mouse.move(...board);
+    await page.keyboard.press('q');
+    assert.equal(await page.evaluate(() => tervainQA.selected), 'site:7');
+    await page.keyboard.down('d');
+    try {
+      await page.mouse.click(...board, { button: 'right' });
+      await page.waitForFunction(() => tervainQA.state.speed > .45);
+      assert.equal(await page.evaluate(() => tervainQA.selected), 'site:7');
+      assert.equal(await page.evaluate(() => tervainQA.state.work), -1);
+    } finally {
+      await page.keyboard.up('d');
+    }
+
+    const start = await page.evaluate(() => {
+      const { x, z } = tervainQA.state;
+      for (const [dx, dz] of [[1.8, 0], [0, 1.8], [-1.8, 0], [0, -1.8]]) {
+        const screen = tervainQA.projectWorld(x + dx, z + dz, 0);
+        if (document.elementFromPoint(...screen)?.id === 'world' &&
+            tervainQA.pick(...screen)?.kind === 'ground') return { screen, x, z };
+      }
+      return null;
+    });
+    assert.ok(start, 'An unobstructed ground point is available for pointer steering');
+    await page.mouse.move(...start.screen);
+    await page.mouse.down();
+    await page.waitForFunction(({ x, z }) => {
+      const s = tervainQA.state;
+      return Math.hypot(s.x - x, s.z - z) > .35 && s.planned === 0;
+    }, start, { timeout: routeTimeout });
+    await page.mouse.up();
+    await page.waitForFunction(() => tervainQA.state.speed === 0 && tervainQA.state.planned === 0);
+    const stopped = await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]);
+    const tilt = await page.evaluate(() => tervainQA.cameraTilt);
+    await page.mouse.move(560, 360);
+    await page.mouse.down({ button: 'middle' });
+    await page.mouse.move(560, 290, { steps: 6 });
+    await page.mouse.up({ button: 'middle' });
+    await page.waitForFunction((before) => tervainQA.cameraTilt < before - .1, tilt);
+    assert.deepEqual(await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]), stopped);
+    console.log('Verified Q targeting, moving selection, hold-to-steer release, and middle-button camera drag.');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await checkWorldSteering();
   const ctx = await browser.newContext({ viewport: { width: 1120, height: 700 } });
   const page = await ctx.newPage();
   monitor(page);
@@ -104,6 +160,27 @@ try {
     ['#pack-toggle', 'storage', 'inventory'],
     ['#pause', 'record', 'camp'],
   ]);
+  const openingMap = page.locator('#vale-map-sheet [role="img"]');
+  await openingMap.waitFor();
+  await page.waitForFunction(() => document.querySelector('#vale-map-sheet [role="img"]')
+    ?.getAttribute('aria-label')?.includes('Read the Westbank notice'));
+  await page.getByRole('button', { name: 'Hide minimap' }).click();
+  await openingMap.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Show minimap' }).click();
+  await openingMap.waitFor();
+  await page.locator('#nearby-action').filter({ hasText: 'Westbank notice board' }).waitFor({ timeout: routeTimeout });
+  assert.equal(await page.evaluate(() => tervainQA.nearby), 'site:7');
+  assert.ok(await findTarget(page, { site: 7 }), 'The notice board has a selectable world model');
+  await page.keyboard.press('f');
+  await page.waitForFunction(() => tervainQA.state.objective === 0);
+  await page.locator('#pause').click();
+  await page.locator('#town-jobs summary').click();
+  await page.getByRole('button', { name: 'Track Watermarked dispatch', exact: true }).click();
+  assert.equal(await page.evaluate(() => tervainQA.guide.site), 8);
+  await page.getByRole('button', { name: 'Untrack Watermarked dispatch', exact: true }).click();
+  assert.equal(await page.evaluate(() => tervainQA.guide.site), 0);
+  await page.locator('#resume').click();
+  console.log('Opened Westbank with F, tested the minimap, and tracked an optional town job.');
   const castAtArrival = await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip]));
   assert.deepEqual(castAtArrival.filter(([slot]) => slot !== 'reeve'), [
     ['traveler', 'Idle'],
@@ -465,7 +542,7 @@ try {
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
   assert.equal(await page.evaluate(() => tervainQA.state.bell), 1);
-  assert.equal(await page.locator('#objective').isVisible(), false);
+  assert.equal(await page.evaluate(() => tervainQA.state.objective), 10);
   console.log('Played the initiative encounter, restored an active turn, defeated the sentinel and rang the bell.');
   const resources = page.locator('#field-resources summary');
   const gather = async (name, item, minimum) => {
@@ -602,6 +679,10 @@ try {
     return [crate.q, crate.r, crate.rotation, crate.stored[0].id];
   }), [crate.q, crate.r, 1, 'stone']);
   console.log('Felled a fir and uprooted its stump, restored crafting and project labor, then built the crate and saved its contents.');
+  await stage(() => tervainQA.state.objective === -1 &&
+    tervainQA.town.jobs.find(({ id }) => id === 'grain-road')?.status === 'complete');
+  assert.equal(await page.locator('#objective').isVisible(), false);
+  console.log('Reported the crossing open at the Rillford waystation and unlocked the Hill Road lead.');
   // Release the desktop WebGL context before a small software-rendering runner starts the phone.
   await ctx.close();
   const residentContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });
@@ -666,6 +747,28 @@ try {
   await continueResidents();
   await residentPage.waitForFunction(() => tervainQA.encounter?.residentSite === 6);
   console.log('Read Mara’s backstory, stole and returned her clasp, then started and reloaded her own tactical encounter.');
+  await residentPage.addInitScript(() => {
+    if (sessionStorage.getItem('legacy-witness-fixture')) return;
+    sessionStorage.setItem('legacy-witness-fixture', '1');
+    localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+      Version: 8, X: -9.13, Z: 1.41, Hp: 12,
+      Residents: { Entries: [
+        { Site: 5, Assaulted: true, Dead: true },
+        { Site: 6, WitnessedAssault: true, Trust: 0, Apologized: true },
+      ] },
+    }));
+  });
+  await residentPage.reload();
+  await continueResidents();
+  assert.equal(await residentPage.evaluate(() => tervainQA.residentSocial(6).violenceMemory), 'killing-suspected',
+    'The game migrates a witness even if the old save recorded an accepted apology');
+  await talkToMara();
+  await residentLine('Torren');
+  assert.ok(await residentChoice('apologize').isHidden() && await residentChoice('advice').isHidden());
+  assert.deepEqual(await residentPage.locator('#dialogue-panel button:visible').allTextContents(), ['Leave']);
+  assert.equal(await residentPage.evaluate(() => tervainQA.encounter), null);
+  await leaveDialogue(residentPage);
+  console.log('A witness in an older save remembers the assault and refuses casual conversation after the death.');
   await residentContext.close();
   const spellContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });
   const spellPage = await spellContext.newPage();

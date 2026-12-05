@@ -35,7 +35,7 @@
         </button>
       </section>
       <footer>
-        <span>TERVAIN &nbsp; 0.7.2</span
+        <span>TERVAIN &nbsp; 0.3.15</span
         ><a href="credits.html" target="_blank" rel="noopener">Credits</a>
       </footer>
     </div>
@@ -133,6 +133,10 @@
         </div>
         <button id="target-action"></button>
       </section>
+      <button id="nearby-action" hidden aria-keyshortcuts="F">
+        <kbd aria-hidden="true">F</kbd>
+        <span><strong id="nearby-verb"></strong><small id="nearby-name"></small></span>
+      </button>
       <div id="status" role="status" aria-live="polite"></div>
       <progress id="work" aria-label="Action progress" hidden max="1"></progress>
     </main>
@@ -140,6 +144,11 @@
       <h2><img class="hud-icon" src="./icons/camp.png" alt="" aria-hidden="true" />Camp journal</h2>
       <p id="journal-time"></p>
       <p id="journal"></p>
+      <p id="journal-detail" hidden></p>
+      <details id="town-jobs" hidden>
+        <summary>Westbank jobs</summary>
+        <ul id="town-job-list"></ul>
+      </details>
       <div class="journal-options">
         <button id="sound" aria-pressed="false" data-action-tone="neutral">
           <img id="sound-icon" class="action-icon" src="./icons/sound.png" alt="" aria-hidden="true" />
@@ -151,8 +160,10 @@
         </button>
       </div>
       <p class="controls">
-        Click or tap an object to select it. Use its action button, press E, or right-click the object
-        to act. Select ground to walk. Drag to orbit and scroll to zoom. I opens the pack, B opens
+        Press F or tap the prompt to use a nearby object. Click an object to select it, then use its
+        action button or press E. Press Q to target under the cursor. Right-click acts in one step.
+        Click ground to walk or hold the mouse down to steer. Drag to orbit and scroll to zoom.
+        I opens the pack, B opens
         construction. In combat, select a marked hex to move, F attacks, and Enter ends the turn.
         Open Spells to cast a cantrip or spend a spell slot.
         You can wade through shallows along the riverbank. Use the bridge to cross the deep channel.

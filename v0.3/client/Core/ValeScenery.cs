@@ -54,7 +54,7 @@ public static class ValeScenery
     ];
     static readonly SceneryReservation[] LandmarkPads = Vale.Sites
         .Select((site, i) => new SceneryReservation(site.At,
-            i switch { 0 => 1.18f, 2 => 1.39f, 4 => 1.37f, _ => .55f })).ToArray();
+            i switch { 0 => 1.18f, 2 => 1.39f, 4 => 1.37f, 7 => .73f, 11 => 1.3f, _ => .55f })).ToArray();
     static readonly SceneryReservation[] Fixtures = Landing.Concat(Fence).Concat(LandmarkPads).ToArray();
 
     static readonly SceneryPiece[] Layout = Design().ToArray();
@@ -99,7 +99,8 @@ public static class ValeScenery
                 "pine" => (1.90f, .31f), "oak" => (2.89f, .49f), "birch" => (1.70f, .34f),
                 "stone" => (.62f, .43f), "crate" => (.62f, .49f), "barrel" => (.39f, .36f),
                 "sign" => (.65f, .15f), "shrub" => (.63f, .24f), "nettle" => (.29f, 0),
-                "rush" => (.45f, 0), _ => throw new ArgumentOutOfRangeException(nameof(slot)),
+                "rush" => (.45f, 0), "relief-canopy" => (1.3f, .72f), "shoring-rack" => (.94f, .52f),
+                _ => throw new ArgumentOutOfRangeException(nameof(slot)),
             };
             var origin = new Vector2(x, z);
             var radius = full * scale;
@@ -128,6 +129,9 @@ public static class ValeScenery
             pieces.Add(new(slot + "-" + pieces.Count, slot, position.X, position.Y, scale, yaw,
                 radius, baseRadius * scale));
         }
+
+        Dress("relief-canopy", -17.45f, 2.4f, 1, -.15f);
+        Dress("shoring-rack", -6.5f, 3.7f, 1, .25f);
 
         // Keep the road and door approaches open. Grove sizes vary, with short birches at their edges.
         foreach (var (slot, x, z, scale, yaw) in new (string, float, float, float, float)[]

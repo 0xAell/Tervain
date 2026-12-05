@@ -11,10 +11,11 @@ public static partial class Bridge
 {
     static Journey game = new();
     public static void Main() { }
-    [JSExport] public static string Version() => "0.7.2";
+    [JSExport] public static string Version() => "0.3.15";
     [JSExport] public static double RiverCenter(double z) => Vale.RiverX((float)z);
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
+    [JSExport] public static void ReleaseMovement() => game.ReleaseMovement();
     [JSExport] public static bool Go(double x, double z) => game.Go((float)x, (float)z);
     [JSExport] public static void Visit(int i) => game.Visit(i);
     [JSExport] public static void Act() => game.Interact();
@@ -36,6 +37,10 @@ public static partial class Bridge
     [JSExport] public static string Objective() => game.Objective;
     [JSExport] public static string SiteName(int i) => Vale.Sites[i].Name;
     [JSExport] public static double[] Site(int i) => [Vale.Sites[i].X, Vale.Sites[i].Z];
+    [JSExport] public static double[] Nearby() => game.NearbyInteractions();
+    [JSExport] public static double[] MapBounds() => [HexWorld.PlayWidth, HexWorld.PlayDepth];
+    [JSExport] public static string Town() => game.ReadTown();
+    [JSExport] public static int SiteCount() => Vale.Sites.Length;
     [JSExport] public static double Height(double x, double z) => Vale.Ground((float)x, (float)z);
     [JSExport] public static double Bank(double x, double z) => Vale.Bank((float)x, (float)z);
     [JSExport] public static double WaterDepth(double x, double z, bool built) =>
