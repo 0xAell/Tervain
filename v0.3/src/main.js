@@ -36,7 +36,7 @@ let core,
   hideAt = 0;
 let selected, hovered, mouse, conversation, dialogueSite = -1, lastHover = 0, lastTarget = '';
 const keys = new Set();
-const controls = new Set([
+const travelKeys = new Set([
   'KeyW',
   'KeyA',
   'KeyS',
@@ -45,9 +45,8 @@ const controls = new Set([
   'ArrowLeft',
   'ArrowDown',
   'ArrowRight',
-  'ShiftLeft',
-  'ShiftRight',
 ]);
+const sprintKeys = new Set(['ShiftLeft', 'ShiftRight']);
 const legacyCombatCues = new Set(['swing', 'hit', 'hurt', 'defeat']);
 const combatManeuvers = new Set(['dash', 'dodge', 'disengage', 'stand']);
 let lastHud = '';
@@ -357,15 +356,29 @@ el('target-action').onclick = interact;
 el('target-close').onclick = () => { clearTarget(); el('world').focus(); };
 el('objective').onclick = () => {
   if (state.objective >= 0) {
+    closeDialogue();
     clearTarget();
     core.Visit(state.objective);
   }
 };
+el('pack-toggle').addEventListener('click', closeDialogue, { capture: true });
 addEventListener('keydown', (e) => {
-  if (!playing || paused || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (!playing || paused || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
   if (dialoguePanel?.active) {
-    if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); toggleSound(); }
-    return;
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      if (!e.repeat) dialoguePanel.escape();
+      return;
+    }
+    if (e.code === 'KeyM') {
+      e.preventDefault();
+      if (!e.repeat) toggleSound();
+      return;
+    }
+    if (travelKeys.has(e.code) || e.code === 'KeyI' || e.code === 'KeyB') {
+      closeDialogue();
+      el('world').focus({ preventScroll: true });
+    } else if (!sprintKeys.has(e.code)) return;
   }
   if (encounter) {
     if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); pause(); }
@@ -373,7 +386,7 @@ addEventListener('keydown', (e) => {
     else combatUI.handleKey(e);
     return;
   }
-  if (controls.has(e.code)) {
+  if (travelKeys.has(e.code) || sprintKeys.has(e.code)) {
     e.preventDefault();
     keys.add(e.code);
     return;
@@ -416,6 +429,7 @@ const canvas = el('world');
 function clearHover() {
   mouse = hovered = undefined;
   view?.setFocus(null);
+  combatUI?.previewMove(null);
   showHover(null);
   canvas.style.cursor = '';
 }
@@ -423,13 +437,17 @@ function refreshHover(now) {
   if (!mouse || pointer || field.placing || now - lastHover < 90) return;
   lastHover = now;
   const hit = view.pick(mouse.x, mouse.y);
-  const next = targetKey(hit) && targetKey(hit) !== targetKey(selected) ? hit : null;
+  const canSelect = encounter ? combatTarget(hit) : !!targetKey(hit);
+  const next = canSelect && targetKey(hit) !== targetKey(selected) ? hit : null;
   if (targetKey(next) !== targetKey(hovered)) {
     hovered = next;
     view.setFocus(hovered);
   }
-  canvas.style.cursor = targetKey(hit) ? 'pointer' : '';
-  showHover(targetInfo(hovered), mouse);
+  const move = encounter?.phase === 'active' && hit && !targetKey(hit) &&
+    encounter.cells.find((cell) => cell.q === hit.q && cell.r === hit.r);
+  canvas.style.cursor = canSelect || move ? 'pointer' : '';
+  combatUI.previewMove(move || null);
+  showHover(encounter ? null : targetInfo(hovered), mouse);
 }
 function footSurface({ x, z, built }) {
   if (built && x >= -2.9 && x <= 6.3 && Math.abs(z) <= 1.03) return 'wood';
@@ -477,6 +495,7 @@ el('world').addEventListener('pointerup', (e) => {
   usePointer(e, false);
 });
 function usePointer(event, act) {
+  if (dialoguePanel?.active) closeDialogue();
   field.close();
   const hit = view.pick(event.clientX, event.clientY);
   if (encounter) {
@@ -540,7 +559,7 @@ function frame(now) {
     packOpened = field.opened;
     refreshHud();
     refreshTarget();
-    if (field.placing || dialoguePanel.active) {
+    if (field.placing) {
       if (hovered || mouse) clearHover();
     } else refreshHover(now);
     if (now - (view.lastWaterMix ?? -500) > 200) {

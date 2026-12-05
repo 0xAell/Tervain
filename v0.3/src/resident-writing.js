@@ -1,5 +1,10 @@
 export const residents = {
   5: {
+    adviceChoice: 'How can I help reopen the crossing?',
+    afterAdviceChoice: 'How soon can the carters cross?',
+    storyChoice: 'Ask about the ferry',
+    approachChoice: 'Try another approach',
+    personalChoice: 'Talk away from the work',
     history: 'I learned this crossing when the ferry took a day’s wages to run. After the bridge went up, the boat stayed. Some seasons you need both.',
     historyChoice: 'How long have you tended this crossing?',
     backstoryChoice: 'Why did you keep the old ferry?',
@@ -12,8 +17,8 @@ export const residents = {
       failure: 'I know currents and ropes. You will have to judge that blade for yourself.',
     },
     choices: {
-      persuade: 'You know this river. Help me bring those carts across.',
-      deceive: 'Mara says to ferry the first load if the bridge is late.',
+      persuade: 'Can you mark the boards the carters should trust?',
+      deceive: 'Mara said to ferry the first load if the road stays closed.',
       flirt: 'When the crossing is quiet, could I buy you a cup of cider?',
       company: 'Sit with Torren by the landing.',
       steal: 'Palm Torren’s ferry tally token.',
@@ -50,19 +55,24 @@ export const residents = {
     },
   },
   6: {
+    adviceChoice: 'What would get the grain moving?',
+    afterAdviceChoice: 'What happens to the waiting carts now?',
+    storyChoice: 'Ask about the grain ledger',
+    approachChoice: 'Look for leverage',
+    personalChoice: 'Ask about an evening away from the ledger',
     history: 'Each cart belongs to a different household. I keep one ledger so the village knows which barns still have enough to share.',
-    historyChoice: 'Who is waiting for the grain?',
+    historyChoice: 'Whose names are on the ledger?',
     backstoryChoice: 'How did you become the reeve?',
     backstory: 'My mother kept winter rations by making a notch for every bowl. In a lean year she made one more notch than we had bowls. I asked whose it was. She told me someone would knock. Someone always did.',
     hostile: 'Mara keeps her staff across the ledger. “Stand where the light falls. Tell me plainly what you want.”',
     check: {
       skill: 'Insight', icon: 'insight', modifier: 2, dc: 12,
-      choice: 'Study what Mara leaves unsaid.',
+      choice: 'Notice the entry Mara keeps looking at.',
       success: 'Mara keeps a finger on the smallest entry in her ledger. “The miller’s boy is meant to cross with them. If you ring the bell, he’ll know the road is safe.”',
       failure: 'Mara closes the ledger. “Let me know when it’s safe to send the carts.”',
     },
     choices: {
-      persuade: 'Send the lightest cart first. The others can follow when it’s across.',
+      persuade: 'Once the bell rings, can you put the lightest cart first?',
       deceive: 'The miller has agreed to cover any damaged grain.',
       flirt: 'Could I ask you to supper after you close the ledger?',
       company: 'Share supper with Mara.',
@@ -100,3 +110,25 @@ export const residents = {
     },
   },
 };
+
+export function residentTopics(writing, state, { hasCheck } = {}) {
+  const actions = new Set(state?.actions);
+  const hostile = state?.disposition === 'hostile';
+  const well = !state || state.status === 'well';
+  if (!well) return { main: [], topics: [] };
+
+  const next = ['return-property', 'apologize', 'company'].find((id) => actions.has(id));
+  const main = hostile ? (next ? [next] : []) : ['advice', ...(next ? [next] : [])];
+  const topic = (id, label, tone, icon, choices, topics = []) => ({ id, label, tone, icon, choices, topics });
+  const visible = (ids) => ids.filter((id) => actions.has(id) && !main.includes(id));
+  const present = ({ choices, topics }) => choices.length > 0 || topics.length > 0;
+  const risk = topic('risk', 'Risk a confrontation', 'offense', 'attack', visible(['steal', 'grapple', 'fight']));
+  const personal = topic('personal', writing.personalChoice, 'romance', 'company', visible(['flirt', 'company']));
+  const story = topic('story', writing.storyChoice, 'conversation', 'history', hostile ? [] : [
+    ...(hasCheck && (!state || actions.has('check')) ? ['check'] : []),
+    ...visible(['persuade']), 'history', 'backstory',
+  ], [personal].filter(present));
+  const approach = topic('approach', writing.approachChoice, 'neutral', 'options',
+    visible(['apologize', 'return-property', 'deceive', 'charm']), [risk].filter(present));
+  return { main, topics: [story, approach].filter(present) };
+}

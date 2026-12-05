@@ -34,6 +34,16 @@ static class ResidentSocialChecks
             Choose(outsideSpellRange, "charm") is { Code: "out-of-reach", State.SpellSlots: 2 },
             "resident actions validate closeness and reject non-humanoid sites without spending resources");
 
+        var crossing = Fixture(2);
+        var open = Restore(Capture(crossing) with { Built = true, GuardDown = true, Bell = true });
+        var available = State(open).Actions;
+        check(State(crossing) is { CrossingOpen: false } && !State(crossing).Actions.Contains("flirt") &&
+            Choose(crossing, "flirt").Code == "not-available" && State(open).CrossingOpen &&
+            !available.Intersect(new[] { "check", "persuade", "deceive" }).Any() &&
+            available.Contains("flirt") && available.Contains("steal") &&
+            Choose(open, "deceive").Code == "not-available" && !open.CombatLocked,
+            "resident choices replace stranded-cart leverage with company after the bell and take no turn");
+
         var contested = Fixture(259);
         var tie = Choose(contested, "deceive");
         check(tie is { Code: "deception-failed", State.Trust: 0, Roll: { Roll: 18, OpposedRoll: 15,

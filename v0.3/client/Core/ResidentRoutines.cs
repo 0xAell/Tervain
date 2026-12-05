@@ -174,8 +174,8 @@ public sealed partial class Journey
 
     public void TickConversation(float dt, int site)
     {
-        if (!IsResident(site) || CombatLocked || !float.IsFinite(dt)) return;
-        TickResidents(Math.Clamp(dt, 0, .18f), site);
+        if (!IsResident(site)) return;
+        Tick(dt, 0, 0, false, site);
     }
 
     void TickResidents(float dt, int heldSite = -1)

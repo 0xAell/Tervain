@@ -1,6 +1,6 @@
 import './dialogue-panel.css';
 import { actionIcon } from './action-icons.js';
-import { residents } from './resident-writing.js';
+import { residents, residentTopics } from './resident-writing.js';
 import { residentGuidanceVoice, residentVoice } from './voice-lines.js';
 
 const responses = {
@@ -10,11 +10,6 @@ const responses = {
   'combat-active': 'Finish the encounter before you speak again.',
   'already-resolved': 'You’ve already taken that approach.',
 };
-
-const residentGroups = [
-  ['Talk further', ['conversation', 'talk'], ['backstory', 'persuade', 'deceive', 'flirt', 'company', 'apologize']],
-  ['Other actions', ['neutral', 'options'], ['charm', 'steal', 'return-property', 'grapple', 'fight']],
-];
 
 const actionCues = {
   history: ['conversation', 'history'],
@@ -31,6 +26,7 @@ const actionCues = {
   grapple: ['control', 'grapple'],
   fight: ['offense', 'attack'],
   back: ['neutral', 'back'],
+  'back-topic': ['neutral', 'back'],
   'confirm-action': ['neutral', 'options'],
   leave: ['neutral', 'exit'],
 };
@@ -88,6 +84,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     </div>
     <div class="vale-dialogue-choices" role="group" aria-label="Dialogue choices"></div>
     <div class="vale-dialogue-choices vale-dialogue-confirm" role="group" aria-label="Confirm action" hidden></div>
+    <div class="vale-dialogue-navigation"></div>
   `;
   root.append(panel);
 
@@ -98,10 +95,59 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
   check.append(actionIcon('d20'), checkText);
   const choices = panel.querySelector('.vale-dialogue-choices');
   const confirmation = panel.querySelector('.vale-dialogue-confirm');
+  const navigation = panel.querySelector('.vale-dialogue-navigation');
   const residentStatus = panel.querySelector('.vale-resident-state');
-  const optionGroups = [];
-  const residentOptions = [];
-  let current;
+  let current, choicesKey;
+
+  function topicView() {
+    const { writing, state, path } = current;
+    const { main, topics } = writing ? residentTopics(writing, state, { hasCheck: !!onRoll }) : { main: [], topics: [] };
+    let view = { choices: main, topics };
+    let depth = 0;
+    for (const id of path) {
+      const topic = view.topics?.find((entry) => entry.id === id);
+      if (!topic) break;
+      view = topic;
+      depth++;
+    }
+    path.length = depth;
+    return view;
+  }
+
+  function optionLabel(id, { writing, state }) {
+    if (id === 'advice') {
+      return (state?.crossingOpen ? writing.afterAdviceChoice : writing.adviceChoice) ?? 'What should I do next?';
+    }
+    if (id === 'history') return writing.historyChoice;
+    if (id === 'backstory') return writing.backstoryChoice;
+    if (id === 'check') return writing.check.choice;
+    return writing.choices[id] ?? approachLabel[id];
+  }
+
+  function focusChoice(id, kind = 'choice') {
+    const options = [...choices.querySelectorAll('button')];
+    const key = kind === 'topic' ? 'dialogueTopic' : 'dialogueChoice';
+    const target = (id && options.find((option) => option.dataset[key] === id))
+      ?? options.find((option) => !option.disabled)
+      ?? leaveButton;
+    target.focus({ preventScroll: true });
+  }
+
+  function renderChoices() {
+    const view = topicView();
+    const topics = view.topics ?? [];
+    const options = view.choices.map((id) => [id, optionLabel(id, current)]);
+    const key = JSON.stringify([current.path, options, topics.map(({ id, label, tone, icon }) => [id, label, tone, icon])]);
+    if (choicesKey !== key) {
+      choicesKey = key;
+      choices.setAttribute('aria-label', view.label ?? 'Dialogue choices');
+      const questions = options.map(([id, text]) => button(id, text, id === 'check' ? current.writing.check : undefined));
+      choices.replaceChildren(...questions, ...topics.map(topicButton));
+    }
+    for (const option of choices.querySelectorAll('button')) option.disabled = !!current.waiting;
+    backTopic.hidden = !!current.pending || current.path.length === 0;
+    backTopic.disabled = !!current.waiting;
+  }
 
   function render() {
     const { response, result, waiting, pending, state, writing } = current;
@@ -121,19 +167,8 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     const status = state?.status === 'well' ? (state.charmed ? 'Charmed' :
       state.knowsCharmed ? 'Remembers being charmed' : state.disposition === 'neutral' ? '' : state.disposition) : state?.status;
     residentStatus.hidden = !status;
-    residentStatus.textContent = status ?? '';
-    for (const option of choices.querySelectorAll('button')) {
-      option.disabled = !!waiting && option.dataset.dialogueChoice !== 'leave';
-    }
-    const checkOption = choices.querySelector('[data-dialogue-choice="check"]');
-    if (checkOption) checkOption.hidden = !!state && !state.actions?.includes('check');
-    const history = choices.querySelector('[data-dialogue-choice="history"]');
-    if (history) history.hidden = state?.disposition === 'hostile';
-    for (const option of residentOptions) {
-      const id = option.dataset.dialogueChoice;
-      option.hidden = id === 'backstory' ? state?.status !== 'well' || state.disposition === 'hostile' : !state?.actions?.includes(id);
-    }
-    for (const group of optionGroups) group.hidden = !group.querySelector('button:not([hidden])');
+    if (residentStatus.textContent !== (status ?? '')) residentStatus.textContent = status ?? '';
+    renderChoices();
   }
 
   function close() {
@@ -157,7 +192,6 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     }
     if (current !== turn) return;
     if (outcome?.close) { leave(); return; }
-    const source = document.activeElement;
     const roll = readRoll(outcome?.roll);
     turn.waiting = false;
     turn.state = outcome?.state ?? turn.state;
@@ -166,17 +200,28 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
       'The conversation has paused. Try speaking again nearby.';
     render();
     onSpeak?.(residentVoice(turn.site, outcome?.code));
-    if (source?.hidden || source === document.body) {
-      const group = residentOptions.find((option) => option.dataset.dialogueChoice === id)?.closest('details');
-      (group && !group.hidden ? group.querySelector('summary') : choices.querySelector('button:not([hidden])'))?.focus({ preventScroll: true });
-    }
+    if (panel.contains(document.activeElement) || document.activeElement === document.body) focusChoice(id);
   }
 
   function cancelConfirmation() {
     const id = current.pending;
     current.pending = undefined;
     render();
-    residentOptions.find((option) => option.dataset.dialogueChoice === id)?.focus({ preventScroll: true });
+    focusChoice(id);
+  }
+
+  function returnToTopic() {
+    const previous = current.path.pop();
+    render();
+    focusChoice(previous, 'topic');
+  }
+
+  function escape() {
+    if (!current) return false;
+    if (current.pending) cancelConfirmation();
+    else if (current.path.length && !current.waiting) returnToTopic();
+    else leave();
+    return true;
   }
 
   async function choose(id) {
@@ -184,6 +229,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     if (id === 'leave') { leave(); return; }
     if (current.waiting) return;
     if (id === 'back') { cancelConfirmation(); return; }
+    if (id === 'back-topic') { returnToTopic(); return; }
     if (id === 'confirm-action') {
       const action = current.pending;
       if (!action) return;
@@ -231,6 +277,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     turn.response = turn.result ? (turn.result.success ? success : failure) : 'The conversation has paused. Try speaking again nearby.';
     render();
     if (turn.result) onSpeak?.(residentVoice(site, turn.result.success ? 'check-success' : 'check-failure'));
+    if (document.activeElement === document.body) focusChoice(id);
   }
 
   function button(id, text, skill) {
@@ -239,15 +286,11 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     option.dataset.dialogueChoice = id;
     const label = document.createElement('span');
     label.className = 'vale-dialogue-option-label';
-    if (skill) {
+    const tagText = skill?.skill ?? (id === 'charm' ? null : approachLabel[id]);
+    if (tagText) {
       const tag = document.createElement('strong');
       tag.className = 'vale-dialogue-skill';
-      tag.textContent = `${skill.skill} ${signed(skill.modifier).replace(' ', '')} · DC ${skill.dc}`;
-      label.append(tag, ' ');
-    } else if (approachLabel[id] && id !== 'charm') {
-      const tag = document.createElement('strong');
-      tag.className = 'vale-dialogue-skill';
-      tag.textContent = approachLabel[id];
+      tag.textContent = tagText;
       label.append(tag, ' ');
     }
     label.append(text);
@@ -258,19 +301,29 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     return option;
   }
 
-  panel.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || (!event.repeat && !current?.pending)) return;
-    event.preventDefault();
-    if (!event.repeat) cancelConfirmation();
-  });
-  panel.addEventListener('cancel', (event) => {
-    event.preventDefault();
-    if (current?.pending) cancelConfirmation();
-    else leave();
-  });
+  function topicButton({ id, label, tone, icon }) {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'vale-dialogue-topic';
+    option.dataset.dialogueTopic = id;
+    const text = document.createElement('span');
+    text.textContent = label;
+    option.append(text);
+    applyActionCue(option, [tone, icon]);
+    option.addEventListener('click', () => {
+      current.path.push(id);
+      render();
+      focusChoice();
+    });
+    return option;
+  }
+
   const back = button('back', 'Back');
   const confirm = button('confirm-action', 'Confirm');
+  const backTopic = button('back-topic', 'Back');
+  const leaveButton = button('leave', 'Leave');
   confirmation.append(back, confirm);
+  navigation.append(backTopic, leaveButton);
 
   return {
     open({ site, speaker, guidance, checkResult }) {
@@ -282,40 +335,12 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
       const reaction = writing?.responses[responseKey];
       const hostile = writing && state?.disposition === 'hostile';
       const response = reaction ?? (hostile ? writing.hostile : guidance);
-      current = { site, guidance, writing, state, response, resolved: checkResult ? readRoll(checkResult) : null };
+      current = { site, guidance, writing, state, response, path: [], resolved: checkResult ? readRoll(checkResult) : null };
       heading.textContent = speaker;
-      choices.replaceChildren();
-      optionGroups.length = 0;
-      residentOptions.length = 0;
-      if (writing && (!state || state.status === 'well')) {
-        choices.append(button('history', writing.historyChoice));
-        if (onRoll) choices.append(button('check', writing.check.choice, writing.check));
-        choices.append(button('advice', 'What should I do next?'));
-        if (state) {
-          for (const [title, cue, ids] of residentGroups) {
-            const group = document.createElement('details');
-            group.className = 'vale-dialogue-group';
-            group.name = 'resident-options';
-            const summary = document.createElement('summary');
-            const label = document.createElement('span');
-            label.textContent = title;
-            summary.append(label);
-            applyActionCue(summary, cue);
-            group.append(summary);
-            for (const id of ids) {
-              const option = button(id, id === 'backstory' ? writing.backstoryChoice : writing.choices[id] ?? approachLabel[id]);
-              group.append(option);
-              residentOptions.push(option);
-            }
-            choices.append(group);
-            optionGroups.push(group);
-          }
-        }
-      }
-      choices.append(button('leave', 'Leave'));
+      choicesKey = undefined;
       render();
-      if (!panel.open) panel.showModal();
-      choices.querySelector('button:not([hidden])')?.focus({ preventScroll: true });
+      if (!panel.open) panel.show();
+      focusChoice();
       onSpeak?.(reaction || hostile ? residentVoice(site, reaction ? responseKey : 'hostile') : residentGuidanceVoice(site, guidance));
     },
     sync(now) {
@@ -333,14 +358,15 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
         current.pending = undefined;
       }
       if (current.pending && !state.actions.includes(current.pending)) current.pending = undefined;
-      if (event || state.actions.join() !== prior.actions.join()) {
-        const focused = document.activeElement;
-        render();
-        if (focused?.closest('[hidden]')) choices.querySelector('button:not([hidden])')?.focus({ preventScroll: true });
-      }
+      const focused = document.activeElement;
+      const focusedHere = panel.contains(focused);
+      render();
+      if (focusedHere && (!focused.isConnected || focused.closest('[hidden]')))
+        focusChoice(focused.dataset.dialogueChoice ?? focused.dataset.dialogueTopic, focused.dataset.dialogueTopic ? 'topic' : 'choice');
       if (event) onSpeak?.(residentVoice(current.site, event));
     },
     close,
+    escape,
     get active() { return panel.open; },
   };
 }
