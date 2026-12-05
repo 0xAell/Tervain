@@ -56,13 +56,14 @@ try {
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.5.0');
-  assert.deepEqual(await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip])), [
+  assert.equal(await page.evaluate(() => tervainQA.version), '0.6.0');
+  const castAtArrival = await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip]));
+  assert.deepEqual(castAtArrival.filter(([slot]) => slot !== 'reeve'), [
     ['traveler', 'Idle'],
     ['ferryman', 'Idle'],
-    ['reeve', 'Idle'],
     ['guard', 'Idle'],
   ]);
+  assert.ok(castAtArrival.some(([slot, clip]) => slot === 'reeve' && ['Idle', 'Work'].includes(clip)));
   const firstFish = await page.evaluate(() => tervainQA.river.fish);
   await page.waitForFunction((previous) => {
     const { fish, wake } = tervainQA.river;
@@ -205,10 +206,10 @@ try {
   const insightCheck = page.locator('#dialogue-check[data-outcome]');
   await insightCheck.waitFor();
   const firstCheck = await insightCheck.textContent();
-  const breakdown = /^d20 (\d+) \+ 1 = (\d+) · DC 12 · (Success|Failure)$/.exec(firstCheck);
+  const breakdown = /^d20 (\d+) \+ 2 = (\d+) · DC 12 · (Success|Failure)$/.exec(firstCheck);
   assert.ok(breakdown, 'Insight displays the d20, modifier, DC and outcome');
   const [, die, total, outcome] = breakdown;
-  assert.ok(Number(die) >= 1 && Number(die) <= 20 && Number(total) === Number(die) + 1);
+  assert.ok(Number(die) >= 1 && Number(die) <= 20 && Number(total) === Number(die) + 2);
   assert.equal(outcome, Number(total) >= 12 ? 'Success' : 'Failure');
   await snap(page, 'reeve');
   await page.keyboard.press('Escape');
@@ -460,6 +461,59 @@ try {
   console.log('Gathered continuously, braided a batch, restored a funded crate plan, built it, and saved its stored stone.');
   // Release the desktop WebGL context before a small software-rendering runner starts the phone.
   await ctx.close();
+  const residentContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  const residentPage = await residentContext.newPage();
+  monitor(residentPage);
+  await residentPage.addInitScript(() => {
+    const key = 'tervain:0.3:reed-crossing:1';
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+      Version: 7, X: -9.13, Z: 1.41, Hp: 12, Residents: { RandomState: 2 },
+    }));
+  });
+  const continueResidents = () => residentPage.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+  const talkToMara = async () => {
+    const target = await findResident(residentPage, 6);
+    assert.ok(target, 'Mara can be picked at her live position');
+    await residentPage.mouse.click(...target, { button: 'right' });
+    await residentPage.locator('#dialogue-speaker').filter({ hasText: 'Mara Venn' }).waitFor({ timeout: routeTimeout });
+  };
+  const residentChoice = (choice) => chooseDialogue(residentPage, choice);
+  const otherActions = () => residentPage.locator('#dialogue-panel summary').filter({ hasText: 'Other actions' });
+  const residentLine = (line) => residentPage.locator('#dialogue-line').filter({ hasText: line }).waitFor({ timeout: routeTimeout });
+  await residentPage.goto(base.href);
+  await continueResidents();
+  await talkToMara();
+  await residentPage.locator('#dialogue-panel summary').filter({ hasText: 'Talk further' }).click();
+  await residentChoice('backstory').click();
+  await residentLine('Someone always did.');
+  await otherActions().click();
+  await residentChoice('steal').click();
+  await residentLine('You lift the brass clasp');
+  assert.match(await residentPage.locator('#dialogue-check').textContent(), /Sleight of Hand.*DC 13.*Success/);
+  await residentPage.waitForFunction(() => tervainQA.world.inventory.some(({ id, bound }) => id === 'brass-ledger-clasp' && bound));
+  await residentPage.reload();
+  await continueResidents();
+  await talkToMara();
+  await otherActions().click();
+  assert.ok(await residentChoice('steal').isHidden(), 'Reload keeps the successful theft resolved');
+  await residentChoice('return-property').click();
+  await residentLine('Thank you.');
+  await residentPage.waitForFunction(() => !tervainQA.world.inventory.some(({ id }) => id === 'brass-ledger-clasp'));
+  await residentChoice('grapple').click();
+  await residentLine('This starts initiative.');
+  await residentChoice('back').click();
+  assert.equal(await residentPage.evaluate(() => tervainQA.encounter), null);
+  await residentChoice('grapple').click();
+  await residentChoice('confirm-action').click();
+  await residentPage.locator('#dialogue-panel').waitFor({ state: 'hidden' });
+  await residentPage.waitForFunction(() => tervainQA.encounter?.residentSite === 6);
+  assert.equal(await residentPage.evaluate(() => tervainQA.encounter.enemy.name), 'Mara Venn');
+  assert.equal(await residentPage.evaluate(() => Boolean(tervainQA.state.built)), false);
+  await residentPage.reload();
+  await continueResidents();
+  await residentPage.waitForFunction(() => tervainQA.encounter?.residentSite === 6);
+  console.log('Read Mara’s backstory, stole and returned her clasp, then started and reloaded her own tactical encounter.');
+  await residentContext.close();
   const spellContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });
   const spellPage = await spellContext.newPage();
   monitor(spellPage);

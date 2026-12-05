@@ -1,4 +1,5 @@
 import './combat-ui.css';
+import { residents } from './resident-writing.js';
 
 const commands = [
   ['attack', 'Attack', 'F', 'Spend an action to make a melee weapon attack within 5 ft.'],
@@ -6,6 +7,13 @@ const commands = [
   ['disengage', 'Disengage', '3', 'Spend an action to avoid provoking opportunity attacks for the rest of the turn.'],
   ['dodge', 'Dodge', '4', 'Spend an action to make attacks you can see harder to land until your next turn.'],
   ['stand', 'Stand', '5', 'Spend half your movement speed to stand from prone.'],
+];
+
+const grappleCommands = [
+  ['grapple', 'Grapple', 'canGrapple', 'prone', 'Spend your action to try to hold this opponent.'],
+  ['release', 'Release', 'holding', 'reaction', 'Release your hold for free.'],
+  ['escape', 'Break free', 'canEscape', 'disengage', 'Spend your action to try to escape the hold.'],
+  ['subdue', 'Subdue', 'canSubdue', 'attack', 'Make a melee attack. A finishing blow leaves them unconscious.'],
 ];
 
 const spells = [
@@ -77,14 +85,14 @@ function updateActor(entry, actor, active) {
   else entry.item.removeAttribute('aria-current');
 }
 
-function createAction(action, title, key, help, run) {
+function createAction(action, title, key, help, run, icon = action === 'end' ? 'end-turn' : action) {
   const button = element('button', 'combat-command');
   button.type = 'button';
   button.dataset.combatAction = action;
   button.title = help;
   if (key) button.setAttribute('aria-keyshortcuts', key);
   const label = element('span', '', title);
-  if (action !== 'retry') button.append(combatIcon(action === 'end' ? 'end-turn' : action));
+  if (action !== 'retry') button.append(combatIcon(icon));
   button.append(label);
   if (key) {
     const shortcut = element('kbd', '', key === 'Enter' ? '↵' : key);
@@ -139,7 +147,11 @@ function createSpellMenu(act) {
 
 function contextFor(encounter, playerTurn) {
   const { phase, enemy, player, canAttack, moving, hint } = encounter;
-  if (phase === 'victory') return `${enemy.name} defeated.`;
+  if (phase === 'victory') {
+    const writing = residents[encounter.residentSite];
+    const outcome = enemy.stable ? 'unconscious' : enemy.dead ? 'dead' : '';
+    return writing?.responses[outcome] ?? `${enemy.name} defeated.`;
+  }
   if (phase === 'defeat') return player.stable ? 'The traveler is stable at 0 HP.' : 'The traveler fell.';
   if (player.hp === 0) {
     if (player.stable) return 'Stable at 0 HP.';
@@ -148,6 +160,8 @@ function contextFor(encounter, playerTurn) {
   if (!playerTurn) return `${enemy.name} is taking a turn.`;
   if (moving) return 'Moving…';
   if (hint) return hint;
+  if (encounter.grappled) return 'Grappled · movement is 0 ft.';
+  if (encounter.holding) return `Holding ${enemy.name}. Release between steps for free.`;
   if (player.prone) return 'Prone · standing costs 15 ft of movement.';
   if (!player.action) return 'Action spent.';
   if (!canAttack && (encounter.canSacredFlame || encounter.canGuidingBolt))
@@ -204,6 +218,16 @@ export function createCombatUI(root, { act }) {
   actions.retry.button.classList.add('combat-primary');
   actionBar.append(...Object.values(actions).map(({ button }) => button));
 
+  const grappleBar = element('div', 'combat-grapple-actions');
+  grappleBar.setAttribute('role', 'group');
+  grappleBar.setAttribute('aria-label', 'Grappling and nonlethal actions');
+  const grappleActions = grappleCommands.map(([action, label, available, icon, help]) => ({
+    button: createAction(action, label, '', help, act, icon).button,
+    available,
+  }));
+  grappleBar.hidden = true;
+  grappleBar.append(...grappleActions.map(({ button }) => button));
+
   const notes = element('div', 'combat-notes');
   const context = element('p', 'combat-context');
   context.id = 'combat-context';
@@ -211,7 +235,7 @@ export function createCombatUI(root, { act }) {
   latest.setAttribute('role', 'status');
   latest.setAttribute('aria-live', 'polite');
   notes.append(context, latest);
-  dock.append(tools, turnState, actionBar, notes);
+  dock.append(tools, grappleBar, turnState, actionBar, notes);
   panel.append(initiative, dock);
   root.append(panel);
 
@@ -263,6 +287,11 @@ export function createCombatUI(root, { act }) {
       button.disabled = !canAct || (action === 'stand' ? player.remainingFeet < 15
         : !player.action || (action === 'attack' && !canAttack));
     }
+    for (const { button, available } of grappleActions) {
+      button.hidden = !active || !encounter[available];
+      button.disabled = moving;
+    }
+    grappleBar.hidden = grappleActions.every(({ button }) => button.hidden);
     actionBar.classList.toggle('has-stand', !actions.stand.button.hidden);
     actionBar.classList.toggle('is-outcome', !active);
     actions.end.button.hidden = phase === 'defeat';
@@ -273,10 +302,14 @@ export function createCombatUI(root, { act }) {
     write(context, contextFor(encounter, playerTurn));
 
     const entries = (encounter.log ?? []).map((event) => typeof event === 'string' ? event : event.message);
-    const logKey = entries.join('\n');
-    log.hidden = entries.length === 0;
+    const oath = enemy.name === 'Barrow sentinel'
+      ? '“At flood, bar the eastern span. Admit no cart until the bell.” The sentinel still serves its watch.' : '';
+    const logKey = [oath, ...entries].join('\n');
+    log.hidden = !oath && entries.length === 0;
     if (logKey !== previousLog) {
-      history.replaceChildren(...entries.slice(-12).reverse().map((line) => element('li', '', line)));
+      const recent = entries.slice(-12).reverse();
+      if (oath) recent.unshift(oath);
+      history.replaceChildren(...recent.map((line) => element('li', '', line)));
       write(latest, entries.at(-1) ?? '');
       previousLog = logKey;
     }

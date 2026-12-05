@@ -5,9 +5,10 @@ using System.Linq;
 namespace Tervain;
 
 public enum DndSide { Player, Sentinel }
-public enum DndAction { Attack, Dash, Disengage, Dodge, Stand }
+public enum DndAction { Attack, Dash, Disengage, Dodge, Stand, Subdue }
 public enum DndSpell { SacredFlame, GuidingBolt, CureWounds }
 public enum DndOutcome { Ongoing, Victory, Defeat }
+public enum DndOpponent { Sentinel, Torren, Mara }
 
 public sealed record DndEvent(
     int Id,
@@ -29,7 +30,8 @@ public sealed record DndEvent(
     int RollMode = 0,
     int? SaveDc = null,
     int[] Dice = null,
-    int? Healing = null);
+    int? Healing = null,
+    int? OpposedTotal = null);
 
 public sealed record DndBattleSave(
     uint RandomState,
@@ -55,7 +57,11 @@ public sealed record DndBattleSave(
     int EventSequence,
     DndEvent[] Events,
     int SpellSlots = DndEncounter.MaxSpellSlots,
-    int GuidingBoltExpiresRound = 0);
+    int GuidingBoltExpiresRound = 0,
+    DndOpponent Opponent = DndOpponent.Sentinel,
+    bool PlayerHolding = false,
+    bool OpponentHolding = false,
+    bool OpponentSubdued = false);
 
 // Combat, damage and conditions are implemented against the 2014 SRD 5.1.
 // The Journey supplies line of sight, melee reach, and the movement cost of each hex.
@@ -69,19 +75,32 @@ public sealed class DndEncounter
     public const int HexFeet = 5;
     public const int MaxSpellSlots = 2;
     const int PlayerDexterity = 2;
-    const int SentinelDexterity = 1;
     const int PlayerAttackBonus = 5;
-    const int SentinelAttackBonus = 3;
     const int PlayerDamageBonus = 3;
-    const int SentinelDamageBonus = 1;
+    const int PlayerAthletics = 5;
     const int SpellcastingModifier = 2;
     const int SpellAttackBonus = 4;
-    const int SpellSaveDc = 12;
+    internal const int SpellSaveDc = 12;
     const int EventLimit = 12;
     const uint DefaultSeed = 0x9e3779b9U;
 
+    sealed record OpponentStats(string Name, int MaxHp, int Armor, int Dexterity, int Athletics, int Acrobatics,
+        int AttackBonus, int DamageBonus);
+
+    static readonly OpponentStats Sentinel = new("Barrow sentinel", SentinelMaxHp, SentinelArmor, 1, 2, 1, 3, 1);
+    static readonly OpponentStats Torren = new("Torren", 14, 12, 1, 4, 1, 4, 2);
+    static readonly OpponentStats Mara = new("Mara Venn", 16, 13, 2, 1, 4, 4, 2);
+
+    static OpponentStats StatsFor(DndOpponent opponent) => opponent switch
+    {
+        DndOpponent.Torren => Torren,
+        DndOpponent.Mara => Mara,
+        _ => Sentinel,
+    };
+
     readonly Func<int, int> testDie;
     readonly List<DndEvent> events = [];
+    readonly OpponentStats stats;
     uint randomState;
     int eventSequence;
     bool disengaging;
@@ -93,7 +112,15 @@ public sealed class DndEncounter
     public int SentinelInitiative { get; private set; }
     public DndSide First => PlayerInitiative >= SentinelInitiative ? DndSide.Player : DndSide.Sentinel;
     public int PlayerHp { get; private set; }
-    public int SentinelHp { get; private set; } = SentinelMaxHp;
+    public int SentinelHp { get; private set; }
+    public int OpponentHp => SentinelHp;
+    public DndOpponent Opponent { get; }
+    public string OpponentName => stats.Name;
+    public int OpponentMaxHp => stats.MaxHp;
+    public int OpponentArmor => stats.Armor;
+    public bool PlayerHolding { get; private set; }
+    public bool OpponentHolding { get; private set; }
+    public bool OpponentSubdued { get; private set; }
     public int Movement { get; private set; }
     public bool ActionAvailable { get; private set; }
     public bool PlayerReaction { get; private set; } = true;
@@ -111,33 +138,40 @@ public sealed class DndEncounter
     public IReadOnlyList<DndEvent> Events => events;
     public DndEvent LastEvent => events.Count == 0 ? null : events[^1];
 
-    public DndEncounter(uint seed, int playerHp = PlayerMaxHp)
-        : this(seed, playerHp, null) { }
+    public DndEncounter(uint seed, int playerHp = PlayerMaxHp, DndOpponent opponent = DndOpponent.Sentinel,
+        int spellSlots = MaxSpellSlots)
+        : this(seed, playerHp, opponent, spellSlots, null) { }
 
-    internal DndEncounter(Func<int, int> die, int playerHp = PlayerMaxHp)
-        : this(DefaultSeed, playerHp, die ?? throw new ArgumentNullException(nameof(die))) { }
+    internal DndEncounter(Func<int, int> die, int playerHp = PlayerMaxHp, DndOpponent opponent = DndOpponent.Sentinel)
+        : this(DefaultSeed, playerHp, opponent, MaxSpellSlots, die ?? throw new ArgumentNullException(nameof(die))) { }
 
-    DndEncounter(uint seed, int playerHp, Func<int, int> die)
+    DndEncounter(uint seed, int playerHp, DndOpponent opponent, int spellSlots, Func<int, int> die)
     {
         testDie = die;
+        Opponent = opponent;
+        stats = StatsFor(Opponent);
+        SentinelHp = stats.MaxHp;
+        SpellSlots = Math.Clamp(spellSlots, 0, MaxSpellSlots);
         randomState = seed == 0 ? DefaultSeed : seed;
         PlayerHp = Math.Clamp(playerHp, 0, PlayerMaxHp);
         PlayerProne = PlayerHp == 0;
         PlayerReaction = PlayerHp > 0;
         PlayerInitiative = Initiative(DndSide.Player, PlayerDexterity);
-        SentinelInitiative = Initiative(DndSide.Sentinel, SentinelDexterity);
+        SentinelInitiative = Initiative(DndSide.Sentinel, stats.Dexterity);
         StartTurn(First);
     }
 
     DndEncounter(DndBattleSave save)
     {
+        Opponent = save.Opponent;
+        stats = StatsFor(Opponent);
         randomState = save.RandomState == 0 ? DefaultSeed : save.RandomState;
         PlayerInitiative = Math.Clamp(save.PlayerInitiative, 1 + PlayerDexterity, 20 + PlayerDexterity);
-        SentinelInitiative = Math.Clamp(save.SentinelInitiative, 1 + SentinelDexterity, 20 + SentinelDexterity);
+        SentinelInitiative = Math.Clamp(save.SentinelInitiative, 1 + stats.Dexterity, 20 + stats.Dexterity);
         Turn = IsSide(save.Turn) ? save.Turn : First;
         Round = Math.Max(1, save.Round);
         PlayerHp = Math.Clamp(save.PlayerHp, 0, PlayerMaxHp);
-        SentinelHp = Math.Clamp(save.SentinelHp, 0, SentinelMaxHp);
+        SentinelHp = Math.Clamp(save.SentinelHp, 0, stats.MaxHp);
         PlayerStable = PlayerHp == 0 && save.PlayerStable;
         PlayerDead = PlayerHp == 0 && !PlayerStable && save.PlayerDead;
         PlayerProne = PlayerHp == 0 || save.PlayerProne;
@@ -145,8 +179,14 @@ public sealed class DndEncounter
         DeathFailures = PlayerHp == 0 && !PlayerStable ? Math.Clamp(save.DeathFailures, 0, PlayerDead ? 3 : 2) : 0;
         Outcome = SentinelHp == 0 ? DndOutcome.Victory
             : PlayerStable || PlayerDead ? DndOutcome.Defeat : DndOutcome.Ongoing;
+        OpponentSubdued = Outcome == DndOutcome.Victory && save.OpponentSubdued;
+        if (Outcome == DndOutcome.Ongoing && PlayerHp > 0)
+        {
+            PlayerHolding = save.PlayerHolding;
+            OpponentHolding = save.OpponentHolding;
+        }
         bool canAct = Outcome == DndOutcome.Ongoing && IsConscious(Turn);
-        Movement = canAct ? Math.Clamp(save.Movement, 0, SpeedFeet * 2) : 0;
+        Movement = canAct && !IsGrappled(Turn) ? Math.Clamp(save.Movement, 0, SpeedFeet * 2) : 0;
         ActionAvailable = canAct && save.ActionAvailable;
         disengaging = canAct && save.Disengaging;
         PlayerReaction = PlayerHp > 0 && save.PlayerReaction;
@@ -164,20 +204,27 @@ public sealed class DndEncounter
     public DndBattleSave Capture() => new(randomState, Turn, Round, PlayerInitiative, SentinelInitiative, PlayerHp,
         SentinelHp, Movement, ActionAvailable, PlayerReaction, SentinelReaction, PlayerDodge, SentinelDodge,
         disengaging, DeathSuccesses, DeathFailures, PlayerProne, PlayerStable, PlayerDead, Outcome, eventSequence,
-        events.ToArray(), SpellSlots, guidingBoltExpiresRound);
+        events.ToArray(), SpellSlots, guidingBoltExpiresRound, Opponent, PlayerHolding, OpponentHolding, OpponentSubdued);
 
     public static DndEncounter Restore(DndBattleSave save) => save == null ? null : new(save);
 
-    public int StepCost(DndSide actor, int feet) => actor == DndSide.Player && PlayerProne ? feet + HexFeet : feet;
+    public bool IsHolding(DndSide actor) => actor == DndSide.Player ? PlayerHolding : OpponentHolding;
+    public bool IsGrappled(DndSide actor) => IsHolding(Other(actor));
+
+    public int StepCost(DndSide actor, int feet)
+    {
+        int cost = actor == DndSide.Player && PlayerProne ? feet + HexFeet : feet;
+        return IsHolding(actor) ? cost * 2 : cost;
+    }
 
     public bool TryStep(DndSide actor, int feet, bool fromMeleeReach, bool toMeleeReach)
     {
-        if (!CanTakeTurn(actor) || feet < HexFeet || feet > SpeedFeet || feet % HexFeet != 0)
+        if (!CanTakeTurn(actor) || IsGrappled(actor) || feet < HexFeet || feet > SpeedFeet || feet % HexFeet != 0)
             return false;
         int cost = StepCost(actor, feet);
         if (cost > Movement) return false;
         var opponent = Other(actor);
-        if (!disengaging && fromMeleeReach && !toMeleeReach && CanReact(opponent))
+        if (!disengaging && !IsHolding(actor) && fromMeleeReach && !toMeleeReach && CanReact(opponent))
         {
             SetReaction(opponent, false);
             Attack(opponent, opportunity: true);
@@ -198,23 +245,26 @@ public sealed class DndEncounter
             Record("stand", actor, "Traveler stands up for 15 feet of movement.");
             return true;
         }
-        if (!ActionAvailable || (action == DndAction.Attack && !inMeleeReach)) return false;
+        if (!ActionAvailable || ((action is DndAction.Attack or DndAction.Subdue) && !inMeleeReach) ||
+            (action == DndAction.Subdue && actor != DndSide.Player)) return false;
         switch (action)
         {
             case DndAction.Attack:
+            case DndAction.Subdue:
                 ActionAvailable = false;
-                Attack(actor, opportunity: false);
+                Attack(actor, opportunity: false, subdue: action == DndAction.Subdue);
                 return true;
             case DndAction.Dash:
-                Movement += SpeedFeet;
-                Record("dash", actor, $"{Name(actor)} dashes and gains 30 feet of movement.");
+                int speed = IsGrappled(actor) ? 0 : SpeedFeet;
+                Movement += speed;
+                Record("dash", actor, $"{Name(actor)} dashes and gains {speed} feet of movement.");
                 break;
             case DndAction.Disengage:
                 disengaging = true;
                 Record("disengage", actor, $"{Name(actor)} disengages.");
                 break;
             case DndAction.Dodge:
-                SetDodge(actor, true);
+                SetDodge(actor, !IsGrappled(actor));
                 Record("dodge", actor, $"{Name(actor)} takes the Dodge action.");
                 break;
             default:
@@ -232,6 +282,75 @@ public sealed class DndEncounter
         if (next == First && Round < int.MaxValue) Round++;
         StartTurn(next);
         return true;
+    }
+
+    public bool CanGrapple(DndSide actor, bool inMeleeReach, bool hasFreeHand = true) =>
+        CanTakeTurn(actor) && ActionAvailable && inMeleeReach && hasFreeHand && !IsHolding(actor) && IsConscious(Other(actor));
+
+    public bool TryGrapple(DndSide actor, bool inMeleeReach, bool hasFreeHand = true)
+    {
+        if (!CanGrapple(actor, inMeleeReach, hasFreeHand)) return false;
+        var target = Other(actor);
+        ActionAvailable = false;
+        int bonus = Athletics(actor);
+        var defense = BestWrestlingSkill(target);
+        if (GrappleContest("grapple", actor, "attempts a grapple", bonus, "Athletics", target, defense.Bonus, defense.Name))
+            SetHolding(actor, true);
+        return true;
+    }
+
+    public bool CanEscape(DndSide actor) => CanTakeTurn(actor) && ActionAvailable && IsGrappled(actor);
+
+    public bool TryEscape(DndSide actor)
+    {
+        if (!CanEscape(actor)) return false;
+        ActionAvailable = false;
+        var grappler = Other(actor);
+        var escape = BestWrestlingSkill(actor);
+        if (GrappleContest("escape", actor, "tries to escape", escape.Bonus, escape.Name, grappler, Athletics(grappler), "Athletics"))
+            SetHolding(grappler, false);
+        return true;
+    }
+
+    public bool TryRelease(DndSide actor)
+    {
+        if (Outcome != DndOutcome.Ongoing || !IsConscious(actor) || !IsHolding(actor)) return false;
+        SetHolding(actor, false);
+        Record("release", actor, $"{Name(actor)} releases {Name(Other(actor))}.", target: Other(actor), hit: true);
+        return true;
+    }
+
+    bool GrappleContest(string kind, DndSide actor, string action, int bonus, string skill,
+        DndSide target, int opposingBonus, string opposingSkill)
+    {
+        int roll = Roll(20), opposingRoll = Roll(20);
+        int total = roll + bonus, opposingTotal = opposingRoll + opposingBonus;
+        bool success = total > opposingTotal;
+        string result = success ? "Success." : total == opposingTotal ? "Tie. Nothing changes." : "Failed.";
+        Record(kind, actor,
+            $"{Name(actor)} {action}. {skill} {roll} + {bonus} = {total} against {Name(target)}’s {opposingSkill} {opposingRoll} + {opposingBonus} = {opposingTotal}. {result}",
+            roll, opposingRoll, bonus, total, target, hit: success, opposedTotal: opposingTotal);
+        return success;
+    }
+
+    int Athletics(DndSide actor) => actor == DndSide.Player ? PlayerAthletics : stats.Athletics;
+
+    (int Bonus, string Name) BestWrestlingSkill(DndSide actor)
+    {
+        int athletics = Athletics(actor);
+        int acrobatics = actor == DndSide.Player ? PlayerDexterity : stats.Acrobatics;
+        return acrobatics > athletics ? (acrobatics, "Acrobatics") : (athletics, "Athletics");
+    }
+
+    void SetHolding(DndSide actor, bool holding)
+    {
+        var target = Other(actor);
+        bool wasGrappled = IsGrappled(target);
+        if (actor == DndSide.Player) PlayerHolding = holding;
+        else OpponentHolding = holding;
+        if (holding) SetDodge(target, false);
+        if (Turn == target && IsConscious(target) && wasGrappled != holding)
+            Movement = holding ? 0 : SpeedFeet;
     }
 
     public bool CanCastSpell(DndSpell spell, int distanceFeet, bool hasLineOfSight)
@@ -271,29 +390,29 @@ public sealed class DndEncounter
     {
         int roll = Roll(20);
         int? other = SentinelDodge ? Roll(20) : null;
-        int total = Math.Max(roll, other ?? roll) + SentinelDexterity;
+        int total = Math.Max(roll, other ?? roll) + stats.Dexterity;
         int? damage = total < SpellSaveDc ? Roll(8) : null;
-        string result = damage.HasValue ? $"{damage} radiant damage." : "The sentinel evades the flame.";
+        string result = damage.HasValue ? $"{damage} radiant damage." : $"{OpponentName} evades the flame.";
         Record("sacred-flame", DndSide.Player,
-            $"Traveler casts Sacred Flame. Sentinel Dexterity save {DescribeRoll(roll, other, total - SentinelDexterity)} + {SentinelDexterity} = {total} against DC {SpellSaveDc}. {result}",
-            roll, other, SentinelDexterity, total, DndSide.Sentinel, damage, hit: damage.HasValue,
+            $"Traveler casts Sacred Flame. {OpponentName} Dexterity save {DescribeRoll(roll, other, total - stats.Dexterity)} + {stats.Dexterity} = {total} against DC {SpellSaveDc}. {result}",
+            roll, other, stats.Dexterity, total, DndSide.Sentinel, damage, hit: damage.HasValue,
             damageDie: damage, rollMode: other.HasValue ? 1 : 0, saveDc: SpellSaveDc);
         if (damage.HasValue) ApplyDamage(DndSide.Sentinel, damage.Value, critical: false);
     }
 
     void CastGuidingBolt(bool hostileAdjacent)
     {
-        var attack = RollAttack(SpendGuidingBolt(), hostileAdjacent || PlayerProne || SentinelDodge, SpellAttackBonus, SentinelArmor);
+        var attack = RollAttack(SpendGuidingBolt(), hostileAdjacent || PlayerProne || SentinelDodge, SpellAttackBonus, stats.Armor);
         int[] dice = attack.Hit ? new int[attack.Critical ? 8 : 4] : [];
         for (int i = 0; i < dice.Length; i++) dice[i] = Roll(6);
         int? damage = attack.Hit ? dice.Sum() : null;
         string result = attack.Critical ? $"Critical hit, {damage} radiant damage."
             : attack.Hit ? $"{damage} radiant damage." : "Miss.";
-        if (damage < SentinelHp) result += " The next attack against the sentinel has advantage through the end of Traveler’s next turn.";
+        if (damage < SentinelHp) result += $" The next attack against {OpponentName} has advantage through the end of Traveler’s next turn.";
         Record("guiding-bolt", DndSide.Player,
-            $"Traveler casts Guiding Bolt. {DescribeRoll(attack.Roll, attack.Other, attack.Total - SpellAttackBonus)} + {SpellAttackBonus} = {attack.Total} against AC {SentinelArmor}. {result}",
+            $"Traveler casts Guiding Bolt. {DescribeRoll(attack.Roll, attack.Other, attack.Total - SpellAttackBonus)} + {SpellAttackBonus} = {attack.Total} against AC {stats.Armor}. {result}",
             attack.Roll, attack.Other, SpellAttackBonus, attack.Total, DndSide.Sentinel, damage, attack.Critical,
-            attack.Hit, SentinelArmor, rollMode: attack.Mode, dice: dice);
+            attack.Hit, stats.Armor, rollMode: attack.Mode, dice: dice);
         if (damage is int dealt)
         {
             ApplyDamage(DndSide.Sentinel, dealt, attack.Critical);
@@ -327,7 +446,7 @@ public sealed class DndEncounter
         if (actor == DndSide.Player && PlayerHp == 0) DeathSave();
         bool awake = Outcome == DndOutcome.Ongoing && IsConscious(actor);
         SetReaction(actor, awake);
-        Movement = awake ? SpeedFeet : 0;
+        Movement = awake && !IsGrappled(actor) ? SpeedFeet : 0;
         ActionAvailable = awake;
     }
 
@@ -339,7 +458,7 @@ public sealed class DndEncounter
         return total;
     }
 
-    void Attack(DndSide actor, bool opportunity)
+    void Attack(DndSide actor, bool opportunity, bool subdue = false)
     {
         var target = Other(actor);
         bool targetUnconscious = actor == DndSide.Sentinel && PlayerHp == 0;
@@ -348,19 +467,20 @@ public sealed class DndEncounter
         bool disadvantage = actor == DndSide.Player && PlayerProne
             || (target == DndSide.Player ? PlayerDodge : SentinelDodge);
         bool player = actor == DndSide.Player;
-        int armor = player ? SentinelArmor : PlayerArmor;
-        int bonus = player ? PlayerAttackBonus : SentinelAttackBonus;
+        int armor = player ? stats.Armor : PlayerArmor;
+        int bonus = player ? PlayerAttackBonus : stats.AttackBonus;
         var (roll, other, mode, total, hit, naturalCritical) = RollAttack(advantage, disadvantage, bonus, armor);
         bool critical = hit && (naturalCritical || targetUnconscious);
-        int damageBonus = player ? PlayerDamageBonus : SentinelDamageBonus;
+        int damageBonus = player ? PlayerDamageBonus : stats.DamageBonus;
         int faces = player ? 8 : 6;
         int? damageDie = hit ? Roll(faces) : null;
         int? extraDie = critical ? Roll(faces) : null;
         int? damage = hit ? damageDie.Value + (extraDie ?? 0) + damageBonus : null;
 
-        string action = opportunity ? "makes an opportunity attack" : "attacks";
+        string action = opportunity ? "makes an opportunity attack" : subdue ? "strikes to subdue" : "attacks";
         string rolls = DescribeRoll(roll, other, total - bonus);
         string result = critical ? $"Critical hit, {damage} damage." : hit ? $"{damage} damage." : "Miss.";
+        if (player && subdue && damage >= SentinelHp) result += $" {OpponentName} falls unconscious and stable.";
         if (target == DndSide.Player && damage is int dealt)
         {
             if (dealt - PlayerHp >= PlayerMaxHp) result += " Traveler dies from massive damage.";
@@ -371,7 +491,7 @@ public sealed class DndEncounter
             $"{Name(actor)} {action}. {rolls} + {bonus} = {total} against AC {armor}. {result}",
             roll, other, bonus, total, target, damage, critical, hit, armor, damageDie, extraDie,
             hit ? damageBonus : null, mode);
-        if (damage.HasValue) ApplyDamage(target, damage.Value, critical);
+        if (damage.HasValue) ApplyDamage(target, damage.Value, critical, subdue);
     }
 
     (int Roll, int? Other, int Mode, int Total, bool Hit, bool Critical) RollAttack(bool advantage, bool disadvantage, int bonus, int armor)
@@ -387,13 +507,14 @@ public sealed class DndEncounter
 
     static string DescribeRoll(int roll, int? other, int chosen) => other.HasValue ? $"{roll}/{other} → {chosen}" : roll.ToString();
 
-    void ApplyDamage(DndSide target, int damage, bool critical)
+    void ApplyDamage(DndSide target, int damage, bool critical, bool subdue = false)
     {
         if (target == DndSide.Sentinel)
         {
             SentinelHp = Math.Max(0, SentinelHp - damage);
             if (SentinelHp == 0)
             {
+                OpponentSubdued = subdue;
                 SentinelReaction = false;
                 SentinelDodge = false;
                 Finish(DndOutcome.Victory);
@@ -404,6 +525,8 @@ public sealed class DndEncounter
         int was = PlayerHp;
         PlayerHp = Math.Max(0, was - damage);
         if (PlayerHp > 0) return;
+        SetHolding(DndSide.Player, false);
+        SetHolding(DndSide.Sentinel, false);
         PlayerProne = true;
         PlayerReaction = false;
         PlayerDodge = false;
@@ -474,6 +597,7 @@ public sealed class DndEncounter
         ActionAvailable = false;
         disengaging = false;
         guidingBoltExpiresRound = 0;
+        PlayerHolding = OpponentHolding = false;
     }
 
     int Roll(int faces)
@@ -493,12 +617,12 @@ public sealed class DndEncounter
     void Record(string kind, DndSide actor, string message, int? roll = null, int? other = null,
         int? bonus = null, int? total = null, DndSide? target = null, int? damage = null, bool critical = false,
         bool? hit = null, int? armor = null, int? damageDie = null, int? extraDie = null, int? damageBonus = null,
-        int rollMode = 0, int? saveDc = null, int[] dice = null, int? healing = null)
+        int rollMode = 0, int? saveDc = null, int[] dice = null, int? healing = null, int? opposedTotal = null)
     {
         if (events.Count == EventLimit) events.RemoveAt(0);
         if (eventSequence < int.MaxValue) eventSequence++;
         events.Add(new(eventSequence, kind, actor, message, roll, other, bonus, total, target, damage, critical, hit,
-            armor, damageDie, extraDie, damageBonus, rollMode, saveDc, dice, healing));
+            armor, damageDie, extraDie, damageBonus, rollMode, saveDc, dice, healing, opposedTotal));
     }
 
     bool CanTakeTurn(DndSide actor) => Outcome == DndOutcome.Ongoing && Turn == actor && IsConscious(actor);
@@ -506,7 +630,7 @@ public sealed class DndEncounter
     bool CanReact(DndSide actor) => IsConscious(actor) && (actor == DndSide.Player ? PlayerReaction : SentinelReaction);
     static DndSide Other(DndSide actor) => actor == DndSide.Player ? DndSide.Sentinel : DndSide.Player;
     static bool IsSide(DndSide side) => side is DndSide.Player or DndSide.Sentinel;
-    static string Name(DndSide actor) => actor == DndSide.Player ? "Traveler" : "Barrow Sentinel";
+    string Name(DndSide actor) => actor == DndSide.Player ? "Traveler" : OpponentName;
 
     void SetReaction(DndSide actor, bool available)
     {

@@ -108,7 +108,7 @@ public static class Vale
         if (p.X >= -19 - clearance && p.X <= -13.12f + clearance &&
             MathF.Abs(p.Y - (-3.3f + .19f * MathF.Sin((p.X + 19) / .98f))) < .09f + clearance)
             return true;
-        return Vector2.DistanceSquared(p, Sites[5].At) < .22f || Vector2.DistanceSquared(p, Sites[6].At) < .22f;
+        return false;
     }
 
     internal static bool HasFixtureClearance(Vector2 at, float clearance) => !Collides(at, clearance);

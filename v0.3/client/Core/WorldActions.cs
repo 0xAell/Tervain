@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 
 namespace Tervain;
 
-internal sealed record ItemAmount(string Id, string Name, int Count);
+internal sealed record ItemAmount(string Id, string Name, int Count, bool Bound = false);
 internal sealed record RecipeView(string Id, string Name, string Kind, string Station, string Slot, ItemAmount[] Cost,
     bool CanMake, string Description, int MaxBatch);
 internal sealed record GatherView(int Id, string Slot, string Name, float X, float Z, int Remaining, int Capacity, float Reach);
@@ -166,7 +166,7 @@ public sealed partial class Journey
             s.At.X, s.At.Y, s.Rotation, PlacementReach, Amounts(s.Contents), s.Project,
             s.Project ? s.Recipe.Cost.Select(cost => Amount(cost.Item, cost.Quantity)).ToArray() : [],
             s.Project ? Amounts(s.Delivered) : [])).ToArray(),
-        Amounts(inventory),
+        Amounts(inventory).Concat(ResidentPropertyInventory()).ToArray(),
         Recipes.Select(r => new RecipeView(r.Id, r.Name, r.Places ? "place" : "craft", r.Bench ? "bench" : "hand",
             r.Slot, r.Cost.Select(c => Amount(c.Item, c.Quantity)).ToArray(),
             r.Places ? structures.Count < PlacementLimit : CanCraft(r), r.Description, CraftLimit(r))).ToArray(),

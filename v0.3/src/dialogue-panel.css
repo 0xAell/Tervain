@@ -33,6 +33,14 @@ dialog.vale-dialogue::backdrop {
   margin: 0 0 0.5rem;
 }
 
+.vale-resident-state {
+  margin: 0 0 0.45rem;
+  color: var(--vale-muted);
+  font: 550 0.78rem/1.3 system-ui, sans-serif;
+}
+
+.vale-resident-state::first-letter { text-transform: uppercase; }
+
 .vale-dialogue-response {
   min-height: 2rem;
   margin-bottom: 0.85rem;
@@ -59,7 +67,8 @@ dialog.vale-dialogue::backdrop {
   gap: 0.3rem;
 }
 
-.vale-dialogue-choices button {
+.vale-dialogue-choices button,
+.vale-dialogue-group summary {
   display: block;
   min-height: 40px;
   padding: 0.55rem 0.75rem;
@@ -72,18 +81,39 @@ dialog.vale-dialogue::backdrop {
   font: 450 0.94rem/1.35 system-ui, sans-serif;
 }
 
-.vale-dialogue-choices button:hover {
+.vale-dialogue-choices button:enabled:hover,
+.vale-dialogue-group summary:hover {
   border-color: var(--vale-glass-rim);
   background: var(--vale-control-hover);
 }
 
-.vale-dialogue-choices button:focus-visible {
+.vale-dialogue-choices button:focus-visible,
+.vale-dialogue-group summary:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 1px;
   background: var(--vale-control-hover);
 }
 
 .vale-dialogue-choices button:disabled { cursor: wait; }
+
+.vale-dialogue-group summary {
+  display: list-item;
+  cursor: pointer;
+  color: var(--gold);
+}
+
+.vale-dialogue-group > button {
+  width: calc(100% - 0.5rem);
+  margin: 0.3rem 0 0 0.5rem;
+}
+
+.vale-dialogue-confirm {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vale-dialogue-confirm button { text-align: center; }
+
+.vale-dialogue-confirm [data-dialogue-choice='confirm-action'] { color: var(--vale-hostile); }
 
 .vale-dialogue-choices [data-dialogue-choice='leave'] {
   justify-self: end;
@@ -117,5 +147,6 @@ dialog.vale-dialogue::backdrop {
     padding: 0.85rem;
   }
 
-  .vale-dialogue-choices button { min-height: 44px; }
+  .vale-dialogue-choices button,
+  .vale-dialogue-group summary { min-height: 44px; }
 }

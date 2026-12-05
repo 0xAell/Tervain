@@ -16,14 +16,14 @@ export function projectMaterials(structure, inventory) {
   });
 }
 
-export function describeTarget(hit, state, world, siteName) {
+export function describeTarget(hit, state, world, siteName, activity = () => '') {
   if (!targetKey(hit)) return null;
   if (hit.guard) {
     if (!state.built || state.guardHealth <= 0) return null;
     const close = Math.hypot(state.x - state.guardX, state.z - state.guardZ) < 2.1;
     return {
       name: 'Barrow sentinel',
-      detail: 'Guarding the bell',
+      detail: 'Still obeying the old flood order. No cart crosses until the bell.',
       action: close ? 'Strike' : 'Approach',
       meter: [state.guardHealth, 9],
     };
@@ -80,7 +80,9 @@ export function describeTarget(hit, state, world, siteName) {
     'Talk',
     'Talk',
   ][site];
-  return action ? { name: siteName(site), detail: '', action } : null;
+  if (!action) return null;
+  const detail = site === 5 || site === 6 ? activity(site) : '';
+  return { name: siteName(site), detail, action: ['Unconscious', 'Dead'].includes(detail) ? 'Inspect' : action };
 }
 
 export function showTarget(info) {
