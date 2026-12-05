@@ -1,4 +1,5 @@
 import { voiceLines } from './voice-lines.js';
+import { renderCombatEffect } from './combat-sound.js';
 
 // The first displacement is low and rounded. Short droplets and filtered spray follow it.
 function waterImpact(ctx) {
@@ -84,6 +85,7 @@ export class Soundscape {
   constructor() {
     this.splashCount = 0;
     this.wadeCount = 0;
+    this.combatBuffers = new Map();
     this.voiceBuffers = new Map();
     this.voicePlayedAt = new Map();
     this.voiceStarts = 0;
@@ -287,6 +289,27 @@ export class Soundscape {
     };
     source.start();
     this.wadeCount++;
+  }
+  combatEffect(kind, hit = true, critical = false) {
+    if (!this.ctx || this.muted || !this.playing) return false;
+
+    const { ctx } = this;
+    const key = kind + (hit ? (critical ? ':critical' : ':hit') : ':miss');
+    let buffer = this.combatBuffers.get(key);
+    if (!buffer) {
+      const samples = renderCombatEffect(kind, hit, critical, ctx.sampleRate);
+      if (!samples) return false;
+      buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+      buffer.copyToChannel(samples, 0);
+      this.combatBuffers.set(key, buffer);
+    }
+
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(this.gain);
+    source.onended = () => source.disconnect();
+    source.start();
+    return true;
   }
   cue(type) {
     if (!this.ctx || this.muted || !this.playing) return;

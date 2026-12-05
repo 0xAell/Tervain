@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Tervain;
 static void Check(bool condition,string message){if(!condition)throw new Exception(message); Console.WriteLine("PASS "+message);}
 static void Travel(Journey j,int site){
@@ -13,6 +14,50 @@ static CombatView Encounter(Journey game) =>
     JsonSerializer.Deserialize(game.ReadCombat(), CombatDisplayContext.Default.CombatView);
 
 static Save ReadSave(Journey game) => JsonSerializer.Deserialize(game.SaveGame(), SaveContext.Default.Save);
+
+static void VerifySpellJourney(Journey world, Action<bool, string> check)
+{
+    var initial = ReadSave(world);
+    var battle = new DndEncounter(1, 8).Capture() with { RandomState = 3 };
+    Journey At(Vector2 from, Vector2 target) => Journey.Load(JsonSerializer.Serialize(initial with
+    {
+        Combat = new SavedEncounter(battle, from.X, from.Y, target.X, target.Y)
+    }, SaveContext.Default.Save));
+
+    var blocked = At(new(7.2f, -8.9f), new(12.5f, -8.9f));
+    check(Encounter(blocked) is { SpellSlots: 2, CanSacredFlame: false, CanGuidingBolt: false, CanCureWounds: true } &&
+        !blocked.CombatCommand("sacred-flame") && Encounter(blocked).Hint.Contains("out of sight"),
+        "the lodge blocks both ranged spells through the actual combat interface");
+    check(blocked.CombatCommand("cure-wounds") && Encounter(blocked).Effects.Last() is
+        { Kind: "cure-wounds", Actor: "player", Target: "player", Hit: true, Critical: false } && blocked.Hp == 12,
+        "self healing works through the combat interface without a visible hostile target");
+
+    var caster = At(new(6.4f, 0), new(9.4f, -2));
+    using var view = JsonDocument.Parse(caster.ReadCombat());
+    check(view.RootElement.GetProperty("maxSpellSlots").GetInt32() == 2 &&
+        Encounter(caster) is { SpellSlots: 2, CanSacredFlame: true, CanGuidingBolt: true, CanCureWounds: true } &&
+        caster.CombatCommand("guiding-bolt"), "the combat bridge publishes spell commands, slots, and enabled states for a visible target");
+    var resolved = Encounter(caster);
+    check(resolved is { SpellSlots: 1, CanSacredFlame: false, CanGuidingBolt: false, CanCureWounds: false } &&
+        resolved.Effects.Last() is { Kind: "guiding-bolt", Actor: "player", Target: "enemy", Hit: false, Critical: false } &&
+        !caster.CombatCommand("sacred-flame") && Math.Abs(caster.Facing - (float)Math.Atan2(3, -2)) < .001f,
+        "a ranged miss still emits a directed effect, faces the sentinel, and prevents another action in the turn");
+
+    string saved = caster.SaveGame();
+    var loaded = Journey.Load(saved);
+    check(Encounter(loaded).SpellSlots == 1 && Encounter(loaded).Effects.Last() == resolved.Effects.Last() &&
+        !Encounter(loaded).Player.Action && ReadSave(loaded).Combat.Battle.RandomState == ReadSave(caster).Combat.Battle.RandomState,
+        "a Journey save persists the spent slot, spent action, resolved effect, and dice state");
+    var old = JsonNode.Parse(saved).AsObject();
+    old["Version"] = 5;
+    var oldBattle = old["Combat"]["Battle"].AsObject();
+    oldBattle.Remove("SpellSlots");
+    oldBattle.Remove("GuidingBoltExpiresRound");
+    var migrated = Journey.Load(old.ToJsonString());
+    check(Encounter(migrated) is { SpellSlots: 2, Player.Action: false } &&
+        ReadSave(migrated).Combat.Battle.RandomState == ReadSave(caster).Combat.Battle.RandomState,
+        "version 5 encounters gain the unspent spellbook without refreshing their action or changing the dice state");
+}
 
 static Journey FightSentinel(Journey game, Action<bool, string> check)
 {
@@ -107,6 +152,7 @@ Check(!Vale.CanStand(Vale.Sites[2].At,false) && !Vale.CanStand(Vale.Sites[0].At,
 Travel(g,3);Check(g.Built && !g.Rope && g.Timber==0,"building consumes the recipe and opens the physical deck");
 var route=nav.Route(g.Player,Vale.Sites[4].Approach,true);
 Check(route.Count>0,"the restored crossing connects both banks");
+VerifySpellJourney(g, Check);
 g=FightSentinel(g,Check);
 Travel(g,4);Check(g.Bell,"bell completes the crossing");
 while(g.ReadNotice().Length>0){}

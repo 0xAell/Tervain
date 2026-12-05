@@ -14,8 +14,10 @@ internal sealed record CombatActorView(string Name, int Hp, int MaxHp, int Ac, i
     bool Reaction, int RemainingFeet, bool Prone = false, bool Stable = false, bool Dead = false,
     int DeathSuccesses = 0, int DeathFailures = 0);
 internal sealed record CombatCellView(float X, float Z, float Surface, int Feet, bool Melee);
+internal sealed record CombatEffectView(int Id, string Kind, string Actor, string Target, bool Hit, bool Critical);
 internal sealed record CombatView(string Phase, string Turn, int Round, string[] Order, CombatActorView Player,
-    CombatActorView Enemy, bool CanAttack, bool Moving, string[] Log, string Hint, CombatCellView[] Cells);
+    CombatActorView Enemy, bool CanAttack, bool Moving, string[] Log, string Hint, CombatCellView[] Cells,
+    int SpellSlots, int MaxSpellSlots, bool CanSacredFlame, bool CanGuidingBolt, bool CanCureWounds, CombatEffectView[] Effects);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(CombatView))]
@@ -99,6 +101,14 @@ public sealed partial class Journey
             EndCombatTurn(DndSide.Player);
             return true;
         }
+        var spell = command switch
+        {
+            "sacred-flame" => DndSpell.SacredFlame,
+            "guiding-bolt" => DndSpell.GuidingBolt,
+            "cure-wounds" => DndSpell.CureWounds,
+            _ => (DndSpell?)null,
+        };
+        if (spell.HasValue) return CastCombatSpell(spell.Value);
         var action = command switch
         {
             "attack" => DndAction.Attack,
@@ -120,6 +130,31 @@ public sealed partial class Journey
             Facing = MathF.Atan2(Guard.X - Player.X, Guard.Y - Player.Y);
             Say(battle.SentinelHp < GuardHp ? "hit" : "swing", "");
         }
+        RefreshBattle();
+        return true;
+    }
+
+    (int Feet, bool Visible) SpellTarget()
+    {
+        int feet = HexCoordinates.FromPosition(Player).DistanceTo(HexCoordinates.FromPosition(Guard)) * DndEncounter.HexFeet;
+        return (feet, Vale.CombatLineOfSight(Player, Guard, Built, Blocks,
+            eyeHeight: battle.PlayerProne ? .35f : .90f));
+    }
+
+    bool CastCombatSpell(DndSpell spell)
+    {
+        var (feet, visible) = spell == DndSpell.CureWounds ? (0, true) : SpellTarget();
+        if (!battle.TryCastSpell(spell, feet, visible))
+        {
+            if (battle.ActionAvailable && !visible) SetCombatHint("The sentinel is out of sight.");
+            else if (battle.ActionAvailable && spell != DndSpell.SacredFlame && battle.SpellSlots == 0)
+                SetCombatHint("No first-level spell slots remain.");
+            else if (battle.ActionAvailable && spell != DndSpell.CureWounds)
+                SetCombatHint("The sentinel is beyond the spell’s range.");
+            return false;
+        }
+        if (spell != DndSpell.CureWounds)
+            Facing = MathF.Atan2(Guard.X - Player.X, Guard.Y - Player.Y);
         RefreshBattle();
         return true;
     }
@@ -286,6 +321,8 @@ public sealed partial class Journey
         if (battle == null) return "null";
         bool playerTurn = battle.Turn == DndSide.Player;
         var phase = battle.Outcome == DndOutcome.Ongoing ? "active" : battle.Outcome.ToString().ToLowerInvariant();
+        bool canAct = phase == "active" && playerTurn && Hp > 0 && battle.ActionAvailable && !CombatMoving;
+        var (spellFeet, visible) = canAct ? SpellTarget() : (0, false);
         var view = new CombatView(phase,
             playerTurn ? "player" : "enemy", battle.Round,
             battle.PlayerInitiative >= battle.SentinelInitiative ? ["player", "enemy"] : ["enemy", "player"],
@@ -295,9 +332,19 @@ public sealed partial class Journey
             new("Barrow sentinel", GuardHp, DndEncounter.SentinelMaxHp, DndEncounter.SentinelArmor, battle.SentinelInitiative,
                 !playerTurn && battle.ActionAvailable, battle.SentinelReaction, playerTurn ? 0 : battle.Movement),
             playerTurn && Hp > 0 && battle.ActionAvailable && InMelee(), CombatMoving,
-            battle.Events.Select(e => e.Message).ToArray(), combatHint, ReachableCombatCells());
+            battle.Events.Select(e => e.Message).ToArray(), combatHint, ReachableCombatCells(),
+            battle.SpellSlots, DndEncounter.MaxSpellSlots,
+            canAct && battle.CanCastSpell(DndSpell.SacredFlame, spellFeet, visible),
+            canAct && battle.CanCastSpell(DndSpell.GuidingBolt, spellFeet, visible),
+            canAct && battle.CanCastSpell(DndSpell.CureWounds, 0, true),
+            battle.Events.Where(e => e.Target.HasValue && e.Hit.HasValue && IsCombatEffect(e.Kind))
+                .Select(e => new CombatEffectView(e.Id, e.Kind, SideName(e.Actor), SideName(e.Target.Value), e.Hit.Value, e.Critical))
+                .ToArray());
         return JsonSerializer.Serialize(view, CombatDisplayContext.Default.CombatView);
     }
+
+    static bool IsCombatEffect(string kind) => kind is "attack" or "opportunity" or "sacred-flame" or "guiding-bolt" or "cure-wounds";
+    static string SideName(DndSide side) => side == DndSide.Player ? "player" : "enemy";
 
     CombatCellView[] ReachableCombatCells()
     {
@@ -322,13 +369,15 @@ public sealed partial class Journey
         return new(battle.Capture(), player.X, player.Y, guard.X, guard.Y);
     }
 
-    void LoadEncounter(SavedEncounter saved)
+    void LoadEncounter(SavedEncounter saved, int version)
     {
         if (saved?.Battle == null || !Built || GuardHp <= 0 || Bell) return;
         var player = new Vector2(saved.PlayerX, saved.PlayerZ);
         var guard = new Vector2(saved.GuardX, saved.GuardZ);
         if (!Vale.CanStand(player, Built, Blocks) || !Vale.CanStand(guard, Built, Blocks) || player == guard) return;
-        battle = DndEncounter.Restore(saved.Battle);
+        var state = saved.Battle;
+        if (version < 6) state = state with { SpellSlots = DndEncounter.MaxSpellSlots, GuidingBoltExpiresRound = 0 };
+        battle = DndEncounter.Restore(state);
         if (battle == null) return;
         Player = player;
         Guard = guard;

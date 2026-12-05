@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { riverTrout } from './river-models.js';
 import { dressSurface, finish, paintGeometry } from './art.js';
+import { castGesture } from './combat-effects.js';
 
 const materials = new Map();
 export function material(name) {
@@ -578,6 +579,8 @@ export class Models {
         const clip = T.AnimationClip.findByName(gltf.animations, clipName);
         if (clip) actions[name] = mixer.clipAction(clip);
       }
+      const cast = key === 'traveler' ? castGesture(model) : null;
+      if (cast) actions.cast = mixer.clipAction(cast);
       outer.userData.animate = (name, dt) => {
         const next = actions[name] ?? actions.idle;
         if (next && outer.userData.action !== next) {
@@ -588,7 +591,7 @@ export class Models {
           const phase = stride ? previous.time / previous.getClip().duration : 0;
           previous?.fadeOut(0.12);
           next.reset();
-          const once = ['down', 'roll', 'strike', 'brace', 'talk'].includes(name);
+          const once = ['down', 'roll', 'strike', 'brace', 'talk', 'cast'].includes(name);
           next.setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity);
           next.clampWhenFinished = once;
           next.time = (phase % 1) * next.getClip().duration;

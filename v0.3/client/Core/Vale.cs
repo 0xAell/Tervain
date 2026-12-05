@@ -151,6 +151,25 @@ public static class Vale
         return true;
     }
 
+    internal static bool CombatLineOfSight(Vector2 start, Vector2 end, bool built, Func<Vector2, bool> occupied = null,
+        float eyeHeight = .90f)
+    {
+        if (!HexWorld.InPlayArea(start) || !HexWorld.InPlayArea(end)) return false;
+        float fromHeight = Surface(start, built) + eyeHeight;
+        float toHeight = Surface(end, built) + .90f;
+        int steps = Math.Max(2, (int)MathF.Ceiling(Vector2.Distance(start, end) / .12f));
+        for (int i = 1; i < steps; i++)
+        {
+            float amount = (float)i / steps;
+            var sample = Vector2.Lerp(start, end, amount);
+            float rayHeight = fromHeight + (toHeight - fromHeight) * amount;
+            // Use the terrain and solid footprint data. Water depth and traversable slope do not block sight.
+            if (Surface(sample, built) >= rayHeight || Collides(sample, .025f) || occupied?.Invoke(sample) == true)
+                return false;
+        }
+        return true;
+    }
+
     public static bool InReach(Vector2 from, Vector2 target, float reach, bool built, Func<Vector2, bool> occupied = null)
     {
         if (!HexWorld.InPlayArea(from) || !HexWorld.InPlayArea(target) || !float.IsFinite(reach) || reach < 0) return false;

@@ -314,7 +314,7 @@ public sealed partial class Journey
     public string SaveGame()
     {
         Dirty = false;
-        return JsonSerializer.Serialize(new Save(5, Player.X, Player.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
+        return JsonSerializer.Serialize(new Save(6, Player.X, Player.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
             SaveEncounter(), combatSeed, talkChecks.Select(pair => new SavedTalkCheck(pair.Key, pair.Value)).ToArray()), SaveContext.Default.Save);
     }
     public static Journey Load(string json)
@@ -324,7 +324,7 @@ public sealed partial class Journey
         try
         {
             var s = JsonSerializer.Deserialize(json, SaveContext.Default.Save);
-            if (s is null || s.Version is not (3 or 4 or 5)) return game;
+            if (s is null || s.Version is not (3 or 4 or 5 or 6)) return game;
             game.Built = s.Built; game.Bell = s.Built && s.Bell;
             game.GuardHp = s.Built && (s.GuardDown || game.Bell) ? 0 : DndEncounter.SentinelMaxHp;
             if (s.World != null) game.LoadWorld(s.World);
@@ -342,7 +342,7 @@ public sealed partial class Journey
             foreach (var check in s.TalkChecks ?? [])
                 if (check != null && check.Site is (5 or 6) && check.Roll is >= 1 and <= 20)
                     game.talkChecks.TryAdd(check.Site, check.Roll);
-            game.LoadEncounter(s.Combat);
+            game.LoadEncounter(s.Combat, s.Version);
         }
         catch (JsonException) { }
         return game;
