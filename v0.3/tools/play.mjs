@@ -56,7 +56,7 @@ try {
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.10');
+  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.11');
   assert.deepEqual(await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip])), [
     ['traveler', 'Idle'],
     ['ferryman', 'Idle'],
@@ -148,7 +148,7 @@ try {
         const voice = tervainQA.audio.voice;
         const caption = document.querySelector('#status').textContent;
         return voice.active && voice.starts === starts && voice.speaker === speaker &&
-          voice.clip === clip && voice.text && caption.includes(speaker) && caption.includes(voice.text);
+          voice.clip === clip && voice.text && caption === `${speaker}: ${voice.text}`;
       },
       { speaker, starts, clip },
       { timeout: routeTimeout },
@@ -159,6 +159,15 @@ try {
       { timeout: routeTimeout },
     ),
   ]);
+  const waitForGuidance = (page, starts, guidance) => page.waitForFunction(
+    ({ starts, guidance }) => {
+      const voice = tervainQA.audio.voice;
+      return !voice.active && voice.starts === starts &&
+        document.querySelector('#status').textContent.includes(guidance);
+    },
+    { starts, guidance },
+    { timeout: routeTimeout },
+  );
   assert.equal(await page.evaluate(() => tervainQA.audio.voice.starts), 0);
   const mara = await findTarget(page, { site: 6 });
   assert.ok(mara, 'Mara can be hovered and selected');
@@ -174,7 +183,8 @@ try {
   await page.locator('#pause').click();
   await page.waitForFunction(() => tervainQA.paused && !tervainQA.audio.voice.active);
   await page.locator('#resume').click();
-  assert.ok(await page.evaluate(() => !tervainQA.audio.voice.active && tervainQA.audio.voice.starts === 1));
+  await waitForGuidance(page, 1, 'Three grain carts on my ledger.');
+  assert.ok(!(await page.locator('#status').textContent()).includes('I am Mara Venn.'));
   await snap(page, 'reeve');
   const torren = await findTarget(page, { site: 5 });
   assert.ok(torren, 'Torren has a world target');
@@ -182,8 +192,16 @@ try {
   await waitForRecording(page, 'Torren', 2, 'ferryman', 'torren-intro');
   await page.keyboard.press('m');
   await page.waitForFunction(() => tervainQA.audio.muted && !tervainQA.audio.voice.active);
+  await waitForGuidance(page, 2, 'sound timber on the track behind my house.');
+  await page.getByRole('button', { name: 'Talk', exact: true }).click();
+  await waitForGuidance(page, 2, 'sound timber on the track behind my house.');
+  await page.keyboard.press('m');
+  await page.waitForFunction(() => !tervainQA.audio.muted);
+  await waitForGuidance(page, 2, 'sound timber on the track behind my house.');
+  await page.keyboard.press('m');
+  await page.waitForFunction(() => tervainQA.audio.muted);
   await snap(page, 'ferryman');
-  console.log('Mara and Torren speak on interaction with matching captions. Pause and mute stop playback.');
+  console.log('Dialogue shows the spoken line by itself and returns to guidance on pause or mute.');
   const timber = await findTarget(page, { site: 0 });
   assert.ok(timber, 'Site zero can be selected');
   await page.mouse.click(...timber);
@@ -335,7 +353,9 @@ try {
   await afterBell.getByRole('button', { name: 'Talk', exact: true }).click();
   await afterBell.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   assert.equal(await afterBell.evaluate(() => tervainQA.audio.voice.starts), 2, 'Repeated Talk does not restart the line');
-  console.log('Both residents give different recorded lines after the crossing reopens.');
+  await waitForGuidance(afterBell, 2, 'grain carts can cross before sundown.');
+  assert.ok(!(await afterBell.locator('#status').textContent()).includes('Whatever you did down there'));
+  console.log('Both residents give different recorded lines after the crossing reopens, followed by quest guidance.');
   await afterBellContext.close();
   const riverContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });
   const riverPage = await riverContext.newPage();
@@ -416,11 +436,25 @@ try {
   await phone
     .getByRole('button', { name: 'New Journey', exact: true })
     .tap({ timeout: routeTimeout });
-  let mobileTimber;
-  for (let i = 0; !mobileTimber && i < 15; i++) {
-    mobileTimber = await findTarget(phone, { site: 0 });
-    if (!mobileTimber) await phone.evaluate(() => new Promise(requestAnimationFrame));
-  }
+  const findMobileSite = async (site) => {
+    for (let i = 0; i < 15; i++) {
+      const target = await findTarget(phone, { site });
+      if (target) return target;
+      await phone.evaluate(() => new Promise(requestAnimationFrame));
+    }
+    return null;
+  };
+  const mobileMara = await findMobileSite(6);
+  assert.ok(mobileMara, 'A tap can select Mara');
+  await phone.touchscreen.tap(...mobileMara);
+  await phone.getByRole('button', { name: 'Talk', exact: true }).tap();
+  await waitForGuidance(phone, 0, 'Three grain carts on my ledger.');
+  const mobileCaption = await phone.locator('#status').boundingBox();
+  const mobileTarget = await phone.locator('#target').boundingBox();
+  assert.ok(mobileCaption && mobileCaption.x >= 0 && mobileCaption.x + mobileCaption.width <= 390 &&
+    (!mobileTarget || mobileCaption.y + mobileCaption.height <= mobileTarget.y),
+    'Muted dialogue guidance fits above the interaction panel on a phone');
+  const mobileTimber = await findMobileSite(0);
   assert.ok(mobileTimber, 'A tap can select the timber pile');
   await phone.touchscreen.tap(...mobileTimber);
   await phone.locator('#target-action').filter({ hasText: 'Gather timber' }).tap();

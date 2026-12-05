@@ -191,18 +191,19 @@ export class Soundscape {
     }
     return this.voiceBuffers.get(clip);
   }
-  async speak(clip, speaker, text) {
-    if (!this.ctx || !this.playing || this.muted) return;
-    if (this.voiceRequest?.clip === clip || this.voice?.clip === clip) return;
+  async speak(clip, speaker, text, deadline) {
+    if (!this.ctx || !this.playing || this.muted) return false;
+    if (this.voiceRequest?.clip === clip || this.voice?.clip === clip) return false;
     const previous = this.voicePlayedAt.get(clip);
-    if (previous !== undefined && this.ctx.currentTime - previous < 6) return;
+    if (previous !== undefined && this.ctx.currentTime - previous < 6) return false;
     this.stopVoice();
     const request = { clip, speaker, text };
     this.voiceRequest = request;
     try {
       const buffer = await this.loadVoice(clip);
-      if (this.voiceRequest !== request) return;
+      if (this.voiceRequest !== request) return false;
       this.voiceRequest = null;
+      if (performance.now() >= deadline) return false;
       const ctx = this.ctx, now = ctx.currentTime;
       const start = Math.max(now + 0.012, this.voiceReadyAt ?? 0);
       const source = ctx.createBufferSource(), envelope = ctx.createGain();
@@ -224,8 +225,10 @@ export class Soundscape {
       this.voicePlayedAt.set(clip, start);
       this.ambience.gain.setTargetAtTime(0.76, now, 0.085);
       this.voiceStarts++;
+      return true;
     } catch {
       if (this.voiceRequest === request) this.voiceRequest = null;
+      return false;
     }
   }
   stopVoice() {
@@ -240,9 +243,10 @@ export class Soundscape {
     this.voice = null;
     this.ambience.gain.setTargetAtTime(1, now, 0.18);
   }
+  get speaking() { return !!this.voice; }
   get voiceState() {
     const { speaker = null, text = null, clip = null } = this.voice ?? {};
-    return { starts: this.voiceStarts, active: !!this.voice, speaker, text, clip };
+    return { starts: this.voiceStarts, active: this.speaking, speaker, text, clip };
   }
   splash(distance, pan) {
     if (!this.ctx || this.muted || !this.playing || distance >= 13) return;

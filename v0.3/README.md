@@ -1,10 +1,10 @@
-# The Reed Crossing · Tervain 0.3.10
+# The Reed Crossing · Tervain 0.3.11
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
 Mara Venn waits by the west road with a ledger of stranded grain carts. Speak to her when you arrive and again after ringing the bell. Torren tends the west landing and can give directions at any point. Reeds, schist and a moored skiff line the water. From the bridge, watch the trout breach and listen for the soft splash on the side where it lands. Press M or use the sound button in the journal to mute or enable all game audio.
 
-Mara and Torren have short recorded lines when you first speak to them and after you ring the bell. The caption includes the recorded words and their current advice. The original archive takes for Mara are `mara.intro` and `d.mara_ledger`. Torren’s lines use excerpts from Joss’s `d.joss_intro` and `joss.after` performances. [Voice recording credits](../public/world-audio-licenses.html).
+Mara and Torren have short recorded lines at the start of the crossing and after you ring the bell. Their current advice appears in the caption as soon as the recording finishes. With sound muted, the advice appears when you talk to them. The original archive takes for Mara are `mara.intro` and `d.mara_ledger`. Torren’s lines use excerpts from Joss’s `d.joss_intro` and `joss.after` performances. [Voice recording credits](../public/world-audio-licenses.html).
 
 ![The traveler on Bellwether Vale’s hex terrain with the ferry house and Rillford landing in view](docs/rillford-hex.webp)
 
