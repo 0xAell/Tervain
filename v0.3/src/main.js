@@ -5,6 +5,7 @@ import { ValeScene } from './scene.js';
 import { Soundscape } from './sound.js';
 import { sentinelVoice, voiceByClip } from './voice-lines.js';
 import { createCampaignPanel } from './campaign-panel.js';
+import { createStoryReader } from './story-reader.js';
 import { fieldPack } from './field-pack.js';
 import { describeTarget, nearbyChoice, showHover, showNearby, showTarget, targetKey } from './target-ui.js';
 import { createCombatUI } from './combat-ui.js';
@@ -33,6 +34,7 @@ let core,
   combatUI,
   dialoguePanel,
   campaignPanel,
+  storyReader,
   encounter = null,
   combatStamp,
   playing = false,
@@ -133,6 +135,18 @@ function showStoryCue(clip) {
   storyCaptionUntil = performance.now() + Math.max(4300, 1100 + length * 47);
   playDialogueVoice(lead ?? line, lead ? line : null);
 }
+function openWriting(id) {
+  if (!storyReader.open(id)) return;
+  campaignPanel.close();
+  closeDialogue();
+  clearStoryCaption();
+  clearHover();
+  field.close();
+  keys.clear();
+  pointer = undefined;
+  core.ReleaseMovement();
+}
+
 function openCampaign(site) {
   const scene = JSON.parse(core.CampaignScene(site));
   if (!scene) return;
@@ -185,6 +199,7 @@ function showTitle() {
   field.reset();
   clearTarget();
   campaignPanel?.close();
+  storyReader?.close();
   clearStoryCaption();
   closeDialogue();
   encounter = null;
@@ -200,6 +215,7 @@ function showTitle() {
 }
 function start(fresh = false) {
   campaignPanel.close();
+  storyReader.close();
   clearStoryCaption();
   closeDialogue();
   core.Start(fresh ? '' : readSave());
@@ -278,6 +294,7 @@ function refreshCombat({ restored = false } = {}) {
   if (encounter?.phase === 'active' && previous?.phase !== 'active') {
     field.reset();
     campaignPanel.close();
+    storyReader.close();
     clearStoryCaption();
     closeDialogue();
     clearTarget();
@@ -329,7 +346,7 @@ function selectTarget(hit) {
   refreshTarget();
 }
 function canInteractNearby() {
-  return playing && !paused && !encounter && !dialoguePanel?.active && !campaignPanel?.active && !field.opened && !field.placing && state.work < 0;
+  return playing && !paused && !encounter && !dialoguePanel?.active && !campaignPanel?.active && !storyReader?.active && !field.opened && !field.placing && state.work < 0;
 }
 function currentNearbyChoice() {
   return nearbyChoice(core.Nearby(), targetInfo, selected, hovered, trackedObjective(town, trackedJob)?.site);
@@ -357,7 +374,7 @@ function refreshTarget() {
     selected = undefined;
     view.setFocus(null, { selected: true });
   }
-  const shown = encounter || dialoguePanel?.active || campaignPanel?.active || field.opened || field.placing ? null : info;
+  const shown = encounter || dialoguePanel?.active || campaignPanel?.active || storyReader?.active || field.opened || field.placing ? null : info;
   const shortcut = !!shown && targetKey(selected) === nearby?.key;
   const signature = shown ? `${JSON.stringify(shown)}|${shortcut}` : '';
   if (signature !== lastTarget) {
@@ -428,19 +445,20 @@ function pause() {
   clearTarget();
   save();
   campaignPanel.close();
+  storyReader.close();
   clearStoryCaption();
   closeDialogue();
   sound.pause();
   el('journal').textContent = core.Objective();
   el('journal-time').textContent = core.ResidentClock();
-  showTownJournal(town, trackedJob, trackTownJob);
+  showTownJournal(town, trackedJob, trackTownJob, openWriting);
   el('long-rest').hidden = !core.CanLongRest();
   el('menu').showModal();
   el('resume').focus();
 }
 function trackTownJob(id) {
   trackedJob = trackedJob === id ? undefined : id;
-  showTownJournal(town, trackedJob, trackTownJob);
+  showTownJournal(town, trackedJob, trackTownJob, openWriting);
   refreshHud();
 }
 function resume() {
@@ -496,6 +514,13 @@ el('pack-toggle').addEventListener('click', () => {
 }, { capture: true });
 addEventListener('keydown', (e) => {
   if (!playing || paused || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (storyReader?.active) {
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      if (!e.repeat) storyReader.close();
+    } else if (e.code === 'KeyM' && !e.repeat) toggleSound();
+    return;
+  }
   if (campaignPanel?.active) {
     if (e.code === 'Escape') {
       e.preventDefault();
@@ -714,7 +739,7 @@ el('world').addEventListener(
   { passive: false },
 );
 function steerPointer(now) {
-  if (!pointer || encounter || dialoguePanel.active || campaignPanel.active || field.opened || field.placing) return null;
+  if (!pointer || encounter || dialoguePanel.active || campaignPanel.active || storyReader.active || field.opened || field.placing) return null;
   if (pointer.checkHold && now - pointer.pressedAt >= primaryHoldMs) {
     pointer.checkHold = false;
     const hit = view.pick(pointer.x, pointer.y);
@@ -737,7 +762,7 @@ function frame(now) {
     if (dialoguePanel.active) {
       core.TalkTime(dt, dialogueSite);
       dialoguePanel.sync(now);
-    } else if (campaignPanel.active) core.Tick(dt, 0, 0, false);
+    } else if (campaignPanel.active || storyReader.active) core.Tick(dt, 0, 0, false);
     else core.Tick(
       dt,
       steering?.[0] ?? x * Math.cos(a) + z * Math.sin(a),
@@ -767,6 +792,8 @@ function frame(now) {
       const type = s.slice(0, i), text = s.slice(i + 1);
       if (type === 'talk') dialogue(text);
       else if (type === 'story') showStoryCue(text);
+      else if (type === 'reading') openWriting(text);
+      else if (type === 'life-bell-echo') sound.cue('bell', { delay: 0.68 });
       else if (type === 'council') openCampaign(Number(text));
       else if (type === 'warn' && encounter?.residentSite < 0) {
         sound.cue(type);
@@ -806,7 +833,7 @@ function frame(now) {
   }
   guidance.update(state, {
     enabled: playing,
-    busy: !!encounter || paused || dialoguePanel.active || campaignPanel.active || field.opened || field.placing,
+    busy: !!encounter || paused || dialoguePanel.active || campaignPanel.active || storyReader.active || field.opened || field.placing,
     objective: objective?.site >= 0 ? { site: objective.site, label: objective.title } : null,
     landmarks: town?.sites,
   });
@@ -864,6 +891,9 @@ async function open() {
       finishConversation();
       el('world').focus({ preventScroll: true });
     },
+  });
+  storyReader = createStoryReader(el('hud'), {
+    onClose() { if (!paused) el('world').focus({ preventScroll: true }); },
   });
   refreshWorld(true);
   refreshTown(true);

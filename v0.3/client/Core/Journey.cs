@@ -10,7 +10,8 @@ namespace Tervain;
 public sealed record Save(int Version, float X, float Z, int Timber, int Rush, bool Rope, bool Built, bool GuardDown, bool Bell,
     int Hp, SavedWorld World = null, SavedEncounter Combat = null, uint CombatSeed = 0, SavedTalkCheck[] TalkChecks = null,
     SavedResidents Residents = null, SavedResidentClock ResidentClock = null, int SharedSpellSlots = DndEncounter.MaxSpellSlots,
-    SavedCraftJob[] CraftJobs = null, SavedOpeningTown Town = null, SavedSentinelParley Aldric = null, SavedCampaign Campaign = null);
+    SavedCraftJob[] CraftJobs = null, SavedOpeningTown Town = null, SavedSentinelParley Aldric = null, SavedCampaign Campaign = null,
+    SavedValeLife ValeLife = null);
 [JsonSerializable(typeof(Save))]
 internal partial class SaveContext : JsonSerializerContext { }
 
@@ -78,6 +79,7 @@ public sealed partial class Journey
         1 => "Cut rushes from the riverbank",
         2 => "Braid a rope at the workbench",
         3 => "Repair the crossing",
+        4 when AwaitingCoda => "Return to Rillford for Bell Night",
         4 => SentinelBlocksPassage ? "Drive the barrow guard from the bell" : "Ring the Rillford bell",
         WatchwordSite => "Call the flood watchword",
         WaystationSite => "Report to Rillford waystation",
@@ -204,6 +206,7 @@ public sealed partial class Journey
     }
     void BeginSite(int i)
     {
+        if (BeginLifeSite(i)) return;
         if (i == 5 && ReturnOarRing(i)) return;
         if (i is FloodPostSite or WatchwordSite)
         {
@@ -296,6 +299,7 @@ public sealed partial class Journey
                 Add(Item.Wood, -1);
                 Add(Item.Rope, -1);
                 Built = true;
+                RememberWriting("memory-first-knot");
                 Say("build", "");
                 Say("story", "reed-bridge-ready");
                 break;
@@ -420,7 +424,7 @@ public sealed partial class Journey
         Dirty = false;
         return JsonSerializer.Serialize(new Save(9, Player.X, Player.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
             SaveEncounter(), combatSeed, talkChecks.Select(pair => new SavedTalkCheck(pair.Key, pair.Value)).ToArray(),
-            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots, SaveCrafts(), town, aldric, campaign), SaveContext.Default.Save);
+            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots, SaveCrafts(), town, aldric, campaign, CaptureValeLife()), SaveContext.Default.Save);
     }
     public static Journey Load(string json)
     {
@@ -433,6 +437,7 @@ public sealed partial class Journey
             game.Built = s.Built; game.Bell = s.Built && s.Bell;
             game.LoadOpeningTown(s.Town);
             game.LoadCampaign(s.Campaign);
+            game.LoadValeLife(s.ValeLife);
             if (s.World != null) game.LoadWorld(s.World);
             else
             {

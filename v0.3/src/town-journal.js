@@ -1,3 +1,5 @@
+import { writings } from './story-writings.js';
+
 function canTrack(job) {
   return job.id !== 'grain-road' && job.site >= 0 && (job.status === 'available' || job.status === 'active');
 }
@@ -27,8 +29,30 @@ function showCampaign(campaign) {
   section.append(seals, standings);
 }
 
-export function showTownJournal(town, pin, track) {
+function showWritings(ids, read) {
+  const section = document.getElementById('journal-writings');
+  const list = document.getElementById('journal-writing-list');
+  const known = (ids ?? []).filter(id => Object.hasOwn(writings, id));
+  section.hidden = known.length === 0;
+  const focused = document.activeElement?.dataset.readWriting;
+  list.replaceChildren(...known.map(id => {
+    const heading = writings[id];
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.readWriting = id;
+    button.dataset.actionTone = 'record';
+    button.textContent = heading.title;
+    button.addEventListener('click', () => read(id));
+    row.append(button);
+    return row;
+  }));
+  if (focused) list.querySelector(`[data-read-writing="${CSS.escape(focused)}"]`)?.focus();
+}
+
+export function showTownJournal(town, pin, track, read) {
   showCampaign(town?.campaign);
+  showWritings(town?.life?.writings, read);
   const objective = town?.objective;
   const detail = document.getElementById('journal-detail');
   detail.textContent = objective?.detail ?? '';

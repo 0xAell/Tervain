@@ -35,23 +35,45 @@ public static class Vale
         new("water-council", "Rillford water council", 17.55f, 4.5f, 1.75f, .1f, 1.05f),
         new("halvar-ring", "Willow roots below the ferry", -5.9f, 8.8f, 1.35f, -.7f, .25f),
         new("hill-road", "Three Roads junction", 18.05f, 1.0f, 1.55f, .65f, -.5f),
-        .. ExpeditionLandmarks(),
+        .. ExpeditionLandmarks(NeonExpeditions.Regions.SelectMany(region => region.Stops).Append(NeonExpeditions.Finale)),
     ];
 
-    static Landmark[] ExpeditionLandmarks()
+    internal static Landmark[] ExpeditionLandmarks(IEnumerable<ExpeditionStop> stops)
     {
-        (string Id, float X, float Z)[] positions =
+        // Vale.Sites and the client use the numeric site ID as the array index.
+        const int firstExpeditionSite = 20;
+        (int Site, string Id, float X, float Z)[] positions =
         [
-            ("alder-seep", -16.8f, -5.8f), ("millhaven-wharf", -18.2f, -8.7f),
-            ("grain-ramp", -15.9f, -11.0f), ("bramblekeep", -10.45f, -10.7f),
-            ("windrow", 7.7f, -7.5f), ("ancestor-cairn", 15.15f, -7.9f),
-            ("kragholt", 17.6f, -9.85f), ("frost-spire", 12.7f, -11.1f),
-            ("redstep", -9.9f, 7.2f), ("qas-clock", -13.6f, 8.4f),
-            ("old-marah", -17.8f, 11), ("qas-court", -9.55f, 11.7f),
-            ("vespergate", 18.1f, -2.6f),
+            (20, "alder-seep", -16.8f, -5.8f), (21, "millhaven-wharf", -18.2f, -8.7f),
+            (22, "grain-ramp", -15.9f, -11.0f), (23, "bramblekeep", -10.45f, -10.7f),
+            (24, "windrow", 7.7f, -7.5f), (25, "ancestor-cairn", 15.15f, -7.9f),
+            (26, "kragholt", 17.6f, -9.85f), (27, "frost-spire", 12.7f, -11.1f),
+            (28, "redstep", -9.9f, 7.2f), (29, "qas-clock", -13.6f, 8.4f),
+            (30, "old-marah", -17.8f, 11), (31, "qas-court", -9.55f, 11.7f),
+            (32, "vespergate", 18.1f, -2.6f),
         ];
-        return NeonExpeditions.Regions.SelectMany(region => region.Stops).Append(NeonExpeditions.Finale)
-            .Zip(positions, (stop, spot) => new Landmark(spot.Id, stop.Name, spot.X, spot.Z, 1.65f, 0, .95f)).ToArray();
+
+        var stopsBySite = new Dictionary<int, ExpeditionStop>();
+        foreach (var stop in stops)
+        {
+            if (!stopsBySite.TryAdd(stop.Site, stop))
+                throw new InvalidOperationException($"Duplicate expedition stop at site {stop.Site}.");
+        }
+
+        var landmarks = new Landmark[positions.Length];
+        foreach (var position in positions)
+        {
+            int index = position.Site - firstExpeditionSite;
+            if (index < 0 || index >= landmarks.Length || landmarks[index] != null)
+                throw new InvalidOperationException($"Expedition landmark site {position.Site} is duplicated or outside the consecutive site range.");
+            if (!stopsBySite.Remove(position.Site, out var stop))
+                throw new InvalidOperationException($"Expedition landmark site {position.Site} has no authored stop.");
+            landmarks[index] = new(position.Id, stop.Name, position.X, position.Z, 1.65f, 0, .95f);
+        }
+        if (stopsBySite.Count > 0)
+            throw new InvalidOperationException($"Expedition stop at site {stopsBySite.Keys.Min()} has no landmark coordinates.");
+
+        return landmarks;
     }
 
     public static float RiverX(float z) => 1.65f + 1.15f * MathF.Sin(z * 0.13f) + 0.43f * MathF.Sin(z * 0.32f);

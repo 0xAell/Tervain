@@ -121,6 +121,7 @@ public sealed partial class Journey
             return;
         }
         Add(output, job.Count);
+        if (output == Item.Rope) RememberWriting("memory-first-knot");
         crafts.Remove(index);
         Changed();
         Say("craft", job.Count == 1 ? ItemNames[(int)output] + " ready." : job.Count + " × " + ItemNames[(int)output] + " ready.");

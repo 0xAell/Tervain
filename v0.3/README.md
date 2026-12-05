@@ -1,10 +1,12 @@
-# The Witness Roads · Tervain 0.3.16
+# The Witness Roads · Tervain 0.3.17
 
 Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
 
 The old flood post names Sir Aldric Fen. Its watchword gives the traveler one History check to end his watch without a fight. The waystation report opens **The Dry Bell**. Investigate the spring intake, cracked sluice and expired quarry permit. The water council can give either side first draw or record a witnessed rotation.
 
 Follow the Hill Road to three independent expeditions for Alder Basin, Rimeward Heights and Saltward Expanse. Their landmarks sit within the current hex world. Read records, gather and spend supplies at worksites, and negotiate each region’s agreement. The journal records regional standing and the five Witness Seals. Once all three delegations are ready, Vespergate offers the Iron Charter, Open Ledger or Still Water. Still Water requires witnessed agreements in all three regions and at Rillford. Recovering Halvar’s oar-ring gives the traveler a reason to return to Torren. Sister Edda keeps the ring with the ferry register if Torren can no longer receive it. [Campaign bible](../docs/world/campaign-gothic3-structure.md) · [Neon Narrative PR](https://github.com/0xAell/Tervain/pull/985).
+
+The field journal keeps inscriptions, letters, rulings, and fragments of the Traveler’s memory as you find them. Read Mara’s ledger before the water council to put names to the households affected by your choice. The council and Assembly show what each decision will change. After the Assembly, return to Rillford to ring Bell Night or share a quiet farewell with Corvin at the Spire. Both visits use the same Vale map as the campaign. [Letters and found things](../docs/world/letters-and-found-things.md) · [Keeping the story human](../docs/design/narrative-soul.md).
 
 Mara Venn starts the day by the west road with a ledger of stranded grain carts. Torren starts at the landing where he watches the water. They walk between the cottage, workbench, abutment, and river as their work changes. Use the Camp journal to check the time. Reeds, schist and a moored skiff line the water. From the bridge, watch the trout breach and listen for the soft splash on the side where it lands. Press M or use the sound button in the journal to mute or enable all game audio.
 

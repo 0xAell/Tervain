@@ -216,7 +216,7 @@ internal static class NeonCampaignChecks
         var chosen = assembly.Choices.Single(choice => choice.Id == ending);
         Require(game.ChooseCampaign(Assembly, ending), "local Assembly decision " + ending);
         game = Reload(game);
-        check(Town(game).Campaign.Ending == ending && game.ObjectiveSite == -1 && game.Objective == chosen.Label &&
+        check(Town(game).Campaign.Ending == ending && game.ObjectiveSite == 4 && game.Objective.Contains("Bell Night") &&
             !game.ChooseCampaign(Assembly, ending) && Scene(game, Assembly) == null,
             $"the chosen {ending} ending persists and cannot be replayed for duplicate rewards");
     }
