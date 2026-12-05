@@ -455,6 +455,7 @@ async function open() {
       waterAt(x, z) { return core.WaterDepth(x, z, !!state.built); },
       riverCenter(z) { return core.RiverCenter(z); },
       get wading() { return view.wading.snapshot; },
+      get lighting() { return view.lighting.snapshot; },
       pick(x, y) { return view.pick(x, y); },
       get playing() {
         return playing;

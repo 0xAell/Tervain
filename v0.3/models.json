@@ -48,7 +48,14 @@
   },
   "cottage": {
     "source": "v0.3/assets/models/glb/buildings/tervain_cottage_rillford.glb",
-    "height": 4.65
+    "height": 4.65,
+    "emitters": [
+      { "kind": "lantern", "position": [0.72, 2.3055, 3.12] },
+      { "kind": "window", "position": [-1.82, 2.08, 2.35], "outward": [0, 0, 1] },
+      { "kind": "window", "position": [1.82, 2.08, 2.35], "outward": [0, 0, 1] },
+      { "kind": "window", "position": [-2.81, 2.08, -0.95], "outward": [-1, 0, 0] },
+      { "kind": "window", "position": [-2.81, 2.08, 0.95], "outward": [-1, 0, 0] }
+    ]
   },
   "bell": {
     "source": "v0.3/assets/models/glb/buildings/tervain_bell_belfry.glb",
@@ -96,11 +103,19 @@
   },
   "reedhouse": {
     "source": "assets/models/vale-kit/village/cottage-rillford.glb",
-    "height": 4.55
+    "height": 4.55,
+    "emitters": [
+      { "kind": "window", "position": [0.25, 1.90, 1.84], "outward": [0, 0, 1] },
+      { "kind": "window", "position": [1.60, 1.90, 1.84], "outward": [0, 0, 1] },
+      { "kind": "window", "position": [-2.34, 1.90, -0.85], "outward": [-1, 0, 0] },
+      { "kind": "window", "position": [2.34, 1.90, 0.80], "outward": [1, 0, 0] },
+      { "kind": "window", "position": [-0.30, 1.90, -1.84], "outward": [0, 0, -1] }
+    ]
   },
   "posthouse": {
     "source": "v0.3/assets/models/glb/buildings/tervain_waystation_pavilion.glb",
-    "height": 3.58
+    "height": 3.58,
+    "emitters": [{ "kind": "lantern", "position": [1.35, 2.4085, 1.55] }]
   },
   "birch": {
     "source": "v0.3/assets/models/glb/nature/tervain_coastal_birch.glb",
@@ -112,7 +127,8 @@
   },
   "sign": {
     "source": "v0.3/assets/models/glb/props/tervain_road_fingerpost.glb",
-    "height": 1.86
+    "height": 1.86,
+    "emitters": [{ "kind": "lantern", "position": [0.52, 2.5676, 0] }]
   },
   "nettle": {
     "source": "assets/models/vale-kit/nature/herb-patch.glb",
@@ -128,7 +144,8 @@
   },
   "campfire": {
     "source": "assets/models/vale-kit/stations/campfire.glb",
-    "height": 0.56
+    "height": 0.56,
+    "emitters": [{ "kind": "fire", "position": [0.01, 0.42, 0] }]
   },
   "fence": {
     "source": "assets/models/vale-kit/village/fence-section.glb",

@@ -40,8 +40,27 @@ export function beam(p, c, a, b, width, depth = width) {
 }
 const lampGlass = material('Flame');
 const windowGlass = material('Window');
+const forward = new T.Vector3(0, 0, 1);
+
+function markEmitter(parent, kind, position, outward) {
+  const emitter = new T.Object3D();
+  emitter.userData.lightKind = kind;
+  emitter.position.fromArray(position);
+  if (outward) emitter.quaternion.setFromUnitVectors(forward, new T.Vector3(...outward));
+  parent.add(emitter);
+}
+
+export function fixtureEmitters(root) {
+  const emitters = [];
+  root.traverse((object) => {
+    if (object.userData.lightKind) emitters.push(object);
+  });
+  return emitters;
+}
+
 export function lantern(p, x, y, z, size = 1) {
   const lamp = new T.Group();
+  lamp.userData.lightKind = 'lantern';
   lamp.position.set(x, y, z);
   lamp.scale.setScalar(size);
   p.add(lamp);
@@ -51,6 +70,7 @@ export function lantern(p, x, y, z, size = 1) {
   post(lamp, 'WoodDark', 0, 0.19, 0, 0.185, 0.071, 0.12, 6);
   for (const a of [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3])
     box(lamp, 'WoodDark', 0.119 * Math.cos(a), 0, 0.119 * Math.sin(a), 0.018, 0.31, 0.018);
+  return lamp;
 }
 const wood = 'Wood',
   beamDark = 'WoodDark',
@@ -72,10 +92,12 @@ function cottage(p, variant) {
   for (const x of [-0.9, 0.92]) {
     box(p, beamDark, x, 1.75, -1.56, 0.77, 0.78, 0.14);
     box(p, 'Window', x, 1.75, -1.64, 0.55, 0.56, 0.04).material = windowGlass;
+    markEmitter(p, 'window', [x, 1.75, -1.66], [0, 0, -1]);
     box(p, beamDark, x, 1.75, -1.69, 0.07, 0.57, 0.03);
   }
   box(p, beamDark, -0.95, 1.65, 1.6, 0.68, 0.67, 0.13);
   box(p, 'Window', -0.95, 1.65, 1.68, 0.49, 0.46, 0.03).material = windowGlass;
+  markEmitter(p, 'window', [-0.95, 1.65, 1.70], [0, 0, 1]);
   for (const side of [-1, 1]) {
     box(p, variant === 1 ? 'SageCloth' : 'Wood', -0.95 + side * 0.45, 1.65, 1.69, 0.19, 0.64, 0.07);
   }
@@ -84,6 +106,7 @@ function cottage(p, variant) {
     const x = side * 1.99;
     box(p, beamDark, x, 1.56, 0, 0.14, 0.85, 0.83);
     box(p, 'Window', x + side * 0.08, 1.57, 0, 0.055, 0.61, 0.57).material = windowGlass;
+    markEmitter(p, 'window', [x + side * 0.11, 1.57, 0], [side, 0, 0]);
     box(p, beamDark, x + side * 0.12, 1.55, 0, 0.045, 0.63, 0.064);
     box(p, wood, x + side * 0.115, 1.1, 0, 0.25, 0.11, 0.98);
   }
@@ -429,6 +452,7 @@ export function placeholder(key, variant = 0) {
       beam(p, 'Bark', [-0.19, 0.12, 0.23], [0.18, 0.22, -0.22], 0.10);
       post(p, 'Ember', 0, 0.34, 0.01, 0.15, 0.02, 0.29, 5);
       post(p, 'Flame', -0.01, 0.28, 0.04, 0.09, 0.01, 0.24, 5);
+      markEmitter(p, 'fire', [0, 0.34, 0.01]);
       break;
     case 'fence':
       for (const side of [-1, 1])
@@ -457,6 +481,8 @@ export function placeholder(key, variant = 0) {
       break;
     case 'sign':
       post(p, 'WoodDark', 0, 0.85, 0, 0.09, 0.075, 1.7);
+      beam(p, 'WoodDark', [0, 1.41, 0], [0, 1.41, -0.29], 0.065);
+      lantern(p, 0, 1.27, -0.29, 0.57);
       for (const side of [-1, 1]) {
         const y = 1.4 + side * 0.13;
         box(p, 'WoodLight', side * 0.21, y, 0.065, 0.69, 0.17, 0.077);
@@ -496,7 +522,16 @@ export class Models {
               if (o.isMesh) for (const m of [].concat(o.material)) shared.add(m);
             });
             const roofed = ['cottage', 'reedhouse', 'bell', 'posthouse'].includes(key);
-            for (const m of shared) dressSurface(m, roofed);
+            for (const m of shared) {
+              dressSurface(m, roofed);
+              if (key === 'reedhouse' && m.name === 'Vale_Glass') {
+                m.emissive.copy(windowGlass.emissive);
+                m.emissiveIntensity = windowGlass.emissiveIntensity;
+              }
+            }
+            // Catalogue markers share the model's baked coordinates before normalization and yaw.
+            for (const { kind, position, outward } of v.emitters ?? [])
+              markEmitter(gltf.scene, kind, position, outward);
             this.templates.set(key, gltf);
           } catch {
             this.failures.push(key);
