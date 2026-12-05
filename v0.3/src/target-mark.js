@@ -46,6 +46,7 @@ export function makeTargetMark(scene, groundAt, color, selected) {
   let last;
 
   return {
+    setOpacity(opacity) { material.opacity = opacity; },
     set(anchor) {
       mesh.visible = !!anchor;
       if (!anchor) {

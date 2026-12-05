@@ -232,10 +232,12 @@ function interact() {
   } else if (selected.site !== undefined) {
     core.Visit(selected.site);
   } else if (selected.nodeId !== undefined) {
-    core.VisitNode(selected.nodeId);
+    core.HarvestNode(selected.nodeId);
   } else if (selected.placementId !== undefined) {
-    core.VisitPlacement(selected.placementId);
-    if (info.action !== 'Rest') field.openStructure(selected.placementId);
+    const id = selected.placementId;
+    core.VisitPlacement(id);
+    if (info.action !== 'Rest' && !world.placements.find((placement) => placement.id === id)?.project)
+      field.openStructure(id);
   }
 }
 function syncSound() {
@@ -312,6 +314,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     e.preventDefault();
     if (field.escape()) return;
+    if (core.CancelAction()) { clearTarget(); return; }
     if (selected) clearTarget();
     else pause();
     return;
@@ -406,7 +409,7 @@ function usePointer(event, act) {
     return;
   }
   clearTarget();
-  if (hit && core.Go(hit.x, hit.z)) view.cursorAt(hit.x, hit.z);
+  if (hit) core.Go(hit.x, hit.z);
 }
 canvas.addEventListener('contextmenu', (e) => {
   if (!playing || paused) return;
@@ -522,6 +525,7 @@ async function open() {
       waterAt(x, z) { return core.WaterDepth(x, z, !!state.built); },
       riverCenter(z) { return core.RiverCenter(z); },
       get wading() { return view.wading.snapshot; },
+      get destination() { return view.destination; },
       get lighting() { return view.lighting.snapshot; },
       pick(x, y) { return view.pick(x, y); },
       get playing() {

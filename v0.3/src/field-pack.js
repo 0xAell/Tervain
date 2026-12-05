@@ -1,3 +1,5 @@
+import { projectMaterials } from './target-ui.js';
+
 export function fieldPack(core, view, focusWorld) {
   const find = (id) => document.getElementById(id);
   const pack = find('field-pack');
@@ -46,7 +48,7 @@ export function fieldPack(core, view, focusWorld) {
       row.append(label);
       return row;
     }));
-    const focused = document.activeElement?.dataset.recipe;
+    const focused = document.activeElement?.dataset;
     recipes.replaceChildren(...data.recipes.filter(({ kind }) => kind === tab).map((recipe) => {
       const row = document.createElement('li');
       const button = document.createElement('button');
@@ -54,14 +56,31 @@ export function fieldPack(core, view, focusWorld) {
       button.dataset.recipe = recipe.id;
       button.textContent = recipe.name;
       button.title = recipe.description;
-      cost.textContent = recipe.cost.map(({ count, name }) => count + ' ' + name).join(' · ');
+      recipe.cost.forEach(({ id, count, name }, index) => {
+        if (index) cost.append(' · ');
+        const ingredient = document.createElement('span');
+        const owned = data.inventory.find((item) => item.id === id)?.count ?? 0;
+        ingredient.textContent = (tab === 'place' && owned < count ? owned + '/' + count : count) + ' ' + name;
+        if (tab === 'place' && owned < count) ingredient.className = 'field-material-short';
+        cost.append(ingredient);
+      });
       button.append(cost);
-      button.disabled = !recipe.canMake;
+      button.disabled = tab === 'craft' && !recipe.canMake;
       button.onclick = () => {
         if (tab === 'place') begin(recipe);
         else core.Craft(recipe.id);
       };
-      row.append(button);
+      if (tab === 'craft' && recipe.maxBatch > 1) {
+        const actions = document.createElement('div');
+        const batch = document.createElement('button');
+        actions.className = 'field-recipe-actions';
+        batch.dataset.recipeBatch = recipe.id;
+        batch.textContent = '×' + recipe.maxBatch;
+        batch.setAttribute('aria-label', recipe.name + ', make ' + recipe.maxBatch);
+        batch.onclick = () => core.CraftBatch(recipe.id, recipe.maxBatch);
+        actions.append(button, batch);
+        row.append(actions);
+      } else row.append(button);
       if (recipe.station === 'bench') {
         const label = document.createElement('small');
         label.textContent = 'At a workbench';
@@ -71,8 +90,12 @@ export function fieldPack(core, view, focusWorld) {
     }));
     find('field-note').textContent = tab === 'craft'
       ? 'Select trees, reeds, or deposits to gather. Stand beside a workbench to make tools.'
-      : 'Choose a plan, select a free hex nearby, then place it.';
-    if (focused) recipes.querySelector('[data-recipe="' + CSS.escape(focused) + '"]')?.focus();
+      : 'Stake a plan on a free hex. Bring materials to the site, then build it.';
+    if (focused?.recipeBatch) {
+      const id = CSS.escape(focused.recipeBatch);
+      (recipes.querySelector('[data-recipe-batch="' + id + '"]') ??
+        recipes.querySelector('[data-recipe="' + id + '"]'))?.focus();
+    } else if (focused?.recipe) recipes.querySelector('[data-recipe="' + CSS.escape(focused.recipe) + '"]')?.focus();
     if (find('field-resources').open && tab === 'craft') drawResources();
     if (find('field-structures').open && tab === 'place') drawStructures();
   }
@@ -81,9 +104,9 @@ export function fieldPack(core, view, focusWorld) {
     const rows = data.placements.map((structure) => {
       const row = document.createElement('li');
       const button = document.createElement('button');
-      button.textContent = structure.name + ' · Hex ' + structure.q + ', ' + structure.r;
+      button.textContent = structure.name + (structure.project ? ' plan' : '') + ' · Hex ' + structure.q + ', ' + structure.r;
       button.onclick = () => {
-        core.VisitPlacement(structure.id);
+        if (!structure.project) core.VisitPlacement(structure.id);
         openStructure(structure.id);
         focusWorld();
       };
@@ -118,7 +141,7 @@ export function fieldPack(core, view, focusWorld) {
       button.onclick = () => {
         close();
         focusWorld();
-        core.VisitNode(node.id);
+        core.HarvestNode(node.id);
       };
       row.append(button);
       return row;
@@ -134,6 +157,10 @@ export function fieldPack(core, view, focusWorld) {
     }
     const reachable = core.CanUsePlacement(structure.id);
     lastReach = reachable;
+    if (structure.project) {
+      drawProject(structure, reachable);
+      return;
+    }
     find('field-title').textContent = structure.name;
     bag.hidden = structure.slot !== 'crate';
     const transferList = (list, items, direction, heading) => {
@@ -183,6 +210,40 @@ export function fieldPack(core, view, focusWorld) {
     find('field-note').textContent = reachable
       ? structure.slot === 'crate' ? 'Each transfer moves one item.' : 'Dismantling returns the construction materials.'
       : 'Move closer to use this structure.';
+  }
+
+  function drawProject(structure, reachable) {
+    find('field-title').textContent = structure.name + ' plan';
+    bag.hidden = false;
+    const materials = projectMaterials(structure, data.inventory);
+    bag.replaceChildren(...materials.map(({ name, delivered, total }) => {
+      const row = document.createElement('li');
+      const count = document.createElement('strong');
+      count.textContent = delivered + ' / ' + total;
+      row.append(name, count);
+      return row;
+    }));
+    const needs = materials.filter(({ missing }) => missing > 0);
+    const ready = needs.length === 0;
+    const work = document.createElement('li');
+    const use = document.createElement('button');
+    use.textContent = ready ? 'Build' : 'Add materials';
+    use.disabled = !ready && !needs.some(({ available }) => available > 0);
+    use.onclick = () => {
+      close();
+      focusWorld();
+      core.VisitPlacement(structure.id);
+    };
+    work.append(use);
+    const action = document.createElement('li');
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Cancel plan';
+    cancel.disabled = !reachable;
+    cancel.onclick = () => core.Remove(structure.id);
+    action.append(cancel);
+    recipes.replaceChildren(work, action);
+    find('field-note').textContent = reachable ? 'Cancelling returns delivered materials to your pack.'
+      : 'Stand beside the plan to cancel it.';
   }
 
   function close() {

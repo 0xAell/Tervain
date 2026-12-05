@@ -713,22 +713,10 @@ export class ValeScene {
     const groundAt = (x, z) => this.core.Height(x, z);
     this.hoverMark = makeTargetMark(scene, groundAt, environment.paper, false);
     this.selectedMark = makeTargetMark(scene, groundAt, environment.gold, true);
+    this.destinationMark = makeTargetMark(scene, groundAt, environment.paper, false);
     const indicator = new T.MeshBasicMaterial({ color: environment.gold, toneMapped: false });
     this.marker = new T.Mesh(new T.OctahedronGeometry(0.18), indicator);
     scene.add(this.marker);
-    this.cursor = new T.Mesh(
-      new T.RingGeometry(0.33, 0.39, 6, 1, Math.PI / 2),
-      new T.MeshBasicMaterial({
-        color: environment.gold,
-        side: T.DoubleSide,
-        transparent: true,
-        opacity: 0.8,
-        depthWrite: false,
-      }),
-    );
-    this.cursor.rotation.x = -Math.PI / 2;
-    this.cursor.visible = false;
-    scene.add(this.cursor);
     this.warning = new T.Mesh(
       new T.RingGeometry(1.46, 1.61, 48),
       new T.MeshBasicMaterial({
@@ -762,6 +750,7 @@ export class ValeScene {
     this.camera.updateProjectionMatrix();
   }
   arrive(state) {
+    this.clearDestination();
     this.hero.position.set(state.x, state.ground, state.z);
     this.wading.reset(state);
     this.target.set(state.x, state.ground + 0.72, state.z);
@@ -931,11 +920,31 @@ export class ValeScene {
       view.top + (1 - point.y) * view.height * 0.5,
     ];
   }
-  cursorAt(x, z) {
-    const wet = this.core.WaterDepth(x, z, this.fixed.visible) > 0;
-    this.cursor.position.set(x, wet ? 0.025 : this.core.Height(x, z) + 0.06, z);
-    this.cursor.visible = true;
-    this.cursorAtTime = this.t;
+  clearDestination() {
+    this.destination = null;
+    this.destinationMark.set(null);
+  }
+  updateDestination(state, dt, playing) {
+    const { destinationX: x, destinationZ: z, destinationGround: surface } = state;
+    if (playing && state.planned > 0 && Number.isFinite(x) && Number.isFinite(z)) {
+      if (this.destination?.x !== x || this.destination?.z !== z) {
+        const ground = this.core.Height(x, z);
+        const wet = this.core.WaterDepth(x, z, !!state.built) > 0;
+        const floor = wet ? 0 : surface > ground + 0.02 ? surface : undefined;
+        this.destination = { x, z, floor, radius: 0.34 };
+        this.destinationMark.set(this.destination);
+      }
+      this.destinationFade = 1;
+      this.destinationMark.setOpacity(0.72);
+      return;
+    }
+    if (!this.destination) return;
+    // A completed route gets a short fade. Interruptions clear immediately.
+    const arrived = Math.hypot(state.x - this.destination.x, state.z - this.destination.z) < 0.22;
+    this.destinationFade -= dt * 5;
+    if (playing && arrived && this.destinationFade > 0)
+      this.destinationMark.setOpacity(0.72 * this.destinationFade);
+    else this.clearDestination();
   }
   frame(s, dt, playing) {
     this.t += dt;
@@ -1002,7 +1011,7 @@ export class ValeScene {
         0.13 * Math.sin(this.t * 2.7);
       this.marker.rotation.y = this.t;
     }
-    if (this.cursor.visible && this.t - this.cursorAtTime > 1.5) this.cursor.visible = false;
+    this.updateDestination(s, dt, playing);
     this.updateFocus();
     this.cameraPose(dt, playing);
     this.lighting.frame(this.camera, this.target, this.t, dt, this.river.reduced.matches);

@@ -8,6 +8,14 @@ export function targetKey(hit) {
   return null;
 }
 
+export function projectMaterials(structure, inventory) {
+  return structure.cost.map(({ id, name, count }) => {
+    const delivered = structure.delivered.find((item) => item.id === id)?.count ?? 0;
+    const available = inventory.find((item) => item.id === id)?.count ?? 0;
+    return { name, total: count, delivered, missing: Math.max(0, count - delivered), available };
+  });
+}
+
 export function describeTarget(hit, state, world, siteName) {
   if (!targetKey(hit)) return null;
   if (hit.guard) {
@@ -37,6 +45,23 @@ export function describeTarget(hit, state, world, siteName) {
   if (hit.placementId !== undefined) {
     const structure = world.placements.find(({ id }) => id === hit.placementId);
     if (!structure) return null;
+    if (structure.project) {
+      const materials = projectMaterials(structure, world.inventory);
+      const missing = materials.filter((material) => material.missing > 0);
+      const ready = missing.length === 0;
+      return {
+        name: structure.name + ' plan',
+        project: true,
+        detail: ready ? 'Ready to build' : 'Needs ' + missing.map((item) => item.missing + ' ' + item.name).join(' · '),
+        action: ready ? 'Build' : 'Add materials',
+        disabled: !ready && !missing.some((item) => item.available > 0),
+        meter: [
+          materials.reduce((sum, item) => sum + item.delivered, 0),
+          materials.reduce((sum, item) => sum + item.total, 0),
+        ],
+        meterLabel: 'Materials delivered',
+      };
+    }
     const count = structure.stored.reduce((total, item) => total + item.count, 0);
     return {
       name: structure.name,
@@ -61,6 +86,7 @@ export function describeTarget(hit, state, world, siteName) {
 export function showTarget(info) {
   const panel = byId('target');
   panel.hidden = !info;
+  panel.classList.toggle('target-project', !!info?.project);
   if (!info) return;
   byId('target-name').textContent = info.name;
   const detail = byId('target-detail');
@@ -72,6 +98,7 @@ export function showTarget(info) {
   const meter = byId('target-meter');
   meter.hidden = !info.meter;
   if (info.meter) {
+    meter.setAttribute('aria-label', info.meterLabel ?? 'Target remaining');
     meter.max = info.meter[1];
     meter.value = info.meter[0];
   }
