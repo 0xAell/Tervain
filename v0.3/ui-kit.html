@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#182c2a" />
+    <title>Tervain 0.3 · Liquid Glass Tactical RPG UI Kit</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23263b32'/%3E%3Cpath d='m9 24 8-18 2 1-7 18m4-8 7-5-6 8' fill='%23e6c48b'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./src/ui/liquid-glass/tokens.css" />
+    <link rel="stylesheet" href="./src/ui/liquid-glass/liquid-glass.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #142222;
+      }
+      .lg-stage {
+        position: fixed;
+        inset: 0;
+        background-size: cover;
+        background-position: center;
+        transition: filter 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .lg-stage::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at 50% 44%, transparent 38%, rgba(8, 16, 16, 0.42) 100%),
+          linear-gradient(180deg, rgba(8, 16, 16, 0.24) 0%, transparent 24%, transparent 66%, rgba(8, 16, 16, 0.42) 100%);
+        pointer-events: none;
+      }
+      .lg-hud-layer {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: max(14px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+      }
+      .lg-hud-layer > * {
+        pointer-events: none;
+      }
+      .lg-interactive {
+        pointer-events: auto;
+      }
+      .lg-top-bar {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: start;
+        gap: 12px;
+      }
+      .lg-top-left {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .lg-top-center {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+      .lg-top-right {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .lg-bottom-bar {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+      }
+      .lg-corner-log {
+        position: fixed;
+        right: 18px;
+        bottom: 168px;
+        z-index: 25;
+        pointer-events: auto;
+      }
+      .lg-sig {
+        font-size: 10.5px;
+        letter-spacing: 0.06em;
+        color: rgba(242, 232, 209, 0.84);
+      }
+      @media (max-width: 1080px) {
+        .lg-top-bar {
+          grid-template-columns: 1fr;
+          justify-items: center;
+        }
+        .lg-top-left,
+        .lg-top-right {
+          justify-content: center;
+          align-items: center;
+        }
+        .lg-corner-log {
+          bottom: auto;
+          top: 66px;
+        }
+      }
+    </style>
+  </head>
+  <body class="lg-root">
+    <div id="stage" class="lg-stage" aria-hidden="true"></div>
+    <main id="app" class="lg-hud-layer"></main>
+    <script type="module" src="./src/ui/liquid-glass/showcase.js"></script>
+  </body>
+</html>
