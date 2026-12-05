@@ -1,5 +1,6 @@
 import './dialogue-panel.css';
 import { residents } from './resident-writing.js';
+import { residentGuidanceVoice, residentVoice } from './voice-lines.js';
 
 const responses = {
   'not-available': 'That approach is no longer available.',
@@ -53,7 +54,7 @@ function rollText(result) {
   return `${prefix}d20 ${dice} ${signed(modifier)} = ${total} · ${target} · ${outcome}`;
 }
 
-export function createDialoguePanel(root, { onLeave, onChoose, onRoll, onResidentAction, getResidentState } = {}) {
+export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, onResidentAction, getResidentState } = {}) {
   const panel = document.createElement('dialog');
   panel.id = 'dialogue-panel';
   panel.className = 'vale-dialogue';
@@ -84,17 +85,18 @@ export function createDialoguePanel(root, { onLeave, onChoose, onRoll, onResiden
   let current;
 
   function render() {
-    const { spoken, response, result, waiting, pending, state, writing } = current;
-    line.textContent = pending ? writing.confirm[pending] : spoken ?? response;
+    const { response, result, waiting, pending, state, writing } = current;
+    const caption = pending ? writing.confirm[pending] : response;
+    if (line.textContent !== caption) line.textContent = caption;
     choices.hidden = !!pending;
     confirmation.hidden = !pending;
     check.hidden = !!pending || (!result && !waiting);
+    const breakdown = result ? rollText(result) : waiting ? 'Rolling…' : '';
+    if (checkText.textContent !== breakdown) checkText.textContent = breakdown;
     if (result) {
-      checkText.textContent = rollText(result);
       const favored = result.targetRoll ? !result.resisted : result.success;
       check.dataset.outcome = favored ? 'success' : 'failure';
     } else {
-      checkText.textContent = waiting ? 'Rolling…' : '';
       delete check.dataset.outcome;
     }
     const status = state?.status === 'well' ? (state.charmed ? 'Charmed' :
@@ -144,6 +146,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onRoll, onResiden
     turn.response = turn.writing.responses[outcome?.code] ?? responses[outcome?.code] ??
       'The conversation has paused. Try speaking again nearby.';
     render();
+    onSpeak?.(residentVoice(turn.site, outcome?.code));
     if (source?.hidden || source === document.body) {
       const group = residentOptions.find((option) => option.dataset.dialogueChoice === id)?.closest('details');
       (group && !group.hidden ? group.querySelector('summary') : choices.querySelector('button:not([hidden])'))?.focus({ preventScroll: true });
@@ -174,11 +177,11 @@ export function createDialoguePanel(root, { onLeave, onChoose, onRoll, onResiden
     const { site, writing } = turn;
     onChoose?.({ site, id });
     if (current !== turn) return;
-    turn.spoken = undefined;
     turn.result = undefined;
     if (id === 'advice' || id === 'history' || id === 'backstory') {
       turn.response = id === 'advice' ? turn.guidance : writing[id];
       render();
+      onSpeak?.(id === 'advice' ? residentGuidanceVoice(site, turn.guidance) : residentVoice(site, id));
       return;
     }
     if (id !== 'check') {
@@ -208,6 +211,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onRoll, onResiden
     turn.result = turn.resolved;
     turn.response = turn.result ? (turn.result.success ? success : failure) : 'The conversation has paused. Try speaking again nearby.';
     render();
+    if (turn.result) onSpeak?.(residentVoice(site, turn.result.success ? 'check-success' : 'check-failure'));
   }
 
   function button(id, text, skill) {
@@ -243,8 +247,10 @@ export function createDialoguePanel(root, { onLeave, onChoose, onRoll, onResiden
       const state = writing && onResidentAction ? getResidentState?.(site) : null;
       const greeting = state?.claimExposed ? 'claim-exposed' : state?.knowsCharmed ? 'charm-remembered' :
         state?.witnessedAssault ? 'assault-witnessed' : state?.charmed ? 'charm-active' : state?.status;
-      const response = writing?.responses[state?.status] ?? writing?.responses[greeting] ??
-        (state?.disposition === 'hostile' ? writing.hostile : guidance);
+      const responseKey = writing?.responses[state?.status] ? state.status : greeting;
+      const reaction = writing?.responses[responseKey];
+      const hostile = writing && state?.disposition === 'hostile';
+      const response = reaction ?? (hostile ? writing.hostile : guidance);
       current = { site, guidance, writing, state, response, resolved: checkResult ? readRoll(checkResult) : null };
       heading.textContent = speaker;
       choices.replaceChildren();
@@ -275,12 +281,8 @@ export function createDialoguePanel(root, { onLeave, onChoose, onRoll, onResiden
       choices.append(button('leave', 'Leave'));
       render();
       if (!panel.open) panel.showModal();
-      choices.querySelector('button')?.focus({ preventScroll: true });
-    },
-    setSpoken(text) {
-      if (!current) return;
-      current.spoken = current.state?.claimExposed ? undefined : text ?? undefined;
-      render();
+      choices.querySelector('button:not([hidden])')?.focus({ preventScroll: true });
+      onSpeak?.(reaction || hostile ? residentVoice(site, reaction ? responseKey : 'hostile') : residentGuidanceVoice(site, guidance));
     },
     sync(now) {
       if (!current?.state || current.waiting || now < (current.syncAt ?? 0)) return;
@@ -292,9 +294,9 @@ export function createDialoguePanel(root, { onLeave, onChoose, onRoll, onResiden
       const event = !prior.claimExposed && state.claimExposed ? 'claim-exposed' :
         !prior.knowsCharmed && state.knowsCharmed ? 'charm-remembered' : null;
       if (event) {
-        current.spoken = undefined;
         current.response = current.writing.responses[event];
         current.result = undefined;
+        current.pending = undefined;
       }
       if (current.pending && !state.actions.includes(current.pending)) current.pending = undefined;
       if (event || state.actions.join() !== prior.actions.join()) {
@@ -302,7 +304,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onRoll, onResiden
         render();
         if (focused?.closest('[hidden]')) choices.querySelector('button:not([hidden])')?.focus({ preventScroll: true });
       }
-      return !!event;
+      if (event) onSpeak?.(residentVoice(current.site, event));
     },
     close,
     get active() { return panel.open; },

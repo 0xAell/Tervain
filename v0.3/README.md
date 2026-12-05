@@ -1,10 +1,10 @@
-# The Reed Crossing · Tervain 0.6.0
+# The Reed Crossing · Tervain 0.6.1
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
 Mara Venn starts the day by the west road with a ledger of stranded grain carts. Torren starts at the landing where he watches the water. They walk between the cottage, workbench, abutment, and river as their work changes. Use the Camp journal to check the time. Reeds, schist and a moored skiff line the water. From the bridge, watch the trout breach and listen for the soft splash on the side where it lands. Press M or use the sound button in the journal to mute or enable all game audio.
 
-Mara and Torren have short recorded lines at the start of the crossing and after you ring the bell. Their current advice appears in the caption as soon as the recording finishes. With sound muted, the advice appears when you talk to them. The original archive takes for Mara are `mara.intro` and `d.mara_ledger`. Torren’s lines use excerpts from Joss’s `d.joss_intro` and `joss.after` performances. [Voice recording credits](../public/world-audio-licenses.html).
+Mara and Torren speak their histories, current advice, and reactions in their own voices. The Barrow Sentinel gives a warning when its encounter begins. Subtitles appear as soon as a line is chosen. The road, bridge, and banks have different footsteps. Gathering, shaping supplies, spells, tactical actions, and the bell each have a sound tied to the action. [The Reed Crossing recording credits](public/audio/reed-crossing-provenance.json).
 
 ![The traveler on Bellwether Vale’s hex terrain with the ferry house and Rillford landing in view](docs/rillford-hex.webp)
 
@@ -67,7 +67,7 @@ npm run dev
 
 For a release build, run `npm run build` and `npm run preview`. Serve the contents of `dist/` over HTTP or HTTPS. Relative asset URLs support both a site root and `/Tervain/v0.3/`. The **Tervain 0.3 desktop and touch playthrough** job builds and uploads the playable `tervain-0.3-web` artifact.
 
-With a local preview running, use `npm run test:browser -- http://127.0.0.1:4173/`. Set `CHROME` to a Chromium or Chrome executable, or run `npx playwright install chromium` first. The headless test mutes output while checking both audio recordings. It plays the expedition through the bell, reloads a save, checks the trout and its wake, tilts the camera, tries touch input, and exercises an unavailable model. Set `SHOTS` to a directory to capture the journey.
+With a local preview running, use `npm run test:browser -- http://127.0.0.1:4173/`. Set `CHROME` to a Chromium or Chrome executable, or run `npx playwright install chromium` first. The headless test mutes hardware output while exercising dialogue and sound effects. It plays the expedition through the bell, reloads a save, checks the trout and its wake, tilts the camera, tries touch input, and exercises an unavailable model. Set `SHOTS` to a directory to capture the journey.
 
 ## Replace a model
 

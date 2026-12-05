@@ -1,5 +1,22 @@
 import { voiceLines } from './voice-lines.js';
-import { renderCombatEffect } from './combat-sound.js';
+import { combatRecording, renderCombatEffect, renderFootfall } from './combat-sound.js';
+import { fieldSfx } from './sfx-manifest.js';
+
+const sfxAliases = {
+  wood: 'pickup-wood', rush: 'pickup-reed', herb: 'pickup-reed', stone: 'pickup-stone', copper: 'pickup-stone',
+  defeat: 'opponent-down', roll: 'roll', swing: 'blade-swing', hit: 'blade-hit', hurt: 'blade-hit',
+  warn: 'encounter-ready', recover: 'rest',
+};
+const startingRecordings = ['step-grass', 'step-earth', 'ui', 'pickup-wood', 'pickup-reed', 'encounter-ready'];
+const combatRecordings = [
+  'blade-hit', 'blade-swing', 'cure-wounds', 'sacred-flame-hit', 'guiding-bolt-hit',
+  'sacred-flame-miss', 'guiding-bolt-miss', 'grapple-hold', 'grapple-slip', 'escape-free',
+  'escape-held', 'blade-critical', 'opponent-down', 'encounter-ready',
+];
+const recordingPriority = [...startingRecordings, ...combatRecordings, ...Object.keys(fieldSfx)];
+// The impact takes peak about 20 and 30 ms in. Place their crests at the visual contacts.
+const spellImpactDelay = { 'sacred-flame': 0.27, 'guiding-bolt': 0.32 };
+const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 
 // The first displacement is low and rounded. Short droplets and filtered spray follow it.
 function waterImpact(ctx) {
@@ -86,8 +103,15 @@ export class Soundscape {
     this.splashCount = 0;
     this.wadeCount = 0;
     this.combatBuffers = new Map();
+    this.recordings = new Map();
+    this.recordingQueue = [];
+    this.recordingLoads = 0;
+    this.recordedEffects = 0;
+    this.synthesizedEffects = 0;
+    this.footsteps = 0;
+    this.foot = null;
+    this.oneShots = new Set();
     this.voiceBuffers = new Map();
-    this.voicePlayedAt = new Map();
     this.voiceStarts = 0;
     let muted = false;
     try {
@@ -165,7 +189,11 @@ export class Soundscape {
     if (audible) {
       void this.ctx.resume().catch(() => {});
       for (const m of this.loops) void m.play().catch(() => {});
+      this.warmEffects(recordingPriority);
     } else {
+      this.foot = null;
+      for (const source of this.oneShots) source.stop(this.ctx.currentTime + 0.03);
+      this.oneShots.clear();
       this.stopVoice();
       this.fadeTimer = setTimeout(() => {
         if (!this.playing || this.muted) for (const m of this.loops) m.pause();
@@ -200,8 +228,6 @@ export class Soundscape {
   async speak(clip, speaker, text, deadline) {
     if (!this.ctx || !this.playing || this.muted) return false;
     if (this.voiceRequest?.clip === clip || this.voice?.clip === clip) return false;
-    const previous = this.voicePlayedAt.get(clip);
-    if (previous !== undefined && this.ctx.currentTime - previous < 6) return false;
     this.stopVoice();
     const request = { clip, speaker, text };
     this.voiceRequest = request;
@@ -228,7 +254,6 @@ export class Soundscape {
       };
       source.start(start);
       this.voice = voice;
-      this.voicePlayedAt.set(clip, start);
       this.ambience.gain.setTargetAtTime(0.76, now, 0.085);
       this.voiceStarts++;
       return true;
@@ -253,6 +278,99 @@ export class Soundscape {
   get voiceState() {
     const { speaker = null, text = null, clip = null } = this.voice ?? {};
     return { starts: this.voiceStarts, active: this.speaking, speaker, text, clip };
+  }
+  get effectState() {
+    return {
+      recorded: this.recordedEffects, synthesized: this.synthesizedEffects, footsteps: this.footsteps,
+      last: this.lastEffect ?? null, loaded: [...this.recordings.values()].filter(Boolean).length,
+    };
+  }
+  warmCombat() {
+    this.warmEffects(combatRecordings);
+  }
+  warmEffects(keys) {
+    if (!this.ctx || this.muted || !this.playing) return;
+    for (const key of keys) {
+      if (!fieldSfx[key] || this.recordings.has(key)) continue;
+      this.recordings.set(key, null);
+      this.recordingQueue.push(key);
+    }
+    while (this.recordingLoads < 3 && this.recordingQueue.length) {
+      const key = this.recordingQueue.shift();
+      const url = new URL('audio/sfx/' + fieldSfx[key].file, document.baseURI);
+      this.recordingLoads++;
+      void fetch(url)
+        .then((response) => {
+          if (!response.ok) throw Error('Field recording unavailable');
+          return response.arrayBuffer();
+        })
+        .then((bytes) => this.ctx.decodeAudioData(bytes))
+        .then((buffer) => this.recordings.set(key, buffer))
+        .catch(() => {})
+        .finally(() => {
+          this.recordingLoads--;
+          this.warmEffects([]);
+        });
+    }
+  }
+  playSample(buffer, { gain = 1, pan = 0, rate = 1, delay = 0 } = {}) {
+    const ctx = this.ctx;
+    const source = ctx.createBufferSource(), level = ctx.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    level.gain.value = gain;
+    source.connect(level);
+    const stereo = pan ? ctx.createStereoPanner() : null;
+    if (stereo) {
+      stereo.pan.value = clamp(pan, -0.65, 0.65);
+      level.connect(stereo).connect(this.gain);
+    } else level.connect(this.gain);
+    this.oneShots.add(source);
+    source.onended = () => {
+      this.oneShots.delete(source);
+      source.disconnect();
+      level.disconnect();
+      stereo?.disconnect();
+    };
+    source.start(ctx.currentTime + delay);
+  }
+  playRecording(key, options = {}) {
+    const buffer = this.recordings.get(key);
+    if (!buffer) {
+      this.warmEffects([key]);
+      return false;
+    }
+    this.playSample(buffer, { ...options, gain: fieldSfx[key].gain * (options.gain ?? 1) });
+    this.recordedEffects++;
+    this.lastEffect = key;
+    return true;
+  }
+  footfall(state, gait, wet, surfaceAt) {
+    if (!this.ctx || this.muted || !this.playing || wet || state.speed < 0.30 ||
+      (gait.pose !== 'walk' && gait.pose !== 'run') || !gait.action) {
+      this.foot = null;
+      return;
+    }
+    // Walk and Run both plant at the middle and wrap of their authored clip cycle.
+    const planted = Math.floor(2 * gait.action.time / gait.action.getClip().duration) % 2;
+    const crossedContact = this.foot !== null && this.foot !== planted;
+    this.foot = planted;
+    if (!crossedContact) return;
+    const material = surfaceAt(state);
+    const key = 'step-' + material;
+    const variation = [1, 0.94, 1.035, 0.977, 1.06][this.footsteps++ % 5];
+    const options = { gain: clamp(state.speed / 4.55, 0.54, 1), rate: variation, pan: planted ? 0.075 : -0.075 };
+    if (this.playRecording(key, options)) return;
+    let buffer = this.combatBuffers.get(key);
+    if (!buffer) {
+      const samples = renderFootfall(material, this.ctx.sampleRate);
+      buffer = this.ctx.createBuffer(1, samples.length, this.ctx.sampleRate);
+      buffer.copyToChannel(samples, 0);
+      this.combatBuffers.set(key, buffer);
+    }
+    this.playSample(buffer, { ...options, gain: options.gain * 0.54 });
+    this.synthesizedEffects++;
+    this.lastEffect = key;
   }
   splash(distance, pan) {
     if (!this.ctx || this.muted || !this.playing || distance >= 13) return;
@@ -290,8 +408,18 @@ export class Soundscape {
     source.start();
     this.wadeCount++;
   }
-  combatEffect(kind, hit = true, critical = false) {
+  combatEffect(kind, hit = true, critical = false, pan = 0, gain = 1) {
     if (!this.ctx || this.muted || !this.playing) return false;
+    const recording = combatRecording(kind, hit, critical);
+    const impactDelay = hit && spellImpactDelay[kind];
+    if (impactDelay) {
+      const launch = combatRecording(kind, false, false);
+      if (this.recordings.get(launch) && this.recordings.get(recording)) {
+        this.playRecording(launch, { pan, gain: gain * 0.52 });
+        this.playRecording(recording, { pan, gain, delay: impactDelay });
+        return true;
+      }
+    } else if (recording && this.playRecording(recording, { pan, gain })) return true;
 
     const { ctx } = this;
     const key = kind + (hit ? (critical ? ':critical' : ':hit') : ':miss');
@@ -304,15 +432,15 @@ export class Soundscape {
       this.combatBuffers.set(key, buffer);
     }
 
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.connect(this.gain);
-    source.onended = () => source.disconnect();
-    source.start();
+    this.playSample(buffer, { pan, gain });
+    this.synthesizedEffects++;
+    this.lastEffect = recording ?? kind;
     return true;
   }
-  cue(type) {
+  cue(type, { pan = 0, delay = 0 } = {}) {
     if (!this.ctx || this.muted || !this.playing) return;
+    if (type === 'warn') this.warmCombat();
+    if (this.playRecording(sfxAliases[type] ?? type, { pan, delay })) return;
     const notes = {
       wood: [120, 81],
       rush: [390, 510],
@@ -330,13 +458,25 @@ export class Soundscape {
       hurt: [86, 55],
       defeat: [310, 246, 390],
       roll: [117, 88],
+      dash: [147, 98],
+      dodge: [122, 96],
+      disengage: [132, 106],
+      stand: [120, 98],
+      recover: [206, 256, 309],
       swing: [175, 112],
       warn: [113],
+      ui: [205],
+      dice: [165, 230, 124],
+      pickpocket: [120, 169],
     }[type];
     if (!notes) return;
+    this.synthesizedEffects++;
+    this.lastEffect = sfxAliases[type] ?? type;
+    const priority = type === 'ui' ? 0.35 : type === 'dice' || type === 'pickpocket' ? 0.55 : 1;
+    const peak = priority * (type === 'charm' ? 0.22 : 0.46);
     notes.forEach((freq, i) => {
       const ctx = this.ctx,
-        t = ctx.currentTime + (type === 'bell' ? 0 : i * 0.045),
+        t = ctx.currentTime + delay + (type === 'bell' ? 0 : i * 0.045),
         duration = type === 'bell' ? 2.8 - i * 0.32 : 0.14 + i * 0.05;
       const osc = ctx.createOscillator(),
         env = ctx.createGain();
@@ -344,12 +484,14 @@ export class Soundscape {
       osc.frequency.setValueAtTime(freq, t);
       if (type !== 'bell') osc.frequency.exponentialRampToValueAtTime(freq * 0.66, t + duration);
       env.gain.setValueAtTime(0.001, t);
-      env.gain.exponentialRampToValueAtTime((type === 'charm' ? 0.22 : 0.46) / (i + 1), t + 0.009);
+      env.gain.exponentialRampToValueAtTime(peak / (i + 1), t + 0.009);
       env.gain.exponentialRampToValueAtTime(0.001, t + duration);
       osc.connect(env).connect(this.gain);
+      this.oneShots.add(osc);
       osc.start(t);
       osc.stop(t + duration + 0.03);
       osc.onended = () => {
+        this.oneShots.delete(osc);
         osc.disconnect();
         env.disconnect();
       };

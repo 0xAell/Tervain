@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { fieldSfx } from '../src/sfx-manifest.js';
 
 const base = new URL(process.argv[2] ?? 'http://127.0.0.1:4173/');
 base.searchParams.set('qa', '1');
 base.searchParams.set('mute', '1');
+const audible = new URL(base);
+audible.searchParams.delete('mute');
 const software = process.env.SOFTWARE_GL === '1';
 const routeTimeout = software ? 90000 : 35000;
 const browser = await chromium.launch({
@@ -20,6 +23,9 @@ const shots = process.env.SHOTS;
 if (shots) await mkdir(shots, { recursive: true });
 const errors = [];
 function monitor(page) {
+  page.on('request', (request) => {
+    if (new URL(request.url()).hostname === 'api.elevenlabs.io') errors.push('The game contacted the audio generation API');
+  });
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text() + ' ' + m.location().url);
@@ -53,10 +59,29 @@ try {
   monitor(page);
   await page.goto(base.href);
   await page.getByRole('button', { name: 'New Journey', exact: true }).waitFor({ timeout: 60000 });
+  const decoded = await page.evaluate(async () => {
+    const root = new URL('audio/', document.baseURI);
+    const ledger = await (await fetch(new URL('reed-crossing-provenance.json', root))).json();
+    const ctx = new OfflineAudioContext(1, 1, 22050);
+    const outcomes = [];
+    for (let i = 0; i < ledger.recordings.length; i += 4) {
+      outcomes.push(...await Promise.all(ledger.recordings.slice(i, i + 4).map(async ({ file, durationSeconds }) => {
+        const response = await fetch(new URL(file, root));
+        const clip = await ctx.decodeAudioData(await response.arrayBuffer());
+        let peak = 0;
+        for (const sample of clip.getChannelData(0)) peak = Math.max(peak, Math.abs(sample));
+        return { file, valid: response.ok && clip.numberOfChannels === 1 &&
+          Math.abs(clip.duration - durationSeconds) < 0.1 && peak > 0.015 && peak < 0.99 };
+      })));
+    }
+    return outcomes;
+  });
+  assert.ok(decoded.length > 80);
+  assert.deepEqual(decoded.filter(({ valid }) => !valid), [], 'All credited recordings decode with headroom');
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.6.0');
+  assert.equal(await page.evaluate(() => tervainQA.version), '0.6.1');
   const castAtArrival = await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip]));
   assert.deepEqual(castAtArrival.filter(([slot]) => slot !== 'reeve'), [
     ['traveler', 'Idle'],
@@ -118,10 +143,20 @@ try {
   await page.locator('#resume').click();
   await page.waitForFunction(() => {
     const a = tervainQA.audio;
-    return !a.muted && a.streams.length === 2 && a.streams.every((m) => m.ready >= 2 && !m.paused);
+    return !a.muted && a.effects.loaded >= 5 && a.streams.length === 2 && a.streams.every((m) => m.ready >= 2 && !m.paused);
   });
+  await page.keyboard.down('d');
+  try {
+    await page.waitForFunction(() => {
+      const { effects } = tervainQA.audio;
+      return effects.footsteps > 0 && effects.recorded > 0 && effects.last?.startsWith('step-');
+    }, null, { timeout: routeTimeout });
+  } finally {
+    await page.keyboard.up('d');
+  }
   await page.keyboard.press('m');
   await page.waitForFunction(() => tervainQA.audio.muted && tervainQA.audio.streams.every((m) => m.paused));
+  const mutedEffects = await page.evaluate(() => tervainQA.audio.effects);
   const beforeDodge = await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]);
   await page.keyboard.press('Space');
   await page.waitForFunction(
@@ -137,6 +172,9 @@ try {
     first,
   );
   await page.keyboard.up('d');
+  const whileMuted = await page.evaluate(() => tervainQA.audio.effects);
+  assert.equal(whileMuted.recorded, mutedEffects.recorded);
+  assert.equal(whileMuted.synthesized, mutedEffects.synthesized);
   await page.keyboard.press('Escape');
   await page.locator('#resume').click();
   await snap(page, 'strand');
@@ -151,7 +189,7 @@ try {
         const caption = document.querySelector('#dialogue-line').textContent;
         return voice.active && voice.starts === starts && voice.speaker === speaker &&
           voice.clip === clip && voice.text && panel.open &&
-          document.querySelector('#dialogue-speaker').textContent === speaker && caption === voice.text;
+          document.querySelector('#dialogue-speaker').textContent === speaker && caption.includes(voice.text);
       },
       { speaker, starts, clip },
       { timeout: routeTimeout },
@@ -226,17 +264,13 @@ try {
   assert.ok(torren, 'Torren has a world target');
   await page.mouse.click(...torren, { button: 'right' });
   await waitForRecording(page, 'Torren', 2, 'ferryman', 'torren-intro');
+  await chooseDialogue(page, 'history').click();
+  await waitForRecording(page, 'Torren', 3, 'ferryman', 'torren-history');
   await page.keyboard.press('m');
   await page.waitForFunction(() => tervainQA.audio.muted && !tervainQA.audio.voice.active);
-  await waitForGuidance(page, 2, 'sound timber on the track behind my house.');
-  await chooseDialogue(page, 'history').click();
-  await waitForGuidance(page, 2, 'After the bridge went up, the boat stayed.');
+  await waitForGuidance(page, 3, 'After the bridge went up, the boat stayed.');
   await chooseDialogue(page, 'advice').click();
-  await page.keyboard.press('m');
-  await page.waitForFunction(() => !tervainQA.audio.muted);
-  await waitForGuidance(page, 2, 'sound timber on the track behind my house.');
-  await page.keyboard.press('m');
-  await page.waitForFunction(() => tervainQA.audio.muted);
+  await waitForGuidance(page, 3, 'sound timber on the track behind my house.');
   await snap(page, 'ferryman');
   await leaveDialogue(page);
   console.log('Dialogue presents voices and choices, shows d20 checks and keeps their result across reopening.');
@@ -356,7 +390,12 @@ try {
   assert.ok(savedTurn, 'The playthrough exercised a save and reload of the spent turn');
   await action('end').click();
   await page.waitForFunction(() => tervainQA.encounter === null);
+  await page.keyboard.press('m');
+  const recordedCount = Object.keys(fieldSfx).length;
+  await page.waitForFunction((count) => !tervainQA.audio.muted && tervainQA.audio.effects.loaded === count, recordedCount);
   await stage(() => tervainQA.state.bell === 1);
+  await page.waitForFunction(() => tervainQA.audio.effects.last === 'bell' && tervainQA.audio.effects.recorded > 0);
+  await page.keyboard.press('m');
   await snap(page, 'bell');
   await page.locator('#pause').click();
   await page.reload();
@@ -523,10 +562,13 @@ try {
       Version: 5, X: 9.21451, Z: -0.84, Hp: 8, Built: true, CombatSeed: 1574,
     }));
   });
-  await spellPage.goto(base.href);
+  await spellPage.goto(audible.href);
   const continueSpells = () => spellPage.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
   await continueSpells();
+  await spellPage.waitForFunction(() => tervainQA.audio.voice.clip === 'sentinel-initiative' &&
+    document.querySelector('#combat-latest').textContent.includes('No cart crosses until the flood bell.'));
   await spellPage.waitForFunction(() => tervainQA.encounter?.canAttack && tervainQA.encounter.spellSlots === 2);
+  await spellPage.waitForFunction((count) => tervainQA.audio.effects.loaded === count, recordedCount);
   const openSpells = () => spellPage.locator('#combat-spells summary').click();
   const spell = (kind) => spellPage.locator(`[data-combat-action="${kind}"]`);
   const cast = async (kind, slots) => {
@@ -546,12 +588,18 @@ try {
       return fight?.round > round && fight.turn === 'player' && fight.player.action && !fight.moving;
     }, round, { timeout: routeTimeout });
   };
+  const beforeCure = await spellPage.evaluate(() => tervainQA.audio.effects.recorded);
   await cast('cure-wounds', 1);
+  await spellPage.waitForFunction((before) => {
+    const { effects } = tervainQA.audio;
+    return effects.recorded > before && effects.last === 'cure-wounds';
+  }, beforeCure);
   assert.equal(await spellPage.evaluate(() => tervainQA.state.health), 12);
   await spellPage.locator('#pause').click();
   await spellPage.reload();
   await continueSpells();
   await spellPage.waitForFunction(() => tervainQA.encounter?.spellSlots === 1);
+  assert.equal(await spellPage.evaluate(() => tervainQA.audio.voice.starts), 0, 'A restored encounter does not replay the warning');
   assert.equal(await spellPage.evaluate(() => tervainQA.combatEffects.started), 0, 'Reload restores the spent slot without replaying its effect');
   assert.equal(await spellPage.evaluate(() => tervainQA.encounter.player.action), false);
   await nextSpellTurn(1);
@@ -582,8 +630,8 @@ try {
   assert.ok(torrenAfter, 'Torren can be approached after reopening the crossing');
   await afterBell.mouse.click(...torrenAfter, { button: 'right' });
   await waitForRecording(afterBell, 'Torren', 2, 'ferryman', 'torren-after');
-  await waitForGuidance(afterBell, 2, 'grain carts can cross before sundown.');
-  assert.ok(!(await afterBell.locator('#dialogue-line').textContent()).includes('Whatever you did down there'));
+  await afterBell.keyboard.press('m');
+  await afterBell.waitForFunction(() => tervainQA.audio.muted && !tervainQA.audio.voice.active);
   await chooseDialogue(afterBell, 'advice').click();
   await waitForGuidance(afterBell, 2, 'grain carts can cross before sundown.');
   await leaveDialogue(afterBell);
