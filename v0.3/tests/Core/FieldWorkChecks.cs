@@ -39,9 +39,11 @@ static class FieldWorkChecks
             "batch crafting counts how many recipes the pack can supply");
 
         game.CraftBatch("rope", reeds.Capacity + 1);
-        Until(game, () => Count(game, "rope") == 1);
-        check(game.CancelAction() && Count(game, "reeds") == reeds.Capacity - 1,
-            "stopping a craft batch spends materials only on the finished item");
+        Until(game, () => Snapshot(game).Recipes.Single(r => r.Id == "rope").Progress == 1);
+        check(game.CancelAction() && Count(game, "reeds") == 0 && Count(game, "rope") == 0,
+            "pausing a capped batch keeps the materials reserved and its finished work available");
+        check(game.CancelCraft("rope") && Count(game, "reeds") == reeds.Capacity - 1 && Count(game, "rope") == 1,
+            "cancelling collects the completed item and releases unworked materials");
         game.CraftBatch("rope", reeds.Capacity);
         Until(game, () => game.Planned == 0 && game.Work < 0);
         check(Count(game, "rope") == reeds.Capacity && Count(game, "reeds") == 0,

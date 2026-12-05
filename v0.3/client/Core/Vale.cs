@@ -209,47 +209,59 @@ public static class Vale
 
 public sealed class Navigator
 {
+    const int SearchLimit = 3200;
     readonly PathFinder<HexCoordinates>.PathFinderState search = new();
+
     public List<Vector2> Route(Vector2 from, Vector2 to, bool built, Func<Vector2, bool> occupied = null)
     {
         if (!HexWorld.InPlayArea(from) || !Vale.CanStand(to, built, occupied)) return [];
         if (Vale.Segment(from, to, built, occupied)) return [to];
-        var start = HexCoordinates.FromPosition(from);
-        var end = HexCoordinates.FromPosition(to);
-        HexCoordinates? Snap(HexCoordinates hex, Vector2 exact)
-        {
-            foreach (var c in hex.ImmediateNeighbors().Prepend(hex).OrderBy(c => Vector2.DistanceSquared(c.Center(), exact)))
-                if (Vale.CanStand(c.Center(), built, occupied) && Vale.Segment(exact, c.Center(), built, occupied)) return c;
-            return null;
-        }
-        var a = Snap(start, from); var b = Snap(end, to);
-        if (!a.HasValue || !b.HasValue) return [];
-        IEnumerable<PathFinder<HexCoordinates>.Edge> Edges(HexCoordinates h)
-        {
-            var position = h.Center();
-            foreach (var n in h.ImmediateNeighbors())
-            {
-                var destination = n.Center();
-                if (Vale.Segment(position, destination, built, occupied))
-                {
-                    float slopeCost = .42f * MathF.Abs(Vale.Surface(position, built) - Vale.Surface(destination, built));
-                    float waterCost = Vale.WaterDepth(position, built) + Vale.WaterDepth(destination, built);
-                    yield return new() { Value = n, Distance = 1 + slopeCost + waterCost };
-                }
-            }
-        }
+        if (Snap(from, built, occupied) is not HexCoordinates start || Snap(to, built, occupied) is not HexCoordinates end)
+            return [];
+
         search.Reset();
-        var nodes = PathFinder<HexCoordinates>.ShortestPathToTarget(a.Value, b.Value, h => h.DistanceTo(b.Value),
-            Edges, h => h != b.Value, search, 3200, false);
-        if (nodes is null) return [];
-        var raw = nodes.Select(n => n.Center()).Append(to).ToList();
+        var nodes = PathFinder<HexCoordinates>.ShortestPathToTarget(start, end, hex => hex.DistanceTo(end),
+            hex => Edges(hex, built, occupied), hex => hex != end, search, SearchLimit, returnPathToClosestNode: false);
+        return nodes == null ? [] : Smooth(from, to, nodes, built, occupied);
+    }
+
+    static HexCoordinates? Snap(Vector2 position, bool built, Func<Vector2, bool> occupied)
+    {
+        var hex = HexCoordinates.FromPosition(position);
+        foreach (var candidate in hex.ImmediateNeighbors().Prepend(hex).OrderBy(c => Vector2.DistanceSquared(c.Center(), position)))
+        {
+            var center = candidate.Center();
+            if (Vale.CanStand(center, built, occupied) && Vale.Segment(position, center, built, occupied)) return candidate;
+        }
+        return null;
+    }
+
+    static IEnumerable<PathFinder<HexCoordinates>.Edge> Edges(HexCoordinates from, bool built, Func<Vector2, bool> occupied)
+    {
+        var position = from.Center();
+        foreach (var neighbor in from.ImmediateNeighbors())
+        {
+            var destination = neighbor.Center();
+            if (!Vale.Segment(position, destination, built, occupied)) continue;
+            float slopeCost = .42f * MathF.Abs(Vale.Surface(position, built) - Vale.Surface(destination, built));
+            float waterCost = Vale.WaterDepth(position, built) + Vale.WaterDepth(destination, built);
+            yield return new() { Value = neighbor, Distance = 1 + slopeCost + waterCost };
+        }
+    }
+
+    static List<Vector2> Smooth(Vector2 from, Vector2 to, List<HexCoordinates> nodes, bool built, Func<Vector2, bool> occupied)
+    {
+        var raw = nodes.Select(hex => hex.Center()).ToList();
+        if (raw[^1] != to) raw.Add(to);
         var result = new List<Vector2>();
         var anchor = from;
         for (var i = 0; i < raw.Count;)
         {
             var last = i;
             while (last + 1 < raw.Count && Vale.Segment(anchor, raw[last + 1], built, occupied)) last++;
-            result.Add(raw[last]); anchor = raw[last]; i = last + 1;
+            anchor = raw[last];
+            result.Add(anchor);
+            i = last + 1;
         }
         return result;
     }
@@ -258,21 +270,42 @@ public sealed class Navigator
     {
         if (!HexWorld.InPlayArea(from) || !HexWorld.InPlayArea(target) || !float.IsFinite(reach) || reach <= 0) return [];
         if (Vale.InReach(from, target, reach, built, occupied)) return [from];
+        if (Snap(from, built, occupied) is not HexCoordinates start) return [];
+
         var at = HexCoordinates.FromPosition(target);
         var extent = Math.Clamp((int)MathF.Ceiling(reach / (HexCoordinates.OuterRadius * 1.5f)) + 1, 1, 12);
-        var candidates = new List<Vector2>();
+        var goals = new HashSet<HexCoordinates>();
         for (var z = -extent; z <= extent; z++)
         for (var x = -extent; x <= extent; x++)
         {
-            var candidate = new HexCoordinates(at.X + x, at.Z + z).Center();
-            if (Vale.CanStand(candidate, built, occupied) && Vale.InReach(candidate, target, reach, built, occupied))
-                candidates.Add(candidate);
+            var hex = new HexCoordinates(at.X + x, at.Z + z);
+            var center = hex.Center();
+            if (Vale.CanStand(center, built, occupied) && Vale.InReach(center, target, reach, built, occupied))
+                goals.Add(hex);
         }
-        foreach (var candidate in candidates.OrderBy(p => Vector2.DistanceSquared(p, from)))
+        if (goals.Count == 0) return [];
+
+        // BitCraft's footprint approach stops one A* search at the first valid interaction tile.
+        // Retain Vale's collision and reach tests for determining those tiles.
+        search.Reset();
+        HexCoordinates? reached = null;
+        var visited = PathFinder<HexCoordinates>.Walk(start, HexDistanceToGoals, hex => Edges(hex, built, occupied),
+            KeepSearching, SearchLimit, search);
+        if (reached is not HexCoordinates end) return [];
+        return Smooth(from, end.Center(), PathFinder<HexCoordinates>.PathToNode(start, visited[end], search), built, occupied);
+
+        float HexDistanceToGoals(HexCoordinates hex)
         {
-            var route = Route(from, candidate, built, occupied);
-            if (route.Count > 0) return route;
+            int nearest = int.MaxValue;
+            foreach (var goal in goals) nearest = Math.Min(nearest, hex.DistanceTo(goal));
+            return nearest;
         }
-        return [];
+
+        bool KeepSearching(HexCoordinates hex)
+        {
+            if (!goals.Contains(hex)) return true;
+            reached = hex;
+            return false;
+        }
     }
 }

@@ -97,7 +97,7 @@ try {
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.6.2');
+  assert.equal(await page.evaluate(() => tervainQA.version), '0.7.0');
   await actionCues(page, [
     ['#objective', 'movement', 'objective'],
     ['#pack-toggle', 'storage', 'inventory'],
@@ -487,16 +487,6 @@ try {
     p.slot === 'crate' && p.project && p.rotation === 1 && p.delivered.length === 0));
   const plan = await page.evaluate(() => tervainQA.world.placements.find(({ slot }) => slot === 'crate'));
   await snap(page, 'project');
-  await gather('Windfall fir', 'wood', 3);
-  await gather('River rushes', 'reeds', 3);
-  assert.ok(await page.evaluate(() => tervainQA.world.skills.find((s) =>
-    s.id === 'woodcutting' && (s.level > 1 || s.xp > 0))));
-  await page.locator('#pack-toggle').click();
-  await page.locator('[data-recipe-batch="rope"]').click();
-  await page.waitForFunction(() => tervainQA.state.work < 0 &&
-    tervainQA.world.inventory.some((row) => row.id === 'rope' && row.count >= 3));
-  await page.locator('#pack-close').click();
-  await gather('Loose schist', 'stone', 1);
   const openCrate = async () => {
     await page.locator('#pack-toggle').click();
     await page.locator('#build-toggle').click();
@@ -504,6 +494,39 @@ try {
     if (!(await structures.evaluate((section) => section.open))) await structures.locator('summary').click();
     await page.locator('#structure-list button').filter({ hasText: 'Supply crate' }).click();
   };
+  await gather('Windfall fir', 'wood', 3);
+  await openCrate();
+  await page.getByRole('button', { name: 'Add materials', exact: true }).click();
+  await page.waitForFunction((id) => {
+    const p = tervainQA.world.placements.find((entry) => entry.id === id);
+    return p?.project && p.workFunded > 0 && p.workFunded < p.workRequired;
+  }, plan.id, { timeout: routeTimeout });
+  await openCrate();
+  await page.getByRole('button', { name: 'Build', exact: true }).click();
+  await page.waitForFunction((id) => {
+    const p = tervainQA.world.placements.find((entry) => entry.id === id);
+    return p?.project && p.workDone > 0 && p.workDone === p.workFunded && tervainQA.state.work < 0;
+  }, plan.id, { timeout: routeTimeout });
+  const partialWork = await page.evaluate((id) => tervainQA.world.placements.find((p) => p.id === id).workDone, plan.id);
+  await gather('River rushes', 'reeds', 3);
+  assert.ok(await page.evaluate(() => tervainQA.world.skills.find((s) =>
+    s.id === 'woodcutting' && (s.level > 1 || s.xp > 0))));
+  await page.locator('#pack-toggle').click();
+  await page.locator('[data-recipe-batch="rope"]').click();
+  await page.waitForFunction(() => tervainQA.world.recipes.some((r) => r.id === 'rope' && r.batch >= 3));
+  await page.locator('#pause').click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+  assert.equal(await page.evaluate((id) => tervainQA.world.placements.find((p) => p.id === id).workDone, plan.id),
+    partialWork, 'Partially funded labor survives reload');
+  assert.ok(await page.evaluate(() => tervainQA.state.work < 0 &&
+    tervainQA.world.recipes.some((r) => r.id === 'rope' && r.batch >= 3)), 'The paid batch reloads paused');
+  await page.locator('#pack-toggle').click();
+  await page.locator('[data-recipe="rope"]').filter({ hasText: 'Resume' }).click();
+  await page.waitForFunction(() => tervainQA.state.work < 0 &&
+    tervainQA.world.inventory.some((row) => row.id === 'rope' && row.count >= 3));
+  await page.locator('#pack-close').click();
+  await gather('Loose schist', 'stone', 1);
   await openCrate();
   await page.getByRole('button', { name: 'Add materials', exact: true }).click();
   await page.waitForFunction((id) => {
@@ -534,7 +557,7 @@ try {
     const crate = tervainQA.world.placements.find(({ slot }) => slot === 'crate');
     return [crate.q, crate.r, crate.rotation, crate.stored[0].id];
   }), [crate.q, crate.r, 1, 'stone']);
-  console.log('Gathered continuously, braided a batch, restored a funded crate plan, built it, and saved its stored stone.');
+  console.log('Gathered continuously, restored a paid crafting batch and partially funded labor, built the crate, and saved its contents.');
   // Release the desktop WebGL context before a small software-rendering runner starts the phone.
   await ctx.close();
   const residentContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });
