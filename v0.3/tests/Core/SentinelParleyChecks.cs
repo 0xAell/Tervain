@@ -35,6 +35,15 @@ internal static class SentinelParleyChecks
         check(peaceful.SentinelReleased && peaceful.WatchwordRoll == 12 && peaceful.GuardHp == DndEncounter.SentinelMaxHp &&
             outcome.Any(line => line.Contains("12 + 2 = 14") && line.Contains("DC 14")) && outcome.Contains("story|aldric-release"),
             "an exact DC 14 History success visibly rolls and releases living Sir Aldric with his own voice cue");
+        var watchPosition = peaceful.Guard;
+        for (int frame = 0; frame < 8; frame++) peaceful.Tick(1f / 60, 0, 0, false);
+        float firstSteps = System.Numerics.Vector2.Distance(watchPosition, peaceful.Guard);
+        check(firstSteps > .12f && firstSteps < .4f,
+            "Aldric’s release walks him aside at a steady pace without teleporting between positions");
+        var movingPosition = peaceful.Guard;
+        for (int frame = 0; frame < 120; frame++) peaceful.Tick(1f / 60, 0, 0, false);
+        check(System.Numerics.Vector2.Distance(movingPosition, peaceful.Guard) > 1.5f,
+            "Aldric finishes walking to the side of the road after the successful watchword");
         peaceful = Reload(peaceful);
         check(peaceful.SentinelReleased && peaceful.ObjectiveSite == Bell && !peaceful.CanUseSentinelSite(WatchRail),
             "a reload before the bell remembers the peaceful choice and does not roll twice");

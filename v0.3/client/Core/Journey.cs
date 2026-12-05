@@ -348,6 +348,7 @@ public sealed partial class Journey
             if (combatResidentSite >= 0) TickResidents(dt, combatResidentSite, onlyRetreat: true);
             return;
         }
+        TickReleasedSentinel(dt);
         var before = Player;
         float depth = WaterDepth;
         var current = Vale.WadingCurrent(Player, depth);
