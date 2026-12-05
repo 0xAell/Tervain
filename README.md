@@ -1,6 +1,6 @@
 # Tervain
 
-## Tervain 0.3.7 · The Reed Crossing
+## Tervain 0.3.8 · The Reed Crossing
 
 Work both banks of Bellwether Vale. Gather wood, reeds, stone, herbs, and copper, make tools, and establish a camp on the hex terrain. The spring flood has cut Rillford off from the grain road. Speak to Torren and Mara, rebuild the bridge, and ring the village bell to reopen the crossing. Your camp and gathering skills persist through saves. Select **New Journey** to play. [Play Tervain 0.3 online](https://0xaell.github.io/Tervain/v0.3/) · [Controls, source, and 3D model contributions](v0.3/README.md).
 
