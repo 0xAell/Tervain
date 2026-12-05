@@ -1,0 +1,109 @@
+/*
+ * Tervain 0.3 — Liquid Glass Design Tokens
+ * Harmonized with v0.3/art/vale.json palette & BitCraft tactical hierarchy.
+ * Crafted with Neon 4 (Google DeepMind Antigravity).
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Bridge directly into Tervain vale-colors Vite vars with standalone defaults */
+  --lg-ink: var(--ink, #2a3735);
+  --lg-paper: var(--paper, #f2e8d1);
+  --lg-gold: var(--gold, #e6c792);
+  --lg-pine: var(--pine, #416b61);
+  --lg-linen: var(--linen, #e2d6b8);
+  --lg-danger: var(--danger, #bd725a);
+
+  /* DnD / BG3 Tactical Semantic Accents (tuned to Tervain's painterly hues) */
+  --lg-action: #58c99e;       /* Action gem: spring emerald */
+  --lg-bonus: #f0a85b;        /* Bonus action triangle: hearth amber */
+  --lg-reaction: #7fd4e6;     /* Reaction diamond: springlight cyan */
+  --lg-rite: #b89af0;         /* Rite / spell slot: twilight amethyst */
+  --lg-hp: #d96b59;           /* Health bar: warm terracotta-crimson */
+  --lg-hp-glow: rgba(217, 107, 89, 0.45);
+  --lg-heal: #6fd3a7;         /* Healing / Buff: fresh mint */
+  --lg-crit: #f7d98e;         /* Critical / Advantage: burnished sunlight */
+  --lg-hostile: #df7764;
+  --lg-ally: #78cfb1;
+  --lg-neutral: #e6c792;
+
+  /* Optical Apple Liquid Glass Material Layers */
+  --lg-blur: 22px;
+  --lg-blur-sm: 14px;
+  --lg-sat: 180%;
+  --lg-bright: 1.05;
+
+  --lg-glass-bg: linear-gradient(
+    152deg,
+    rgba(255, 251, 240, 0.16) 0%,
+    rgba(30, 48, 46, 0.38) 46%,
+    rgba(16, 28, 29, 0.52) 100%
+  );
+  --lg-glass-bg-strong: linear-gradient(
+    155deg,
+    rgba(255, 251, 240, 0.20) 0%,
+    rgba(26, 42, 41, 0.54) 44%,
+    rgba(14, 24, 26, 0.68) 100%
+  );
+  --lg-glass-bg-subtle: linear-gradient(
+    150deg,
+    rgba(255, 251, 240, 0.13) 0%,
+    rgba(28, 45, 44, 0.28) 100%
+  );
+  --lg-well-bg: rgba(11, 20, 20, 0.34);
+
+  /* Specular Fresnel Rim & Depth Shadows */
+  --lg-border: rgba(255, 250, 238, 0.24);
+  --lg-border-strong: rgba(255, 250, 238, 0.38);
+  --lg-border-gold: rgba(230, 199, 146, 0.55);
+  --lg-rim-shadow:
+    inset 0 1px 0 rgba(255, 252, 242, 0.46),
+    inset 1px 0 0 rgba(255, 252, 242, 0.18),
+    inset 0 -1px 0 rgba(164, 213, 206, 0.16),
+    inset -1px 0 0 rgba(230, 199, 146, 0.12),
+    0 14px 36px rgba(6, 14, 15, 0.36),
+    0 2px 8px rgba(6, 14, 15, 0.24);
+  --lg-rim-shadow-sm:
+    inset 0 1px 0 rgba(255, 252, 242, 0.40),
+    inset 0 -1px 0 rgba(164, 213, 206, 0.12),
+    0 6px 18px rgba(6, 14, 15, 0.28);
+
+  /* Typography (zero external webfont cost: crisp system + literary serif) */
+  --lg-font-serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+  --lg-font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+  --lg-font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Geometry */
+  --lg-radius-xl: 26px;
+  --lg-radius-lg: 20px;
+  --lg-radius-md: 14px;
+  --lg-radius-sm: 10px;
+  --lg-radius-pill: 999px;
+
+  /* Motion Curves (GPU transform + opacity only) */
+  --lg-spring: cubic-bezier(0.22, 1.22, 0.36, 1);
+  --lg-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --lg-fast: 160ms;
+  --lg-med: 280ms;
+  --lg-slow: 420ms;
+}
+
+/* Reduced transparency accessibility override (OS setting or explicit class) */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --lg-blur: 4px;
+    --lg-blur-sm: 4px;
+    --lg-glass-bg: linear-gradient(155deg, rgba(34, 48, 46, 0.90), rgba(20, 31, 31, 0.94));
+    --lg-glass-bg-strong: linear-gradient(155deg, rgba(30, 44, 42, 0.95), rgba(16, 26, 27, 0.97));
+    --lg-glass-bg-subtle: rgba(26, 39, 38, 0.86);
+  }
+}
+
+.lg-reduced-transparency {
+  --lg-blur: 4px;
+  --lg-blur-sm: 4px;
+  --lg-glass-bg: linear-gradient(155deg, rgba(34, 48, 46, 0.90), rgba(20, 31, 31, 0.94));
+  --lg-glass-bg-strong: linear-gradient(155deg, rgba(30, 44, 42, 0.95), rgba(16, 26, 27, 0.97));
+  --lg-glass-bg-subtle: rgba(26, 39, 38, 0.86);
+}
