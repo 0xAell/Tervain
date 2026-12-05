@@ -243,7 +243,7 @@ export function fieldPack(core, view, focusWorld) {
     rotation = (rotation + 1) % 6;
     if (tile?.placement) {
       const selected = tile.placement;
-      tile.placement = view.previewTile(selected.x, selected.z, blueprint.id, rotation);
+      tile.placement = view.previewTile(selected.x, selected.z, blueprint.id, rotation).placement;
       refreshPlacement();
     }
   }
@@ -260,7 +260,7 @@ export function fieldPack(core, view, focusWorld) {
     if (!selected?.ok) return;
     if (core.Place(blueprint.id, selected.x, selected.z, rotation) !== false) cancelPlacement();
     else {
-      tile.placement = view.previewTile(selected.x, selected.z, blueprint.id, rotation);
+      tile.placement = view.previewTile(selected.x, selected.z, blueprint.id, rotation).placement;
       refreshPlacement();
     }
   };
