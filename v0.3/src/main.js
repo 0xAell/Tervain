@@ -228,14 +228,24 @@ addEventListener('pagehide', save);
 let pointer;
 el('world').addEventListener('pointerdown', (e) => {
   if (!playing || paused || pointer || e.button !== 0) return;
-  pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, bearing: view.bearing, drag: false };
+  pointer = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    bearing: view.bearing,
+    tilt: view.tilt,
+    drag: false,
+  };
   el('world').setPointerCapture(e.pointerId);
 });
 el('world').addEventListener('pointermove', (e) => {
   if (!pointer || pointer.id !== e.pointerId) return;
   const dx = e.clientX - pointer.x;
   if (Math.hypot(dx, e.clientY - pointer.y) > 7) pointer.drag = true;
-  if (pointer.drag) view.bearing = pointer.bearing - dx * 0.007;
+  if (pointer.drag) {
+    view.bearing = pointer.bearing - dx * 0.007;
+    view.tilt = Math.max(0.34, Math.min(1.18, pointer.tilt + (e.clientY - pointer.y) * 0.0037));
+  }
 });
 el('world').addEventListener('pointerup', (e) => {
   if (!pointer || pointer.id !== e.pointerId) return;
@@ -293,7 +303,12 @@ function frame(now) {
       saveAt = now;
     }
   }
-  if (!paused) view.frame(state, dt, playing);
+  if (!paused && view.frame(state, dt, playing) && playing) {
+    const dx = view.river.landed.x - state.x,
+      dz = view.river.landed.y - state.z;
+    const right = dx * Math.cos(view.cameraBearing) - dz * Math.sin(view.cameraBearing);
+    sound.splash(Math.hypot(dx, dz), right / 7);
+  }
   requestAnimationFrame(frame);
 }
 async function open() {
@@ -339,9 +354,22 @@ async function open() {
       get draws() {
         return view.renderer.info.render.calls;
       },
+      get cameraTilt() {
+        return view.cameraTilt;
+      },
+      get river() {
+        const fish = view.river.trout.position,
+          wake = view.water.material.uniforms.swimmer.value;
+        return {
+          fish: [fish.x, fish.y, fish.z],
+          wake: [wake.x, wake.y],
+          caps: models.objects.filter((o) => o.userData.slot === 'riverCap').length,
+        };
+      },
       get audio() {
         return {
           muted: sound.muted,
+          splashCount: sound.splashCount,
           streams: (sound.loops ?? []).map((m) => ({ ready: m.readyState, paused: m.paused })),
         };
       },

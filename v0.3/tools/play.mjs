@@ -39,7 +39,25 @@ try {
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.0');
+  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.1');
+  const firstFish = await page.evaluate(() => tervainQA.river.fish);
+  await page.waitForFunction((previous) => {
+    const { fish, wake, caps } = tervainQA.river;
+    return (
+      caps > 0 &&
+      Math.hypot(fish[0] - previous[0], fish[2] - previous[2]) > 0.1 &&
+      Math.hypot(fish[0] - wake[0], fish[2] - wake[1]) < 0.001
+    );
+  }, firstFish);
+  await page.mouse.move(560, 360);
+  await page.mouse.down();
+  await page.mouse.move(560, 230, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForFunction(() => tervainQA.cameraTilt < 0.43);
+  await page.mouse.down();
+  await page.mouse.move(560, 350, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForFunction(() => tervainQA.cameraTilt > 0.69);
   assert.deepEqual(await page.evaluate(() => tervainQA.failedModels), []);
   const slots = await page.evaluate(() => tervainQA.assets);
   const catalog = await (await page.request.get(new URL('models.json', base).href)).json();
@@ -94,6 +112,12 @@ try {
   await stage(() => tervainQA.state.built === 1);
   console.log('Restored inventory, crafted rope and repaired the bridge.');
   await snap(page, 'bridge');
+  const heard = await page.evaluate(() => tervainQA.audio.splashCount);
+  await page.locator('#sound').click();
+  await page.waitForFunction((count) => tervainQA.audio.splashCount > count, heard, {
+    timeout: routeTimeout,
+  });
+  await page.locator('#sound').click();
   await page.locator('#objective').click();
   await page.waitForFunction(
     () => {
@@ -128,7 +152,9 @@ try {
   monitor(phone);
   await phone.goto(base.href);
   await phone.waitForFunction(() => window.tervainQA?.draws > 0, null, { timeout: routeTimeout });
-  await phone.getByRole('button', { name: 'New Journey', exact: true }).tap({ timeout: routeTimeout });
+  await phone
+    .getByRole('button', { name: 'New Journey', exact: true })
+    .tap({ timeout: routeTimeout });
   await phone.locator('#objective').tap();
   await phone.waitForFunction(() => tervainQA.state.timber === 1, null, { timeout: routeTimeout });
   await phone.locator('#pause').tap();

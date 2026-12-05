@@ -37,7 +37,9 @@
   "bell": { "source": null, "height": 3.65 },
   "timber": { "source": null, "height": 0.95 },
   "rush": { "source": null, "height": 1.18 },
-  "skiff": { "source": null, "height": 0.72 },
+  "skiff": { "source": null, "height": 1.08 },
   "bridgeBroken": { "source": null, "height": 1.2 },
-  "bridgeBuilt": { "source": null, "height": 1.6 }
+  "bridgeBuilt": { "source": null, "height": 1.6 },
+  "riverCap": { "source": null, "height": 2.67 },
+  "riverTrout": { "source": null, "height": 0.58, "clips": { "swim": "Swim" } }
 }

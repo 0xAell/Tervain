@@ -1,8 +1,10 @@
-# The Reed Crossing · Tervain 0.3.0
+# The Reed Crossing · Tervain 0.3.1
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
-![The traveler on the west bank at Rillford](docs/rillford.webp)
+At dusk, jade, amber and mauve rivercaps light the banks. Lower the camera at the ferry to watch the trout swim under the skiff, breach and leave two widening rings where it lands. Its splash moves across the stereo field as you turn.
+
+![The traveler at Rillford’s lantern-lit crossing](docs/rillford.webp)
 
 ## Play
 
@@ -12,9 +14,9 @@ Select **New Journey** or **Continue**. Select the objective in the upper left t
 | --- | --- |
 | WASD or arrow keys, Shift | Move relative to the camera, run |
 | E, F, Space | Use a nearby landmark, strike, dodge |
-| Drag the view, mouse wheel | Turn the camera, change distance |
+| Drag the view, mouse wheel | Turn and tilt the camera, change distance |
 | Escape, M | Open the journal, toggle sound |
-| Touch | Tap ground or a landmark, drag to turn, use the on-screen combat controls |
+| Touch | Tap ground or a landmark, drag to turn or tilt, use the on-screen combat controls |
 
 ## Build and test
 
@@ -28,7 +30,7 @@ npm run dev
 
 For a release build, run `npm run build` and `npm run preview`. Serve the contents of `dist/` over HTTP or HTTPS. Relative asset URLs support both a site root and `/Tervain/v0.3/`. The **Tervain 0.3 desktop and touch playthrough** job builds and uploads the playable `tervain-0.3-web` artifact.
 
-With a local preview running, use `npm run test:browser -- http://127.0.0.1:4173/`. Set `CHROME` to a Chromium or Chrome executable, or run `npx playwright install chromium` first. The headless test mutes output while checking both audio recordings. It plays the expedition through the bell, reloads a save, tries touch input, and exercises an unavailable model. Set `SHOTS` to a directory to capture the journey.
+With a local preview running, use `npm run test:browser -- http://127.0.0.1:4173/`. Set `CHROME` to a Chromium or Chrome executable, or run `npx playwright install chromium` first. The headless test mutes output while checking both audio recordings. It plays the expedition through the bell, reloads a save, checks the trout and its wake, tilts the camera, tries touch input, and exercises an unavailable model. Set `SHOTS` to a directory to capture the journey.
 
 ## Replace a model
 
@@ -47,6 +49,9 @@ Base model PRs on `v0.3/vale-crossing` while the release PR is open. [0.3 develo
 | `cottage`, `bell`, `skiff` | Original placeholder cottages, bronze bell tower and ferry skiff |
 | `timber`, `rush` | Original stormfall pile and river rushes |
 | `bridgeBroken`, `bridgeBuilt` | Two playable states of the same timber crossing |
+| `riverCap`, `riverTrout` | Original faceted rivercaps and an animated, fork-tailed trout |
+
+A mature rivercap is 2.67 m tall before the colony scales it. The cap’s jade, amber or mauve gills carry the most light along its rim. The trout faces local positive Z. Its 0.58 m height includes the fins. Map an optional looping `Swim` clip in the manifest. The world supplies the travel, breach and matching rings.
 
 The bridge is scaled to an 8.8 m span along local X. The top of the deck sits about 0.43 m above the model’s lowest point, with a 1.78 m wide walking surface. Building and landmark collision lives in the C# world, independently of uploaded art. A missing slot model falls back to original geometry.
 

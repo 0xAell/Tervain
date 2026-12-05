@@ -1,8 +1,8 @@
 # Tervain
 
-## Tervain 0.3.0 · The Reed Crossing
+## Tervain 0.3.1 · The Reed Crossing
 
-The spring flood has cut Rillford off from the grain road. Walk the riverbank, braid a ferry rope, rebuild the bridge and ring the village bell. This single-player 3D expedition uses Tervain’s models and sound, a reflective river and navigation compiled from Clockwork Labs’ open-source BitCraft client. Select **New Journey** to play. [Play the 0.3 preview (owner sign-in)](https://tervain-reed-crossing.white-alder-8468.chatgpt.site) · [Build, controls and 3D model contributions](v0.3/README.md).
+The spring flood has cut Rillford off from the grain road. Follow the rivercaps and ferry lanterns to the crossing, braid a rope, rebuild the bridge and ring the village bell. Watch for the trout in the skiff pool at dusk. This single-player 3D expedition uses Tervain’s models and sound, a reflective river and navigation compiled from Clockwork Labs’ open-source BitCraft client. Select **New Journey** to play. [Play the 0.3 preview (owner sign-in)](https://tervain-reed-crossing.white-alder-8468.chatgpt.site) · [Build, controls and 3D model contributions](v0.3/README.md).
 
 ## Tervain 0.2.1 · The Grey Strand
 

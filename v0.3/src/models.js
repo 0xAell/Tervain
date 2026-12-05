@@ -2,6 +2,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+import { riverCap, riverTrout } from './river-models.js';
 
 const materials = new Map();
 export function material(color) {
@@ -36,6 +37,30 @@ export function beam(p, c, a, b, width, depth = width) {
   m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize());
   return m;
 }
+const lampGlass = new T.MeshStandardMaterial({
+  color: 0xffdfa6,
+  emissive: 0xffa44b,
+  emissiveIntensity: 0.95,
+  roughness: 0.82,
+});
+const windowGlass = new T.MeshStandardMaterial({
+  color: 0xf8d197,
+  emissive: 0xf7aa58,
+  emissiveIntensity: 0.63,
+  roughness: 0.88,
+});
+export function lantern(p, x, y, z, size = 1) {
+  const lamp = new T.Group();
+  lamp.position.set(x, y, z);
+  lamp.scale.setScalar(size);
+  p.add(lamp);
+  const pane = post(lamp, 0xffd7a4, 0, 0, 0, 0.145, 0.11, 0.31, 6);
+  pane.material = lampGlass;
+  post(lamp, 0x484a48, 0, -0.185, 0, 0.085, 0.157, 0.09, 6);
+  post(lamp, 0x6b594c, 0, 0.19, 0, 0.185, 0.071, 0.12, 6);
+  for (const a of [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3])
+    box(lamp, 0x645849, 0.119 * Math.cos(a), 0, 0.119 * Math.sin(a), 0.018, 0.31, 0.018);
+}
 const wood = 0x77533a,
   beamDark = 0x543d32,
   plank = 0xa97e52,
@@ -55,11 +80,11 @@ function cottage(p, variant) {
   box(p, 0x916642, 0.9, 1.02, 1.7, 0.63, 1.45, 0.07);
   for (const x of [-0.9, 0.92]) {
     box(p, beamDark, x, 1.75, -1.56, 0.77, 0.78, 0.14);
-    box(p, 0xd39f56, x, 1.75, -1.64, 0.55, 0.56, 0.04);
+    box(p, 0xd39f56, x, 1.75, -1.64, 0.55, 0.56, 0.04).material = windowGlass;
     box(p, beamDark, x, 1.75, -1.69, 0.07, 0.57, 0.03);
   }
   box(p, beamDark, -0.95, 1.65, 1.6, 0.68, 0.67, 0.13);
-  box(p, 0xe6bc72, -0.95, 1.65, 1.68, 0.49, 0.46, 0.03);
+  box(p, 0xe6bc72, -0.95, 1.65, 1.68, 0.49, 0.46, 0.03).material = windowGlass;
   for (const side of [-1, 1]) {
     box(p, variant === 1 ? 0x6c7b65 : 0x756147, -0.95 + side * 0.45, 1.65, 1.69, 0.19, 0.64, 0.07);
   }
@@ -67,14 +92,14 @@ function cottage(p, variant) {
   for (const side of [-1, 1]) {
     const x = side * 1.99;
     box(p, beamDark, x, 1.56, 0, 0.14, 0.85, 0.83);
-    box(p, 0xccab72, x + side * 0.08, 1.57, 0, 0.055, 0.61, 0.57);
+    box(p, 0xccab72, x + side * 0.08, 1.57, 0, 0.055, 0.61, 0.57).material = windowGlass;
     box(p, beamDark, x + side * 0.12, 1.55, 0, 0.045, 0.63, 0.064);
     box(p, wood, x + side * 0.115, 1.1, 0, 0.25, 0.11, 0.98);
   }
   const tiles = [
-    [0xa05f43, 0xb77750, 0xad6949, 0xa86446],
-    [0x566d6a, 0x677d75, 0x586d70, 0x6a7a72],
-    [0x775447, 0x96664b, 0x8b5d48, 0x9d7152],
+    [0xa86244, 0xb4704b, 0xae6744, 0x9e6044],
+    [0x506e6e, 0x597675, 0x557675, 0x506e70],
+    [0x805848, 0x8b634b, 0x895d46, 0x91664d],
   ][variant];
   const cross = new T.Shape();
   cross.moveTo(-1.85, 0);
@@ -89,23 +114,31 @@ function cottage(p, variant) {
     for (let row = 0; row < 5; row++) {
       const z = side * (0.24 + row * 0.36),
         y = 4.2 - Math.abs(z) * 0.875;
-      for (let col = 0; col < 7; col++) {
+      for (let col = 0; col < 7 + (row % 2); col++) {
+        const left = Math.max(-2.28, -2.28 + (col - (row % 2) * 0.5) * 0.652);
+        const right = Math.min(2.28, -2.28 + (col + 1 - (row % 2) * 0.5) * 0.652);
+        const grain = Math.abs(Math.sin((col + 2) * 23.73 + row * 7.41 + side * 1.6));
         const m = box(
           p,
-          tiles[(row * 5 + col * 3 + (side + 1)) % 4],
-          (col - 3) * 0.65,
-          y,
+          tiles[Math.min(3, Math.floor(grain * 4))],
+          (left + right) / 2,
+          y + 0.018,
           z,
-          0.655,
-          0.1,
-          0.55,
+          right - left - 0.012,
+          0.12,
+          0.56,
         );
         m.rotation.x = side * 0.72;
       }
     }
+  for (const x of [-2.31, 2.31]) {
+    for (const z of [-1.88, 1.88]) beam(p, wood, [x, 4.24, 0], [x, 2.61, z], 0.12, 0.16);
+  }
   box(p, 0x754b37, 0, 4.24, 0, 4.7, 0.17, 0.21);
   box(p, stone, -1.25, 3.75, -0.45, 0.48, 1.65, 0.52);
   box(p, 0x805f4c, -1.25, 4.55, -0.45, 0.6, 0.21, 0.63);
+  beam(p, beamDark, [1.42, 2.15, 1.62], [1.42, 2.15, 1.99], 0.07);
+  lantern(p, 1.42, 1.94, 1.98, 0.82);
   if (variant === 1) {
     for (const x of [-1.65, 1.65]) box(p, beamDark, x, 1.0, 2.0, 0.12, 1.85, 0.12);
     const awning = box(p, 0x6f897c, 0, 2.05, 1.83, 3.65, 0.14, 0.9);
@@ -149,6 +182,53 @@ function bridge(p, built) {
     if (!built && (i === 3 || i === 13)) board.rotation.z = i === 3 ? -0.2 : 0.24;
   }
 }
+function ferrySkiff(p) {
+  const stations = [
+    [-1.65, 0.06, 0.49],
+    [-1.06, 0.37, 0.4],
+    [-0.2, 0.54, 0.39],
+    [0.87, 0.43, 0.42],
+    [1.66, 0.035, 0.63],
+  ];
+  for (const side of [-1, 1]) {
+    for (let i = 1; i < stations.length; i++) {
+      const [x, w, h] = stations[i - 1],
+        [end, width, rise] = stations[i];
+      const a = [x, 0.055, side * w * 0.61],
+        b = [end, 0.055, side * width * 0.61],
+        c = [x, h, side * w],
+        d = [end, rise, side * width];
+      const panel = new T.BufferGeometry();
+      panel.setAttribute(
+        'position',
+        new T.Float32BufferAttribute([...a, ...c, ...b, ...c, ...d, ...b], 3),
+      );
+      panel.computeVertexNormals();
+      const hull = part(p, panel, 0x705242, 0, 0, 0);
+      hull.material = skiffPlanking;
+      beam(p, 0xb19470, c, d, 0.07);
+      beam(
+        p,
+        0x9a7756,
+        [x, h * 0.6, side * w * 0.83],
+        [end, rise * 0.6, side * width * 0.83],
+        0.034,
+      );
+    }
+  }
+  box(p, 0x675447, 0, 0.085, 0, 2.15, 0.1, 0.61);
+  for (const x of [-0.68, 0.5]) box(p, 0xac8d69, x, 0.36, 0, 0.23, 0.08, 0.83);
+  beam(p, 0xa38763, [-1.12, 0.43, -0.35], [0.76, 0.53, 0.37], 0.062);
+  beam(p, 0x705342, [-1.22, 0.32, 0], [-1.22, 1.04, 0], 0.065);
+  beam(p, 0x705342, [-1.22, 1.04, 0], [-1.01, 1.04, 0], 0.052);
+  lantern(p, -1.025, 0.88, 0, 0.64);
+}
+const skiffPlanking = new T.MeshStandardMaterial({
+  color: 0x795947,
+  side: T.DoubleSide,
+  roughness: 0.92,
+  flatShading: true,
+});
 function tree(p, pine) {
   post(p, wood, 0, 1.5, 0, 0.29, 0.12, 3.1);
   if (pine)
@@ -188,6 +268,8 @@ function person(p, guard) {
   box(p, 0x896547, 0.27, 1.1, 0.13, 0.18, 0.47, 0.2);
 }
 export function placeholder(key, variant = 0) {
+  if (key === 'riverCap') return riverCap(variant);
+  if (key === 'riverTrout') return riverTrout();
   const p = new T.Group();
   switch (key) {
     case 'cottage':
@@ -256,12 +338,7 @@ export function placeholder(key, variant = 0) {
       }
       break;
     case 'skiff':
-      for (const side of [-1, 1]) {
-        beam(p, 0x81583b, [-1.7, 0.43, 0], [0, 0.34, 0.54 * side], 0.17, 0.23);
-        beam(p, 0x8e6749, [0, 0.34, 0.54 * side], [1.65, 0.46, 0], 0.17, 0.23);
-      }
-      box(p, 0x634b39, 0, 0.12, 0, 2.4, 0.2, 0.54);
-      box(p, plank, 0, 0.36, 0, 0.26, 0.1, 0.94);
+      ferrySkiff(p);
       break;
     case 'bench':
       box(p, plank, 0, 0.87, 0, 1.8, 0.14, 0.86);
@@ -316,7 +393,8 @@ export class Models {
                 if (m.name.startsWith('Foliage')) {
                   m.map = map;
                   m.alphaTest = 0.26;
-                  m.color.set(0x9daf79);
+                  m.color.set(0xb4c490);
+                  m.emissive.set(0x152a25);
                   m.side = T.DoubleSide;
                 }
                 if (m.name.startsWith('Wood')) m.color.set(0x6d5540);

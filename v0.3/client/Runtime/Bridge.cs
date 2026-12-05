@@ -11,7 +11,8 @@ public static partial class Bridge
 {
     static Journey game = new();
     public static void Main() { }
-    [JSExport] public static string Version() => "0.3.0";
+    [JSExport] public static string Version() => "0.3.1";
+    [JSExport] public static double RiverCenter(double z) => Vale.RiverX((float)z);
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
     [JSExport] public static bool Go(double x, double z) => game.Go((float)x, (float)z);
