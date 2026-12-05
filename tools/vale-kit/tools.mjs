@@ -1,5 +1,5 @@
-// Things the wanderer holds. Each stands upright with its grip at the origin, the handle along +Y and the working edge
-// toward +Z, so one hand bone can carry any of them.
+// Things people hold. Each stands upright with its grip at the origin, the handle along +Y and the working edge toward
+// +Z (the shield's face toward +X), so one hand bone can carry any of them.
 import * as THREE from 'three';
 import { Model } from './kit.mjs';
 
@@ -106,6 +106,33 @@ function torch() {
   return m;
 }
 
+function cudgel() {
+  const m = new Model('cudgel', { seed: 419 });
+  // A knotted club: a root-end of hardwood, thick at the head, an iron band and a few studs.
+  m.beam('Wood', [0, -0.14, 0], [0, 0.6, 0], 0.022, 0.048, 7);
+  m.beam('Leather', [0, -0.11, 0], [0, 0.08, 0], 0.027, 0.027, 6);
+  m.blob('Wood', [0, 0.6, 0], [0.054, 0.062, 0.054], { detail: 1, lump: 0.16 });
+  for (const [y, a] of [[0.34, 20], [0.45, 150], [0.52, 270]]) m.blob('WoodDark', [0.04 * Math.sin((a * Math.PI) / 180), y, 0.04 * Math.cos((a * Math.PI) / 180)], [0.02, 0.026, 0.02], { detail: 0, lump: 0 });
+  m.beam('Iron', [0, 0.4, 0], [0, 0.44, 0], 0.046, 0.048, 8);
+  for (const a of [0, 90, 180, 270]) m.box('IronDark', [0.056 * Math.sin((a * Math.PI) / 180), 0.62, 0.056 * Math.cos((a * Math.PI) / 180)], [0.022, 0.022, 0.022], { rot: [45, a, 0] });
+  return m;
+}
+
+function shield() {
+  const m = new Model('shield', { seed: 421 });
+  // A round board strapped to the outside of the forearm: it faces +X, so in the left hand it faces out, and its centre
+  // lies back along the forearm from the fist. Bare planks, the levy's colour gone from the edge, an iron rim and boss.
+  const at = [0.065, -0.04, -0.12], face = { at, rot: [0, 0, -90] };
+  m.add('Wood', new THREE.LatheGeometry([[0, 0], [0.272, 0], [0.272, 0.03], [0, 0.03]].map(([r, y]) => new THREE.Vector2(r, y)), 16), { ...face, shade: 'flat' });
+  m.lathe('DyeRust', at, [[0.2, 0.026], [0.2, 0.034], [0, 0.034]], 16, { rot: face.rot, shade: 'flat' });
+  m.lathe('Iron', at, [[0.266, 0.033], [0.29, 0.031], [0.297, 0.015], [0.29, -0.001], [0.266, -0.003]], 16, { rot: face.rot, shade: 40 });
+  m.lathe('IronDark', at, [[0.075, 0.03], [0.075, 0.042], [0.055, 0.07], [0.02, 0.082], [0, 0.083]], 12, { rot: face.rot, shade: 50 });
+  // The grip the fist closes on, held off the board's back.
+  m.beam('Leather', [0, -0.06, 0], [0, 0.06, 0], 0.015, 0.015, 6);
+  for (const y of [-0.06, 0.06]) m.beam('Iron', [0, y, 0], [0.066, y, 0], 0.008, 0.008, 4);
+  return m;
+}
+
 export const TOOLS = [
   { id: 'axe', category: 'tools', title: 'Felling axe', use: 'Fells trees and splits logs.', grip: GRIP, make: axe },
   { id: 'pickaxe', category: 'tools', title: 'Pickaxe', use: 'Breaks rock and ore.', grip: GRIP, make: pickaxe },
@@ -116,4 +143,6 @@ export const TOOLS = [
   { id: 'bow', category: 'tools', title: 'Hunting bow', use: 'Held at the grip; the limbs bend toward +Z.', grip: GRIP, make: bow },
   { id: 'spade', category: 'tools', title: 'Spade', use: 'Digs clay and tills plots.', grip: GRIP, make: spade },
   { id: 'torch', category: 'tools', title: 'Torch', use: 'Light in caves and at night.', grip: GRIP, make: torch },
+  { id: 'cudgel', category: 'tools', title: 'Cudgel', use: 'A toll-jumper’s club.', grip: GRIP, make: cudgel },
+  { id: 'shield', category: 'tools', title: 'Round shield', use: 'Held at the grip in the left hand, strapped along the forearm; the face toward +X, so it faces out.', grip: { ...GRIP, face: '+X' }, make: shield },
 ];

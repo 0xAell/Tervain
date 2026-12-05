@@ -18,10 +18,12 @@ import { STATIONS } from './stations.mjs';
 import { VILLAGE } from './village.mjs';
 import { TOOLS } from './tools.mjs';
 import { GROTTO } from './grotto.mjs';
+import { PEOPLE } from './people.mjs';
+import { CREATURES } from './creatures.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const KIT_DIR = 'assets/models/vale-kit';
-export const CATALOGUE = [...NATURE, ...STATIONS, ...VILLAGE, ...GROTTO, ...TOOLS];
+export const CATALOGUE = [...NATURE, ...STATIONS, ...VILLAGE, ...GROTTO, ...TOOLS, ...PEOPLE, ...CREATURES];
 
 const round = (v, d = 3) => +v.toFixed(d) || 0;
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
@@ -35,9 +37,18 @@ export function buildKit() {
     seen.add(spec.id);
     const model = spec.make();
     const [min, max] = model.bounds();
+    // A rigged model: its rig, the clips (with how far a walk or run cycle carries it, and a sitter's seat height),
+    // the sockets that hold things, and the capsule an engine moves.
+    const rig = model.joints ? {
+      rig: model.rig, joints: model.joints.map((j) => j.name),
+      clips: model.clips.map((c) => ({ name: c.name, seconds: c.seconds, loop: c.loop, ...(c.stride ? { stride: round(c.stride, 2) } : {}), ...(c.seat ? { seat: c.seat } : {}) })),
+      sockets: model.sockets.map((s) => s.name),
+      // A capsule standing on the origin as tall as the model, unless the model gives its own.
+      capsule: { height: round(max[1] + 0.02, 2), ...spec.rigged.capsule },
+    } : null;
     const meta = {
       kit: 'vale-3d-kit', category: spec.category, title: spec.title,
-      footprint: spec.footprint ?? null, ...(spec.grip ? { grip: spec.grip } : {}), ...(spec.waterline ? { waterline: true } : {}), ...(spec.hover ? { hover: true } : {}),
+      footprint: spec.footprint ?? null, ...(spec.grip ? { grip: spec.grip } : {}), ...(spec.waterline ? { waterline: true } : {}), ...(spec.hover ? { hover: true } : {}), ...(rig ? { rig } : {}),
     };
     const data = writeModelGlb(model, meta, { artwork: 'Tervain original procedural model', source: 'tools/vale-kit/', units: 'metres, +Y up, front +Z' });
     const file = `${KIT_DIR}/${spec.category}/${spec.id}.glb`;
@@ -46,7 +57,7 @@ export function buildKit() {
       id: spec.id, file: file.slice(KIT_DIR.length + 1), category: spec.category, title: spec.title, use: spec.use,
       size: max.map((v, i) => round(v - min[i])), bounds: { min: min.map((v) => round(v)), max: max.map((v) => round(v)) },
       triangles: model.triangles, materials: [...model.parts.keys()].sort((a, b) => Object.keys(MATERIALS).indexOf(a) - Object.keys(MATERIALS).indexOf(b)),
-      footprint: spec.footprint ?? null, ...(spec.grip ? { grip: spec.grip } : {}), ...(spec.waterline ? { waterline: true } : {}), ...(spec.hover ? { hover: true } : {}),
+      footprint: spec.footprint ?? null, ...(spec.grip ? { grip: spec.grip } : {}), ...(spec.waterline ? { waterline: true } : {}), ...(spec.hover ? { hover: true } : {}), ...(rig ? { rig } : {}),
       bytes: data.length, sha256: sha256(data),
     });
   }

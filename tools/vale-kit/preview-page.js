@@ -3,12 +3,22 @@
 // fall to a deep blue and the kit's glowing materials light what is near them, in the same hard step.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 const SUN = new THREE.Vector3(-0.45, 0.82, 0.55).normalize();
 const MAX_LIGHTS = 14;
 
-const celVertex = `varying vec3 vN; varying vec3 vV; varying vec3 vW;
-void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`;
+// Both shaders skin a rigged model's vertices (three's own skinning chunks; they compile to nothing for a plain mesh).
+const celVertex = `#include <common>
+#include <skinning_pars_vertex>
+varying vec3 vN; varying vec3 vV; varying vec3 vW;
+void main(){
+  vec3 objectNormal = normal;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  vec3 transformed = position;
+  #include <skinning_vertex>
+  vec4 w = modelMatrix * vec4(transformed,1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * objectNormal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const celFragment = `uniform vec3 lit; uniform vec3 shade; uniform vec3 sun; uniform float glow; uniform float night;
 uniform int lightCount; uniform vec4 lightPos[${MAX_LIGHTS}]; uniform vec3 lightCol[${MAX_LIGHTS}];
 varying vec3 vN; varying vec3 vV; varying vec3 vW;
@@ -30,8 +40,14 @@ void main(){
   vec3 c = mix(day, nightColour, night);
   c = mix(c, lit, glow * mix(1.0, 0.85, night) * (glow < 0.99 ? 0.6 : 1.0));
   gl_FragColor = vec4(c, 1.0); }`;
-const inkVertex = `attribute vec3 smoothNormal; uniform float width;
-void main(){ vec4 w = modelMatrix * vec4(position + smoothNormal * width, 1.0); gl_Position = projectionMatrix * viewMatrix * w; }`;
+const inkVertex = `#include <common>
+#include <skinning_pars_vertex>
+attribute vec3 smoothNormal; uniform float width;
+void main(){
+  vec3 transformed = position + smoothNormal * width;
+  #include <skinbase_vertex>
+  #include <skinning_vertex>
+  vec4 w = modelMatrix * vec4(transformed, 1.0); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const inkFragment = `uniform vec3 ink; void main(){ gl_FragColor = vec4(ink, 1.0); }`;
 
 const toVec = (hex) => { const n = parseInt(hex.slice(1), 16); return new THREE.Vector3((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
@@ -64,8 +80,31 @@ function smoothNormals(geometry) {
 const loader = new GLTFLoader();
 const cache = new Map();
 async function load(file) {
-  if (!cache.has(file)) cache.set(file, loader.loadAsync(file).then((g) => g.scene));
-  return (await cache.get(file)).clone(true);
+  if (!cache.has(file)) cache.set(file, loader.loadAsync(file));
+  const gltf = await cache.get(file), copy = cloneSkinned(gltf.scene);
+  copy.userData.clips = gltf.animations;
+  return copy;
+}
+
+/** Holds a rigged model at time `t` of one of its clips, and puts kit tools in its hand sockets. */
+async function pose(model, how, inkWidth, env) {
+  if (how?.clip) {
+    const clip = model.userData.clips.find((c) => c.name === how.clip);
+    if (!clip) throw new Error(`no clip ${how.clip}`);
+    const mixer = new THREE.AnimationMixer(model), action = mixer.clipAction(clip);
+    // Held at the end, not wrapped back to the start, when shown at its last moment.
+    action.setLoop(THREE.LoopOnce);
+    action.clampWhenFinished = true;
+    action.play();
+    mixer.setTime(how.t ?? 0);
+  }
+  for (const [socket, file] of Object.entries(how?.props ?? {})) {
+    const tool = await load(file);
+    dress(tool, inkWidth, env);
+    model.getObjectByName(socket).add(tool);
+  }
+  model.updateMatrixWorld(true);
+  model.traverse((o) => o.isSkinnedMesh && o.skeleton.update());
 }
 
 /** Replaces the file's materials with the cel shader and adds an ink shell around every mesh. */
@@ -77,7 +116,12 @@ function dress(object, inkWidth, env) {
     mesh.material = new THREE.ShaderMaterial({ vertexShader: celVertex, fragmentShader: celFragment, uniforms: { lit: { value: toVec(cel.lit) }, shade: { value: toVec(cel.shade) }, sun: { value: SUN }, glow: { value: glow }, ...env } });
     mesh.userData.glow = glow >= 1 ? cel.lit : null;
     if (!mesh.geometry.attributes.smoothNormal) smoothNormals(mesh.geometry);
-    const shell = new THREE.Mesh(mesh.geometry, new THREE.ShaderMaterial({ vertexShader: inkVertex, fragmentShader: inkFragment, side: THREE.BackSide, uniforms: { width: { value: inkWidth }, ink: { value: toVec(env.night.value ? '#06080f' : '#2b2522') } } }));
+    const ink = new THREE.ShaderMaterial({ vertexShader: inkVertex, fragmentShader: inkFragment, side: THREE.BackSide, uniforms: { width: { value: inkWidth }, ink: { value: toVec(env.night.value ? '#06080f' : '#2b2522') } } });
+    const shell = mesh.isSkinnedMesh ? new THREE.SkinnedMesh(mesh.geometry, ink) : new THREE.Mesh(mesh.geometry, ink);
+    if (mesh.isSkinnedMesh) {
+      shell.bind(mesh.skeleton, mesh.bindMatrix);
+      mesh.frustumCulled = shell.frustumCulled = false;
+    }
     mesh.add(shell);
   }
   return object;
@@ -147,18 +191,36 @@ async function sheet(spec, renderer) {
     const scene = new THREE.Scene(), env = environment(spec.night);
     const model = await load(cell.file);
     const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
-    dress(model, Math.max(size.x, size.y, size.z) * (cell.tool ? 0.012 : 0.008), env);
+    const ink = cell.pose ? 0.011 : Math.max(size.x, size.y, size.z) * (cell.tool ? 0.012 : 0.008);
+    dress(model, ink, env);
+    if (cell.pose) await pose(model, cell.pose, ink, env);
+    if (cell.turn) model.rotation.y = (cell.turn * Math.PI) / 180;
     scene.add(model);
+    const company = [];
+    for (const other of cell.with ?? []) {
+      const piece = await load(other.file);
+      dress(piece, ink, env);
+      piece.position.set(...other.at);
+      scene.add(piece);
+      company.push(piece);
+    }
     if (cell.tool) model.rotation.set(0.45, 0, 0);
     else {
       for (const t of cell.footprint ?? []) scene.add(hexTile(t.q, t.r, tiles[t.type]));
       if (!cell.footprint?.length) scene.add(hexTile(0, 0, tiles.walkable));
-      scene.add(shadow(Math.max(size.x, size.z) * 0.6, spec.night));
+      scene.add(shadow(cell.pose ? 0.5 : Math.max(size.x, size.z) * 0.6, spec.night));
     }
     if (spec.night) gatherGlows(scene, env);
     const camera = new THREE.PerspectiveCamera(28, 1, 0.01, 100);
     const toolView = new THREE.Vector3(1, 0.35, 0.3).normalize();
-    frame(camera, new THREE.Box3().setFromObject(model).union(cell.tool ? new THREE.Box3() : new THREE.Box3(new THREE.Vector3(-0.8, 0, -0.8), new THREE.Vector3(0.8, 0, 0.8))), 1, cell.tool ? toolView : undefined);
+    const personView = new THREE.Vector3(0.5, 0.36, 1).normalize();
+    const g = cell.pose ? 0.45 : 0.8, ground = cell.tool ? new THREE.Box3() : new THREE.Box3(new THREE.Vector3(-g, 0, -g), new THREE.Vector3(g, 0, g));
+    const fit = new THREE.Box3().setFromObject(model, !!cell.pose);
+    for (const piece of company) fit.union(new THREE.Box3().setFromObject(piece));
+    // A close view of the head and shoulders.
+    if (cell.focus === 'head') fit.min.y = fit.max.y - 0.34 * (fit.max.y - fit.min.y);
+    else fit.union(ground);
+    frame(camera, fit, 1, cell.tool ? toolView : cell.pose ? personView : undefined);
     const x = col * spec.cell, yTop = row * (spec.cell + labelH);
     renderer.setViewport(x, rows * (spec.cell + labelH) - yTop - spec.cell, spec.cell, spec.cell);
     renderer.setScissor(x, rows * (spec.cell + labelH) - yTop - spec.cell, spec.cell, spec.cell);
@@ -186,12 +248,14 @@ async function diorama(spec, renderer) {
     }
     const model = await load(p.file);
     const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
-    dress(model, Math.min(0.03, Math.max(size.x, size.y, size.z) * 0.006), env);
+    const ink = p.pose ? 0.011 : Math.min(0.03, Math.max(size.x, size.y, size.z) * 0.006);
+    dress(model, ink, env);
+    if (p.pose) await pose(model, p.pose, ink, env);
     model.position.set(p.at[0], p.at[1] ?? 0, p.at[2]);
     model.rotation.y = ((p.turn ?? 0) * Math.PI) / 180;
     if (p.scale) model.scale.setScalar(p.scale);
     scene.add(model);
-    if (!p.noShadow) { const s = shadow(Math.max(size.x, size.z) * 0.62 * (p.scale ?? 1), spec.night); s.position.set(p.at[0], (p.at[1] ?? 0) + 0.004, p.at[2]); scene.add(s); }
+    if (!p.noShadow) { const s = shadow(p.pose ? 0.45 : Math.max(size.x, size.z) * 0.62 * (p.scale ?? 1), spec.night); s.position.set(p.at[0], (p.at[1] ?? 0) + 0.004, p.at[2]); scene.add(s); }
   }
   if (spec.night) gatherGlows(scene, env);
   const camera = new THREE.PerspectiveCamera(spec.view.fov ?? 30, spec.width / spec.height, 0.1, 400);

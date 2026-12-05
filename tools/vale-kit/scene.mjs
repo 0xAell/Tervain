@@ -77,7 +77,38 @@ const GROTTO = [
   ...[[-1.2, -1.0], [1.3, -3.6], [-0.4, -7.6], [1.6, 3.4], [0.9, -10.5]].map(([x, z]) => place('glow-motes', x, 0, z, 0, { noShadow: true })),
 ];
 
+/** A camp on the Rillford road at dusk: people at the fire, the road's hostiles watching from the trees, a beast close by. */
+const campTiles = hexDisk(10).map(([q, r]) => {
+  const h = Math.abs(Math.sin(q * 39.346 + r * 11.135) * 24634.6345) % 1;
+  return [q, r, h < 0.33 ? '#a8c86a' : h < 0.66 ? '#9fc162' : '#b1ce73'];
+});
+const pose = (clip, t, props = {}) => ({ pose: { clip, t, props } });
+const CAMP = [
+  { ground: true, tiles: campTiles },
+  ...[[0, 1], [1, 1], [-1, 2], [0, 2], [1, 0], [-1, 1], [2, 0], [-2, 2]].map(([q, r]) => piece('paving-gravel', q, r, 0, { noShadow: true })),
+  place('campfire', 0, 0, 0),
+  place('bench-log', 0, 0, -1.6, 0),
+  place('bench-log', -1.75, 0, 0.3, 90),
+  place('tent-caravan', -2.2, 0, -4.6, 20),
+  place('woodpile', 3.5, 0, 0.1, -20),
+  place('lantern-post', 1.6, 0, -2.4),
+  place('crate', 0.9, 0, -3.7, 15), place('barrel', 1.6, 0, -4.0), place('grain-sacks', 1.4, 0, 3.0, 40),
+  place('oak-vale', -6.2, 0, -2.4, 30), place('oak-vale-young', -4.4, 0, -5.6, 0), place('pine-deepwood', 0.8, 0, -7.4, 0), place('pine-deepwood', 4.6, 0, -7.4, 60),
+  place('birch-strand', 7.6, 0, -2.2, 0), place('pine-deepwood-young', -7.4, 0, 1.2, 0), place('boulder-granite', -4.6, 0, 3.4, 0), place('bush-bramble', -6.0, 0, -0.4, 0),
+  place('coast-fireside', -0.45, 0, -1.6, 0, pose('Sit', 0.4)),
+  place('mara-venn', 0.5, 0, -1.6, -6, pose('Sit', 1.7)),
+  place('edda-sorn', -1.75, 0, 0.3, 90, pose('Sit', 2.4)),
+  place('wanderer', 1.3, 0, -0.9, -60, pose('Idle', 0.9)),
+  place('joss-merrin', 0.2, 0, 1.4, 170, pose('Talk', 0.6)),
+  place('pell-dunmore', 4.1, 0, -1.0, -32, pose('Swing', 0.4, { Socket_RightHand: 'axe' })),
+  place('toll-jumper', -4.6, 0, -3.0, 55, pose('Idle', 1.4, { Socket_RightHand: 'sword' })),
+  place('cut-road-archer', -5.4, 0, -1.6, 75, pose('Idle', 0.3, { Socket_LeftHand: 'bow' })),
+  place('shield-deserter', -3.9, 0, 1.1, 25, pose('Idle', 0.8, { Socket_RightHand: 'sword', Socket_LeftHand: 'shield' })),
+  place('thornback', 3.9, 0, -4.5, -62, pose('Walk', 0.35)),
+];
+
 export const SCENES = [
   { name: 'scene-rillford', pieces: RILLFORD, view: { from: [17, 15.5, 22], to: [-0.5, 0.2, 0.8] } },
   { name: 'scene-grotto', night: true, pieces: GROTTO, view: { from: [0.5, 5.2, 9.0], to: [0, 1.0, -4.5], fov: 44 }, width: 1600, height: 1600 },
+  { name: 'scene-camp', pieces: CAMP, view: { from: [7.5, 6.2, 10.5], to: [-0.2, 0.7, -1.3], fov: 34 } },
 ];

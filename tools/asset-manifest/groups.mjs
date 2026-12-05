@@ -313,6 +313,20 @@ export const GROUPS = [
     plan: 'drop', fab: null, why: 'The archive’s own file list.', source: 'Written by tools/import-warpkeep-assets.mjs.', licence: { id: 'LicenseRef-Warpkeep-Provenance-Required', status: 'project-specific-permission' }, unreal: none,
   },
   {
+    id: 'vale-3d-kit-wanderer', title: 'Vale 3D kit wanderer (rigged, with clips)', kind: 'model', role: 'hero', match: /^assets\/models\/vale-kit\/characters\/[^/]+\.glb$/,
+    plan: 'keep', fab: null,
+    why: 'The hero in the kit’s style, with a pack and without: one skinned mesh on a humanoid rig named as Unity’s humanoid bones, with in-place clips, sockets in both hands and a capsule.',
+    source: 'tools/vale-kit/people.mjs; see docs/art/vale-3d-kit.md', licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' },
+    unreal: mesh('SkeletalMesh', '/Game/Tervain/ValeKit/Characters', (base) => `ValeKit_${pascal(base)}`),
+  },
+  {
+    id: 'vale-3d-kit-people', title: 'Vale 3D kit residents and enemies (rigged, with clips)', kind: 'model', role: 'resident', match: /^assets\/models\/vale-kit\/(npcs|enemies)\/[^/]+\.glb$/,
+    plan: 'keep', fab: null,
+    why: 'The Vale’s residents, the toll-jumpers and the Thornback in the kit’s style: one skinned mesh each on a humanoid rig (or a four-legged one for the beast), with in-place clips, sockets for what they hold and a capsule.',
+    source: 'tools/vale-kit/people.mjs and creatures.mjs; see docs/art/vale-3d-kit.md', licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' },
+    unreal: mesh('SkeletalMesh', '/Game/Tervain/ValeKit/Characters', (base) => `ValeKit_${pascal(base)}`),
+  },
+  {
     id: 'vale-3d-kit', title: 'Vale 3D kit (original low-poly models for the 3D rework)', kind: 'model', role: 'scenery', match: /^assets\/models\/vale-kit\/[^/]+\/[^/]+\.glb$/,
     plan: 'keep', fab: null,
     why: 'Original models for a cel-shaded 3D Tervain on a hex grid: one mesh each, with named palette materials an engine maps to its own toon materials, and footprints on the small hex tile of the BitCraft open-source code.',

@@ -146,7 +146,7 @@ export class Model {
   }
 
   /** A lumpy rounded mass: an icosphere pushed in and out by a seeded noise. */
-  blob(material, at, radii, { detail = 1, lump = 0.12, flatten = null, shade = 'smooth', rot = [0, 0, 0] } = {}) {
+  blob(material, at, radii, { detail = 1, lump = 0.12, flatten = null, shade = 'smooth', rot = [0, 0, 0], ...opts } = {}) {
     const g = mergeVertices(new THREE.IcosahedronGeometry(1, detail));
     const p = g.attributes.position, seed = this.rand() * 1000;
     for (let i = 0; i < p.count; i++) {
@@ -154,11 +154,11 @@ export class Model {
       const k = 1 + lump * (Math.sin(3.1 * x + seed) * Math.cos(2.7 * z - seed) + 0.6 * Math.sin(4.3 * y + 1.7 * x + seed * 0.5));
       p.setXYZ(i, x * k, flatten !== null && y < flatten ? flatten + (y - flatten) * 0.25 : y * k, z * k);
     }
-    return this.add(material, g, { at, scale: radii, rot, shade });
+    return this.add(material, g, { ...opts, at, scale: radii, rot, shade });
   }
 
   /** A faceted rock: a coarse icosphere with each corner moved at random, its underside sunk below the ground. */
-  rock(material, at, radii, { detail = 0, jag = 0.22, rot = [0, 0, 0], sink = 0.25, shade = 'flat' } = {}) {
+  rock(material, at, radii, { detail = 0, jag = 0.22, rot = [0, 0, 0], sink = 0.25, shade = 'flat', ...opts } = {}) {
     const g = mergeVertices(new THREE.IcosahedronGeometry(1, detail));
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -166,7 +166,7 @@ export class Model {
       const y = p.getY(i);
       p.setXYZ(i, p.getX(i) * k, (y < -sink ? -sink + (y + sink) * 0.2 : y) * k, p.getZ(i) * k);
     }
-    return this.add(material, g, { at, scale: radii, rot, shade });
+    return this.add(material, g, { ...opts, at, scale: radii, rot, shade });
   }
 
   /** A pointy-top hexagonal slab, `radius` to its corners, standing on `y`. */

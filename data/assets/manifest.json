@@ -42,8 +42,8 @@
   },
   "totals": {
     "all": {
-      "files": 2043,
-      "bytes": 502663565
+      "files": 2067,
+      "bytes": 506811795
     },
     "shipped": {
       "files": 1027,
@@ -59,8 +59,8 @@
         "bytes": 192215346
       },
       "keep": {
-        "files": 1036,
-        "bytes": 171542101
+        "files": 1060,
+        "bytes": 175690331
       },
       "rework": {
         "files": 0,
@@ -1412,6 +1412,32 @@
       "bytes": 105760
     },
     {
+      "id": "vale-3d-kit-wanderer",
+      "title": "Vale 3D kit wanderer (rigged, with clips)",
+      "role": "hero",
+      "plan": "keep",
+      "why": "The hero in the kit’s style, with a pack and without: one skinned mesh on a humanoid rig named as Unity’s humanoid bones, with in-place clips, sockets in both hands and a capsule.",
+      "source": "tools/vale-kit/people.mjs; see docs/art/vale-3d-kit.md",
+      "fab": null,
+      "replaceWith": null,
+      "replaceBeforeShip": null,
+      "files": 2,
+      "bytes": 358100
+    },
+    {
+      "id": "vale-3d-kit-people",
+      "title": "Vale 3D kit residents and enemies (rigged, with clips)",
+      "role": "resident",
+      "plan": "keep",
+      "why": "The Vale’s residents, the toll-jumpers and the Thornback in the kit’s style: one skinned mesh each on a humanoid rig (or a four-legged one for the beast), with in-place clips, sockets for what they hold and a capsule.",
+      "source": "tools/vale-kit/people.mjs and creatures.mjs; see docs/art/vale-3d-kit.md",
+      "fab": null,
+      "replaceWith": null,
+      "replaceBeforeShip": null,
+      "files": 20,
+      "bytes": 3679040
+    },
+    {
       "id": "vale-3d-kit",
       "title": "Vale 3D kit (original low-poly models for the 3D rework)",
       "role": "scenery",
@@ -1421,8 +1447,8 @@
       "fab": null,
       "replaceWith": null,
       "replaceBeforeShip": null,
-      "files": 73,
-      "bytes": 3593472
+      "files": 75,
+      "bytes": 3645096
     },
     {
       "id": "vale-3d-kit-catalogue",
@@ -1435,7 +1461,7 @@
       "replaceWith": null,
       "replaceBeforeShip": null,
       "files": 1,
-      "bytes": 113869
+      "bytes": 173335
     }
   ],
   "assets": [
@@ -9674,6 +9700,139 @@
       "unreal": null
     },
     {
+      "path": "assets/models/vale-kit/characters/wanderer-unburdened.glb",
+      "group": "vale-3d-kit-wanderer",
+      "kind": "model",
+      "bytes": 171528,
+      "sha256": "8950d7fb9e9716ace5ac69d6aa5f76a1a90f9f85811b560b138b6f2c07b0447d",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_WandererUnburdened",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/characters/wanderer.glb",
+      "group": "vale-3d-kit-wanderer",
+      "kind": "model",
+      "bytes": 186572,
+      "sha256": "dfca2c27807c0e53ec2cf5d7ed56602a2afc1ca26d177c4786e3adbcee9781d0",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_Wanderer",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/enemies/cut-road-archer.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 223668,
+      "sha256": "9085aa61f023dbd032b5b6714b84613aed9e8132391e27938fc81d03c7ee1e95",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_CutRoadArcher",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/enemies/shield-deserter.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 201176,
+      "sha256": "4498729734447c33001c4909499edcb806d5dd59e9befb2d2de43d1954f25ed8",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_ShieldDeserter",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/enemies/thornback.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 198580,
+      "sha256": "9baa1828ed878f32c24dd481488b25fca027210686b667ad9ff74e63f72ff35f",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_Thornback",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/enemies/toll-jumper-bruiser.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 170612,
+      "sha256": "351d038dee12471df4e65b96bdd7e22d6dba1954efc4edf5410fd458a7521d0a",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_TollJumperBruiser",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/enemies/toll-jumper.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 213400,
+      "sha256": "a9e2faad3b5932fb30f823696e2ce08aa7e8823cbda26f98ccd01489e0f27522",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_TollJumper",
+        "lod": null
+      }
+    },
+    {
       "path": "assets/models/vale-kit/grotto/ambercap-cluster.glb",
       "group": "vale-3d-kit",
       "kind": "model",
@@ -9886,8 +10045,8 @@
       "path": "assets/models/vale-kit/kit.json",
       "group": "vale-3d-kit-catalogue",
       "kind": "data",
-      "bytes": 113869,
-      "sha256": "1b9051f39576e2affdce11ba3bcfe72ec793b207a1bd40eedccca06f3194af34",
+      "bytes": 173335,
+      "sha256": "9823b18591a8c2d743a998ead1c87ed742ab90e59acc6f51418670e9629d1d22",
       "shipped": false,
       "licence": {
         "id": "LicenseRef-Tervain-Original",
@@ -10258,6 +10417,291 @@
       }
     },
     {
+      "path": "assets/models/vale-kit/npcs/bess-corran.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 165928,
+      "sha256": "c879c7e3449febe47b2c30bb3485e42d263729a7cb12e45a033d44d66af60dd2",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_BessCorran",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/npcs/coast-fireside.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 158412,
+      "sha256": "7cb319b3a9f2f40ca18c8f85215336be76284c106ccf38e7b336288da54fb41f",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_CoastFireside",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/npcs/coast-fisher.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 192464,
+      "sha256": "d137e55cbc7be1a498d3964c3017a09f9f2883311a8e35a3d702a8436df48302",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_CoastFisher",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/npcs/coast-keeper.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 180208,
+      "sha256": "8753e5bc9a10b806ff207a245f1402f12af02b6abb85eaeafeae7454d1754ea5",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_CoastKeeper",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/npcs/darin-kest.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 184668,
+      "sha256": "c1d15e1264292fc52b70517bb4b2b90ba52a7a4d7618f10374f50d83c693501d",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_DarinKest",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/npcs/edda-sorn.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 162136,
+      "sha256": "6ff408f29de302dfabadeabff3cc16db55c48d621b57ed3fdcf4c53063fd0d32",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_EddaSorn",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/npcs/hesper-lowe.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 165056,
+      "sha256": "6cd4ddcfb93357b1528fcec3af5cb982e8f9dc9c0dd0f21e8826b9f22a115852",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_HesperLowe",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/npcs/ila-rusk.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 185268,
+      "sha256": "ffc6001aa3d010f78f106f87d109d62c938100949f6577a03233d976837f2778",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_IlaRusk",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/npcs/joss-merrin.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 184804,
+      "sha256": "f23964e4f0ebe1bb7f143b744133f1100de09460cb924e3567b5c1d1b4502069",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_JossMerrin",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/npcs/mara-venn.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 162040,
+      "sha256": "be064c7bf6ab2cd574014930317bd0eb72c10b7e1a2f754e954637dde8916f29",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_MaraVenn",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/npcs/oren-halvek.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 165708,
+      "sha256": "21e85f1adce9ef7fbdfd05fb7d8e83ed076191457ab754afa1c685bc517c47b6",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_OrenHalvek",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/npcs/pell-dunmore.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 217088,
+      "sha256": "2add18e2d31732d8c2ff7713283cedcc25877dbfeb8009e418bf55cda8b0a9db",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_PellDunmore",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/npcs/rowan-vale.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 176708,
+      "sha256": "15feeab8e7e44f2507efeae43d8c23f13d283b8fbf1d726661cbd14f39183b46",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_RowanVale",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/npcs/sel-anrit.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 194060,
+      "sha256": "fb6fe14aea7ba7f759ca71234dc5664a2cf285395f7e1a09d5499c41a8e163a5",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_SelAnrit",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/npcs/tolan-harrow.glb",
+      "group": "vale-3d-kit-people",
+      "kind": "model",
+      "bytes": 177056,
+      "sha256": "81f53d64e4e1e17e0b4e59b5c3adee00f8eec52a55f80129466508b2a4602bba",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "SkeletalMesh",
+        "folder": "/Game/Tervain/ValeKit/Characters",
+        "name": "SK_ValeKit_TolanHarrow",
+        "lod": null
+      }
+    },
+    {
       "path": "assets/models/vale-kit/stations/anvil.glb",
       "group": "vale-3d-kit",
       "kind": "model",
@@ -10543,6 +10987,25 @@
       }
     },
     {
+      "path": "assets/models/vale-kit/tools/cudgel.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 17492,
+      "sha256": "23d69f4dcce473ec1b92418916cd47dd17f8beb45ba9e37b06527e2ccdd1ab19",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Cudgel",
+        "lod": null
+      }
+    },
+    {
       "path": "assets/models/vale-kit/tools/hammer.glb",
       "group": "vale-3d-kit",
       "kind": "model",
@@ -10596,6 +11059,25 @@
         "type": "StaticMesh",
         "folder": "/Game/Tervain/ValeKit",
         "name": "SM_ValeKit_Pickaxe",
+        "lod": null
+      }
+    },
+    {
+      "path": "assets/models/vale-kit/tools/shield.glb",
+      "group": "vale-3d-kit",
+      "kind": "model",
+      "bytes": 34132,
+      "sha256": "6df950e87ff386825578c23064a702eb08c782423fddb875ab1a6f4388368068",
+      "shipped": false,
+      "licence": {
+        "id": "LicenseRef-Tervain-Original",
+        "status": "project-original"
+      },
+      "plan": "keep",
+      "unreal": {
+        "type": "StaticMesh",
+        "folder": "/Game/Tervain/ValeKit",
+        "name": "SM_ValeKit_Shield",
         "lod": null
       }
     },

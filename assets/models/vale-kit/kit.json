@@ -372,6 +372,166 @@
       "shade": "#ffc548",
       "glow": 1,
       "use": "Flames, lantern light"
+    },
+    "Vale_SkinFair": {
+      "lit": "#efc7a0",
+      "shade": "#917a6b",
+      "use": "Skin, fair"
+    },
+    "Vale_SkinLight": {
+      "lit": "#e3b189",
+      "shade": "#8a6e5e",
+      "use": "Skin, light"
+    },
+    "Vale_SkinTan": {
+      "lit": "#d4a07a",
+      "shade": "#826456",
+      "use": "Skin, tan"
+    },
+    "Vale_SkinBrown": {
+      "lit": "#c38e68",
+      "shade": "#785a4c",
+      "use": "Skin, brown"
+    },
+    "Vale_Eye": {
+      "lit": "#2c2530",
+      "shade": "#241f2c",
+      "use": "Eyes"
+    },
+    "Vale_HairBlack": {
+      "lit": "#34302f",
+      "shade": "#28252c",
+      "use": "Hair, black"
+    },
+    "Vale_HairDark": {
+      "lit": "#4f3a2b",
+      "shade": "#372b29",
+      "use": "Hair, dark brown"
+    },
+    "Vale_HairBrown": {
+      "lit": "#6e4f37",
+      "shade": "#493730",
+      "use": "Hair, brown"
+    },
+    "Vale_HairAuburn": {
+      "lit": "#94592f",
+      "shade": "#5e3c2c",
+      "use": "Hair, auburn"
+    },
+    "Vale_HairAsh": {
+      "lit": "#7f7b74",
+      "shade": "#524f52",
+      "use": "Hair, greying"
+    },
+    "Vale_HairGrey": {
+      "lit": "#aeaaa2",
+      "shade": "#6d6a6c",
+      "use": "Hair, grey"
+    },
+    "Vale_DyeTeal": {
+      "lit": "#5e8c88",
+      "shade": "#40595e",
+      "use": "Reed-dyed wool: the wanderer’s tunic"
+    },
+    "Vale_DyeSea": {
+      "lit": "#47788a",
+      "shade": "#334e5f",
+      "use": "Sea-blue wool: the wanderer’s cloak"
+    },
+    "Vale_DyeMoss": {
+      "lit": "#619867",
+      "shade": "#42604b",
+      "use": "League green"
+    },
+    "Vale_DyeForest": {
+      "lit": "#58664c",
+      "shade": "#3c443c",
+      "use": "Hunter’s and toll-jumper’s green"
+    },
+    "Vale_DyeOlive": {
+      "lit": "#7d8060",
+      "shade": "#515247",
+      "use": "Grey-green work wool"
+    },
+    "Vale_DyeOchre": {
+      "lit": "#d6b363",
+      "shade": "#836f49",
+      "use": "Ochre and mustard"
+    },
+    "Vale_DyeKhaki": {
+      "lit": "#b9a76a",
+      "shade": "#73684d",
+      "use": "Undyed and khaki wool, padding"
+    },
+    "Vale_DyeUmber": {
+      "lit": "#8c6645",
+      "shade": "#5a4438",
+      "use": "Brown wool, travel coats"
+    },
+    "Vale_DyeMud": {
+      "lit": "#634d40",
+      "shade": "#433635",
+      "use": "Dark brown wool and felt"
+    },
+    "Vale_DyeRust": {
+      "lit": "#a05e42",
+      "shade": "#653f36",
+      "use": "Marcher rust"
+    },
+    "Vale_DyeTaupe": {
+      "lit": "#85725c",
+      "shade": "#564a45",
+      "use": "Taupe work wool"
+    },
+    "Vale_DyeSlate": {
+      "lit": "#6a84a8",
+      "shade": "#47546f",
+      "use": "Templar blue"
+    },
+    "Vale_DyeNavy": {
+      "lit": "#4a5378",
+      "shade": "#353955",
+      "use": "Navy, the steward’s coat"
+    },
+    "Vale_DyeCharcoal": {
+      "lit": "#4b4a52",
+      "shade": "#35343f",
+      "use": "Charcoal and ash wool"
+    },
+    "Vale_DyeAsh": {
+      "lit": "#9c9ca4",
+      "shade": "#63626d",
+      "use": "Ash grey"
+    },
+    "Vale_DyeGilt": {
+      "lit": "#e4d290",
+      "shade": "#8b8062",
+      "use": "Pale gold trim of the Templars"
+    },
+    "Vale_Fur": {
+      "lit": "#7d6553",
+      "shade": "#514340",
+      "use": "Fur collars and trim"
+    },
+    "Vale_FurPale": {
+      "lit": "#d3c7a7",
+      "shade": "#817a6f",
+      "use": "Pale fur trim"
+    },
+    "Vale_BeastHide": {
+      "lit": "#66503f",
+      "shade": "#443735",
+      "use": "The Thornback’s hide"
+    },
+    "Vale_BeastBelly": {
+      "lit": "#a3836a",
+      "shade": "#67544d",
+      "use": "Muzzles, bellies and the inside of legs"
+    },
+    "Vale_Bone": {
+      "lit": "#ece0c2",
+      "shade": "#8f887e",
+      "use": "Spines, tusks, claws"
     }
   },
   "models": [
@@ -5970,6 +6130,2619 @@
       },
       "bytes": 15304,
       "sha256": "4c34f7a6a4f768edd7031cdd0b64ceeb08161081c5debb0a05e0d936e8b18c4e"
+    },
+    {
+      "id": "cudgel",
+      "file": "tools/cudgel.glb",
+      "category": "tools",
+      "title": "Cudgel",
+      "use": "A toll-jumper’s club.",
+      "size": [
+        0.143,
+        0.8,
+        0.143
+      ],
+      "bounds": {
+        "min": [
+          -0.072,
+          -0.14,
+          -0.072
+        ],
+        "max": [
+          0.072,
+          0.66,
+          0.072
+        ]
+      },
+      "triangles": 272,
+      "materials": [
+        "Wood",
+        "WoodDark",
+        "Iron",
+        "IronDark",
+        "Leather"
+      ],
+      "footprint": null,
+      "grip": {
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "axis": "+Y",
+        "edge": "+Z"
+      },
+      "bytes": 17492,
+      "sha256": "23d69f4dcce473ec1b92418916cd47dd17f8beb45ba9e37b06527e2ccdd1ab19"
+    },
+    {
+      "id": "shield",
+      "file": "tools/shield.glb",
+      "category": "tools",
+      "title": "Round shield",
+      "use": "Held at the grip in the left hand, strapped along the forearm; the face toward +X, so it faces out.",
+      "size": [
+        0.161,
+        0.594,
+        0.594
+      ],
+      "bounds": {
+        "min": [
+          -0.013,
+          -0.337,
+          -0.417
+        ],
+        "max": [
+          0.148,
+          0.257,
+          0.177
+        ]
+      },
+      "triangles": 380,
+      "materials": [
+        "Wood",
+        "Iron",
+        "IronDark",
+        "Leather",
+        "DyeRust"
+      ],
+      "footprint": null,
+      "grip": {
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "axis": "+Y",
+        "edge": "+Z",
+        "face": "+X"
+      },
+      "bytes": 34132,
+      "sha256": "6df950e87ff386825578c23064a702eb08c782423fddb875ab1a6f4388368068"
+    },
+    {
+      "id": "wanderer",
+      "file": "characters/wanderer.glb",
+      "category": "characters",
+      "title": "The wanderer",
+      "use": "The player character: reed-dyed tunic, sea-blue cloak, a satchel for salvage. Tools go in the hand sockets.",
+      "size": [
+        1.475,
+        1.705,
+        0.48
+      ],
+      "bounds": {
+        "min": [
+          -0.738,
+          0,
+          -0.278
+        ],
+        "max": [
+          0.738,
+          1.705,
+          0.202
+        ]
+      },
+      "triangles": 2888,
+      "materials": [
+        "Iron",
+        "Bronze",
+        "Linen",
+        "Leather",
+        "SkinLight",
+        "Eye",
+        "HairDark",
+        "DyeTeal",
+        "DyeSea",
+        "DyeUmber",
+        "DyeMud"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.17
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.7
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.431
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.72,
+          "radius": 0.4
+        }
+      },
+      "bytes": 186572,
+      "sha256": "dfca2c27807c0e53ec2cf5d7ed56602a2afc1ca26d177c4786e3adbcee9781d0"
+    },
+    {
+      "id": "wanderer-unburdened",
+      "file": "characters/wanderer-unburdened.glb",
+      "category": "characters",
+      "title": "The wanderer, at work",
+      "use": "The same wanderer without cloak or satchel, for work and close views.",
+      "size": [
+        1.475,
+        1.706,
+        0.384
+      ],
+      "bounds": {
+        "min": [
+          -0.738,
+          0,
+          -0.182
+        ],
+        "max": [
+          0.738,
+          1.706,
+          0.202
+        ]
+      },
+      "triangles": 2656,
+      "materials": [
+        "Wood",
+        "Iron",
+        "Linen",
+        "Leather",
+        "SkinLight",
+        "Eye",
+        "HairDark",
+        "DyeTeal",
+        "DyeSea",
+        "DyeUmber",
+        "DyeMud"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.17
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.7
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.431
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.73,
+          "radius": 0.4
+        }
+      },
+      "bytes": 171528,
+      "sha256": "8950d7fb9e9716ace5ac69d6aa5f76a1a90f9f85811b560b138b6f2c07b0447d"
+    },
+    {
+      "id": "joss-merrin",
+      "file": "npcs/joss-merrin.glb",
+      "category": "npcs",
+      "title": "Joss Merrin",
+      "use": "Caravan master: trades salvage for the first coin, from his wagon above the ford.",
+      "size": [
+        1.548,
+        1.81,
+        0.627
+      ],
+      "bounds": {
+        "min": [
+          -0.774,
+          0,
+          -0.324
+        ],
+        "max": [
+          0.774,
+          1.81,
+          0.303
+        ]
+      },
+      "triangles": 2780,
+      "materials": [
+        "Wood",
+        "Iron",
+        "Leather",
+        "SkinTan",
+        "Eye",
+        "HairDark",
+        "DyeUmber",
+        "DyeMud",
+        "DyeCharcoal"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.19
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.74
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.439
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.83,
+          "radius": 0.45
+        }
+      },
+      "bytes": 184804,
+      "sha256": "f23964e4f0ebe1bb7f143b744133f1100de09460cb924e3567b5c1d1b4502069"
+    },
+    {
+      "id": "mara-venn",
+      "file": "npcs/mara-venn.glb",
+      "category": "npcs",
+      "title": "Mara Venn",
+      "use": "Reeve of Rillford, of the Hearth League: green wool and an ochre shawl.",
+      "size": [
+        1.436,
+        1.705,
+        0.456
+      ],
+      "bounds": {
+        "min": [
+          -0.718,
+          0,
+          -0.233
+        ],
+        "max": [
+          0.718,
+          1.705,
+          0.223
+        ]
+      },
+      "triangles": 2484,
+      "materials": [
+        "Bronze",
+        "Leather",
+        "SkinLight",
+        "Eye",
+        "HairBrown",
+        "DyeMoss",
+        "DyeOchre",
+        "DyeMud"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.17
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.7
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.431
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.72,
+          "radius": 0.45
+        }
+      },
+      "bytes": 162040,
+      "sha256": "be064c7bf6ab2cd574014930317bd0eb72c10b7e1a2f754e954637dde8916f29"
+    },
+    {
+      "id": "edda-sorn",
+      "file": "npcs/edda-sorn.glb",
+      "category": "npcs",
+      "title": "Sister Edda Sorn",
+      "use": "Waterkeeper of the spring, a Templar: the order’s blue robe, a cream scapular, a cowl.",
+      "size": [
+        1.388,
+        1.669,
+        0.648
+      ],
+      "bounds": {
+        "min": [
+          -0.694,
+          0,
+          -0.332
+        ],
+        "max": [
+          0.694,
+          1.669,
+          0.316
+        ]
+      },
+      "triangles": 2472,
+      "materials": [
+        "Linen",
+        "SkinTan",
+        "Eye",
+        "HairGrey",
+        "DyeMud",
+        "DyeSlate",
+        "DyeNavy",
+        "DyeGilt"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.15
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.67
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.422
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.69,
+          "radius": 0.45
+        }
+      },
+      "bytes": 162136,
+      "sha256": "6ff408f29de302dfabadeabff3cc16db55c48d621b57ed3fdcf4c53063fd0d32"
+    },
+    {
+      "id": "darin-kest",
+      "file": "npcs/darin-kest.glb",
+      "category": "npcs",
+      "title": "Darin Kest",
+      "use": "Quarry foreman on a Marcher contract: rust leather, a fur collar, an iron kettle hat.",
+      "size": [
+        1.707,
+        1.893,
+        0.513
+      ],
+      "bounds": {
+        "min": [
+          -0.854,
+          0,
+          -0.262
+        ],
+        "max": [
+          0.854,
+          1.893,
+          0.25
+        ]
+      },
+      "triangles": 2832,
+      "materials": [
+        "Iron",
+        "Linen",
+        "Leather",
+        "SkinBrown",
+        "Eye",
+        "HairBlack",
+        "DyeMud",
+        "DyeRust",
+        "DyeCharcoal",
+        "Fur"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.26
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.84
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.465
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.91,
+          "radius": 0.45
+        }
+      },
+      "bytes": 184668,
+      "sha256": "c1d15e1264292fc52b70517bb4b2b90ba52a7a4d7618f10374f50d83c693501d"
+    },
+    {
+      "id": "ila-rusk",
+      "file": "npcs/ila-rusk.glb",
+      "category": "npcs",
+      "title": "Ila Rusk",
+      "use": "Seasonal stoneworker from Rimeward, who keeps the walls and wells: a satchel of tools, a red scarf.",
+      "size": [
+        1.286,
+        1.57,
+        0.359
+      ],
+      "bounds": {
+        "min": [
+          -0.643,
+          0,
+          -0.173
+        ],
+        "max": [
+          0.643,
+          1.57,
+          0.186
+        ]
+      },
+      "triangles": 2932,
+      "materials": [
+        "Iron",
+        "Linen",
+        "ClothRed",
+        "Leather",
+        "SkinFair",
+        "Eye",
+        "HairDark",
+        "DyeMud",
+        "DyeTaupe"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.08
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.57
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.396
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.59,
+          "radius": 0.45
+        }
+      },
+      "bytes": 185268,
+      "sha256": "ffc6001aa3d010f78f106f87d109d62c938100949f6577a03233d976837f2778"
+    },
+    {
+      "id": "oren-halvek",
+      "file": "npcs/oren-halvek.glb",
+      "category": "npcs",
+      "title": "Oren Halvek",
+      "use": "Steward of the Marcher estate: a navy coat, a goatee, the estate’s ledger.",
+      "size": [
+        1.455,
+        1.696,
+        0.395
+      ],
+      "bounds": {
+        "min": [
+          -0.716,
+          0,
+          -0.193
+        ],
+        "max": [
+          0.739,
+          1.696,
+          0.202
+        ]
+      },
+      "triangles": 2404,
+      "materials": [
+        "Bronze",
+        "Linen",
+        "Leather",
+        "SkinFair",
+        "Eye",
+        "HairAsh",
+        "DyeKhaki",
+        "DyeMud",
+        "DyeNavy"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.17
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.7
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.431
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.72,
+          "radius": 0.45
+        }
+      },
+      "bytes": 165708,
+      "sha256": "21e85f1adce9ef7fbdfd05fb7d8e83ed076191457ab754afa1c685bc517c47b6"
+    },
+    {
+      "id": "sel-anrit",
+      "file": "npcs/sel-anrit.glb",
+      "category": "npcs",
+      "title": "Sel Anrit",
+      "use": "Recorder for the Ash Witness: an ash-grey hood over a charcoal robe, a rope belt.",
+      "size": [
+        1.394,
+        1.753,
+        0.43
+      ],
+      "bounds": {
+        "min": [
+          -0.697,
+          0,
+          -0.228
+        ],
+        "max": [
+          0.697,
+          1.753,
+          0.202
+        ]
+      },
+      "triangles": 2416,
+      "materials": [
+        "SkinTan",
+        "Eye",
+        "HairBlack",
+        "DyeMud",
+        "DyeCharcoal",
+        "DyeAsh"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.17
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.7
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.431
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.77,
+          "radius": 0.45
+        }
+      },
+      "bytes": 194060,
+      "sha256": "fb6fe14aea7ba7f759ca71234dc5664a2cf285395f7e1a09d5499c41a8e163a5"
+    },
+    {
+      "id": "tolan-harrow",
+      "file": "npcs/tolan-harrow.glb",
+      "category": "npcs",
+      "title": "Tolan Harrow",
+      "use": "Shrine warden of the Templars: a padded coat under the order’s blue tabard with its pale gold trim.",
+      "size": [
+        1.631,
+        1.805,
+        0.582
+      ],
+      "bounds": {
+        "min": [
+          -0.815,
+          0,
+          -0.299
+        ],
+        "max": [
+          0.815,
+          1.805,
+          0.282
+        ]
+      },
+      "triangles": 3208,
+      "materials": [
+        "Bronze",
+        "SkinBrown",
+        "Eye",
+        "HairBrown",
+        "DyeKhaki",
+        "DyeMud",
+        "DyeSlate",
+        "DyeGilt"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.24
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.8
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.457
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.83,
+          "radius": 0.45
+        }
+      },
+      "bytes": 177056,
+      "sha256": "81f53d64e4e1e17e0b4e59b5c3adee00f8eec52a55f80129466508b2a4602bba"
+    },
+    {
+      "id": "bess-corran",
+      "file": "npcs/bess-corran.glb",
+      "category": "npcs",
+      "title": "Bess Corran",
+      "use": "Mill hand at Rillford: a kerchief, a linen apron, flour on everything.",
+      "size": [
+        1.417,
+        1.635,
+        0.497
+      ],
+      "bounds": {
+        "min": [
+          -0.708,
+          0,
+          -0.223
+        ],
+        "max": [
+          0.708,
+          1.635,
+          0.274
+        ]
+      },
+      "triangles": 2664,
+      "materials": [
+        "Iron",
+        "Linen",
+        "Leather",
+        "SkinLight",
+        "Eye",
+        "HairAuburn",
+        "DyeKhaki",
+        "DyeUmber",
+        "DyeMud"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.12
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.63
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.414
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.65,
+          "radius": 0.45
+        }
+      },
+      "bytes": 165928,
+      "sha256": "c879c7e3449febe47b2c30bb3485e42d263729a7cb12e45a033d44d66af60dd2"
+    },
+    {
+      "id": "pell-dunmore",
+      "file": "npcs/pell-dunmore.glb",
+      "category": "npcs",
+      "title": "Pell Dunmore",
+      "use": "Quarry hand: a vest, a pack with a bedroll, a rust headband.",
+      "size": [
+        1.517,
+        1.695,
+        0.496
+      ],
+      "bounds": {
+        "min": [
+          -0.759,
+          0,
+          -0.294
+        ],
+        "max": [
+          0.759,
+          1.695,
+          0.202
+        ]
+      },
+      "triangles": 3276,
+      "materials": [
+        "Wood",
+        "Iron",
+        "Linen",
+        "Leather",
+        "SkinTan",
+        "Eye",
+        "HairDark",
+        "DyeOlive",
+        "DyeKhaki",
+        "DyeMud",
+        "DyeRust",
+        "DyeTaupe",
+        "DyeNavy"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.17
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.7
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.431
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.71,
+          "radius": 0.45
+        }
+      },
+      "bytes": 217088,
+      "sha256": "2add18e2d31732d8c2ff7713283cedcc25877dbfeb8009e418bf55cda8b0a9db"
+    },
+    {
+      "id": "hesper-lowe",
+      "file": "npcs/hesper-lowe.glb",
+      "category": "npcs",
+      "title": "Hesper Lowe",
+      "use": "Baker at Rillford: an ochre dress under a bibbed apron.",
+      "size": [
+        1.471,
+        1.647,
+        0.506
+      ],
+      "bounds": {
+        "min": [
+          -0.735,
+          0,
+          -0.221
+        ],
+        "max": [
+          0.735,
+          1.647,
+          0.285
+        ]
+      },
+      "triangles": 2660,
+      "materials": [
+        "Iron",
+        "Linen",
+        "Leather",
+        "SkinFair",
+        "Eye",
+        "HairDark",
+        "DyeOchre",
+        "DyeMud"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.14
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.65
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.418
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.67,
+          "radius": 0.45
+        }
+      },
+      "bytes": 165056,
+      "sha256": "6cd4ddcfb93357b1528fcec3af5cb982e8f9dc9c0dd0f21e8826b9f22a115852"
+    },
+    {
+      "id": "rowan-vale",
+      "file": "npcs/rowan-vale.glb",
+      "category": "npcs",
+      "title": "Rowan Vale",
+      "use": "Hunter and provisioner on the Rillford road: a green jerkin under a hunter’s cloak.",
+      "size": [
+        1.53,
+        1.738,
+        0.495
+      ],
+      "bounds": {
+        "min": [
+          -0.765,
+          0,
+          -0.289
+        ],
+        "max": [
+          0.765,
+          1.738,
+          0.206
+        ]
+      },
+      "triangles": 2880,
+      "materials": [
+        "Wood",
+        "Iron",
+        "Linen",
+        "Leather",
+        "SkinBrown",
+        "Eye",
+        "HairDark",
+        "DyeForest",
+        "DyeOlive",
+        "DyeUmber",
+        "DyeMud"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.19
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.74
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.439
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.76,
+          "radius": 0.45
+        }
+      },
+      "bytes": 176708,
+      "sha256": "15feeab8e7e44f2507efeae43d8c23f13d283b8fbf1d726661cbd14f39183b46"
+    },
+    {
+      "id": "coast-fisher",
+      "file": "npcs/coast-fisher.glb",
+      "category": "npcs",
+      "title": "Fisher",
+      "use": "Mends nets on the shore: a vest, a pack, a grey beard.",
+      "size": [
+        1.509,
+        1.705,
+        0.494
+      ],
+      "bounds": {
+        "min": [
+          -0.754,
+          0,
+          -0.292
+        ],
+        "max": [
+          0.754,
+          1.705,
+          0.202
+        ]
+      },
+      "triangles": 3004,
+      "materials": [
+        "Iron",
+        "Linen",
+        "Leather",
+        "SkinBrown",
+        "Eye",
+        "HairAsh",
+        "DyeOlive",
+        "DyeMud",
+        "DyeCharcoal"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.17
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.7
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.431
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.73,
+          "radius": 0.45
+        }
+      },
+      "bytes": 192464,
+      "sha256": "d137e55cbc7be1a498d3964c3017a09f9f2883311a8e35a3d702a8436df48302"
+    },
+    {
+      "id": "coast-fireside",
+      "file": "npcs/coast-fireside.glb",
+      "category": "npcs",
+      "title": "At the fire",
+      "use": "Sits by the caravan fire and talks: a long dress and a shawl.",
+      "size": [
+        1.397,
+        1.707,
+        0.437
+      ],
+      "bounds": {
+        "min": [
+          -0.699,
+          0,
+          -0.23
+        ],
+        "max": [
+          0.699,
+          1.707,
+          0.207
+        ]
+      },
+      "triangles": 2312,
+      "materials": [
+        "Iron",
+        "Leather",
+        "SkinTan",
+        "Eye",
+        "HairDark",
+        "DyeOlive",
+        "DyeKhaki",
+        "DyeUmber",
+        "DyeMud"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.17
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.7
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.431
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.73,
+          "radius": 0.45
+        }
+      },
+      "bytes": 158412,
+      "sha256": "7cb319b3a9f2f40ca18c8f85215336be76284c106ccf38e7b336288da54fb41f"
+    },
+    {
+      "id": "coast-keeper",
+      "file": "npcs/coast-keeper.glb",
+      "category": "npcs",
+      "title": "Lighthouse keeper",
+      "use": "Keeps the light on the point: a long charcoal coat, a pale fur collar, a hat.",
+      "size": [
+        1.519,
+        1.827,
+        0.633
+      ],
+      "bounds": {
+        "min": [
+          -0.76,
+          0,
+          -0.327
+        ],
+        "max": [
+          0.76,
+          1.827,
+          0.306
+        ]
+      },
+      "triangles": 2772,
+      "materials": [
+        "Iron",
+        "SkinBrown",
+        "Eye",
+        "HairGrey",
+        "DyeUmber",
+        "DyeMud",
+        "DyeCharcoal",
+        "FurPale"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.21
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.75
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.444
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.85,
+          "radius": 0.45
+        }
+      },
+      "bytes": 180208,
+      "sha256": "8753e5bc9a10b806ff207a245f1402f12af02b6abb85eaeafeae7454d1754ea5"
+    },
+    {
+      "id": "toll-jumper",
+      "file": "enemies/toll-jumper.glb",
+      "category": "enemies",
+      "title": "Toll-jumper",
+      "use": "A bandit at the ford: hood up, face masked, a sword in hand. Enemy: hp 55, reach 1.9 m.",
+      "size": [
+        1.569,
+        1.823,
+        0.432
+      ],
+      "bounds": {
+        "min": [
+          -0.785,
+          0,
+          -0.238
+        ],
+        "max": [
+          0.785,
+          1.823,
+          0.194
+        ]
+      },
+      "triangles": 2952,
+      "materials": [
+        "Wood",
+        "Iron",
+        "Linen",
+        "SkinBrown",
+        "Eye",
+        "HairBlack",
+        "DyeForest",
+        "DyeMud",
+        "DyeCharcoal"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.22
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.77
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.448
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.84,
+          "radius": 0.4
+        }
+      },
+      "bytes": 213400,
+      "sha256": "a9e2faad3b5932fb30f823696e2ce08aa7e8823cbda26f98ccd01489e0f27522"
+    },
+    {
+      "id": "toll-jumper-bruiser",
+      "file": "enemies/toll-jumper-bruiser.glb",
+      "category": "enemies",
+      "title": "Toll-jumper bruiser",
+      "use": "The heavier of the ford’s bandits: fur collar, pauldrons, a cudgel. Enemy: hp 55, reach 1.9 m.",
+      "size": [
+        1.7,
+        1.854,
+        0.44
+      ],
+      "bounds": {
+        "min": [
+          -0.85,
+          0,
+          -0.22
+        ],
+        "max": [
+          0.85,
+          1.854,
+          0.22
+        ]
+      },
+      "triangles": 2760,
+      "materials": [
+        "Wood",
+        "Iron",
+        "Linen",
+        "SkinTan",
+        "Eye",
+        "HairDark",
+        "DyeMud",
+        "DyeCharcoal",
+        "Fur"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.28
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.86
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.47
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.87,
+          "radius": 0.4
+        }
+      },
+      "bytes": 170612,
+      "sha256": "351d038dee12471df4e65b96bdd7e22d6dba1954efc4edf5410fd458a7521d0a"
+    },
+    {
+      "id": "cut-road-archer",
+      "file": "enemies/cut-road-archer.glb",
+      "category": "enemies",
+      "title": "Cut-road archer",
+      "use": "Shoots from cover along the road: a hood, a quiver, the kit’s bow. Enemy: hp 46, reach 14 m.",
+      "size": [
+        1.435,
+        1.753,
+        0.43
+      ],
+      "bounds": {
+        "min": [
+          -0.718,
+          0,
+          -0.228
+        ],
+        "max": [
+          0.718,
+          1.753,
+          0.202
+        ]
+      },
+      "triangles": 2764,
+      "materials": [
+        "Wood",
+        "Iron",
+        "Linen",
+        "Leather",
+        "SkinLight",
+        "Eye",
+        "HairAuburn",
+        "DyeForest",
+        "DyeMud"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.17
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.7
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.431
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.77,
+          "radius": 0.4
+        }
+      },
+      "bytes": 223668,
+      "sha256": "9085aa61f023dbd032b5b6714b84613aed9e8132391e27938fc81d03c7ee1e95"
+    },
+    {
+      "id": "shield-deserter",
+      "file": "enemies/shield-deserter.glb",
+      "category": "enemies",
+      "title": "Shield deserter",
+      "use": "Walked away from a levy and kept its kit: an iron kettle hat, a padded coat under a faded tabard, the kit’s sword and shield. Enemy: hp 88, reach 2.3 m.",
+      "size": [
+        1.635,
+        1.858,
+        0.583
+      ],
+      "bounds": {
+        "min": [
+          -0.818,
+          0,
+          -0.3
+        ],
+        "max": [
+          0.818,
+          1.858,
+          0.283
+        ]
+      },
+      "triangles": 3444,
+      "materials": [
+        "Iron",
+        "SkinLight",
+        "Eye",
+        "HairBrown",
+        "DyeUmber",
+        "DyeMud",
+        "DyeRust",
+        "DyeTaupe"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "humanoid",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "LeftUpperArm",
+          "LeftLowerArm",
+          "LeftHand",
+          "RightUpperArm",
+          "RightLowerArm",
+          "RightHand",
+          "LeftUpperLeg",
+          "LeftLowerLeg",
+          "LeftFoot",
+          "RightUpperLeg",
+          "RightLowerLeg",
+          "RightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1,
+            "loop": true,
+            "stride": 1.24
+          },
+          {
+            "name": "Run",
+            "seconds": 0.64,
+            "loop": true,
+            "stride": 1.8
+          },
+          {
+            "name": "Swing",
+            "seconds": 1.1,
+            "loop": false
+          },
+          {
+            "name": "Talk",
+            "seconds": 2.4,
+            "loop": true
+          },
+          {
+            "name": "Sit",
+            "seconds": 3,
+            "loop": true,
+            "seat": 0.457
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.4,
+            "loop": false
+          }
+        ],
+        "sockets": [
+          "Socket_LeftHand",
+          "Socket_RightHand"
+        ],
+        "capsule": {
+          "height": 1.88,
+          "radius": 0.53
+        }
+      },
+      "bytes": 201176,
+      "sha256": "4498729734447c33001c4909499edcb806d5dd59e9befb2d2de43d1954f25ed8"
+    },
+    {
+      "id": "thornback",
+      "file": "enemies/thornback.glb",
+      "category": "enemies",
+      "title": "Thornback",
+      "use": "A heavy beast of the wild country: a ridge of bone down its back, tusks, eyes like coals. It charges. Enemy: hp 110, reach 2.9 m.",
+      "size": [
+        0.91,
+        1.672,
+        2.771
+      ],
+      "bounds": {
+        "min": [
+          -0.455,
+          0,
+          -1.363
+        ],
+        "max": [
+          0.455,
+          1.672,
+          1.408
+        ]
+      },
+      "triangles": 2332,
+      "materials": [
+        "Coal",
+        "GlowAmber",
+        "Fur",
+        "BeastHide",
+        "BeastBelly",
+        "Bone"
+      ],
+      "footprint": null,
+      "rig": {
+        "rig": "quadruped",
+        "joints": [
+          "Root",
+          "Hips",
+          "Spine",
+          "Chest",
+          "Neck",
+          "Head",
+          "Jaw",
+          "Tail",
+          "TailTip",
+          "FrontLeftUpperLeg",
+          "FrontLeftLowerLeg",
+          "FrontLeftFoot",
+          "FrontRightUpperLeg",
+          "FrontRightLowerLeg",
+          "FrontRightFoot",
+          "BackLeftUpperLeg",
+          "BackLeftLowerLeg",
+          "BackLeftFoot",
+          "BackRightUpperLeg",
+          "BackRightLowerLeg",
+          "BackRightFoot"
+        ],
+        "clips": [
+          {
+            "name": "Idle",
+            "seconds": 3,
+            "loop": true
+          },
+          {
+            "name": "Walk",
+            "seconds": 1.2,
+            "loop": true,
+            "stride": 0.6
+          },
+          {
+            "name": "Run",
+            "seconds": 0.6,
+            "loop": true,
+            "stride": 1.44
+          },
+          {
+            "name": "Attack",
+            "seconds": 1.2,
+            "loop": false
+          },
+          {
+            "name": "Hit",
+            "seconds": 0.5,
+            "loop": false
+          },
+          {
+            "name": "Down",
+            "seconds": 1.6,
+            "loop": false
+          }
+        ],
+        "sockets": [],
+        "capsule": {
+          "height": 2.6,
+          "radius": 0.6,
+          "axis": "z",
+          "centre": [
+            0,
+            0.8,
+            0
+          ]
+        }
+      },
+      "bytes": 198580,
+      "sha256": "9baa1828ed878f32c24dd481488b25fca027210686b667ad9ff74e63f72ff35f"
     }
   ]
 }
