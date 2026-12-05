@@ -280,7 +280,11 @@ try {
   await phone
     .getByRole('button', { name: 'New Journey', exact: true })
     .tap({ timeout: routeTimeout });
-  const mobileTimber = await findTarget(phone, { site: 0 });
+  let mobileTimber;
+  for (let i = 0; !mobileTimber && i < 15; i++) {
+    mobileTimber = await findTarget(phone, { site: 0 });
+    if (!mobileTimber) await phone.evaluate(() => new Promise(requestAnimationFrame));
+  }
   assert.ok(mobileTimber, 'A tap can select the timber pile');
   await phone.touchscreen.tap(...mobileTimber);
   await phone.locator('#target-action').filter({ hasText: 'Gather timber' }).tap();

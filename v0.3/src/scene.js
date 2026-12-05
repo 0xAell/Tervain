@@ -771,10 +771,13 @@ export class ValeScene {
     this.camera.updateProjectionMatrix();
   }
   arrive(state) {
+    this.hero.position.set(state.x, state.ground, state.z);
     this.target.set(state.x, state.ground + 0.72, state.z);
     this.hero.rotation.y = state.facing;
     this.cameraRadius = undefined;
     this.cameraBearing = this.bearing;
+    this.cameraTilt = this.tilt;
+    this.cameraPose(0, true);
   }
   cameraPose(dt, playing) {
     const widthAdjust = this.camera.aspect < 1 ? 1.27 : 1;
