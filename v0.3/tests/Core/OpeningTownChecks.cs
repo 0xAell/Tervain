@@ -38,8 +38,8 @@ internal static class OpeningTownChecks
         var game = new Journey();
         var opening = Town(game);
         check(opening.Objective is { Site: Notice, Title: "Read the Westbank notice" } &&
-            opening.Sites.Select(site => site.Site).SequenceEqual(new[] { Notice, Dispatch, Lamp, Waystation, Wagon }) &&
-            opening.Jobs.Count(job => job.Status == "available") == 3, "Westbank opens with a noticeable direction and three useful optional jobs");
+            opening.Sites.Select(site => site.Site).SequenceEqual(Enumerable.Range(Notice, Vale.Sites.Length - Notice)) &&
+            opening.Jobs.Count(job => job.Status == "available") == 4, "Westbank opens with a noticeable direction and three useful optional jobs");
         check(game.NearbyInteractions().Take(2).SequenceEqual(new double[] { 0, Notice }) && !NearbySite(game, Waystation),
             "the fresh arrival offers the nearby notice rather than a distant waystation interaction");
         Visit(game, Notice);
@@ -85,8 +85,8 @@ internal static class OpeningTownChecks
             "the bell hands the grain route off to Rillford waystation");
         Visit(game, Waystation);
         game = Snapshot(game);
-        check(game.ObjectiveSite == -1 && Job(game, "grain-road").Status == "complete" && game.Built && game.Bell &&
-            Town(game).Jobs.All(job => job.Status == "complete"), "the completed chapter and all optional town jobs survive a reload");
+        check(game.ObjectiveSite == 14 && Job(game, "grain-road").Status == "complete" && game.Built && game.Bell &&
+            Town(game).Jobs.Take(4).All(job => job.Status == "complete"), "the completed chapter and all optional town jobs survive a reload");
 
         var legacy = Snapshot(new Save(8, Vale.Arrival.X, Vale.Arrival.Y, 0, 0, false, true, true, true, 12));
         check(legacy.Built && legacy.Bell && legacy.ObjectiveSite == Waystation &&

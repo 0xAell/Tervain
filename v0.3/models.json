@@ -150,5 +150,65 @@
   "fence": {
     "source": "assets/models/vale-kit/village/fence-section.glb",
     "height": 0.86
+  },
+  "campaign-edda": {
+    "source": "v0.3/assets/models/glb/cast/npcs/tervain_npc_sister_edda.glb",
+    "height": 1.814,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "talk": "Point",
+      "work": "Work"
+    }
+  },
+  "campaign-ila": {
+    "source": "v0.3/assets/models/glb/cast/npcs/tervain_npc_ila_rusk.glb",
+    "height": 1.812,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "talk": "Point",
+      "work": "Work"
+    }
+  },
+  "campaign-darin": {
+    "source": "v0.3/assets/models/glb/cast/npcs/tervain_npc_darin_kest.glb",
+    "height": 1.915,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "talk": "Point",
+      "work": "Work"
+    }
+  },
+  "campaign-sel": {
+    "source": "v0.3/assets/models/glb/cast/npcs/tervain_npc_sel_anrit.glb",
+    "height": 1.823,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "talk": "Point",
+      "work": "Work"
+    }
+  },
+  "campaign-joss": {
+    "source": "v0.3/assets/models/glb/cast/npcs/tervain_npc_joss_merrin.glb",
+    "height": 1.928,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "talk": "Point",
+      "work": "Work"
+    }
+  },
+  "campaign-oren": {
+    "source": "v0.3/assets/models/glb/cast/npcs/tervain_npc_oren_halvek.glb",
+    "height": 1.97,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "talk": "Point",
+      "work": "Work"
+    }
   }
 }

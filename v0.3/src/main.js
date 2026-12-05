@@ -3,7 +3,8 @@ import { unpackState } from './state.js';
 import { Models } from './models.js';
 import { ValeScene } from './scene.js';
 import { Soundscape } from './sound.js';
-import { sentinelVoice } from './voice-lines.js';
+import { sentinelVoice, voiceByClip } from './voice-lines.js';
+import { createCampaignPanel } from './campaign-panel.js';
 import { fieldPack } from './field-pack.js';
 import { describeTarget, nearbyChoice, showHover, showNearby, showTarget, targetKey } from './target-ui.js';
 import { createCombatUI } from './combat-ui.js';
@@ -31,6 +32,7 @@ let core,
   guidance,
   combatUI,
   dialoguePanel,
+  campaignPanel,
   encounter = null,
   combatStamp,
   playing = false,
@@ -57,6 +59,8 @@ let lastHud = '';
 let packOpened = false;
 let townContext, trackedJob;
 let nearby, nearbySignature = '', nextNearby = 0;
+let storyCaptionUntil = 0;
+let storyLead = null;
 let pointer;
 // BitCraftPublic 2b54b028, PlayerActionController_Internals.cs. See licenses/README.md.
 const primaryHoldMs = 300;
@@ -85,10 +89,10 @@ function closeDialogue() {
 function gesture(actor) {
   if (actor) actor.userData.talkUntil = view.t + 1.32;
 }
-function playDialogueVoice(line) {
+function playDialogueVoice(line, next = null) {
   finishConversation();
   if (!line) return;
-  const actor = view.residents.get(line.site);
+  const actor = line.site === -2 ? view.hero : view.residents.get(line.site) ?? view.townSites.get(line.site)?.actor;
   if (sound.muted) {
     gesture(actor);
     return;
@@ -96,17 +100,53 @@ function playDialogueVoice(line) {
   const turn = {
     actor,
     phase: 'pending',
-    deadline: performance.now() + 1600,
+    next,
+    deadline: performance.now() + 3600,
   };
   conversation = turn;
   void sound.speak(line.clip, line.speaker, line.text, turn.deadline).then((started) => {
     if (conversation !== turn) return;
     gesture(actor);
     if (started) turn.phase = 'speaking';
-    else finishConversation();
+    else completeVoice(turn);
   });
 }
+function completeVoice(turn) {
+  if (conversation !== turn) return;
+  finishConversation();
+  if (turn.next) playDialogueVoice(turn.next);
+}
+function clearStoryCaption() {
+  storyCaptionUntil = 0;
+  el('story-caption').hidden = true;
+}
+function showStoryCue(clip) {
+  const line = voiceByClip(clip);
+  if (!line) return;
+  const caption = el('story-caption');
+  const lead = storyLead;
+  storyLead = null;
+  caption.firstElementChild.textContent = lead ? lead.speaker + ' · ' : line.speaker + ' · ';
+  caption.lastElementChild.textContent = lead ? lead.text + '\n' + line.speaker + ' · ' + line.text : line.text;
+  caption.hidden = false;
+  const length = line.text.length + (lead?.text.length ?? 0);
+  storyCaptionUntil = performance.now() + Math.max(4300, 1100 + length * 47);
+  playDialogueVoice(lead ?? line, lead ? line : null);
+}
+function openCampaign(site) {
+  const scene = JSON.parse(core.CampaignScene(site));
+  if (!scene) return;
+  closeDialogue();
+  clearStoryCaption();
+  clearTarget();
+  field.close();
+  keys.clear();
+  core.ReleaseMovement();
+  campaignPanel.open(scene);
+}
 function dialogue(notice) {
+  campaignPanel?.close();
+  clearStoryCaption();
   const [caption, site] = notice.split('|');
   const colon = caption.indexOf(':');
   const guidance = caption.slice(colon + 1).trimStart();
@@ -125,8 +165,8 @@ function updateConversation(now) {
   if (!conversation) return;
   if (conversation.phase === 'pending' && now >= conversation.deadline) {
     gesture(conversation.actor);
-    finishConversation();
-  } else if (conversation.phase === 'speaking' && !sound.speaking) finishConversation();
+    completeVoice(conversation);
+  } else if (conversation.phase === 'speaking' && !sound.speaking) completeVoice(conversation);
 }
 function save() {
   if (!playing || !core) return;
@@ -144,6 +184,8 @@ function showTitle() {
   pointer = undefined;
   field.reset();
   clearTarget();
+  campaignPanel?.close();
+  clearStoryCaption();
   closeDialogue();
   encounter = null;
   combatUI?.update(null);
@@ -157,6 +199,8 @@ function showTitle() {
   el('new').hidden = !has;
 }
 function start(fresh = false) {
+  campaignPanel.close();
+  clearStoryCaption();
   closeDialogue();
   core.Start(fresh ? '' : readSave());
   playing = true;
@@ -233,6 +277,8 @@ function refreshCombat({ restored = false } = {}) {
   if (encounter?.phase === 'active' && (restored || previous?.phase !== 'active')) sound.warmCombat();
   if (encounter?.phase === 'active' && previous?.phase !== 'active') {
     field.reset();
+    campaignPanel.close();
+    clearStoryCaption();
     closeDialogue();
     clearTarget();
     keys.clear();
@@ -257,6 +303,7 @@ function refreshWorld(force = false) {
   field.update(world, state);
 }
 function targetInfo(hit) {
+  if (hit?.guard && town?.campaign?.sentinelReleased) return null;
   return describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site), town?.sites);
 }
 function combatTarget(hit) {
@@ -282,7 +329,7 @@ function selectTarget(hit) {
   refreshTarget();
 }
 function canInteractNearby() {
-  return playing && !paused && !encounter && !dialoguePanel?.active && !field.opened && !field.placing && state.work < 0;
+  return playing && !paused && !encounter && !dialoguePanel?.active && !campaignPanel?.active && !field.opened && !field.placing && state.work < 0;
 }
 function currentNearbyChoice() {
   return nearbyChoice(core.Nearby(), targetInfo, selected, hovered, trackedObjective(town, trackedJob)?.site);
@@ -310,7 +357,7 @@ function refreshTarget() {
     selected = undefined;
     view.setFocus(null, { selected: true });
   }
-  const shown = encounter || dialoguePanel?.active || field.opened || field.placing ? null : info;
+  const shown = encounter || dialoguePanel?.active || campaignPanel?.active || field.opened || field.placing ? null : info;
   const shortcut = !!shown && targetKey(selected) === nearby?.key;
   const signature = shown ? `${JSON.stringify(shown)}|${shortcut}` : '';
   if (signature !== lastTarget) {
@@ -380,6 +427,8 @@ function pause() {
   field.reset();
   clearTarget();
   save();
+  campaignPanel.close();
+  clearStoryCaption();
   closeDialogue();
   sound.pause();
   el('journal').textContent = core.Objective();
@@ -436,13 +485,31 @@ el('objective').onclick = () => {
   const site = trackedObjective(town, trackedJob)?.site ?? state.objective;
   if (site >= 0) {
     closeDialogue();
+    campaignPanel.close();
     clearTarget();
     core.Visit(site);
   }
 };
-el('pack-toggle').addEventListener('click', closeDialogue, { capture: true });
+el('pack-toggle').addEventListener('click', () => {
+  closeDialogue();
+  campaignPanel.close();
+}, { capture: true });
 addEventListener('keydown', (e) => {
   if (!playing || paused || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (campaignPanel?.active) {
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      if (!e.repeat) campaignPanel.close();
+      return;
+    }
+    if (e.code === 'KeyM') {
+      e.preventDefault();
+      if (!e.repeat) toggleSound();
+      return;
+    }
+    if (travelKeys.has(e.code) || e.code === 'KeyI' || e.code === 'KeyB') campaignPanel.close();
+    else return;
+  }
   if (dialoguePanel?.active) {
     if (e.code === 'Escape') {
       e.preventDefault();
@@ -605,6 +672,7 @@ el('world').addEventListener('pointerup', (e) => {
 });
 function usePointer(event, act) {
   if (dialoguePanel?.active) closeDialogue();
+  if (campaignPanel.active) campaignPanel.close();
   field.close();
   const hit = view.pick(event.clientX, event.clientY);
   if (encounter) {
@@ -646,7 +714,7 @@ el('world').addEventListener(
   { passive: false },
 );
 function steerPointer(now) {
-  if (!pointer || encounter || dialoguePanel.active || field.opened || field.placing) return null;
+  if (!pointer || encounter || dialoguePanel.active || campaignPanel.active || field.opened || field.placing) return null;
   if (pointer.checkHold && now - pointer.pressedAt >= primaryHoldMs) {
     pointer.checkHold = false;
     const hit = view.pick(pointer.x, pointer.y);
@@ -669,7 +737,7 @@ function frame(now) {
     if (dialoguePanel.active) {
       core.TalkTime(dt, dialogueSite);
       dialoguePanel.sync(now);
-    }
+    } else if (campaignPanel.active) core.Tick(dt, 0, 0, false);
     else core.Tick(
       dt,
       steering?.[0] ?? x * Math.cos(a) + z * Math.sin(a),
@@ -698,6 +766,8 @@ function frame(now) {
       const i = s.indexOf('|');
       const type = s.slice(0, i), text = s.slice(i + 1);
       if (type === 'talk') dialogue(text);
+      else if (type === 'story') showStoryCue(text);
+      else if (type === 'council') openCampaign(Number(text));
       else if (type === 'warn' && encounter?.residentSite < 0) {
         sound.cue(type);
         combatUI.setVoiceCaption(`${sentinelVoice.speaker}: “${sentinelVoice.text}”`);
@@ -709,6 +779,7 @@ function frame(now) {
       }
     }
     updateConversation(now);
+    if (storyCaptionUntil && now >= storyCaptionUntil) clearStoryCaption();
     if (hideAt && now > hideAt) {
       showStatus('');
     }
@@ -735,7 +806,7 @@ function frame(now) {
   }
   guidance.update(state, {
     enabled: playing,
-    busy: !!encounter || paused || dialoguePanel.active || field.opened || field.placing,
+    busy: !!encounter || paused || dialoguePanel.active || campaignPanel.active || field.opened || field.placing,
     objective: objective?.site >= 0 ? { site: objective.site, label: objective.title } : null,
     landmarks: town?.sites,
   });
@@ -779,6 +850,19 @@ async function open() {
       }
       save();
       return result;
+    },
+  });
+  campaignPanel = createCampaignPanel(el('hud'), {
+    choose(site, id, lead) {
+      if (!core.CampaignChoice(site, id)) return false;
+      storyLead = voiceByClip(lead);
+      save();
+      return true;
+    },
+    speak: playDialogueVoice,
+    onClose() {
+      finishConversation();
+      el('world').focus({ preventScroll: true });
     },
   });
   refreshWorld(true);

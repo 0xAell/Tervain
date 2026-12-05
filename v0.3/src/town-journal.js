@@ -7,7 +7,28 @@ export function trackedObjective(town, pin) {
   return tracked ?? town?.objective ?? null;
 }
 
+function showCampaign(campaign) {
+  const section = document.getElementById('journal-campaign');
+  section.hidden = !campaign;
+  if (!campaign) return;
+  const heading = document.createElement('strong');
+  heading.textContent = campaign.endingTitle || campaign.chapter;
+  section.replaceChildren(heading);
+  if (!campaign.allocation) return;
+
+  const seals = document.createElement('p');
+  seals.textContent = 'Witness Seals ' + campaign.seals + ' / 5';
+  const standings = document.createElement('ul');
+  for (const witness of campaign.witnesses) {
+    const item = document.createElement('li');
+    item.textContent = witness;
+    standings.append(item);
+  }
+  section.append(seals, standings);
+}
+
 export function showTownJournal(town, pin, track) {
+  showCampaign(town?.campaign);
   const objective = town?.objective;
   const detail = document.getElementById('journal-detail');
   detail.textContent = objective?.detail ?? '';

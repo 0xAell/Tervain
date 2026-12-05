@@ -1,7 +1,7 @@
 import './dialogue-panel.css';
 import { actionIcon } from './action-icons.js';
 import { residents, residentTopics, residentViolence } from './resident-writing.js';
-import { residentGuidanceVoice, residentVoice } from './voice-lines.js';
+import { residentGuidanceVoice, residentReactionVoice, residentVoice, travelerChoiceVoice } from './voice-lines.js';
 
 const responses = {
   'not-available': 'That approach is no longer available.',
@@ -79,6 +79,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     <h2 id="dialogue-speaker"></h2>
     <p class="vale-resident-state" hidden></p>
     <div class="vale-dialogue-response" aria-live="polite" aria-atomic="true">
+      <p class="vale-player-spoken" hidden><strong>Traveler</strong> <span id="dialogue-player-line"></span></p>
       <p id="dialogue-check" hidden></p>
       <p id="dialogue-line"></p>
     </div>
@@ -90,6 +91,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
 
   const heading = panel.querySelector('h2');
   const line = panel.querySelector('#dialogue-line');
+  const playerCaption = panel.querySelector('#dialogue-player-line');
   const check = panel.querySelector('#dialogue-check');
   const checkText = document.createElement('span');
   check.append(actionIcon('d20'), checkText);
@@ -151,8 +153,11 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
   }
 
   function render() {
-    const { response, result, waiting, pending, state, writing } = current;
+    const { response, result, waiting, pending, state, writing, playerLine } = current;
     const caption = pending ? writing.confirm[pending] : response;
+    const playerText = pending ? '' : playerLine?.text ?? '';
+    playerCaption.parentElement.hidden = !playerText;
+    if (playerCaption.textContent !== playerText) playerCaption.textContent = playerText;
     if (line.textContent !== caption) line.textContent = caption;
     choices.hidden = !!pending;
     confirmation.hidden = !pending;
@@ -182,7 +187,22 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     onLeave?.();
   }
 
+  function choiceVoice({ site, state }, id) {
+    return travelerChoiceVoice(site, id, {
+      crossingOpen: state?.crossingOpen,
+      threatened: !!residentViolence(state),
+    });
+  }
+
+  function deliverReply(turn, playerLine, reply) {
+    turn.playerLine = playerLine;
+    render();
+    if (playerLine) onSpeak?.(playerLine, reply);
+    else onSpeak?.(reply);
+  }
+
   async function residentAction(turn, id) {
+    const playerLine = choiceVoice(turn, id);
     turn.waiting = true;
     render();
     let outcome;
@@ -200,8 +220,8 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     const written = turn.writing.violence[outcome?.code];
     turn.response = written ?? turn.writing.responses[outcome?.code] ?? responses[outcome?.code] ??
       'The conversation has paused. Try speaking again nearby.';
-    render();
-    onSpeak?.(written ? undefined : residentVoice(turn.site, outcome?.code));
+    const reply = written ? residentReactionVoice(turn.site, outcome?.code) : residentVoice(turn.site, outcome?.code);
+    deliverReply(turn, playerLine, reply);
     if (panel.contains(document.activeElement) || document.activeElement === document.body) focusChoice(id);
   }
 
@@ -245,10 +265,11 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     onChoose?.({ site, id });
     if (current !== turn) return;
     turn.result = undefined;
+    turn.playerLine = undefined;
     if (id === 'advice' || id === 'history' || id === 'backstory') {
       turn.response = id === 'advice' ? turn.guidance : writing[id];
-      render();
-      onSpeak?.(id === 'advice' ? residentGuidanceVoice(site, turn.guidance) : residentVoice(site, id));
+      const reply = id === 'advice' ? residentGuidanceVoice(site, turn.guidance) : residentVoice(site, id);
+      deliverReply(turn, choiceVoice(turn, id), reply);
       return;
     }
     if (id !== 'check') {
@@ -277,8 +298,8 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     }
     turn.result = turn.resolved;
     turn.response = turn.result ? (turn.result.success ? success : failure) : 'The conversation has paused. Try speaking again nearby.';
-    render();
-    if (turn.result) onSpeak?.(residentVoice(site, turn.result.success ? 'check-success' : 'check-failure'));
+    const reply = turn.result && residentVoice(site, turn.result.success ? 'check-success' : 'check-failure');
+    deliverReply(turn, choiceVoice(turn, id), reply);
     if (document.activeElement === document.body) focusChoice(id);
   }
 
@@ -344,7 +365,9 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
       render();
       if (!panel.open) panel.show();
       focusChoice();
-      onSpeak?.(written ? undefined : reaction || hostile ? residentVoice(site, reaction ? responseKey : 'hostile') : residentGuidanceVoice(site, guidance));
+      const reply = written ? residentReactionVoice(site, responseKey) :
+        reaction || hostile ? residentVoice(site, reaction ? responseKey : 'hostile') : residentGuidanceVoice(site, guidance);
+      onSpeak?.(reply);
     },
     sync(now) {
       if (!current?.state || current.waiting || now < (current.syncAt ?? 0)) return;
@@ -362,6 +385,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
         current.response = written ?? current.writing.responses[event];
         current.result = undefined;
         current.pending = undefined;
+        current.playerLine = undefined;
       }
       if (current.pending && !state.actions.includes(current.pending)) current.pending = undefined;
       const focused = document.activeElement;
@@ -369,7 +393,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
       render();
       if (focusedHere && (!focused.isConnected || focused.closest('[hidden]')))
         focusChoice(focused.dataset.dialogueChoice ?? focused.dataset.dialogueTopic, focused.dataset.dialogueTopic ? 'topic' : 'choice');
-      if (event) onSpeak?.(written ? undefined : residentVoice(current.site, event));
+      if (event) onSpeak?.(written ? residentReactionVoice(current.site, event) : residentVoice(current.site, event));
     },
     close,
     escape,

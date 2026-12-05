@@ -54,7 +54,7 @@ public static class ValeScenery
     ];
     static readonly SceneryReservation[] LandmarkPads = Vale.Sites
         .Select((site, i) => new SceneryReservation(site.At,
-            i switch { 0 => 1.18f, 2 => 1.39f, 4 => 1.37f, 7 => .73f, 11 => 1.3f, _ => .55f })).ToArray();
+            i switch { 0 => 1.18f, 2 => 1.39f, 4 => 1.37f, 7 => .73f, 11 => 1.3f, >= 12 => .85f, _ => .55f })).ToArray();
     static readonly SceneryReservation[] Fixtures = Landing.Concat(Fence).Concat(LandmarkPads).ToArray();
 
     static readonly SceneryPiece[] Layout = Design().ToArray();

@@ -26,8 +26,33 @@ public static class Vale
         new("dispatch-satchel","Lost dispatch satchel",-8,5,1.45f,-.65f,0),
         new("landing-marker","Landing marker lamp",-3.7f,2.75f,1.55f,-.72f,0),
         new("rillford-waystation","Rillford waystation",14.75f,4.15f,1.70f,0,.65f),
-        new("grain-wagon","Stalled grain wagon",-15.7f,.55f,1.65f,0,.85f)
+        new("grain-wagon","Stalled grain wagon",-15.7f,.55f,1.65f,0,.85f),
+        new("flood-watch", "Old flood post", -5.45f, 1.05f, 1.45f, -.65f, .4f),
+        new("aldric-parley", "East watch rail", 4.72f, .76f, 1.25f, -.72f, -.7f),
+        new("spring-intake", "Sister Edda’s spring intake", 9.6f, 7.9f, 1.65f, -.7f, .4f),
+        new("cracked-sluice", "Cracked sluice", 6.8f, 10.25f, 1.75f, 0, -.95f),
+        new("quarry-permit", "Darin’s quarry tally", 16.9f, 8.4f, 1.65f, -.75f, .3f),
+        new("water-council", "Rillford water council", 17.55f, 4.5f, 1.75f, .1f, 1.05f),
+        new("halvar-ring", "Willow roots below the ferry", -5.9f, 8.8f, 1.35f, -.7f, .25f),
+        new("hill-road", "Three Roads junction", 18.05f, 1.0f, 1.55f, .65f, -.5f),
+        .. ExpeditionLandmarks(),
     ];
+
+    static Landmark[] ExpeditionLandmarks()
+    {
+        (string Id, float X, float Z)[] positions =
+        [
+            ("alder-seep", -16.8f, -5.8f), ("millhaven-wharf", -18.2f, -8.7f),
+            ("grain-ramp", -15.9f, -11.0f), ("bramblekeep", -10.45f, -10.7f),
+            ("windrow", 7.7f, -7.5f), ("ancestor-cairn", 15.15f, -7.9f),
+            ("kragholt", 17.6f, -9.85f), ("frost-spire", 12.7f, -11.1f),
+            ("redstep", -9.9f, 7.2f), ("qas-clock", -13.6f, 8.4f),
+            ("old-marah", -17.8f, 11), ("qas-court", -9.55f, 11.7f),
+            ("vespergate", 18.1f, -2.6f),
+        ];
+        return NeonExpeditions.Regions.SelectMany(region => region.Stops).Append(NeonExpeditions.Finale)
+            .Zip(positions, (stop, spot) => new Landmark(spot.Id, stop.Name, spot.X, spot.Z, 1.65f, 0, .95f)).ToArray();
+    }
 
     public static float RiverX(float z) => 1.65f + 1.15f * MathF.Sin(z * 0.13f) + 0.43f * MathF.Sin(z * 0.32f);
     public static float Bank(float x, float z) => MathF.Abs(x - RiverX(z)) - (2.25f + 0.33f * MathF.Cos(z * 0.21f));
@@ -106,6 +131,9 @@ public static class Vale
             var end = MathF.Max(0, MathF.Abs(p.Y - z) - halfZ);
             if (side * side + end * end < clearance * clearance) return true;
         }
+        // Landmarks reserve space for the props and their nearby interaction lanes.
+        for (int i = 12; i < Sites.Length; i++)
+            if (i != 13 && Near(p, Sites[i].X, Sites[i].Z, CampaignFootprint(i) + clearance)) return true;
         foreach (var prop in ValeScenery.SolidProps)
             if (Near(p, prop.X, prop.Z, prop.GroundRadius + clearance)) return true;
         if (Near(p, -3.35f, -1.6f, .12f + clearance) || Near(p, 6.34f, 1.56f, .12f + clearance))
@@ -116,6 +144,13 @@ public static class Vale
             return true;
         return false;
     }
+
+    internal static float CampaignFootprint(int site) => site switch
+    {
+        12 or 18 or 19 => .23f,
+        15 or 17 or 32 => .53f,
+        _ => .40f,
+    };
 
     internal static bool HasFixtureClearance(Vector2 at, float clearance) => !Collides(at, clearance);
 

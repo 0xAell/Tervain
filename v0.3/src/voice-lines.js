@@ -1,4 +1,5 @@
 import { residents } from './resident-writing.js';
+import { campaignVoices } from './campaign-lines.js';
 
 const speakers = {
   5: { prefix: 'torren', name: 'Torren' },
@@ -26,6 +27,22 @@ const guidance = {
 
 const writtenOnly = new Set(['property-taken', 'unconscious', 'dead']);
 
+const travelerPhrasing = {
+  5: {
+    company: 'Is there room for one more by the landing?',
+    'return-property': 'I took your tally token. Here it is.',
+    'return-property-under-threat': 'I’ll leave your tally token here and step back.',
+    charm: 'Steady now. Let me speak as a friend.',
+  },
+  6: {
+    check: 'I keep seeing her finger stop on that name. Who’s she looking for?',
+    company: 'I’d be glad to share supper, if there’s room.',
+    'return-property': 'I took your ledger clasp. I’m bringing it back.',
+    'return-property-under-threat': 'I’ll set the clasp down. I’ll give you room.',
+    charm: 'Set your doubts aside and hear me as a friend.',
+  },
+};
+
 function recording(site, label, caption) {
   const { prefix, name } = speakers[site];
   // A scene can include stage directions between two things a resident says.
@@ -35,6 +52,22 @@ function recording(site, label, caption) {
 
 const guidanceRecordings = Object.entries(guidance).flatMap(([site, lines]) =>
   Object.entries(lines).map(([label, caption]) => recording(Number(site), label, caption)));
+
+const travelerRecordings = Object.entries(residents).flatMap(([site, writing]) => {
+  const { persuade, deceive, flirt, apologize } = writing.choices;
+  const lines = {
+    advice: writing.adviceChoice,
+    'advice-after': writing.afterAdviceChoice,
+    history: writing.historyChoice,
+    backstory: writing.backstoryChoice,
+    check: writing.check.choice,
+    persuade, deceive, flirt, apologize,
+    ...travelerPhrasing[site],
+  };
+  return Object.entries(lines).map(([label, text]) => ({
+    clip: `traveler-${speakers[site].prefix}-${label}`, speaker: 'Traveler', site: -2, text,
+  }));
+});
 
 export const sentinelVoice = {
   clip: 'sentinel-initiative',
@@ -54,23 +87,42 @@ export const voiceCatalog = [
       ['check-failure', writing.check.failure],
       ...Object.entries(writing.responses).filter(([label]) => !writtenOnly.has(label)),
     ];
-    return lines.map(([label, caption]) => recording(Number(site), label, caption));
+    return [
+      ...lines.map(([label, caption]) => recording(Number(site), label, caption)),
+      ...Object.entries(writing.violence).map(([label, caption]) => recording(Number(site), `reaction-${label}`, caption)),
+    ];
   }),
   sentinelVoice,
+  ...travelerRecordings,
+  ...Object.values(campaignVoices),
 ];
 
 const byClip = new Map(voiceCatalog.map((line) => [line.clip, line]));
 const byGuidance = new Map(guidanceRecordings.map((line) => [`${line.site}:${line.text}`, line]));
 
+export function voiceByClip(clip) {
+  return byClip.get(clip);
+}
+
 export function residentVoice(site, label) {
   return byClip.get(`${speakers[site]?.prefix}-${label}`);
+}
+
+export function residentReactionVoice(site, label) {
+  return byClip.get(`${speakers[site]?.prefix}-reaction-${label}`) ?? residentVoice(site, label);
+}
+
+export function travelerChoiceVoice(site, label, { crossingOpen = false, threatened = false } = {}) {
+  const variant = label === 'advice' && crossingOpen ? 'advice-after' :
+    label === 'return-property' && threatened ? 'return-property-under-threat' : label;
+  return byClip.get(`traveler-${speakers[site]?.prefix}-${variant}`);
 }
 
 export function residentGuidanceVoice(site, text) {
   return byGuidance.get(`${site}:${text}`);
 }
 
-// Preload common greetings. Conversation-specific recordings are loaded on demand.
+// Preload the opening lines and first encounter. Other recordings are loaded on demand.
 export const voiceLines = Object.fromEntries(
-  ['mara-intro', 'mara-after', 'torren-intro', 'torren-after'].map((clip) => [clip, byClip.get(clip).text]),
+  ['westbank-notice', sentinelVoice.clip, 'mara-intro', 'mara-after', 'torren-intro', 'torren-after'].map((clip) => [clip, byClip.get(clip).text]),
 );
