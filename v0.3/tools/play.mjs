@@ -43,6 +43,7 @@ try {
   assert.deepEqual(await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip])), [
     ['traveler', 'Idle'],
     ['ferryman', 'Idle'],
+    ['reeve', 'Idle'],
     ['guard', 'Idle'],
   ]);
   const firstFish = await page.evaluate(() => tervainQA.river.fish);
@@ -100,6 +101,15 @@ try {
     const [x, y] = await page.evaluate((i) => tervainQA.project(i), i);
     await page.mouse.click(x, y);
   };
+  await clickSite(6);
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#status').textContent.includes('Mara Venn') &&
+      tervainQA.cast.find((person) => person.slot === 'reeve').clip === 'Point',
+    null,
+    { timeout: routeTimeout },
+  );
+  await snap(page, 'reeve');
   await clickSite(5);
   await page.waitForFunction(
     () =>

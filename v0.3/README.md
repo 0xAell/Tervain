@@ -2,7 +2,7 @@
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
-Torren tends the west landing. Speak to him for directions at any point. Reeds, schist and a moored skiff line the water. From the bridge, watch the trout breach and listen for the soft splash on the side where it lands. The journal’s water-volume slider controls the current and the splash independently of combat and the bell.
+Mara Venn waits by the west road with a ledger of stranded grain carts. Speak to her when you arrive and again after ringing the bell. Torren tends the west landing and can give directions at any point. Reeds, schist and a moored skiff line the water. From the bridge, watch the trout breach and listen for the soft splash on the side where it lands. The journal’s water-volume slider controls the current and the splash independently of combat and the bell.
 
 ![Torren and the traveler beside the repaired Rillford bridge](docs/rillford.webp)
 
@@ -48,6 +48,7 @@ The two underground collections use the same stone and timber as the landing. Th
 | Slots | Assets in this release |
 | --- | --- |
 | `traveler`, `ferryman`, `guard` | Three 15-joint characters with travel, work, conversation and combat animations |
+| `reeve` | Mara Venn of Rillford from the [18-character rigged cast](assets/models/CAST.md), in russet wool with her water ledger |
 | `pine`, `oak`, `birch`, `stone`, `shrub`, `nettle` | Silver fir, ancient oak, coastal birch, schist and riverside plants |
 | `cottage`, `reedhouse`, `posthouse`, `bell`, `sign` | Tiled house, thatched cottage, trading pavilion, belfry and ferry sign |
 | `barrel`, `crate`, `bench`, `timber`, `rush` | Supplies, a workbench, stormfall timber and river rushes |

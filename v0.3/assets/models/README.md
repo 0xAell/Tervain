@@ -4,6 +4,8 @@
 
 ## Visual Catalog
 
+The [animated cast gallery](CAST.md) also includes 18 rigged heroes, residents and enemies painted with the same Vale pigments.
+
 ### Bioluminescent Under-Spring Grotto Diorama (`1× LargeHexTile`)
 ![Bioluminescent Under-Spring Grotto Diorama](previews/05-grotto-hero-diorama.webp)
 

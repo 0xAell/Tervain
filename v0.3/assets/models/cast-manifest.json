@@ -42,13 +42,13 @@
       },
       "glb": {
         "path": "glb/cast/heroes/tervain_hero_waykeeper.glb",
-        "bytes": 318344,
-        "sha256": "d2f89d44c83c3df181525952d34ec14984a29dd06e4549116be27f5b6d266c12"
+        "bytes": 318160,
+        "sha256": "e8f99d6229088cb61f4d1d81fa02c564e8f7a6e6fe4ceaff88f4acbb1d93a207"
       },
       "fbx": {
         "path": "fbx/cast/heroes/tervain_hero_waykeeper.fbx",
-        "bytes": 597180,
-        "sha256": "133d01519a139d29d61a3ada8aa154241d8fb9a395159a923885cca142639537"
+        "bytes": 593068,
+        "sha256": "59f013358829a74e183c73df3df5a9ea3aadbb3c853aed8d37331e9d56a2c944"
       }
     },
     {
@@ -78,13 +78,13 @@
       },
       "glb": {
         "path": "glb/cast/heroes/tervain_hero_warden.glb",
-        "bytes": 344392,
-        "sha256": "f8700ba7b1386f1fd2c05c22fd75d81c252fc3dbe6be2a6d838401193f46d6c5"
+        "bytes": 344408,
+        "sha256": "bba279d6c0d51a193d786f5c8e1daf6dce8794979c151a39fd6737f4dabd6bd0"
       },
       "fbx": {
         "path": "fbx/cast/heroes/tervain_hero_warden.fbx",
-        "bytes": 600924,
-        "sha256": "f06fe22b7d9fabfc56e9b8d57340868a72034406e3c01d34db67795d28fc3760"
+        "bytes": 596124,
+        "sha256": "6189224f5126817b69122abe1608059e0ab18bbe17318998acf045b5002c386d"
       }
     },
     {
@@ -114,13 +114,13 @@
       },
       "glb": {
         "path": "glb/cast/heroes/tervain_hero_forager.glb",
-        "bytes": 328868,
-        "sha256": "5843af445470411b8feeb98222bbc746524b247659235bc76d4963f2f1d3b281"
+        "bytes": 328888,
+        "sha256": "066b54814dbdb5e37cd8343dee579a192afcee0c36b0e8534e6bbf40cec108ac"
       },
       "fbx": {
         "path": "fbx/cast/heroes/tervain_hero_forager.fbx",
-        "bytes": 606876,
-        "sha256": "0950a202fe86a1c2ff7bbd213af196c0e1854373ba9d383884622b583a98ea38"
+        "bytes": 602668,
+        "sha256": "b35116f4bd2aee6a91312b21f6355ececcd54a351bbf6a42e4c7249a851c5de9"
       }
     },
     {
@@ -150,13 +150,13 @@
       },
       "glb": {
         "path": "glb/cast/heroes/tervain_hero_channelwright.glb",
-        "bytes": 326344,
-        "sha256": "6740864dc903c5e2363d891b0ed95b9c6ffd79d4df9f742752e99666f183cc0a"
+        "bytes": 326156,
+        "sha256": "27b38067fdf66a618956f3ef3231a0169fb9a5d7cf8399c497fe9224a748092f"
       },
       "fbx": {
         "path": "fbx/cast/heroes/tervain_hero_channelwright.fbx",
-        "bytes": 598908,
-        "sha256": "32ec42d7e46506fe86ec4ad1dfe9934b374923f747ed8e4432880d4b97e6d838"
+        "bytes": 595436,
+        "sha256": "10d656213c2dd5b55c07fce6879921e1362eeb3f72402d2b26a21b2bd9689c17"
       }
     },
     {
@@ -184,13 +184,13 @@
       },
       "glb": {
         "path": "glb/cast/npcs/tervain_npc_mara_venn.glb",
-        "bytes": 273656,
-        "sha256": "1337ae9900c6bca0573e42f6bfb7e2bbe25e2f1968b80773ab88d939da76c117"
+        "bytes": 273672,
+        "sha256": "c0fe95d185827323141760d992f0a1787f07931ead6ea5ae55c022d9e6890c9e"
       },
       "fbx": {
         "path": "fbx/cast/npcs/tervain_npc_mara_venn.fbx",
-        "bytes": 437660,
-        "sha256": "52cba601e28b9bb4a877668c910e21f73574c0f5af050a4cfbc10d5d02618e00"
+        "bytes": 433356,
+        "sha256": "917e93248fef880aef5dbe2cc0f9328720c3da5ab9320447eb650508c26b69da"
       }
     },
     {
@@ -218,13 +218,13 @@
       },
       "glb": {
         "path": "glb/cast/npcs/tervain_npc_sister_edda.glb",
-        "bytes": 267916,
-        "sha256": "4bdf9757fa21956ce2338683da373eaf378e73be273952b0dd486a15c1dd10d3"
+        "bytes": 267808,
+        "sha256": "d8e045e9d994b28ee117c85c1d670f7c32d1e1da326ec00a57169f2929922d31"
       },
       "fbx": {
         "path": "fbx/cast/npcs/tervain_npc_sister_edda.fbx",
-        "bytes": 431468,
-        "sha256": "4ea2fa5ea7aef35def0eb93cb5044ae03973a5d022cefa1e432e47b9d43fac09"
+        "bytes": 427420,
+        "sha256": "3580e5cb1e38648aefdb738274f170bf80601778e48e6620e30a0a5957cb1252"
       }
     },
     {
@@ -252,13 +252,13 @@
       },
       "glb": {
         "path": "glb/cast/npcs/tervain_npc_darin_kest.glb",
-        "bytes": 278200,
-        "sha256": "e238d550fa177a5e7a5da95f36f1080e6a79b09c5fa8c168ab4d3368dc152928"
+        "bytes": 278220,
+        "sha256": "10ee171eb918269fdc57e70314c3ab1b28d97ad77b9ad1720ff9663f005f426f"
       },
       "fbx": {
         "path": "fbx/cast/npcs/tervain_npc_darin_kest.fbx",
-        "bytes": 431020,
-        "sha256": "811f308d8381f7235ed58531978b9788906db759300cc653fae273646110531d"
+        "bytes": 427756,
+        "sha256": "3e04188bf645207f0ac92050ea22857f89c169d192c7ee81462890bf11f3d713"
       }
     },
     {
@@ -286,13 +286,13 @@
       },
       "glb": {
         "path": "glb/cast/npcs/tervain_npc_ila_rusk.glb",
-        "bytes": 264180,
-        "sha256": "9213567460805b4f8d17daa2ac645211d7c9e22067fc8e73193578f4e6f0a022"
+        "bytes": 264200,
+        "sha256": "bbca8cfb62b574a65534513d5a1de3cc00f76d7d38528f80c2da5d192179ff51"
       },
       "fbx": {
         "path": "fbx/cast/npcs/tervain_npc_ila_rusk.fbx",
-        "bytes": 434508,
-        "sha256": "258d11f63a9a6e9f6eb6a5f5ae3afe53a9bac268965e28ffde8bc4b7725f301b"
+        "bytes": 430316,
+        "sha256": "844a9b4ce9c7bd4a6b599dceb1a054588a091daed5384842362bc42e4b10c717"
       }
     },
     {
@@ -320,13 +320,13 @@
       },
       "glb": {
         "path": "glb/cast/npcs/tervain_npc_joss_merrin.glb",
-        "bytes": 287728,
-        "sha256": "b030909bf7ff11197d16ec6ef7544adc6981c1a01fb1c7fff4313ff6f5e0fb29"
+        "bytes": 287620,
+        "sha256": "dcad67ffb4f613faa7faf11ba5eddb87c73f992727a4e1499b09780662ebd301"
       },
       "fbx": {
         "path": "fbx/cast/npcs/tervain_npc_joss_merrin.fbx",
-        "bytes": 438940,
-        "sha256": "b4b298197243a1fce11f8bad0126f53ae5badaf1d5e4ccf876e5ff7023708988"
+        "bytes": 435020,
+        "sha256": "4c428847e2fb329b7453b3a28ad73972539448c6affac6279fa741cb3417bb03"
       }
     },
     {
@@ -354,13 +354,13 @@
       },
       "glb": {
         "path": "glb/cast/npcs/tervain_npc_oren_halvek.glb",
-        "bytes": 252872,
-        "sha256": "a15544cb3153288687d0033e044642cb15f024d837c763ae0de1f8414115003e"
+        "bytes": 252888,
+        "sha256": "40daf227b2c6fce00b9e9d69ac393ede4f81c8a2b867b4546bde3e8cfa864bcd"
       },
       "fbx": {
         "path": "fbx/cast/npcs/tervain_npc_oren_halvek.fbx",
-        "bytes": 427628,
-        "sha256": "069f9f326679978397d096fe6f82cfce2291202d73b46fb3768483074faed5d9"
+        "bytes": 424588,
+        "sha256": "4d7adfdcf5ee64dadd0bc543ab9efad4d71189d93e45f0ed42f39e48e352df01"
       }
     },
     {
@@ -388,13 +388,13 @@
       },
       "glb": {
         "path": "glb/cast/npcs/tervain_npc_sel_anrit.glb",
-        "bytes": 283660,
-        "sha256": "14e9df7059c7c6d745e67bd24e879f8ae0ed896aac3ecfeb1d479c299d16330d"
+        "bytes": 283548,
+        "sha256": "83f28a0d0d1d6e5423c1ca75dc0a670bf2c154ed5ad00ade45a1d8b38553dcc1"
       },
       "fbx": {
         "path": "fbx/cast/npcs/tervain_npc_sel_anrit.fbx",
-        "bytes": 435644,
-        "sha256": "3bce85cfac52daa16cf56d50ce6acb63c9829254e208368bbf69a38cc3897ab5"
+        "bytes": 432236,
+        "sha256": "0f3c7bd75453f5abe980775c97fe8113516f5f1d9f2a386b5ee87ed612d072e5"
       }
     },
     {
@@ -424,13 +424,13 @@
       },
       "glb": {
         "path": "glb/cast/enemies/tervain_enemy_marcher_levy.glb",
-        "bytes": 317300,
-        "sha256": "f35887b3d2a1be812ce0ced3e68ea5f029a8ed7637d7da3c5af8fbc53d464518"
+        "bytes": 317320,
+        "sha256": "8a4a6694d645467af28bf766dee9ae7debefb0176812fe8ccca08da718581c32"
       },
       "fbx": {
         "path": "fbx/cast/enemies/tervain_enemy_marcher_levy.fbx",
-        "bytes": 594572,
-        "sha256": "8b70f5792263230e86b5ffcaacd129075d00a8c1d0ab4eb6cf4a873bd00af1c7"
+        "bytes": 590860,
+        "sha256": "1bc4303d8407cb77ee430e061a105aa9e2fde5b02f15541d09a6fdd89c0ff65c"
       }
     },
     {
@@ -460,13 +460,13 @@
       },
       "glb": {
         "path": "glb/cast/enemies/tervain_enemy_road_brigand.glb",
-        "bytes": 280148,
-        "sha256": "af47537f3ca69b064d8bf70482e5c8907661544b9acd35db1c0740dc3d7b4972"
+        "bytes": 280168,
+        "sha256": "a9c6f6f5cd7fce44c657850bd5f826559b37b26781732acf50ea86ba80c5fd24"
       },
       "fbx": {
         "path": "fbx/cast/enemies/tervain_enemy_road_brigand.fbx",
-        "bytes": 588396,
-        "sha256": "d3d0da05e0f7d627d65cc35bcb1189565cf778c2e28eee25963d9545c15d7cbb"
+        "bytes": 585452,
+        "sha256": "46ed4d5aae00533afad047f2955fd81ca3f47f7ebfe138253c37283ac509d79c"
       }
     },
     {
@@ -496,13 +496,13 @@
       },
       "glb": {
         "path": "glb/cast/enemies/tervain_enemy_ash_zealot.glb",
-        "bytes": 260348,
-        "sha256": "d449b07b7faec64aae0af02aa79eeecfde1a86f73101cda06354541a2c6bc460"
+        "bytes": 260148,
+        "sha256": "ebafb903f26e03123bc6fe849e41371368edfd1ddb65dd25f22fd50df0a7c13c"
       },
       "fbx": {
         "path": "fbx/cast/enemies/tervain_enemy_ash_zealot.fbx",
-        "bytes": 575724,
-        "sha256": "60b7f2ae318af7fc950b1f72211de5c068c56286e9f236c44bc35104665df3c0"
+        "bytes": 573420,
+        "sha256": "edf02fcd7f5625e96661b4ef6377b2b38d818023377f692fd331ad91edc8fb3d"
       }
     },
     {
@@ -532,13 +532,13 @@
       },
       "glb": {
         "path": "glb/cast/enemies/tervain_enemy_mire_stalker.glb",
-        "bytes": 261744,
-        "sha256": "86a669b675be39f1f6355f3366d168043095da58ebbde569befdce20ff22bc30"
+        "bytes": 261632,
+        "sha256": "74b9350438280fa142fb76421d655eeb3f7e6b91b4a696bbbbcc31fe6ed5a8a2"
       },
       "fbx": {
         "path": "fbx/cast/enemies/tervain_enemy_mire_stalker.fbx",
-        "bytes": 580380,
-        "sha256": "e050ee4680e2a068ba7c74c653e07526ce9085bd58268c4ef993d4ccbc73ba73"
+        "bytes": 579084,
+        "sha256": "d501c04e9f0ee8cf4169f20e9ecb35687c4f58f55b6f3492b8e8baafeda7602f"
       }
     },
     {
@@ -568,13 +568,13 @@
       },
       "glb": {
         "path": "glb/cast/enemies/tervain_enemy_spore_brute.glb",
-        "bytes": 291008,
-        "sha256": "75eb9be4224fb8f62bd4f6529bf8556e04c08b5d2784931f94c802d0269263a2"
+        "bytes": 290732,
+        "sha256": "981becd563aa9a6c09c03ad571142dc278691969a92b1ca42c7bd8c5e9476ee9"
       },
       "fbx": {
         "path": "fbx/cast/enemies/tervain_enemy_spore_brute.fbx",
-        "bytes": 589516,
-        "sha256": "d10a0c49ca7477c5b4791d3fe2c6452f93b112edfbf1f0f5fc732dd52d9bf8c9"
+        "bytes": 586732,
+        "sha256": "5cdf3dff7e76b1d11bbe7f76bd27fd8daa0b5a547108eabb6a3049cf6c4178b2"
       }
     },
     {
@@ -604,13 +604,13 @@
       },
       "glb": {
         "path": "glb/cast/enemies/tervain_enemy_barrow_archer.glb",
-        "bytes": 256348,
-        "sha256": "b9fb902cb6edd9fa7e52bcf3140b4bbc5ae487341cfe34f3fa6f771eba544114"
+        "bytes": 256152,
+        "sha256": "26c3156e20da17c71d80f309fef13160f20a0c66fc75cf6cd39889b67d4af573"
       },
       "fbx": {
         "path": "fbx/cast/enemies/tervain_enemy_barrow_archer.fbx",
-        "bytes": 578444,
-        "sha256": "462e96d2cb25351c37c61fcd4357da7ba41c3ca9281dbabff73588c6f12ea6d7"
+        "bytes": 575516,
+        "sha256": "e2dd7650451139d0905149e2e31f744ffbdd54ad3c2764ad21ff26a2fc90ce26"
       }
     },
     {
@@ -640,13 +640,13 @@
       },
       "glb": {
         "path": "glb/cast/enemies/tervain_enemy_moss_golem.glb",
-        "bytes": 330472,
-        "sha256": "9b3640e7223918fbc5dbe8973d75ed89af0d4338818632d6eca53a1e1225598d"
+        "bytes": 330204,
+        "sha256": "9db6b17b3a42f955c729e9aac430d6aea89086a538f02531fc327af4887ce7e8"
       },
       "fbx": {
         "path": "fbx/cast/enemies/tervain_enemy_moss_golem.fbx",
-        "bytes": 595148,
-        "sha256": "531bca5587e4e0432271c0c7981e900f9ff29a0b004a978a5f6c47d3dc1a84ca"
+        "bytes": 592188,
+        "sha256": "364c961ce412e39e3036b46455a8c5c7acaa87a84ec3b19249c1e71bc1369366"
       }
     }
   ]

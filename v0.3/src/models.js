@@ -274,29 +274,45 @@ function tree(p, key) {
 }
 function person(p, key) {
   const guard = key === 'guard',
-    ferryman = key === 'ferryman';
+    ferryman = key === 'ferryman',
+    reeve = key === 'reeve';
+  const coat = {
+    guard: 'Iron',
+    ferryman: 'Ochre',
+    reeve: 'ClothRed',
+    traveler: 'Cloak',
+  }[key];
   box(p, 'Leather', -0.16, 0.48, 0, 0.22, 0.9, 0.25);
   box(p, 'Leather', 0.16, 0.48, 0, 0.22, 0.9, 0.25);
-  post(p, guard ? 'Iron' : ferryman ? 'Ochre' : 'Cloak', 0, 1.08, 0, 0.41, 0.31, 0.79, 6);
+  post(p, coat, 0, 1.08, 0, 0.41, 0.31, 0.79, 6);
   part(p, stoneGeo, guard ? 'Steel' : 'Skin', 0, 1.67, 0, 0.26, 0.3, 0.24);
-  const hat = part(
-    p,
-    new T.ConeGeometry(0.37, 0.34, 6),
-    guard ? 'IronDark' : ferryman ? 'SlateWool' : 'Cloak',
-    0,
-    1.93,
-    0,
-  );
-  hat.rotation.z = -0.12;
+  if (reeve) {
+    part(p, stoneGeo, 'HairBrown', 0, 1.83, -0.04, 0.26, 0.19, 0.24);
+    part(p, stoneGeo, 'HairBrown', 0, 1.68, -0.23, 0.16, 0.15, 0.15);
+  } else {
+    const hat = part(
+      p,
+      new T.ConeGeometry(0.37, 0.34, 6),
+      guard ? 'IronDark' : ferryman ? 'SlateWool' : 'Cloak',
+      0,
+      1.93,
+      0,
+    );
+    hat.rotation.z = -0.12;
+  }
   for (const side of [-1, 1]) {
     const x = side * 0.34;
-    box(p, guard ? 'Iron' : ferryman ? 'Ochre' : 'SageCloth', x, 1.22, 0.04, 0.19, 0.38, 0.22);
+    box(p, key === 'traveler' ? 'SageCloth' : coat, x, 1.22, 0.04, 0.19, 0.38, 0.22);
     box(p, guard ? 'IronDark' : 'Leather', x, 0.98, 0.12, 0.15, 0.22, 0.17);
   }
   if (ferryman) {
     part(p, stoneGeo, 'Whiskers', 0, 1.54, 0.16, 0.19, 0.18, 0.12);
     const rope = part(p, new T.TorusGeometry(0.13, 0.031, 5, 12), 'Rope', -0.34, 0.84, 0.18);
     rope.scale.y = 1.3;
+  } else if (reeve) {
+    box(p, 'Leather', -0.32, 0.97, 0.21, 0.25, 0.32, 0.07);
+    box(p, 'Linen', -0.32, 0.98, 0.22, 0.23, 0.29, 0.068);
+    part(p, stoneGeo, 'Brass', 0, 1.25, 0.27, 0.08, 0.08, 0.03);
   } else {
     box(p, 'Steel', -0.34, 0.65, 0.19, 0.071, 0.55, 0.035);
     box(p, 'Bronze', -0.34, 0.93, 0.19, 0.23, 0.041, 0.065);
@@ -329,6 +345,7 @@ export function placeholder(key, variant = 0) {
       tree(p, key);
       break;
     case 'ferryman':
+    case 'reeve':
     case 'traveler':
     case 'guard':
       person(p, key);

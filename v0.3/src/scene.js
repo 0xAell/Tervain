@@ -472,6 +472,7 @@ export class ValeScene {
     this.tilt = 0.78;
     this.cameraTilt = 0.51;
     this.sites = [];
+    this.residents = new Map();
     this.siteWorld = [];
     this.pickables = [];
     const r = (this.renderer = new T.WebGLRenderer({
@@ -672,13 +673,12 @@ export class ValeScene {
         scene.add(proxy);
         this.pickables.push(proxy);
       } else {
-        if (key === 'ferryman') {
+        if (key === 'ferryman' || key === 'reeve') {
           obj = models.make(key, { animated: true });
           obj.position.set(x, core.Height(x, z), z);
-          obj.rotation.y = 0.75;
+          obj.rotation.y = key === 'ferryman' ? 0.75 : -0.28;
           scene.add(obj);
-          this.ferryman = obj;
-          this.talkUntil = 0;
+          this.residents.set(i, obj);
         } else obj = set(key, x, z, 1, 0, scene);
         const proxy = new T.Mesh(new T.BoxGeometry(i === 4 ? 2.0 : 2.3, i === 4 ? 3.7 : 1.9, 2.1));
         proxy.position.set(x, core.Height(x, z) + (i === 4 ? 1.75 : 0.77), z);
@@ -691,7 +691,7 @@ export class ValeScene {
       if (key === 'bridgeBroken') batch(this.fixed);
       this.sites.push(obj);
     };
-    ['timber', 'rush', 'bench', 'bridgeBroken', 'bell', 'ferryman'].forEach((key, i) =>
+    ['timber', 'rush', 'bench', 'bridgeBroken', 'bell', 'ferryman', 'reeve'].forEach((key, i) =>
       makeSite(i, key),
     );
     batch(decor);
@@ -808,13 +808,15 @@ export class ValeScene {
     this.wind.value = this.river.reduced.matches ? 0 : this.t;
     this.skiff.position.y = -0.115 + 0.024 * Math.sin(this.t * 1.34);
     this.skiff.rotation.z = 0.037 * Math.sin(this.t * 0.87);
-    if (s.near === 5) {
-      const desired = Math.atan2(s.x - this.ferryman.position.x, s.z - this.ferryman.position.z);
-      const delta = desired - this.ferryman.rotation.y;
-      this.ferryman.rotation.y +=
-        Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-4 * dt));
+    for (const [site, resident] of this.residents) {
+      if (s.near === site) {
+        const desired = Math.atan2(s.x - resident.position.x, s.z - resident.position.z);
+        const delta = desired - resident.rotation.y;
+        resident.rotation.y +=
+          Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-4 * dt));
+      }
+      resident.userData.animate?.(this.t < resident.userData.talkUntil ? 'talk' : 'idle', dt);
     }
-    this.ferryman.userData.animate?.(this.t < this.talkUntil ? 'talk' : 'idle', dt);
     this.hero.position.set(s.x, s.ground, s.z);
     const turn = Math.atan2(
       Math.sin(s.facing - this.hero.rotation.y),

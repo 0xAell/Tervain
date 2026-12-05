@@ -84,10 +84,18 @@ public sealed class Journey
     }
     void Begin(int i)
     {
-        if (i == 5)
+        if (i is 5 or 6)
         {
             var toward = Vale.Sites[i].At - Player;
             Facing = MathF.Atan2(toward.X, toward.Y);
+            if (i == 6)
+            {
+                var report = Bell ? "That’s the bell. I can send word to the carters. Three wagons of grain, and room for the miller’s boy." :
+                    Built ? (GuardHp > 0 ? "The deck held. The carters are waiting for the bell, but that guard is still on the road." : "I can see the rope on the far belfry. Ring it and the carters will know it’s safe.") :
+                    "Three grain carts on my ledger. All three stranded. Torren knows what the river left us for a new span.";
+                Say("talk", "Mara Venn: " + report);
+                return;
+            }
             var line = Bell ? "Hear that? The grain carts can cross before sundown." :
                 Built ? (GuardHp > 0 ? "Watch the sentinel’s shield. When it drops, strike." : "Give the bell a pull. They’re waiting for us upriver.") :
                 Rope ? "Good rope. Lash the timbers to the posts on this bank." :

@@ -6,6 +6,10 @@ Every model is built from scratch in Blender 5.3 (`LicenseRef-Tervain-Original`,
 
 ## Visual Roster
 
+Mara Venn wears this collection’s russet reeve coat in [the playable crossing](https://0xaell.github.io/Tervain/v0.3/). The cast shares timber, iron, brass, skin and cloth pigments with the environment. [Vale palette and finishes](../../art/vale.json).
+
+![Mara Venn and the traveler on the west road, with Torren working at the landing](../../docs/rillford-reeve.webp)
+
 ### Playable Hero Archetypes (4 Models · 6 Clips Each)
 ![Playable Hero Archetypes](previews/cast-01-heroes.webp)
 

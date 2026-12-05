@@ -54,12 +54,30 @@ function checkPaint(file) {
         }
       }
     }
+  return gltf;
 }
 
-test('both model libraries and the playable cast export the Vale pigments and finishes', () => {
+test('each exported model carries the Vale pigments and finishes and each cast rig retains its clips', () => {
   for (const model of JSON.parse(read(kit + 'kit.json')).models) checkPaint(kit + model.file);
-  for (const model of JSON.parse(read(blender + 'manifest.json')).models) {
-    checkPaint(blender + model.glb.path);
+  const scenery = JSON.parse(read(blender + 'manifest.json')).models;
+  const cast = JSON.parse(read(blender + 'cast-manifest.json')).actors;
+  for (const model of [...scenery, ...cast]) {
+    const gltf = checkPaint(blender + model.glb.path);
+    if (model.clips) {
+      assert.equal(gltf.skins[0].joints.length, model.bones, model.id);
+      assert.deepEqual(
+        gltf.animations.map((clip) => clip.name).sort(),
+        [...model.clips].sort(),
+        model.id,
+      );
+      for (const primitive of gltf.meshes.flatMap((mesh) => mesh.primitives)) {
+        assert.ok(
+          primitive.attributes.JOINTS_0 !== undefined &&
+            primitive.attributes.WEIGHTS_0 !== undefined,
+          model.id,
+        );
+      }
+    }
     for (const asset of [model.glb, model.fbx]) {
       const actual = createHash('sha256')
         .update(read(blender + asset.path))
