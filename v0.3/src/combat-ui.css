@@ -167,31 +167,14 @@
 
 .combat-actions {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(88px, 1.15fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(88px, 1.15fr);
   gap: 5px;
 }
 
-.combat-actions.has-stand {
-  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(88px, 1.15fr);
-}
-
-.combat-grapple-actions {
-  position: absolute;
-  inset: auto 9px calc(100% + 8px);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  pointer-events: none;
-}
-
-.combat-dock:has(.combat-tools details[open]) .combat-grapple-actions { display: none; }
-
-.combat-grapple-actions .combat-command {
-  flex-direction: row;
-  gap: 4px;
-  padding-inline: 7px;
-  background: var(--vale-glass-raised);
-  pointer-events: auto;
+.combat-actions > details > summary {
+  height: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
 }
 
 .combat-command {
@@ -226,14 +209,11 @@
   background: color-mix(in srgb, var(--action-color) 18%, transparent);
 }
 
-.combat-command:enabled:hover,
-.combat-command:enabled:focus-visible {
+.combat-command:enabled:is(:hover, :focus-visible),
+.combat-actions summary:is(:hover, :focus-visible),
+.combat-actions details[open] > summary {
   border-color: var(--gold, #e6c792);
   background: var(--vale-control-hover);
-}
-
-.combat-grapple-actions .combat-command:enabled:is(:hover, :focus-visible) {
-  background: var(--vale-glass);
 }
 
 .combat-command:disabled {
@@ -325,7 +305,8 @@
   white-space: nowrap;
 }
 
-.combat-tools summary::-webkit-details-marker {
+.combat-tools summary::-webkit-details-marker,
+.combat-actions summary::-webkit-details-marker {
   display: none;
 }
 
@@ -344,15 +325,18 @@
 }
 
 .combat-tools summary:focus-visible,
+.combat-actions summary:focus-visible,
 .combat-spell-action:focus-visible {
   outline: 2px solid var(--gold, #e6c792);
   outline-offset: 2px;
 }
 
 .combat-log-entries,
-.combat-spell-list {
+.combat-spell-list,
+.combat-tactic-list {
   position: absolute;
-  bottom: calc(100% + 16px);
+  z-index: 2;
+  bottom: calc(100% + 8px);
   right: 0;
   width: min(305px, calc(100vw - 34px));
   overflow-y: auto;
@@ -380,11 +364,21 @@
   line-height: 1.4;
 }
 
-.combat-spell-list {
+.combat-spell-list,
+.combat-tactic-list {
   display: grid;
   gap: 4px;
   max-height: min(250px, 38dvh, max(50px, calc(100dvh - 245px)));
   padding: 6px;
+}
+
+.combat-tactic-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.combat-tactic-list .combat-resource {
+  grid-column: 1 / -1;
+  padding: 2px 3px;
 }
 
 .combat-spell-action {
@@ -423,35 +417,32 @@
   font-size: 12px;
 }
 
+.combat-spell-reason {
+  color: var(--paper, #f3e8ca);
+}
+
 .combat-spell-slots {
   margin: 0;
   padding: 4px 2px 0;
   color: var(--vale-muted);
 }
 
-@media (width > 620px) {
-  .combat-dock:has(.combat-spells:not([hidden])) .combat-turn-state {
-    padding-right: 167px;
-  }
-}
-
 @media (max-width: 620px) {
-  .combat-spells > summary {
-    padding-inline: 5px;
-  }
-
-  .combat-tools:has(.combat-spells:not([hidden])) .combat-history summary {
+  .combat-tools summary {
     justify-content: center;
     min-width: 30px;
   }
 
-  .combat-tools:has(.combat-spells:not([hidden])) .combat-history summary span {
+  .combat-tools summary span {
     display: none;
   }
+
+  .combat-turn-state { padding-right: 38px; }
 }
 
 @media (max-width: 540px) {
-  .combat-spell-list {
+  .combat-spell-list,
+  .combat-tactic-list {
     max-height: min(250px, 38dvh, max(50px, calc(100dvh - 300px)));
   }
 
@@ -491,22 +482,8 @@
     font-size: 11px;
   }
 
-  .combat-actions,
-  .combat-actions.has-stand {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .combat-actions {
     gap: 4px;
-  }
-
-  .combat-command[data-combat-action='end'] {
-    grid-column: 1 / -1;
-  }
-
-  .combat-actions.has-stand .combat-command[data-combat-action='stand'] {
-    grid-column: 1 / span 2;
-  }
-
-  .combat-actions.has-stand .combat-command[data-combat-action='end'] {
-    grid-column: 3 / -1;
   }
 
   .combat-command {
@@ -533,12 +510,9 @@
     min-height: 32px;
   }
 
-  .combat-tools:has(.combat-spells:not([hidden])) {
-    top: 2px;
-  }
-
-  .combat-tools:has(.combat-spells:not([hidden])) summary,
   .combat-spell-action {
     min-height: 44px;
   }
+
+  .combat-command kbd { display: none; }
 }

@@ -233,6 +233,7 @@ try {
     { timeout: routeTimeout },
   );
   const chooseDialogue = (page, choice) => page.locator(`[data-dialogue-choice="${choice}"]`);
+  const dialogueTopic = (page, topic) => page.locator(`[data-dialogue-topic="${topic}"]`);
   const leaveDialogue = async (page, touch = false) => {
     const leave = chooseDialogue(page, 'leave');
     if (touch) await leave.tap();
@@ -263,12 +264,12 @@ try {
   await page.keyboard.press('m');
   await page.waitForFunction(() => tervainQA.audio.muted && !tervainQA.audio.voice.active);
   await waitForGuidance(page, 1, 'Three grain carts on my ledger.');
-  await page.locator('#dialogue-panel summary').filter({ hasText: 'Talk further' }).click();
+  assert.ok(await page.locator('#dialogue-panel button:visible').count() <= 5, 'The opening conversation is brief');
+  assert.ok(await chooseDialogue(page, 'flirt').isHidden() && await chooseDialogue(page, 'fight').isHidden());
+  await dialogueTopic(page, 'story').click();
   await actionCues(page, [
     ['[data-dialogue-choice="check"]', 'insight', 'insight'],
     ['[data-dialogue-choice="persuade"]', 'influence', 'persuasion'],
-    ['[data-dialogue-choice="deceive"]', 'deception', 'deceive'],
-    ['[data-dialogue-choice="flirt"]', 'romance', 'flirt'],
   ]);
   await snap(page, 'dialogue-actions');
   await chooseDialogue(page, 'check').click();
@@ -282,9 +283,17 @@ try {
   assert.equal(outcome, Number(total) >= 12 ? 'Success' : 'Failure');
   await snap(page, 'reeve');
   await page.keyboard.press('Escape');
+  await chooseDialogue(page, 'advice').waitFor();
+  const beforeWalking = await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]);
+  await page.keyboard.down('KeyD');
+  await page.waitForFunction(([x, z]) => Math.hypot(tervainQA.state.x - x, tervainQA.state.z - z) > .13,
+    beforeWalking, { timeout: routeTimeout });
+  await page.keyboard.up('KeyD');
   await page.locator('#dialogue-panel').waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => tervainQA.encounter), null, 'Walking out of a conversation stays in exploration');
   await page.getByRole('button', { name: 'Talk', exact: true }).click();
   await waitForGuidance(page, 1, 'Three grain carts on my ledger.');
+  await dialogueTopic(page, 'story').click();
   await chooseDialogue(page, 'check').click();
   await insightCheck.waitFor();
   assert.equal(await insightCheck.textContent(), firstCheck, 'Reopening dialogue keeps the same Insight result');
@@ -295,11 +304,13 @@ try {
   assert.ok(torren, 'Torren has a world target');
   await page.mouse.click(...torren, { button: 'right' });
   await waitForRecording(page, 'Torren', 2, 'ferryman', 'torren-intro');
+  await dialogueTopic(page, 'story').click();
   await chooseDialogue(page, 'history').click();
   await waitForRecording(page, 'Torren', 3, 'ferryman', 'torren-history');
   await page.keyboard.press('m');
   await page.waitForFunction(() => tervainQA.audio.muted && !tervainQA.audio.voice.active);
   await waitForGuidance(page, 3, 'After the bridge went up, the boat stayed.');
+  await chooseDialogue(page, 'back-topic').click();
   await chooseDialogue(page, 'advice').click();
   await waitForGuidance(page, 3, 'sound timber on the track behind my house.');
   await snap(page, 'ferryman');
@@ -357,12 +368,22 @@ try {
   }, null, { timeout: routeTimeout });
   await page.waitForFunction(() => tervainQA.encounter?.phase === 'active', null, { timeout: routeTimeout });
   await page.locator('#combat-initiative').waitFor();
+  assert.equal(await page.locator('.combat-movement').textContent(), '6 hexes left');
   await actionCues(page, [
     ['[data-combat-action="attack"]', 'offense', 'attack'],
-    ['[data-combat-action="dash"]', 'movement', 'dash'],
-    ['[data-combat-action="dodge"]', 'defense', 'dodge'],
+    ['#combat-spells summary', 'magic', 'spellbook'],
+    ['#combat-tactics summary', 'movement', 'options'],
     ['[data-combat-action="end"]', 'turn', 'end-turn'],
   ]);
+  assert.ok(await page.locator('[data-combat-action="dash"]').isHidden(), 'Utility moves start inside Tactics');
+  const tactics = () => page.locator('#combat-tactics summary').click();
+  await tactics();
+  await actionCues(page, [
+    ['[data-combat-action="dash"]', 'movement', 'dash'],
+    ['[data-combat-action="dodge"]', 'defense', 'dodge'],
+  ]);
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('[data-combat-action="dash"]').isHidden());
   assert.deepEqual(await page.evaluate(() => {
     const { player, enemy } = tervainQA.encounter;
     return [player.initiative, enemy.initiative];
@@ -376,11 +397,14 @@ try {
     }, null, { timeout: routeTimeout });
     const fight = await page.evaluate(() => tervainQA.encounter);
     if (fight.phase !== 'active') break;
-    if (fight.player.prone && fight.player.remainingFeet >= 15) await action('stand').click();
+    if (fight.player.prone && fight.player.remainingHexes >= fight.standHexes) {
+      await tactics();
+      await action('stand').click();
+    }
     if (!(await page.evaluate(() => tervainQA.encounter.canAttack))) {
       const spot = await page.evaluate(() => {
         const ordered = tervainQA.encounter.cells.filter((cell) => cell.melee)
-          .sort((a, b) => a.feet - b.feet);
+          .sort((a, b) => a.hexes - b.hexes);
         for (const cell of ordered) {
           const [x, y] = cell.surface > 0 ? tervainQA.projectWorld(cell.x, cell.z, 0)
             : tervainQA.projectWater(cell.x, cell.z);
@@ -388,17 +412,19 @@ try {
             const point = [x + dx, y + dy];
             if (document.elementFromPoint(...point)?.id !== 'world') continue;
             const hit = tervainQA.pick(...point);
-            if (hit?.kind === 'ground' && Math.hypot(hit.x - cell.x, hit.z - cell.z) < 0.4) return point;
+            if (hit?.kind === 'ground' && hit.q === cell.q && hit.r === cell.r) return { point, cost: cell.hexes };
           }
         }
         return null;
       });
       if (spot) {
-        const feet = await page.evaluate(() => tervainQA.encounter.player.remainingFeet);
-        await page.mouse.click(...spot);
-        await page.waitForFunction((before) => !tervainQA.encounter.moving &&
-          tervainQA.encounter.player.remainingFeet < before && tervainQA.encounter.canAttack,
-        feet, { timeout: routeTimeout });
+        const before = await page.evaluate(() => tervainQA.encounter.player.remainingHexes);
+        await page.mouse.move(...spot.point);
+        await page.locator('#combat-context').filter({ hasText: `Move ${spot.cost} ${spot.cost === 1 ? 'hex' : 'hexes'}` }).waitFor();
+        await page.mouse.click(...spot.point);
+        await page.waitForFunction((remaining) => !tervainQA.encounter.moving &&
+          tervainQA.encounter.player.remainingHexes === remaining && tervainQA.encounter.canAttack,
+        before - spot.cost, { timeout: routeTimeout });
       }
     }
     if (await action('attack').isEnabled()) {
@@ -595,27 +621,33 @@ try {
     await residentPage.locator('#dialogue-speaker').filter({ hasText: 'Mara Venn' }).waitFor({ timeout: routeTimeout });
   };
   const residentChoice = (choice) => chooseDialogue(residentPage, choice);
-  const otherActions = () => residentPage.locator('#dialogue-panel summary').filter({ hasText: 'Other actions' });
+  const riskActions = async () => {
+    await dialogueTopic(residentPage, 'approach').click();
+    await dialogueTopic(residentPage, 'risk').click();
+  };
   const residentLine = (line) => residentPage.locator('#dialogue-line').filter({ hasText: line }).waitFor({ timeout: routeTimeout });
   await residentPage.goto(base.href);
   await continueResidents();
   await talkToMara();
-  await residentPage.locator('#dialogue-panel summary').filter({ hasText: 'Talk further' }).click();
+  await dialogueTopic(residentPage, 'story').click();
   await residentChoice('backstory').click();
   await residentLine('Someone always did.');
-  await otherActions().click();
+  await residentChoice('back-topic').click();
+  await riskActions();
   await residentChoice('steal').click();
   await residentLine('You lift the brass clasp');
   assert.match(await residentPage.locator('#dialogue-check').textContent(), /Sleight of Hand.*DC 13.*Success/);
   await residentPage.waitForFunction(() => tervainQA.world.inventory.some(({ id, bound }) => id === 'brass-ledger-clasp' && bound));
+  assert.equal(await residentPage.evaluate(() => tervainQA.encounter), null, 'Successful theft does not open a turn');
   await residentPage.reload();
   await continueResidents();
   await talkToMara();
-  await otherActions().click();
-  assert.ok(await residentChoice('steal').isHidden(), 'Reload keeps the successful theft resolved');
+  assert.ok(await residentChoice('return-property').isVisible(), 'A stolen item can be returned from the opening conversation');
   await residentChoice('return-property').click();
   await residentLine('Thank you.');
   await residentPage.waitForFunction(() => !tervainQA.world.inventory.some(({ id }) => id === 'brass-ledger-clasp'));
+  await riskActions();
+  assert.ok(await residentChoice('steal').isHidden(), 'Reload keeps the successful theft resolved');
   await residentChoice('grapple').click();
   await residentLine('This starts initiative.');
   await actionCues(residentPage, [
@@ -819,6 +851,7 @@ try {
   assert.ok(mobileDialogue && mobileDialogue.width >= 240 && mobileDialogue.x >= 0 &&
     mobileDialogue.x + mobileDialogue.width <= 390 && mobileDialogue.y >= 0 && mobileDialogue.y + mobileDialogue.height <= 844,
     'The dialogue and choices fit the phone viewport');
+  await dialogueTopic(phone, 'story').tap();
   await chooseDialogue(phone, 'history').tap();
   await waitForGuidance(phone, 0, 'Each cart belongs to a different household.');
   await leaveDialogue(phone, true);

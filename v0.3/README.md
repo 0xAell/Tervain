@@ -1,4 +1,4 @@
-# The Reed Crossing · Tervain 0.7.1
+# The Reed Crossing · Tervain 0.7.2
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
@@ -28,7 +28,7 @@ Trees, rocks, and props leave room around their full silhouettes. The same scene
 | --- | --- |
 | WASD or arrow keys, Shift | Move relative to the camera, run |
 | E, Space | Use the target or nearest object, roll while exploring |
-| F, 2, 3, 4, Enter | Attack, Dash, Disengage, Dodge, End turn in combat |
+| F, 2, 3, 4, 5, Enter | Attack, Dash, Disengage, Dodge, Stand, End turn in combat |
 | I, B, G, R | Pack, construction, hex grid, rotate a selected plan |
 | Drag the view, mouse wheel | Turn and tilt the camera, change distance |
 | Escape, M | Cancel active travel or work, open the journal, toggle sound |
@@ -37,7 +37,7 @@ Trees, rocks, and props leave room around their full silhouettes. The same scene
 
 ## The sentinel encounter
 
-Cross the repaired bridge to enter initiative. Click a highlighted hex to move. Adjacent hexes count as 5 feet, and wading in combat uses difficult terrain. The traveler has 12 HP, AC 15, and a blade with a +5 attack bonus and 1d8 + 3 damage. The sentinel has 9 HP, AC 13, and a +3 attack with 1d6 + 1 damage. Both have 30 feet of movement. Each can Attack, Dash, Disengage, or Dodge as its action. Leaving an enemy’s reach can spend that enemy’s reaction on an opportunity attack. Stand spends half the traveler’s movement when prone. Critical hits double the damage dice. A traveler at zero HP rolls death saves, and a lost encounter can be retried from the ferry road. Combat rolls and turn state persist in saves. [Fifth-edition rules attribution](licenses/SRD-5.1.md).
+Cross the repaired bridge to enter initiative. Each turn starts with six movement points and each traversable hex costs one. Hover over a highlighted hex to see its route cost, then click or tap to move. The shallows cost one point per hex and still slow the wading animation. The deep channel needs the bridge. The traveler has 12 HP, AC 15, and a blade with a +5 attack bonus and 1d8 + 3 damage. The sentinel has 9 HP, AC 13, and a +3 attack with 1d6 + 1 damage. Open **Tactics** to Dash for six more points, Disengage, Dodge, or Stand for three points when prone. Leaving melee reach can trigger an opportunity attack. Critical hits double the damage dice. A traveler at zero HP rolls death saves, and a lost encounter can be retried from the ferry road. Combat rolls and turn state persist in saves. [Fifth-edition rules attribution](licenses/SRD-5.1.md).
 
 ### People on the west bank
 
@@ -47,13 +47,13 @@ Cross the repaired bridge to enter initiative. Click a highlighted hex to move. 
 
 **The Barrow Sentinel** still obeys an old flood order. No cart crosses the eastern span until the bell. Its oath explains the guard post and survives as an entry in the combat log.
 
-Talk to a resident to hear their history, ask about the crossing, or try a social or physical action. Checks display the d20 and modifiers, and contested checks show both results. Persuasion and Deception have different stakes for each person. Theft puts their unique property in the pack until it is returned. A welcome invitation can lead to a quiet scene in the evening at the agreed place. **Charm Person** is available in conversation, spends a first-level slot, calls for a Wisdom save, and gives advantage on social checks during its one-hour effect. The resident knows what happened once it ends.
+Mara and Torren open with advice about the crossing. Their topics change with the bell, what you’ve told them, and how you’ve treated them. Returning a possession or keeping an invitation can appear at the start of a conversation. Checks display the d20 and modifiers, and contested checks show both results. Conversation, gathering, and theft flow in real time. Walk away or click the world to leave a conversation. Confirming a fight or grapple starts initiative. **Charm Person** spends a first-level slot, calls for a Wisdom save, and gives advantage on social checks during its one-hour effect. The resident knows what happened once it ends.
 
 Grabbing or fighting a resident starts initiative. Grapples use opposed checks, holds eliminate the target’s movement, and a melee Subdue can leave an opponent stable and unconscious. Harm, witnessed confrontations, theft, agreements, and verified lies affect what a resident is willing to do and where they go. The bridge repair and bell route stay available to a traveler who loses the residents’ help.
 
 Combat and dialogue are separate frontend modules in `src/combat-ui.js` and `src/dialogue-panel.js`. The rules engine and saved state own their results.
 
-Open **Spells** during a fight to cast **Sacred Flame**, **Guiding Bolt**, or **Cure Wounds**. The Traveler uses Wisdom +2, spell attack +4, and save DC 12. Guiding Bolt, Cure Wounds, and Charm Person draw from the same two first-level slots. An eight-hour long rest at a campfire restores slots once per day. Slots and the Guiding Bolt mark survive a save and reload. Combat effects follow the rolls recorded in the combat log, and reduced-motion mode replaces moving effects with a fading ground ring.
+Open **Spells** during a fight to see each spell’s target, range, action cost, and slot cost. **Sacred Flame** is a cantrip with a range of 12 hexes. **Guiding Bolt** reaches 24 hexes, makes a ranged spell attack, and marks its target on a hit. **Cure Wounds** restores the traveler’s health. The Traveler uses Wisdom +2, spell attack +4, and save DC 12. Guiding Bolt, Cure Wounds, and Charm Person draw from the same two first-level slots. An eight-hour long rest at a campfire restores slots once per day. Slots and the Guiding Bolt mark survive a save and reload. Combat effects follow the rolls recorded in the combat log, and reduced-motion mode replaces moving effects with a fading ground ring.
 
 The [Vale icons](public/icons/) are individual 128 × 128 transparent PNGs for combat, spells, dialogue, inventory, and world objects. Exploration, combat, and dialogue share the Vale palette, panel surfaces, and icon set alongside their text labels. The [UI kit workbench](src/ui/liquid-glass/) contains the original glass-surface experiments.
 

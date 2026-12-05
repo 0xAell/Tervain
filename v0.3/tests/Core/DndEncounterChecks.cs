@@ -34,7 +34,7 @@ internal static class DndEncounterChecks
     {
         var tied = Script(12, 10, 11, 1);
         check(tied.PlayerInitiative == 12 && tied.SentinelInitiative == 12 && tied.Turn == Player &&
-            tied.Round == 1 && tied.Movement == 30 && tied.ActionAvailable, "initiative uses a d20 plus Dexterity and resolves the chosen tie order");
+            tied.Round == 1 && tied.Movement == 6 && tied.ActionAvailable, "initiative uses a d20 plus Dexterity and resolves the chosen tie order");
         check(!tied.TryAction(Sentinel, Attack, true) && !tied.TryAction(Player, Attack, false) &&
             tied.ActionAvailable, "a creature cannot attack out of turn or outside its melee reach");
         check(tied.TryAction(Player, Attack, true) && tied.LastEvent is { Roll: 1, Hit: false } &&
@@ -61,27 +61,27 @@ internal static class DndEncounterChecks
     static void MovementAndReactions(Action<bool, string> check)
     {
         var dash = Script(12, 20, 1);
-        check(dash.TryStep(Player, 10, false, false) && dash.Movement == 20 &&
-            dash.TryAction(Player, Dash, false) && dash.Movement == 50 && !dash.ActionAvailable,
-            "difficult terrain spends the supplied feet and Dash adds base speed");
-        for (int i = 0; i < 5; i++)
-            check(dash.TryStep(Player, 10, false, false), "movement is divisible across the turn");
-        check(!dash.TryStep(Player, 5, false, false) && dash.Movement == 0, "the movement budget prevents an extra hex");
+        check(dash.TryStep(Player, false, false) && dash.Movement == 5 &&
+            dash.TryAction(Player, Dash, false) && dash.Movement == 11 && !dash.ActionAvailable,
+            "a hex spends one point and Dash adds six points");
+        check(Enumerable.Range(0, 11).All(_ => dash.TryStep(Player, false, false)) &&
+            !dash.TryStep(Player, false, false) && dash.Movement == 0,
+            "movement remains usable after spending the action and prevents an extra hex");
 
         var opportunity = Script(12, 20, 1, 1, 1);
-        check(opportunity.TryStep(Player, 5, true, false) && opportunity.LastEvent is { Kind: "opportunity", Actor: Sentinel } &&
+        check(opportunity.TryStep(Player, true, false) && opportunity.LastEvent is { Kind: "opportunity", Actor: Sentinel } &&
             !opportunity.SentinelReaction && opportunity.ActionAvailable, "leaving melee reach provokes a reaction before moving");
-        check(opportunity.TryStep(Player, 5, true, false) &&
+        check(opportunity.TryStep(Player, true, false) &&
             opportunity.Events.Count(entry => entry.Kind == "opportunity") == 1, "one creature cannot take a second reaction before its turn");
         check(opportunity.EndTurn(Player) && opportunity.SentinelReaction && opportunity.EndTurn(Sentinel) &&
-            opportunity.TryStep(Player, 5, true, false) && opportunity.LastEvent.Kind == "opportunity",
+            opportunity.TryStep(Player, true, false) && opportunity.LastEvent.Kind == "opportunity",
             "reactions refresh at the start of the reacting creature’s turn");
 
         var disengage = Script(12, 20, 1);
-        check(disengage.TryAction(Player, Disengage, false) && disengage.TryStep(Player, 5, true, false) &&
+        check(disengage.TryAction(Player, Disengage, false) && disengage.TryStep(Player, true, false) &&
             disengage.SentinelReaction && disengage.LastEvent.Kind == "disengage", "Disengage prevents an opportunity attack on that turn");
         var knockedDown = Script(4, 20, 1, 14, 3);
-        check(!knockedDown.TryStep(Player, 5, true, false) && knockedDown.PlayerHp == 0 &&
+        check(!knockedDown.TryStep(Player, true, false) && knockedDown.PlayerHp == 0 &&
             knockedDown.PlayerProne && knockedDown.Movement == 0, "an opportunity attack can stop movement by knocking out the mover");
     }
 
@@ -91,16 +91,16 @@ internal static class DndEncounterChecks
         check(saves.EndTurn(Player) && saves.TryAction(Sentinel, Attack, true) && saves.PlayerHp == 0 &&
             saves.DeathFailures == 0 && saves.LastEvent.Kind == "attack", "dropping to zero leaves the first save for the next turn");
         check(saves.EndTurn(Sentinel) && saves.DeathFailures == 1 && !saves.ActionAvailable &&
-            !saves.TryStep(Player, 5, false, false), "an unconscious creature fails below ten and has no movement or action");
+            !saves.TryStep(Player, false, false), "an unconscious creature fails below ten and has no movement or action");
         check(saves.EndTurn(Player) && saves.EndTurn(Sentinel) && saves.DeathFailures == 3 &&
             saves.Outcome == DndOutcome.Defeat && saves.PlayerDead, "natural one counts as two failures and a third failure kills");
 
         var recovered = Script(0, 20, 1, 20);
         check(recovered.PlayerHp == 1 && recovered.PlayerProne && recovered.ActionAvailable &&
             recovered.LastEvent is { Kind: "death-save", Roll: 20 }, "natural twenty on a death save restores one hit point and leaves the traveler prone");
-        check(recovered.StepCost(Player, 10) == 15 && recovered.TryStep(Player, 10, false, false) &&
-            recovered.TryAction(Player, Stand, false) && recovered.Movement == 0 && recovered.ActionAvailable &&
-            !recovered.PlayerProne, "crawling adds movement cost and standing uses half speed without spending an action");
+        check(recovered.TryStep(Player, false, false) && recovered.Movement == 5 &&
+            recovered.TryAction(Player, Stand, false) && recovered.Movement == 2 && recovered.ActionAvailable &&
+            !recovered.PlayerProne, "crawling costs one movement per hex and standing uses three without spending an action");
         var prone = Script(0, 20, 1, 20, 19, 4);
         check(prone.TryAction(Player, Attack, true) && prone.LastEvent is { OtherRoll: 4, RollMode: -1, Hit: false },
             "a prone attacker rolls with disadvantage");
@@ -132,11 +132,14 @@ internal static class DndEncounterChecks
         var original = new DndEncounter(314159);
         var actor = original.Turn;
         original.TryAction(actor, Dash, false);
-        original.TryStep(actor, 10, false, false);
+        original.TryStep(actor, false, false);
         var saved = original.Capture();
         var copy = DndEncounter.Restore(saved);
         check(JsonSerializer.Serialize(saved) == JsonSerializer.Serialize(copy.Capture()),
             "saved initiative, events and movement state restore exactly");
+        var resumed = DndEncounter.Restore(saved with { Movement = 15 });
+        check(saved.Movement == 55 && resumed is { Movement: 3 } && resumed.Capture().Movement == 15,
+            "the old save field keeps feet while live movement spends hexes");
         original.EndTurn(actor);
         copy.EndTurn(actor);
         original.TryAction(original.Turn, Attack, true);
@@ -148,28 +151,29 @@ internal static class DndEncounterChecks
     static void Spellcasting(Action<bool, string> check)
     {
         var sacred = Script(12, 20, 1, 11, 10, 8);
-        check(!sacred.TryCastSpell(SacredFlame, 65, true) && !sacred.TryCastSpell(SacredFlame, 60, false) &&
-            !sacred.TryCastSpell(GuidingBolt, 125, true) && sacred.ActionAvailable && sacred.SpellSlots == 2,
+        check(!sacred.TryCastSpell(SacredFlame, 13, true) && !sacred.TryCastSpell(SacredFlame, 12, false) &&
+            !sacred.TryCastSpell(GuidingBolt, 25, true) && !sacred.TryCastSpell((DndSpell)4, 12, true) &&
+            sacred.ActionAvailable && sacred.SpellSlots == 2 && sacred.Movement == 6,
             "range and line of sight rejections spend neither an action nor a slot");
-        check(sacred.TryCastSpell(SacredFlame, 60, true) && sacred.LastEvent is { Kind: "sacred-flame", Roll: 11,
+        check(sacred.TryCastSpell(SacredFlame, 12, true) && sacred.LastEvent is { Kind: "sacred-flame", Roll: 11,
                 Target: Sentinel, Total: 12, SaveDc: 12, Hit: false, Damage: null } && sacred.SentinelHp == 9 &&
             sacred.SpellSlots == 2 && !sacred.TryCastSpell(CureWounds, 0, true),
             "Sacred Flame deals no damage on a successful Dexterity save and spends the action but no slot");
-        check(sacred.EndTurn(Player) && !sacred.TryCastSpell(SacredFlame, 5, true) && sacred.EndTurn(Sentinel) &&
-            sacred.TryCastSpell(SacredFlame, 60, true) && sacred.LastEvent is { Total: 11, Hit: true, Damage: 8 } &&
+        check(sacred.EndTurn(Player) && !sacred.TryCastSpell(SacredFlame, 1, true) && sacred.EndTurn(Sentinel) &&
+            sacred.TryCastSpell(SacredFlame, 12, true) && sacred.LastEvent is { Total: 11, Hit: true, Damage: 8 } &&
             sacred.SentinelHp == 1, "Sacred Flame deals one d8 on a failed save and cannot be cast out of turn");
 
         var dodging = Script(12, 20, 1, 2, 12);
         check(dodging.EndTurn(Player) && dodging.TryAction(Sentinel, Dodge, false) && dodging.EndTurn(Sentinel) &&
-            dodging.TryCastSpell(SacredFlame, 10, true) && dodging.LastEvent is { RollMode: 1, OtherRoll: 12, Hit: false },
+            dodging.TryCastSpell(SacredFlame, 2, true) && dodging.LastEvent is { RollMode: 1, OtherRoll: 12, Hit: false },
             "Dodge grants advantage on the Dexterity saving throw against Sacred Flame");
 
         var adjacent = Script(12, 20, 1, 20, 1);
-        check(adjacent.TryCastSpell(GuidingBolt, 5, true) && adjacent.LastEvent is { Kind: "guiding-bolt", RollMode: -1,
+        check(adjacent.TryCastSpell(GuidingBolt, 1, true) && adjacent.LastEvent is { Kind: "guiding-bolt", RollMode: -1,
             Roll: 20, OtherRoll: 1, Hit: false, Critical: false } && adjacent.SpellSlots == 1 && adjacent.SentinelHp == 9,
             "an adjacent conscious hostile imposes disadvantage on Guiding Bolt and a miss still spends a slot");
         var critical = Script(12, 20, 1, 20, 1, 2, 3, 4, 5, 6, 1, 2);
-        check(critical.TryCastSpell(GuidingBolt, 120, true) && critical.LastEvent is { Critical: true, Damage: 24,
+        check(critical.TryCastSpell(GuidingBolt, 24, true) && critical.LastEvent is { Critical: true, Damage: 24,
                 Dice.Length: 8 } && critical.Outcome == DndOutcome.Victory && critical.SpellSlots == 1,
             "Guiding Bolt can reach 120 feet and doubles four d6 damage dice on a critical hit");
 
@@ -179,8 +183,8 @@ internal static class DndEncounterChecks
             "Cure Wounds touches the caster, rolls one d8 plus two, and caps healing at maximum HP");
         check(heal.EndTurn(Player) && heal.EndTurn(Sentinel) && heal.TryCastSpell(CureWounds, 0, true) &&
             heal.LastEvent.Healing == 0 && heal.SpellSlots == 0 && heal.EndTurn(Player) && heal.EndTurn(Sentinel) &&
-            !heal.TryCastSpell(CureWounds, 0, true) && !heal.TryCastSpell(GuidingBolt, 5, true) &&
-            heal.TryCastSpell(SacredFlame, 5, true) && heal.SpellSlots == 0,
+            !heal.TryCastSpell(CureWounds, 0, true) && !heal.TryCastSpell(GuidingBolt, 1, true) &&
+            heal.TryCastSpell(SacredFlame, 1, true) && heal.SpellSlots == 0,
             "Cure Wounds at full health still spends a slot, and only the cantrip is usable after both slots are spent");
         var down = Script(0, 20, 1, 10);
         check(!down.TryCastSpell(CureWounds, 0, true) && down.SpellSlots == 2, "an unconscious traveler cannot cast a spell");
@@ -189,22 +193,22 @@ internal static class DndEncounterChecks
     static void GuidingBoltLight(Action<bool, string> check)
     {
         var mark = Script(12, 20, 1, 9, 1, 1, 1, 1, 1, 8, 1, 7);
-        check(mark.TryCastSpell(GuidingBolt, 10, true) && mark.LastEvent is { Bonus: 4, Total: 13, Damage: 4,
+        check(mark.TryCastSpell(GuidingBolt, 2, true) && mark.LastEvent is { Bonus: 4, Total: 13, Damage: 4,
                 Dice.Length: 4 } && mark.Capture().GuidingBoltExpiresRound == 2 && mark.EndTurn(Player) &&
-            mark.TryStep(Sentinel, 5, true, false) && mark.LastEvent is { Kind: "opportunity", RollMode: 1, Hit: true } &&
+            mark.TryStep(Sentinel, true, false) && mark.LastEvent is { Kind: "opportunity", RollMode: 1, Hit: true } &&
             mark.Capture().GuidingBoltExpiresRound == 0 && mark.EndTurn(Sentinel) &&
             mark.TryAction(Player, Attack, true) && mark.LastEvent is { RollMode: 0, Hit: false },
             "the mark grants advantage to the next attack roll against the sentinel, including an opportunity attack, then ends");
 
         var expires = Script(12, 20, 1, 9, 1, 1, 1, 1, 20, 7);
-        check(expires.TryCastSpell(GuidingBolt, 10, true) && expires.EndTurn(Player) && expires.EndTurn(Sentinel) &&
-            expires.TryCastSpell(SacredFlame, 10, true) && expires.Capture().GuidingBoltExpiresRound == 2 &&
+        check(expires.TryCastSpell(GuidingBolt, 2, true) && expires.EndTurn(Player) && expires.EndTurn(Sentinel) &&
+            expires.TryCastSpell(SacredFlame, 2, true) && expires.Capture().GuidingBoltExpiresRound == 2 &&
             expires.EndTurn(Player) && expires.Capture().GuidingBoltExpiresRound == 0 && expires.EndTurn(Sentinel) &&
             expires.TryAction(Player, Attack, true) && expires.LastEvent is { RollMode: 0, Hit: false },
             "a saving throw does not consume the mark and an unused mark expires at the end of the caster’s next turn");
 
         var cast = Script(12, 20, 1, 9, 1, 1, 1, 1);
-        cast.TryCastSpell(GuidingBolt, 10, true);
+        cast.TryCastSpell(GuidingBolt, 2, true);
         var saved = cast.Capture();
         var restored = DndEncounter.Restore(saved);
         check(saved.SpellSlots == 1 && saved.GuidingBoltExpiresRound == 2 &&

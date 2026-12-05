@@ -27,6 +27,18 @@ internal static class ResidentRoutineChecks
             spoke |= notice.StartsWith("talk|Torren");
         check(spoke, "talk routes follow the resident's live position after the workday moves them");
 
+        var talking = Journey.Load("""
+            {"Version":8,"X":-10,"Z":3,"Hp":12,"ResidentClock":{"Hours":8.4},
+             "World":{"Harvest":[{"Id":3,"Remaining":0,"RecoverIn":0.25}]}}
+            """);
+        var speaker = talking.ResidentPosition(5);
+        var beforeTalk = talking.ResidentTimeHours;
+        var beforeRecovery = talking.WorldRevision;
+        for (int i = 0; i < 10; i++) talking.TickConversation(.1f, 5);
+        check(talking.ResidentPosition(5) == speaker && talking.ResidentTimeHours > beforeTalk &&
+            talking.WorldRevision > beforeRecovery && talking.ReadCombat() == "null",
+            "conversation holds the speaker while the clock and world resources continue in real time without initiative");
+
         var reeve = Journey.Load("""{"Version":7,"X":-10,"Z":3,"Hp":12,"Built":true,"Bell":true,"GuardDown":true,"ResidentClock":{"Hours":11.6,"LastLongRest":-100}}""");
         TravelTime(reeve, 30);
         check(reeve.ResidentPosition(6).X > 6.3f && reeve.ResidentActivity(6).Contains("Rillford"),

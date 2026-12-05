@@ -19,7 +19,7 @@ public sealed record SavedResidents(uint RandomState = 0, SavedResidentSocial[] 
 internal sealed record ResidentSocialView(int Site, string Disposition, int Trust, bool Charmed, string Status,
     bool HasProperty, string Property, string[] Actions, bool KnowsCharmed, int SpellSlots,
     double CharmExpiresInHours, double RecoveryInHours, bool Assaulted, bool ClaimExposed, double ClaimVerifyInHours,
-    bool WitnessedAssault);
+    bool WitnessedAssault, bool CrossingOpen);
 
 internal sealed record ResidentSocialResult(string Code, ResidentSocialView State, SavedResidentRoll Roll = null, bool Close = false);
 
@@ -124,10 +124,13 @@ public sealed partial class Journey
         if (CombatLocked || resident.Condition != "well") yield break;
         if (!resident.Hostile)
         {
-            yield return "check";
-            if (!resident.Rolls.ContainsKey("persuade")) yield return "persuade";
-            if (!resident.Rolls.ContainsKey("deceive")) yield return "deceive";
-            if (!resident.Charmed && resident.FlirtOutcome == null) yield return "flirt";
+            if (!Bell)
+            {
+                yield return "check";
+                if (!resident.Rolls.ContainsKey("persuade")) yield return "persuade";
+                if (!resident.Rolls.ContainsKey("deceive")) yield return "deceive";
+            }
+            if (!resident.Charmed && resident.FlirtOutcome == null && (resident.Trust >= 1 || Bell)) yield return "flirt";
             if (!resident.Charmed && resident.Trust >= 1 && resident.FlirtOutcome == "flirt-warm" && IsAtDuskMeeting(resident.Site))
                 yield return "company";
             if (!resident.Rolls.ContainsKey("steal")) yield return "steal";
@@ -148,7 +151,7 @@ public sealed partial class Journey
             resident.Property, ResidentOptions(resident).ToArray(), resident.KnowsCharmed, SharedSpellSlots,
             Math.Max(0, resident.CharmUntil - ResidentTimeHours), Math.Max(0, resident.RecoverAt - ResidentTimeHours),
             resident.Assaulted, resident.ClaimExposed, Math.Max(0, resident.VerifyClaimAt - ResidentTimeHours),
-            resident.WitnessedAssault);
+            resident.WitnessedAssault, Bell);
     }
 
     public string ReadResidentSocial(int site)
@@ -191,7 +194,7 @@ public sealed partial class Journey
         if (CombatLocked) return Reply("combat-active");
         if (resident.Condition != "well") return Reply(resident.Condition);
         if (!ResidentInReach(resident, action)) return Reply("out-of-reach");
-        if (action == "check" && !resident.Hostile) return Reply("checked", CheckResidentHint(resident));
+        if (action == "check" && !Bell && !resident.Hostile) return Reply("checked", CheckResidentHint(resident));
         if ((action != null && resident.Rolls.ContainsKey(action)) || (action == "flirt" && resident.FlirtOutcome != null))
             return Reply("already-resolved");
         if (action == "charm" && SharedSpellSlots == 0) return Reply("no-spell-slots");

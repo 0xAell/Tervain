@@ -289,13 +289,13 @@ public sealed partial class Journey
             if (Vale.Segment(Player, z, Built, Blocks)) Player = z;
         }
     }
-    public void Tick(float elapsed, float x, float z, bool sprint)
+    public void Tick(float elapsed, float x, float z, bool sprint, int speakingTo = -1)
     {
         if (!float.IsFinite(elapsed) || !float.IsFinite(x) || !float.IsFinite(z)) return;
         var dt = Math.Clamp(elapsed, 0, .18f);
-        while (dt > 0) { var slice = Math.Min(dt, 1f / 60); TickOne(slice, new(x, z), sprint); dt -= slice; }
+        while (dt > 0) { var slice = Math.Min(dt, 1f / 60); TickOne(slice, new(x, z), sprint, speakingTo); dt -= slice; }
     }
-    void TickOne(float dt, Vector2 keys, bool sprint)
+    void TickOne(float dt, Vector2 keys, bool sprint, int speakingTo)
     {
         simulationTime += dt;
         strike = Math.Max(0, strike - dt);
@@ -352,7 +352,7 @@ public sealed partial class Journey
         Speed = walking ? distance / dt : 0;
         if (distance > .01f * dt) Dirty = true;
         TickWorld(dt);
-        TickResidents(dt);
+        TickResidents(dt, speakingTo);
         StartEncounter();
     }
     static float SprintRoom(float depth)

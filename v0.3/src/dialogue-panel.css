@@ -1,11 +1,8 @@
-#hud:has(> .vale-dialogue[open]) > :is(.log, nav, .vitals) {
-  display: none;
-}
-
 dialog.vale-dialogue {
   position: fixed;
   inset: auto 0 max(20px, env(safe-area-inset-bottom)) 0;
-  width: min(43rem, calc(100% - 2rem));
+  z-index: 2;
+  width: min(39rem, calc(100% - 2rem));
   max-width: none;
   max-height: calc(100% - 40px);
   max-height: calc(100dvh - 40px);
@@ -21,10 +18,6 @@ dialog.vale-dialogue {
   box-shadow: var(--vale-glass-shadow);
   backdrop-filter: var(--vale-glass-blur);
   pointer-events: auto;
-}
-
-dialog.vale-dialogue::backdrop {
-  background: linear-gradient(0deg, #07101378, #0710130f 68%);
 }
 
 .vale-dialogue h2 {
@@ -80,8 +73,7 @@ dialog.vale-dialogue::backdrop {
   gap: 0.3rem;
 }
 
-.vale-dialogue-choices button,
-.vale-dialogue-group summary {
+.vale-dialogue button {
   display: grid;
   grid-template-columns: 1.25rem minmax(0, 1fr);
   align-items: center;
@@ -98,7 +90,7 @@ dialog.vale-dialogue::backdrop {
   font: 450 0.94rem/1.35 system-ui, sans-serif;
 }
 
-.vale-dialogue-choices .action-icon {
+.vale-dialogue button .action-icon {
   width: 1.25rem;
   height: 1.25rem;
   justify-self: center;
@@ -108,44 +100,37 @@ dialog.vale-dialogue::backdrop {
   overflow-wrap: anywhere;
 }
 
-.vale-dialogue-choices button:disabled { cursor: wait; }
+.vale-dialogue button:disabled { cursor: wait; }
 
-.vale-dialogue-group summary {
+.vale-dialogue [hidden] { display: none; }
+
+.vale-dialogue button.vale-dialogue-topic {
   grid-template-columns: 1.25rem minmax(0, 1fr) 0.65rem;
-  list-style: none;
-  cursor: pointer;
-  color: var(--action-color, var(--gold));
 }
 
-.vale-dialogue-group summary::-webkit-details-marker {
-  display: none;
-}
-
-.vale-dialogue-group summary::after {
+.vale-dialogue-topic::after {
   content: '';
   width: 0.35rem;
   height: 0.35rem;
   justify-self: center;
   transform: rotate(-45deg);
-  border-right: 1px solid currentColor;
-  border-bottom: 1px solid currentColor;
-}
-
-.vale-dialogue-group[open] summary::after {
-  transform: rotate(45deg);
-}
-
-.vale-dialogue-group > button {
-  width: calc(100% - 0.5rem);
-  margin: 0.3rem 0 0 0.5rem;
+  border-right: 1px solid var(--action-color, currentColor);
+  border-bottom: 1px solid var(--action-color, currentColor);
 }
 
 .vale-dialogue-confirm {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.vale-dialogue-choices [data-dialogue-choice='leave'] {
-  justify-self: end;
+.vale-dialogue-navigation {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+}
+
+.vale-dialogue-navigation [data-dialogue-choice='leave'] {
+  margin-inline-start: auto;
   min-width: 6rem;
 }
 
@@ -163,6 +148,5 @@ dialog.vale-dialogue::backdrop {
     padding: 0.85rem;
   }
 
-  .vale-dialogue-choices button,
-  .vale-dialogue-group summary { min-height: 44px; }
+  .vale-dialogue button { min-height: 44px; }
 }

@@ -10,6 +10,12 @@ public enum DndSpell { SacredFlame, GuidingBolt, CureWounds }
 public enum DndOutcome { Ongoing, Victory, Defeat }
 public enum DndOpponent { Sentinel, Torren, Mara }
 
+internal sealed record DndSpellDefinition(DndSpell Spell, string Id, string Name, int Level, int RangeHexes,
+    string Summary)
+{
+    public bool TargetsSelf => RangeHexes == 0;
+}
+
 public sealed record DndEvent(
     int Id,
     string Kind,
@@ -64,7 +70,7 @@ public sealed record DndBattleSave(
     bool OpponentSubdued = false);
 
 // Combat, damage and conditions are implemented against the 2014 SRD 5.1.
-// The Journey supplies line of sight, melee reach, and the movement cost of each hex.
+// The Journey supplies line of sight and melee reach on the Vale's one-point steps.
 public sealed class DndEncounter
 {
     public const int PlayerMaxHp = 12;
@@ -73,6 +79,8 @@ public sealed class DndEncounter
     public const int SentinelArmor = 13;
     public const int SpeedFeet = 30;
     public const int HexFeet = 5;
+    public const int SpeedHexes = SpeedFeet / HexFeet;
+    public const int StandHexes = SpeedHexes / 2;
     public const int MaxSpellSlots = 2;
     const int PlayerDexterity = 2;
     const int PlayerAttackBonus = 5;
@@ -83,6 +91,13 @@ public sealed class DndEncounter
     internal const int SpellSaveDc = 12;
     const int EventLimit = 12;
     const uint DefaultSeed = 0x9e3779b9U;
+
+    internal static readonly IReadOnlyList<DndSpellDefinition> Spells =
+    [
+        new(DndSpell.SacredFlame, "sacred-flame", "Sacred Flame", 0, 60 / HexFeet, "1d8 radiant on a failed Dexterity save."),
+        new(DndSpell.GuidingBolt, "guiding-bolt", "Guiding Bolt", 1, 120 / HexFeet, "4d6 radiant on a hit. The next attack gains advantage."),
+        new(DndSpell.CureWounds, "cure-wounds", "Cure Wounds", 1, 0, "Restore 1d8 + 2 HP to yourself."),
+    ];
 
     sealed record OpponentStats(string Name, int MaxHp, int Armor, int Dexterity, int Athletics, int Acrobatics,
         int AttackBonus, int DamageBonus);
@@ -186,7 +201,8 @@ public sealed class DndEncounter
             OpponentHolding = save.OpponentHolding;
         }
         bool canAct = Outcome == DndOutcome.Ongoing && IsConscious(Turn);
-        Movement = canAct && !IsGrappled(Turn) ? Math.Clamp(save.Movement, 0, SpeedFeet * 2) : 0;
+        // Active journeys through 0.7.1 saved this budget in feet. Keep that wire unit.
+        Movement = canAct && !IsGrappled(Turn) ? Math.Clamp(save.Movement / HexFeet, 0, SpeedHexes * 2) : 0;
         ActionAvailable = canAct && save.ActionAvailable;
         disengaging = canAct && save.Disengaging;
         PlayerReaction = PlayerHp > 0 && save.PlayerReaction;
@@ -202,7 +218,7 @@ public sealed class DndEncounter
     }
 
     public DndBattleSave Capture() => new(randomState, Turn, Round, PlayerInitiative, SentinelInitiative, PlayerHp,
-        SentinelHp, Movement, ActionAvailable, PlayerReaction, SentinelReaction, PlayerDodge, SentinelDodge,
+        SentinelHp, Movement * HexFeet, ActionAvailable, PlayerReaction, SentinelReaction, PlayerDodge, SentinelDodge,
         disengaging, DeathSuccesses, DeathFailures, PlayerProne, PlayerStable, PlayerDead, Outcome, eventSequence,
         events.ToArray(), SpellSlots, guidingBoltExpiresRound, Opponent, PlayerHolding, OpponentHolding, OpponentSubdued);
 
@@ -211,18 +227,9 @@ public sealed class DndEncounter
     public bool IsHolding(DndSide actor) => actor == DndSide.Player ? PlayerHolding : OpponentHolding;
     public bool IsGrappled(DndSide actor) => IsHolding(Other(actor));
 
-    public int StepCost(DndSide actor, int feet)
+    public bool TryStep(DndSide actor, bool fromMeleeReach, bool toMeleeReach)
     {
-        int cost = actor == DndSide.Player && PlayerProne ? feet + HexFeet : feet;
-        return IsHolding(actor) ? cost * 2 : cost;
-    }
-
-    public bool TryStep(DndSide actor, int feet, bool fromMeleeReach, bool toMeleeReach)
-    {
-        if (!CanTakeTurn(actor) || IsGrappled(actor) || feet < HexFeet || feet > SpeedFeet || feet % HexFeet != 0)
-            return false;
-        int cost = StepCost(actor, feet);
-        if (cost > Movement) return false;
+        if (!CanTakeTurn(actor) || IsGrappled(actor) || Movement == 0) return false;
         var opponent = Other(actor);
         if (!disengaging && !IsHolding(actor) && fromMeleeReach && !toMeleeReach && CanReact(opponent))
         {
@@ -230,7 +237,7 @@ public sealed class DndEncounter
             Attack(opponent, opportunity: true);
             if (!CanTakeTurn(actor)) return false;
         }
-        Movement -= cost;
+        Movement--;
         return true;
     }
 
@@ -239,14 +246,15 @@ public sealed class DndEncounter
         if (!CanTakeTurn(actor)) return false;
         if (action == DndAction.Stand)
         {
-            if (actor != DndSide.Player || !PlayerProne || Movement < SpeedFeet / 2) return false;
-            Movement -= SpeedFeet / 2;
+            if (actor != DndSide.Player || !PlayerProne || Movement < StandHexes) return false;
+            Movement -= StandHexes;
             PlayerProne = false;
-            Record("stand", actor, "Traveler stands up for 15 feet of movement.");
+            Record("stand", actor, $"Traveler spends {StandHexes} movement to stand up.");
             return true;
         }
         if (!ActionAvailable || ((action is DndAction.Attack or DndAction.Subdue) && !inMeleeReach) ||
-            (action == DndAction.Subdue && actor != DndSide.Player)) return false;
+            (action == DndAction.Subdue && actor != DndSide.Player) ||
+            ((action is DndAction.Dash or DndAction.Dodge) && IsGrappled(actor))) return false;
         switch (action)
         {
             case DndAction.Attack:
@@ -255,16 +263,15 @@ public sealed class DndEncounter
                 Attack(actor, opportunity: false, subdue: action == DndAction.Subdue);
                 return true;
             case DndAction.Dash:
-                int speed = IsGrappled(actor) ? 0 : SpeedFeet;
-                Movement += speed;
-                Record("dash", actor, $"{Name(actor)} dashes and gains {speed} feet of movement.");
+                Movement += SpeedHexes;
+                Record("dash", actor, $"{Name(actor)} dashes and gains {SpeedHexes} movement.");
                 break;
             case DndAction.Disengage:
                 disengaging = true;
                 Record("disengage", actor, $"{Name(actor)} disengages.");
                 break;
             case DndAction.Dodge:
-                SetDodge(actor, !IsGrappled(actor));
+                SetDodge(actor, true);
                 Record("dodge", actor, $"{Name(actor)} takes the Dodge action.");
                 break;
             default:
@@ -350,34 +357,41 @@ public sealed class DndEncounter
         else OpponentHolding = holding;
         if (holding) SetDodge(target, false);
         if (Turn == target && IsConscious(target) && wasGrappled != holding)
-            Movement = holding ? 0 : SpeedFeet;
+            Movement = holding ? 0 : SpeedHexes;
     }
 
-    public bool CanCastSpell(DndSpell spell, int distanceFeet, bool hasLineOfSight)
+    internal string SpellBlock(DndSpellDefinition spell, int distanceHexes, bool hasLineOfSight)
     {
-        if (!CanTakeTurn(DndSide.Player) || !ActionAvailable) return false;
-        if (spell == DndSpell.CureWounds) return SpellSlots > 0;
-        if (!hasLineOfSight || distanceFeet <= 0) return false;
-        return spell switch
-        {
-            DndSpell.SacredFlame => distanceFeet <= 60,
-            DndSpell.GuidingBolt => SpellSlots > 0 && distanceFeet <= 120,
-            _ => false,
-        };
+        if (Outcome != DndOutcome.Ongoing) return "Combat has ended.";
+        if (Turn != DndSide.Player) return "Wait for your turn.";
+        if (PlayerHp == 0) return "The Traveler is down.";
+        if (!ActionAvailable) return "Your action is already spent.";
+        if (SpellSlots < spell.Level) return "No first-level spell slots remain.";
+        if (spell.TargetsSelf) return null;
+        if (!hasLineOfSight) return "Your opponent is out of sight.";
+        return distanceHexes <= 0 || distanceHexes > spell.RangeHexes ? "Your opponent is out of range." : null;
     }
 
-    public bool TryCastSpell(DndSpell spell, int distanceFeet, bool hasLineOfSight)
+    public bool CanCastSpell(DndSpell spell, int distanceHexes, bool hasLineOfSight) =>
+        Spells.FirstOrDefault(entry => entry.Spell == spell) is { } entry && SpellBlock(entry, distanceHexes, hasLineOfSight) == null;
+
+    public bool TryCastSpell(DndSpell spell, int distanceHexes, bool hasLineOfSight) =>
+        Spells.FirstOrDefault(entry => entry.Spell == spell) is { } definition &&
+        TryCastSpell(definition, distanceHexes, hasLineOfSight, out _);
+
+    internal bool TryCastSpell(DndSpellDefinition definition, int distanceHexes, bool hasLineOfSight, out string reason)
     {
-        if (!CanCastSpell(spell, distanceFeet, hasLineOfSight)) return false;
+        reason = SpellBlock(definition, distanceHexes, hasLineOfSight);
+        if (reason != null) return false;
         ActionAvailable = false;
-        if (spell != DndSpell.SacredFlame) SpellSlots--;
-        switch (spell)
+        SpellSlots -= definition.Level;
+        switch (definition.Spell)
         {
             case DndSpell.SacredFlame:
                 CastSacredFlame();
                 break;
             case DndSpell.GuidingBolt:
-                CastGuidingBolt(distanceFeet <= HexFeet);
+                CastGuidingBolt(distanceHexes == 1);
                 break;
             case DndSpell.CureWounds:
                 CastCureWounds();
@@ -446,7 +460,7 @@ public sealed class DndEncounter
         if (actor == DndSide.Player && PlayerHp == 0) DeathSave();
         bool awake = Outcome == DndOutcome.Ongoing && IsConscious(actor);
         SetReaction(actor, awake);
-        Movement = awake && !IsGrappled(actor) ? SpeedFeet : 0;
+        Movement = awake && !IsGrappled(actor) ? SpeedHexes : 0;
         ActionAvailable = awake;
     }
 

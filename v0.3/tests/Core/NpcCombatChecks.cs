@@ -13,6 +13,7 @@ internal static class NpcCombatChecks
         OpposedGrapples(check);
         Subdual(check);
         ResidentJourney(check);
+        CombatTerrain(check);
     }
 
     static DndEncounter Script(DndOpponent opponent, int hp, params int[] rolls)
@@ -37,22 +38,23 @@ internal static class NpcCombatChecks
 
         var drag = Script(DndOpponent.Torren, 12, 20, 1, 12, 11, 13, 12);
         check(drag.TryGrapple(Player, true) && drag.LastEvent.Message.Contains("Torren’s Athletics") &&
-            drag.PlayerHolding && drag.StepCost(Player, 5) == 10 && drag.TryStep(Player, 5, true, false) &&
-            drag.Movement == 20 && drag.SentinelReaction && drag.EndTurn(Player) && drag.Movement == 0 &&
-            !drag.TryStep(Sentinel, 5, true, false), "a grappled resident cannot move and dragging them costs the traveler double movement");
+            drag.PlayerHolding && drag.TryStep(Player, true, false) && drag.Movement == 5 && drag.SentinelReaction &&
+            drag.EndTurn(Player) && drag.Movement == 0 && !drag.TryStep(Sentinel, true, false) &&
+            !drag.TryAction(Sentinel, DndAction.Dash, false) && !drag.TryAction(Sentinel, DndAction.Dodge, false),
+            "dragging uses one movement and a held resident cannot move, Dash, or Dodge");
         check(drag.TryEscape(Sentinel) && drag.LastEvent is { Kind: "escape", Hit: false, Total: 17, OpposedTotal: 17 } &&
-            drag.PlayerHolding && !drag.ActionAvailable && drag.TryRelease(Player) && drag.Movement == 30,
+            drag.PlayerHolding && !drag.ActionAvailable && drag.TryRelease(Player) && drag.Movement == 6,
             "an escape tie preserves the hold and the grappler can release freely outside their turn");
 
         var enemy = Script(DndOpponent.Torren, 12, 1, 20, 16, 1, 18, 1);
         check(enemy.TryGrapple(Sentinel, true) && enemy.EndTurn(Sentinel) && enemy.CanEscape(Player) &&
             enemy.OpponentHolding && enemy.Movement == 0 && enemy.TryEscape(Player) && !enemy.OpponentHolding &&
-            enemy.Movement == 30 && !enemy.ActionAvailable, "a traveler held by an enemy can escape with an opposed action and resume moving");
+            enemy.Movement == 6 && !enemy.ActionAvailable, "a traveler held by an enemy can escape with an opposed action and resume moving");
 
         var unconscious = Script(DndOpponent.Torren, 2, 20, 1, 14, 1, 15, 1);
         check(unconscious.TryGrapple(Player, true) && unconscious.EndTurn(Player) &&
             unconscious.TryAction(Sentinel, DndAction.Attack, true) && unconscious.PlayerHp == 0 &&
-            !unconscious.PlayerHolding && unconscious.Movement == 30, "a grapple ends as soon as the grappler is incapacitated");
+            !unconscious.PlayerHolding && unconscious.Movement == 6, "a grapple ends as soon as the grappler is incapacitated");
     }
 
     static void Subdual(Action<bool, string> check)
@@ -67,7 +69,7 @@ internal static class NpcCombatChecks
             lethal.TryAction(Player, DndAction.Attack, true) && lethal.Outcome == DndOutcome.Victory &&
             !lethal.OpponentSubdued, "an ordinary finishing attack kills the resident");
         var spell = Script(DndOpponent.Mara, 12, 20, 1, 19, 6, 6, 6, 6);
-        check(spell.TryCastSpell(DndSpell.GuidingBolt, 10, true) && spell.Outcome == DndOutcome.Victory &&
+        check(spell.TryCastSpell(DndSpell.GuidingBolt, 2, true) && spell.Outcome == DndOutcome.Victory &&
             !spell.OpponentSubdued, "a finishing ranged spell remains lethal");
     }
 
@@ -95,12 +97,12 @@ internal static class NpcCombatChecks
         var guard = fight.Guard;
         check(fight.CombatOpponentPosition == target && View(fight) is { ResidentSite: 5, Holding: true, Enemy.Grappled: true },
             "the resident’s own position and grapple state restore independently of the sentinel");
-        var step = View(fight).Cells.First(cell => cell.Feet == 10);
+        var step = View(fight).Cells.First(cell => cell.Hexes == 1);
         check(fight.Go(step.X, step.Z), "dragging can plot a legal adjacent hex");
         fight.Tick(1f / 60f, 0, 0, false);
         var dragged = Restore(Snapshot(fight));
         check(dragged.Player == new Vector2(step.X, step.Z) && dragged.CombatOpponentPosition == from &&
-            dragged.Guard == guard && View(dragged) is { Holding: true, Player.RemainingFeet: 20 },
+            dragged.Guard == guard && View(dragged) is { Holding: true, Player.RemainingHexes: 5 },
             "a save during a paid drag lands both participants in their correct hexes and leaves the sentinel untouched");
 
         var distant = resident.ImmediateNeighbors().First(cell => cell.DistanceTo(traveler) == 2 &&
@@ -119,8 +121,13 @@ internal static class NpcCombatChecks
             SentinelHp = 1, PlayerHolding = false, ActionAvailable = true, RandomState = 1
         } };
         var caster = Restore(seed with { Combat = ready, SharedSpellSlots = 1 });
+        var castView = View(caster);
+        check(castView is { StandHexes: 3, TargetRangeHexes: 1 } && castView.Spells.First(spell => spell.Id == "cure-wounds")
+            is { Level: 1, Target: "self", RangeHexes: 0, Available: true, Reason: null },
+            "spell range, targeting and availability come from the same rules as casting");
         check(caster.CombatCommand("cure-wounds") && caster.SharedSpellSlots == 0 &&
-            Restore(Snapshot(caster)).SharedSpellSlots == 0, "casting in resident combat spends the shared slot and keeps it spent on reload");
+            View(caster).Spells.All(spell => !spell.Available && spell.Reason == "Your action is already spent.") &&
+            Restore(Snapshot(caster)).SharedSpellSlots == 0, "casting in resident combat spends the action and the shared slot, which stays spent on reload");
         fight = Restore(seed with { Combat = ready, SharedSpellSlots = 1 });
         check(fight.CombatCommand("subdue") && View(fight) is { Phase: "victory", Enemy.Stable: true } &&
             fight.ResidentCondition(5) == "unconscious" && fight.Guard == guard && fight.GuardHp == 9 && !fight.Bell,
@@ -134,5 +141,28 @@ internal static class NpcCombatChecks
         fight.SetResidentCombatPosition(6, target);
         check(fight.BeginResidentCombat(6) && View(fight) is { SpellSlots: 1, Enemy.Name: "Mara Venn" },
             "starting an encounter with another resident does not refill the shared spell slot pool");
+    }
+
+    static void CombatTerrain(Action<bool, string> check)
+    {
+        var bank = new HexCoordinates(-4, 6);
+        var shallows = new HexCoordinates(-3, 6);
+        var channel = new HexCoordinates(-1, 6);
+        var from = bank.Center();
+        var target = new HexCoordinates(-10, 6).Center();
+        var played = Script(DndOpponent.Mara, 12, 20, 1);
+        var fixture = new SavedEncounter(played.Capture(), from.X, from.Y, target.X, target.Y, 6);
+        var game = Restore(Snapshot(new Journey()) with { X = from.X, Z = from.Y, Combat = fixture });
+        var view = View(game);
+        var wet = shallows.Center();
+        var deep = channel.Center();
+        check(Vale.WaterDepth(from, false) == 0 && Vale.WaterDepth(wet, false) > .027f && view is { Player.RemainingHexes: 6 } &&
+            view.Cells.Any(cell => cell.Q == shallows.X && cell.R == shallows.Z && cell.Hexes == 1) &&
+            !view.Cells.Any(cell => cell.Q == channel.X && cell.R == channel.Z) &&
+            !game.Go(deep.X, deep.Y) && game.Go(wet.X, wet.Y),
+            "tactical reach charges one for an adjacent wading hex and rejects deep water");
+        for (int frame = 0; frame < 100 && game.CombatMoving; ++frame) game.Tick(1f / 60f, 0, 0, false);
+        check(game.Player == wet && View(game) is { Player.RemainingHexes: 5 },
+            "a played combat step into the shallows deducts the same one point shown by the route");
     }
 }

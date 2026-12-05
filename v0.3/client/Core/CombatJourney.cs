@@ -12,14 +12,23 @@ public sealed record SavedEncounter(DndBattleSave Battle, float PlayerX, float P
 public sealed record SavedTalkCheck(int Site, int Roll);
 internal sealed record TalkRoll(int Roll, int Modifier, int Dc, int Total, bool Success);
 internal sealed record CombatActorView(string Name, int Hp, int MaxHp, int Ac, int Initiative, bool Action,
-    bool Reaction, int RemainingFeet, bool Prone = false, bool Stable = false, bool Dead = false,
-    int DeathSuccesses = 0, int DeathFailures = 0, bool Grappled = false);
-internal sealed record CombatCellView(float X, float Z, float Surface, int Feet, bool Melee);
+    bool Reaction, int RemainingHexes, bool Prone = false, bool Stable = false, bool Dead = false,
+    int DeathSuccesses = 0, int DeathFailures = 0, bool Grappled = false)
+{
+    public int RemainingFeet => RemainingHexes * DndEncounter.HexFeet;
+}
+internal sealed record CombatCellView(int Q, int R, float X, float Z, float Surface, int Hexes, bool Melee)
+{
+    public int Feet => Hexes * DndEncounter.HexFeet;
+}
 internal sealed record CombatEffectView(int Id, string Kind, string Actor, string Target, bool Hit, bool Critical);
+internal sealed record CombatSpellView(string Id, string Name, int Level, int RangeHexes, string Target, string Summary,
+    bool Available, string Reason);
 internal sealed record CombatView(string Phase, string Turn, int Round, string[] Order, CombatActorView Player,
     CombatActorView Enemy, bool CanAttack, bool Moving, string[] Log, string Hint, CombatCellView[] Cells,
     int SpellSlots, int MaxSpellSlots, bool CanSacredFlame, bool CanGuidingBolt, bool CanCureWounds, CombatEffectView[] Effects,
-    int ResidentSite, bool CanGrapple, bool Holding, bool Grappled, bool CanEscape, bool CanSubdue);
+    int ResidentSite, bool CanGrapple, bool Holding, bool Grappled, bool CanEscape, bool CanSubdue,
+    int StandHexes, int TargetRangeHexes, CombatSpellView[] Spells);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(CombatView))]
@@ -69,7 +78,6 @@ public sealed partial class Journey
     bool InMelee(HexCoordinates from, HexCoordinates to) => from.DistanceTo(to) == 1 &&
         Vale.Segment(from.Center(), to.Center(), Built, Blocks);
     bool InMelee() => InMelee(HexCoordinates.FromPosition(Player), HexCoordinates.FromPosition(CombatOpponentPosition));
-    int TerrainFeet(HexCoordinates cell) => Vale.WaterDepth(cell.Center(), Built) > .027f ? 10 : 5;
 
     Vector2 CombatCenter(Vector2 point, Vector2 other)
     {
@@ -194,14 +202,8 @@ public sealed partial class Journey
             EndCombatTurn(DndSide.Player);
             return true;
         }
-        var spell = command switch
-        {
-            "sacred-flame" => DndSpell.SacredFlame,
-            "guiding-bolt" => DndSpell.GuidingBolt,
-            "cure-wounds" => DndSpell.CureWounds,
-            _ => (DndSpell?)null,
-        };
-        if (spell.HasValue) return CastCombatSpell(spell.Value);
+        var spell = DndEncounter.Spells.FirstOrDefault(entry => entry.Id == command);
+        if (spell != null) return CastCombatSpell(spell);
         var action = command switch
         {
             "attack" => DndAction.Attack,
@@ -229,27 +231,23 @@ public sealed partial class Journey
         return true;
     }
 
-    (int Feet, bool Visible) SpellTarget()
+    (int Hexes, bool Visible) SpellTarget(bool checkSight)
     {
         var opponent = CombatOpponentPosition;
-        int feet = HexCoordinates.FromPosition(Player).DistanceTo(HexCoordinates.FromPosition(opponent)) * DndEncounter.HexFeet;
-        return (feet, Vale.CombatLineOfSight(Player, opponent, Built, Blocks,
+        int hexes = HexCoordinates.FromPosition(Player).DistanceTo(HexCoordinates.FromPosition(opponent));
+        return (hexes, checkSight && Vale.CombatLineOfSight(Player, opponent, Built, Blocks,
             eyeHeight: battle.PlayerProne ? .35f : .90f));
     }
 
-    bool CastCombatSpell(DndSpell spell)
+    bool CastCombatSpell(DndSpellDefinition spell)
     {
-        var (feet, visible) = spell == DndSpell.CureWounds ? (0, true) : SpellTarget();
-        if (!battle.TryCastSpell(spell, feet, visible))
+        var (hexes, visible) = spell.TargetsSelf ? (0, true) : SpellTarget(true);
+        if (!battle.TryCastSpell(spell, hexes, visible, out string reason))
         {
-            if (battle.ActionAvailable && !visible) SetCombatHint("The opponent is out of sight.");
-            else if (battle.ActionAvailable && spell != DndSpell.SacredFlame && battle.SpellSlots == 0)
-                SetCombatHint("No first-level spell slots remain.");
-            else if (battle.ActionAvailable && spell != DndSpell.CureWounds)
-                SetCombatHint("The opponent is beyond the spell’s range.");
+            SetCombatHint(reason);
             return false;
         }
-        if (spell != DndSpell.CureWounds) FaceCombatOpponent();
+        if (!spell.TargetsSelf) FaceCombatOpponent();
         LoadSpellSlots(battle.SpellSlots);
         RefreshBattle();
         return true;
@@ -294,7 +292,7 @@ public sealed partial class Journey
         var start = HexCoordinates.FromPosition(Player);
         var goal = HexCoordinates.FromPosition(new(x, z));
         if (start == goal) return false;
-        var (costs, cameFrom) = CombatReach(DndSide.Player, start, HexCoordinates.FromPosition(CombatOpponentPosition));
+        var (costs, cameFrom) = CombatReach(start, HexCoordinates.FromPosition(CombatOpponentPosition));
         if (!costs.ContainsKey(goal))
         {
             SetCombatHint("That hex is blocked or beyond the movement you have left.");
@@ -307,7 +305,7 @@ public sealed partial class Journey
     readonly PathFinder<HexCoordinates>.PathFinderState combatSearch = new();
 
     (Dictionary<HexCoordinates, int> Costs, Dictionary<HexCoordinates, HexCoordinates> Edges) CombatReach(
-        DndSide actor, HexCoordinates start, HexCoordinates occupied)
+        HexCoordinates start, HexCoordinates occupied)
     {
         combatSearch.Reset();
         var nodes = PathFinder<HexCoordinates>.Walk(start, _ => 0, Edges, _ => true, -1, combatSearch);
@@ -316,14 +314,12 @@ public sealed partial class Journey
 
         IEnumerable<PathFinder<HexCoordinates>.Edge> Edges(HexCoordinates cell)
         {
-            float distance = combatSearch.ClosedDict[cell].GScore;
+            if (combatSearch.ClosedDict[cell].GScore >= battle.Movement) yield break;
             foreach (var nextCell in cell.ImmediateNeighbors())
             {
                 if (nextCell == occupied) continue;
-                int cost = battle.StepCost(actor, TerrainFeet(nextCell));
-                if (distance + cost > battle.Movement) continue;
                 if (!Vale.Segment(cell.Center(), nextCell.Center(), Built, Blocks)) continue;
-                yield return new() { Value = nextCell, Distance = cost };
+                yield return new() { Value = nextCell, Distance = 1 };
             }
         }
     }
@@ -358,7 +354,7 @@ public sealed partial class Journey
             var to = nextCell.Center();
             var delta = to - from;
             float distance = delta.Length();
-            float pace = TerrainFeet(nextCell) == 10 ? 2.6f : 4.6f;
+            float pace = Vale.WaterDepth(to, Built) > .027f ? 2.6f : 4.6f;
             if (actor == DndSide.Player && battle.PlayerProne) pace = 1.8f;
             if (combatDragStep.HasValue) pace *= .5f;
             float fraction = distance <= pace * dt ? 1 : pace * dt / distance;
@@ -392,7 +388,7 @@ public sealed partial class Journey
             bool dragging = battle.IsHolding(actor);
             bool inReach = InMelee(from, enemy);
             int previousHealth = battle.OpponentHp;
-            if ((!dragging || inReach) && battle.TryStep(actor, TerrainFeet(step), inReach, InMelee(step, enemy)))
+            if ((!dragging || inReach) && battle.TryStep(actor, inReach, InMelee(step, enemy)))
             {
                 if (actor == DndSide.Player)
                 {
@@ -442,7 +438,7 @@ public sealed partial class Journey
             else EndCombatTurn(DndSide.Sentinel);
             return;
         }
-        var (costs, edges) = CombatReach(DndSide.Sentinel, start, enemy);
+        var (costs, edges) = CombatReach(start, enemy);
         var near = costs.Keys.Where(cell => InMelee(cell, enemy)).OrderBy(cell => costs[cell]).Select(cell => (HexCoordinates?)cell).FirstOrDefault();
         if (near is HexCoordinates attackCell) { QueueCombatPath(start, attackCell, edges); return; }
         if (battle.ActionAvailable && battle.TryAction(DndSide.Sentinel, DndAction.Dash, false))
@@ -462,7 +458,13 @@ public sealed partial class Journey
         var phase = battle.Outcome == DndOutcome.Ongoing ? "active" : battle.Outcome.ToString().ToLowerInvariant();
         bool canAct = phase == "active" && playerTurn && Hp > 0 && battle.ActionAvailable && !CombatMoving;
         bool melee = canAct && InMelee();
-        var (spellFeet, visible) = canAct ? SpellTarget() : (0, false);
+        var (targetRangeHexes, visible) = SpellTarget(canAct);
+        var spells = DndEncounter.Spells.Select(spell =>
+        {
+            string reason = CombatMoving ? "Finish moving first." : battle.SpellBlock(spell, targetRangeHexes, visible);
+            return new CombatSpellView(spell.Id, spell.Name, spell.Level, spell.RangeHexes,
+                spell.TargetsSelf ? "self" : "enemy", spell.Summary, reason == null, reason);
+        }).ToArray();
         var view = new CombatView(phase,
             playerTurn ? "player" : "enemy", battle.Round,
             battle.PlayerInitiative >= battle.SentinelInitiative ? ["player", "enemy"] : ["enemy", "player"],
@@ -477,13 +479,14 @@ public sealed partial class Journey
             melee, CombatMoving,
             battle.Events.Select(e => e.Message).ToArray(), combatHint, ReachableCombatCells(),
             battle.SpellSlots, DndEncounter.MaxSpellSlots,
-            canAct && battle.CanCastSpell(DndSpell.SacredFlame, spellFeet, visible),
-            canAct && battle.CanCastSpell(DndSpell.GuidingBolt, spellFeet, visible),
-            canAct && battle.CanCastSpell(DndSpell.CureWounds, 0, true),
+            spells.First(spell => spell.Id == "sacred-flame").Available,
+            spells.First(spell => spell.Id == "guiding-bolt").Available,
+            spells.First(spell => spell.Id == "cure-wounds").Available,
             battle.Events.Where(e => e.Target.HasValue && e.Hit.HasValue && IsCombatEffect(e.Kind))
                 .Select(e => new CombatEffectView(e.Id, e.Kind, SideName(e.Actor), SideName(e.Target.Value), e.Hit.Value, e.Critical))
                 .ToArray(), combatResidentSite, canAct && battle.CanGrapple(DndSide.Player, melee),
-            battle.PlayerHolding, battle.OpponentHolding, canAct && battle.CanEscape(DndSide.Player), melee);
+            battle.PlayerHolding, battle.OpponentHolding, canAct && battle.CanEscape(DndSide.Player), melee,
+            DndEncounter.StandHexes, targetRangeHexes, spells);
         return JsonSerializer.Serialize(view, CombatDisplayContext.Default.CombatView);
     }
 
@@ -496,12 +499,12 @@ public sealed partial class Journey
         if (CombatMoving || battle is not { Outcome: DndOutcome.Ongoing, Turn: DndSide.Player, PlayerHp: > 0 }) return [];
         var start = HexCoordinates.FromPosition(Player);
         var enemy = HexCoordinates.FromPosition(CombatOpponentPosition);
-        var (costs, _) = CombatReach(DndSide.Player, start, enemy);
+        var (costs, _) = CombatReach(start, enemy);
         return costs.Where(entry => entry.Value > 0).Select(entry =>
         {
             var at = entry.Key.Center();
             var surface = Math.Max(0, Vale.Surface(at, Built));
-            return new CombatCellView(at.X, at.Y, surface, entry.Value, InMelee(entry.Key, enemy));
+            return new CombatCellView(entry.Key.X, entry.Key.Z, at.X, at.Y, surface, entry.Value, InMelee(entry.Key, enemy));
         }).ToArray();
     }
 
