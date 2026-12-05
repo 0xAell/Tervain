@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#2a3735" />
+    <title>Tervain glass</title>
+    <link rel="stylesheet" href="./glass.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #2a3735;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        cursor: crosshair;
+      }
+      .stage img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scale(1.2);
+        animation: drift 46s ease-in-out infinite alternate;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+      @keyframes drift {
+        to {
+          transform: scale(1.27) translate(1.4%, 1.2%);
+        }
+      }
+      :root[data-scene='still'] .stage img,
+      :root[data-motion='reduced'] .stage img {
+        animation: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :root:not([data-motion='full']) .stage img {
+          animation: none;
+        }
+      }
+      .stage::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 120% 90% at 50% 45%, transparent 55%, rgb(10 16 15 / 0.38)),
+          linear-gradient(180deg, transparent 62%, rgb(10 16 15 / 0.28));
+        pointer-events: none;
+      }
+      .brand {
+        position: fixed;
+        top: max(14px, env(safe-area-inset-top));
+        left: max(14px, env(safe-area-inset-left));
+        z-index: 16;
+        display: grid;
+        gap: 10px;
+        padding: 12px 12px 10px;
+      }
+      .brand h1 {
+        margin: 0 4px;
+        font: 600 16px/1.1 var(--g-serif);
+        letter-spacing: 0.01em;
+      }
+      .brand p {
+        margin: 2px 4px 0;
+        font-size: 11.5px;
+        color: var(--g-text-3);
+      }
+      .gear {
+        position: fixed;
+        top: max(14px, env(safe-area-inset-top));
+        right: max(14px, env(safe-area-inset-right));
+        z-index: 16;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+      }
+      .gear svg {
+        width: 20px;
+        height: 20px;
+        transition: transform var(--g-t-spring) var(--g-spring);
+      }
+      .gear:hover svg {
+        transform: rotate(30deg);
+      }
+      .gear:focus-visible {
+        outline: 2px solid var(--g-gold);
+        outline-offset: 2px;
+      }
+      #settings {
+        top: calc(max(14px, env(safe-area-inset-top)) + 54px);
+        right: max(14px, env(safe-area-inset-right));
+        width: 270px;
+        display: grid;
+        gap: 12px;
+      }
+      #settings:not(:popover-open) {
+        display: none;
+      }
+      #settings h2,
+      .sheet h2 {
+        margin: 0;
+        font: 650 10.5px/1 var(--g-sans);
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--g-text-3);
+      }
+      #settings .field {
+        display: grid;
+        gap: 6px;
+        font-size: 12.5px;
+        color: var(--g-text-2);
+      }
+      #settings .g-seg {
+        display: grid;
+      }
+      #frame {
+        font-size: 11.5px;
+        color: var(--g-text-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .walk {
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 12;
+        pointer-events: none;
+        transition: opacity var(--g-t-1) var(--g-ease);
+      }
+      .walk .g-chip {
+        text-transform: none;
+        letter-spacing: 0.01em;
+        font-size: 12px;
+        height: 26px;
+        padding: 0 11px;
+      }
+      .talk {
+        position: fixed;
+        left: 50%;
+        bottom: 48px;
+        z-index: 14;
+        translate: -50% 0;
+        animation: g-rise var(--g-t-spring) var(--g-spring) both;
+      }
+      .sheet {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        z-index: 14;
+        width: min(940px, calc(100vw - 24px));
+        max-height: calc(100vh - 128px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+        gap: 12px;
+        padding: 18px;
+        translate: -50% -42%;
+        animation: g-rise var(--g-t-spring) var(--g-spring) both;
+      }
+      .sheet section {
+        display: grid;
+        align-content: start;
+        gap: 12px;
+        padding: 14px;
+      }
+      .sheet .wide {
+        grid-column: 1 / -1;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .stack {
+        display: grid;
+        gap: 10px;
+      }
+      .icons {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+        gap: 4px;
+      }
+      .icons figure {
+        display: grid;
+        justify-items: center;
+        gap: 6px;
+        margin: 0;
+        padding: 10px 4px 8px;
+        border-radius: 10px;
+        font-size: 10.5px;
+        color: var(--g-text-3);
+        transition: background-color var(--g-t-1) var(--g-ease);
+      }
+      .icons figure:hover {
+        background: var(--g-fill-1);
+        color: var(--g-text);
+      }
+      .icons svg {
+        width: 22px;
+        height: 22px;
+      }
+      @media (max-width: 1040px) {
+        .g-turns {
+          top: calc(max(14px, env(safe-area-inset-top)) + 96px);
+        }
+        .g-target {
+          top: calc(max(14px, env(safe-area-inset-top)) + 160px);
+        }
+        .g-party {
+          top: auto;
+          bottom: 230px;
+          translate: 0 0;
+        }
+      }
+      @media (max-width: 720px) {
+        .brand p {
+          display: none;
+        }
+        .g-turns {
+          top: calc(max(14px, env(safe-area-inset-top)) + 84px);
+        }
+        .g-target {
+          top: calc(max(14px, env(safe-area-inset-top)) + 148px);
+        }
+        .g-party,
+        .g-log {
+          display: none;
+        }
+        .g-slot {
+          width: 44px;
+          height: 44px;
+        }
+        .g-actions {
+          flex-wrap: wrap;
+          justify-content: center;
+          max-width: calc(100vw - 24px);
+        }
+      }
+    </style>
+  </head>
+  <body class="g-ui">
+    <div class="stage" id="stage">
+      <img src="../docs/rillford-hex.webp" alt="" />
+    </div>
+
+    <header class="brand g-glass g-sheen">
+      <div>
+        <h1>Tervain glass</h1>
+        <p>Interface parts for dialogue and turn-based combat</p>
+      </div>
+      <div id="modes"></div>
+    </header>
+
+    <button class="gear g-glass g-sheen" popovertarget="settings" aria-label="Display settings" id="gear"></button>
+    <div id="settings" class="g-popover g-glass g-glass--dense" popover>
+      <h2>Display</h2>
+      <div class="field" id="glass-field">Glass</div>
+      <div class="field" id="motion-field">Motion</div>
+      <div class="field" id="contrast-field">Contrast</div>
+      <div id="toggles" class="stack"></div>
+      <div id="frame">Measuring frames…</div>
+    </div>
+
+    <div class="walk" id="walk" hidden><span class="g-chip g-glass g-glass--dense" id="walk-text"></span></div>
+
+    <script type="module">
+      import {
+        ActionBar, CombatLog, Dialogue, DiceRoll, FloatLayer, HealthBar, ICONS, TargetFrame, Toasts, Tooltip, TurnOrder,
+        UnitFrame, announce, button, chance, createEconomy, enableLightFollow, enableSheen, h, icon, metres,
+        mulberry32, orderTurns, refresh, resolveCheck, rollDice, segmented, spend, toggle, turnsFrom,
+      } from './index.js';
+
+      const root = document.documentElement;
+      const tooltip = new Tooltip();
+      const toasts = new Toasts();
+      const floats = new FloatLayer();
+      enableSheen();
+      let stopLight = enableLightFollow();
+      document.getElementById('gear').append(icon('bless'));
+
+      /* ---------- Settings ---------- */
+
+      const prefers = (q) => matchMedia(q).matches;
+      const setRoot = (key, value, fallback) => (value === fallback ? delete root.dataset[key] : (root.dataset[key] = value));
+      document.getElementById('glass-field').append(
+        segmented({
+          label: 'Glass',
+          value: 'full',
+          options: [{ value: 'full', label: 'Clear' }, { value: 'lite', label: 'Lite' }],
+          onChange: (v) => setRoot('glass', v, 'full'),
+        }).el,
+      );
+      document.getElementById('motion-field').append(
+        segmented({
+          label: 'Motion',
+          value: prefers('(prefers-reduced-motion: reduce)') ? 'reduced' : 'full',
+          options: [{ value: 'full', label: 'Full' }, { value: 'reduced', label: 'Reduced' }],
+          onChange: (v) => (root.dataset.motion = v),
+        }).el,
+      );
+      document.getElementById('contrast-field').append(
+        segmented({
+          label: 'Contrast',
+          value: 'normal',
+          options: [{ value: 'normal', label: 'Normal' }, { value: 'more', label: 'High' }],
+          onChange: (v) => setRoot('contrast', v, 'normal'),
+        }).el,
+      );
+      document.getElementById('toggles').append(
+        toggle({ label: 'Light follows the pointer', checked: true, onChange: (on) => (on ? (stopLight = enableLightFollow()) : stopLight()) }).el,
+        toggle({ label: 'Moving scene', checked: true, onChange: (on) => setRoot('scene', on ? 'moving' : 'still', 'moving') }).el,
+      );
+
+      // Frame time, for judging the cost of the glass over a moving scene.
+      {
+        const out = document.getElementById('frame');
+        let last = performance.now();
+        let sum = 0;
+        let n = 0;
+        requestAnimationFrame(function tick(now) {
+          sum += now - last;
+          n++;
+          last = now;
+          if (sum > 600) {
+            const ms = sum / n;
+            out.textContent = `Frame ${ms.toFixed(1)} ms · ${Math.round(1000 / ms)} fps`;
+            sum = 0;
+            n = 0;
+          }
+          requestAnimationFrame(tick);
+        });
+      }
+
+      /* ---------- Modes ---------- */
+
+      const views = {};
+      let mode = null;
+      const modes = segmented({
+        label: 'Demo',
+        value: 'combat',
+        options: [{ value: 'combat', label: 'Combat' }, { value: 'dialogue', label: 'Dialogue' }, { value: 'parts', label: 'Parts' }],
+        onChange: (v) => show(v),
+      });
+      document.getElementById('modes').append(modes.el);
+
+      function show(next) {
+        if (mode === next) return;
+        views[mode]?.leave();
+        mode = next;
+        views[mode].enter();
+      }
+
+      /* ---------- Combat ---------- */
+
+      views.combat = (() => {
+        const rng = mulberry32(1407);
+        const units = [
+          { id: 'wanderer', name: 'Wanderer', sub: 'Level 3 fighter', side: 'party', hp: 38, max: 44, ac: 16, dex: 2, initiative: 19, initials: 'W', hue: '#47736a', attack: 5, damage: '1d8+3' },
+          { id: 'torren', name: 'Torren', sub: 'Ferryman of Rillford', side: 'party', hp: 27, max: 31, ac: 13, dex: 1, initials: 'T', hue: '#65838c', attack: 4, damage: '1d6+2' },
+          { id: 'rowan', name: 'Rowan Vale', sub: 'Hunter, Rillford road', side: 'party', hp: 21, max: 28, ac: 14, dex: 3, initials: 'RV', hue: '#63806c', attack: 6, damage: '1d8+2', temp: 5 },
+          { id: 'jumper', name: 'Toll-jumper', sub: 'Hostile · masked, with a sword', side: 'enemy', hp: 55, max: 55, ac: 13, dex: 2, initials: 'TJ', hue: '#a96759', attack: 4, damage: '1d6+2' },
+          { id: 'deserter', name: 'Shield deserter', sub: 'Hostile · heavy, shield and sword', side: 'enemy', hp: 88, max: 88, ac: 17, dex: 0, initials: 'SD', hue: '#805b49', attack: 5, damage: '1d8+3' },
+          { id: 'archer', name: 'Cut-road archer', sub: 'Hostile · skirmisher', side: 'enemy', hp: 46, max: 46, ac: 12, dex: 3, initials: 'CA', hue: '#99595a', attack: 5, damage: '1d8+1' },
+        ];
+        for (const u of units) {
+          u.initiative ??= 1 + Math.floor(rng() * 17) + u.dex;
+          u.conditions = [];
+        }
+        units.find((u) => u.id === 'deserter').conditions.push({ id: 'braced', name: 'Braced', icon: 'shield', tone: 'sky', turns: 1, detail: 'Shield raised: +2 armour until its next turn.' });
+        const byId = new Map(units.map((u) => [u.id, u]));
+        const order = orderTurns(units);
+        const me = byId.get('wanderer');
+        let current = 'wanderer';
+        let round = 1;
+        let economy = createEconomy();
+        let targetId = 'deserter';
+        let unbind = null;
+        let busy = false;
+
+        const actions = [
+          { id: 'strike', name: 'Strike', icon: 'sword', cost: 'action', key: '1', group: 'a', attack: 5, damage: '1d8+3', meta: 'Melee · 1.5 m', detail: 'A sword stroke at the target.', stats: [['Damage', '1d8 + 3 slashing'], ['To hit', '+5']] },
+          { id: 'heavy', name: 'Heavy swing', icon: 'axe', cost: 'action', key: '2', group: 'a', attack: 3, damage: '2d6+3', cooldown: 0, cooldownMax: 2, meta: 'Melee · recovers in 2 turns', detail: 'Put the whole body behind it. Harder to land, and it takes a turn to recover from.', stats: [['Damage', '2d6 + 3 slashing'], ['To hit', '+3']] },
+          { id: 'shove', name: 'Shove', icon: 'shove', cost: 'bonus', key: '3', group: 'a', meta: 'Melee', detail: 'Athletics against the target’s footing. A target knocked down is easier to hit.', stats: [['Check', 'DC 12 · +4']] },
+          { id: 'dash', name: 'Dash', icon: 'dash', cost: 'action', key: '4', group: 'b', meta: 'Self', detail: 'Spend the action on ground: 9 m more movement this turn.' },
+          { id: 'dodge', name: 'Dodge', icon: 'dodge', cost: 'action', key: '5', group: 'b', meta: 'Self · until your next turn', detail: 'Attacks against you roll with disadvantage.' },
+          { id: 'brace', name: 'Brace', icon: 'shield', cost: 'reaction', key: '6', group: 'b', meta: 'Self', detail: 'Raise a guard for +2 armour until your next turn.' },
+          { id: 'draught', name: 'Healing draught', icon: 'potion', cost: 'bonus', key: '7', group: 'c', uses: 2, meta: 'Self', detail: 'Bitter and green. Restores 2d4 + 2 health.' },
+        ];
+        const act = (id) => actions.find((a) => a.id === id);
+
+        const turns = new TurnOrder({ tooltip, onPick: (u) => u.side === 'enemy' && u.hp > 0 && pickTarget(u.id) });
+        const target = new TargetFrame({ tooltip });
+        const frames = new Map(units.filter((u) => u.side === 'party').map((u) => [u.id, new UnitFrame(u, { tooltip })]));
+        const party = h('div', { class: 'g-party g-ui', role: 'group', 'aria-label': 'Party' }, [...frames.values()].map((f, i) => (f.el.style.setProperty('--i', String(i)), f.el)));
+        const log = new CombatLog();
+        const bar = new ActionBar({
+          actions,
+          economy,
+          tooltip,
+          onUse: use,
+          onEndTurn: endTurn,
+          onPreview: (a) => {
+            const t = byId.get(targetId);
+            target.setHit(a?.attack != null && t ? chance({ dc: armour(t), bonus: a.attack, advantage: advantageOn(t) }) : null);
+          },
+        });
+        const walk = document.getElementById('walk');
+        const walkText = document.getElementById('walk-text');
+        const stage = document.getElementById('stage');
+        const nodes = [turns.el, target.el, party, log.el, bar.el];
+
+        const armour = (u) => u.ac + (u.conditions.some((c) => c.id === 'braced') ? 2 : 0);
+        const advantageOn = (u) => (u.conditions.some((c) => c.id === 'prone') ? 1 : u.conditions.some((c) => c.id === 'dodging') ? -1 : 0);
+        const alive = (side) => units.filter((u) => u.side === side && u.hp > 0);
+
+        function anchor(u) {
+          const frame = frames.get(u.id)?.el;
+          if (frame) {
+            const r = frame.getBoundingClientRect();
+            return { x: r.right - 34, y: r.top + 24 };
+          }
+          if (u.id === targetId && !target.el.hidden) {
+            const r = target.el.getBoundingClientRect();
+            return { x: r.left + r.width / 2, y: r.bottom + 26 };
+          }
+          const item = turns.items.get(u.id)?.getBoundingClientRect();
+          return item ? { x: item.left + item.width / 2, y: item.bottom + 30 } : { x: innerWidth / 2, y: innerHeight / 2 };
+        }
+
+        function render() {
+          turns.set(turnsFrom(order, current), { round });
+          turns.mark(targetId);
+          for (const [id, frame] of frames) {
+            frame.update(byId.get(id));
+            frame.setActive(id === current);
+          }
+          const t = byId.get(targetId);
+          if (t) target.show({ ...t, ac: armour(t) });
+          else target.hide();
+          bar.update(economy);
+          bar.el.inert = current !== 'wanderer' || busy;
+          requestAnimationFrame(() => {
+            const el = target.el.hidden ? turns.el : target.el;
+            const below = el.offsetTop + el.offsetHeight;
+            if (mode === 'combat') root.style.setProperty('--g-toast-top', `${Math.round(below + 12)}px`);
+          });
+        }
+
+        function pickTarget(id) {
+          targetId = id;
+          render();
+        }
+
+        function hurt(u, amount, crit) {
+          const soak = Math.min(u.temp ?? 0, amount);
+          if (soak) u.temp -= soak;
+          u.hp = Math.max(0, u.hp - (amount - soak));
+          floats.pop({ ...anchor(u), text: `−${amount}`, kind: crit ? 'crit' : 'damage', label: crit ? 'Critical' : null });
+          if (u.hp === 0) {
+            u.conditions = [];
+            log.add({ text: u.name, strong: true }, ' falls.');
+            toasts.push({ strong: u.name, text: 'falls.', tone: u.side === 'enemy' ? 'gold' : 'danger', icon: 'skull' });
+            if (u.id === targetId) targetId = alive('enemy')[0]?.id ?? null;
+          }
+        }
+
+        function attack(attacker, defender, { bonus, damage, name }) {
+          const check = resolveCheck({ dc: armour(defender), bonus, advantage: advantageOn(defender), rng });
+          const rollText = `${check.rolls.length > 1 ? `${check.rolls.join('/')} → ` : ''}${check.kept} ${bonus < 0 ? '−' : '+'} ${Math.abs(bonus)} vs AC ${check.dc}`;
+          if (!check.success) {
+            floats.pop({ ...anchor(defender), text: 'Miss', kind: 'miss' });
+            log.add({ text: attacker.name, strong: true }, ` misses ${defender.name}.`, { roll: rollText });
+            return check;
+          }
+          const hit = rollDice(damage, { rng, critical: check.critical });
+          hurt(defender, hit.total, check.critical);
+          log.add({ text: attacker.name, strong: true }, ` ${name ?? 'hits'} ${defender.name} for `, { text: String(hit.total), tone: 'danger', strong: true }, '.', { roll: rollText });
+          return check;
+        }
+
+        function use(action) {
+          if (current !== 'wanderer' || busy) return;
+          const t = byId.get(targetId);
+          const needsTarget = ['strike', 'heavy', 'shove'].includes(action.id);
+          if (needsTarget && (!t || t.hp <= 0)) {
+            toasts.push({ text: 'Pick a target in the turn order first.', icon: 'eye' });
+            return;
+          }
+          const paid = spend(economy, action.cost);
+          if (!paid) return;
+          economy = paid;
+          if (action.id === 'strike' || action.id === 'heavy') {
+            attack(me, t, { bonus: action.attack, damage: action.damage, name: action.id === 'heavy' ? 'cleaves' : 'strikes' });
+            if (action.id === 'heavy') action.cooldown = action.cooldownMax;
+          } else if (action.id === 'shove') {
+            const check = resolveCheck({ dc: 12, bonus: 4, rng });
+            if (check.success) {
+              t.conditions = [...t.conditions.filter((c) => c.id !== 'prone'), { id: 'prone', name: 'Knocked down', icon: 'fall', tone: 'danger', turns: 1, detail: 'On the ground: attacks against it have advantage.' }];
+              floats.pop({ ...anchor(t), text: 'Down', kind: 'miss' });
+            } else floats.pop({ ...anchor(t), text: 'Holds', kind: 'miss' });
+            log.add({ text: 'Wanderer', strong: true }, check.success ? ` knocks ${t.name} down.` : ` shoves; ${t.name} keeps their feet.`, { roll: `${check.kept} + 4 vs 12` });
+          } else if (action.id === 'dash') {
+            economy = { ...economy, move: economy.move + 9 };
+            log.add({ text: 'Wanderer', strong: true }, ' dashes.');
+          } else if (action.id === 'dodge' || action.id === 'brace') {
+            const c = action.id === 'dodge'
+              ? { id: 'dodging', name: 'Dodging', icon: 'dodge', tone: 'sky', turns: 1, detail: 'Attacks against you roll with disadvantage.' }
+              : { id: 'braced', name: 'Braced', icon: 'shield', tone: 'sky', turns: 1, detail: '+2 armour until your next turn.' };
+            me.conditions = [...me.conditions.filter((x) => x.id !== c.id), c];
+            log.add({ text: 'Wanderer', strong: true }, action.id === 'dodge' ? ' keeps light on their feet.' : ' raises a guard.');
+          } else if (action.id === 'draught') {
+            action.uses -= 1;
+            const heal = rollDice('2d4+2', { rng }).total;
+            const gain = Math.min(me.max - me.hp, heal);
+            me.hp += gain;
+            floats.pop({ ...anchor(me), text: `+${gain}`, kind: 'heal' });
+            log.add({ text: 'Wanderer', strong: true }, ' drinks a draught and recovers ', { text: String(gain), tone: 'pine', strong: true }, '.');
+          }
+          render();
+          if (!alive('enemy').length) win();
+        }
+
+        function win() {
+          busy = true;
+          render();
+          toasts.push({ strong: 'Victory.', text: 'The road is clear.', tone: 'gold', icon: 'spark', duration: 5000 });
+          announce('Victory. The road is clear.');
+        }
+
+        function tick(u) {
+          u.conditions = u.conditions.map((c) => ({ ...c, turns: c.turns - 1 })).filter((c) => c.turns > 0);
+        }
+
+        function endTurn() {
+          if (current !== 'wanderer' || busy) return;
+          advance();
+        }
+
+        function advance() {
+          const at = order.findIndex((u) => u.id === current);
+          let i = at;
+          do {
+            i = (i + 1) % order.length;
+            if (i === 0) round += 1;
+          } while (order[i].hp <= 0 && i !== at);
+          const u = order[i];
+          current = u.id;
+          tick(u);
+          if (u.id === 'wanderer') {
+            economy = refresh(economy);
+            for (const a of actions) if (a.cooldown) a.cooldown -= 1;
+            busy = false;
+            render();
+            announce('Your turn.');
+            return;
+          }
+          busy = true;
+          render();
+          setTimeout(() => {
+            if (mode !== 'combat') return;
+            const foes = alive(u.side === 'enemy' ? 'party' : 'enemy');
+            if (foes.length) {
+              const victim = u.side === 'enemy' ? foes[Math.floor(rng() * foes.length)] : byId.get(targetId)?.hp > 0 ? byId.get(targetId) : foes[0];
+              attack(u, victim, { bonus: u.attack, damage: u.damage });
+            }
+            if (!alive('enemy').length) return win();
+            if (!alive('party').some((p) => p.id === 'wanderer')) {
+              toasts.push({ strong: 'The wanderer falls.', text: 'Reload the page to try again.', tone: 'danger', icon: 'skull', duration: 6000 });
+              return;
+            }
+            setTimeout(advance, 520);
+          }, 640);
+        }
+
+        // Walking: the distance from the wanderer to the pointer, in metres, against what is left this turn.
+        let walkFrame = 0;
+        let pointer = null;
+        const PX_PER_M = () => innerHeight / 12;
+        const distance = (p) => Math.round((Math.hypot(p.x - innerWidth / 2, p.y - innerHeight * 0.52) / PX_PER_M()) * 2) / 2;
+        stage.addEventListener('pointermove', (e) => {
+          if (mode !== 'combat' || current !== 'wanderer' || busy) return;
+          pointer = { x: e.clientX, y: e.clientY };
+          walkFrame ||= requestAnimationFrame(() => {
+            walkFrame = 0;
+            const m = distance(pointer);
+            const ok = m <= economy.move;
+            walk.hidden = false;
+            walk.style.transform = `translate(${pointer.x + 14}px, ${pointer.y + 14}px)`;
+            walkText.textContent = ok ? `Walk ${metres(m)}` : `Too far · ${metres(m)}`;
+            walkText.dataset.tone = ok ? 'gold' : 'danger';
+            bar.economy.preview(ok ? { move: m } : null);
+          });
+        });
+        stage.addEventListener('pointerleave', () => {
+          walk.hidden = true;
+          bar.economy.preview(null);
+        });
+        stage.addEventListener('click', (e) => {
+          if (mode !== 'combat' || current !== 'wanderer' || busy) return;
+          const m = distance({ x: e.clientX, y: e.clientY });
+          const paid = spend(economy, { move: m });
+          if (!paid) return toasts.push({ text: `Not enough movement left for ${metres(m)}.`, tone: 'danger', icon: 'dash' });
+          economy = paid;
+          render();
+          bar.economy.preview(null);
+        });
+
+        let started = false;
+        return {
+          enter() {
+            document.body.append(...nodes);
+            unbind = bar.bindKeys();
+            render();
+            if (!started) {
+              started = true;
+              log.add('Round 1. ', { text: 'Wanderer', strong: true }, ' acts first.');
+              log.add('Hover an action to see its odds. Click the ground to walk.');
+              toasts.push({ strong: 'Combat.', text: 'Toll-jumpers on the Rillford road.', tone: 'danger', icon: 'sword' });
+            }
+          },
+          leave() {
+            unbind?.();
+            walk.hidden = true;
+            for (const n of nodes) n.remove();
+            root.style.removeProperty('--g-toast-top');
+          },
+        };
+      })();
+
+      /* ---------- Dialogue ---------- */
+
+      views.dialogue = (() => {
+        const MARA = { name: 'Mara Venn', title: 'Reeve of Rillford · Hearth League', initials: 'MV', hue: '#8a5a4a', side: 'ally' };
+        const seen = new Set();
+        let persuaded = false;
+        const talk = button({ label: 'Speak to Mara Venn', tone: 'primary', size: 'lg', icon: 'speak' });
+        talk.classList.add('talk');
+        talk.addEventListener('click', () => run());
+        const dialogue = new Dialogue();
+        let running = false;
+
+        const NODES = {
+          hub: () => ({
+            text: 'What do you need to know?',
+            choices: [
+              { id: 'needs', text: 'How bad is it for the households?', intent: 'ask', seen: seen.has('needs') },
+              { id: 'diversion', text: 'That side diversion above the fields — that was Rillford?', intent: 'ask', locked: true, reason: 'Find the diversion above the fields first.' },
+              ...(persuaded ? [] : [{ id: 'rotation', text: 'Would you stand for a witnessed rotation with the quarry?', intent: 'persuade', check: { skill: 'Persuasion', dc: 14 } }]),
+              { id: 'ledger', text: 'The old ledger says the households gave more than the record shows.', intent: 'accuse', seen: seen.has('ledger') },
+              { id: 'others', text: 'Where do I find the others?', intent: 'ask', seen: seen.has('others') },
+              { id: 'end', text: 'Goodbye.', intent: 'leave' },
+            ],
+          }),
+          needs: () => ({
+            text: 'Every household is down to a bucket a day. The communal mill is idle, and without it the planting will not be ground into bread. I promised more relief than the remaining flow can carry — I said days. That is on me.',
+            choices: [{ id: 'hub', text: 'I understand.', intent: 'ask' }],
+          }),
+          ledger: () => ({
+            text: 'That ledger is mine to answer for. Read all of it before you say that to me again.',
+            choices: [{ id: 'hub', text: 'Then I will read it.', intent: 'agree' }],
+          }),
+          others: () => ({
+            text: 'Darin keeps the quarry road. Sister Edda is up at the spring. Joss will be at the overlook with his wagon, if the ground holds under it.',
+            choices: [{ id: 'hub', text: 'Thank you.', intent: 'ask' }],
+          }),
+          yes: () => ({
+            text: 'A schedule the whole valley can watch, kept by witnesses. If Darin will sign and Edda will stand as waterkeeper, I will stand for Rillford.',
+            choices: [{ id: 'hub', text: 'I will speak to Darin.', intent: 'commit' }],
+          }),
+          no: () => ({
+            text: 'On the word of someone who walked up from the strand this morning? Bring me something the valley can see, and ask me again.',
+            choices: [{ id: 'hub', text: 'Fair.', intent: 'ask' }],
+          }),
+        };
+
+        async function run() {
+          if (running) return;
+          running = true;
+          talk.remove();
+          let node = 'hub';
+          while (node !== 'end' && mode === 'dialogue') {
+            const choice = await dialogue.say({ speaker: MARA, ...NODES[node]() });
+            if (!choice || mode !== 'dialogue') break;
+            seen.add(choice.id);
+            if (choice.id === 'rotation') {
+              const result = await new DiceRoll({
+                title: 'Persuasion',
+                kind: 'Charisma check',
+                dc: 14,
+                mods: [{ label: 'Charisma', value: 3 }, { label: 'Proficiency', value: 2 }],
+              }).open();
+              if (mode !== 'dialogue') break;
+              persuaded = result.success;
+              if (result.success) toasts.push({ strong: 'Mara Venn', text: 'approves.', tone: 'pine', icon: 'up' });
+              node = result.success ? 'yes' : 'no';
+              continue;
+            }
+            if (choice.id === 'ledger') toasts.push({ strong: 'Mara Venn', text: 'disapproves.', tone: 'danger', icon: 'fall' });
+            node = choice.id;
+          }
+          await dialogue.close();
+          running = false;
+          if (mode === 'dialogue') document.body.append(talk);
+        }
+
+        return {
+          enter() {
+            run();
+          },
+          leave() {
+            dialogue.close();
+            talk.remove();
+            running = false;
+          },
+        };
+      })();
+
+      /* ---------- Parts ---------- */
+
+      views.parts = (() => {
+        const section = (title, ...children) => h('section', { class: 'g-well' }, h('h2', { text: title }), ...children);
+        const hp = new HealthBar({ hp: 31, max: 44, temp: 0, label: 'Sample health' });
+        const foe = new HealthBar({ hp: 70, max: 88, side: 'enemy', label: 'Sample enemy health' });
+        const conds = [
+          { id: 'burning', name: 'Burning', icon: 'flame', tone: 'danger', turns: 2, detail: '1d4 fire at the start of each turn.' },
+          { id: 'bleeding', name: 'Bleeding', icon: 'bleed', tone: 'danger', turns: 3, detail: 'Loses 2 health each turn until bound.' },
+          { id: 'blessed', name: 'Blessed', icon: 'bless', tone: 'gold', turns: 3, detail: '+1d4 to attacks and checks.' },
+          { id: 'dodging', name: 'Dodging', icon: 'dodge', tone: 'sky', turns: 1, detail: 'Attacks against you roll with disadvantage.' },
+          { id: 'prone', name: 'Knocked down', icon: 'fall', tone: 'danger', turns: 1, detail: 'Attacks against it have advantage.' },
+        ];
+        const condRow = h('div', { class: 'row' }, conds.map((c) => {
+          const chip = h('span', { class: 'g-cond', 'data-tone': c.tone, tabindex: '0', 'aria-label': c.name }, icon(c.icon), h('span', { class: 'g-cond__turns', text: String(c.turns) }));
+          tooltip.attach(chip, { title: c.name, meta: `${c.turns} ${c.turns === 1 ? 'turn' : 'turns'} left`, body: c.detail });
+          return chip;
+        }));
+        const at = (el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top - 8 };
+        };
+        const numbers = button({ label: 'Numbers', icon: 'spark' });
+        numbers.addEventListener('click', () => {
+          const p = at(numbers);
+          floats.pop({ ...p, x: p.x - 60, text: '−7' });
+          setTimeout(() => floats.pop({ ...p, text: '−18', kind: 'crit', label: 'Critical' }), 160);
+          setTimeout(() => floats.pop({ ...p, x: p.x + 60, text: '+6', kind: 'heal' }), 320);
+          setTimeout(() => floats.pop({ ...p, x: p.x + 120, text: 'Miss', kind: 'miss' }), 480);
+        });
+        const roll = (advantage) => () => new DiceRoll({ title: 'Athletics', kind: 'Strength check', dc: 12, advantage, mods: [{ label: 'Strength', value: 2 }] }).open();
+        const tipButton = button({ label: 'Hover for a tooltip', tone: 'quiet', icon: 'eye' });
+        tooltip.attach(tipButton, { title: 'Ferry rope', meta: 'Crafted · rushes', body: 'Braided at the workbench from three bundles of river rushes. Strong enough to haul a deck into place.', stats: [['Weight', '1.5 kg'], ['Value', '4 silver']] });
+
+        const sheet = h(
+          'div',
+          { class: 'sheet g-glass g-ui' },
+          section(
+            'Buttons',
+            h('div', { class: 'row' }, button({ label: 'Begin', tone: 'primary', key: 'Enter' }), button({ label: 'Pack', key: 'I' }), button({ label: 'Cancel', tone: 'quiet' })),
+            h('div', { class: 'row' }, button({ label: 'Attack ally', tone: 'danger' }), button({ label: 'Disabled', disabled: true }), button({ icon: 'book', title: 'Journal' }), button({ icon: 'close', title: 'Close' })),
+          ),
+          section(
+            'Tags',
+            h('div', { class: 'row' }, ['gold:Persuade', 'danger:Accuse', 'pine:Offer', 'sky:Train', 'quiet:Seen'].map((t) => h('span', { class: 'g-chip', 'data-tone': t.split(':')[0], text: t.split(':')[1] }))),
+            h('div', { class: 'row' }, h('span', { class: 'g-chip', 'data-tone': 'gold' }, icon('d20'), 'DC 14'), h('kbd', { class: 'g-kbd', text: 'E' }), h('kbd', { class: 'g-kbd', text: 'Space' })),
+          ),
+          section(
+            'Choices',
+            segmented({ label: 'Difficulty', value: 'balanced', options: [{ value: 'story', label: 'Story' }, { value: 'balanced', label: 'Balanced' }, { value: 'tactician', label: 'Tactician' }] }).el,
+            toggle({ label: 'Show the hex grid', checked: true }).el,
+            toggle({ label: 'End the turn when nothing is left', checked: false }).el,
+          ),
+          section(
+            'Health',
+            hp.el,
+            foe.el,
+            h(
+              'div',
+              { class: 'row' },
+              button({ label: 'Hit 9', tone: 'danger', onClick: () => (hp.set(Math.max(0, hp.hp - 9)), foe.set(Math.max(0, foe.hp - 14))) }),
+              button({ label: 'Heal 7', onClick: () => (hp.set(Math.min(hp.max, hp.hp + 7)), foe.set(Math.min(foe.max, foe.hp + 10))) }),
+              button({ label: 'Ward 6', tone: 'quiet', onClick: () => hp.set(hp.hp, { temp: hp.temp ? 0 : 6 }) }),
+            ),
+          ),
+          section('Conditions', condRow, h('div', { class: 'row' }, tipButton)),
+          section(
+            'Rolls and notices',
+            h('div', { class: 'row' }, button({ label: 'Roll a check', icon: 'd20', onClick: roll(0) }), button({ label: 'With advantage', tone: 'quiet', onClick: roll(1) })),
+            h(
+              'div',
+              { class: 'row' },
+              numbers,
+              button({ label: 'Approve', tone: 'quiet', onClick: () => toasts.push({ strong: 'Torren', text: 'approves.', tone: 'pine', icon: 'up' }) }),
+              button({ label: 'Item', tone: 'quiet', onClick: () => toasts.push({ strong: 'Ferry rope', text: 'added to the pack.', tone: 'gold', icon: 'check' }) }),
+            ),
+          ),
+          h(
+            'section',
+            { class: 'g-well wide' },
+            h('h2', { text: 'Icons' }),
+            h('div', { class: 'icons' }, Object.keys(ICONS).map((name) => h('figure', {}, icon(name), h('figcaption', { text: name })))),
+          ),
+        );
+        return {
+          enter() {
+            document.body.append(sheet);
+          },
+          leave() {
+            sheet.remove();
+          },
+        };
+      })();
+
+      show(new URLSearchParams(location.search).get('mode') ?? 'combat');
+      modes.set(mode);
+    </script>
+  </body>
+</html>
