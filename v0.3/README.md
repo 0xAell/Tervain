@@ -1,10 +1,10 @@
-# The Reed Crossing · Tervain 0.3.2
+# The Reed Crossing · Tervain 0.3.3
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
 Torren tends the west landing. Speak to him for directions at any point. Reeds, schist and a moored skiff line the water. From the bridge, watch the trout breach and listen for the soft splash on the side where it lands. The journal’s water-volume slider controls the current and the splash independently of combat and the bell.
 
-![Torren and the traveler on the west bank](docs/rillford.webp)
+![Torren and the traveler beside the repaired Rillford bridge](docs/rillford.webp)
 
 ## Play
 
@@ -36,7 +36,7 @@ With a local preview running, use `npm run test:browser -- http://127.0.0.1:4173
 
 ![The traveler, Torren and barrow sentinel in their game rigs](docs/rillford-cast.webp)
 
-Base new model PRs on `main`. The live scene uses assets from the Vale kit and the 0.3 Blender library.
+Base new model PRs on `main`. The Vale kit, Blender library, cast, and procedural pieces use [the same pigments and material finishes](art/vale.json). Match the object’s material first. For example, the skiff thwarts, workbench, and cut ends of logs use `WoodLight`, the traveler’s cloak and ferry pennants use `Cloak`, and fittings use `Iron` or `Bronze`. The model exporters bake a subtle gradient from the feet to upward-facing surfaces. The renderer supplies the directional light. Keep the base color in sRGB when authoring. glTF stores color factors and vertex colors in linear space.
 
 1. Export a self-contained glTF 2 `.glb` with materials and textures embedded. Use Y up and orient a character toward positive Z. Put new files in `v0.3/public/models/`.
 2. Edit that slot in `models.json`. Set `source` to its repository-relative path, such as `v0.3/public/models/ferry-skiff.glb`. The loader centers the base on the ground, scales to `height` in metres and applies optional `yaw` in radians.

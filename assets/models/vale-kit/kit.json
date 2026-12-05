@@ -14,362 +14,362 @@
   },
   "materials": {
     "Vale_WoodLight": {
-      "lit": "#d9a466",
-      "shade": "#85664a",
+      "lit": "#c3a074",
+      "shade": "#8d7758",
       "use": "Sawn and split faces, planks, handles"
     },
     "Vale_Wood": {
-      "lit": "#a8713f",
-      "shade": "#694a35",
+      "lit": "#99724f",
+      "shade": "#70573e",
       "use": "Timber, posts, carts, frames"
     },
     "Vale_WoodDark": {
-      "lit": "#6e452a",
-      "shade": "#493129",
+      "lit": "#644c3c",
+      "shade": "#4b3d31",
       "use": "Beams, tarred and old timber, iron-bound edges"
     },
     "Vale_Bark": {
-      "lit": "#7b5337",
-      "shade": "#503930",
+      "lit": "#775e49",
+      "shade": "#58493a",
       "use": "Broadleaf bark"
     },
     "Vale_BarkPine": {
-      "lit": "#8c5b3a",
-      "shade": "#5a3d32",
+      "lit": "#725945",
+      "shade": "#554638",
       "use": "Pine and fir bark"
     },
     "Vale_BirchBark": {
-      "lit": "#efe9da",
-      "shade": "#918d8c",
+      "lit": "#d7d2b9",
+      "shade": "#9b9988",
       "use": "Birch bark"
     },
     "Vale_BirchMark": {
-      "lit": "#3d3936",
-      "shade": "#2d2a30",
+      "lit": "#535955",
+      "shade": "#404643",
       "use": "Birch bark marks, charcoal"
     },
     "Vale_Driftwood": {
-      "lit": "#cbbda4",
-      "shade": "#7d746d",
+      "lit": "#b4aa8e",
+      "shade": "#837e6a",
       "use": "Sea-bleached wood"
     },
     "Vale_LeafOak": {
-      "lit": "#79b443",
-      "shade": "#4f6f37",
+      "lit": "#789064",
+      "shade": "#596c4d",
       "use": "Oak and broadleaf crowns"
     },
     "Vale_LeafOakDeep": {
-      "lit": "#5c9b39",
-      "shade": "#3f6131",
+      "lit": "#57765c",
+      "shade": "#425a47",
       "use": "The inner, shaded clumps of a broadleaf crown"
     },
     "Vale_LeafPine": {
-      "lit": "#3f8452",
-      "shade": "#2e543f",
+      "lit": "#416b61",
+      "shade": "#33524b",
       "use": "Pine and fir needles"
     },
     "Vale_LeafBirch": {
-      "lit": "#b6d258",
-      "shade": "#718043",
+      "lit": "#a7ad68",
+      "shade": "#7a8050",
       "use": "Birch crowns"
     },
     "Vale_LeafApple": {
-      "lit": "#6caf48",
-      "shade": "#486d3a",
+      "lit": "#849a64",
+      "shade": "#61734d",
       "use": "Orchard crowns"
     },
     "Vale_Apple": {
-      "lit": "#db4630",
-      "shade": "#86322c",
+      "lit": "#bc6951",
+      "shade": "#885140",
       "use": "Apples"
     },
     "Vale_Moss": {
-      "lit": "#86ab43",
-      "shade": "#566a37",
+      "lit": "#879568",
+      "shade": "#636f50",
       "use": "Moss on logs and stones"
     },
     "Vale_Grass": {
-      "lit": "#8cc24d",
-      "shade": "#5a773c",
+      "lit": "#83976a",
+      "shade": "#617051",
       "use": "Tufts and turf"
     },
     "Vale_Stone": {
-      "lit": "#b5b1a8",
-      "shade": "#716e6f",
+      "lit": "#9b9f98",
+      "shade": "#717671",
       "use": "Granite boulders, well and wall stone"
     },
     "Vale_StoneDark": {
-      "lit": "#84807a",
-      "shade": "#555256",
+      "lit": "#626e70",
+      "shade": "#4a5455",
       "use": "Shaded and weathered stone, mortar joints"
     },
     "Vale_Sandstone": {
-      "lit": "#d6b98d",
-      "shade": "#837260",
+      "lit": "#c1aa83",
+      "shade": "#8b7e62",
       "use": "Quarry stone, cut blocks"
     },
     "Vale_SandstoneDeep": {
-      "lit": "#b9946a",
-      "shade": "#735d4d",
+      "lit": "#aa9478",
+      "shade": "#7c6e5b",
       "use": "Bedding planes and weathered quarry stone"
     },
     "Vale_Cobble": {
-      "lit": "#a8a297",
-      "shade": "#696566",
+      "lit": "#87908a",
+      "shade": "#636c67",
       "use": "Cobbles and paving"
     },
     "Vale_Plaster": {
-      "lit": "#f2e7d0",
-      "shade": "#938c86",
+      "lit": "#d9ceb4",
+      "shade": "#9c9684",
       "use": "Wattle and daub walls"
     },
     "Vale_Thatch": {
-      "lit": "#dbb767",
-      "shade": "#86714b",
+      "lit": "#c8ad76",
+      "shade": "#908059",
       "use": "Thatch, straw, sheaves"
     },
     "Vale_Shingle": {
-      "lit": "#9c5f40",
-      "shade": "#634035",
+      "lit": "#9d6853",
+      "shade": "#735041",
       "use": "Split-wood shingles"
     },
     "Vale_Iron": {
-      "lit": "#646a72",
-      "shade": "#434651",
+      "lit": "#738084",
+      "shade": "#566163",
       "use": "Iron fittings, tools, hoops"
     },
     "Vale_IronDark": {
-      "lit": "#41464d",
-      "shade": "#30323c",
+      "lit": "#4e5d60",
+      "shade": "#3c484a",
       "use": "Forged iron, the anvil"
     },
     "Vale_Steel": {
-      "lit": "#b9c0c6",
-      "shade": "#737680",
+      "lit": "#adb9b4",
+      "shade": "#7e8884",
       "use": "Edges and blades"
     },
     "Vale_Copper": {
-      "lit": "#d58451",
-      "shade": "#83543f",
+      "lit": "#b78261",
+      "shade": "#85624b",
       "use": "Copper"
     },
     "Vale_Verdigris": {
-      "lit": "#5bb7a3",
-      "shade": "#3e716d",
+      "lit": "#64988c",
+      "shade": "#4b7169",
       "use": "Copper ore crystals"
     },
     "Vale_Rust": {
-      "lit": "#b7633b",
-      "shade": "#724232",
+      "lit": "#a27559",
+      "shade": "#765945",
       "use": "Iron ore, rust"
     },
     "Vale_Gold": {
-      "lit": "#ebbd4c",
-      "shade": "#8f743c",
+      "lit": "#c5a46a",
+      "shade": "#8e7951",
       "use": "The Hegemony crest, lantern brass"
     },
     "Vale_Bronze": {
-      "lit": "#c08b40",
-      "shade": "#775835",
+      "lit": "#a68c60",
+      "shade": "#79694a",
       "use": "Bells, buckles"
     },
     "Vale_Plum": {
-      "lit": "#76315f",
-      "shade": "#4d2647",
+      "lit": "#895565",
+      "shade": "#65434e",
       "use": "Hegemony cloth"
     },
     "Vale_Linen": {
-      "lit": "#eee4cc",
-      "shade": "#918a84",
+      "lit": "#e2d6b8",
+      "shade": "#a29c87",
       "use": "Linen, paper notices, sacking"
     },
     "Vale_Canvas": {
-      "lit": "#ddcfa8",
-      "shade": "#877e6f",
+      "lit": "#cbbd9b",
+      "shade": "#928b73",
       "use": "Wagon hoods, tents, awnings"
     },
     "Vale_ClothRed": {
-      "lit": "#b9473a",
-      "shade": "#733232",
+      "lit": "#a96759",
+      "shade": "#7b4f45",
       "use": "Dyed cloth, awning stripes"
     },
     "Vale_ClothBlue": {
-      "lit": "#4d7aa3",
-      "shade": "#364f6d",
+      "lit": "#65838c",
+      "shade": "#4c6369",
       "use": "Dyed cloth, the loom"
     },
     "Vale_Leather": {
-      "lit": "#935f3c",
-      "shade": "#5e4033",
+      "lit": "#8e6349",
+      "shade": "#684d3a",
       "use": "Leather, grips, straps"
     },
     "Vale_Hide": {
-      "lit": "#c99c6c",
-      "shade": "#7c624e",
+      "lit": "#b59572",
+      "shade": "#836f57",
       "use": "Hides on the rack"
     },
     "Vale_Rope": {
-      "lit": "#cfac6d",
-      "shade": "#7f6b4e",
+      "lit": "#b7a179",
+      "shade": "#85775b",
       "use": "Rope and twine"
     },
     "Vale_Coal": {
-      "lit": "#302c2a",
-      "shade": "#262329",
+      "lit": "#3e413d",
+      "shade": "#313532",
       "use": "Coal, soot, burnt wood"
     },
     "Vale_Clay": {
-      "lit": "#c3734d",
-      "shade": "#784b3c",
+      "lit": "#b07860",
+      "shade": "#805b4a",
       "use": "Clay, kiln, pots"
     },
     "Vale_Soil": {
-      "lit": "#7d5c40",
-      "shade": "#513e35",
+      "lit": "#795f48",
+      "shade": "#5a4a3a",
       "use": "Tilled earth, clay banks"
     },
     "Vale_Sand": {
-      "lit": "#ead8a5",
-      "shade": "#8e846e",
+      "lit": "#cbbda0",
+      "shade": "#928b76",
       "use": "Beach sand"
     },
     "Vale_Wheat": {
-      "lit": "#eac85f",
-      "shade": "#8e7b47",
+      "lit": "#d2b376",
+      "shade": "#978459",
       "use": "Ripe ears"
     },
     "Vale_WheatStem": {
-      "lit": "#c8a855",
-      "shade": "#7b6941",
+      "lit": "#a99c68",
+      "shade": "#7b7450",
       "use": "Stalks"
     },
     "Vale_MushroomCap": {
-      "lit": "#cf4c3a",
-      "shade": "#7f3532",
+      "lit": "#ba7560",
+      "shade": "#87594a",
       "use": "Mushroom caps"
     },
     "Vale_MushroomStem": {
-      "lit": "#f3e9d5",
-      "shade": "#938d89",
+      "lit": "#dccfb2",
+      "shade": "#9e9783",
       "use": "Mushroom stems, cap spots"
     },
     "Vale_Herb": {
-      "lit": "#63a855",
-      "shade": "#436941",
+      "lit": "#638765",
+      "shade": "#4b654e",
       "use": "Herbs"
     },
     "Vale_FlowerYellow": {
-      "lit": "#f2d35b",
-      "shade": "#938144",
+      "lit": "#d8be79",
+      "shade": "#9b8b5b",
       "use": "Flowers"
     },
     "Vale_FlowerViolet": {
-      "lit": "#9d7bcb",
-      "shade": "#634f83",
+      "lit": "#ab94a4",
+      "shade": "#7c6e79",
       "use": "Flowers"
     },
     "Vale_Reed": {
-      "lit": "#a5ba5e",
-      "shade": "#687346",
+      "lit": "#9ca773",
+      "shade": "#727b57",
       "use": "Reeds"
     },
     "Vale_Cattail": {
-      "lit": "#7c4c2f",
-      "shade": "#51352c",
+      "lit": "#897054",
+      "shade": "#655642",
       "use": "Reed heads"
     },
     "Vale_Water": {
-      "lit": "#5ab8d4",
-      "shade": "#3e7288",
+      "lit": "#51858b",
+      "shade": "#3e6468",
       "use": "Water in a well or sluice"
     },
     "Vale_Glass": {
-      "lit": "#3f5568",
-      "shade": "#2e3a4c",
+      "lit": "#566f78",
+      "shade": "#42555b",
       "use": "Window panes by day"
     },
     "Vale_CaveStone": {
-      "lit": "#4a6380",
-      "shade": "#354259",
+      "lit": "#526574",
+      "shade": "#3f4e58",
       "use": "Wet cave rock in the grotto"
     },
     "Vale_CaveMoss": {
-      "lit": "#2f8f93",
-      "shade": "#255b64",
+      "lit": "#577e77",
+      "shade": "#425f5a",
       "use": "Cave moss and lichen"
     },
     "Vale_CapNight": {
-      "lit": "#4c9fdc",
-      "shade": "#36648d",
-      "glow": 0.55,
+      "lit": "#7da7ba",
+      "shade": "#5d7b88",
+      "glow": 0.39,
       "use": "Glowcap tops, luminous"
     },
     "Vale_CapViolet": {
-      "lit": "#8a62d0",
-      "shade": "#594186",
-      "glow": 0.55,
+      "lit": "#9988b1",
+      "shade": "#706682",
+      "glow": 0.39,
       "use": "Violet glowcap tops, luminous"
     },
     "Vale_CapAmber": {
-      "lit": "#d99456",
-      "shade": "#855d41",
-      "glow": 0.5,
+      "lit": "#c69569",
+      "shade": "#8f6f50",
+      "glow": 0.36,
       "use": "Amber glowcap tops, luminous"
     },
     "Vale_StemPale": {
-      "lit": "#a9c4d8",
-      "shade": "#6a788a",
-      "glow": 0.2,
+      "lit": "#aabcb8",
+      "shade": "#7c8a87",
+      "glow": 0.14,
       "use": "Glowcap stems, faintly luminous"
     },
     "Vale_LurkerBlue": {
-      "lit": "#2d5fa0",
-      "shade": "#24406b",
+      "lit": "#4a697e",
+      "shade": "#39515f",
       "use": "The wellkeeper’s hide"
     },
     "Vale_NewtBlue": {
-      "lit": "#3f8bbd",
-      "shade": "#2e587b",
+      "lit": "#648a99",
+      "shade": "#4b6772",
       "use": "The glowfin newt"
     },
     "Vale_Foam": {
-      "lit": "#d9f4fb",
-      "shade": "#85939e",
+      "lit": "#b7d4c6",
+      "shade": "#859b91",
       "use": "Foam and splash"
     },
     "Vale_Ember": {
-      "lit": "#ff7b20",
-      "shade": "#ff7b20",
+      "lit": "#dc9263",
+      "shade": "#dc9263",
       "glow": 1,
       "use": "Coals and embers"
     },
     "Vale_GlowCyan": {
-      "lit": "#86e6ff",
-      "shade": "#86e6ff",
+      "lit": "#a4d5ce",
+      "shade": "#a4d5ce",
       "glow": 1,
       "use": "Glowcap gills and cave lights"
     },
     "Vale_GlowViolet": {
-      "lit": "#cc93ff",
-      "shade": "#cc93ff",
+      "lit": "#c1b1d7",
+      "shade": "#c1b1d7",
       "glow": 1,
       "use": "Violet glow: gills, frills, spines"
     },
     "Vale_GlowAmber": {
-      "lit": "#ffc070",
-      "shade": "#ffc070",
+      "lit": "#ecc28b",
+      "shade": "#ecc28b",
       "glow": 1,
       "use": "Amber glow: gills, lantern, the wellkeeper’s eye"
     },
     "Vale_SpiritGlow": {
-      "lit": "#f3f8ff",
-      "shade": "#f3f8ff",
+      "lit": "#dce6dd",
+      "shade": "#dce6dd",
       "glow": 1,
       "use": "Grove spirits"
     },
     "Vale_Flame": {
-      "lit": "#ffc548",
-      "shade": "#ffc548",
+      "lit": "#eac48b",
+      "shade": "#eac48b",
       "glow": 1,
       "use": "Flames, lantern light"
     }
@@ -441,8 +441,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 67868,
-      "sha256": "a3458ac753369d518b74e0b95e276a7535461db77428a5b6b5f7d76b933a0492"
+      "bytes": 76420,
+      "sha256": "d7758e5508a9cae5a722f0899b7604cdaf74eef0b78490357c826a15679ce520"
     },
     {
       "id": "oak-vale-young",
@@ -510,8 +510,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 39060,
-      "sha256": "1004f6d0bc8e7f08b1aef5d443bbf256683b83756d62a3fd3a2133b2f4b5e09d"
+      "bytes": 44264,
+      "sha256": "c675704f75879bddd2b668f8d1d240a179ffa5d263e2eef48e6741421137878b"
     },
     {
       "id": "pine-deepwood",
@@ -578,8 +578,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 42112,
-      "sha256": "9c940a075288bd28c5cabfebbee45d261d478181752c49a8b3dbe7ea6581b1aa"
+      "bytes": 48552,
+      "sha256": "cd9b40c1766c43792fa351d8821e65aba1445489b97904e2113edcd725e017a4"
     },
     {
       "id": "pine-deepwood-young",
@@ -646,8 +646,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 36508,
-      "sha256": "c246f4c6f572fcc9848cbad4bfcc9a71b1acb7999ca81928a4e16a9dd988d652"
+      "bytes": 42084,
+      "sha256": "3e9592425b34c0d88e3db820787257a1c77d82a3c681591585d12d6ff4bcf761"
     },
     {
       "id": "birch-strand",
@@ -715,8 +715,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 59656,
-      "sha256": "639ba74df4712e392d0e37eac6253444a808c49c74e5ff9fa33efbbfb920bba0"
+      "bytes": 68108,
+      "sha256": "f1497e28a65bc13de9547a5fd06be5d3152be87557c2916f3f87301fc551a683"
     },
     {
       "id": "apple-tree",
@@ -784,8 +784,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 33444,
-      "sha256": "9f09b2caf437b71a6406deb9dea7da99c8708cf8271d52f7abadff546e0626f1"
+      "bytes": 38056,
+      "sha256": "7d88ebffd1aa107956af50b3e552eb474a675f1c5d9ea31bfd6142d3188fddda"
     },
     {
       "id": "stump-oak",
@@ -854,8 +854,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 21496,
-      "sha256": "0be950e194cdaf64dc998fc4f2b192cb767de1ac58f02bf10391d427db079bf4"
+      "bytes": 24852,
+      "sha256": "74e8c79f251035ef7470c30bd0b2cfb2cc78ec07832e2ba38d5f37fa5b394e6a"
     },
     {
       "id": "log-fallen",
@@ -954,8 +954,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 20924,
-      "sha256": "964fc96774344ac67ffe320e9490d141402768466b4913b819274b6ed63586a5"
+      "bytes": 24160,
+      "sha256": "0f6d59dba9d7c8288d74ae87404f5af1e0d7d7efe85eb0999a3ab838bde452a5"
     },
     {
       "id": "bush-bramble",
@@ -992,8 +992,8 @@
           "type": "walkable"
         }
       ],
-      "bytes": 14196,
-      "sha256": "bda626cce3c916cc4bc2b7d7109dd675b4827d7308fb9c3193e8a3a887aaf34b"
+      "bytes": 15904,
+      "sha256": "b173eebac7fc29754e164ea8e4c412e2a04a1b42e6b35aa73baa7b86a4f5c044"
     },
     {
       "id": "herb-patch",
@@ -1031,8 +1031,8 @@
           "type": "walkable"
         }
       ],
-      "bytes": 48776,
-      "sha256": "d8a0811468601dee1305f08d084bd8e2c4007f33102372c389818e33d7b17a42"
+      "bytes": 56316,
+      "sha256": "cb283e9a036bea16212b91beddd4e36e108e11ec9550a1451ef79f3cb9b2998e"
     },
     {
       "id": "mushroom-cluster",
@@ -1069,8 +1069,8 @@
           "type": "walkable"
         }
       ],
-      "bytes": 48936,
-      "sha256": "eb522e2214c29530c92a1c487d1e426efde857bc7c9637c82ddeb6fdd1bf64be"
+      "bytes": 56456,
+      "sha256": "deec509e4fcd92f3ea1d36dacf771f911a819814643aa28abb395d3227b9f73f"
     },
     {
       "id": "reed-clump",
@@ -1107,8 +1107,8 @@
           "type": "walkable"
         }
       ],
-      "bytes": 21764,
-      "sha256": "9de81ee0e004b3996f74f1cfbf5a40e6ba083c105fdf7a2b9abaa32ea00fce02"
+      "bytes": 25108,
+      "sha256": "f5903e2ac6a9394ae38ccc0cfc1708a9c94c46bd5f4ae0908679d99e9f962dbd"
     },
     {
       "id": "boulder-granite",
@@ -1206,8 +1206,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 18908,
-      "sha256": "e885d1e1a8d374223e955249cac87818971bfd4bc9e9549cc2b735681164c906"
+      "bytes": 21788,
+      "sha256": "955d5540e289fa079534c19ed0a1e0310633551022ee0bc3347f3a05d6b6bdf0"
     },
     {
       "id": "rock-cluster",
@@ -1244,8 +1244,8 @@
           "type": "walkable"
         }
       ],
-      "bytes": 6800,
-      "sha256": "770e5dd1e08d952e701541e2ce52db674762516429bf72d0cd7832205fb987e2"
+      "bytes": 7832,
+      "sha256": "7307c7c87a1989cd1875aeeef2f2003cde1a14c44606d3eb2d922ff82ca6968a"
     },
     {
       "id": "quarry-outcrop",
@@ -1374,8 +1374,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 59788,
-      "sha256": "d44b99e7ba381aec0a6e2b875e47174d771f68fbbf1a0bf8b732911162b9276c"
+      "bytes": 68980,
+      "sha256": "6e55b3f5ad1bfb6c8cf4a94b6f56a70e2a39137308a818fcbf3f6d02d779f72b"
     },
     {
       "id": "ore-copper",
@@ -1442,8 +1442,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 28832,
-      "sha256": "b790e12bafacd7ac45375b6a0556faa7fb934bc6577ee69e2864b6eb192d3a15"
+      "bytes": 33232,
+      "sha256": "35e8e0e5cc038743cb75c72fb6b34d64b0cf7c6eb124f5eabea513b892a6ca0c"
     },
     {
       "id": "ore-iron",
@@ -1511,8 +1511,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 26484,
-      "sha256": "e388a0579db42bdab12c59fab5c89734a36f449f20947bc7e26e8941094f49da"
+      "bytes": 30572,
+      "sha256": "231fede6adebd1fdc1b5d1bc3a9675a1e615b58bb794f88f49602c49293940b3"
     },
     {
       "id": "driftwood",
@@ -1548,8 +1548,8 @@
           "type": "walkable"
         }
       ],
-      "bytes": 9752,
-      "sha256": "2185ee8dee882232296ec479ad5d6327a7b8bd507d0724a081eced0f72d1d168"
+      "bytes": 11208,
+      "sha256": "f7928956230fcddf0517443e543dc4168c87c897f17a998ab29a9b96d39678ea"
     },
     {
       "id": "crop-wheat",
@@ -1587,8 +1587,8 @@
           "type": "walkable"
         }
       ],
-      "bytes": 102116,
-      "sha256": "c9041fb248848ac722601905a6e2347606338c1ec96bd353155db1323206561d"
+      "bytes": 117864,
+      "sha256": "5905dfc8ebaf1473e534fe0de8276c94e435017e3262c7abed8fe0a86b5efb61"
     },
     {
       "id": "campfire",
@@ -1663,8 +1663,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 86392,
-      "sha256": "e6562bcad3f42e8faf578eeb4f833917c8e80216dd9577d964808cf36e110f8c"
+      "bytes": 99988,
+      "sha256": "abef63af986508303e39a6202dba7e4c86f08c232b684357887ae158fead287c"
     },
     {
       "id": "workbench",
@@ -1764,8 +1764,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 34500,
-      "sha256": "df751365db26213426e6d9f19fd73feb95707a183ae46d047230c7844f6db4cd"
+      "bytes": 39872,
+      "sha256": "6aa0df3a38c9341424cdd789a9c5fc3de866e7a25577950c2cc08b0cb87c41f2"
     },
     {
       "id": "forge",
@@ -1899,8 +1899,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 50252,
-      "sha256": "42070af671472747b13d2fa73e58a422f26e49bf21e5415e85588c038a1c3692"
+      "bytes": 58196,
+      "sha256": "095f7304e7ffa1d31ad89e3d40a8e40c53c7e978a931d8d5f8d867954fe96a9d"
     },
     {
       "id": "anvil",
@@ -1970,8 +1970,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 18648,
-      "sha256": "59e7a0c0edf1ec3f774a85dd83847bc55b37e2b25c4aab3e08f96ba93a88b2bf"
+      "bytes": 21612,
+      "sha256": "ec24b93660de2ae9ad71d9e7bf257710141cfcc293bbae8f843e4826bd683e87"
     },
     {
       "id": "loom",
@@ -2071,8 +2071,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 47196,
-      "sha256": "4787aac34883ee87c19bb8facbea7a8fb19010a21b1bea7e854f4d29ad830e01"
+      "bytes": 54528,
+      "sha256": "9f35871bf760c5437c8a855da36ce237976fab61ea9f9977edbd0b1993eb6312"
     },
     {
       "id": "tanning-rack",
@@ -2170,8 +2170,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 30444,
-      "sha256": "40baf7004421129be86a4ef82be5e6661135f38dfb6fdb5f3542c9860e39df59"
+      "bytes": 35100,
+      "sha256": "7c10a936f9613bb27e573e1216b83bf59f3a02c8b118b4d712b5749c63a2a5dc"
     },
     {
       "id": "quern",
@@ -2241,8 +2241,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 33644,
-      "sha256": "16224a6f9c5f860354ed4e1e111ed6b5b6a8ac6b88684edfa394a5371934cb0e"
+      "bytes": 38908,
+      "sha256": "e6a9ab5a6aaa8028bfdb56b49a0e76216be5cf20e18d646fd721a4aa2d5b12d4"
     },
     {
       "id": "kiln",
@@ -2372,8 +2372,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 49308,
-      "sha256": "0163adcf4cfbc4880f97393e9b32a3a4b80d4b5ab643c569d8b570cf482ad25b"
+      "bytes": 56944,
+      "sha256": "797fae79affbfe215ce0e7729d72327f5b5de42c487673c35d8ca48a53ac0f67"
     },
     {
       "id": "chest",
@@ -2442,8 +2442,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 24100,
-      "sha256": "6b3e63158f5566ad963d2bf517b2fb2e49325cea7b1003cc1a36ae6fa39adf21"
+      "bytes": 27872,
+      "sha256": "e5fd6fa9d742a1a03474213b718545671bdc55673917ba82bdec4185501cdbfb"
     },
     {
       "id": "barrel",
@@ -2510,8 +2510,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 33480,
-      "sha256": "408160e6c7bbbba913f295cd5823898f878d16e39f23d54afb3dd86a515c1962"
+      "bytes": 38600,
+      "sha256": "490b2ed30f565f11ce58287d5cb404f4b09deb9b1c453c77b42edd1d0f1cf9a3"
     },
     {
       "id": "crate",
@@ -2578,8 +2578,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 21612,
-      "sha256": "f1d6aa0e3f7d5b15701e763c8b447e50f7176425eb390f24d023ba7fb20332bb"
+      "bytes": 24904,
+      "sha256": "7b7590b12b57c0a41d6d1b5a4cc8e3005fb2a58a183fbfc6b06c41d945e3c3f5"
     },
     {
       "id": "grain-sacks",
@@ -2617,8 +2617,8 @@
           "type": "walkable"
         }
       ],
-      "bytes": 26292,
-      "sha256": "3d3799187f7ccd7f170a5d8e2450ab0cfd452fd7005dad8eab6d7b054e822f47"
+      "bytes": 30372,
+      "sha256": "acb2f77348137fdc25142686ae03a2c1ca77f172e97066b9de5024aeef8edbe3"
     },
     {
       "id": "woodpile",
@@ -2719,8 +2719,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 59588,
-      "sha256": "5a91d9d21179fe95334a4d4cf74b745d8a51d73c5559110dec85fc3e57ba4aa4"
+      "bytes": 68860,
+      "sha256": "ea9c1d9421605b05446194be387c60dc3374d504b57b69ce1e3500b3b9eb908c"
     },
     {
       "id": "cottage-rillford",
@@ -2908,8 +2908,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 130208,
-      "sha256": "e957bcdab49fcae33fc87c14972f0ef9b80954207dc3705e2fcb611fc5beedeb"
+      "bytes": 150564,
+      "sha256": "c711852dda5231efbf09dd0924d737d82fc6181447b12ee6362e23a6489b81fc"
     },
     {
       "id": "watermill",
@@ -3195,8 +3195,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 155344,
-      "sha256": "7085bc22b297fd5ad86ebb2157d20ca8aabe0e413bf89ab050aa040cee289d59"
+      "bytes": 179404,
+      "sha256": "f292334de2425295cea34e9655503066797096e821ad92196009af223024256f"
     },
     {
       "id": "well-accord",
@@ -3269,8 +3269,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 67816,
-      "sha256": "10b50232c9f1b42a20446d54db8f5308eb0505b1327e9b9faaafb32fb6cf5238"
+      "bytes": 78468,
+      "sha256": "ee3e47a7a92d13be99a7d5b843c150f75d3b22c21b6cd371e5284b78544d875a"
     },
     {
       "id": "bell-frame-dry",
@@ -3372,8 +3372,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 68776,
-      "sha256": "791861fb7e4bd20b13e36d433d95b20fb84d0538f88334252556293263c43d4c"
+      "bytes": 79508,
+      "sha256": "539975f003e963d9410de611de8255bc462b57c6a7964e42646335a6a795d1be"
     },
     {
       "id": "sluice-gate",
@@ -3477,8 +3477,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 69444,
-      "sha256": "d4906e948111c2a31a507d923641d6c1be2c0ce9f02277fea53bfaffa1ba237f"
+      "bytes": 80360,
+      "sha256": "9a903dc2788c42912011d928ff5e3eb739e3828ce2c343c215463e45d1b1c88b"
     },
     {
       "id": "footbridge",
@@ -3577,8 +3577,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 70220,
-      "sha256": "18474c5bc82ebf7c09ddd4fb9d0bc1cc6901ada1a5a38644f0abd81ffbb15983"
+      "bytes": 81044,
+      "sha256": "c9707f99a333043b35dcf089a4d6909308e718a358f93b1c8231b5d6edb8a7c5"
     },
     {
       "id": "fence-section",
@@ -3646,8 +3646,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 13244,
-      "sha256": "ebbec54fd22d6fd51f77f384336bcb6fb16ba3a50087bedcf9333761d3b04746"
+      "bytes": 15284,
+      "sha256": "d660b5bddd809fbc06ef732508e8b3e0a8d089b6e161674005b0467bb03851f1"
     },
     {
       "id": "fence-gate",
@@ -3716,8 +3716,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 21032,
-      "sha256": "67b3fe567164db86122e55b4f37caa58e32f21f76fc11be74fe454464b3f78d2"
+      "bytes": 24320,
+      "sha256": "e5c1fe36bf77392b461e442d6500ea96abdc7f311a8a64620760f62474ed14f0"
     },
     {
       "id": "signpost",
@@ -3787,8 +3787,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 26644,
-      "sha256": "9a2462fd7745ed32175ca1524413569570605ac852f19e599930ea71730a81dd"
+      "bytes": 30828,
+      "sha256": "8e1dc5972ed7647677f5ab9eb5bb582ffb13fa9dc1139b9534a218de6119a3c9"
     },
     {
       "id": "lantern-post",
@@ -3858,8 +3858,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 20896,
-      "sha256": "fd7b9cdb1839ceb988bcc6f71e2adf588c386d4679154f4d7544bbc2981d3b0c"
+      "bytes": 24216,
+      "sha256": "02b27a76783f3233c856b4e3160dec2f0f1dfcfe86747c6cfa4e0559a3733077"
     },
     {
       "id": "noticeboard",
@@ -3930,8 +3930,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 21936,
-      "sha256": "97d36bd36f1e2300bb6da4b81c1936bb8f7443dee4b65490c76cd7d2d19f314c"
+      "bytes": 25444,
+      "sha256": "628edfafd3ca5d199966e9b47f96dde89686b44d17be2d3d271b7fc6a092e5d0"
     },
     {
       "id": "bench-log",
@@ -3998,8 +3998,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 10080,
-      "sha256": "c743f5321e36ee49a8b9c17c19d291a275ff3f6573e5b4ad469bd35dcbefff69"
+      "bytes": 11600,
+      "sha256": "80293fb66e1f877260a61ed9887eee297542b6c8a52712605c8da2d9c4498753"
     },
     {
       "id": "market-stall",
@@ -4105,8 +4105,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 66996,
-      "sha256": "df8847c0dbfe8e28dc42b5099e937b959c566b76b1bc4c521d0b890bb6b71335"
+      "bytes": 77496,
+      "sha256": "9ca6be5170d7cf8a78b5c890d636b76ea74ce45920b32a02a54616c9a76a90bf"
     },
     {
       "id": "merchant-wagon",
@@ -4210,8 +4210,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 152504,
-      "sha256": "ab779e0e9af49f29a5c5e541b76c6604c272254568b35437413a16c121f747f7"
+      "bytes": 176212,
+      "sha256": "a13426a6b2c83bd6b910d401ba0060287208193addf5804d131272bc178401d0"
     },
     {
       "id": "tent-caravan",
@@ -4342,8 +4342,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 25448,
-      "sha256": "95963c0297108c65152217e8a2c43e8fda8c731298de4ec1c1329b52861904a0"
+      "bytes": 29432,
+      "sha256": "b0efe7406ea73384aafbe18d2b8935f90a6d5a46d853b8900a5af39cda4df35f"
     },
     {
       "id": "hegemony-standard",
@@ -4413,8 +4413,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 36288,
-      "sha256": "cc185418fe11448e9e751361125b64c7072bdcf3ea9a5a57191e7de3185838e9"
+      "bytes": 41968,
+      "sha256": "56919c640f2d6b3d9eca03f8f2068844750ec51a5f8d0b3b1eae285fb0257de8"
     },
     {
       "id": "waystone",
@@ -4485,8 +4485,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 37900,
-      "sha256": "ca8a9b24c9c1e45f38a6a9518ac6ea69cd42e750e5af6a8c907d78ee2f9039ca"
+      "bytes": 43856,
+      "sha256": "35a623e4e364f9262dfc72928d572b13a00d99633363ae95fe763d8d2d4a6d0b"
     },
     {
       "id": "boat-wreck",
@@ -4616,8 +4616,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 141436,
-      "sha256": "5ab172e6dfdb56cb4307381a70b529792e861aa0865de14d0c3bef6aec5b7952"
+      "bytes": 163224,
+      "sha256": "13fa913645bde2cf47df4737b07a3302ee91dcae1058d3a80404d43d35a3c1a6"
     },
     {
       "id": "paving-cobble",
@@ -4655,8 +4655,8 @@
           "type": "walkable"
         }
       ],
-      "bytes": 49368,
-      "sha256": "1aba8fe12540201b1d3529c10125b14d6f861d5bb5089a2051cf2a302bd4c0c4"
+      "bytes": 57004,
+      "sha256": "f14d71a3f6aedb7331ba5e0051407b5bbb1dea6fa0c2650ebeabe099103d3a54"
     },
     {
       "id": "paving-planks",
@@ -4694,8 +4694,8 @@
           "type": "walkable"
         }
       ],
-      "bytes": 10356,
-      "sha256": "ec44d88f425a12372e5fc4c40d86ebcdf060e14ba3b4b5f8fca069303657f2d5"
+      "bytes": 11984,
+      "sha256": "8abbe48dfe9dbf3223ce3166fd51d2ff96fa9d56dbd2dc1e75cf3d959987f169"
     },
     {
       "id": "paving-gravel",
@@ -4733,8 +4733,8 @@
           "type": "walkable"
         }
       ],
-      "bytes": 45352,
-      "sha256": "143b7799764b1ac8314d8cdbe12f117383472ed3a0af361dbaf1324a7370cc4c"
+      "bytes": 52360,
+      "sha256": "af0d55c9aacf5502c47c864f08327d504e2ac4ee2ddb840f0d6481645379d635"
     },
     {
       "id": "glowcap-giant",
@@ -4804,8 +4804,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 139724,
-      "sha256": "3731a1e8e462bd9a7960f26d26a7e05c7841e1b433495fed5a36b137d92af742"
+      "bytes": 161128,
+      "sha256": "58148893f49c9b3bf9a394e576babbbe552e0c3b958f02f41b367bd4a36e8f3f"
     },
     {
       "id": "glowcap-cluster",
@@ -4877,8 +4877,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 172860,
-      "sha256": "c1445cabf615c08cdbd2d8ac76263fb28d27aa6527725791f465e3ed0fee98d0"
+      "bytes": 199380,
+      "sha256": "cfa57d83f674ef7d29b3ddc072319679efbbd6daf1a50174782f69f4c2f32e5d"
     },
     {
       "id": "glowcap-violet",
@@ -4949,8 +4949,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 101316,
-      "sha256": "d53a00afd619481c3f5cda23d4165879baef380285d0eed34ceb1a77cb180a54"
+      "bytes": 116920,
+      "sha256": "357289a75dbd2e8ec998ce7033837c056c03260de46b315a5716649236ecd8a4"
     },
     {
       "id": "ambercap-cluster",
@@ -5021,8 +5021,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 135884,
-      "sha256": "49f7622cb39e0fc6ff17106ce269d70a99f41d282ab75a880763f2df25e46258"
+      "bytes": 156740,
+      "sha256": "2951689fa095bc89c37cf39843b7689def47a27ee5975839aa6ba16c370e8ba9"
     },
     {
       "id": "lilycap-pads",
@@ -5064,8 +5064,8 @@
         }
       ],
       "waterline": true,
-      "bytes": 92928,
-      "sha256": "b919022ed145ac1dc00a26ec94a0d87646e776f454b0b69f7b2f19d6512d1e82"
+      "bytes": 107392,
+      "sha256": "491d2d9c3ae2c3cd9cd9253fe87f8c76decc0a552cc4cf9cb9194d4d96d490b7"
     },
     {
       "id": "cave-rock-mossy",
@@ -5197,8 +5197,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 108460,
-      "sha256": "50858e4fa25aaf28a28c1622cae1ba1457c25c821baec43bd43b080fd995c670"
+      "bytes": 125144,
+      "sha256": "af9bb17805c995270b59d1d3e6fb02f9063df6543a4f9271f55d78d77fb166bd"
     },
     {
       "id": "skiff-lantern",
@@ -5300,8 +5300,8 @@
         }
       ],
       "waterline": true,
-      "bytes": 71232,
-      "sha256": "c383cfe599b913e86e7792188cef27bd566a165f50967526146d6ad3bc2246fb"
+      "bytes": 82296,
+      "sha256": "4c2833b0acde7bf3eb55f2ee74a489ed2786af5f8bfc90a42b04b6172b19e122"
     },
     {
       "id": "grove-spirit",
@@ -5340,8 +5340,8 @@
           "type": "walkable"
         }
       ],
-      "bytes": 15596,
-      "sha256": "01d03b12c48b85d3d312c3cbe662b26586b0abbab77ba26df659214da1d09019"
+      "bytes": 17832,
+      "sha256": "5773be83e9fd8b39df24126a84fdb56c8b6482ac62b15518a4f21b010b040c0a"
     },
     {
       "id": "glowfin-newt",
@@ -5410,8 +5410,8 @@
         }
       ],
       "waterline": true,
-      "bytes": 39564,
-      "sha256": "609267da312e024adf83e616809c399791558f97a4e1fea205cad8de5a4c5992"
+      "bytes": 45292,
+      "sha256": "511771463d3b042ebaf7ac3bf8fb2ceec675b324ae42ed0166a53bfac914fb0a"
     },
     {
       "id": "glow-motes",
@@ -5450,8 +5450,8 @@
         }
       ],
       "hover": true,
-      "bytes": 37348,
-      "sha256": "a9521666511f616fc92905f800e9a76c735c0bb02ed8145daa47810c5b54426b"
+      "bytes": 43156,
+      "sha256": "76c17fd2755bb9f49c227d68fa9cf234799a35dc65970f1615e64a8ff9a24593"
     },
     {
       "id": "wellkeeper",
@@ -5583,8 +5583,8 @@
         }
       ],
       "waterline": true,
-      "bytes": 92124,
-      "sha256": "7997ac7eb1601efa18b66a1f18c33c214f84cff6c29329d31831c34495afbc2c"
+      "bytes": 106132,
+      "sha256": "e12fb9e39668a81c2cba4a33ddd65b3b1918ec7f730b08a9fde4d28c1661131f"
     },
     {
       "id": "axe",
@@ -5626,8 +5626,8 @@
         "axis": "+Y",
         "edge": "+Z"
       },
-      "bytes": 10848,
-      "sha256": "a7401fefb6c14659b1ce4c0830868aa2b62393259834746c45fb7e7e426815d7"
+      "bytes": 12592,
+      "sha256": "6beb0b904911bb6597eb80df2203e481dfc55a77a55c4d32b399a17e23f6da99"
     },
     {
       "id": "pickaxe",
@@ -5669,8 +5669,8 @@
         "axis": "+Y",
         "edge": "+Z"
       },
-      "bytes": 15856,
-      "sha256": "4c11c789d5bcdd38e8305cccaae4cfbea8290b538d65094628a5baef6d66aa3f"
+      "bytes": 18372,
+      "sha256": "0ef8f3b2a839febfea306781b92e794994f5ce9ab876f7d0d730d46a1ce56e08"
     },
     {
       "id": "hammer",
@@ -5712,8 +5712,8 @@
         "axis": "+Y",
         "edge": "+Z"
       },
-      "bytes": 11784,
-      "sha256": "1d3c73e1721edf36cd815962ef8fb36462e9667b87c1695e35a6da557cbb7b41"
+      "bytes": 13672,
+      "sha256": "fea79fa855a005605cef53a7b341ad4b08b2abb5f9f28500cfee92d9f215bebc"
     },
     {
       "id": "sickle",
@@ -5754,8 +5754,8 @@
         "axis": "+Y",
         "edge": "+Z"
       },
-      "bytes": 12252,
-      "sha256": "7fc01fce9ea2caa92aaa0ac9ebc586aa714b891d14587064db98929379cb4972"
+      "bytes": 14176,
+      "sha256": "104d24a7436c486945a1445cc15ae083e1c27bc24029f8cfe1fe8e5c0bfa07f8"
     },
     {
       "id": "knife",
@@ -5796,8 +5796,8 @@
         "axis": "+Y",
         "edge": "+Z"
       },
-      "bytes": 6956,
-      "sha256": "8537f130386fa231392d69c553c0cd3b5b2722c288cc8eee7d4dffcabc0c458e"
+      "bytes": 8060,
+      "sha256": "c033d97c92a62de18ace932fcfc86f9e6fbd4a8334bb6b3fcdca427ec89990b5"
     },
     {
       "id": "sword",
@@ -5840,8 +5840,8 @@
         "axis": "+Y",
         "edge": "+Z"
       },
-      "bytes": 13520,
-      "sha256": "d81245695dcf27b4648755aab0f6dcd559ee5b4e67b4083b25c25ce1e7e664fa"
+      "bytes": 15724,
+      "sha256": "e385dea566e9878120fd0228f6526ad1e4d772241e60aff8527d4eb5a00dc666"
     },
     {
       "id": "bow",
@@ -5882,8 +5882,8 @@
         "axis": "+Y",
         "edge": "+Z"
       },
-      "bytes": 24432,
-      "sha256": "5bc7d509add4bfbb5c9e0a7a07bdd01f8c1dfd61d9808adb0e1aa949be706599"
+      "bytes": 28224,
+      "sha256": "635e94fd3f7a759f479e5c8ae1ded63dbdb6e4a5d73756f8abb9e66533ead0a3"
     },
     {
       "id": "spade",
@@ -5924,8 +5924,8 @@
         "axis": "+Y",
         "edge": "+Z"
       },
-      "bytes": 11320,
-      "sha256": "548e7e10e3fd3d8e9886b86e39722702a4875a13e5721d02a24c99966613cd5e"
+      "bytes": 13100,
+      "sha256": "e2acd4620c85a164cc5224e9a9a5530d4a002be52124be2f3c9bfafd0b7fbe23"
     },
     {
       "id": "torch",
@@ -5968,8 +5968,8 @@
         "axis": "+Y",
         "edge": "+Z"
       },
-      "bytes": 15304,
-      "sha256": "4c34f7a6a4f768edd7031cdd0b64ceeb08161081c5debb0a05e0d936e8b18c4e"
+      "bytes": 17788,
+      "sha256": "e6bc956f633b1c8406ddf55f2817b9c98662c86b47ef1669dfa2b369cc6d7716"
     }
   ]
 }

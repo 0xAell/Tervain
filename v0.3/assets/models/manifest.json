@@ -33,13 +33,13 @@
       },
       "glb": {
         "path": "glb/buildings/tervain_cottage_rillford.glb",
-        "bytes": 270240,
-        "sha256": "59811724559faf31886a296e2c2c063c2bbdf7ccbe76741d9a587d3b84100cb4"
+        "bytes": 270040,
+        "sha256": "9c972a9805e6ea607275517ebfc29704b1606d9ea87d1e74e6aac2f56aa05129"
       },
       "fbx": {
         "path": "fbx/buildings/tervain_cottage_rillford.fbx",
-        "bytes": 86428,
-        "sha256": "81e383d553d9837ed5156c2352e4317e25cb13f99a1b5b8d51772db783dc398e"
+        "bytes": 83020,
+        "sha256": "ce8c70c0d23102acbf1501517d5d4492bdf094c24ffd3b161d4563f6ea2157ff"
       }
     },
     {
@@ -59,13 +59,13 @@
       },
       "glb": {
         "path": "glb/buildings/tervain_watermill.glb",
-        "bytes": 259360,
-        "sha256": "d187d62686538e0bdb7ee1119f673b2b6975b6f17f61b994ee6805e6a76eaa3e"
+        "bytes": 259156,
+        "sha256": "ab725cab22bfc22b44290de8b826729e8ea52f644cebf16c5c5dee130d7e5e89"
       },
       "fbx": {
         "path": "fbx/buildings/tervain_watermill.fbx",
-        "bytes": 95820,
-        "sha256": "4bafd6ab5b8261263b49f4eeddc0a9d501996b5e8b75f438bc38fa490f5090a6"
+        "bytes": 92556,
+        "sha256": "491836f9d36222b3c30871d3198187cefbad0cd4062322ae7970f4e8d7a6b14f"
       }
     },
     {
@@ -85,13 +85,13 @@
       },
       "glb": {
         "path": "glb/buildings/tervain_spring_shrine.glb",
-        "bytes": 131708,
-        "sha256": "1b44260201d79b05afee917aed7b51225c01e1c9082002eddf67515765dbd88e"
+        "bytes": 131504,
+        "sha256": "14a2a13da75fa54329fa173ad072b311e826b136efccd17691ca8738e542e97a"
       },
       "fbx": {
         "path": "fbx/buildings/tervain_spring_shrine.fbx",
-        "bytes": 56252,
-        "sha256": "30629b9199307faf164cee3f7b3ecf3370dc41385a2d630b37e303cfdc4f9f26"
+        "bytes": 53772,
+        "sha256": "33687cec56dfd51473d44df90716eb640ecbb48dca798e33d0e375c92cd2a32a"
       }
     },
     {
@@ -111,13 +111,13 @@
       },
       "glb": {
         "path": "glb/buildings/tervain_hegemony_watchtower.glb",
-        "bytes": 162012,
-        "sha256": "187d5d6b37b02e13c9697aa67052f3dd02e2a5f6ad2524a2f576fb34dd607846"
+        "bytes": 161884,
+        "sha256": "2ea351c586baf27383fe87b2b4cf650f395b93a46367890051173af4186c04cf"
       },
       "fbx": {
         "path": "fbx/buildings/tervain_hegemony_watchtower.fbx",
-        "bytes": 56364,
-        "sha256": "b396743dcca5a7673fb4113b4c46a36760e2f4879faa931ed69236e2a7b5bb16"
+        "bytes": 53932,
+        "sha256": "c6b7b21dbc7adf5c33564b53f8f81d5ff8c88b089d1bb494fa25fa7564b106c1"
       }
     },
     {
@@ -137,13 +137,13 @@
       },
       "glb": {
         "path": "glb/buildings/tervain_waystation_pavilion.glb",
-        "bytes": 224700,
-        "sha256": "6d6c197cece70a04e4da09b261b0024aab6b2c571436af1233380bdc552800b1"
+        "bytes": 224572,
+        "sha256": "705d6cdd738fb37ff1f34938c272e41bc51c56c63c4ca162bd03f5f3c390f2eb"
       },
       "fbx": {
         "path": "fbx/buildings/tervain_waystation_pavilion.fbx",
-        "bytes": 80204,
-        "sha256": "f502f99804631e89fd0a966db0fb753f68c51204eefbc372d80b1d0490ccc08b"
+        "bytes": 76972,
+        "sha256": "113b22dd8cb7a17327771417679ecc7caad6befcf0d331c11a90e175250716ff"
       }
     },
     {
@@ -164,12 +164,12 @@
       "glb": {
         "path": "glb/buildings/tervain_bell_belfry.glb",
         "bytes": 126720,
-        "sha256": "440831de4600d3d1486b9efe543d27939a564263b4358234627ea2d438652eca"
+        "sha256": "cd8e381fb86306a28e84cd66ecf5471eb5a81794aa20ddc921abcd5890f94520"
       },
       "fbx": {
         "path": "fbx/buildings/tervain_bell_belfry.fbx",
-        "bytes": 54780,
-        "sha256": "f48aaf72d4ee9476e50cc9b8741cd6f676e42528d46bedc4ef4f11a61373681c"
+        "bytes": 52156,
+        "sha256": "fc034fe764e9e5a7c9d00151e9b109da57ed0d172896f95330be27450874154c"
       }
     },
     {
@@ -189,13 +189,13 @@
       },
       "glb": {
         "path": "glb/stations/tervain_campfire_hearth.glb",
-        "bytes": 88400,
-        "sha256": "99a3f7a85763114aba2ef49d86f135c49ad9d2012e65d83886048aaf63f09e0c"
+        "bytes": 88200,
+        "sha256": "238f7eb4ad78aa851fdc8db54b719b64e7507e48c059c527f6bdf467a7ba0788"
       },
       "fbx": {
         "path": "fbx/stations/tervain_campfire_hearth.fbx",
-        "bytes": 58572,
-        "sha256": "afaeb1fbec45a82fd5ea53a8465cfde42a7cde117126ab66a01f456847f42e69"
+        "bytes": 56220,
+        "sha256": "21817718255b2823b3cb77577c6270f84d4238b58dde80d96ffe66dccfa71559"
       }
     },
     {
@@ -215,13 +215,13 @@
       },
       "glb": {
         "path": "glb/stations/tervain_field_anvil_forge.glb",
-        "bytes": 99248,
-        "sha256": "b78ff8d484808ec41d9960dc224cc968ea380fa19243dc0a21e3e9e9429359f7"
+        "bytes": 98964,
+        "sha256": "10fbe063a8cbdb1dbbdfc95af061073958c7582bf29273311168fe98070fe363"
       },
       "fbx": {
         "path": "fbx/stations/tervain_field_anvil_forge.fbx",
-        "bytes": 53596,
-        "sha256": "f739bd43e798be3ab37ab673cccb84d0be5f89af847a7cf2167d9192b119b28e"
+        "bytes": 50796,
+        "sha256": "b1c613d6fd399d208e9a6c230af0463e426191cca8c9a64db12b53f8f71b6592"
       }
     },
     {
@@ -241,13 +241,13 @@
       },
       "glb": {
         "path": "glb/stations/tervain_apothecary_bench.glb",
-        "bytes": 186584,
-        "sha256": "b58e65851df3ec44c13602e0440df749856d4962bdf947a34d21c5423b827db6"
+        "bytes": 186304,
+        "sha256": "09a6fd308fe748899d5ef32ee6a24b9a0c098b8a6bcf22e41b3742249db4a223"
       },
       "fbx": {
         "path": "fbx/stations/tervain_apothecary_bench.fbx",
-        "bytes": 80188,
-        "sha256": "cdd2b83ec0efc73618a0d8b344614200cb0325a78a97df17c127eb666b84073d"
+        "bytes": 77084,
+        "sha256": "5f9a625633aec04e3b9b6456c58cbe2b65add981e13de4abfb445ca9ccf6fa84"
       }
     },
     {
@@ -267,13 +267,13 @@
       },
       "glb": {
         "path": "glb/stations/tervain_sluice_gate.glb",
-        "bytes": 84248,
-        "sha256": "e3e63885950d52ebbfa8afdbe434037dc678892401a2f5d6613799aa77444558"
+        "bytes": 84168,
+        "sha256": "905d11e794e0579cf82bccf93b9609e26d46ad37ea651aae45b557b7e2f877d8"
       },
       "fbx": {
         "path": "fbx/stations/tervain_sluice_gate.fbx",
-        "bytes": 42428,
-        "sha256": "822857a48357cbd1ba6eafb78f4c12101a8e1300353526735902f4980a4c9f1a"
+        "bytes": 40348,
+        "sha256": "46268b255c31f56d1e7e54267c48c06a81302d17533629beca3efc8c949af94f"
       }
     },
     {
@@ -293,13 +293,13 @@
       },
       "glb": {
         "path": "glb/stations/tervain_quarry_crane.glb",
-        "bytes": 45180,
-        "sha256": "39a50f028f785ef299cc171ffd70e4fb5c8d436376da634a41841ca3c1306356"
+        "bytes": 45184,
+        "sha256": "fc50c8f590ff1a2b279559a051d721bc4849b93412fe95070a24c69b516489cb"
       },
       "fbx": {
         "path": "fbx/stations/tervain_quarry_crane.fbx",
-        "bytes": 35756,
-        "sha256": "6ed4dc4ee50bc719b5ef6256829d26cdf0b147a21ee657f663240be0ff27130e"
+        "bytes": 34396,
+        "sha256": "48a08a264a37069709842b2a185581f1617d00d51cfb8ae4ee3da0904247c0b6"
       }
     },
     {
@@ -319,13 +319,13 @@
       },
       "glb": {
         "path": "glb/props/tervain_shattered_skiff.glb",
-        "bytes": 69260,
-        "sha256": "f4b4455aedd40db4aa29c7b8a9cdb7f0998ab6de5ac36bccc03f49844210d842"
+        "bytes": 69264,
+        "sha256": "52a0c8e41ec411ad5b10cabba130b22f03792288d059c945321d5b3ce8d11710"
       },
       "fbx": {
         "path": "fbx/props/tervain_shattered_skiff.fbx",
-        "bytes": 49628,
-        "sha256": "ae0e248be0f07e0da13aa4f54237ddf451cd402b87af0a2732d08075f9813ebb"
+        "bytes": 48188,
+        "sha256": "0f92ed152554d4bcd889a52d7d8e0b9307a5dc36ea9d69e2fdd07ecf0a324857"
       }
     },
     {
@@ -345,13 +345,13 @@
       },
       "glb": {
         "path": "glb/props/tervain_road_fingerpost.glb",
-        "bytes": 60508,
-        "sha256": "01c0e296aa277a0c8a7d6f85864cc265a1214816c5d97031968c9115376e27f5"
+        "bytes": 60384,
+        "sha256": "8d6b5ce0e5c69bd7be5f42e409f50adda1cca013d9264a29905ee97d3cf531dd"
       },
       "fbx": {
         "path": "fbx/props/tervain_road_fingerpost.fbx",
-        "bytes": 41260,
-        "sha256": "51677bba46ba65fbaf58f61cfaf6c1fdf5ad5d366363fddcbe670ecd39c80c2c"
+        "bytes": 39548,
+        "sha256": "86f70d1cd59dbfffcd551c4706c3acd8ae4bb539da7b32e2fd05dfb78e1a0814"
       }
     },
     {
@@ -371,13 +371,13 @@
       },
       "glb": {
         "path": "glb/props/tervain_witness_stone.glb",
-        "bytes": 47104,
-        "sha256": "e7ffe7f78dc67f992b6dea648679a23fa1fffca858f1d2a769eaf42c549be665"
+        "bytes": 46980,
+        "sha256": "d44b667d6d33c3616e9e245e3ebe88871f496e7d3b0ac52950c7d8cff1c2a2b9"
       },
       "fbx": {
         "path": "fbx/props/tervain_witness_stone.fbx",
-        "bytes": 35756,
-        "sha256": "860ffc86e70f8debcdffc2e30c0818e475d8e38e361831ecddc519f8c6a9ee0b"
+        "bytes": 34028,
+        "sha256": "2ffe14bb922a6c07223d7987685184ca06bc95ef024d83b4f99c4e8c56ba7119"
       }
     },
     {
@@ -398,12 +398,12 @@
       "glb": {
         "path": "glb/props/tervain_ruined_archway.glb",
         "bytes": 67716,
-        "sha256": "b4f991473be1163b5ae5d1d82b853db52585fb0e4405b6430fc489023e77d83a"
+        "sha256": "8603c506e1f25ba38b6b94232da771a1ac49373f1c03c99fc05efd5f97a27fc9"
       },
       "fbx": {
         "path": "fbx/props/tervain_ruined_archway.fbx",
-        "bytes": 41036,
-        "sha256": "05ddab4a8a9ee3444d9a82b2868714a1c26b25cc0c5e6a4883a343550e245feb"
+        "bytes": 39388,
+        "sha256": "f2e95b03f7e0161417e6783279494edf1a6acd47137fa3017afb6813c0d8f2c0"
       }
     },
     {
@@ -424,12 +424,12 @@
       "glb": {
         "path": "glb/props/tervain_timber_footbridge.glb",
         "bytes": 145184,
-        "sha256": "afd37061d2b479cbda9c0ecd82498ccd5b8e37329a21c892a0ee834898d876f4"
+        "sha256": "bf684b99911e2b572e7d4a6fb111781c1eb75201f851ed804d18b1c90575a3d3"
       },
       "fbx": {
         "path": "fbx/props/tervain_timber_footbridge.fbx",
-        "bytes": 54956,
-        "sha256": "d728d825bdcf5b2b48569785c364643fc0d6d091d6c806fea015edf6f93c6a6b"
+        "bytes": 53212,
+        "sha256": "f2b75b8f0184e6a38598904d165608d22f7a0e52e5cf4df2f2c0c9e886fa9c2e"
       }
     },
     {
@@ -450,12 +450,12 @@
       "glb": {
         "path": "glb/nature/tervain_silver_fir.glb",
         "bytes": 43924,
-        "sha256": "bd7a44686dc5590e09949f16b7bbc1351f3765eff1b64eed2156779da52cbc55"
+        "sha256": "6125394f5bec41ca20f56d6dccab4084c33081fa457a7269a38829f36eef8b45"
       },
       "fbx": {
         "path": "fbx/nature/tervain_silver_fir.fbx",
-        "bytes": 34460,
-        "sha256": "f078c5befc39f925df45eed6f4dbdc3bff275b6ec6177a63f3dd95a778e3335d"
+        "bytes": 32844,
+        "sha256": "e22902039cc8cd6a3a628fc116900b697ad6ffdc095e9060059804ce6dd879e1"
       }
     },
     {
@@ -476,12 +476,12 @@
       "glb": {
         "path": "glb/nature/tervain_coastal_birch.glb",
         "bytes": 92188,
-        "sha256": "955122eeeaedbd5ce0c3543179a6fc042223bb750aba5435bd835d408cf25b22"
+        "sha256": "d9ed982915f2235892beb558bab63269c5e20c370c5969232e8cb95a0f183e3f"
       },
       "fbx": {
         "path": "fbx/nature/tervain_coastal_birch.fbx",
-        "bytes": 52748,
-        "sha256": "62238285ec7d8acb25b6147b0aff8f4fb413aa9b406087c9af404603d5ddb886"
+        "bytes": 50940,
+        "sha256": "8d87c5d110d51814bcddf12554a4df19e5ed49ac647ecbc76c8126848d769da5"
       }
     },
     {
@@ -502,12 +502,12 @@
       "glb": {
         "path": "glb/nature/tervain_ancient_oak.glb",
         "bytes": 129996,
-        "sha256": "306f16f2b4104690883efd0a70ffbe9e1360f2faf83de32c8544c010a673a06d"
+        "sha256": "024f0b5c5c9cb9d1945d79699d80b1165ddcf4fbdbdf86750f41c9796dd2900d"
       },
       "fbx": {
         "path": "fbx/nature/tervain_ancient_oak.fbx",
-        "bytes": 68732,
-        "sha256": "3b95dfc46092138afbc8dfac72e4a3a7fb11231a95cd05e0c84ebd8518b48185"
+        "bytes": 66508,
+        "sha256": "a69576051298bd5aff1e020b3a6b7f2c9a76a50f0409a0af1b2536f5e3acf004"
       }
     },
     {
@@ -527,13 +527,13 @@
       },
       "glb": {
         "path": "glb/nature/tervain_schist_outcrop.glb",
-        "bytes": 48004,
-        "sha256": "f5d7130250e929684804c6c7434570d755a7481241d48df90e067cbe83764c55"
+        "bytes": 47908,
+        "sha256": "60505bcdc38dc1e231212b7d650e4fd51068e67efa9e5c8b44d33b282a905431"
       },
       "fbx": {
         "path": "fbx/nature/tervain_schist_outcrop.fbx",
-        "bytes": 40732,
-        "sha256": "539d03ffe3bdc008093e7c220d061d31b98b9113bd902f1fe81d62d66be0b1d3"
+        "bytes": 39404,
+        "sha256": "fd9de9d4e3a397ed8a02fddde3c0b059b6e2d6bb42cc235763968b4c42804c87"
       }
     },
     {
@@ -553,13 +553,13 @@
       },
       "glb": {
         "path": "glb/nature/tervain_hex_plinth_garden.glb",
-        "bytes": 166168,
-        "sha256": "e04da3913594c54d69a435dce4aa40459a9b3e26befb6e99354e6293d3a539e4"
+        "bytes": 165960,
+        "sha256": "b144a9e7b9791bfb4be7805960c5294f9be3691709f97212f4f7da54d6ba802c"
       },
       "fbx": {
         "path": "fbx/nature/tervain_hex_plinth_garden.fbx",
-        "bytes": 71436,
-        "sha256": "ed0b85e73b6685de5ff1230b2132a42a336ba0d0435d652bd0dfdba9bc05714b"
+        "bytes": 67340,
+        "sha256": "4429ab8d183431e2f2deed49b9d1be72d41704277bc580a8e1cea15eb7551907"
       }
     },
     {
@@ -580,12 +580,12 @@
       "glb": {
         "path": "glb/characters/tervain_wanderer_hero.glb",
         "bytes": 129176,
-        "sha256": "f59045db742c2e620e627c3e01f2ea533aad0e9320d1efff897cc65efafed5de"
+        "sha256": "72c5a8e3c637eb7023f34d4fd1578e4908452f958558477169475f2718d98140"
       },
       "fbx": {
         "path": "fbx/characters/tervain_wanderer_hero.fbx",
-        "bytes": 61292,
-        "sha256": "10de5e9d561da7368056181678d0cb6417f760b4e28ac0acfc395c3b901710d1"
+        "bytes": 58860,
+        "sha256": "7ec42c9fcc420c281e680fe45ef48e8e7a4462571f1d1ecc8253b38236a94bc8"
       }
     },
     {
@@ -605,13 +605,13 @@
       },
       "glb": {
         "path": "glb/characters/tervain_thornback_boar.glb",
-        "bytes": 75772,
-        "sha256": "ba0745497dc724ef06c553f5ff4b7049555079c2fa81b3b3e6170e0616bcc7b6"
+        "bytes": 75644,
+        "sha256": "0e5f82c1b81761c82e9245203f814ac7a0088450d5c6c0f9d57f651b9c787906"
       },
       "fbx": {
         "path": "fbx/characters/tervain_thornback_boar.fbx",
-        "bytes": 45612,
-        "sha256": "d58c0a5201f110f03c34fc8ef31463f4e2d1cba68209cbe5d4c7fc77241aa4c3"
+        "bytes": 44396,
+        "sha256": "46910c454388d2e02245757faf1923efae4246653ee8cd4d2bd38834afbc5e7b"
       }
     },
     {
@@ -631,13 +631,13 @@
       },
       "glb": {
         "path": "glb/characters/tervain_barrow_sentinel.glb",
-        "bytes": 115384,
-        "sha256": "c508e335363ba72080a48ddc98db9d6dd3344dc8477c60d4c7e442b1d3336b5c"
+        "bytes": 115260,
+        "sha256": "6b99e628d1204576a2c6fa83f7321ea857d7b9d1b813b0e5e6f9d41a3cae7884"
       },
       "fbx": {
         "path": "fbx/characters/tervain_barrow_sentinel.fbx",
-        "bytes": 57084,
-        "sha256": "b526a09967dae14349ee154a783e829607a6932833c2406cde39435dd83b2775"
+        "bytes": 54060,
+        "sha256": "68d11c0080ff6fbc8629489368aaaf9ee9e3ca2261abbf595cdeb7998585f779"
       }
     }
   ]

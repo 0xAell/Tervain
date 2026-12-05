@@ -1,9 +1,7 @@
 :root {
   color-scheme: dark;
-  --ink: #253236;
-  --paper: #f3e9d3;
-  --gold: #e8c587;
-  --line: #d9c29b70;
+  --line: color-mix(in srgb, var(--gold) 43%, transparent);
+  --panel: color-mix(in srgb, var(--ink) 94%, transparent);
 }
 * {
   box-sizing: border-box;
@@ -12,7 +10,7 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: #273d36;
+  background: var(--ink);
   color: var(--paper);
   font-family: Georgia, 'Times New Roman', serif;
 }
@@ -31,7 +29,7 @@ button {
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #ffe49b;
+  outline: 2px solid var(--gold);
   outline-offset: 4px;
 }
 #world {
@@ -51,7 +49,7 @@ a:focus-visible {
   align-items: center;
   pointer-events: none;
   background:
-    linear-gradient(90deg, #263a36e3, #2941398f 33%, transparent 72%),
+    linear-gradient(90deg, color-mix(in srgb, var(--ink) 89%, transparent), color-mix(in srgb, var(--pine) 56%, transparent) 33%, transparent 72%),
     linear-gradient(0deg, #203733b5, transparent 25%);
 }
 .cover {
@@ -91,7 +89,7 @@ h1 {
   font-style: italic;
   font-size: clamp(20px, 2.1vw, 33px);
   margin: 0;
-  color: #f4dfa9;
+  color: var(--gold);
 }
 .chapter span {
   width: 44px;
@@ -102,19 +100,19 @@ h1 {
   max-width: 315px;
   font-size: 18px;
   line-height: 1.5;
-  color: #eee8d7;
+  color: var(--paper);
   margin: 1.4em 0;
 }
 .primary {
-  background: #edd09a;
-  color: #2b372e;
+  background: var(--gold);
+  color: var(--ink);
   padding: 0.83em 1.75em;
   border-radius: 2px;
   box-shadow: 0 2px 16px #172c252b;
   font-size: 17px;
 }
 .primary:hover {
-  background: #f8e0af;
+  background: color-mix(in srgb, var(--gold), var(--paper) 45%);
 }
 button:disabled {
   opacity: 0.72;
@@ -123,7 +121,7 @@ button:disabled {
 .text {
   display: block;
   background: transparent;
-  color: #f2dfae;
+  color: var(--gold);
   text-decoration: underline;
   text-underline-offset: 0.3em;
   margin: 14px 0;
@@ -140,7 +138,7 @@ footer {
   align-items: center;
   font-size: 11px;
   letter-spacing: 0.15em;
-  color: #f2e8c9;
+  color: var(--paper);
   pointer-events: auto;
 }
 footer a {
@@ -161,8 +159,8 @@ footer a {
 nav button,
 .verbs button,
 #use {
-  background: #263332ee;
-  color: #f7ecd2;
+  background: var(--panel);
+  color: var(--paper);
   box-shadow: 0 2px 12px #14292038;
   border: 1px solid var(--line);
   border-radius: 3px;
@@ -190,11 +188,11 @@ nav button,
   line-height: 1.2;
 }
 .log i {
-  color: #ebd393;
+  color: var(--gold);
   font: 17px system-ui;
 }
 .log:hover {
-  border-color: #f2cd88;
+  border-color: var(--gold);
 }
 nav {
   position: absolute;
@@ -227,7 +225,7 @@ nav button,
 #hearts i {
   width: 21px;
   height: 5px;
-  background: #c78061;
+  background: var(--danger);
   border-radius: 2px;
 }
 #hearts i.spent {
@@ -235,7 +233,7 @@ nav button,
 }
 #pack {
   font-size: 11px;
-  color: #e3d2aa;
+  color: var(--linen);
   line-height: 1.55;
 }
 .verbs {
@@ -247,7 +245,7 @@ nav button,
 }
 kbd {
   font-size: 10px;
-  color: #c9b891;
+  color: var(--linen);
   margin-left: 5px;
 }
 .verbs button:hover,
@@ -261,7 +259,7 @@ kbd {
   right: 0;
   text-align: center;
   font-size: 10px;
-  color: white;
+  color: var(--paper);
   text-shadow:
     0 1px 4px #132823,
     0 1px 8px #132823;
@@ -279,7 +277,7 @@ kbd {
   bottom: 118px;
   max-width: min(88vw, 530px);
   padding: 5px 12px;
-  background: #243334ed;
+  background: var(--panel);
   font: 15px/1.4 Georgia;
   color: var(--paper);
   border-radius: 2px;
@@ -300,9 +298,9 @@ kbd {
 }
 dialog {
   width: min(420px, 90vw);
-  background: #293a38;
+  background: var(--ink);
   color: var(--paper);
-  border: 1px solid #b89f6b;
+  border: 1px solid var(--gold);
   padding: 28px;
   box-shadow: 0 10px 65px #1119;
 }
@@ -322,7 +320,7 @@ dialog .controls {
   font:
     14px/1.6 system-ui,
     sans-serif;
-  color: #d4d1bb;
+  color: var(--linen);
 }
 dialog .text {
   margin-bottom: 0;
