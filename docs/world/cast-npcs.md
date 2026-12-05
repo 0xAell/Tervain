@@ -178,7 +178,7 @@
 - **Backstory:** Niece of formidable **Speaker Astrid Greycairn**, Ila walked south out of the Rimeward passes two seasons ago partly to earn coin for her clan's winter grain and mostly to prove to her noisy uncles that she could read wet masonry better than any lowland master. When she spotted fresh stress fractures beside Bellwether's sluice, nobody listened because she had snow-clan mud on her boots — and then an angry bull **Thornback Boar** pinned her on the Cut ledge from dawn onward. She is your living bridge from Act I straight into the heart of Rimeward Heights in Act II.
 - **Personality Traits:** *(1)* Reads cracked rock like gossip — can tell a flood-shift from a pick-crack at ten paces. *(2)* Laughs brightest right after almost getting killed, purely to keep her knees from shaking.
 - **Ideal:** *Don't Hunt a Villain When the Beam Is Rotten.* Look for who will keep the pieces standing next spring.
-- **Bond:** Clan Greycairn — especially Aunt Astrid, even though they argue every Christmas over whether lowland cider counts as a real drink.
+- **Bond:** Clan Greycairn — especially Aunt Astrid, even though they argue every Cairn-Kindling over whether lowland cider counts as a real drink.
 - **Flaw:** Expects lowland officials to brush off a northern accent, so she delivers accurate warnings with twice as much sarcasm as strictly helpful.
 - **Funny Quirk:** When you free her from the Cut, she stands staring solemnly at her own boots: *"Give me a moment — my legs have forgotten how to be legs."*
 - **Quiet Grief:** Missed her younger brother's coming-of-age hearth-feast last winter because the passes froze early; keeps his carved pine whistle strung beneath her ochre scarf.
