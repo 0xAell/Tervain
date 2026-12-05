@@ -152,7 +152,7 @@ function createSpellMenu(act) {
     return row;
   }
 
-  function update({ spells, spellSlots, maxSpellSlots, enemy, targetRangeHexes }) {
+  function update({ spells, spellSlots, maxSpellSlots, targetRangeHexes }) {
     for (const spell of spells) {
       const { button, description, reason } = buttons.get(spell.id) ?? addSpell(spell);
       const cost = spell.level === 0 ? 'Cantrip' : '1 level 1 slot';
@@ -162,8 +162,8 @@ function createSpellMenu(act) {
       reason.hidden = !spell.reason;
       write(reason, spell.reason || '');
     }
-    const distance = `${targetRangeHexes} ${targetRangeHexes === 1 ? 'hex' : 'hexes'} away`;
-    write(slots, `Level 1 slots ${spellSlots} / ${maxSpellSlots} · ${enemy.name} ${distance}`);
+    const distance = `${targetRangeHexes} ${targetRangeHexes === 1 ? 'hex' : 'hexes'}`;
+    write(slots, `Level 1 slots ${spellSlots}/${maxSpellSlots} · Target ${distance} away`);
   }
 
   list.append(slots);
