@@ -1,25 +1,17 @@
 # The Vale 3D kit
 
-73 original low-poly models for the planned 3D rework of Tervain (0.3), which is to be built on the BitCraft open-source
-code: a cel-shaded game on a hex grid. The kit keeps that look and scale but holds Tervain's own single-player
-content: the Vale's trees and forage, a homestead's stations, Rillford and its road, and a glowing grotto under the wells.
+73 original low-poly models for Tervain’s 3D crossing. Rillford’s buildings, stations, tools and plants share the colors and material finishes of the traveler and the Blender library. The luminous grotto belongs beneath the wells.
 Every model is made by code in [`tools/vale-kit/`](../../tools/vale-kit/) and written to
 [`assets/models/vale-kit/`](../../assets/models/vale-kit/) with a catalogue, `kit.json`.
 
 ![A corner of Rillford laid out from the kit on its hex grid: two cottages, the well, a market stall, a trader's wagon, a campfire, a wheat plot behind a fence, oaks, pines and birches.](vale-3d-kit/scene-rillford.webp)
 
-<sub>Every picture on this page is drawn by the kit's preview with a one-step cel shader and an ink outline, the way the
-target client shades its world. The pictures are not from a game build.</sub>
+The gallery renders the exported models. Its daylight uses the playable crossing’s lighting. In the underground gallery, the lamps and the luminous materials light the grotto.
 
 ## How the kit is made
 
-- **One mesh per model.** Each file is one node and one mesh, with one primitive per material, positions and normals
-  only: no textures, no UVs, no rig. Faces that meet at a sharp angle keep a hard edge; rounded forms (crowns, caps,
-  sacks) are smooth, so a one-step cel shader gives them a single clean terminator.
-- **One palette.** Every material is named from one shared list (`Vale_Wood`, `Vale_Thatch`, `Vale_LeafOak`,
-  `Vale_GlowCyan` and so on). Each carries its lit colour and a darker, cooler shaded colour in its glTF `extras.cel`,
-  and `kit.json` lists them all, so an engine maps each name once to its own cel-shaded material and every model follows.
-  Materials that give light are emissive; a few surfaces (glowcap tops and stems) are faintly emissive and still shaded.
+- **Geometry.** Each model has one mesh with one primitive per material. The GLB stores positions, normals and a normalized vertex color. A subtle cooler gradient grounds each piece.
+- **Materials.** The [Vale art palette](../../v0.3/art/vale.json) supplies the pigment, roughness, metallic response and emission. The exporter retains names such as `Vale_Wood` and `Vale_Thatch`. Each material also carries its lit and shaded colors in `extras.cel` for engines that use a cel shader.
 - **Chunky and low.** Thick trunks, deep roofs, outsized caps and heads of tools, a few hundred to a few thousand
   triangles each: 48,220 for all 73. A test holds each category to a triangle budget.
 - **Original and reproducible.** `node tools/vale-kit/build.mjs` writes every file from the code; `--check` writes nothing
@@ -40,7 +32,7 @@ target client shades its world. The pictures are not from a game build.</sub>
 
 To bring a model into Unity (the BitCraft client's engine), import the GLB with a glTF importer, set the scale to 4.444,
 and remap each `Vale_*` material to a stylized-surface material with the lit colour as its base and the shaded colour as
-its shaded colour. The client's outline pass draws the ink.
+its shaded colour. The browser draws the facets in daylight and uses the exported vertex colors.
 
 ## Single player
 
@@ -183,7 +175,7 @@ The grotto set takes its subject and mood from "Look, something's down there", a
 with three.js by shanef3d and shared by the three.js account on 4 December 2026
 ([post](https://x.com/threejs/status/2128987240076615798)). That scene is a dark channel lit by glowing caps, a small
 boat with a lantern and two spirits, a glowing swimmer below and something large surfacing. The kit keeps that subject and
-draws it its own way: chunky cel-shaded models with outlines, the glow in emissive materials, no splats, no pixel
+draws it its own way: painted, faceted models, the glow in emissive materials, no splats, no pixel
 treatment. No frame, model or asset of that scene is used.
 
 In Tervain it is proposed as the wellspring grotto: the water under Rillford that feeds the Accord's wells, with the

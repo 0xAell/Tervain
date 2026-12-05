@@ -3,12 +3,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { riverTrout } from './river-models.js';
+import { dressSurface, finish, paintGeometry } from './art.js';
 
 const materials = new Map();
-export function material(color) {
-  if (!materials.has(color))
-    materials.set(color, new T.MeshStandardMaterial({ color, roughness: 0.88, flatShading: true }));
-  return materials.get(color);
+export function material(name) {
+  if (!materials.has(name))
+    materials.set(name, dressSurface(new T.MeshStandardMaterial(finish(name))));
+  return materials.get(name);
 }
 const boxGeo = new T.BoxGeometry(),
   stoneGeo = new T.IcosahedronGeometry(1, 0);
@@ -37,37 +38,27 @@ export function beam(p, c, a, b, width, depth = width) {
   m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize());
   return m;
 }
-const lampGlass = new T.MeshStandardMaterial({
-  color: 0xffdfa6,
-  emissive: 0xffa44b,
-  emissiveIntensity: 0.95,
-  roughness: 0.82,
-});
-const windowGlass = new T.MeshStandardMaterial({
-  color: 0xf8d197,
-  emissive: 0xf7aa58,
-  emissiveIntensity: 0.63,
-  roughness: 0.88,
-});
+const lampGlass = material('Flame');
+const windowGlass = material('Window');
 export function lantern(p, x, y, z, size = 1) {
   const lamp = new T.Group();
   lamp.position.set(x, y, z);
   lamp.scale.setScalar(size);
   p.add(lamp);
-  const pane = post(lamp, 0xffd7a4, 0, 0, 0, 0.145, 0.11, 0.31, 6);
+  const pane = post(lamp, 'Flame', 0, 0, 0, 0.145, 0.11, 0.31, 6);
   pane.material = lampGlass;
-  post(lamp, 0x484a48, 0, -0.185, 0, 0.085, 0.157, 0.09, 6);
-  post(lamp, 0x6b594c, 0, 0.19, 0, 0.185, 0.071, 0.12, 6);
+  post(lamp, 'IronDark', 0, -0.185, 0, 0.085, 0.157, 0.09, 6);
+  post(lamp, 'WoodDark', 0, 0.19, 0, 0.185, 0.071, 0.12, 6);
   for (const a of [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3])
-    box(lamp, 0x645849, 0.119 * Math.cos(a), 0, 0.119 * Math.sin(a), 0.018, 0.31, 0.018);
+    box(lamp, 'WoodDark', 0.119 * Math.cos(a), 0, 0.119 * Math.sin(a), 0.018, 0.31, 0.018);
 }
-const wood = 0x77533a,
-  beamDark = 0x543d32,
-  plank = 0xa97e52,
-  stone = 0x858b77;
+const wood = 'Wood',
+  beamDark = 'WoodDark',
+  plank = 'WoodLight',
+  stone = 'Stone';
 function cottage(p, variant) {
-  box(p, 0x747b68, 0, 0.25, 0, 4.25, 0.5, 3.25);
-  box(p, 0xe7cf9b, 0, 1.43, 0, 3.95, 2.4, 3.04);
+  box(p, 'Cobble', 0, 0.25, 0, 4.25, 0.5, 3.25);
+  box(p, 'Plaster', 0, 1.43, 0, 3.95, 2.4, 3.04);
   for (const x of [-1.88, 0, 1.88])
     for (const z of [-1.55, 1.55]) box(p, beamDark, x, 1.5, z, 0.15, 2.4, 0.14);
   for (const z of [-1.57, 1.57]) {
@@ -76,30 +67,30 @@ function cottage(p, variant) {
     beam(p, wood, [-1.82, 0.72, z], [-0.1, 2.45, z], 0.12);
     beam(p, wood, [0.1, 2.45, z], [1.82, 0.72, z], 0.12);
   }
-  box(p, 0x4b3930, 0.9, 1.04, 1.61, 0.78, 1.58, 0.13);
-  box(p, 0x916642, 0.9, 1.02, 1.7, 0.63, 1.45, 0.07);
+  box(p, 'WoodDark', 0.9, 1.04, 1.61, 0.78, 1.58, 0.13);
+  box(p, 'Wood', 0.9, 1.02, 1.7, 0.63, 1.45, 0.07);
   for (const x of [-0.9, 0.92]) {
     box(p, beamDark, x, 1.75, -1.56, 0.77, 0.78, 0.14);
-    box(p, 0xd39f56, x, 1.75, -1.64, 0.55, 0.56, 0.04).material = windowGlass;
+    box(p, 'Window', x, 1.75, -1.64, 0.55, 0.56, 0.04).material = windowGlass;
     box(p, beamDark, x, 1.75, -1.69, 0.07, 0.57, 0.03);
   }
   box(p, beamDark, -0.95, 1.65, 1.6, 0.68, 0.67, 0.13);
-  box(p, 0xe6bc72, -0.95, 1.65, 1.68, 0.49, 0.46, 0.03).material = windowGlass;
+  box(p, 'Window', -0.95, 1.65, 1.68, 0.49, 0.46, 0.03).material = windowGlass;
   for (const side of [-1, 1]) {
-    box(p, variant === 1 ? 0x6c7b65 : 0x756147, -0.95 + side * 0.45, 1.65, 1.69, 0.19, 0.64, 0.07);
+    box(p, variant === 1 ? 'SageCloth' : 'Wood', -0.95 + side * 0.45, 1.65, 1.69, 0.19, 0.64, 0.07);
   }
-  box(p, 0x989681, 0.91, 0.24, 1.83, 1.02, 0.25, 0.51);
+  box(p, 'Stone', 0.91, 0.24, 1.83, 1.02, 0.25, 0.51);
   for (const side of [-1, 1]) {
     const x = side * 1.99;
     box(p, beamDark, x, 1.56, 0, 0.14, 0.85, 0.83);
-    box(p, 0xccab72, x + side * 0.08, 1.57, 0, 0.055, 0.61, 0.57).material = windowGlass;
+    box(p, 'Window', x + side * 0.08, 1.57, 0, 0.055, 0.61, 0.57).material = windowGlass;
     box(p, beamDark, x + side * 0.12, 1.55, 0, 0.045, 0.63, 0.064);
     box(p, wood, x + side * 0.115, 1.1, 0, 0.25, 0.11, 0.98);
   }
   const tiles = [
-    [0xa86244, 0xb4704b, 0xae6744, 0x9e6044],
-    [0x506e6e, 0x597675, 0x557675, 0x506e70],
-    [0x805848, 0x8b634b, 0x895d46, 0x91664d],
+    ['Shingle', 'ShingleLight', 'ShingleLight', 'ShingleDark'],
+    ['Slate', 'SlateLight', 'SlateLight', 'Slate'],
+    ['ShingleDark', 'Shingle', 'ShingleDark', 'Shingle'],
   ][variant];
   const cross = new T.Shape();
   cross.moveTo(-1.85, 0);
@@ -109,7 +100,7 @@ function cottage(p, variant) {
   const roof = new T.ExtrudeGeometry(cross, { depth: 4.6, bevelEnabled: false });
   roof.rotateY(Math.PI / 2);
   roof.translate(-2.3, 2.6, 0);
-  part(p, roof, 0x98583e, 0, 0, 0);
+  part(p, roof, 'Shingle', 0, 0, 0);
   for (const side of [-1, 1])
     for (let row = 0; row < 5; row++) {
       const z = side * (0.24 + row * 0.36),
@@ -134,32 +125,31 @@ function cottage(p, variant) {
   for (const x of [-2.31, 2.31]) {
     for (const z of [-1.88, 1.88]) beam(p, wood, [x, 4.24, 0], [x, 2.61, z], 0.12, 0.16);
   }
-  box(p, 0x754b37, 0, 4.24, 0, 4.7, 0.17, 0.21);
+  box(p, 'WoodDark', 0, 4.24, 0, 4.7, 0.17, 0.21);
   box(p, stone, -1.25, 3.75, -0.45, 0.48, 1.65, 0.52);
-  box(p, 0x805f4c, -1.25, 4.55, -0.45, 0.6, 0.21, 0.63);
+  box(p, 'Wood', -1.25, 4.55, -0.45, 0.6, 0.21, 0.63);
   beam(p, beamDark, [1.42, 2.15, 1.62], [1.42, 2.15, 1.99], 0.07);
   lantern(p, 1.42, 1.94, 1.98, 0.82);
   if (variant === 1) {
     for (const x of [-1.65, 1.65]) box(p, beamDark, x, 1.0, 2.0, 0.12, 1.85, 0.12);
-    const awning = box(p, 0x6f897c, 0, 2.05, 1.83, 3.65, 0.14, 0.9);
+    const awning = box(p, 'Cloak', 0, 2.05, 1.83, 3.65, 0.14, 0.9);
     awning.rotation.x = 0.13;
   } else if (variant === 2) {
     box(p, beamDark, -1.56, 1.33, 1.78, 0.14, 1.68, 0.16);
     beam(p, wood, [-1.55, 2.17, 1.78], [-0.58, 2.17, 1.78], 0.085);
-    box(p, 0x96715c, -1.0, 1.91, 1.78, 0.53, 0.45, 0.08);
+    box(p, 'Driftwood', -1.0, 1.91, 1.78, 0.53, 0.45, 0.08);
   }
 }
 function tower(p) {
-  box(p, 0x81856d, 0, 0.13, 0, 1.8, 0.26, 1.18);
+  box(p, 'Cobble', 0, 0.13, 0, 1.8, 0.26, 1.18);
   for (const x of [-0.62, 0.62])
     for (const z of [-0.31, 0.31]) box(p, wood, x, 1.44, z, 0.18, 2.7, 0.19);
   beam(p, beamDark, [-0.62, 0.3, -0.32], [0.62, 1.87, -0.32], 0.12);
   box(p, beamDark, 0, 2.75, 0, 1.7, 0.23, 1.08);
-  const b = post(p, 0xbd8f47, 0, 2.12, 0, 0.37, 0.16, 0.6, 12);
-  b.material = new T.MeshStandardMaterial({ color: 0xb88b47, metalness: 0.54, roughness: 0.49 });
-  post(p, 0xd3a75a, 0, 1.84, 0, 0.43, 0.37, 0.11, 12);
-  post(p, 0x5e4a36, 0, 1.72, 0, 0.085, 0.085, 0.18);
-  const roof = part(p, new T.ConeGeometry(1.34, 0.82, 4), 0x426b65, 0, 3.23, 0, 1, 1, 0.75);
+  post(p, 'Bronze', 0, 2.12, 0, 0.37, 0.16, 0.6, 12);
+  post(p, 'Gold', 0, 1.84, 0, 0.43, 0.37, 0.11, 12);
+  post(p, 'WoodDark', 0, 1.72, 0, 0.085, 0.085, 0.18);
+  const roof = part(p, new T.ConeGeometry(1.34, 0.82, 4), 'Cloak', 0, 3.23, 0, 1, 1, 0.75);
   roof.rotation.y = Math.PI / 4;
 }
 function bridge(p, built) {
@@ -170,6 +160,11 @@ function bridge(p, built) {
     for (const x of [-4.12, -2.15, 2.15, 4.12]) {
       const lean = box(p, wood, x, 0.65, z * 1.21, 0.16, 1.35, 0.17);
       lean.rotation.z = built ? 0 : 0.035 * Math.sign(x);
+      const railHeight = Math.abs(x) > 3 ? 1.12 : 0.98;
+      for (const offset of [-0.048, 0.015, 0.078]) {
+        const binding = post(p, 'Rope', x, railHeight + offset, z * 1.21, 0.132, 0.132, 0.045);
+        binding.rotation.y = Math.PI / 8;
+      }
     }
     for (const s of [-1, 1])
       beam(p, plank, [s * 4.13, 1.12, z * 1.22], [s * 2.15, 0.98, z * 1.22], 0.09);
@@ -178,8 +173,9 @@ function bridge(p, built) {
   for (let i = 0; i < n; i++) {
     if (!built && i > 3 && i < 13) continue;
     const x = (i - 8) * 0.51,
-      board = box(p, i % 3 ? 0xb48e60 : 0x9b754e, x, 0.37, 0, 0.47, 0.13, 1.78);
+      board = box(p, i % 3 ? 'WoodLight' : 'Driftwood', x, 0.37, 0, 0.47, 0.13, 1.78);
     if (!built && (i === 3 || i === 13)) board.rotation.z = i === 3 ? -0.2 : 0.24;
+    for (const side of [-1, 1]) post(p, 'IronDark', x, 0.441, side * 0.72, 0.037, 0.033, 0.015, 6);
   }
 }
 function ferrySkiff(p) {
@@ -204,39 +200,57 @@ function ferrySkiff(p) {
         new T.Float32BufferAttribute([...a, ...c, ...b, ...c, ...d, ...b], 3),
       );
       panel.computeVertexNormals();
-      const hull = part(p, panel, 0x705242, 0, 0, 0);
+      const hull = part(p, panel, 'Wood', 0, 0, 0);
       hull.material = skiffPlanking;
-      beam(p, 0xb19470, c, d, 0.07);
-      beam(
-        p,
-        0x9a7756,
-        [x, h * 0.6, side * w * 0.83],
-        [end, rise * 0.6, side * width * 0.83],
-        0.034,
-      );
+      beam(p, 'WoodLight', c, d, 0.07);
+      beam(p, 'Wood', [x, h * 0.6, side * w * 0.83], [end, rise * 0.6, side * width * 0.83], 0.034);
     }
   }
-  box(p, 0x675447, 0, 0.085, 0, 2.15, 0.1, 0.61);
-  for (const x of [-0.68, 0.5]) box(p, 0xac8d69, x, 0.36, 0, 0.23, 0.08, 0.83);
-  beam(p, 0xa38763, [-1.12, 0.43, -0.35], [0.76, 0.53, 0.37], 0.062);
-  beam(p, 0x705342, [-1.22, 0.32, 0], [-1.22, 1.04, 0], 0.065);
-  beam(p, 0x705342, [-1.22, 1.04, 0], [-1.01, 1.04, 0], 0.052);
+  box(p, 'BarkPine', 0, 0.085, 0, 2.15, 0.1, 0.61);
+  for (const x of [-0.68, 0.5]) box(p, 'WoodLight', x, 0.36, 0, 0.23, 0.08, 0.83);
+  // A coil of the same hemp used on the bridge rests on the forward thwart.
+  for (let i = 0; i < 3; i++) {
+    const coil = part(
+      p,
+      new T.TorusGeometry(0.075 + i * 0.035, 0.018, 5, 12),
+      'Rope',
+      0.5,
+      0.419 + i * 0.006,
+      0.035,
+    );
+    coil.rotation.x = Math.PI / 2;
+    coil.scale.y = 0.73;
+  }
+  beam(p, 'Driftwood', [-1.12, 0.43, -0.35], [0.76, 0.53, 0.37], 0.062);
+  beam(p, 'WoodDark', [-1.22, 0.32, 0], [-1.22, 1.04, 0], 0.065);
+  beam(p, 'WoodDark', [-1.22, 1.04, 0], [-1.01, 1.04, 0], 0.052);
   lantern(p, -1.025, 0.88, 0, 0.64);
 }
-const skiffPlanking = new T.MeshStandardMaterial({
-  color: 0x795947,
-  side: T.DoubleSide,
-  roughness: 0.92,
-  flatShading: true,
-});
-function tree(p, pine) {
-  post(p, wood, 0, 1.5, 0, 0.29, 0.12, 3.1);
+const skiffPlanking = dressSurface(
+  new T.MeshStandardMaterial({ ...finish('WoodDark'), side: T.DoubleSide }),
+);
+function tree(p, key) {
+  const pine = key === 'pine',
+    birch = key === 'birch';
+  post(
+    p,
+    birch ? 'BirchBark' : pine ? 'BarkPine' : 'Bark',
+    0,
+    1.5,
+    0,
+    birch ? 0.18 : 0.29,
+    0.12,
+    3.1,
+  );
+  if (birch)
+    for (const y of [0.57, 1.12, 1.84, 2.25])
+      box(p, 'BirchMark', 0.015, y, 0.13, 0.16, 0.045, 0.035);
   if (pine)
     for (let i = 0; i < 3; i++)
       part(
         p,
         new T.ConeGeometry(1.68 - 0.28 * i, 2.75, 8),
-        [0x304f45, 0x42654f, 0x557755][i],
+        ['LeafPine', 'LeafPine', 'FirTip'][i],
         0,
         2.5 + 0.9 * i,
         0,
@@ -248,7 +262,7 @@ function tree(p, pine) {
       part(
         p,
         stoneGeo,
-        [0x647c4a, 0x879052, 0x71834e][i % 3],
+        birch ? 'LeafBirch' : ['LeafOakDeep', 'LeafOak', 'Moss'][i % 3],
         Math.sin(a) * rad,
         3.3 + Math.cos(a) * 0.48,
         Math.cos(a) * rad,
@@ -258,14 +272,56 @@ function tree(p, pine) {
       );
     }
 }
-function person(p, guard) {
-  box(p, 0x523f35, -0.16, 0.48, 0, 0.22, 0.9, 0.25);
-  box(p, 0x523f35, 0.16, 0.48, 0, 0.22, 0.9, 0.25);
-  post(p, guard ? 0x655950 : 0x386358, 0, 1.08, 0, 0.41, 0.31, 0.79, 6);
-  part(p, stoneGeo, guard ? 0xc5bea7 : 0xbd8d61, 0, 1.67, 0, 0.26, 0.3, 0.24);
-  const hat = part(p, new T.ConeGeometry(0.37, 0.34, 6), guard ? 0x4c5250 : 0x594e3e, 0, 1.93, 0);
-  hat.rotation.z = -0.12;
-  box(p, 0x896547, 0.27, 1.1, 0.13, 0.18, 0.47, 0.2);
+function person(p, key) {
+  const guard = key === 'guard',
+    ferryman = key === 'ferryman',
+    reeve = key === 'reeve';
+  const coat = {
+    guard: 'Iron',
+    ferryman: 'Ochre',
+    reeve: 'ClothRed',
+    traveler: 'Cloak',
+  }[key];
+  box(p, 'Leather', -0.16, 0.48, 0, 0.22, 0.9, 0.25);
+  box(p, 'Leather', 0.16, 0.48, 0, 0.22, 0.9, 0.25);
+  post(p, coat, 0, 1.08, 0, 0.41, 0.31, 0.79, 6);
+  part(p, stoneGeo, guard ? 'Steel' : 'Skin', 0, 1.67, 0, 0.26, 0.3, 0.24);
+  if (reeve) {
+    part(p, stoneGeo, 'HairBrown', 0, 1.83, -0.04, 0.26, 0.19, 0.24);
+    part(p, stoneGeo, 'HairBrown', 0, 1.68, -0.23, 0.16, 0.15, 0.15);
+  } else {
+    const hat = part(
+      p,
+      new T.ConeGeometry(0.37, 0.34, 6),
+      guard ? 'IronDark' : ferryman ? 'SlateWool' : 'Cloak',
+      0,
+      1.93,
+      0,
+    );
+    hat.rotation.z = -0.12;
+  }
+  for (const side of [-1, 1]) {
+    const x = side * 0.34;
+    box(p, key === 'traveler' ? 'SageCloth' : coat, x, 1.22, 0.04, 0.19, 0.38, 0.22);
+    box(p, guard ? 'IronDark' : 'Leather', x, 0.98, 0.12, 0.15, 0.22, 0.17);
+  }
+  if (ferryman) {
+    part(p, stoneGeo, 'Whiskers', 0, 1.54, 0.16, 0.19, 0.18, 0.12);
+    const rope = part(p, new T.TorusGeometry(0.13, 0.031, 5, 12), 'Rope', -0.34, 0.84, 0.18);
+    rope.scale.y = 1.3;
+  } else if (reeve) {
+    box(p, 'Leather', -0.32, 0.97, 0.21, 0.25, 0.32, 0.07);
+    box(p, 'Linen', -0.32, 0.98, 0.22, 0.23, 0.29, 0.068);
+    part(p, stoneGeo, 'Brass', 0, 1.25, 0.27, 0.08, 0.08, 0.03);
+  } else {
+    box(p, 'Steel', -0.34, 0.65, 0.19, 0.071, 0.55, 0.035);
+    box(p, 'Bronze', -0.34, 0.93, 0.19, 0.23, 0.041, 0.065);
+    if (guard) {
+      box(p, 'Plum', 0.36, 1.1, 0.18, 0.42, 0.64, 0.092);
+      box(p, 'Gold', 0.36, 1.1, 0.231, 0.053, 0.55, 0.023);
+      box(p, 'Visor', 0, 1.68, 0.226, 0.28, 0.057, 0.031);
+    }
+  }
 }
 export function placeholder(key, variant = 0) {
   if (key === 'riverTrout') return riverTrout();
@@ -274,7 +330,7 @@ export function placeholder(key, variant = 0) {
     case 'reedhouse':
     case 'posthouse':
     case 'cottage':
-      cottage(p, variant);
+      cottage(p, key === 'reedhouse' ? 1 : key === 'posthouse' ? 2 : variant);
       break;
     case 'bell':
       tower(p);
@@ -286,12 +342,13 @@ export function placeholder(key, variant = 0) {
     case 'pine':
     case 'birch':
     case 'oak':
-      tree(p, key === 'pine');
+      tree(p, key);
       break;
     case 'ferryman':
+    case 'reeve':
     case 'traveler':
     case 'guard':
-      person(p, key === 'guard');
+      person(p, key);
       break;
     case 'timber':
       for (let i = 0; i < 5; i++) {
@@ -300,12 +357,12 @@ export function placeholder(key, variant = 0) {
           y = top ? 0.45 : 0.16,
           length = 1.8 + (i % 3) * 0.16;
         const x = ((i % 2) - 0.5) * 0.23,
-          log = post(p, [0x6e4d34, 0x806043, 0x795238][i % 3], x, y, z, 0.17, 0.15, length, 8);
+          log = post(p, ['Bark', 'Wood', 'Bark'][i % 3], x, y, z, 0.17, 0.15, length, 8);
         log.rotation.z = Math.PI * 0.5;
         for (const end of [-1, 1]) {
           const cut = post(
             p,
-            0xc3a06c,
+            'WoodLight',
             x + end * (length / 2 + 0.005),
             y,
             z,
@@ -325,11 +382,11 @@ export function placeholder(key, variant = 0) {
           x = Math.cos(a) * r,
           z = Math.sin(a) * r,
           y = 0.6 + (i % 5) * 0.13;
-        beam(p, 0x5b7345, [x, 0, z], [x + Math.cos(a) * 0.24, y, z + Math.sin(a) * 0.24], 0.035);
+        beam(p, 'Herb', [x, 0, z], [x + Math.cos(a) * 0.24, y, z + Math.sin(a) * 0.24], 0.035);
         if (i % 3 === 0)
           post(
             p,
-            0x967445,
+            'Cattail',
             x + Math.cos(a) * 0.24,
             y,
             z + Math.sin(a) * 0.24,
@@ -354,36 +411,44 @@ export function placeholder(key, variant = 0) {
     case 'crate':
       box(p, plank, 0, 0.35, 0, 0.81, 0.7, 0.73);
       break;
+    case 'shrub':
+    case 'nettle':
+      for (let i = 0; i < 7; i++) {
+        const a = i * 2.4,
+          reach = i ? 0.3 : 0;
+        const leaf = part(
+          p,
+          stoneGeo,
+          i % 2 ? 'Herb' : 'LeafShade',
+          Math.cos(a) * reach,
+          key === 'shrub' ? 0.28 : 0.19,
+          Math.sin(a) * reach,
+          0.19,
+          key === 'shrub' ? 0.26 : 0.18,
+          0.12,
+        );
+        leaf.rotation.set(0, -a, key === 'nettle' ? -0.53 : -0.15);
+      }
+      break;
+    case 'sign':
+      post(p, 'WoodDark', 0, 0.85, 0, 0.09, 0.075, 1.7);
+      for (const side of [-1, 1]) {
+        const y = 1.4 + side * 0.13;
+        box(p, 'WoodLight', side * 0.21, y, 0.065, 0.69, 0.17, 0.077);
+        box(p, 'Ochre', side * 0.46, y, 0.107, 0.07, 0.13, 0.012);
+      }
+      break;
     default:
       part(p, stoneGeo, stone, 0, 0.24, 0, 0.84, 0.52, 0.69);
   }
+  const bounds = new T.Box3().setFromObject(p);
+  p.updateMatrixWorld(true);
+  p.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    mesh.geometry = mesh.geometry.clone();
+    paintGeometry(mesh.geometry, mesh.material.userData.swatch, mesh.matrixWorld, bounds);
+  });
   return p;
-}
-
-// Thin shingle courses follow each roof slope. Local coordinates keep them fixed on the building.
-function shingleCourses(material) {
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec3 roofPoint,roofFace;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nroofPoint=position;roofFace=normal;',
-      );
-    shader.fragmentShader =
-      'varying vec3 roofPoint,roofFace;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-      float row=roofPoint.y*4.1;
-      float across=mix(roofPoint.x,roofPoint.z,step(abs(roofFace.z),abs(roofFace.x)))*1.75+.5*mod(floor(row),2.);
-      vec2 f=fract(vec2(across,row)),aa=max(fwidth(vec2(across,row)),vec2(.006));
-      float seam=1.-smoothstep(.007,.021+aa.x,min(f.x,1.-f.x));
-      float lip=1.-smoothstep(.035,.066+aa.y,f.y);
-      float tile=fract(sin(dot(floor(vec2(across,row)),vec2(63.1,141.3)))*1264.69);
-      float visible=(1.-smoothstep(.14,.58,max(aa.x,aa.y)))*smoothstep(.23,.45,abs(roofFace.y));
-      diffuseColor.rgb*=mix(1.,.96+.10*tile-.14*seam-.20*lip,visible);`,
-      );
-  };
 }
 
 export class Models {
@@ -401,25 +466,12 @@ export class Models {
         .map(async ([key, v]) => {
           try {
             const gltf = await loader.loadAsync(new URL(v.url, document.baseURI).href);
-            // The imported metal and wood share the same outdoor diffuse light.
+            const shared = new Set();
             gltf.scene.traverse((o) => {
-              if (!o.isMesh) return;
-              for (const material of Array.isArray(o.material) ? o.material : [o.material]) {
-                if (material.isMeshStandardMaterial) {
-                  material.metalness = Math.min(0.32, material.metalness);
-                  if (
-                    /M_Tervain_roof_(cedar|slate)/.test(material.name) &&
-                    ['cottage', 'bell', 'posthouse'].includes(key)
-                  )
-                    shingleCourses(material);
-                  if (material.name.startsWith('Vale_')) {
-                    material.flatShading = true;
-                    if (/Leaf|Reed|Herb/.test(material.name))
-                      material.color.lerp(new T.Color(0x738859), 0.23);
-                  }
-                }
-              }
+              if (o.isMesh) for (const m of [].concat(o.material)) shared.add(m);
             });
+            const roofed = ['cottage', 'reedhouse', 'bell', 'posthouse'].includes(key);
+            for (const m of shared) dressSurface(m, roofed);
             this.templates.set(key, gltf);
           } catch {
             this.failures.push(key);

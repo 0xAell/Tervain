@@ -10,6 +10,8 @@ static void Travel(Journey j,int site){
 }
 var g=new Journey();
 var conversation=new Journey();
+Travel(conversation,6);
+Check(conversation.ReadNotice().StartsWith("talk|Mara Venn") && !conversation.Built && conversation.ObjectiveSite==0,"Mara explains the grain carts without advancing the quest");
 Travel(conversation,5);
 Check(conversation.ReadNotice().StartsWith("talk|Torren") && conversation.Timber==0 && conversation.Work<0,"Torren gives directions without consuming supplies");
 Check(g.Player==Vale.Arrival && g.Hp==3,"arrival on the west bank");
@@ -40,6 +42,8 @@ for(int i=0;i<2100 && g.GuardHp>0;i++){
 }
 Check(g.GuardHp==0 && g.Hp>0,"the barrow guard can be defeated through ordinary combat");
 Travel(g,4);Check(g.Bell,"bell completes the crossing");
+while(g.ReadNotice().Length>0){}
+Travel(g,6);Check(g.ReadNotice().StartsWith("talk|Mara Venn: That’s the bell.") && g.Bell,"the reeve sends for the carters after the bell rings");
 g=Journey.Load(g.SaveGame());Check(g.Bell && g.GuardHp==0&&g.Built,"completed world persists");
 Check(Journey.Load("{oops").Player==Vale.Arrival,"damaged save returns to shore");
 var random=new BitCraft.CommonRNG(12);var expected=random.Next();random.Reset();Check(random.Next()==expected,"upstream seeded generator replays");

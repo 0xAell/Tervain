@@ -38,6 +38,7 @@ const keys = new Set(),
     'Repair crossing',
     'Ring the bell',
     'Talk to Torren',
+    'Talk to Mara Venn',
   ];
 const names = ['Timber', 'Rushes', 'Rope'];
 const controls = new Set([
@@ -304,7 +305,10 @@ function frame(now) {
     }
     for (let s = core.Notice(); s; s = core.Notice()) {
       const i = s.indexOf('|');
-      if (s.startsWith('talk|')) view.talkUntil = view.t + 1.32;
+      if (s.startsWith('talk|')) {
+        const speaker = view.residents.get(state.near);
+        if (speaker) speaker.userData.talkUntil = view.t + 1.32;
+      }
       sound.cue(s.slice(0, i));
       message(s.slice(i + 1));
     }
@@ -363,7 +367,7 @@ async function open() {
         ];
       },
       get cast() {
-        return [view.hero, view.ferryman, view.guard].map((o) => ({
+        return [view.hero, ...view.residents.values(), view.guard].map((o) => ({
           slot: o.userData.slot,
           pose: o.userData.pose,
           clip: o.userData.action?.getClip().name,

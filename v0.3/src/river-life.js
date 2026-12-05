@@ -1,7 +1,8 @@
 import * as T from 'three';
+import { pigment } from './art.js';
 
 const turn = Math.PI * 2;
-const amber = new T.Color(0xf5b56c);
+const amber = new T.Color(pigment('GlowAmber'));
 
 // Only lamps on the wharf and the moored skiff spill warm light onto the surface.
 export const shoreLights = [
@@ -30,7 +31,7 @@ export function lightAt(lights, x, z, target) {
 function spray() {
   const drops = new T.InstancedMesh(
     new T.OctahedronGeometry(1, 0),
-    new T.MeshBasicMaterial({ color: 0xb8f4df, toneMapped: false }),
+    new T.MeshBasicMaterial({ color: pigment('Foam'), toneMapped: false }),
     12,
   );
   drops.frustumCulled = false;

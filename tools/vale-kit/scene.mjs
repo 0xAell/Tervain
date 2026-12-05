@@ -2,13 +2,14 @@
 // and turns in steps of 60 degrees, as pieces do on the grid. The grotto is a channel of dark water between banks of
 // cave rock, after the scene that inspired the set (docs/art/vale-3d-kit.md).
 import { hexCentre, hexDisk } from './kit.mjs';
+import art from '../../v0.3/art/vale.json' with { type: 'json' };
 
 const at = (q, r, y = 0) => { const [x, z] = hexCentre(q, r); return [x, y, z]; };
 const piece = (id, q, r, turn = 0, extra = {}) => ({ id, at: at(q, r), turn, ...extra });
 
 const ground = hexDisk(11).map(([q, r]) => {
   const h = Math.abs(Math.sin(q * 12.9898 + r * 78.233) * 43758.5453) % 1;
-  const colour = h < 0.33 ? '#a8c86a' : h < 0.66 ? '#9fc162' : '#b1ce73';
+  const colour = art.swatches[h < 0.33 ? 'Moss' : h < 0.66 ? 'Grass' : 'LeafOak'].color;
   return [q, r, colour];
 });
 

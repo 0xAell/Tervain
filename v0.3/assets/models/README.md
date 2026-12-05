@@ -4,6 +4,8 @@
 
 ## Visual Catalog
 
+The [animated cast gallery](CAST.md) also includes 18 rigged heroes, residents and enemies painted with the same Vale pigments.
+
 ### Bioluminescent Under-Spring Grotto Diorama (`1× LargeHexTile`)
 ![Bioluminescent Under-Spring Grotto Diorama](previews/05-grotto-hero-diorama.webp)
 
@@ -32,7 +34,7 @@ Measured directly against `clockworklabs/BitCraftPublic` (`BitCraftServer/packag
   - Every `1-hex` prop/station fits comfortably inside a single `SmallHexTile`, while `3-hex` and `7-hex` buildings include a **`-0.35 m` sub-grade stone foundation skirt** so structures never float across terraced hex elevation steps.
   - `tervain_hex_plinth_garden` matches a `SmallHexTile` footprint directly and doubles as an in-editor scale calibration tile.
 - **Shaders & Vertex Colors:**
-  - Every mesh bakes sunlit height-gradient and directional warmth/crevice shading into its `Color` vertex-color channel (`sRGB` on FBX, `COLOR_0` on GLB), ready to render directly with **`BitCraft/VertexColorStylized`** in Unity URP with zero external textures required.
+  - Every mesh uses [the Vale palette](../../art/vale.json). The exporter bakes the warmer crown and cooler lower surfaces into the `Color` vertex channel (`sRGB` on FBX, `COLOR_0` on GLB). Directional light comes from the scene, so an actor or prop can turn naturally.
   - Every mesh also carries clean Principled PBR material slots (including emissive lantern, ember, and Accord rune channels) and non-overlapping box-projected `UVMap` (`TEXCOORD_0`) for **`Universal Render Pipeline/Lit`**, `bitcraft_Material_01`, Three.js, or Unreal.
 - **Unity & Universal Formats:**
   - `fbx/<category>/<name>.fbx`: Native Unity 2022.3.62f2 FBX (`com.unity.formats.fbx`), Y-up, `-Z` forward, baked `1.0` meter scale, sRGB vertex colors.

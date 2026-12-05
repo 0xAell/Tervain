@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * Renders the Vale 3D kit the way a cel-shaded engine would show it: one lit and one shaded colour per material, an ink
- * outline, the footprint's tiles under each model. Writes one contact sheet per category and the scenes in scene.mjs,
- * as WebP. The grotto is drawn at night, lit by its own glowing materials.
+ * Render the authored glTF surfaces in the live Vale's daylight and the grotto's evening light.
+ * Includes framed contact sheets, cast shadows and footprint tiles.
  *
  *   node tools/vale-kit/preview.mjs [--out docs/art/vale-3d-kit] [--only nature,grotto] [--ids a,b] [--scene-only [name]]
  *

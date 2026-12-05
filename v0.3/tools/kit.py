@@ -19,6 +19,8 @@ Every mesh authored with this toolkit:
 """
 
 import math
+import json
+from pathlib import Path
 import os
 import random
 import bpy
@@ -33,92 +35,19 @@ SMALL_HEX_OUTER_RADIUS = LARGE_HEX_OUTER_RADIUS / 3.0
 SMALL_HEX_INNER_RADIUS = SMALL_HEX_OUTER_RADIUS * RADIUS_RATIO
 ELEVATION_STEP = 1.0
 
-# Cohesive Tervain x BitCraft stylized palette (linear RGB, roughness, metallic, emission_strength)
-PALETTE = {
-    # Timber & carpentry
-    "oak_warm":      ((0.46, 0.29, 0.16), 0.82, 0.0, 0.0),
-    "oak_dark":      ((0.26, 0.16, 0.09), 0.85, 0.0, 0.0),
-    "plank_light":   ((0.62, 0.44, 0.26), 0.80, 0.0, 0.0),
-    "bark_fir":      ((0.30, 0.20, 0.13), 0.90, 0.0, 0.0),
-    "bark_birch":    ((0.80, 0.77, 0.70), 0.84, 0.0, 0.0),
-    "bark_band":     ((0.24, 0.22, 0.20), 0.88, 0.0, 0.0),
-    "charred_wood":  ((0.12, 0.10, 0.09), 0.94, 0.0, 0.0),
-    # Masonry & geology
-    "stone_light":   ((0.58, 0.59, 0.56), 0.86, 0.0, 0.0),
-    "stone_mid":     ((0.42, 0.45, 0.46), 0.88, 0.0, 0.0),
-    "stone_dark":    ((0.27, 0.30, 0.32), 0.90, 0.0, 0.0),
-    "schist_blue":   ((0.33, 0.39, 0.44), 0.84, 0.0, 0.0),
-    "plaster_cream": ((0.79, 0.74, 0.63), 0.86, 0.0, 0.0),
-    "plaster_warm":  ((0.72, 0.64, 0.52), 0.88, 0.0, 0.0),
-    "soil_earth":    ((0.28, 0.21, 0.14), 0.94, 0.0, 0.0),
-    "clay_terracotta": ((0.59, 0.31, 0.22), 0.82, 0.0, 0.0),
-    # Roofing & cloth (Tervain canon: Hegemony plum & gold)
-    "roof_cedar":    ((0.44, 0.24, 0.17), 0.84, 0.0, 0.0),
-    "roof_slate":    ((0.24, 0.32, 0.39), 0.80, 0.0, 0.0),
-    "roof_moss":     ((0.32, 0.40, 0.26), 0.86, 0.0, 0.0),
-    "cloth_canvas":  ((0.78, 0.72, 0.58), 0.90, 0.0, 0.0),
-    "cloth_ochre":   ((0.68, 0.50, 0.23), 0.88, 0.0, 0.0),
-    "hegemony_plum": ((0.35, 0.13, 0.26), 0.84, 0.0, 0.0),
-    "cloak_teal":    ((0.18, 0.31, 0.31), 0.86, 0.0, 0.0),
-    "leather_brown": ((0.36, 0.21, 0.12), 0.76, 0.0, 0.0),
-    "rope_hemp":     ((0.64, 0.55, 0.38), 0.92, 0.0, 0.0),
-    # Metals
-    "iron_forged":   ((0.36, 0.39, 0.43), 0.44, 0.78, 0.0),
-    "steel_blade":   ((0.68, 0.72, 0.76), 0.28, 0.90, 0.0),
-    "bronze_aged":   ((0.58, 0.44, 0.23), 0.40, 0.82, 0.0),
-    "gold_crest":    ((0.83, 0.65, 0.26), 0.34, 0.88, 0.0),
-    # Foliage & nature
-    "foliage_fir":   ((0.20, 0.39, 0.22), 0.84, 0.0, 0.0),
-    "foliage_fir_hi":((0.30, 0.50, 0.27), 0.82, 0.0, 0.0),
-    "foliage_oak":   ((0.28, 0.47, 0.22), 0.84, 0.0, 0.0),
-    "foliage_birch": ((0.58, 0.62, 0.24), 0.82, 0.0, 0.0),
-    "foliage_moss":  ((0.34, 0.48, 0.24), 0.88, 0.0, 0.0),
-    "foliage_fern":  ((0.25, 0.48, 0.26), 0.82, 0.0, 0.0),
-    "boar_hide":     ((0.31, 0.23, 0.18), 0.88, 0.0, 0.0),
-    "boar_bristle":  ((0.18, 0.13, 0.11), 0.90, 0.0, 0.0),
-    "ivory_tusk":    ((0.85, 0.80, 0.68), 0.52, 0.0, 0.0),
-    "skin_warm":     ((0.76, 0.59, 0.47), 0.74, 0.0, 0.0),
-    # Water, glass & stylized emissive accents
-    "water_teal":    ((0.18, 0.58, 0.66), 0.18, 0.05, 0.15),
-    "glass_potion":  ((0.30, 0.72, 0.74), 0.16, 0.05, 0.35),
-    "glow_amber":    ((0.98, 0.64, 0.20), 0.35, 0.0, 2.2),
-    "glow_ember":    ((0.96, 0.38, 0.12), 0.45, 0.0, 2.6),
-    "glow_rune":     ((0.28, 0.82, 0.90), 0.28, 0.0, 2.4),
-    "window_warm":   ((0.95, 0.74, 0.36), 0.30, 0.0, 1.3),
-    "quartz_vein":   ((0.76, 0.84, 0.86), 0.32, 0.10, 0.25),
-    # Bioluminescent Under-Spring Grotto palette (Three.js/Shanef3d inspired, BitCraft stylized)
-    "grotto_cliff_deep": ((0.07, 0.11, 0.20), 0.90, 0.0, 0.0),
-    "grotto_slate":      ((0.17, 0.24, 0.35), 0.86, 0.0, 0.0),
-    "grotto_slate_hi":   ((0.27, 0.37, 0.50), 0.84, 0.0, 0.0),
-    "grotto_moss_dark":  ((0.12, 0.32, 0.38), 0.86, 0.0, 0.0),
-    "grotto_moss_teal":  ((0.21, 0.52, 0.56), 0.82, 0.0, 0.0),
-    "grotto_vine":       ((0.12, 0.22, 0.31), 0.90, 0.0, 0.0),
-    "skiff_timber":      ((0.49, 0.32, 0.19), 0.76, 0.0, 0.0),
-    "shroom_stem_cool":  ((0.28, 0.44, 0.58), 0.78, 0.0, 0.08),
-    "shroom_stem_warm":  ((0.46, 0.31, 0.22), 0.82, 0.0, 0.0),
-    "shroom_cap_cyan":   ((0.20, 0.60, 0.84), 0.58, 0.0, 0.38),
-    "shroom_under_cyan": ((0.11, 0.34, 0.52), 0.65, 0.0, 0.55),
-    "shroom_gill_cyan":  ((0.55, 0.96, 1.00), 0.22, 0.0, 4.6),
-    "shroom_cap_violet": ((0.46, 0.24, 0.74), 0.62, 0.0, 0.36),
-    "shroom_under_violet":((0.24, 0.12, 0.42), 0.65, 0.0, 0.45),
-    "shroom_gill_violet":((0.84, 0.50, 1.00), 0.24, 0.0, 3.8),
-    "shroom_cap_amber":  ((0.62, 0.39, 0.18), 0.70, 0.0, 0.22),
-    "shroom_under_amber":((0.36, 0.20, 0.10), 0.72, 0.0, 0.35),
-    "shroom_gill_amber": ((1.00, 0.76, 0.34), 0.24, 0.0, 3.8),
-    "axolotl_skin":      ((0.28, 0.66, 0.82), 0.44, 0.0, 0.28),
-    "axolotl_belly":     ((0.56, 0.86, 0.94), 0.48, 0.0, 0.38),
-    "axolotl_gill":      ((0.72, 0.26, 0.96), 0.28, 0.0, 2.55),
-    "axolotl_eye":       ((1.00, 0.68, 0.20), 0.16, 0.0, 4.6),
-    "axolotl_pupil":     ((0.10, 0.14, 0.22), 0.22, 0.0, 0.0),
-    "spirit_ivory":      ((0.94, 0.97, 1.00), 0.42, 0.0, 1.42),
-    "spirit_blush":      ((1.00, 0.66, 0.78), 0.42, 0.0, 1.45),
-    "lantern_blossom":   ((1.00, 0.84, 0.92), 0.18, 0.0, 4.8),
-    "spore_gold":        ((1.00, 0.80, 0.40), 0.18, 0.0, 5.6),
-    "spore_rose":        ((1.00, 0.62, 0.86), 0.18, 0.0, 4.8),
-    "water_grotto":      ((0.02, 0.05, 0.10), 0.035, 0.16, 0.0),
-    "ripple_cyan":       ((0.58, 0.92, 1.00), 0.18, 0.0, 3.8),
-    "ripple_violet":     ((0.78, 0.50, 1.00), 0.20, 0.0, 3.2),
-}
+# The browser and both exporters use the same sRGB pigments and physical finishes.
+ART = json.loads((Path(__file__).resolve().parents[1] / "art" / "vale.json").read_text())
+PAINT = ART["paint"]
+
+
+def pigment(name):
+    swatch = ART["swatches"][name]
+    rgb = tuple(channel / 255 for channel in bytes.fromhex(swatch["color"][1:]))
+    finish = ART["finishes"][swatch["finish"]]
+    return rgb, finish["roughness"], finish["metalness"], swatch.get("glow", 0)
+
+
+PALETTE = {alias: pigment(name) for alias, name in ART["blender"].items()}
 
 
 def srgb_to_linear(c):
@@ -756,40 +685,27 @@ class ModelBuilder:
         for mat_key in mat_order:
             mesh.materials.append(get_or_create_material(mat_key))
 
-        # Bake BitCraft-style vertex colors (albedo * vertical sun gradient * directional face warmth)
-        # Stored in linear color space inside Blender's BYTE_COLOR attribute (exported as sRGB to FBX/glTF).
+        # Bake the same height and normal response as the Vale kit, in linear vertex colors.
         col_attr = mesh.color_attributes.new(name="Color", type="BYTE_COLOR", domain="CORNER")
         mesh.color_attributes.active_color = col_attr
         mesh.color_attributes.render_color_index = 0
 
-        sun_dir = Vector((0.45, -0.35, 0.82)).normalized()
         verts = mesh.vertices
         for poly in mesh.polygons:
-            mat_key = mat_order[poly.material_index]
-            rgb, _, _, emit = PALETTE[mat_key]
-            normal = poly.normal
-            # Soft wrapped top-sun bias mimicking BitCraft's painterly vertex gradient
-            sun_dot = normal.dot(sun_dir)
-            dir_factor = 0.88 + 0.16 * max(-1.0, min(1.0, sun_dot))
-            if emit > 0.5:
-                dir_factor = 1.05
+            rgb, _, _, glow = PALETTE[mat_order[poly.material_index]]
+            # Paint ambient occlusion in object space. The scene supplies directional light.
+            up = (poly.normal.z + 1.0) * 0.5
             for li in poly.loop_indices:
-                v = verts[mesh.loops[li].vertex_index]
-                h_norm = max(0.0, min(1.0, (v.co.z - z_min) / z_span))
-                # Grounded AO darkening near bottom, warm lift toward crown/eaves
-                grad = 0.82 + 0.24 * (h_norm ** 0.75)
-                if emit > 0.5:
-                    grad = 1.0
-                # Slight warm highlight shift on upper faces, cool teal shadow shift underneath
-                r_s = max(0.0, min(1.0, rgb[0] * grad * dir_factor * (1.0 + 0.03 * max(0.0, sun_dot))))
-                g_s = max(0.0, min(1.0, rgb[1] * grad * dir_factor))
-                b_s = max(0.0, min(1.0, rgb[2] * grad * dir_factor * (1.0 + 0.04 * max(0.0, -sun_dot))))
-                col_attr.data[li].color = (
-                    srgb_to_linear(r_s),
-                    srgb_to_linear(g_s),
-                    srgb_to_linear(b_s),
-                    1.0,
-                )
+                z = verts[mesh.loops[li].vertex_index].co.z
+                height = max(0.0, min(1.0, (z - z_min) / z_span))
+                lift = PAINT["foot"] + (PAINT["crown"] - PAINT["foot"]) * height ** PAINT["heightCurve"]
+                shade = lift * (PAINT["underside"] + (1 - PAINT["underside"]) * up)
+                shade = shade + (1 - shade) * glow
+                factors = (shade * (1 + PAINT["warmth"] * up), shade,
+                           shade * (1 + PAINT["coolness"] * (1 - up)))
+                col_attr.data[li].color = (*(
+                    srgb_to_linear(base * min(1, factor)) for base, factor in zip(rgb, factors)
+                ), 1.0)
 
         # Clean triplanar box UV0 so textured URP shaders also sample cleanly without stretching
         uv_layer = mesh.uv_layers.new(name="UVMap")

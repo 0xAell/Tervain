@@ -9,20 +9,11 @@ from mathutils import Euler, Vector
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from kit import ModelBuilder, PALETTE, clear_scene
+from kit import ModelBuilder, clear_scene
 from models_nature_chars import build_wanderer_hero, build_barrow_sentinel
 
 OUT = HERE.parent / "public" / "models"
 FPS = 30
-PALETTE.update(
-    {
-        "slate_wool": ((0.24, 0.33, 0.37), 0.93, 0.0, 0.0),
-        "lantern_brass": ((0.72, 0.54, 0.30), 0.59, 0.30, 0.0),
-        "grey_whiskers": ((0.54, 0.57, 0.53), 0.95, 0.0, 0.0),
-        "mantle_moss": ((0.26, 0.41, 0.35), 0.92, 0.0, 0.0),
-        "visor_glass": ((0.28, 0.48, 0.50), 0.45, 0.15, 0.10),
-    }
-)
 
 
 class ActorBuilder(ModelBuilder):

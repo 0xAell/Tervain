@@ -1,0 +1,131 @@
+import * as T from 'three';
+import art from '../art/vale.json' with { type: 'json' };
+import { paintWeights } from '../art/paint.mjs';
+
+export const environment = art.environment;
+export const pigment = (name) => art.swatches[name].color;
+
+export function finish(name) {
+  const { color, finish, glow = 0 } = art.swatches[name];
+  return {
+    color,
+    ...art.finishes[finish],
+    flatShading: true,
+    vertexColors: true,
+    userData: { swatch: name },
+    ...(glow ? { emissive: color, emissiveIntensity: glow } : {}),
+  };
+}
+
+export function paintGeometry(geometry, name, matrix = new T.Matrix4(), bounds) {
+  const positions = geometry.getAttribute('position'),
+    normals = geometry.getAttribute('normal');
+  geometry.computeBoundingBox();
+  const box = bounds ?? geometry.boundingBox.clone().applyMatrix4(matrix);
+  const span = Math.max(0.0001, box.max.y - box.min.y);
+  const normalMatrix = new T.Matrix3().getNormalMatrix(matrix),
+    v = new T.Vector3();
+  const { color, glow = 0 } = art.swatches[name];
+  const shade = paintWeights(color, glow),
+    rgb = new Uint8Array(positions.count * 3);
+  for (let i = 0; i < positions.count; i++) {
+    const y = v.fromBufferAttribute(positions, i).applyMatrix4(matrix).y;
+    const up = (v.fromBufferAttribute(normals, i).applyNormalMatrix(normalMatrix).y + 1) * 0.5;
+    rgb.set(shade(T.MathUtils.clamp((y - box.min.y) / span, 0, 1), up), i * 3);
+  }
+  geometry.setAttribute('color', new T.Uint8BufferAttribute(rgb, 3, true));
+}
+
+// Use model-space metres for the cuts and fibre. Derivative filtering fades detail at distance.
+const surfacePatterns = {
+  timber: `
+    float vertical=step(abs(face.y),.57);
+    float across=mix(p.x, mix(p.x,p.z,step(abs(face.z),abs(face.x))), vertical);
+    float along=mix(p.z,p.y,vertical);
+    float fiber=across*9.8+.19*sin(along*3.4+sin(across*4.7))+.07*sin(along*6.1);
+    float nearView=1.-smoothstep(.085,.34,fwidth(fiber));
+    diffuseColor.rgb*=1.+(.035*sin(fiber*6.283)+.023*sin(fiber*2.14))*nearView;`,
+  mineral: `
+    float band=p.y*5.1+p.x*.67-p.z*.43+.24*sin(p.x*2.6+p.z*1.8);
+    float nearView=1.-smoothstep(.12,.45,fwidth(band));
+    float fleck=smoothstep(.85,1.,sin(band*6.283));
+    diffuseColor.rgb*=1.+(.062*fleck-.018)*nearView;`,
+  shingle: `
+    float row=p.y*4.1;
+    float across=mix(p.x,p.z,step(abs(face.z),abs(face.x)))*1.75+.5*mod(floor(row),2.);
+    vec2 f=fract(vec2(across,row)),aa=max(fwidth(vec2(across,row)),vec2(.006));
+    float seam=1.-smoothstep(.007,.021+aa.x,min(f.x,1.-f.x));
+    float lip=1.-smoothstep(.035,.066+aa.y,f.y);
+    float tile=fract(sin(dot(floor(vec2(across,row)),vec2(63.1,141.3)))*1264.69);
+    float visible=(1.-smoothstep(.14,.58,max(aa.x,aa.y)))*smoothstep(.23,.45,abs(face.y));
+    diffuseColor.rgb*=mix(1.,.96+.10*tile-.14*seam-.20*lip,visible);`,
+  thatch: `
+    float x=mix(p.x,p.z,step(abs(face.z),abs(face.x)));
+    float row=p.y*3.7, fiber=x*23.+.19*sin(row*2.5);
+    float fade=1.-smoothstep(.12,.46,fwidth(fiber));
+    float seam=(1.-smoothstep(.0,.12+fwidth(row),fract(row)))*(1.-smoothstep(.15,.5,fwidth(row)));
+    diffuseColor.rgb*=1.+.038*cos(fiber*6.283)*fade-.085*seam;`,
+};
+
+export function dressSurface(material, roofed = false) {
+  if (!material.isMeshStandardMaterial) return material;
+  const s =
+    material.userData.swatch ??
+    (material.name.startsWith('Vale_')
+      ? material.name.slice(5)
+      : art.blender[material.name.replace(/^M_Tervain_/, '')]);
+  const swatch = art.swatches[s];
+  if (!swatch) return material;
+  const physical = art.finishes[swatch.finish];
+  material.roughness = physical.roughness;
+  material.metalness = physical.metalness;
+  if (
+    material.name.startsWith('Vale_') &&
+    !material.map &&
+    (!material.vertexColors || material.userData.cel)
+  )
+    material.color.set(swatch.color);
+  if (swatch.glow) {
+    material.emissive.set(swatch.color);
+    material.emissiveIntensity = swatch.glow;
+  }
+  material.flatShading = true;
+  let pattern;
+  if (roofed && (s === 'Shingle' || s === 'Slate')) pattern = 'shingle';
+  else if (roofed && s === 'Thatch') pattern = 'thatch';
+  else if (['Wood', 'WoodLight', 'WoodDark', 'Driftwood'].includes(s)) pattern = 'timber';
+  else if (['Schist', 'Stone', 'Cobble', 'Sandstone'].includes(s)) pattern = 'mineral';
+  if (!pattern) return material;
+  material.customProgramCacheKey = () => 'vale-' + pattern;
+  material.onBeforeCompile = (shader) => {
+    const varyings = 'varying vec3 valePoint, valeFace;\n';
+    shader.vertexShader =
+      varyings +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvalePoint=position; valeFace=normal;',
+      );
+    shader.fragmentShader =
+      varyings +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\n{ vec3 p=valePoint, face=normalize(valeFace);' +
+          surfacePatterns[pattern] +
+          '}',
+      );
+  };
+  return material;
+}
+
+// Preview turntables and the live Vale use the same exposure and light directions.
+export function daylight(scene, renderer) {
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
+  scene.add(new T.HemisphereLight(environment.skyFill, environment.groundFill, 1.48));
+  const sun = new T.DirectionalLight(environment.sun, 1.98);
+  sun.position.set(-27, 48, 19);
+  const rim = new T.DirectionalLight(environment.rim, 0.46);
+  rim.position.set(11, 12, -23);
+  scene.add(sun, rim);
+  return sun;
+}

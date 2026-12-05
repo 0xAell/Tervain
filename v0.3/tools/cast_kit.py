@@ -1,6 +1,6 @@
 """Shared BitCraft-style character sculpting, rigging, NLA animation, and GLB+FBX export toolkit for Tervain 0.3.
 
-Extends `kit.py` without modifying it (zero merge conflicts with other v0.3 asset branches) and
+Uses the Vale pigments and vertex shading in `kit.py` and
 matches `v0.3/tools/build_actors.py` bone names, coordinate conventions (-Y forward in Blender ->
 +Z forward in glTF/Unity), and NLA animation clip names (`Idle`, `Walk`, `Run`, `Cut`, `Slip`,
 `Work`, `Point`, `Brace`, `Fall`).
@@ -14,64 +14,12 @@ from mathutils import Euler, Matrix, Vector
 
 from kit import (
     ModelBuilder,
-    PALETTE,
     SMALL_HEX_OUTER_RADIUS,
     clear_scene,
 )
 
 FPS = 30
 
-# Cohesive Tervain x BitCraft extended character/NPC/enemy palette (linear RGB, rough, metal, emit)
-CAST_PALETTE = {
-    # Diverse natural skin tones
-    "skin_tan":        ((0.64, 0.45, 0.33), 0.74, 0.0, 0.0),
-    "skin_fair":       ((0.84, 0.68, 0.56), 0.74, 0.0, 0.0),
-    "skin_deep":       ((0.40, 0.25, 0.17), 0.72, 0.0, 0.0),
-    "skin_weathered":  ((0.68, 0.52, 0.42), 0.78, 0.0, 0.0),
-    "skin_pale_ash":   ((0.62, 0.60, 0.58), 0.80, 0.0, 0.0),
-    # Hair & beards
-    "hair_brown":      ((0.24, 0.14, 0.08), 0.88, 0.0, 0.0),
-    "hair_auburn":     ((0.52, 0.20, 0.10), 0.84, 0.0, 0.0),
-    "hair_blonde":     ((0.76, 0.60, 0.28), 0.84, 0.0, 0.0),
-    "hair_silver":     ((0.68, 0.70, 0.72), 0.86, 0.0, 0.0),
-    "hair_black":      ((0.10, 0.10, 0.12), 0.86, 0.0, 0.0),
-    "hair_grey":       ((0.46, 0.47, 0.46), 0.90, 0.0, 0.0),
-    # Faction textiles & trims (Hearth League, Templars, Marcher Houses, Rimeward, Saltward, Ash)
-    "wool_slate":      ((0.24, 0.33, 0.39), 0.90, 0.0, 0.0),
-    "wool_russet":     ((0.48, 0.19, 0.16), 0.88, 0.0, 0.0),
-    "wool_forest":     ((0.18, 0.35, 0.21), 0.88, 0.0, 0.0),
-    "wool_navy":       ((0.14, 0.19, 0.31), 0.86, 0.0, 0.0),
-    "wool_ash":        ((0.20, 0.20, 0.22), 0.92, 0.0, 0.0),
-    "wool_cream":      ((0.82, 0.78, 0.69), 0.88, 0.0, 0.0),
-    "tunic_terracotta":((0.60, 0.30, 0.18), 0.86, 0.0, 0.0),
-    "cloth_teal_rich": ((0.14, 0.36, 0.38), 0.85, 0.0, 0.0),
-    "cloth_crimson":   ((0.54, 0.13, 0.15), 0.86, 0.0, 0.0),
-    "fur_rime":        ((0.76, 0.74, 0.68), 0.94, 0.0, 0.0),
-    "leather_dark":    ((0.20, 0.13, 0.09), 0.78, 0.0, 0.0),
-    "leather_tan":     ((0.54, 0.36, 0.20), 0.78, 0.0, 0.0),
-    "mantle_moss":     ((0.25, 0.40, 0.32), 0.90, 0.0, 0.0),
-    # Metals & gear
-    "steel_bright":    ((0.74, 0.78, 0.82), 0.26, 0.90, 0.0),
-    "iron_dark":       ((0.24, 0.27, 0.31), 0.46, 0.76, 0.0),
-    "brass_burnished": ((0.74, 0.56, 0.26), 0.36, 0.84, 0.0),
-    "copper_guild":    ((0.68, 0.36, 0.22), 0.38, 0.82, 0.0),
-    # Creatures, grotto foes & eyes
-    "eye_dark":        ((0.08, 0.07, 0.07), 0.28, 0.0, 0.0),
-    "eye_amber_glow":  ((1.00, 0.68, 0.18), 0.18, 0.0, 3.8),
-    "eye_cyan_glow":   ((0.35, 0.92, 1.00), 0.18, 0.0, 3.8),
-    "wolf_pelt":       ((0.24, 0.26, 0.29), 0.90, 0.0, 0.0),
-    "wolf_mane":       ((0.14, 0.15, 0.18), 0.92, 0.0, 0.0),
-    "wolf_belly":      ((0.46, 0.45, 0.42), 0.90, 0.0, 0.0),
-    "spore_bark":      ((0.16, 0.23, 0.27), 0.88, 0.0, 0.0),
-    "spore_cap_cyan":  ((0.20, 0.62, 0.84), 0.58, 0.0, 0.40),
-    "spore_gill_cyan": ((0.52, 0.95, 1.00), 0.24, 0.0, 3.6),
-    "spore_cap_violet":((0.46, 0.25, 0.74), 0.62, 0.0, 0.36),
-    "spore_gill_violet":((0.80, 0.48, 1.00), 0.26, 0.0, 3.2),
-    "golem_granite":   ((0.30, 0.36, 0.42), 0.86, 0.0, 0.0),
-    "golem_slate":     ((0.18, 0.24, 0.31), 0.88, 0.0, 0.0),
-    "golem_moss":      ((0.22, 0.48, 0.36), 0.86, 0.0, 0.0),
-}
-PALETTE.update(CAST_PALETTE)
 
 
 class CastBuilder(ModelBuilder):

@@ -1,6 +1,6 @@
 # Tervain
 
-## Tervain 0.3.2 · The Reed Crossing
+## Tervain 0.3.3 · The Reed Crossing
 
 The spring flood has cut Rillford off from the grain road. Speak to Torren at the ferry, gather stormfall logs, braid a rope and rebuild the crossing. Across the water, a barrow sentinel guards the village bell. This single-player 3D expedition uses Tervain’s models and sound, a reflective river and navigation compiled from Clockwork Labs’ open-source BitCraft client. Select **New Journey** to play. [Play Tervain 0.3 online](https://0xaell.github.io/Tervain/v0.3/) · [Build, controls and 3D model contributions](v0.3/README.md).
 

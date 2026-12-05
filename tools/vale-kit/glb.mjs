@@ -1,6 +1,7 @@
-// Writes one model as a GLB 2.0 file: one node, one mesh, one primitive per palette material, positions and normals
-// only. Numbers are rounded to a tenth of a millimetre so that the same model always gives the same bytes.
+// Writes one model as a GLB 2.0 file: one node, one mesh, one primitive per palette material, positions, normals and painted vertex colors.
+// Numbers are rounded to a tenth of a millimetre so that the same model always gives the same bytes.
 import { MATERIALS, gltfMaterial } from './palette.mjs';
+import { paintWeights } from '../../v0.3/art/paint.mjs';
 
 const pad4 = (n) => (n + 3) & ~3;
 const ORDER = Object.keys(MATERIALS);
@@ -19,12 +20,21 @@ export function writeModelGlb(model, nodeExtras, assetExtras) {
   };
   const accessor = (bufferView, componentType, count, type, extra = {}) => accessors.push({ bufferView, componentType, count, type, ...extra }) - 1;
   const names = [...model.parts.keys()].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  const [bottom, top] = model.bounds();
+  const height = Math.max(0.0001, top[1] - bottom[1]);
   const primitives = names.map((name, material) => {
     const part = model.parts.get(name), count = part.pos.length / 3;
     const pos = Float32Array.from(part.pos, q4), nrm = new Float32Array(part.nrm.length);
     for (let i = 0; i < nrm.length; i += 3) {
       const l = Math.hypot(part.nrm[i], part.nrm[i + 1], part.nrm[i + 2]) || 1;
       for (let k = 0; k < 3; k++) nrm[i + k] = q4(part.nrm[i + k] / l);
+    }
+    const rgba = Buffer.alloc(count * 4, 255);
+    const paint = paintWeights(MATERIALS[name].lit, MATERIALS[name].glow);
+    for (let i = 0; i < count; i++) {
+      const h = Math.max(0, Math.min(1, (pos[i * 3 + 1] - bottom[1]) / height));
+      const up = (nrm[i * 3 + 1] + 1) * 0.5;
+      rgba.set(paint(h, up), i * 4);
     }
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], pos[i + k]); max[k] = Math.max(max[k], pos[i + k]); }
@@ -33,6 +43,7 @@ export function writeModelGlb(model, nodeExtras, assetExtras) {
       attributes: {
         POSITION: accessor(view(Buffer.from(pos.buffer), 34962), 5126, count, 'VEC3', { min, max }),
         NORMAL: accessor(view(Buffer.from(nrm.buffer), 34962), 5126, count, 'VEC3'),
+        COLOR_0: accessor(view(rgba, 34962), 5121, count, 'VEC4', { normalized: true }),
       },
       indices: accessor(view(Buffer.from(idx.buffer), 34963), wide ? 5125 : 5123, idx.length, 'SCALAR'),
       material,

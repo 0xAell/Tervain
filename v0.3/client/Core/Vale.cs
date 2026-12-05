@@ -20,7 +20,8 @@ public static class Vale
         new("bench","Ferryman’s bench",-8, -5, 2.1f,0,1.24f),
         new("bridge","Broken crossing",-2.65f, 0, 2.2f,0,0),
         new("bell","Rillford bell",12, -3.8f, 2.4f,-1.13f,.72f),
-        new("ferryman","Torren the ferryman",-5.9f,-2.4f,1.7f,.76f,.75f)
+        new("ferryman","Torren the ferryman",-5.9f,-2.4f,1.7f,.76f,.75f),
+        new("reeve","Mara Venn",-9.25f,.35f,1.6f,.12f,1.06f)
     ];
 
     public static float RiverX(float z) => 1.65f + 1.15f * MathF.Sin(z * 0.13f) + 0.43f * MathF.Sin(z * 0.32f);
@@ -48,7 +49,8 @@ public static class Vale
         return Bank(p.X, p.Y) > .38f && !InHut(p, -12, -6.8f, 2, 1.55f)
             && !InHut(p, 10, -8.9f, 1.9f, 1.5f) && !InHut(p, 15, 2.1f, 2.05f, 1.65f)
             && !InHut(p, -13, -1, 1.30f, .56f) && !InHut(p, -8, -5, .94f, .44f)
-            && !InHut(p, 12, -3.8f, .78f, .45f) && Vector2.DistanceSquared(p, Sites[5].At) > .22f;
+            && !InHut(p, 12, -3.8f, .78f, .45f) && Vector2.DistanceSquared(p, Sites[5].At) > .22f
+            && Vector2.DistanceSquared(p, Sites[6].At) > .22f;
     }
     public static bool Segment(Vector2 start, Vector2 end, bool built)
     {

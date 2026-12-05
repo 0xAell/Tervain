@@ -89,6 +89,11 @@
       "talk": "Point"
     }
   },
+  "reeve": {
+    "source": "v0.3/assets/models/glb/cast/npcs/tervain_npc_mara_venn.glb",
+    "height": 1.78,
+    "clips": { "idle": "Idle", "talk": "Point" }
+  },
   "reedhouse": {
     "source": "assets/models/vale-kit/village/cottage-rillford.glb",
     "height": 4.55

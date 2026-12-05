@@ -3,6 +3,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, beam, lantern, part } from './models.js';
 import { RiverLife, lightAt, shoreLights } from './river-life.js';
+import { daylight, dressSurface, environment, paintGeometry, pigment } from './art.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
@@ -45,7 +46,8 @@ function batch(p) {
     const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     g.applyMatrix4(worldInverse.clone().multiply(o.matrixWorld));
     for (const key of Object.keys(g.attributes))
-      if (!['position', 'normal'].includes(key)) g.deleteAttribute(key);
+      if (!['position', 'normal', 'color'].includes(key)) g.deleteAttribute(key);
+    if (!g.hasAttribute('color')) paintGeometry(g, o.material.userData.swatch);
     const group = batches.get(o.material) ?? [];
     group.push(g);
     batches.set(o.material, group);
@@ -75,6 +77,7 @@ const riverFragment = `
 uniform float t;
 uniform sampler2D tDiffuse;
 uniform vec4 swimmer, splash;
+uniform vec3 deepWater, flowWater, bankWater, reflectionTint, wave, foam;
 varying vec4 reflectionUV;
 varying float vBank;
 varying vec3 vPos;
@@ -88,15 +91,15 @@ void main(){
  float flow=noise(vec2(p.x*1.7,p.y*.62-t*.42)),small=noise(vec2(p.x*7.8,p.y*2.5-t*1.15));
  float waves=sin(p.y*6.-t*2.3+flow*5.+p.x*.9)+.5*sin(p.y*11.7-t*3.1+small*3.);
  float shallows=smoothstep(-2.3,.1,vBank);
- vec3 deep=mix(vec3(.010,.049,.080),vec3(.018,.088,.111),flow);
- vec3 col=mix(deep,vec3(.066,.217,.167),shallows*.80);
+ vec3 deep=mix(deepWater,flowWater,flow);
+ vec3 col=mix(deep,bankWater,shallows*.80);
  vec2 uv=reflectionUV.xy/reflectionUV.w + vec2(flow-.5,small-.5)*vec2(.005,.0035);
  vec3 reflected=texture2D(tDiffuse,clamp(uv,vec2(.002),vec2(.998))).rgb;
- col=mix(col,clamp(reflected,vec3(0),vec3(1.4))*vec3(.45,.70,.82),.29+.11*(1.-shallows));
+ col=mix(col,clamp(reflected,vec3(0),vec3(1.4))*reflectionTint,.29+.11*(1.-shallows));
  col+=vLight*(.35+.56*pow(small,2.));
- col+=vec3(.045,.12,.13)*smoothstep(1.08,1.46,waves)*(.12+.36*flow);
+ col+=wave*.43*smoothstep(1.08,1.46,waves)*(.12+.36*flow);
  float rim=1.-smoothstep(.015,.10,abs(vBank+.13+.065*waves));
- col=mix(col,vec3(.34,.56,.51),rim*(.12+.31*small));
+ col=mix(col,foam*.87,rim*(.12+.31*small));
  vec2 delta=p-swimmer.xy;
  float behind=-dot(delta,swimmer.zw), across=abs(dot(delta,vec2(-swimmer.w,swimmer.z)));
  float wake=(1.-smoothstep(.012,.082,abs(across-(.15+.26*behind))))*smoothstep(-.15,.18,behind)*(1.-smoothstep(.35,2.1,behind));
@@ -104,7 +107,7 @@ void main(){
  float ring=1.-smoothstep(.014,.075,abs(d-.12-age*1.12));
  float second=(1.-smoothstep(.018,.062,abs(d+.19-age*.91)))*smoothstep(.2,.45,age);
  float disturbance=(ring+.55*second)*(1.-smoothstep(.30,1.85,age))*splash.w;
- col+=vec3(.20,.42,.36)*(wake*.6+disturbance)*(.55+.45*small);
+ col+=foam*.64*(wake*.6+disturbance)*(.55+.45*small);
  gl_FragColor=vec4(col,mix(.89,.68,shallows));
  #include <colorspace_fragment>
 }
@@ -119,10 +122,10 @@ function landscape(core, scene, softwareRenderer, lights) {
     lightColors = [],
     light = new T.Color(),
     indices = [];
-  const green = new T.Color(0x527c55),
-    dry = new T.Color(0x90a35e),
-    sand = new T.Color(0x929273),
-    trail = new T.Color(0xb89971);
+  const green = new T.Color(pigment('LeafShade')),
+    dry = new T.Color(pigment('Grass')),
+    sand = new T.Color(pigment('Bank')),
+    trail = new T.Color(pigment('Trail'));
   function road(x, z) {
     let s = Math.abs(z - (0.45 * Math.sin(x * 0.57) + 0.55));
     if (x < -7) s = Math.min(s, Math.abs(x + 8 + (z + 2) * 0.17) + Math.max(0, z - 1) * 1.3);
@@ -219,6 +222,13 @@ function landscape(core, scene, softwareRenderer, lights) {
     shader: {
       uniforms: {
         t: { value: 0 },
+        ...Object.fromEntries(
+          ['deepWater', 'flowWater', 'bankWater', 'reflectionTint', 'wave'].map((name) => [
+            name,
+            { value: new T.Color(environment[name]) },
+          ]),
+        ),
+        foam: { value: new T.Color(pigment('Foam')) },
         swimmer: { value: new T.Vector4() },
         splash: { value: new T.Vector4(0, 0, 5, 0) },
         color: { value: null },
@@ -256,16 +266,16 @@ function addStonework(scene, core) {
   };
   function slab(x, z, rx, rz, yaw, depth, ledge) {
     const base = core.Height(x, z),
-      height = ledge ? depth : 0.026;
-    const sides = 6,
+      height = ledge ? depth : 0.047 + rnd() * 0.025;
+    const sides = ledge ? 6 : 5 + Math.floor(rnd() * 3),
       top = [],
       foot = [],
       lip = [];
-    const tint = new T.Color(ledge ? 0x718a73 : 0xab916f).lerp(
-      new T.Color(ledge ? 0x486a63 : 0xa18b71),
+    const tint = new T.Color(pigment(ledge ? 'Moss' : 'SandstoneDeep')).lerp(
+      new T.Color(pigment(ledge ? 'LeafShade' : 'Cobble')),
       rnd(),
     );
-    const rock = new T.Color(ledge ? 0x536d76 : 0x9a846d);
+    const rock = new T.Color(pigment(ledge ? 'Schist' : 'Cobble'));
     for (let i = 0; i < sides; i++) {
       const a = (TAU * i) / sides,
         r = 0.81 + rnd() * 0.29;
@@ -284,7 +294,8 @@ function addStonework(scene, core) {
     }
     for (let i = 0; i < sides; i++) {
       const j = (i + 1) % sides;
-      put([x, base + height, z], top[j], top[i], tint);
+      const crown = tint.clone().multiplyScalar(0.96 + 0.035 * Math.cos((TAU * i) / sides));
+      put([x, base + height + (ledge ? 0 : 0.016), z], top[j], top[i], crown);
       put(top[i], top[j], lip[i], tint);
       put(top[j], lip[j], lip[i], tint);
       const face = rock.clone().multiplyScalar(0.8 + rnd() * 0.24);
@@ -325,10 +336,64 @@ function addStonework(scene, core) {
   geo.setAttribute('position', new T.Float32BufferAttribute(points, 3));
   geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  const mesh = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+  const stone = dressSurface(
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.91,
+      userData: { swatch: 'Schist' },
+    }),
+  );
+  const mesh = new T.Mesh(geo, stone);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   scene.add(mesh);
+}
+// Two ochre woven bands and a forked fly identify the ferry from either shore.
+function ferryPennant() {
+  const positions = [],
+    colors = [];
+  const bands = [
+    [0, 'Cloak'],
+    [0.13, 'Rope'],
+    [0.16, 'Cloak'],
+    [0.2, 'Ochre'],
+    [0.28, 'Cloak'],
+    [0.48, 'Cloak'],
+    [0.72, 'Cloak'],
+    [1, 'Cloak'],
+  ];
+  const vertex = (u, v, tint) => {
+    const fork = u ** 5 * (1 - Math.abs(v * 2 - 1)) * 0.17;
+    positions.push(u * 0.86 - fork, v * 0.4 - 0.2 - 0.055 * u, 0.1 * Math.sin(u * 6.7) * u);
+    colors.push(tint.r, tint.g, tint.b);
+  };
+  for (let i = 1; i < bands.length; i++) {
+    const [left, name] = bands[i - 1],
+      right = bands[i][0],
+      tint = new T.Color(pigment(name));
+    for (const v of [0, 0.5]) {
+      vertex(left, v, tint);
+      vertex(right, v, tint);
+      vertex(right, v + 0.5, tint);
+      vertex(left, v, tint);
+      vertex(right, v + 0.5, tint);
+      vertex(left, v + 0.5, tint);
+    }
+  }
+  const cloth = new T.BufferGeometry();
+  cloth.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  cloth.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  cloth.computeVertexNormals();
+  const flag = new T.Mesh(
+    cloth,
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.94,
+      side: T.DoubleSide,
+    }),
+  );
+  flag.castShadow = flag.receiveShadow = true;
+  return flag;
 }
 function grass(scene, core, road) {
   const random = core.Dressing(5331, 24000);
@@ -337,7 +402,8 @@ function grass(scene, core, road) {
   const verts = [],
     cols = [],
     tips = [],
-    tones = [0x517861, 0x466f63, 0x64825f, 0x7b8b60].map((k) => new T.Color(k));
+    normals = [],
+    tones = ['Grass', 'LeafShade', 'Herb', 'Moss'].map((name) => new T.Color(pigment(name)));
   for (let i = 0; i < 1650; i++) {
     const x = (rnd() - 0.5) * 58,
       z = (rnd() - 0.5) * 48,
@@ -351,12 +417,13 @@ function grass(scene, core, road) {
         h = 0.12 + rnd() * 0.2;
       const bx = x + Math.sin(a) * 0.17,
         bz = z + Math.cos(a) * 0.17;
-      const dx = 0.033 * Math.cos(a),
-        dz = 0.033 * Math.sin(a);
+      const dx = 0.041 * Math.cos(a),
+        dz = 0.041 * Math.sin(a);
       const bendX = 0.11 * Math.sin(a),
         bendZ = 0.11 * Math.cos(a);
       const vertex = (px, py, pz, tip, shade) => {
         verts.push(px, py, pz);
+        normals.push(0.24 * Math.sin(a), 0.97, 0.24 * Math.cos(a));
         cols.push(tone.r * shade, tone.g * shade, tone.b * shade);
         tips.push(tip);
       };
@@ -372,9 +439,16 @@ function grass(scene, core, road) {
   g.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
   g.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
   g.setAttribute('tip', new T.Float32BufferAttribute(tips, 1));
-  const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
+  g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
+  const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
+  m.receiveShadow = true;
   const wind = { value: 0 };
   m.material.onBeforeCompile = (shader) => {
+    // Both sides of a thin leaf receive the sky above and the same canopy shadow.
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <normal_fragment_begin>',
+      '#include <normal_fragment_begin>\nnormal *= faceDirection;',
+    );
     shader.uniforms.wind = wind;
     shader.vertexShader =
       'uniform float wind; attribute float tip;\n' +
@@ -398,6 +472,7 @@ export class ValeScene {
     this.tilt = 0.78;
     this.cameraTilt = 0.51;
     this.sites = [];
+    this.residents = new Map();
     this.siteWorld = [];
     this.pickables = [];
     const r = (this.renderer = new T.WebGLRenderer({
@@ -418,24 +493,16 @@ export class ValeScene {
     r.shadowMap.autoUpdate = !this.softwareRenderer;
     this.shadowFrame = 0;
     r.shadowMap.type = T.PCFShadowMap;
-    r.toneMapping = T.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.06;
     const scene = (this.scene = new T.Scene());
-    scene.background = new T.Color(0x95c5de);
-    scene.fog = new T.FogExp2(0xa2c5cd, 0.0135);
-    scene.add(new T.HemisphereLight(0xe3effb, 0x959579, 1.48));
-    const sun = new T.DirectionalLight(0xffe6c5, 1.98);
-    sun.position.set(-27, 48, 19);
+    scene.background = new T.Color(environment.sky);
+    scene.fog = new T.FogExp2(environment.mist, 0.0135);
+    const sun = daylight(scene, r);
     sun.castShadow = true;
     const shadowSize = this.softwareRenderer ? 512 : 2048;
     sun.shadow.mapSize.set(shadowSize, shadowSize);
     Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 30, bottom: -30, far: 105 });
     sun.shadow.normalBias = 0.036;
     sun.shadow.bias = -0.00028;
-    scene.add(sun);
-    const skyRim = new T.DirectionalLight(0xb5d7dd, 0.46);
-    skyRim.position.set(11, 12, -23);
-    scene.add(skyRim);
     const { terrain, water, road } = landscape(core, scene, this.softwareRenderer, shoreLights);
     addStonework(scene, core);
     this.land = terrain;
@@ -540,11 +607,11 @@ export class ValeScene {
       const x = -19 + i * 0.98,
         z = -3.3 + 0.19 * Math.sin(i),
         y = core.Height(x, z);
-      box(decor, 0x7e6347, x, y + 0.43, z, 0.13, 0.86, 0.14);
+      box(decor, 'Wood', x, y + 0.43, z, 0.13, 0.86, 0.14);
       if (i)
         beam(
           decor,
-          0xaa8b64,
+          'WoodLight',
           [x - 0.98, core.Height(x - 0.98, z) + 0.59, z],
           [x, y + 0.58, z],
           0.085,
@@ -556,23 +623,12 @@ export class ValeScene {
       [6.34, 1.56],
     ]) {
       const y = core.Height(x, z);
-      beam(decor, 0x72513b, [x, y, z], [x, y + 3.3, z], 0.115);
-      beam(decor, 0x775d49, [x, y + 2.5, z], [x - 0.42, y + 2.5, z], 0.065);
+      beam(decor, 'Wood', [x, y, z], [x, y + 3.3, z], 0.115);
+      beam(decor, 'WoodDark', [x, y + 2.5, z], [x - 0.42, y + 2.5, z], 0.065);
       lantern(decor, x - 0.41, y + 2.24, z, 0.92);
-      const flag = part(
-        decor,
-        new T.PlaneGeometry(0.79, 0.4, 3, 2),
-        0x537c76,
-        x + 0.41,
-        y + 2.94,
-        z,
-      );
-      flag.material = flag.material.clone();
-      flag.material.side = T.DoubleSide;
-      const verts = flag.geometry.attributes.position;
-      for (let k = 0; k < verts.count; k++) verts.setZ(k, 0.13 * Math.sin(verts.getX(k) * 4));
-      verts.needsUpdate = true;
-      flag.geometry.computeVertexNormals();
+      const flag = ferryPennant();
+      flag.position.set(x + 0.047, y + 2.97, z);
+      decor.add(flag);
     }
     const petals = new T.IcosahedronGeometry(1, 0),
       flowerRng = core.Dressing(713, 840);
@@ -587,7 +643,7 @@ export class ValeScene {
         part(
           decor,
           petals,
-          i % 3 ? 0xdccb87 : 0xb79baf,
+          i % 3 ? 'FlowerYellow' : 'FlowerViolet',
           x,
           core.Height(x, z) + 0.17,
           z,
@@ -617,13 +673,12 @@ export class ValeScene {
         scene.add(proxy);
         this.pickables.push(proxy);
       } else {
-        if (key === 'ferryman') {
+        if (key === 'ferryman' || key === 'reeve') {
           obj = models.make(key, { animated: true });
           obj.position.set(x, core.Height(x, z), z);
-          obj.rotation.y = 0.75;
+          obj.rotation.y = key === 'ferryman' ? 0.75 : -0.28;
           scene.add(obj);
-          this.ferryman = obj;
-          this.talkUntil = 0;
+          this.residents.set(i, obj);
         } else obj = set(key, x, z, 1, 0, scene);
         const proxy = new T.Mesh(new T.BoxGeometry(i === 4 ? 2.0 : 2.3, i === 4 ? 3.7 : 1.9, 2.1));
         proxy.position.set(x, core.Height(x, z) + (i === 4 ? 1.75 : 0.77), z);
@@ -636,7 +691,7 @@ export class ValeScene {
       if (key === 'bridgeBroken') batch(this.fixed);
       this.sites.push(obj);
     };
-    ['timber', 'rush', 'bench', 'bridgeBroken', 'bell', 'ferryman'].forEach((key, i) =>
+    ['timber', 'rush', 'bench', 'bridgeBroken', 'bell', 'ferryman', 'reeve'].forEach((key, i) =>
       makeSite(i, key),
     );
     batch(decor);
@@ -648,13 +703,13 @@ export class ValeScene {
     this.guardPick.visible = false;
     this.guardPick.userData.guard = true;
     scene.add(this.guardPick);
-    const indicator = new T.MeshBasicMaterial({ color: 0xffde8c, toneMapped: false });
+    const indicator = new T.MeshBasicMaterial({ color: environment.gold, toneMapped: false });
     this.marker = new T.Mesh(new T.OctahedronGeometry(0.18), indicator);
     scene.add(this.marker);
     this.cursor = new T.Mesh(
       new T.RingGeometry(0.33, 0.39, 32),
       new T.MeshBasicMaterial({
-        color: 0xf8dda0,
+        color: environment.gold,
         side: T.DoubleSide,
         transparent: true,
         opacity: 0.8,
@@ -667,7 +722,7 @@ export class ValeScene {
     this.warning = new T.Mesh(
       new T.RingGeometry(1.46, 1.61, 48),
       new T.MeshBasicMaterial({
-        color: 0xc46644,
+        color: environment.danger,
         side: T.DoubleSide,
         transparent: true,
         opacity: 0.8,
@@ -753,13 +808,15 @@ export class ValeScene {
     this.wind.value = this.river.reduced.matches ? 0 : this.t;
     this.skiff.position.y = -0.115 + 0.024 * Math.sin(this.t * 1.34);
     this.skiff.rotation.z = 0.037 * Math.sin(this.t * 0.87);
-    if (s.near === 5) {
-      const desired = Math.atan2(s.x - this.ferryman.position.x, s.z - this.ferryman.position.z);
-      const delta = desired - this.ferryman.rotation.y;
-      this.ferryman.rotation.y +=
-        Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-4 * dt));
+    for (const [site, resident] of this.residents) {
+      if (s.near === site) {
+        const desired = Math.atan2(s.x - resident.position.x, s.z - resident.position.z);
+        const delta = desired - resident.rotation.y;
+        resident.rotation.y +=
+          Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-4 * dt));
+      }
+      resident.userData.animate?.(this.t < resident.userData.talkUntil ? 'talk' : 'idle', dt);
     }
-    this.ferryman.userData.animate?.(this.t < this.talkUntil ? 'talk' : 'idle', dt);
     this.hero.position.set(s.x, s.ground, s.z);
     const turn = Math.atan2(
       Math.sin(s.facing - this.hero.rotation.y),
