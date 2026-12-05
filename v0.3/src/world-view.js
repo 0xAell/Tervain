@@ -106,13 +106,13 @@ export class WorldView {
       depthWrite: false,
     });
     this.planMaterial = new T.MeshBasicMaterial({
-      color: '#b7d8c7',
+      color: pigment('Foam'),
       transparent: true,
       opacity: 0.28,
       depthWrite: false,
     });
     this.planBorderMaterial = new T.LineBasicMaterial({
-      color: '#b7d8c7',
+      color: pigment('Foam'),
       transparent: true,
       opacity: 0.85,
       depthWrite: false,
@@ -439,7 +439,7 @@ export class WorldView {
   show(tile, placement) {
     this.clearPreview();
     if (!tile) return;
-    const color = !placement ? environment.gold : placement.ok ? '#b9d7a0' : environment.danger;
+    const color = !placement ? environment.gold : placement.ok ? pigment('LeafBirch') : environment.danger;
     this.edgeMaterial.color.set(color);
     this.fillMaterial.color.set(color);
     this.fillMaterial.opacity = placement ? 0.25 : 0.14;

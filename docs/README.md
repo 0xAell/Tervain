@@ -10,7 +10,7 @@ What is here and where to start. Most pages are dated records: they say what was
 | Design a quest | [Gameplay](design/gameplay.md) → [factions](world/factions.md) → [quests and consequences](design/quests-and-consequences.md) → [narrative](world/narrative.md). |
 | Work on the browser build | [Decisions](decisions.md) → [architecture](engineering/architecture.md) → [the core](../src/core/README.md) → [prototype guide](engineering/prototype.md) → [play gate](engineering/play-gate.md). |
 | Port the game to Unreal Engine | [Porting notes](unreal/README.md) → [system mapping](unreal/system-mapping.md) → [conventions](unreal/conventions.md) → [roadmap](unreal/roadmap.md) → [portable data](../data/README.md) → [asset manifest](../data/assets/README.md) → [project seed](../unreal/README.md). |
-| Make environment or character art | [Art, audio and interface](art/art-audio-ui.md) → [setting](world/setting.md) → [shared assets](engineering/shared-assets.md). |
+| Make environment or character art | [Art, audio and interface](art/art-audio-ui.md) → [visual cohesiveness & direction](art/visual-cohesiveness-direction.md) → [setting](world/setting.md) → [shared assets](engineering/shared-assets.md). |
 | Repaint a person | [Retexture guide](art/people-retexture.md) → [people sheets inventory](engineering/asset-inventory.md#replacement-people-sheets-008). |
 | Check where an asset came from and its terms | [Model license ledger](engineering/model-licenses.md) → [asset inventory](engineering/asset-inventory.md) → [asset manifest](../data/assets/README.md) → [NOTICE](../NOTICE). |
 | Check a source or assumption | [Reference ledger](references.md) → the dated upstream record named there. |
@@ -21,7 +21,7 @@ What is here and where to start. Most pages are dated records: they say what was
 - [Vision](vision.md), [decision register](decisions.md), [reference ledger](references.md).
 - World: [setting](world/setting.md), [factions](world/factions.md), [narrative](world/narrative.md).
 - Play: [gameplay](design/gameplay.md), [quests and consequences](design/quests-and-consequences.md).
-- Art: [art, audio and interface direction](art/art-audio-ui.md), [people retexture guide](art/people-retexture.md), and dated revisions and evidence under [`art/`](art).
+- Art: [art, audio and interface direction](art/art-audio-ui.md), [visual cohesiveness & direction playbook](art/visual-cohesiveness-direction.md), [people retexture guide](art/people-retexture.md), and dated revisions and evidence under [`art/`](art).
 - The [Vale 3D kit](art/vale-3d-kit.md): 73 original low-poly models for the planned 3D rework on a hex grid, with their conventions, footprints and palette.
 
 ## Engineering

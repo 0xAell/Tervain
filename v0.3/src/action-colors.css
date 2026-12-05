@@ -1,53 +1,69 @@
-[data-action-tone="offense"] { --action-color: #ef9186; }
-[data-action-tone="defense"] { --action-color: #a2c6fa; }
-[data-action-tone="movement"] { --action-color: #79d9d3; }
-[data-action-tone="control"] { --action-color: #eda16d; }
-[data-action-tone="magic"] { --action-color: #c2a4fe; }
-[data-action-tone="recovery"] { --action-color: #a5daa4; }
-[data-action-tone="turn"] { --action-color: #f1d293; }
-[data-action-tone="record"] { --action-color: #cabbad; }
-[data-action-tone="conversation"] { --action-color: #e5c47d; }
-[data-action-tone="insight"] { --action-color: #95c8e1; }
-[data-action-tone="influence"] { --action-color: #91d1b5; }
-[data-action-tone="deception"] { --action-color: #aca7e3; }
-[data-action-tone="romance"] { --action-color: #f4aac8; }
-[data-action-tone="theft"] { --action-color: #d6bb9d; }
-[data-action-tone="gather"] { --action-color: #b5d68a; }
-[data-action-tone="craft"] { --action-color: #e4ac83; }
-[data-action-tone="build"] { --action-color: #e6c977; }
-[data-action-tone="storage"] { --action-color: #a3b8d0; }
-[data-action-tone="neutral"] { --action-color: #b8c3bb; }
+/* Action tones harmonized with v0.3/art/vale.json mineral, botanical, and lantern pigments.
+   All 19 accents and their mixed button fills remain strictly distinct with WCAG AA+ contrast. */
+[data-action-tone="offense"] { --action-color: #e59581; }
+[data-action-tone="defense"] { --action-color: #98bad6; }
+[data-action-tone="movement"] { --action-color: #84c9be; }
+[data-action-tone="control"] { --action-color: #dfa070; }
+[data-action-tone="magic"] { --action-color: #bfa7d8; }
+[data-action-tone="recovery"] { --action-color: #9fc898; }
+[data-action-tone="turn"] { --action-color: #e6c792; }
+[data-action-tone="record"] { --action-color: #c7b9a5; }
+[data-action-tone="conversation"] { --action-color: #dbb876; }
+[data-action-tone="insight"] { --action-color: #84bccb; }
+[data-action-tone="influence"] { --action-color: #88c2aa; }
+[data-action-tone="deception"] { --action-color: #afa4d1; }
+[data-action-tone="romance"] { --action-color: #dfa8b5; }
+[data-action-tone="theft"] { --action-color: #ceb391; }
+[data-action-tone="gather"] { --action-color: #b1c67c; }
+[data-action-tone="craft"] { --action-color: #d69f7b; }
+[data-action-tone="build"] { --action-color: #dcc179; }
+[data-action-tone="storage"] { --action-color: #9bb1c0; }
+[data-action-tone="neutral"] { --action-color: #b3beb5; }
 
-:is(#hud, #menu, #title, #restart) :is(button, summary)[data-action-tone] {
-  --action-edge: color-mix(in srgb, var(--action-color) 88%, transparent);
-  --action-rim: color-mix(in srgb, var(--action-color) 45%, transparent);
+:is(#hud, #dialogue-panel, #menu, #title, #restart) :is(button, summary)[data-action-tone] {
+  --action-edge: color-mix(in srgb, var(--action-color) 86%, transparent);
+  --action-rim: color-mix(in srgb, var(--action-color) 42%, transparent);
   --action-fill: color-mix(in srgb, var(--action-color) 19%, var(--vale-depth));
   color: var(--paper);
   background: var(--action-fill);
   border-color: var(--action-rim);
-  box-shadow: inset 3px 0 var(--action-edge), inset 0 0 0 1px var(--action-rim);
+  box-shadow:
+    inset 3px 0 var(--action-edge),
+    inset 0 1px 0 color-mix(in srgb, var(--paper) 14%, transparent),
+    inset 0 0 0 1px var(--action-rim);
+  transition:
+    background-color var(--vale-motion, 150ms ease),
+    border-color var(--vale-motion, 150ms ease),
+    box-shadow var(--vale-motion, 150ms ease),
+    transform var(--vale-motion, 150ms ease);
 }
 
-:is(#hud, #menu, #title, #restart) :is(button, summary)[data-action-tone]:hover:enabled,
-:is(#hud, #menu, #title, #restart) summary[data-action-tone]:hover,
-:is(#hud, #menu, #title, #restart) :is(button, summary)[data-action-tone]:focus-visible {
+:is(#hud, #dialogue-panel, #menu, #title, #restart) :is(button, summary)[data-action-tone]:hover:enabled,
+:is(#hud, #dialogue-panel, #menu, #title, #restart) summary[data-action-tone]:hover,
+:is(#hud, #dialogue-panel, #menu, #title, #restart) :is(button, summary)[data-action-tone]:focus-visible {
   --action-fill: color-mix(in srgb, var(--action-color) 29%, var(--vale-depth));
+  --action-rim: color-mix(in srgb, var(--action-color) 62%, transparent);
 }
 
-:is(#hud, #menu, #title, #restart) :is(button, summary)[data-action-tone]:focus-visible {
+:is(#hud, #dialogue-panel, #menu, #title, #restart) :is(button, summary)[data-action-tone]:active:enabled,
+:is(#hud, #dialogue-panel, #menu, #title, #restart) summary[data-action-tone]:active {
+  transform: scale(0.985);
+}
+
+:is(#hud, #dialogue-panel, #menu, #title, #restart) :is(button, summary)[data-action-tone]:focus-visible {
   outline: 2px solid var(--action-color);
   outline-offset: 2px;
 }
 
-:is(#hud, #menu, #title, #restart) button[data-action-tone]:is(.primary, .combat-primary, [aria-pressed="true"]),
-:is(#hud, #menu, #title, #restart) details[open] > summary[data-action-tone] {
+:is(#hud, #dialogue-panel, #menu, #title, #restart) button[data-action-tone]:is(.primary, .combat-primary, [aria-pressed="true"]),
+:is(#hud, #dialogue-panel, #menu, #title, #restart) details[open] > summary[data-action-tone] {
   --action-fill: color-mix(in srgb, var(--action-color) 30%, var(--vale-depth));
   --action-rim: color-mix(in srgb, var(--action-color) 69%, transparent);
 }
 
-:is(#hud, #menu, #title, #restart) button[data-action-tone]:disabled {
-  --action-edge: color-mix(in srgb, var(--action-color) 58%, var(--vale-depth));
-  --action-rim: color-mix(in srgb, var(--action-color) 23%, transparent);
+:is(#hud, #dialogue-panel, #menu, #title, #restart) button[data-action-tone]:disabled {
+  --action-edge: color-mix(in srgb, var(--action-color) 54%, var(--vale-depth));
+  --action-rim: color-mix(in srgb, var(--action-color) 22%, transparent);
   --action-fill: color-mix(in srgb, var(--action-color) 11%, var(--vale-depth));
   color: var(--linen);
 }
@@ -62,11 +78,18 @@
   pointer-events: none;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  :is(#hud, #dialogue-panel, #menu, #title, #restart) :is(button, summary)[data-action-tone]:active:enabled,
+  :is(#hud, #dialogue-panel, #menu, #title, #restart) summary[data-action-tone]:active {
+    transform: none;
+  }
+}
+
 @media (forced-colors: active) {
-  :is(#hud, #menu, #title, #restart) :is(button, summary)[data-action-tone] {
+  :is(#hud, #dialogue-panel, #menu, #title, #restart) :is(button, summary)[data-action-tone] {
     border: 1px solid ButtonText;
   }
-  :is(#hud, #menu, #title, #restart) :is(button, summary)[data-action-tone]:focus-visible {
+  :is(#hud, #dialogue-panel, #menu, #title, #restart) :is(button, summary)[data-action-tone]:focus-visible {
     outline-color: Highlight;
   }
 }

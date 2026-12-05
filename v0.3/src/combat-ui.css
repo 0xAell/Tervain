@@ -31,10 +31,16 @@
 .combat-round {
   background: var(--vale-glass);
   border: 1px solid var(--vale-glass-line);
-  padding: 3px 10px;
-  border-radius: 12px;
-  font-size: 11px;
+  border-top-color: var(--vale-glass-rim);
+  box-shadow: var(--vale-glass-shadow);
+  backdrop-filter: var(--vale-glass-blur);
+  padding: 3px 12px;
+  border-radius: 999px;
+  color: var(--gold, #e6c792);
+  font-size: 10px;
   font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .combat-order {
@@ -57,12 +63,18 @@
   border: 1px solid var(--vale-glass-line);
   border-top-color: var(--vale-glass-rim);
   border-radius: var(--vale-panel-radius);
-  padding: 5px 8px 6px;
+  box-shadow: var(--vale-glass-shadow);
+  backdrop-filter: var(--vale-glass-blur);
+  padding: 6px 9px 7px;
+  transition: border-color var(--vale-motion), box-shadow var(--vale-motion);
 }
 
 .combat-actor.is-active {
   border-color: var(--gold, #e6c792);
-  box-shadow: inset 0 -2px var(--gold, #e6c792);
+  box-shadow:
+    inset 0 -2px var(--gold, #e6c792),
+    0 0 0 1px color-mix(in srgb, var(--gold, #e6c792) 34%, transparent),
+    var(--vale-glass-shadow);
 }
 
 .combat-actor-initiative {
@@ -143,7 +155,8 @@
   flex-wrap: wrap;
   gap: 4px 12px;
   min-height: 23px;
-  padding-right: 100px;
+  padding: 2px 104px 7px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--vale-glass-line) 75%, transparent);
 }
 
 .combat-turn-label {
@@ -345,6 +358,7 @@
   border-top-color: var(--vale-glass-rim);
   border-radius: var(--vale-panel-radius);
   box-shadow: var(--vale-glass-shadow);
+  backdrop-filter: var(--vale-glass-blur);
   overscroll-behavior: contain;
 }
 

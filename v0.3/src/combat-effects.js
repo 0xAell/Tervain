@@ -1,15 +1,16 @@
 import * as T from 'three';
-import { environment } from './art.js';
+import { environment, pigment } from './art.js';
 
+// Anchor spell and impact VFX directly to v0.3/art/vale.json pigments for world-to-VFX cohesion.
 const palette = {
   blade: environment.paper,
-  impact: '#f2bd82',
-  radiant: '#ffe1a0',
-  trail: '#e6ad64',
-  healing: '#b9e5bf',
-  leaf: '#b0e4a6',
-  miss: '#ced9d3',
-  charm: '#d4b8e2',
+  impact: pigment('GlowAmber'),
+  radiant: pigment('Flame'),
+  trail: pigment('Ember'),
+  healing: pigment('Foam'),
+  leaf: pigment('GlowCyan'),
+  miss: pigment('SlateLight'),
+  charm: pigment('GlowViolet'),
 };
 const particleLimit = 16;
 const tau = Math.PI * 2;
