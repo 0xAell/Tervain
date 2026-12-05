@@ -2,6 +2,7 @@ import { unpackState } from './state.js';
 import { Models } from './models.js';
 import { ValeScene } from './scene.js';
 import { Soundscape } from './sound.js';
+import { voiceLines } from './voice-lines.js';
 import { fieldPack } from './field-pack.js';
 import { describeTarget, showHover, showTarget, targetKey } from './target-ui.js';
 
@@ -41,10 +42,24 @@ const controls = new Set([
   'ShiftRight',
 ]);
 let lastHud = '';
-function message(text) {
+function message(text, duration = 3700) {
   if (!text) return;
   el('status').textContent = text;
-  hideAt = performance.now() + 3700;
+  hideAt = performance.now() + duration;
+}
+function dialogue(notice) {
+  const [guidance, site, clip] = notice.split('|');
+  const line = voiceLines[clip];
+  const actor = view.residents.get(Number(site));
+  if (actor) actor.userData.talkUntil = view.t + Math.max(1.32, (line?.duration ?? 0) + 0.35);
+  let caption = guidance;
+  if (line) {
+    const colon = guidance.indexOf(':');
+    const speaker = guidance.slice(0, colon);
+    caption = `${speaker}: ${line.text}${guidance.slice(colon + 1)}`;
+    void sound.speak(clip, speaker, line.text);
+  } else sound.stopVoice();
+  message(caption, Math.max(4200, 1200 + caption.length * 32));
 }
 function save() {
   if (!playing || !core) return;
@@ -388,12 +403,12 @@ function frame(now) {
     }
     for (let s = core.Notice(); s; s = core.Notice()) {
       const i = s.indexOf('|');
-      if (s.startsWith('talk|')) {
-        const speaker = view.residents.get(state.near);
-        if (speaker) speaker.userData.talkUntil = view.t + 1.32;
+      const type = s.slice(0, i), text = s.slice(i + 1);
+      if (type === 'talk') dialogue(text);
+      else {
+        sound.cue(type);
+        message(text);
       }
-      sound.cue(s.slice(0, i));
-      message(s.slice(i + 1));
     }
     if (hideAt && now > hideAt) {
       el('status').textContent = '';
@@ -502,6 +517,7 @@ async function open() {
           muted: sound.muted,
           splashCount: sound.splashCount,
           wadeCount: sound.wadeCount,
+          voice: sound.voiceState,
           streams: (sound.loops ?? []).map((m) => ({ ready: m.readyState, paused: m.paused })),
         };
       },
