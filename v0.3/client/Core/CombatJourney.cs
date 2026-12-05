@@ -304,28 +304,28 @@ public sealed partial class Journey
         return true;
     }
 
+    readonly PathFinder<HexCoordinates>.PathFinderState combatSearch = new();
+
     (Dictionary<HexCoordinates, int> Costs, Dictionary<HexCoordinates, HexCoordinates> Edges) CombatReach(
         DndSide actor, HexCoordinates start, HexCoordinates occupied)
     {
-        var costs = new Dictionary<HexCoordinates, int> { [start] = 0 };
-        var edges = new Dictionary<HexCoordinates, HexCoordinates>();
-        var open = new PriorityQueue<HexCoordinates, int>();
-        open.Enqueue(start, 0);
-        while (open.TryDequeue(out var cell, out int distance))
+        combatSearch.Reset();
+        var nodes = PathFinder<HexCoordinates>.Walk(start, _ => 0, Edges, _ => true, -1, combatSearch);
+        return (nodes.ToDictionary(pair => pair.Key, pair => (int)pair.Value.GScore),
+            nodes.Where(pair => pair.Key != start).ToDictionary(pair => pair.Key, pair => pair.Value.ParentCoord));
+
+        IEnumerable<PathFinder<HexCoordinates>.Edge> Edges(HexCoordinates cell)
         {
-            if (distance != costs[cell]) continue;
+            float distance = combatSearch.ClosedDict[cell].GScore;
             foreach (var nextCell in cell.ImmediateNeighbors())
             {
                 if (nextCell == occupied) continue;
-                int cost = distance + battle.StepCost(actor, TerrainFeet(nextCell));
-                if (cost > battle.Movement || (costs.TryGetValue(nextCell, out int old) && old <= cost)) continue;
+                int cost = battle.StepCost(actor, TerrainFeet(nextCell));
+                if (distance + cost > battle.Movement) continue;
                 if (!Vale.Segment(cell.Center(), nextCell.Center(), Built, Blocks)) continue;
-                costs[nextCell] = cost;
-                edges[nextCell] = cell;
-                open.Enqueue(nextCell, cost);
+                yield return new() { Value = nextCell, Distance = cost };
             }
         }
-        return (costs, edges);
     }
 
     void QueueCombatPath(HexCoordinates start, HexCoordinates goal, Dictionary<HexCoordinates, HexCoordinates> edges)

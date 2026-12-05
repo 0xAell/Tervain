@@ -122,6 +122,10 @@ static Journey FightSentinel(Journey game, Action<bool, string> check)
 HexChecks.Run(Check);
 WorldChecks.Run(Check);
 FieldWorkChecks.Run(Check);
+BitCraftActionChecks.Run(Check);
+BitCraftNavigationChecks.Run(Check);
+BitCraftPocketChecks.Run(Check);
+BitCraftProjectChecks.Run(Check);
 DndEncounterChecks.Run(Check);
 NpcCombatChecks.Run(Check);
 ResidentSocialChecks.Run(Check);

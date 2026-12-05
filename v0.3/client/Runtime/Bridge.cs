@@ -11,7 +11,7 @@ public static partial class Bridge
 {
     static Journey game = new();
     public static void Main() { }
-    [JSExport] public static string Version() => "0.6.2";
+    [JSExport] public static string Version() => "0.7.0";
     [JSExport] public static double RiverCenter(double z) => Vale.RiverX((float)z);
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
@@ -48,6 +48,7 @@ public static partial class Bridge
     [JSExport] public static bool CanUsePlacement(int id) => game.CanUsePlacement(id);
     [JSExport] public static void Craft(string id) => game.Craft(id);
     [JSExport] public static void CraftBatch(string id, int quantity) => game.CraftBatch(id, quantity);
+    [JSExport] public static bool CancelCraft(string id) => game.CancelCraft(id);
     [JSExport] public static bool CancelAction() => game.CancelAction();
     [JSExport] public static string CheckPlacement(string id, double x, double z, int rotation) => game.PreviewPlacement(id, (float)x, (float)z, rotation);
     [JSExport] public static bool Place(string id, double x, double z, int rotation) => game.Place(id, (float)x, (float)z, rotation);

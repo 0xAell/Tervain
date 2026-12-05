@@ -49,8 +49,18 @@ export function structureCue(slot) {
   return structures[slot] ?? inspect;
 }
 
-export function projectCue(ready) {
-  return ready ? cue('Build', 'build', 'build') : cue('Add materials', 'build', 'inventory');
+export function projectStatus(structure, inventory) {
+  const materials = projectMaterials(structure, inventory);
+  const missing = materials.filter(item => item.missing > 0);
+  const canBuild = structure.workDone < structure.workFunded;
+  const work = 'Work ' + structure.workDone + ' / ' + structure.workRequired;
+  const supplies = missing.length ? 'Needs ' + missing.map(item => item.missing + ' ' + item.name).join(' · ')
+    : 'All materials delivered';
+  return {
+    materials, detail: work + ' · ' + supplies,
+    ...(canBuild ? cue('Build', 'build', 'build') : cue('Add materials', 'build', 'inventory')),
+    disabled: !canBuild && !missing.some(item => item.available > 0),
+  };
 }
 
 export function describeTarget(hit, state, world, siteName, activity = () => '') {
@@ -83,20 +93,14 @@ export function describeTarget(hit, state, world, siteName, activity = () => '')
     const structure = world.placements.find(({ id }) => id === hit.placementId);
     if (!structure) return null;
     if (structure.project) {
-      const materials = projectMaterials(structure, world.inventory);
-      const missing = materials.filter((material) => material.missing > 0);
-      const ready = missing.length === 0;
+      const status = projectStatus(structure, world.inventory);
       return {
         name: structure.name + ' plan',
         project: true,
-        detail: ready ? 'Ready to build' : 'Needs ' + missing.map((item) => item.missing + ' ' + item.name).join(' · '),
-        ...projectCue(ready),
-        disabled: !ready && !missing.some((item) => item.available > 0),
-        meter: [
-          materials.reduce((sum, item) => sum + item.delivered, 0),
-          materials.reduce((sum, item) => sum + item.total, 0),
-        ],
-        meterLabel: 'Materials delivered',
+        detail: status.detail,
+        action: status.action, tone: status.tone, icon: status.icon, disabled: status.disabled,
+        meter: [structure.workDone, structure.workRequired],
+        meterLabel: 'Completed construction work',
       };
     }
     const count = structure.stored.reduce((total, item) => total + item.count, 0);

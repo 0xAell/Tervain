@@ -9,17 +9,21 @@ namespace Tervain;
 
 public sealed record Save(int Version, float X, float Z, int Timber, int Rush, bool Rope, bool Built, bool GuardDown, bool Bell,
     int Hp, SavedWorld World = null, SavedEncounter Combat = null, uint CombatSeed = 0, SavedTalkCheck[] TalkChecks = null,
-    SavedResidents Residents = null, SavedResidentClock ResidentClock = null, int SharedSpellSlots = DndEncounter.MaxSpellSlots);
+    SavedResidents Residents = null, SavedResidentClock ResidentClock = null, int SharedSpellSlots = DndEncounter.MaxSpellSlots,
+    SavedCraftJob[] CraftJobs = null);
 [JsonSerializable(typeof(Save))]
 internal partial class SaveContext : JsonSerializerContext { }
 
 public sealed partial class Journey
 {
     readonly Navigator nav = new();
+    readonly BitCraft.PlayerActionState<WorkTarget> workAction = new();
     List<Vector2> route = [];
     int next;
-    WorkTarget? arrivalAction, activeWork;
-    float workTime, strike, roll, rollLock, enemyFlash;
+    WorkTarget? arrivalAction;
+    WorkTarget? activeWork => workAction.Current;
+    double simulationTime;
+    float strike, roll, rollLock, enemyFlash;
     const float ShinDepth = .22f;
     Vector2 rollDirection;
     readonly Queue<string> notices = new();
@@ -37,7 +41,18 @@ public sealed partial class Journey
     public int Hp { get; private set; } = DndEncounter.PlayerMaxHp;
     public int GuardHp { get; private set; } = DndEncounter.SentinelMaxHp;
     public bool Dirty { get; private set; }
-    public float WorkFraction => activeWork is WorkTarget target ? workTime / WorkDuration(target) : 0;
+    public float WorkFraction
+    {
+        get
+        {
+            float fraction = workAction.Progress(simulationTime);
+            if (activeWork is { Kind: ActionKind.Build } build && GetPlacement(build.Id) is { } site)
+                return (site.WorkDone + fraction) / site.Recipe.ConstructionActions;
+            if (activeWork is { Kind: ActionKind.Craft } craft && CraftJobFor(craft.Id) is { } job)
+                return (job.Progress + fraction) / job.Required(CraftSteps(Recipes[craft.Id]));
+            return fraction;
+        }
+    }
     public int Work => activeWork is WorkTarget target ? target.Kind == ActionKind.Site ? target.Id : 6 + (int)target.Kind : -1;
     public float Strike => strike;
     public float Roll => roll;
@@ -48,23 +63,23 @@ public sealed partial class Journey
     {
         ActionKind.Site => target.Id == 3 ? 1.2f : .65f,
         ActionKind.Gather => Math.Max(.52f, 1.05f - .042f * (Rank(experience[(int)SkillFor(GetNode(target.Id).Output)]).Level - 1)),
-        ActionKind.Craft => .85f,
-        ActionKind.Build => 2.35f,
+        ActionKind.Craft => .85f / CraftSteps(Recipes[target.Id]),
+        ActionKind.Build => 2.35f / GetPlacement(target.Id).Recipe.ConstructionActions,
         _ => 1.5f,
     };
     void Say(string kind, string message) => notices.Enqueue(kind + "|" + message);
     public string ReadNotice() => notices.TryDequeue(out string message) ? message : "";
     public string Objective => Bell ? "The crossing is open. Gather and build in the Vale." : Built ? (GuardHp == 0 ? "Ring the Rillford bell" : "Drive the barrow guard from the bell") :
-        Timber == 0 ? "Gather stormfall timber" : !Rope && Rush == 0 ? "Cut rushes from the riverbank" :
+        Timber == 0 ? "Gather stormfall timber" : !Rope && Rush == 0 && !FerryRopeJobExists ? "Cut rushes from the riverbank" :
         !Rope ? "Braid a rope at the workbench" : "Repair the crossing";
-    public int ObjectiveSite => Bell ? -1 : Built ? 4 : Timber == 0 ? 0 : !Rope && Rush == 0 ? 1 : !Rope ? 2 : 3;
+    public int ObjectiveSite => Bell ? -1 : Built ? 4 : Timber == 0 ? 0 : !Rope && Rush == 0 && !FerryRopeJobExists ? 1 : !Rope ? 2 : 3;
     void CancelRoute() { route.Clear(); next = 0; arrivalAction = null; }
     public void Cancel()
     {
         CancelRoute();
-        activeWork = null;
+        workAction.Cancel();
         repeatHarvest = false;
-        craftRemaining = 0;
+        requestedCrafts = 0;
         Speed = 0;
     }
     public bool Go(float x, float z)
@@ -146,8 +161,7 @@ public sealed partial class Journey
     {
         var look = at - Player;
         if (look.LengthSquared() > .001f) Facing = MathF.Atan2(look.X, look.Y);
-        activeWork = target;
-        workTime = 0;
+        workAction.Start(target, simulationTime, WorkDuration(target));
         Speed = 0;
     }
     void Begin(WorkTarget target)
@@ -163,8 +177,7 @@ public sealed partial class Journey
                 if (node != null && Vale.InReach(Player, node.At, node.Reach + .02f, Built, Blocks)) StartGather(node, target);
                 break;
             case ActionKind.Craft:
-                var recipe = Recipes[target.Id];
-                if ((!recipe.Bench || NearBench()) && CanCraft(recipe)) StartWork(target, Player);
+                BeginCraft(target, requestedCrafts);
                 break;
             case ActionKind.Placed:
                 var structure = GetPlacement(target.Id);
@@ -207,7 +220,7 @@ public sealed partial class Journey
             0 when Timber > 0 || Built => "There is more timber at the marked stands and driftwood piles.",
             1 when Rush > 0 || Rope || Built => "Look along the banks for more bundles of rushes.",
             2 when Rope || Built => "The rope is already braided.",
-            2 when Rush == 0 => "The ferryman braids his rope from river rushes.",
+            2 when Rush == 0 && !FerryRopeJobExists => "The ferryman braids his rope from river rushes.",
             3 when Built => "The timbers hold. Rillford lies across the river.",
             3 when Timber == 0 || !Rope => "Fit the crossing with timber and braided rope.",
             4 when !Built => "Repair the crossing to reopen the road.",
@@ -216,12 +229,16 @@ public sealed partial class Journey
             _ => ""
         };
         if (text.Length > 0) { Say("hint", text); return; }
+        if (i == 2)
+        {
+            BeginCraft(new(ActionKind.Craft, RecipeId("rope")), 1);
+            return;
+        }
         StartWork(new(ActionKind.Site, i), Vale.Sites[i].At);
     }
     void Speak(int site, string name, string line, string clip) => Say("talk", $"{name}: {line}|{site}|{clip}");
     void Complete(WorkTarget target)
     {
-        activeWork = null;
         switch (target.Kind)
         {
             case ActionKind.Gather: CompleteHarvest(target); return;
@@ -234,8 +251,17 @@ public sealed partial class Journey
         {
             case 0: Add(Item.Wood, 1); Say("wood", "Gathered stormfall timber." + Award(Item.Wood, 1)); break;
             case 1: Add(Item.Reeds, 1); Say("rush", "Cut a bundle of river rushes." + Award(Item.Reeds, 1)); break;
-            case 2: Add(Item.Reeds, -1); Add(Item.Rope, 1); Say("craft", "Braided a length of ferry rope."); break;
-            case 3: Add(Item.Wood, -1); Add(Item.Rope, -1); Built = true; Say("build", "The planks settle. The road to Rillford is open."); break;
+            case 3:
+                if (Built || Timber == 0 || !Rope)
+                {
+                    Say("hint", "Fit the crossing with timber and braided rope.");
+                    return;
+                }
+                Add(Item.Wood, -1);
+                Add(Item.Rope, -1);
+                Built = true;
+                Say("build", "The planks settle. The road to Rillford is open.");
+                break;
             case 4: Bell = true; Say("bell", "The bell answers. The grain carts can cross again."); break;
         }
         Changed();
@@ -268,6 +294,7 @@ public sealed partial class Journey
     }
     void TickOne(float dt, Vector2 keys, bool sprint)
     {
+        simulationTime += dt;
         strike = Math.Max(0, strike - dt);
         enemyFlash = Math.Max(0, enemyFlash - dt);
         if (CombatLocked) { TickEncounter(dt); TickWorld(dt); return; }
@@ -292,7 +319,7 @@ public sealed partial class Journey
         else if (activeWork is WorkTarget work)
         {
             walking = false;
-            workTime += dt; if (workTime >= WorkDuration(work)) Complete(work);
+            if (workAction.Due(simulationTime) && workAction.TryConsume(work, simulationTime)) Complete(work);
         }
         else if (next < route.Count)
         {
@@ -333,9 +360,9 @@ public sealed partial class Journey
     public string SaveGame()
     {
         Dirty = false;
-        return JsonSerializer.Serialize(new Save(7, Player.X, Player.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
+        return JsonSerializer.Serialize(new Save(8, Player.X, Player.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
             SaveEncounter(), combatSeed, talkChecks.Select(pair => new SavedTalkCheck(pair.Key, pair.Value)).ToArray(),
-            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots), SaveContext.Default.Save);
+            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots, SaveCrafts()), SaveContext.Default.Save);
     }
     public static Journey Load(string json)
     {
@@ -344,7 +371,7 @@ public sealed partial class Journey
         try
         {
             var s = JsonSerializer.Deserialize(json, SaveContext.Default.Save);
-            if (s is null || s.Version is not (3 or 4 or 5 or 6 or 7)) return game;
+            if (s is null || s.Version is not (3 or 4 or 5 or 6 or 7 or 8)) return game;
             game.Built = s.Built; game.Bell = s.Built && s.Bell;
             game.GuardHp = s.Built && (s.GuardDown || game.Bell) ? 0 : DndEncounter.SentinelMaxHp;
             if (s.World != null) game.LoadWorld(s.World);
@@ -365,6 +392,7 @@ public sealed partial class Journey
             game.LoadResidentClock(s.ResidentClock);
             game.LoadResidents(s.Residents);
             game.LoadSpellSlots(s.Version >= 7 ? s.SharedSpellSlots : DndEncounter.MaxSpellSlots);
+            game.LoadCrafts(s.CraftJobs);
             game.LoadEncounter(s.Combat, s.Version);
         }
         catch (JsonException) { }
