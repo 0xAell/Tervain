@@ -786,8 +786,11 @@ try {
   await spellPage.goto(audible.href);
   const continueSpells = () => spellPage.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
   await continueSpells();
-  await spellPage.waitForFunction(() => tervainQA.audio.voice.clip === 'sentinel-initiative' &&
-    document.querySelector('#combat-latest').textContent.includes('No cart crosses until the flood bell.'));
+  await spellPage.locator('#combat-latest').filter({ hasText: 'No cart crosses until the flood bell.' })
+    .waitFor({ timeout: routeTimeout });
+  // The warning is the only speech when this saved traveler enters initiative.
+  // Check the durable play count separately from the short-lived caption.
+  await spellPage.waitForFunction(() => tervainQA.audio.voice.starts === 1, null, { timeout: routeTimeout });
   await spellPage.waitForFunction(() => tervainQA.encounter?.canAttack && tervainQA.encounter.spellSlots === 2);
   await spellPage.waitForFunction((count) => tervainQA.audio.effects.loaded === count, recordedCount);
   const openSpells = () => spellPage.locator('#combat-spells summary').click();

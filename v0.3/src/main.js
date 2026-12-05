@@ -101,7 +101,7 @@ function playDialogueVoice(line, next = null) {
     actor,
     phase: 'pending',
     next,
-    deadline: performance.now() + 1600,
+    deadline: performance.now() + 3600,
   };
   conversation = turn;
   void sound.speak(line.clip, line.speaker, line.text, turn.deadline).then((started) => {

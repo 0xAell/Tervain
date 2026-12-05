@@ -122,7 +122,7 @@ export function residentGuidanceVoice(site, text) {
   return byGuidance.get(`${site}:${text}`);
 }
 
-// Preload common greetings. Conversation-specific recordings are loaded on demand.
+// Preload the opening lines and first encounter. Other recordings are loaded on demand.
 export const voiceLines = Object.fromEntries(
-  ['mara-intro', 'mara-after', 'torren-intro', 'torren-after'].map((clip) => [clip, byClip.get(clip).text]),
+  ['westbank-notice', sentinelVoice.clip, 'mara-intro', 'mara-after', 'torren-intro', 'torren-after'].map((clip) => [clip, byClip.get(clip).text]),
 );
