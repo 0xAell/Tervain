@@ -105,7 +105,7 @@ static class ResidentSocialChecks
             Choose(caught, "apologize") is { Code: "apology-accepted", State.Disposition: "neutral" } &&
             Choose(caught, "apologize").Code == "not-available", "being caught closes ordinary social options until a limited apology");
 
-        var old = Restore(Capture(Fixture(1)) with { Version = 6, Residents = null, TalkChecks = [new(Mara, 14)] });
+        var old = Restore(Capture(Fixture(1)) with { Version = 6, Residents = null, Town = null, TalkChecks = [new(Mara, 14)] });
         check(Choose(old, "check") is { Code: "checked", Roll: { Skill: "Insight", Roll: 14, Modifier: 1, Total: 15 } } &&
             Choose(Journey.Load(old.SaveGame()), "check").Roll.Roll == 14 && old.ObjectiveSite == 0,
             "existing Insight results migrate and resident choices leave the main objective intact");

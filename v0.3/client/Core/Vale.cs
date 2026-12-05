@@ -21,7 +21,12 @@ public static class Vale
         new("bridge","Broken crossing",-2.65f, 0, 2.2f,0,0),
         new("bell","Rillford bell",12, -3.8f, 2.4f,-1.13f,.72f),
         new("ferryman","Torren the ferryman",-5.9f,-2.4f,1.7f,.76f,.75f),
-        new("reeve","Mara Venn",-9.25f,.35f,1.6f,.12f,1.06f)
+        new("reeve","Mara Venn",-9.25f,.35f,1.6f,.12f,1.06f),
+        new("westbank-notice","Westbank notice board",-11,1.9f,1.75f,0,.85f),
+        new("dispatch-satchel","Lost dispatch satchel",-8,5,1.45f,-.65f,0),
+        new("landing-marker","Landing marker lamp",-3.7f,2.75f,1.55f,-.72f,0),
+        new("rillford-waystation","Rillford waystation",14.75f,4.15f,1.70f,0,.65f),
+        new("grain-wagon","Stalled grain wagon",-15.7f,.55f,1.65f,0,.85f)
     ];
 
     public static float RiverX(float z) => 1.65f + 1.15f * MathF.Sin(z * 0.13f) + 0.43f * MathF.Sin(z * 0.32f);
@@ -88,6 +93,7 @@ public static class Vale
     [
         (-12, -6.8f, 2, 1.55f), (10, -8.9f, 1.9f, 1.5f), (15, 2.1f, 2.05f, 1.65f),
         (-13, -1, 1.30f, .56f), (-8, -5, .94f, .44f), (12, -3.8f, .78f, .45f),
+        (-15.7f, .55f, .88f, .51f),
     ];
     static bool Near(Vector2 p, float x, float z, float distance) =>
         Vector2.DistanceSquared(p, new(x, z)) < distance * distance;

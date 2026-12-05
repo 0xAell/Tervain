@@ -6,7 +6,8 @@ import { RiverLife, skiffMooring } from './river-life.js';
 import { PracticalLights, waterLampCount } from './practical-lights.js';
 import { daylight, dressSurface, environment, paintGeometry, pigment } from './art.js';
 import { hexTerrain, WorldView } from './world-view.js';
-import { makeTargetMark } from './target-mark.js';
+import { makeObjectHighlight, makeObjectiveChevron, makeTargetMark } from './target-mark.js';
+import { makeTownDressing, makeTownSite } from './town-scene.js';
 import { Wading, rippleCount, wadingUniforms } from './wading.js';
 import { CombatEffects } from './combat-effects.js';
 
@@ -14,6 +15,8 @@ const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
 const TAU = Math.PI * 2;
 const siteMarkerRadius = [0.94, 0.65, 0.90, 0.81, 0.82, 0.59, 0.59];
+const siteMarkerHeight = [1.29, 1.47, 1.55, 1.7, 4.25, 2.06, 2.04];
+const focusTones = { nearby: '#bed9ce', hover: environment.paper, selected: environment.gold };
 const buildingSlots = new Set(['cottage', 'reedhouse', 'posthouse']);
 const nodeGroundCover = { pine: 0.65, timber: 0.95, stone: 0.55, copper: 0.55, rush: 0.35, nettle: 0.3 };
 const riverMask = 1.6;
@@ -541,6 +544,7 @@ export class ValeScene {
     this.residentProxies = new Map();
     this.siteWorld = [];
     this.pickables = [];
+    this.townSites = new Map();
     const r = (this.renderer = new T.WebGLRenderer({
       canvas,
       antialias: true,
@@ -579,7 +583,7 @@ export class ValeScene {
     const decor = new T.Group();
     scene.add(decor);
     const set = (slot, x, z, scale = 1, yaw = 0, group = decor, variant = 0) => {
-      const o = models.make(slot, { variant });
+      const o = makeTownDressing(slot) ?? models.make(slot, { variant });
       o.position.set(x, core.Height(x, z), z);
       o.rotation.y = yaw;
       o.scale.setScalar(scale);
@@ -638,8 +642,9 @@ export class ValeScene {
     }
     const makeSite = (i, key) => {
       const [x, z] = core.Site(i);
-      reserve(x, z, siteMarkerRadius[i]);
-      this.siteWorld.push(V(x, core.Height(x, z), z));
+      const town = makeTownSite(i);
+      reserve(x, z, town?.radius ?? siteMarkerRadius[i]);
+      this.siteWorld[i] = V(x, core.Height(x, z), z);
       let obj;
       if (key === 'bridgeBroken') {
         obj = models.make(key);
@@ -657,15 +662,23 @@ export class ValeScene {
         scene.add(proxy);
         this.pickables.push(proxy);
       } else {
-        if (key === 'ferryman' || key === 'reeve') {
+        if (town) {
+          obj = town.object;
+          obj.position.copy(this.siteWorld[i]);
+          scene.add(obj);
+          for (const group of town.batches) batch(group);
+          if (town.lamp) this.lighting.add(town.lamp, 'post');
+          this.townSites.set(i, town);
+        } else if (key === 'ferryman' || key === 'reeve') {
           obj = models.make(key, { animated: true });
           obj.position.set(x, core.Height(x, z), z);
           obj.rotation.y = key === 'ferryman' ? 0.75 : -0.28;
           scene.add(obj);
           this.residents.set(i, obj);
         } else obj = set(key, x, z, 1, 0, scene);
-        const proxy = new T.Mesh(new T.BoxGeometry(i === 4 ? 2.0 : 2.3, i === 4 ? 3.7 : 1.9, 2.1));
-        proxy.position.set(x, core.Height(x, z) + (i === 4 ? 1.75 : 0.77), z);
+        const bounds = town?.bounds ?? (i === 4 ? [2, 3.7, 2.1] : [2.3, 1.9, 2.1]);
+        const proxy = new T.Mesh(new T.BoxGeometry(...bounds));
+        proxy.position.set(x, core.Height(x, z) + (town ? bounds[1] * .5 : i === 4 ? 1.75 : .77), z);
         proxy.visible = false;
         proxy.userData.site = i;
         scene.add(proxy);
@@ -674,11 +687,11 @@ export class ValeScene {
       }
       if (obj.userData.source === 'placeholder') batch(obj);
       if (key === 'bridgeBroken') batch(this.fixed);
-      this.sites.push(obj);
+      this.sites[i] = obj;
     };
-    ['timber', 'rush', 'bench', 'bridgeBroken', 'bell', 'ferryman', 'reeve'].forEach((key, i) =>
-      makeSite(i, key),
-    );
+    const originalSites = ['timber', 'rush', 'bench', 'bridgeBroken', 'bell', 'ferryman', 'reeve'];
+    const count = core.SiteCount?.() ?? originalSites.length;
+    for (let i = 0; i < count; i++) makeSite(i, originalSites[i]);
     const petals = new T.IcosahedronGeometry(1, 0),
       flowerRng = core.Dressing(713, 840);
     for (let i = 0; i < 34; i++) {
@@ -716,8 +729,11 @@ export class ValeScene {
     this.guardPick.userData.guard = true;
     scene.add(this.guardPick);
     const groundAt = (x, z) => this.core.Height(x, z);
-    this.hoverMark = makeTargetMark(scene, groundAt, environment.paper, false);
-    this.selectedMark = makeTargetMark(scene, groundAt, environment.gold, true);
+    this.hoverMark = makeTargetMark(scene, groundAt, focusTones.hover, false);
+    this.selectedMark = makeTargetMark(scene, groundAt, focusTones.selected, true);
+    this.nearbyMark = makeTargetMark(scene, groundAt, focusTones.nearby, false);
+    this.nearbyMark.setOpacity(.52);
+    this.objectHighlight = makeObjectHighlight(focusTones);
     this.destinationMark = makeTargetMark(scene, groundAt, environment.paper, false);
     this.combatArea = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({
       color: '#bbddd1', transparent: true, opacity: 0.34, depthWrite: false,
@@ -725,9 +741,7 @@ export class ValeScene {
     this.combatArea.visible = false;
     this.combatArea.renderOrder = 2;
     scene.add(this.combatArea);
-    const indicator = new T.MeshBasicMaterial({ color: environment.gold, toneMapped: false });
-    this.marker = new T.Mesh(new T.OctahedronGeometry(0.18), indicator);
-    scene.add(this.marker);
+    this.marker = makeObjectiveChevron(scene, environment.gold);
     this.warning = new T.Mesh(
       new T.RingGeometry(1.46, 1.61, 48),
       new T.MeshBasicMaterial({
@@ -856,10 +870,13 @@ export class ValeScene {
   focusAnchor(target) {
     if (target?.site !== undefined) {
       const { site } = target, at = this.siteWorld[site];
+      const town = this.townSites.get(site);
+      const lift = town ? town.bounds[1] * .6
+        : site === 4 ? 1.65 : this.residents.get(site)?.userData.condition ? .32 : .86;
       if (at) return {
         kind: 'site', id: 'site:' + site, site, x: at.x, z: at.z,
-        radius: siteMarkerRadius[site] ?? 0.66,
-        lift: site === 4 ? 1.65 : this.residents.get(site)?.userData.condition ? 0.32 : 0.86,
+        radius: town?.radius ?? siteMarkerRadius[site] ?? .66,
+        lift,
         ...(site === 3 && this.fixed.visible ? { floor: 0.71 } : {}),
       };
     }
@@ -884,11 +901,30 @@ export class ValeScene {
     else this.hoverTarget = target;
     this.updateFocus();
   }
+
+  setNearby(target) {
+    this.nearbyTarget = target;
+  }
+
+  focusObject(anchor) {
+    if (!anchor) return null;
+    if (anchor.site !== undefined) return anchor.site === 3 && this.fixed.visible ? this.fixed : this.sites[anchor.site];
+    if (anchor.guard) return this.guard;
+    const entry = this.world.entries.get(anchor.id);
+    if (entry?.data.stage === 'stump') return entry.stump;
+    return entry?.model;
+  }
+
   updateFocus() {
     const selected = this.focusAnchor(this.selectedTarget);
     const hovered = this.focusAnchor(this.hoverTarget);
+    const nearby = this.focusAnchor(this.nearbyTarget);
     this.selectedMark.set(selected);
     this.hoverMark.set(hovered?.id !== selected?.id ? hovered : null);
+    this.nearbyMark.set(nearby?.id !== hovered?.id && nearby?.id !== selected?.id ? nearby : null);
+    const primary = hovered && hovered.id !== selected?.id ? hovered : selected ?? nearby;
+    const mode = primary === selected ? 'selected' : primary === hovered ? 'hover' : 'nearby';
+    this.objectHighlight.set(this.focusObject(primary), mode);
   }
   targetScreen(target) {
     const anchor = this.focusAnchor(target);
@@ -926,6 +962,10 @@ export class ValeScene {
   syncWorld(snapshot) {
     this.world.sync(snapshot);
     this.lighting.setPlaced(this.world.entries.values());
+  }
+  syncTown(town) {
+    if (!town) return;
+    for (const site of this.townSites.values()) site.update?.(town);
   }
   setGridVisible(visible) {
     this.gridStrength.value = visible ? 2.2 : 1;
@@ -1029,6 +1069,18 @@ export class ValeScene {
       this.destinationMark.setOpacity(0.72 * this.destinationFade);
     else this.clearDestination();
   }
+
+  updateObjectiveMarker(s, playing, encounter) {
+    const site = s.objective, at = this.siteWorld[site];
+    this.marker.visible = playing && !!at && encounter?.phase !== 'active';
+    if (!this.marker.visible) return;
+    const sentinel = site === 4 && s.guardHealth > 0;
+    this.marker.position.copy(sentinel ? this.guard.position : at);
+    const height = sentinel ? 2.55 : this.townSites.get(site)?.height ?? siteMarkerHeight[site];
+    this.marker.position.y += height + (this.river.reduced.matches ? 0 : .055 * Math.sin(this.t * 2.3));
+    this.marker.quaternion.copy(this.camera.quaternion);
+  }
+
   frame(s, dt, playing, encounter) {
     this.t += dt;
     this.world.frame(dt);
@@ -1100,20 +1152,11 @@ export class ValeScene {
     this.warning.position.y += 0.09;
     this.fixed.visible = !!s.built;
     this.broken.visible = !s.built;
-    this.marker.visible = playing && s.objective >= 0 && encounter?.phase !== 'active';
-    if (this.marker.visible) {
-      const i = s.objective;
-      this.marker.position.copy(this.siteWorld[i]);
-      if (i === 4 && s.guardHealth > 0) this.marker.position.copy(this.guard.position);
-      this.marker.position.y +=
-        (i === 4 ? (s.guardHealth > 0 ? 2.55 : 4.1) : i === 2 ? 1.77 : 1.65) +
-        0.13 * Math.sin(this.t * 2.7);
-      this.marker.rotation.y = this.t;
-    }
     this.updateDestination(s, dt, playing);
     this.updateFocus();
     this.combatEffects.frame(dt);
     this.cameraPose(dt, playing, encounter);
+    this.updateObjectiveMarker(s, playing, encounter);
     this.lighting.frame(this.camera, this.target, this.t, dt, this.river.reduced.matches);
     if (this.softwareRenderer && this.shadowFrame++ % 4 === 0)
       this.renderer.shadowMap.needsUpdate = true;

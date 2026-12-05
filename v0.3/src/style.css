@@ -194,6 +194,7 @@ nav button,
 #placement,
 #target,
 #target-hover,
+#nearby-action,
 #status {
   background: var(--vale-glass);
   color: var(--paper);
@@ -635,6 +636,32 @@ dialog .text {
   background: var(--vale-control-fill);
   cursor: default;
 }
+#nearby-action {
+  position: absolute;
+  left: 50%;
+  bottom: max(24px, calc(env(safe-area-inset-bottom) + 18px));
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  min-width: 10rem;
+  min-height: 44px;
+  padding: .38rem .78rem;
+  font: 13px/1.25 system-ui, sans-serif;
+  text-align: left;
+}
+#nearby-action[hidden] { display: none; }
+#nearby-action kbd,
+#target-action kbd {
+  padding: .15rem .34rem;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: 650 .77rem/1.12 system-ui, sans-serif;
+}
+#nearby-action :is(strong, small) { display: block; }
+#nearby-action small { color: var(--vale-muted); font-size: .75rem; }
+#nearby-action:hover,
+#nearby-action:focus-visible { border-color: var(--action-color, var(--gold)); }
 #target-hover {
   position: absolute;
   max-width: min(85vw, 320px);
@@ -645,6 +672,24 @@ dialog .text {
   bottom: max(62px, calc(env(safe-area-inset-bottom) + 55px));
 }
 #hud:has(#target:not([hidden])) #work { bottom: 15px; }
+#hud:has(#nearby-action:not([hidden])) #status {
+  bottom: max(77px, calc(env(safe-area-inset-bottom) + 69px));
+}
+#journal-detail { color: var(--vale-muted); }
+#town-jobs {
+  margin-block: .65rem;
+  padding: .5rem .65rem;
+  border: 1px solid var(--vale-glass-line);
+  border-radius: var(--vale-control-radius);
+}
+#town-jobs summary { color: var(--gold); cursor: pointer; font-weight: 650; }
+#town-job-list { margin: .35rem 0 0; padding: 0; list-style: none; }
+#town-job-list li { padding-block: .45rem; }
+#town-job-list li + li { border-top: 1px solid var(--vale-glass-line); }
+#town-job-list li p { margin: .18rem 0; font-size: .88rem; }
+#town-job-list li button { padding: .28rem .55rem; min-height: 36px; }
+#town-job-list button[aria-pressed='true'] { color: var(--gold); border-color: var(--gold); }
+#town-job-list [data-status='complete'] { color: var(--vale-muted); }
 .pack-pages,
 .journal-options {
   display: flex;
@@ -676,11 +721,20 @@ dialog .text {
   #hud:has(.verbs:not([hidden])) #target {
     bottom: max(69px, calc(env(safe-area-inset-bottom) + 52px));
   }
+  #hud:has(.verbs:not([hidden])) #nearby-action {
+    bottom: max(69px, calc(env(safe-area-inset-bottom) + 52px));
+  }
+  #hud:has(.verbs:not([hidden])):has(#nearby-action:not([hidden])) #status {
+    bottom: max(125px, calc(env(safe-area-inset-bottom) + 108px));
+  }
   #hud:has(.verbs:not([hidden])):has(#target:not([hidden])) #status {
     bottom: max(195px, calc(env(safe-area-inset-bottom) + 182px));
   }
 }
 @media (pointer: coarse) {
+  #nearby-action kbd,
+  #target-action kbd { display: none; }
+  #town-job-list li button { min-height: 44px; }
   #target-close,
   #pack-close { min-width: 44px; }
   .log button,

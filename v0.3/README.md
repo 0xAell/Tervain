@@ -1,6 +1,6 @@
-# The Reed Crossing · Tervain 0.3.13
+# The Reed Crossing · Tervain 0.3.14
 
-Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
+Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
 
 Mara Venn starts the day by the west road with a ledger of stranded grain carts. Torren starts at the landing where he watches the water. They walk between the cottage, workbench, abutment, and river as their work changes. Use the Camp journal to check the time. Reeds, schist and a moored skiff line the water. From the bridge, watch the trout breach and listen for the soft splash on the side where it lands. Press M or use the sound button in the journal to mute or enable all game audio.
 
@@ -10,7 +10,7 @@ Mara and Torren speak their histories, current advice, and reactions in their ow
 
 ## Play
 
-Open the [browser game](https://0xaell.github.io/Tervain/v0.3/) and select **New Journey** or **Continue**. Point at an object to identify it. Click or tap it to select it and see its action. The action button and E perform that action. Right-click does it in one step. Select open ground to walk or select the objective to follow the crossing story. The journal saves your position, supplies and progress in this browser.
+Open the [browser game](https://0xaell.github.io/Tervain/v0.3/) and select **New Journey** or **Continue**. Point at an object to identify it. Press F or tap the prompt to use a highlighted object within reach. Click or tap to select an object, then use its action button or press E. Right-click acts in one step. The minimap and arrows follow the main lead or a job you track from the journal. Select open ground to walk or select the objective to approach it. The journal saves your position, supplies and progress in this browser.
 
 Walk or click into the shallows along either bank. Deeper water drags on your stride and the current pulls gently downstream. Footsteps send out ripples and soft splashes. The deep channel still requires the bridge.
 
@@ -27,7 +27,7 @@ Trees, rocks, and props leave room around their full silhouettes. The same scene
 | Input | Action |
 | --- | --- |
 | WASD or arrow keys, Shift | Move relative to the camera, run |
-| E, Space | Use the target or nearest object, roll while exploring |
+| F, E, Space | Use a nearby object, use the selected object, roll while exploring |
 | F, 2, 3, 4, 5, Enter | Attack, Dash, Disengage, Dodge, Stand, End turn in combat |
 | I, B, G, R | Pack, construction, hex grid, rotate a selected plan |
 | Drag the view, mouse wheel | Turn and tilt the camera, change distance |

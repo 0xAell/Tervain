@@ -130,6 +130,7 @@ DndEncounterChecks.Run(Check);
 NpcCombatChecks.Run(Check);
 ResidentSocialChecks.Run(Check);
 ResidentRoutineChecks.Run(Check);
+OpeningTownChecks.Run(Check);
 SceneryChecks.Run(Check);
 WadeChecks.Run(Check);
 var g=new Journey();

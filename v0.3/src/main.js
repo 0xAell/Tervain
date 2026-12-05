@@ -5,9 +5,11 @@ import { ValeScene } from './scene.js';
 import { Soundscape } from './sound.js';
 import { sentinelVoice } from './voice-lines.js';
 import { fieldPack } from './field-pack.js';
-import { describeTarget, showHover, showTarget, targetKey } from './target-ui.js';
+import { describeTarget, nearbyChoice, showHover, showNearby, showTarget, targetKey } from './target-ui.js';
 import { createCombatUI } from './combat-ui.js';
 import { createDialoguePanel } from './dialogue-panel.js';
+import { createGuidance } from './guidance.js';
+import { showTownJournal, trackedObjective } from './town-journal.js';
 
 const el = (id) => document.getElementById(id);
 const saveKey = 'tervain:0.3:reed-crossing:1';
@@ -25,6 +27,8 @@ let core,
   state,
   field,
   world,
+  town,
+  guidance,
   combatUI,
   dialoguePanel,
   encounter = null,
@@ -51,6 +55,8 @@ const legacyCombatCues = new Set(['swing', 'hit', 'hurt', 'defeat']);
 const combatManeuvers = new Set(['dash', 'dodge', 'disengage', 'stand']);
 let lastHud = '';
 let packOpened = false;
+let townContext, trackedJob;
+let nearby, nearbySignature = '', nextNearby = 0;
 function showStatus(text, duration = 0) {
   el('status').textContent = text;
   hideAt = duration ? performance.now() + duration : 0;
@@ -109,6 +115,7 @@ function dialogue(notice) {
   dialogueSite = Number(site);
   view.dialogueFocus = view.residents.get(dialogueSite);
   dialoguePanel.open({ site: dialogueSite, speaker, guidance });
+  refreshNearby(performance.now(), true);
 }
 function updateConversation(now) {
   if (!conversation) return;
@@ -152,11 +159,13 @@ function start(fresh = false) {
   keys.clear();
   lastHud = '';
   packOpened = false;
+  trackedJob = undefined;
   combatStamp = undefined;
   clearTarget();
   state = unpackState(core.State());
   view.syncResidents(core.Residents());
   refreshWorld(true);
+  refreshTown(true);
   showStatus('');
   el('title').hidden = true;
   el('hud').hidden = false;
@@ -169,13 +178,16 @@ function start(fresh = false) {
   refreshCombat({ restored: true });
 }
 function refreshHud() {
+  const objective = trackedObjective(town, trackedJob);
+  const site = objective?.site ?? state.objective;
+  const title = objective?.title ?? core.Objective();
   const sig = [
     state.health,
-    state.objective,
+    site,
+    title,
   ].join(',');
   if (sig !== lastHud) {
-    const site = state.objective;
-    el('objective-text').textContent = core.Objective();
+    el('objective-text').textContent = title;
     el('objective').disabled = site < 0;
     el('objective').parentElement.hidden = site < 0;
     el('hearts').parentElement.hidden = state.health === 12;
@@ -223,6 +235,13 @@ function refreshCombat({ restored = false } = {}) {
   }
   combatUI.update(encounter);
 }
+function refreshTown(force = false) {
+  const signature = [state.worldRevision, state.objective, state.guardHealth > 0].join(',');
+  if (!force && signature === townContext) return;
+  townContext = signature;
+  town = JSON.parse(core.Town());
+  view.syncTown(town);
+}
 let worldContext;
 function refreshWorld(force = false) {
   const context = [state.worldRevision, state.near, state.nearPlacement].join(',');
@@ -233,7 +252,7 @@ function refreshWorld(force = false) {
   field.update(world, state);
 }
 function targetInfo(hit) {
-  return describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site));
+  return describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site), town?.sites);
 }
 function combatTarget(hit) {
   return encounter?.residentSite >= 0 ? hit?.site === encounter.residentSite : hit?.guard;
@@ -242,6 +261,11 @@ function clearTarget() {
   selected = hovered = mouse = undefined;
   view?.setFocus(null);
   view?.setFocus(null, { selected: true });
+  view?.setNearby(null);
+  nearby = undefined;
+  nextNearby = 0;
+  nearbySignature = '';
+  showNearby(null);
   showHover(null);
   showTarget(null);
   lastTarget = '';
@@ -249,7 +273,31 @@ function clearTarget() {
 function selectTarget(hit) {
   selected = hit;
   view.setFocus(hit, { selected: true });
+  refreshNearby(performance.now(), true);
   refreshTarget();
+}
+function canInteractNearby() {
+  return playing && !paused && !encounter && !dialoguePanel?.active && !field.opened && !field.placing && state.work < 0;
+}
+function currentNearbyChoice() {
+  return nearbyChoice(core.Nearby(), targetInfo, selected, hovered, trackedObjective(town, trackedJob)?.site);
+}
+function refreshNearby(now, force = false) {
+  const before = nearby?.key;
+  if (!canInteractNearby()) {
+    nearby = undefined;
+    nextNearby = 0;
+  } else if (force || now >= nextNearby) {
+    nearby = currentNearbyChoice();
+    nextNearby = now + 85;
+  }
+  if (before !== nearby?.key) view.setNearby(nearby?.hit ?? null);
+  const shown = selected ? null : nearby?.info;
+  const signature = shown ? `${nearby.key}|${shown.action}|${shown.name}` : '';
+  if (signature !== nearbySignature) {
+    nearbySignature = signature;
+    showNearby(shown);
+  }
 }
 function refreshTarget() {
   const info = targetInfo(selected);
@@ -258,11 +306,20 @@ function refreshTarget() {
     view.setFocus(null, { selected: true });
   }
   const shown = encounter || dialoguePanel?.active || field.opened || field.placing ? null : info;
-  const signature = shown ? JSON.stringify(shown) : '';
+  const shortcut = !!shown && targetKey(selected) === nearby?.key;
+  const signature = shown ? `${JSON.stringify(shown)}|${shortcut}` : '';
   if (signature !== lastTarget) {
     lastTarget = signature;
-    showTarget(shown);
+    showTarget(shown, shortcut);
   }
+}
+function interactNearby() {
+  if (!canInteractNearby()) return false;
+  const choice = currentNearbyChoice();
+  if (!choice) return false;
+  useTarget(choice.hit, choice.info);
+  if (!field.opened) el('world').focus({ preventScroll: true });
+  return true;
 }
 function interact() {
   if (encounter) {
@@ -271,22 +328,25 @@ function interact() {
   }
   if (field.placing) return;
   if (!selected) {
-    core.Act();
+    if (!interactNearby()) core.Act();
     return;
   }
   const info = targetInfo(selected);
   if (!info || info.disabled) return;
-  if (selected.guard) {
+  useTarget(selected, info);
+}
+function useTarget(hit, info) {
+  if (hit.guard) {
     if (info.action === 'Strike') core.Attack();
     else core.Go(state.guardX, state.guardZ);
-  } else if (selected.site === 2 && state.objective !== 2) {
+  } else if (hit.site === 2 && state.objective !== 2) {
     field.open('craft');
-  } else if (selected.site !== undefined) {
-    core.Visit(selected.site);
-  } else if (selected.nodeId !== undefined) {
-    core.HarvestNode(selected.nodeId);
-  } else if (selected.placementId !== undefined) {
-    const id = selected.placementId;
+  } else if (hit.site !== undefined) {
+    core.Visit(hit.site);
+  } else if (hit.nodeId !== undefined) {
+    core.HarvestNode(hit.nodeId);
+  } else if (hit.placementId !== undefined) {
+    const id = hit.placementId;
     core.VisitPlacement(id);
     if (info.action !== 'Rest' && !world.placements.find((placement) => placement.id === id)?.project)
       field.openStructure(id);
@@ -313,9 +373,15 @@ function pause() {
   sound.pause();
   el('journal').textContent = core.Objective();
   el('journal-time').textContent = core.ResidentClock();
+  showTownJournal(town, trackedJob, trackTownJob);
   el('long-rest').hidden = !core.CanLongRest();
   el('menu').showModal();
   el('resume').focus();
+}
+function trackTownJob(id) {
+  trackedJob = trackedJob === id ? undefined : id;
+  showTownJournal(town, trackedJob, trackTownJob);
+  refreshHud();
 }
 function resume() {
   if (!playing) return;
@@ -353,12 +419,14 @@ el('to-title').onclick = () => {
 };
 el('sound').onclick = toggleSound;
 el('target-action').onclick = interact;
+el('nearby-action').onclick = interactNearby;
 el('target-close').onclick = () => { clearTarget(); el('world').focus(); };
 el('objective').onclick = () => {
-  if (state.objective >= 0) {
+  const site = trackedObjective(town, trackedJob)?.site ?? state.objective;
+  if (site >= 0) {
     closeDialogue();
     clearTarget();
-    core.Visit(state.objective);
+    core.Visit(site);
   }
 };
 el('pack-toggle').addEventListener('click', closeDialogue, { capture: true });
@@ -403,7 +471,7 @@ addEventListener('keydown', (e) => {
   if (e.target.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space')) return;
   const act = {
     KeyE: interact,
-    KeyF: () => core.Attack(),
+    KeyF: interactNearby,
     KeyI: () => field.toggle('craft'),
     KeyB: () => field.toggle('place'),
     KeyG: () => field.toggleGrid(),
@@ -554,14 +622,16 @@ function frame(now) {
     view.syncResidents(core.Residents());
     refreshCombat();
     refreshWorld();
+    refreshTown();
     field.checkReach();
     if (field.opened && !packOpened) sound.cue('ui');
     packOpened = field.opened;
     refreshHud();
-    refreshTarget();
     if (field.placing) {
       if (hovered || mouse) clearHover();
     } else refreshHover(now);
+    refreshNearby(now);
+    refreshTarget();
     if (now - (view.lastWaterMix ?? -500) > 200) {
       sound.riverDistance(core.Bank(state.x, state.z));
       view.lastWaterMix = now;
@@ -589,8 +659,10 @@ function frame(now) {
       saveAt = now;
     }
   }
+  const objective = trackedObjective(town, trackedJob);
   if (!paused) {
-    const landed = view.frame(state, dt, playing, encounter);
+    const visibleState = objective && objective.site !== state.objective ? { ...state, objective: objective.site } : state;
+    const landed = view.frame(visibleState, dt, playing, encounter);
     if (playing && landed) {
       const dx = view.river.landed.x - state.x,
         dz = view.river.landed.y - state.z;
@@ -603,6 +675,12 @@ function frame(now) {
     }
     if (playing) sound.footfall(state, view.hero.userData, view.wading.wet || !!view.wadingEvent, footSurface);
   }
+  guidance.update(state, {
+    enabled: playing,
+    busy: !!encounter || paused || dialoguePanel.active || field.opened || field.placing,
+    objective: objective?.site >= 0 ? { site: objective.site, label: objective.title } : null,
+    landmarks: town?.sites,
+  });
   requestAnimationFrame(frame);
 }
 async function open() {
@@ -619,6 +697,7 @@ async function open() {
   core.Start('');
   state = unpackState(core.State());
   view = new ValeScene(el('world'), core, models);
+  guidance = createGuidance(el('hud'), { core, view });
   field = fieldPack(core, view, () => el('world').focus({ preventScroll: true }));
   combatUI = createCombatUI(el('hud'), { act: (action) => {
     if (!core.CombatAction(action)) return;
@@ -645,6 +724,7 @@ async function open() {
     },
   });
   refreshWorld(true);
+  refreshTown(true);
   showTitle();
   syncSound();
   if (new URLSearchParams(location.search).has('qa')) {
@@ -654,6 +734,9 @@ async function open() {
         return { ...state };
       },
       get world() { return world; },
+      get town() { return town; },
+      get nearby() { return nearby?.key ?? null; },
+      get guide() { return trackedObjective(town, trackedJob); },
       get encounter() { return encounter; },
       get residents() { return Array.from(core.Residents()); },
       residentSocial(site) { return JSON.parse(core.ReadResidentSocial(site)); },
