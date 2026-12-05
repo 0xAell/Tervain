@@ -60,10 +60,32 @@ static class WorldChecks
         var at = destination.Center;
         var checkHex = game.CheckPlacement("crate", at.X + .04f, at.Y, -1);
         check(checkHex.Ok && checkHex.Rotation == 5 && (checkHex.X, checkHex.Z) == (at.X, at.Y), "placement preview snaps to a hex and normalizes its six rotations");
-        check(game.Place("crate", at.X, at.Y, -1), "a valid nearby hex accepts its structure");
+        check(game.Place("crate", at.X, at.Y, -1), "a valid nearby hex accepts a construction plan");
         var placed = Snapshot(game).Placements.Single();
-        check(Count(game, "wood") == 0 && Count(game, "rope") == 0
-            && !game.Place("crate", at.X, at.Y, 1) && !game.Go(at.X, at.Y), "placement spends once and claims a solid occupied hex");
+        check(placed.Project && placed.Cost.Length == 2 && placed.Delivered.Length == 0
+            && Count(game, "wood") == 3 && Count(game, "rope") == 1
+            && !game.Place("crate", at.X, at.Y, 1) && !game.Go(at.X, at.Y), "a plan reserves its hex without spending supplies");
+
+        game.VisitPlacement(placed.Id);
+        WaitForWork(game);
+        var funded = Snapshot(game).Placements.Single();
+        check(funded.Project && funded.Delivered.Sum(item => item.Count) == 4
+            && Count(game, "wood") == 0 && Count(game, "rope") == 0, "visiting a plan delivers materials without building it instantly");
+
+        game.VisitPlacement(placed.Id);
+        check(game.Work >= 0 && Snapshot(game).Placements.Single().Project, "a funded plan begins timed work");
+        game.Tick(.16f, 0, 0, false);
+        float progress = game.WorkFraction;
+        game.VisitPlacement(placed.Id);
+        check(progress > 0 && game.WorkFraction == progress, "reselecting the same build keeps its progress");
+        game.Tick(.16f, 1, 0, false);
+        check(game.Work < 0 && Snapshot(game).Placements.Single().Delivered.Sum(item => item.Count) == 4,
+            "leaving a build keeps its delivered supplies for later");
+        game.VisitPlacement(placed.Id);
+        WaitForWork(game);
+        var built = Snapshot(game).Placements.Single();
+        check(!built.Project && built.Id == placed.Id && built.Rotation == placed.Rotation,
+            "finished construction keeps the plan’s position, rotation, and identity");
 
         for (int i = 0; i < stone.Capacity; i++) { game.VisitNode(stone.Id); WaitForWork(game); }
         check(Count(game, "stone") == 3 && !game.Transfer(placed.Id, "stone", 2), "storage interacts only in reach of its owning structure");
@@ -83,6 +105,22 @@ static class WorldChecks
         game.VisitNode(copper.Id);
         WaitForWork(game);
         check(Count(game, "copper") == 2, "the completed pickaxe unlocks mining with increased yield");
+
+        const string buildingSave = """{"Version":4,"X":-10,"Z":3,"Hp":3,"World":{"Inventory":[{"Id":"wood","Count":1},{"Id":"stone","Count":1}]}}""";
+        game = Journey.Load(buildingSave);
+        var unfundedHex = HexWorld.Cells.OrderBy(t => Vector2.DistanceSquared(t.Center, game.Player))
+            .First(t => game.CheckPlacement("crate", t.Center.X, t.Center.Y, 2).Ok).Center;
+        check(game.Place("crate", unfundedHex.X, unfundedHex.Y, 2), "construction can be planned before supplies are gathered");
+        int projectId = Snapshot(game).Placements.Single().Id;
+        game.VisitPlacement(projectId);
+        WaitForWork(game);
+        check(!game.Transfer(projectId, "stone", 1), "an unfinished crate does not accept stored inventory");
+        game = Journey.Load(game.SaveGame());
+        var project = Snapshot(game).Placements.Single();
+        check(project.Project && project.Id == projectId && project.Rotation == 2 && project.Delivered.Single().Count == 1
+            && Count(game, "wood") == 0, "a partially funded project restores without duplicating its resources");
+        check(game.Remove(projectId) && Snapshot(game).Placements.Length == 0 && Count(game, "wood") == 1 && Count(game, "rope") == 0,
+            "cancelling a project refunds exactly the supplies delivered");
 
         const string oldSave = """{"Version":3,"X":-10,"Z":3,"Timber":1,"Rush":0,"Rope":true,"Built":false,"GuardDown":false,"Bell":false,"Hp":3}""";
         game = Journey.Load(oldSave);

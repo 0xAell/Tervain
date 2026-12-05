@@ -602,3 +602,17 @@ dialog .text {
   #pack-close,
   #field-pack li button { min-height: 44px; }
 }
+
+.field-material-short {
+  color: #e6bfa1;
+}
+.field-recipe-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px;
+}
+#field-pack .field-recipe-actions button[data-recipe-batch] {
+  min-width: 44px;
+  color: var(--gold);
+  text-align: center;
+}

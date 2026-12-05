@@ -10,6 +10,7 @@ static void Travel(Journey j,int site){
 }
 HexChecks.Run(Check);
 WorldChecks.Run(Check);
+FieldWorkChecks.Run(Check);
 SceneryChecks.Run(Check);
 WadeChecks.Run(Check);
 var g=new Journey();

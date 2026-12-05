@@ -28,6 +28,9 @@ export function unpackState(values) {
     nearNode,
     nearPlacement,
     waterDepth,
+    destinationX,
+    destinationZ,
+    destinationGround,
   ] = values;
   return {
     x,
@@ -57,5 +60,8 @@ export function unpackState(values) {
     nearNode,
     nearPlacement,
     waterDepth,
+    destinationX,
+    destinationZ,
+    destinationGround,
   };
 }

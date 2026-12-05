@@ -42,11 +42,13 @@ public sealed partial class Journey
     public float Roll => roll;
     public int GuardPhase => enemyPhase;
     public int Planned => route.Count - next;
+    public Vector2 Destination => Planned > 0 ? route[^1] : Player;
     float WorkDuration(WorkTarget target) => target.Kind switch
     {
         ActionKind.Site => target.Id == 3 ? 1.2f : .65f,
         ActionKind.Gather => Math.Max(.52f, 1.05f - .042f * (Rank(experience[(int)SkillFor(GetNode(target.Id).Output)]).Level - 1)),
         ActionKind.Craft => .85f,
+        ActionKind.Build => 2.35f,
         _ => 1.5f,
     };
     void Say(string kind, string message) => notices.Enqueue(kind + "|" + message);
@@ -56,7 +58,14 @@ public sealed partial class Journey
         !Rope ? "Braid a rope at the workbench" : "Repair the crossing";
     public int ObjectiveSite => Bell ? -1 : Built ? 4 : Timber == 0 ? 0 : !Rope && Rush == 0 ? 1 : !Rope ? 2 : 3;
     void CancelRoute() { route.Clear(); next = 0; arrivalAction = null; }
-    public void Cancel() { CancelRoute(); activeWork = null; Speed = 0; }
+    public void Cancel()
+    {
+        CancelRoute();
+        activeWork = null;
+        repeatHarvest = false;
+        craftRemaining = 0;
+        Speed = 0;
+    }
     public bool Go(float x, float z)
     {
         Cancel();
@@ -113,7 +122,7 @@ public sealed partial class Journey
         var nearest = site < 0 ? float.PositiveInfinity : Vector2.DistanceSquared(Player, Vale.Sites[site].At);
         if (node != null && Vector2.DistanceSquared(Player, node.At) < nearest
             && (placed == null || Vector2.DistanceSquared(Player, node.At) <= Vector2.DistanceSquared(Player, placed.At)))
-            VisitNode(node.Id);
+            HarvestNode(node.Id);
         else if (placed != null && Vector2.DistanceSquared(Player, placed.At) < nearest)
             VisitPlacement(placed.Id);
         else if (site >= 0) Visit(site);
@@ -195,8 +204,9 @@ public sealed partial class Journey
         activeWork = null;
         switch (target.Kind)
         {
-            case ActionKind.Gather: Gather(GetNode(target.Id)); return;
-            case ActionKind.Craft: Make(Recipes[target.Id]); return;
+            case ActionKind.Gather: CompleteHarvest(target); return;
+            case ActionKind.Craft: CompleteCraft(target); return;
+            case ActionKind.Build: CompleteConstruction(target.Id); return;
             case ActionKind.Placed:
                 Hp = 3; Dirty = true; Say("rest", "You warm your hands and recover your health."); return;
         }

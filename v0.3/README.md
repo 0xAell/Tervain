@@ -1,4 +1,4 @@
-# The Reed Crossing · Tervain 0.3.11
+# The Reed Crossing · Tervain 0.3.12
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
@@ -16,9 +16,9 @@ Walk or click into the shallows along either bank. Deeper water drags on your st
 
 Lanterns and campfires cast light onto nearby ground and objects. Cottage windows spill warm light outward, and the landing lamps and skiff light catch on the moving water.
 
-Gather fir, driftwood, rushes, schist and herbs. Each stand holds a limited amount and regrows in play. Use a workbench to make a stone hatchet and pickaxe. The pickaxe opens copper seams. Copper makes a sickle for cutting more rushes and herbs per harvest. Woodcutting, harvesting, and mining improve as you work. Open the pack to review supplies, skills and the closest resource of each kind.
+Gather fir, driftwood, rushes, schist and herbs. One interaction keeps working the stand until it runs out. Move or press Escape to stop. Use a workbench to make a stone hatchet and pickaxe. The pickaxe opens copper seams. Copper makes a sickle for cutting more rushes or herbs per harvest. Woodcutting, harvesting, and mining improve as you work. The pack shows nearby resources and lets you make a batch when you have supplies for more than one item.
 
-Open **Construction** in your pack to select a workbench, supply crate, campfire, or fence. Move within range of a free hex and turn the plan before placing it. Terrain, water, landmarks, and existing objects determine where you can build and walk. Select a supply crate to transfer items, a campfire to recover health, or a bench to make tools. Saves store construction, crate contents, and gathering skill progress. Saves from 0.3.3 load on the hex terrain.
+Open **Construction** in your pack to select a workbench, supply crate, campfire, or fence. Rotate and stake the plan on a nearby clear hex, then select it to add supplies from your pack. When the plan has all its materials, **Build** finishes it with a timed action. Plans keep their materials and rotation across saves. Select a finished crate to transfer items, a campfire to recover health, or a bench to make tools. Saves from 0.3.3 load on the hex terrain.
 
 Trees, rocks, and props leave room around their full silhouettes. The same scenery layout controls clearance and trunk collision. If a saved structure overlaps the revised scenery, it loads on the nearest clear buildable hex on the same bank with its contents and rotation.
 
@@ -28,7 +28,7 @@ Trees, rocks, and props leave room around their full silhouettes. The same scene
 | E, F, Space | Use the target or nearest object, strike, dodge |
 | I, B, G, R | Pack, construction, hex grid, rotate a selected plan |
 | Drag the view, mouse wheel | Turn and tilt the camera, change distance |
-| Escape, M | Open the journal, toggle sound |
+| Escape, M | Cancel active travel or work, open the journal, toggle sound |
 | Click or tap / right-click | Select an object / perform its action immediately |
 | Touch | Tap ground or a landmark, drag to turn or tilt, use the on-screen combat controls |
 
@@ -76,4 +76,4 @@ The bridge is scaled to an 8.8 m span along local X. The top of the deck sits ab
 
 Clockwork Labs released the Unity client on December 4, 2026. The pinned Tervain source fork holds the upstream client scripts. The browser runtime compiles the adapted pathfinder, axial coordinates, dense hex index and seeded generator to WebAssembly. The C# simulation owns tile elevation, walkability, collision, resource state, crafting, placement, combat and saves. Three.js renders its hex surfaces and objects with Tervain’s original models. The world runs locally as a single-player game in the browser. [Upstream revision](https://github.com/clockworklabs/BitCraftPublic/commit/2b54b028216a4b479997bfbbf9c2b66edec2551c) · [Tervain source fork](https://github.com/0xAell/Tervain/tree/vendor/client-20261204) · [Notices](licenses/README.md).
 
-The object controls follow the separation between targeting and acting in BitCraft's WASD scheme. Resource cards expose the selected node's remaining yield and tool requirement. [Input controller](https://github.com/0xAell/Tervain/blob/vendor/client-20261204/Assets/_Project/Scripts/GameSystems/UserInput/PlayerActionController.cs) · [Resource target](https://github.com/0xAell/Tervain/blob/vendor/client-20261204/Assets/_Project/Scripts/UI/Main/Views/Target/ResourceTarget.cs).
+The object controls follow BitCraft’s WASD targeting and action split. The destination hex marks the end of the accepted route. Gathering repeats one cut at a time, crafting accepts a quantity, and building has separate placement, delivery, and work steps. [Movement controller](https://github.com/clockworklabs/BitCraftPublic/blob/2b54b028216a4b479997bfbbf9c2b66edec2551c/Assets/_Project/Scripts/GameSystems/UserInput/PlayerActionController_Internals.cs#L429-L501) · [Extraction queue](https://github.com/clockworklabs/BitCraftPublic/blob/2b54b028216a4b479997bfbbf9c2b66edec2551c/Assets/_Project/Scripts/GameSystems/UserInput/ActionQueue/RequestManager.cs#L319-L345) · [Crafting](https://github.com/clockworklabs/BitCraftPublic/blob/2b54b028216a4b479997bfbbf9c2b66edec2551c/BitCraftServer/packages/game/src/game/handlers/player_craft/craft.rs) · [Project contributions](https://github.com/clockworklabs/BitCraftPublic/blob/2b54b028216a4b479997bfbbf9c2b66edec2551c/BitCraftServer/packages/game/src/game/handlers/buildings/project_site_add_materials.rs).

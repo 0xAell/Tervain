@@ -11,7 +11,7 @@ public static partial class Bridge
 {
     static Journey game = new();
     public static void Main() { }
-    [JSExport] public static string Version() => "0.3.11";
+    [JSExport] public static string Version() => "0.3.12";
     [JSExport] public static double RiverCenter(double z) => Vale.RiverX((float)z);
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
@@ -32,9 +32,12 @@ public static partial class Bridge
     [JSExport] public static string World() => game.ReadWorld();
     [JSExport] public static string Scenery() => ValeScenery.Read();
     [JSExport] public static void VisitNode(int id) => game.VisitNode(id);
+    [JSExport] public static void HarvestNode(int id) => game.HarvestNode(id);
     [JSExport] public static void VisitPlacement(int id) => game.VisitPlacement(id);
     [JSExport] public static bool CanUsePlacement(int id) => game.CanUsePlacement(id);
     [JSExport] public static void Craft(string id) => game.Craft(id);
+    [JSExport] public static void CraftBatch(string id, int quantity) => game.CraftBatch(id, quantity);
+    [JSExport] public static bool CancelAction() => game.CancelAction();
     [JSExport] public static string CheckPlacement(string id, double x, double z, int rotation) => game.PreviewPlacement(id, (float)x, (float)z, rotation);
     [JSExport] public static bool Place(string id, double x, double z, int rotation) => game.Place(id, (float)x, (float)z, rotation);
     [JSExport] public static bool Remove(int id) => game.Remove(id);
@@ -76,5 +79,5 @@ public static partial class Bridge
         game.Guard.X,game.Guard.Y,game.GuardHp,game.GuardPhase,game.Strike,game.Roll,
         game.Work,game.WorkFraction,game.Nearest(),game.ObjectiveSite,game.Dirty?1:0,game.Planned,
         Vale.Surface(game.Player,game.Built),game.WorldRevision,game.NearNode(),game.NearPlacement(),
-        game.WaterDepth];
+        game.WaterDepth,game.Destination.X,game.Destination.Y,Vale.Surface(game.Destination,game.Built)];
 }

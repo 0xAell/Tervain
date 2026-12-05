@@ -8,15 +8,18 @@ using System.Text.Json.Serialization;
 namespace Tervain;
 
 internal sealed record ItemAmount(string Id, string Name, int Count);
-internal sealed record RecipeView(string Id, string Name, string Kind, string Station, string Slot, ItemAmount[] Cost, bool CanMake, string Description);
+internal sealed record RecipeView(string Id, string Name, string Kind, string Station, string Slot, ItemAmount[] Cost,
+    bool CanMake, string Description, int MaxBatch);
 internal sealed record GatherView(int Id, string Slot, string Name, float X, float Z, int Remaining, int Capacity, float Reach);
-internal sealed record PlacedView(int Id, string Slot, string Name, int Q, int R, float X, float Z, int Rotation, float Reach, ItemAmount[] Stored);
+internal sealed record PlacedView(int Id, string Slot, string Name, int Q, int R, float X, float Z, int Rotation, float Reach,
+    ItemAmount[] Stored, bool Project, ItemAmount[] Cost, ItemAmount[] Delivered);
 internal sealed record SkillView(string Id, string Name, int Level, int Xp, int Next);
 internal sealed record WorldView(int Revision, GatherView[] Nodes, PlacedView[] Placements, ItemAmount[] Inventory, RecipeView[] Recipes, SkillView[] Skills);
 public sealed record PlacementCheck(bool Ok, string Reason, int Q, int R, float X, float Z, int Rotation, string Slot);
 public sealed record SavedStack(string Id, int Count);
 public sealed record SavedNode(int Id, int Remaining, float RecoverIn);
-public sealed record SavedPlacement(int Id, string Recipe, int Q, int R, int Rotation, SavedStack[] Contents);
+public sealed record SavedPlacement(int Id, string Recipe, int Q, int R, int Rotation, SavedStack[] Contents,
+    bool Project = false, SavedStack[] Delivered = null);
 public sealed record SavedSkill(string Id, int TotalXp);
 public sealed record SavedWorld(SavedStack[] Inventory, SavedNode[] Harvest, SavedPlacement[] Placements, SavedSkill[] Skills = null, long SavedAt = 0);
 
@@ -35,7 +38,7 @@ public sealed partial class Journey
 
     enum Item { Wood, Reeds, Rope, Stone, Copper, Herb, Hatchet, Pickaxe, Sickle }
     enum Skill { Woodcutting, Harvesting, Mining }
-    enum ActionKind { Site, Gather, Craft, Placed }
+    enum ActionKind { Site, Gather, Craft, Placed, Build }
     readonly record struct WorkTarget(ActionKind Kind, int Id);
     readonly record struct Cost(Item Item, int Quantity);
     sealed record Recipe(string Id, string Name, string Slot, bool Bench, float Radius, Cost[] Cost, string Description, Item? Output = null)
@@ -53,6 +56,9 @@ public sealed partial class Journey
     {
         public Vector2 At { get; } = Cell.Center();
         public int[] Contents { get; } = new int[ItemNames.Length];
+        public bool Project { get; set; }
+        public int[] Delivered { get; } = new int[ItemNames.Length];
+        public bool Ready => Recipe.Cost.All(cost => Delivered[(int)cost.Item] >= cost.Quantity);
     }
 
     static readonly string[] ItemIds = ["wood", "reeds", "rope", "stone", "copper", "herb", "hatchet", "pickaxe", "sickle"];
@@ -157,10 +163,13 @@ public sealed partial class Journey
         WorldRevision,
         gathering.Select(n => new GatherView(n.Id, n.Slot, n.Name, n.At.X, n.At.Y, n.Remaining, n.Capacity, n.Reach)).ToArray(),
         structures.Select(s => new PlacedView(s.Id, s.Recipe.Slot, s.Recipe.Name, s.Cell.X, s.Cell.Z,
-            s.At.X, s.At.Y, s.Rotation, PlacementReach, Amounts(s.Contents))).ToArray(),
+            s.At.X, s.At.Y, s.Rotation, PlacementReach, Amounts(s.Contents), s.Project,
+            s.Project ? s.Recipe.Cost.Select(cost => Amount(cost.Item, cost.Quantity)).ToArray() : [],
+            s.Project ? Amounts(s.Delivered) : [])).ToArray(),
         Amounts(inventory),
         Recipes.Select(r => new RecipeView(r.Id, r.Name, r.Places ? "place" : "craft", r.Bench ? "bench" : "hand",
-            r.Slot, r.Cost.Select(c => Amount(c.Item, c.Quantity)).ToArray(), CanCraft(r), r.Description)).ToArray(),
+            r.Slot, r.Cost.Select(c => Amount(c.Item, c.Quantity)).ToArray(),
+            r.Places ? structures.Count < PlacementLimit : CanCraft(r), r.Description, CraftLimit(r))).ToArray(),
         Enum.GetValues<Skill>().Select(SkillDisplay).ToArray()),
         WorldDisplayContext.Default.WorldView);
 
@@ -213,7 +222,7 @@ public sealed partial class Journey
     }
 
     bool NearBench() => Vale.InReach(Player, Vale.Sites[2].At, Vale.Sites[2].Reach + .02f, Built, Blocks)
-        || structures.Any(s => s.Recipe.Id == "workbench" && CanUse(s));
+        || structures.Any(s => !s.Project && s.Recipe.Id == "workbench" && CanUse(s));
 
     public void VisitNode(int id)
     {
@@ -223,6 +232,7 @@ public sealed partial class Journey
 
     public void VisitPlacement(int id)
     {
+        if (activeWork == new WorkTarget(ActionKind.Build, id)) return;
         var structure = GetPlacement(id);
         if (structure != null) Approach(new(ActionKind.Placed, id), structure.At, PlacementReach);
     }
@@ -247,7 +257,7 @@ public sealed partial class Journey
         }
 
         var workshop = Vale.Sites[2];
-        var benches = structures.Where(s => s.Recipe.Id == "workbench")
+        var benches = structures.Where(s => !s.Project && s.Recipe.Id == "workbench")
             .Select(s => (s.At, Reach: PlacementReach)).Append((workshop.At, workshop.Reach));
         foreach (var bench in benches.OrderBy(s => Vector2.DistanceSquared(Player, s.At)))
         {
@@ -272,7 +282,6 @@ public sealed partial class Journey
             : !Touches(Player, at, PlacementRange + .01f) ? "Move closer to this hex."
             : !Vale.Segment(Player, at, Built, Blocks) ? "Reach this hex from open ground."
             : structures.Count >= PlacementLimit ? "Your settlement has reached its structure limit."
-            : !Has(recipe.Cost) ? "Gather the materials listed in the plan."
             : "";
         return new(reason.Length == 0, reason, cell.X, cell.Z, at.X, at.Y, ((rotation % 6) + 6) % 6, recipe.Slot);
     }
@@ -290,10 +299,9 @@ public sealed partial class Journey
         }
         Cancel();
         var recipe = Recipes[RecipeId(id)];
-        Spend(recipe.Cost);
-        AddStructure(new(nextStructureId++, new(check.Q, check.R), check.Rotation, recipe));
+        AddStructure(new(nextStructureId++, new(check.Q, check.R), check.Rotation, recipe) { Project = true });
         Changed();
-        Say("place", recipe.Name + " set in place.");
+        Say("place", recipe.Name + " planned. Bring supplies to the site.");
         return true;
     }
 
@@ -312,7 +320,7 @@ public sealed partial class Journey
     {
         var crate = GetPlacement(placementId);
         int item = Array.IndexOf(ItemIds, itemId);
-        if (crate?.Recipe.Id != "crate" || !CanUse(crate) || item < 0 || count == 0 || count > StackLimit || count < -StackLimit)
+        if (crate?.Recipe.Id != "crate" || crate.Project || !CanUse(crate) || item < 0 || count == 0 || count > StackLimit || count < -StackLimit)
             return false;
         var source = count > 0 ? inventory : crate.Contents;
         var destination = count > 0 ? crate.Contents : inventory;
@@ -334,7 +342,10 @@ public sealed partial class Journey
             Say("hint", "Move closer to take this structure apart.");
             return false;
         }
-        if (structure.Contents.Any(value => value > 0) || !CanStore(structure.Recipe.Cost, inventory))
+        Cost[] refund = structure.Project
+            ? structure.Recipe.Cost.Select(cost => new Cost(cost.Item, structure.Delivered[(int)cost.Item])).ToArray()
+            : structure.Recipe.Cost;
+        if (structure.Contents.Any(value => value > 0) || !CanStore(refund, inventory))
         {
             Say("hint", "Empty the structure and make room for its materials.");
             return false;
@@ -342,9 +353,10 @@ public sealed partial class Journey
         Cancel();
         structures.Remove(structure);
         occupiedCells.Remove(structure.Cell);
-        foreach (var cost in structure.Recipe.Cost) Add(cost.Item, cost.Quantity);
+        foreach (var cost in refund) Add(cost.Item, cost.Quantity);
         Changed();
-        Say("build", structure.Recipe.Name + " taken apart. Materials returned to your pack.");
+        string removal = structure.Project ? " plan cancelled." : " taken apart.";
+        Say("build", structure.Recipe.Name + removal + (refund.Any(cost => cost.Quantity > 0) ? " Materials returned to your pack." : ""));
         return true;
     }
 
@@ -360,11 +372,19 @@ public sealed partial class Journey
         }
     }
 
+    string GatherBlock(Gathering node)
+    {
+        if (node.Remaining == 0) return "This source is depleted. Check it again later.";
+        if (node.NeedsTool && node.Tool is Item tool && Count(tool) == 0) return "Make a stone pickaxe at a workbench to mine this seam.";
+        return Count(node.Output) >= StackLimit ? "Make room in your pack first." : null;
+    }
+
+    bool CanGather(Gathering node) => GatherBlock(node) == null;
+
     void StartGather(Gathering node, WorkTarget target)
     {
-        if (node.Remaining == 0) { Say("hint", "This source is depleted. Check it again later."); return; }
-        if (node.NeedsTool && node.Tool is Item tool && Count(tool) == 0) { Say("hint", "Make a stone pickaxe at a workbench to mine this seam."); return; }
-        if (Count(node.Output) >= StackLimit) { Say("hint", "Make room in your pack first."); return; }
+        string reason = GatherBlock(node);
+        if (reason != null) { Say("hint", reason); return; }
         StartWork(target, node.At);
     }
 
@@ -400,6 +420,7 @@ public sealed partial class Journey
 
     void UseStructure(Structure structure)
     {
+        if (structure.Project) { UseProject(structure); return; }
         if (structure.Recipe.Id == "campfire") { StartWork(new(ActionKind.Placed, structure.Id), structure.At); return; }
         Say("hint", structure.Recipe.Id switch
         {
@@ -409,9 +430,44 @@ public sealed partial class Journey
         });
     }
 
+    void UseProject(Structure structure)
+    {
+        if (structure.Ready)
+        {
+            StartWork(new(ActionKind.Build, structure.Id), structure.At);
+            return;
+        }
+
+        bool contributed = false;
+        foreach (var cost in structure.Recipe.Cost)
+        {
+            int item = (int)cost.Item;
+            int amount = Math.Min(inventory[item], cost.Quantity - structure.Delivered[item]);
+            if (amount <= 0) continue;
+            inventory[item] -= amount;
+            structure.Delivered[item] += amount;
+            contributed = true;
+        }
+
+        if (!contributed) { Say("hint", "Bring the remaining supplies to this site."); return; }
+        Changed();
+        Say("store", structure.Ready ? "All supplies delivered. The plan is ready to build." : "Supplies delivered. This site still needs materials.");
+    }
+
+    void CompleteConstruction(int id)
+    {
+        var structure = GetPlacement(id);
+        if (structure is not { Project: true, Ready: true } || !CanUse(structure)) return;
+        structure.Project = false;
+        Array.Clear(structure.Delivered);
+        Changed();
+        Say("build", structure.Recipe.Name + " complete.");
+    }
+
     SavedWorld SaveWorld() => new(Stacks(inventory),
         gathering.Where(n => n.Remaining != n.Capacity).Select(n => new SavedNode(n.Id, n.Remaining, n.RecoverIn)).ToArray(),
-        structures.Select(s => new SavedPlacement(s.Id, s.Recipe.Id, s.Cell.X, s.Cell.Z, s.Rotation, Stacks(s.Contents))).ToArray(),
+        structures.Select(s => new SavedPlacement(s.Id, s.Recipe.Id, s.Cell.X, s.Cell.Z, s.Rotation,
+            Stacks(s.Contents), s.Project, s.Project ? Stacks(s.Delivered) : null)).ToArray(),
         experience.Select((xp, i) => new SavedSkill(SkillIds[i], xp)).Where(s => s.TotalXp > 0).ToArray(),
         DateTimeOffset.UtcNow.ToUnixTimeSeconds());
 
@@ -477,8 +533,15 @@ public sealed partial class Journey
 
         void Restore(SavedPlacement loaded, Recipe recipe, HexCoordinates cell)
         {
-            var placed = new Structure(loaded.Id, cell, Math.Clamp(loaded.Rotation, 0, 5), recipe);
-            if (placed.Recipe.Id == "crate") LoadStacks(loaded.Contents, placed.Contents);
+            var placed = new Structure(loaded.Id, cell, Math.Clamp(loaded.Rotation, 0, 5), recipe) { Project = loaded.Project };
+            if (placed.Project)
+            {
+                int[] delivery = new int[ItemNames.Length];
+                LoadStacks(loaded.Delivered, delivery);
+                foreach (var cost in recipe.Cost)
+                    placed.Delivered[(int)cost.Item] = Math.Min(cost.Quantity, delivery[(int)cost.Item]);
+            }
+            else if (placed.Recipe.Id == "crate") LoadStacks(loaded.Contents, placed.Contents);
             AddStructure(placed);
             nextStructureId = Math.Max(nextStructureId, loaded.Id + 1);
         }

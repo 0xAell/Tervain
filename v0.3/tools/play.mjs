@@ -56,7 +56,7 @@ try {
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.11');
+  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.12');
   assert.deepEqual(await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip])), [
     ['traveler', 'Idle'],
     ['ferryman', 'Idle'],
@@ -237,6 +237,10 @@ try {
   await page.keyboard.press('m');
   await page.locator('#objective').click();
   await page.waitForFunction(() => {
+    const { state, destination } = tervainQA;
+    return state.planned > 0 && destination?.x === state.destinationX && destination?.z === state.destinationZ;
+  });
+  await page.waitForFunction(() => {
     const s = tervainQA.state;
     return s.x > 0.45 && s.x < 4.3 && Math.abs(s.z) < 1.03 && s.waterDepth === 0;
   }, null, { timeout: routeTimeout });
@@ -273,17 +277,12 @@ try {
       if (!(await resources.evaluate((tag) => tag.parentElement.open))) await resources.click();
       await page.locator('#resource-list button').filter({ hasText: name }).click();
       await page.waitForFunction(([item, before]) =>
+        tervainQA.state.planned === 0 && tervainQA.state.work < 0 &&
         (tervainQA.world.inventory.find((row) => row.id === item)?.count ?? 0) > before,
         [item, before], { timeout: routeTimeout });
     }
   };
-  await gather('Windfall fir', 'wood', 3);
-  await gather('River rushes', 'reeds', 1);
-  assert.ok(await page.evaluate(() => tervainQA.world.skills.find((s) =>
-    s.id === 'woodcutting' && (s.level > 1 || s.xp > 0))));
   await page.locator('#pack-toggle').click();
-  await page.locator('[data-recipe="rope"]').click();
-  await page.waitForFunction(() => tervainQA.world.inventory.some((row) => row.id === 'rope'));
   await page.locator('#build-toggle').click();
   await page.locator('[data-recipe="crate"]').click();
   const cell = await page.evaluate(() => {
@@ -310,13 +309,47 @@ try {
   await page.locator('#placement-rotate').click();
   await snap(page, 'placement');
   await page.locator('#placement-confirm').click();
-  await page.waitForFunction(() => tervainQA.world.placements.some((p) => p.slot === 'crate' && p.rotation === 1));
-  await gather('Loose schist', 'stone', 1);
-  const crate = await page.evaluate(() => tervainQA.world.placements.find(({ slot }) => slot === 'crate'));
+  await page.waitForFunction(() => tervainQA.world.placements.some((p) =>
+    p.slot === 'crate' && p.project && p.rotation === 1 && p.delivered.length === 0));
+  const plan = await page.evaluate(() => tervainQA.world.placements.find(({ slot }) => slot === 'crate'));
+  await snap(page, 'project');
+  await gather('Windfall fir', 'wood', 3);
+  await gather('River rushes', 'reeds', 3);
+  assert.ok(await page.evaluate(() => tervainQA.world.skills.find((s) =>
+    s.id === 'woodcutting' && (s.level > 1 || s.xp > 0))));
   await page.locator('#pack-toggle').click();
-  await page.locator('#build-toggle').click();
-  await page.locator('#field-structures summary').click();
-  await page.locator('#structure-list button').filter({ hasText: 'Supply crate' }).click();
+  await page.locator('[data-recipe-batch="rope"]').click();
+  await page.waitForFunction(() => tervainQA.state.work < 0 &&
+    tervainQA.world.inventory.some((row) => row.id === 'rope' && row.count >= 3));
+  await page.locator('#pack-close').click();
+  await gather('Loose schist', 'stone', 1);
+  const openCrate = async () => {
+    await page.locator('#pack-toggle').click();
+    await page.locator('#build-toggle').click();
+    const structures = page.locator('#field-structures');
+    if (!(await structures.evaluate((section) => section.open))) await structures.locator('summary').click();
+    await page.locator('#structure-list button').filter({ hasText: 'Supply crate' }).click();
+  };
+  await openCrate();
+  await page.getByRole('button', { name: 'Add materials', exact: true }).click();
+  await page.waitForFunction((id) => {
+    const p = tervainQA.world.placements.find((entry) => entry.id === id);
+    return p?.project && p.cost.every((cost) =>
+      p.delivered.some((item) => item.id === cost.id && item.count === cost.count));
+  }, plan.id, { timeout: routeTimeout });
+  await page.locator('#pause').click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+  const funded = await page.evaluate((id) => tervainQA.world.placements.find((entry) => entry.id === id), plan.id);
+  assert.ok(funded.project && funded.delivered.length === 2, 'The staked plan and contributions survive a reload');
+  const buildTarget = await findTarget(page, { placement: funded });
+  assert.ok(buildTarget, 'The funded plan is selectable in the Vale');
+  await page.mouse.click(...buildTarget);
+  await page.getByRole('button', { name: 'Build', exact: true }).click();
+  await page.waitForFunction(() => tervainQA.state.work >= 0);
+  await page.waitForFunction((id) => tervainQA.world.placements.some((p) => p.id === id && !p.project), plan.id);
+  const crate = await page.evaluate((id) => tervainQA.world.placements.find((entry) => entry.id === id), plan.id);
+  await openCrate();
   await page.getByRole('button', { name: /Store Stone/ }).click({ timeout: routeTimeout });
   await page.waitForFunction(() => tervainQA.world.placements.some((p) => p.stored.some((item) => item.id === 'stone')));
   await page.locator('#pack-close').click();
@@ -327,7 +360,7 @@ try {
     const crate = tervainQA.world.placements.find(({ slot }) => slot === 'crate');
     return [crate.q, crate.r, crate.rotation, crate.stored[0].id];
   }), [crate.q, crate.r, 1, 'stone']);
-  console.log('Gathered and levelled, braided rope, rotated a crate onto a hex, and restored its stored stone.');
+  console.log('Gathered continuously, braided a batch, restored a funded crate plan, built it, and saved its stored stone.');
   // Release the desktop WebGL context before a small software-rendering runner starts the phone.
   await ctx.close();
   const afterBellContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });
@@ -483,7 +516,7 @@ try {
   console.log(
     'PASS: ' +
       supplied.length +
-      ' catalogued GLBs, voiced interactions, local lighting, wading and dry bridge travel, hex construction, touch, combat and saved journey.',
+      ' catalogued GLBs, voiced interactions, destination markers, continuous work, saved construction plans, wading, touch, combat and saved journey.',
   );
 } catch (error) {
   for (const context of browser.contexts())

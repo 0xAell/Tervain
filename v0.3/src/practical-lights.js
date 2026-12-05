@@ -62,7 +62,7 @@ export class PracticalLights {
   setPlaced(entries) {
     this.placed = [];
     for (const { model, data } of entries) {
-      if (data.slot !== 'campfire') continue;
+      if (data.project || data.slot !== 'campfire') continue;
       if (!this.placements.has(model)) {
         const fixtures = this.sources(model);
         for (const fixture of fixtures) this.pose(fixture);

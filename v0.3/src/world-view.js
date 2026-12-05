@@ -96,6 +96,18 @@ export class WorldView {
       opacity: 0.45,
       depthWrite: false,
     });
+    this.planMaterial = new T.MeshBasicMaterial({
+      color: '#b7d8c7',
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+    });
+    this.planBorderMaterial = new T.LineBasicMaterial({
+      color: '#b7d8c7',
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+    });
     this.edgeMaterial = new T.LineBasicMaterial({
       color: environment.gold,
       transparent: true,
@@ -157,20 +169,40 @@ export class WorldView {
     group.position.copy(this.worldPosition(data.x, data.z));
     if (isNode) group.rotation.y = data.id * 2.39996;
     else group.rotation.y = (data.rotation * Math.PI) / 3;
-    const model = this.models.make(data.slot);
+    const model = this.models.make(data.slot, { tracked: !data.project });
     const stump = isNode && data.slot === 'pine' ? this.models.make('stump') : null;
     group.add(model);
     if (stump) group.add(stump);
     if (!isNode) this.fitStructure(model);
+    const border = data.project ? this.showProjectPlan(model, data) : null;
     const proxy = new T.Mesh(this.proxyGeometry, this.proxyMaterial);
     proxy.userData[isNode ? 'nodeId' : 'placementId'] = data.id;
     proxy.userData.worldX = data.x;
     proxy.userData.worldZ = data.z;
     proxy.visible = false;
     this.scene.add(group, proxy);
-    const entry = { group, model, stump, proxy, data, cut: 0, target: 0 };
+    const entry = { group, model, stump, border, proxy, data, cut: 0, target: 0 };
     this.update(entry, true);
     return entry;
+  }
+
+  showProjectPlan(model, data) {
+    model.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      mesh.material = this.planMaterial;
+      mesh.castShadow = mesh.receiveShadow = false;
+      mesh.renderOrder = 3;
+    });
+    const radius = this.terrain.radius * 0.87;
+    const geometry = new T.BufferGeometry().setFromPoints(corners.map(([dx, dz]) => {
+      const x = data.x + dx * radius;
+      const z = data.z + dz * radius;
+      return new T.Vector3(x, this.core.Height(x, z) + 0.045, z);
+    }));
+    const border = new T.LineLoop(geometry, this.planBorderMaterial);
+    border.renderOrder = 2;
+    this.scene.add(border);
+    return border;
   }
 
   update(entry, immediate) {
@@ -225,6 +257,7 @@ export class WorldView {
         if (
           previous &&
           (previous.data.slot !== data.slot ||
+            previous.data.project !== data.project ||
             previous.data.x !== data.x ||
             previous.data.z !== data.z ||
             previous.data.rotation !== data.rotation)
@@ -233,9 +266,10 @@ export class WorldView {
         }
         if (!this.entries.has(id)) {
           this.entries.set(id, this.add(data, kind === 'node'));
-        } else if (previous.data.remaining !== data.remaining) {
+        } else {
+          const changed = previous.data.remaining !== data.remaining;
           previous.data = data;
-          this.update(previous, false);
+          if (changed) this.update(previous, false);
         }
       }
     }
@@ -247,6 +281,10 @@ export class WorldView {
   remove(id, entry) {
     this.moving.delete(entry);
     this.scene.remove(entry.group, entry.proxy);
+    if (entry.border) {
+      this.scene.remove(entry.border);
+      entry.border.geometry.dispose();
+    }
     this.models.forget(entry.model);
     if (entry.stump) this.models.forget(entry.stump);
     this.entries.delete(id);
