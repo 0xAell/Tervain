@@ -142,7 +142,7 @@ try {
   console.log('Both recordings, dodge displacement, keyboard movement and pause passed.');
   await page.keyboard.press('m');
   await page.waitForFunction(() => !tervainQA.audio.muted);
-  const waitForRecording = (speaker, starts, slot, clip) => Promise.all([
+  const waitForRecording = (page, speaker, starts, slot, clip) => Promise.all([
     page.waitForFunction(
       ({ speaker, starts, clip }) => {
         const voice = tervainQA.audio.voice;
@@ -170,7 +170,7 @@ try {
   assert.equal(await page.evaluate(() => tervainQA.state.planned), 0);
   assert.equal(await page.evaluate(() => tervainQA.audio.voice.starts), 0, 'Hover and selection stay silent');
   await page.getByRole('button', { name: 'Talk', exact: true }).click();
-  await waitForRecording('Mara Venn', 1, 'reeve', 'mara-intro');
+  await waitForRecording(page, 'Mara Venn', 1, 'reeve', 'mara-intro');
   await page.locator('#pause').click();
   await page.waitForFunction(() => tervainQA.paused && !tervainQA.audio.voice.active);
   await page.locator('#resume').click();
@@ -179,7 +179,7 @@ try {
   const torren = await findTarget(page, { site: 5 });
   assert.ok(torren, 'Torren has a world target');
   await page.mouse.click(...torren, { button: 'right' });
-  await waitForRecording('Torren', 2, 'ferryman', 'torren-intro');
+  await waitForRecording(page, 'Torren', 2, 'ferryman', 'torren-intro');
   await page.keyboard.press('m');
   await page.waitForFunction(() => tervainQA.audio.muted && !tervainQA.audio.voice.active);
   await snap(page, 'ferryman');
@@ -239,29 +239,11 @@ try {
   await stage(() => tervainQA.state.bell === 1);
   await snap(page, 'bell');
   await page.locator('#pause').click();
-  await page.evaluate(() => {
-    // Restore the completed journey beside the residents to check their new lines.
-    const key = 'tervain:0.3:reed-crossing:1';
-    const save = JSON.parse(localStorage.getItem(key));
-    localStorage.setItem(key, JSON.stringify({ ...save, X: -10, Z: 3 }));
-  });
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
   assert.equal(await page.evaluate(() => tervainQA.state.bell), 1);
   assert.equal(await page.locator('#objective').isVisible(), false);
-  await page.keyboard.press('m');
-  const maraAfter = await findTarget(page, { site: 6 });
-  assert.ok(maraAfter, 'Mara can be approached after reopening the crossing');
-  await page.mouse.click(...maraAfter, { button: 'right' });
-  await waitForRecording('Mara Venn', 1, 'reeve', 'mara-after');
-  const torrenAfter = await findTarget(page, { site: 5 });
-  assert.ok(torrenAfter, 'Torren can be approached after reopening the crossing');
-  await page.mouse.click(...torrenAfter, { button: 'right' });
-  await waitForRecording('Torren', 2, 'ferryman', 'torren-after');
-  await page.keyboard.press('m');
-  await page.waitForFunction(() => tervainQA.audio.muted && !tervainQA.audio.voice.active);
   console.log('Defeated the guard, rang the bell and restored the completed journey.');
-  console.log('Both residents give different recorded lines after the crossing reopens.');
   const resources = page.locator('#field-resources summary');
   const gather = async (name, item, minimum) => {
     while (!(await page.evaluate(([item, minimum]) =>
@@ -330,6 +312,31 @@ try {
   console.log('Gathered and levelled, braided rope, rotated a crate onto a hex, and restored its stored stone.');
   // Release the desktop WebGL context before a small software-rendering runner starts the phone.
   await ctx.close();
+  const afterBellContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  const afterBell = await afterBellContext.newPage();
+  monitor(afterBell);
+  await afterBell.addInitScript(() => {
+    localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+      Version: 4, X: -10, Z: 3, Hp: 3, Built: true, GuardDown: true, Bell: true,
+    }));
+  });
+  await afterBell.goto(base.href);
+  await afterBell.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+  await afterBell.waitForFunction(() => tervainQA.playing && tervainQA.state.bell === 1);
+  await afterBell.keyboard.press('m');
+  const maraAfter = await findTarget(afterBell, { site: 6 });
+  assert.ok(maraAfter, 'Mara can be approached after reopening the crossing');
+  await afterBell.mouse.click(...maraAfter, { button: 'right' });
+  await waitForRecording(afterBell, 'Mara Venn', 1, 'reeve', 'mara-after');
+  const torrenAfter = await findTarget(afterBell, { site: 5 });
+  assert.ok(torrenAfter, 'Torren can be approached after reopening the crossing');
+  await afterBell.mouse.click(...torrenAfter, { button: 'right' });
+  await waitForRecording(afterBell, 'Torren', 2, 'ferryman', 'torren-after');
+  await afterBell.getByRole('button', { name: 'Talk', exact: true }).click();
+  await afterBell.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await afterBell.evaluate(() => tervainQA.audio.voice.starts), 2, 'Repeated Talk does not restart the line');
+  console.log('Both residents give different recorded lines after the crossing reopens.');
+  await afterBellContext.close();
   const riverContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });
   const riverPage = await riverContext.newPage();
   monitor(riverPage);
