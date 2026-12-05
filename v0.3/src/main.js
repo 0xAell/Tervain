@@ -27,7 +27,7 @@ let core,
   last = 0,
   saveAt = 0,
   hideAt = 0;
-let selected, hovered, mouse, lastHover = 0, lastTarget = '';
+let selected, hovered, mouse, conversation, lastHover = 0, lastTarget = '';
 const keys = new Set();
 const controls = new Set([
   'KeyW',
@@ -42,24 +42,69 @@ const controls = new Set([
   'ShiftRight',
 ]);
 let lastHud = '';
-function message(text, duration = 3700) {
-  if (!text) return;
+function showStatus(text, duration = 0) {
   el('status').textContent = text;
-  hideAt = performance.now() + duration;
+  hideAt = duration ? performance.now() + duration : 0;
+}
+function message(text) {
+  if (!text) return;
+  finishConversation();
+  showStatus(text, 3700);
+}
+function showGuidance(text) {
+  showStatus(text, Math.max(4200, 1200 + text.length * 32));
+}
+function finishConversation(showAdvice = false) {
+  if (!conversation) return;
+  const { actor, guidance, phase } = conversation;
+  conversation = null;
+  sound.stopVoice();
+  if (actor && phase === 'speaking') actor.userData.talkUntil = view.t;
+  if (showAdvice) showGuidance(guidance);
+}
+function gesture(actor) {
+  if (actor) actor.userData.talkUntil = view.t + 1.32;
 }
 function dialogue(notice) {
-  const [guidance, site, clip] = notice.split('|');
+  if (conversation?.notice === notice) return;
+  finishConversation();
+  const [caption, site, clip] = notice.split('|');
   const line = voiceLines[clip];
   const actor = view.residents.get(Number(site));
-  if (actor) actor.userData.talkUntil = view.t + Math.max(1.32, (line?.duration ?? 0) + 0.35);
-  let caption = guidance;
-  if (line) {
-    const colon = guidance.indexOf(':');
-    const speaker = guidance.slice(0, colon);
-    caption = `${speaker}: ${line.text}${guidance.slice(colon + 1)}`;
-    void sound.speak(clip, speaker, line.text);
-  } else sound.stopVoice();
-  message(caption, Math.max(4200, 1200 + caption.length * 32));
+  const colon = caption.indexOf(':');
+  const guidance = caption.slice(colon + 1).trimStart();
+  if (!line || sound.muted) {
+    gesture(actor);
+    showGuidance(guidance);
+    return;
+  }
+  const speaker = caption.slice(0, colon);
+  const turn = {
+    notice,
+    actor,
+    guidance,
+    phase: 'pending',
+    deadline: performance.now() + 600,
+  };
+  conversation = turn;
+  showStatus('');
+  void sound.speak(clip, speaker, line, turn.deadline).then((started) => {
+    if (conversation !== turn || turn.phase !== 'pending') return;
+    gesture(actor);
+    if (!started) {
+      finishConversation(true);
+      return;
+    }
+    turn.phase = 'speaking';
+    showStatus(`${speaker}: ${line}`);
+  });
+}
+function updateConversation(now) {
+  if (!conversation) return;
+  if (conversation.phase === 'pending' && now >= conversation.deadline) {
+    gesture(conversation.actor);
+    finishConversation(true);
+  } else if (conversation.phase === 'speaking' && !sound.speaking) finishConversation(true);
 }
 function save() {
   if (!playing || !core) return;
@@ -76,6 +121,7 @@ function showTitle() {
   keys.clear();
   field.reset();
   clearTarget();
+  finishConversation();
   sound.pause();
   el('hud').hidden = true;
   el('title').hidden = false;
@@ -85,6 +131,7 @@ function showTitle() {
   el('new').hidden = !has;
 }
 function start(fresh = false) {
+  finishConversation();
   core.Start(fresh ? '' : readSave());
   playing = true;
   paused = false;
@@ -93,7 +140,7 @@ function start(fresh = false) {
   clearTarget();
   state = unpackState(core.State());
   refreshWorld(true);
-  el('status').textContent = '';
+  showStatus('');
   el('title').hidden = true;
   el('hud').hidden = false;
   sound.start();
@@ -195,6 +242,11 @@ function syncSound() {
   el('sound').textContent = sound.muted ? 'Enable sound' : 'Mute sound';
   el('sound').setAttribute('aria-pressed', String(sound.muted));
 }
+function toggleSound() {
+  sound.toggle();
+  if (sound.muted && conversation?.phase !== 'paused') finishConversation(true);
+  syncSound();
+}
 function pause() {
   if (!playing || paused) return;
   paused = true;
@@ -202,6 +254,11 @@ function pause() {
   field.reset();
   clearTarget();
   save();
+  if (conversation) {
+    if (conversation.actor) conversation.actor.userData.talkUntil = view.t;
+    conversation.phase = 'paused';
+    showStatus('');
+  }
   sound.pause();
   el('journal').textContent = core.Objective();
   el('menu').showModal();
@@ -213,6 +270,7 @@ function resume() {
   paused = false;
   last = performance.now();
   sound.start();
+  if (conversation?.phase === 'paused') finishConversation(true);
   el('world').focus();
 }
 el('start').onclick = () => start();
@@ -232,10 +290,7 @@ el('to-title').onclick = () => {
   el('menu').close();
   showTitle();
 };
-el('sound').onclick = () => {
-  sound.toggle();
-  syncSound();
-};
+el('sound').onclick = toggleSound;
 el('target-action').onclick = interact;
 el('target-close').onclick = () => { clearTarget(); el('world').focus(); };
 el('strike').onclick = () => core.Attack();
@@ -270,10 +325,7 @@ addEventListener('keydown', (e) => {
     KeyG: () => field.toggleGrid(),
     KeyR: () => field.turn(),
     Space: () => core.Dodge(),
-    KeyM: () => {
-      sound.toggle();
-      syncSound();
-    },
+    KeyM: toggleSound,
   }[e.code];
   if (act) {
     e.preventDefault();
@@ -410,9 +462,9 @@ function frame(now) {
         message(text);
       }
     }
+    updateConversation(now);
     if (hideAt && now > hideAt) {
-      el('status').textContent = '';
-      hideAt = 0;
+      showStatus('');
     }
     if (now - saveAt > 1800 && state.dirty) {
       save();

@@ -168,7 +168,7 @@ public sealed partial class Journey
                 Rope ? "Good rope. Lash the timbers to the posts on this bank." :
                 Rush > 0 ? "My bench is by the house. Twist those rushes tight." :
                 Timber > 0 ? "Cut the rushes south of my boat. The flood spared a good stand." :
-                "The flood took our span. There’s sound timber on the track behind my house.";
+                "There’s sound timber on the track behind my house.";
             string clip = Bell ? "torren-after" : !Built && Timber == 0 && Rush == 0 && !Rope ? "torren-intro" : "";
             Speak(i, "Torren", line, clip);
             return;
