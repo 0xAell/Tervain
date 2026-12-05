@@ -15,14 +15,6 @@ const readSave = () => {
   }
 };
 const sound = new Soundscape();
-const waterLevel = el('water-level'),
-  waterValue = el('water-value');
-waterLevel.value = String(Math.round(sound.waterLevel * 100));
-waterValue.value = waterLevel.value + '%';
-waterLevel.addEventListener('input', () => {
-  sound.setWater(waterLevel.valueAsNumber / 100);
-  waterValue.value = waterLevel.value + '%';
-});
 let core,
   view,
   models,
@@ -509,7 +501,6 @@ async function open() {
           muted: sound.muted,
           splashCount: sound.splashCount,
           wadeCount: sound.wadeCount,
-          waterLevel: sound.waterLevel,
           streams: (sound.loops ?? []).map((m) => ({ ready: m.readyState, paused: m.paused })),
         };
       },

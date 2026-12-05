@@ -357,23 +357,6 @@ dialog .text {
   }
 }
 
-.water-level {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-top: 1.25rem;
-}
-#water-level {
-  width: 100%;
-  accent-color: var(--gold);
-  margin: 0.65rem 0 0.5rem;
-}
-#water-value {
-  font-variant-numeric: tabular-nums;
-  font-size: 0.9rem;
-  color: var(--gold);
-}
-
 #field-pack,
 #placement {
   position: absolute;

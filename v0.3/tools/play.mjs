@@ -56,7 +56,7 @@ try {
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.7');
+  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.8');
   assert.deepEqual(await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip])), [
     ['traveler', 'Idle'],
     ['ferryman', 'Idle'],
@@ -89,6 +89,7 @@ try {
   assert.deepEqual(slots.sort(), supplied);
   console.log('Loaded the 3D world and its ' + supplied.length + ' supplied models.');
   await page.locator('#pause').click();
+  assert.equal(await page.locator('#menu').getByRole('slider').count(), 0);
   await page.locator('#sound').click();
   await page.locator('#resume').click();
   await page.waitForFunction(() => {
@@ -96,7 +97,7 @@ try {
     return !a.muted && a.streams.length === 2 && a.streams.every((m) => m.ready >= 2 && !m.paused);
   });
   await page.keyboard.press('m');
-  assert.equal(await page.evaluate(() => tervainQA.audio.muted), true);
+  await page.waitForFunction(() => tervainQA.audio.muted && tervainQA.audio.streams.every((m) => m.paused));
   const beforeDodge = await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]);
   await page.keyboard.press('Space');
   await page.waitForFunction(
@@ -144,11 +145,6 @@ try {
     { timeout: routeTimeout },
   );
   await snap(page, 'ferryman');
-  await page.locator('#pause').click();
-  await page.locator('#water-level').fill('0');
-  assert.equal(await page.evaluate(() => tervainQA.audio.waterLevel), 0);
-  await page.locator('#water-level').fill('32');
-  await page.locator('#resume').click();
   const timber = await findTarget(page, { site: 0 });
   assert.ok(timber, 'Site zero can be selected');
   await page.mouse.click(...timber);
@@ -165,7 +161,7 @@ try {
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
   assert.equal(await page.evaluate(() => tervainQA.state.timber + tervainQA.state.rush), 2);
-  assert.equal(await page.evaluate(() => tervainQA.audio.waterLevel), 0.32);
+  assert.equal(await page.evaluate(() => tervainQA.audio.muted), true);
   await stage(() => tervainQA.state.rope === 1);
   await stage(() => tervainQA.state.built === 1);
   console.log('Restored inventory, crafted rope and repaired the bridge.');
@@ -275,6 +271,7 @@ try {
   const riverPage = await riverContext.newPage();
   monitor(riverPage);
   await riverPage.addInitScript(() => {
+    localStorage.setItem('tervain:0.3:water', '0');
     if (!localStorage.getItem('tervain:0.3:reed-crossing:1'))
       localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
         Version: 4, X: -2.1, Z: 4, Hp: 3,

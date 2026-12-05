@@ -83,22 +83,10 @@ export class Soundscape {
     this.splashCount = 0;
     this.wadeCount = 0;
     let muted = false;
-    this.waterLevel = 0.48;
     try {
       muted = localStorage.getItem('tervain:0.3:muted') === '1';
-      const stored = localStorage.getItem('tervain:0.3:water');
-      if (stored !== null && Number.isFinite(Number(stored)))
-        this.waterLevel = Math.max(0, Math.min(1, Number(stored)));
     } catch {}
     this.muted = muted || new URLSearchParams(location.search).get('mute') === '1';
-  }
-  setWater(value) {
-    if (!Number.isFinite(value)) return;
-    this.waterLevel = Math.max(0, Math.min(1, value));
-    try {
-      localStorage.setItem('tervain:0.3:water', String(this.waterLevel));
-    } catch {}
-    if (this.ctx) this.waterGain.gain.setTargetAtTime(this.waterLevel, this.ctx.currentTime, 0.045);
   }
   start() {
     if (!this.ctx) {
@@ -118,7 +106,7 @@ export class Soundscape {
       shelf.frequency.value = 1350;
       shelf.gain.value = -5.5;
       this.waterGain = ctx.createGain();
-      this.waterGain.gain.value = this.waterLevel;
+      this.waterGain.gain.value = 0.48;
       this.waterGain.connect(filter).connect(shelf).connect(this.master);
       this.shore = ctx.createGain();
       this.shore.gain.value = 0.65;
@@ -182,7 +170,7 @@ export class Soundscape {
     this.sync();
   }
   splash(distance, pan) {
-    if (!this.ctx || this.muted || !this.playing || this.waterLevel === 0 || distance >= 13) return;
+    if (!this.ctx || this.muted || !this.playing || distance >= 13) return;
     const source = this.ctx.createBufferSource(),
       level = this.ctx.createGain(),
       stereo = this.ctx.createStereoPanner();
@@ -199,7 +187,7 @@ export class Soundscape {
     this.splashCount++;
   }
   wade(kind, energy = 1) {
-    if (!this.ctx || this.muted || !this.playing || this.waterLevel === 0) return;
+    if (!this.ctx || this.muted || !this.playing) return;
     const effect = this.wadeBuffers.get(kind);
     if (!effect || !Number.isFinite(energy)) return;
     const force = Math.max(0, Math.min(1, energy));
