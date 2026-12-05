@@ -82,6 +82,9 @@ export class Soundscape {
   constructor() {
     this.splashCount = 0;
     this.wadeCount = 0;
+    this.voiceBuffers = new Map();
+    this.voicePlayedAt = new Map();
+    this.voiceStarts = 0;
     let muted = false;
     try {
       muted = localStorage.getItem('tervain:0.3:muted') === '1';
@@ -110,7 +113,11 @@ export class Soundscape {
       this.waterGain.connect(filter).connect(shelf).connect(this.master);
       this.shore = ctx.createGain();
       this.shore.gain.value = 0.65;
-      this.shore.connect(this.waterGain);
+      this.ambience = ctx.createGain();
+      this.shore.connect(this.ambience).connect(this.waterGain);
+      this.dialogue = ctx.createGain();
+      this.dialogue.gain.value = 0.46;
+      this.dialogue.connect(this.master);
       this.loops = ['audio/ferry-current.m4a', 'audio/water.mp3'].map((url, i) => {
         const media = new Audio();
         media.preload = 'none';
@@ -153,6 +160,7 @@ export class Soundscape {
       void this.ctx.resume().catch(() => {});
       for (const m of this.loops) void m.play().catch(() => {});
     } else {
+      this.stopVoice();
       this.fadeTimer = setTimeout(() => {
         if (!this.playing || this.muted) for (const m of this.loops) m.pause();
       }, 120);
@@ -168,6 +176,73 @@ export class Soundscape {
       localStorage.setItem('tervain:0.3:muted', this.muted ? '1' : '0');
     } catch {}
     this.sync();
+  }
+  loadVoice(clip) {
+    if (!this.voiceBuffers.has(clip)) {
+      const url = new URL(`audio/voices/${clip}.m4a`, document.baseURI);
+      const buffer = fetch(url).then((response) => {
+        if (!response.ok) throw Error('Dialogue recording unavailable');
+        return response.arrayBuffer();
+      }).then((bytes) => this.ctx.decodeAudioData(bytes)).catch((error) => {
+        this.voiceBuffers.delete(clip);
+        throw error;
+      });
+      this.voiceBuffers.set(clip, buffer);
+    }
+    return this.voiceBuffers.get(clip);
+  }
+  async speak(clip, speaker, text) {
+    if (!this.ctx || !this.playing || this.muted) return;
+    if (this.voiceRequest?.clip === clip || this.voice?.clip === clip) return;
+    const previous = this.voicePlayedAt.get(clip);
+    if (previous !== undefined && this.ctx.currentTime - previous < 6) return;
+    this.stopVoice();
+    const request = { clip, speaker, text };
+    this.voiceRequest = request;
+    try {
+      const buffer = await this.loadVoice(clip);
+      if (this.voiceRequest !== request) return;
+      this.voiceRequest = null;
+      const ctx = this.ctx, now = ctx.currentTime;
+      const start = Math.max(now + 0.012, this.voiceReadyAt ?? 0);
+      const source = ctx.createBufferSource(), envelope = ctx.createGain();
+      source.buffer = buffer;
+      envelope.gain.value = 0;
+      envelope.gain.setValueAtTime(0, start);
+      envelope.gain.linearRampToValueAtTime(1, start + 0.034);
+      source.connect(envelope).connect(this.dialogue);
+      const voice = { ...request, source, envelope };
+      source.onended = () => {
+        source.disconnect();
+        envelope.disconnect();
+        if (this.voice !== voice) return;
+        this.voice = null;
+        this.ambience.gain.setTargetAtTime(1, ctx.currentTime, 0.18);
+      };
+      source.start(start);
+      this.voice = voice;
+      this.voicePlayedAt.set(clip, start);
+      this.ambience.gain.setTargetAtTime(0.76, now, 0.085);
+      this.voiceStarts++;
+    } catch {
+      if (this.voiceRequest === request) this.voiceRequest = null;
+    }
+  }
+  stopVoice() {
+    this.voiceRequest = null;
+    if (!this.voice) return;
+    const { source, envelope } = this.voice;
+    const now = this.ctx.currentTime;
+    envelope.gain.cancelScheduledValues(now);
+    envelope.gain.setTargetAtTime(0, now, 0.009);
+    source.stop(now + 0.04);
+    this.voiceReadyAt = now + 0.045;
+    this.voice = null;
+    this.ambience.gain.setTargetAtTime(1, now, 0.18);
+  }
+  get voiceState() {
+    const { speaker = null, text = null, clip = null } = this.voice ?? {};
+    return { starts: this.voiceStarts, active: !!this.voice, speaker, text, clip };
   }
   splash(distance, pan) {
     if (!this.ctx || this.muted || !this.playing || distance >= 13) return;

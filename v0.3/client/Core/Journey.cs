@@ -160,7 +160,7 @@ public sealed partial class Journey
                 var report = Bell ? "That’s the bell. I can send word to the carters. Three wagons of grain, and room for the miller’s boy." :
                     Built ? (GuardHp > 0 ? "The deck held. The carters are waiting for the bell, but that guard is still on the road." : "I can see the rope on the far belfry. Ring it and the carters will know it’s safe.") :
                     "Three grain carts on my ledger. All three stranded. Torren knows what the river left us for a new span.";
-                Say("talk", "Mara Venn: " + report);
+                Speak(i, "Mara Venn", report, Bell ? "mara-after" : Built ? "" : "mara-intro");
                 return;
             }
             var line = Bell ? "Hear that? The grain carts can cross before sundown." :
@@ -169,7 +169,8 @@ public sealed partial class Journey
                 Rush > 0 ? "My bench is by the house. Twist those rushes tight." :
                 Timber > 0 ? "Cut the rushes south of my boat. The flood spared a good stand." :
                 "The flood took our span. There’s sound timber on the track behind my house.";
-            Say("talk", "Torren: " + line);
+            string clip = Bell ? "torren-after" : !Built && Timber == 0 && Rush == 0 && !Rope ? "torren-intro" : "";
+            Speak(i, "Torren", line, clip);
             return;
         }
         var text = i switch
@@ -188,6 +189,7 @@ public sealed partial class Journey
         if (text.Length > 0) { Say("hint", text); return; }
         StartWork(new(ActionKind.Site, i), Vale.Sites[i].At);
     }
+    void Speak(int site, string name, string line, string clip) => Say("talk", $"{name}: {line}|{site}|{clip}");
     void Complete(WorkTarget target)
     {
         activeWork = null;
