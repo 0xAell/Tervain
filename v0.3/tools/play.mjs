@@ -501,13 +501,13 @@ try {
     const p = tervainQA.world.placements.find((entry) => entry.id === id);
     return p?.project && p.workFunded > 0 && p.workFunded < p.workRequired;
   }, plan.id, { timeout: routeTimeout });
+  await openCrate();
   await page.getByRole('button', { name: 'Build', exact: true }).click();
   await page.waitForFunction((id) => {
     const p = tervainQA.world.placements.find((entry) => entry.id === id);
     return p?.project && p.workDone > 0 && p.workDone === p.workFunded && tervainQA.state.work < 0;
   }, plan.id, { timeout: routeTimeout });
   const partialWork = await page.evaluate((id) => tervainQA.world.placements.find((p) => p.id === id).workDone, plan.id);
-  await page.locator('#pack-close').click();
   await gather('River rushes', 'reeds', 3);
   assert.ok(await page.evaluate(() => tervainQA.world.skills.find((s) =>
     s.id === 'woodcutting' && (s.level > 1 || s.xp > 0))));
