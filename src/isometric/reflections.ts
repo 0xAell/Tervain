@@ -15,6 +15,8 @@ export interface Stamp extends V2 {
   lift?: number;
   elevation?: number;
   hero?: boolean;
+  /** Camera-side foliage opacity. Shadows and water retain the actual foliage silhouette. */
+  canopyOpacity?: number;
   alpha?: number;
   anchor?: number;
   submerged?: number;
@@ -29,6 +31,8 @@ export interface Stamp extends V2 {
   contact?: import('./fieldcraft').Contact;
   prop?: import('./propPhysics').PropView;
   sway?: number;
+  /** Rotation about the feet for the Bellwether combat cast's defeat poses. */
+  fall?: number;
 }
 interface Trail extends V2 {
   born: number;

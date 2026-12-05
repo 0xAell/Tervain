@@ -1,5 +1,15 @@
 # Tervain
 
+## Tervain 0.3.1 · The Reed Crossing
+
+The spring flood has cut Rillford off from the grain road. Follow the rivercaps and ferry lanterns to the crossing, braid a rope, rebuild the bridge and ring the village bell. Watch for the trout in the skiff pool at dusk. This single-player 3D expedition uses Tervain’s models and sound, a reflective river and navigation compiled from Clockwork Labs’ open-source BitCraft client. Select **New Journey** to play. [Play the 0.3 preview (owner sign-in)](https://tervain-reed-crossing.white-alder-8468.chatgpt.site) · [Build, controls and 3D model contributions](v0.3/README.md).
+
+## Tervain 0.2.1 · The Grey Strand
+
+Select **New Journey** to start beside the wreck on the Grey Strand with the Reaver’s blade and cleave. The grain road crosses the Deepwood and Rillford’s ford. The journey uses Bellwether Vale’s original terrain, sprite art, homes and animated water, with Hollowmere’s combat running at 60 Hz. From the repository root, run `npm ci --prefix v0.2` and `npm run dev:0.2`. [Controls, playable build and source guide](v0.2/README.md).
+
+## Bellwether Vale · 0.1
+
 Tervain is a single-player, isometric pixel-art RPG set in Bellwether Vale. You wake on the Grey Strand beside a shattered boat. Salvage from the beach can earn your first four coin at Joss Merrin’s wagon. Inland, mill hands need grain ground, quarry crews need wages and the shrine keeps the water records. Who gets the stream changes what you hear at the mill and the quarry.
 
 The browser game runs locally with `npm ci` and `npm run dev`. To create a single HTML file that opens offline, run `node tools/pack-isometric.mjs` and open `dist/Play Tervain.html`. Move with WASD or click a destination. E interacts, Space attacks, I opens the inventory, J opens the journal and M opens the map. F5 and F9 save and restore a journey.

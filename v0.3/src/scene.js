@@ -1,0 +1,773 @@
+import * as T from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { box, beam, lantern, part } from './models.js';
+import { RiverLife, lightAt, riverLights } from './river-life.js';
+
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+const smooth = (x) => Math.max(0, Math.min(1, x));
+const TAU = Math.PI * 2;
+function batch(p) {
+  p.updateMatrixWorld(true);
+  const worldInverse = p.matrixWorld.clone().invert(),
+    batches = new Map(),
+    repeated = new Map(),
+    drop = [];
+  p.traverse((o) => {
+    if (
+      !o.isMesh ||
+      o.isSkinnedMesh ||
+      o.morphTargetInfluences ||
+      Array.isArray(o.material) ||
+      o.userData.tervainPart
+    )
+      return;
+    const key = o.geometry.uuid + o.material.uuid;
+    const group = repeated.get(key) ?? [];
+    group.push(o);
+    repeated.set(key, group);
+  });
+  for (const group of repeated.values()) {
+    if (group.length < 2) continue;
+    const first = group[0],
+      instanced = new T.InstancedMesh(first.geometry, first.material, group.length);
+    group.forEach((o, i) => {
+      instanced.setMatrixAt(i, worldInverse.clone().multiply(o.matrixWorld));
+      o.removeFromParent();
+    });
+    instanced.castShadow = first.castShadow;
+    instanced.receiveShadow = first.receiveShadow;
+    instanced.computeBoundingSphere();
+    p.add(instanced);
+  }
+  p.traverse((o) => {
+    if (!o.userData.tervainPart) return;
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    g.applyMatrix4(worldInverse.clone().multiply(o.matrixWorld));
+    for (const key of Object.keys(g.attributes))
+      if (!['position', 'normal'].includes(key)) g.deleteAttribute(key);
+    const group = batches.get(o.material) ?? [];
+    group.push(g);
+    batches.set(o.material, group);
+    drop.push(o);
+  });
+  for (const o of drop) o.removeFromParent();
+  for (const [m, geometries] of batches) {
+    const g = mergeGeometries(geometries),
+      mesh = new T.Mesh(g, m);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    p.add(mesh);
+    geometries.forEach((g) => g.dispose());
+  }
+}
+const riverVertex = `
+uniform mat4 textureMatrix;
+varying vec4 reflectionUV;
+attribute float bank;
+attribute vec3 shoreLight;
+varying float vBank;
+varying vec3 vPos;
+varying vec3 vLight;
+void main(){reflectionUV=textureMatrix*vec4(position,1.);vBank=bank;vLight=shoreLight;vPos=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.0);}
+`;
+const riverFragment = `
+uniform float t;
+uniform sampler2D tDiffuse;
+uniform vec4 swimmer, splash;
+varying vec4 reflectionUV;
+varying float vBank;
+varying vec3 vPos;
+varying vec3 vLight;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
+return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);}
+void main(){
+ if(vBank>.30)discard;
+ vec2 p=vPos.xz;
+ float flow=noise(vec2(p.x*1.7,p.y*.62-t*.42)),small=noise(vec2(p.x*7.8,p.y*2.5-t*1.15));
+ float waves=sin(p.y*6.-t*2.3+flow*5.+p.x*.9)+.5*sin(p.y*11.7-t*3.1+small*3.);
+ float shallows=smoothstep(-2.3,.1,vBank);
+ vec3 deep=mix(vec3(.006,.017,.044),vec3(.009,.039,.067),flow);
+ vec3 col=mix(deep,vec3(.027,.125,.115),shallows*.80);
+ vec2 uv=reflectionUV.xy/reflectionUV.w + vec2(flow-.5,small-.5)*vec2(.005,.0035);
+ vec3 reflected=texture2D(tDiffuse,clamp(uv,vec2(.002),vec2(.998))).rgb;
+ col=mix(col,clamp(reflected,vec3(0),vec3(1.4))*vec3(.56,.74,.89),.42+.12*(1.-shallows));
+ col+=vLight*(.35+.56*pow(small,2.));
+ col+=vec3(.045,.12,.13)*smoothstep(1.08,1.46,waves)*(.12+.36*flow);
+ float rim=1.-smoothstep(.015,.10,abs(vBank+.13+.065*waves));
+ col=mix(col,vec3(.34,.56,.51),rim*(.12+.31*small));
+ vec2 delta=p-swimmer.xy;
+ float behind=-dot(delta,swimmer.zw), across=abs(dot(delta,vec2(-swimmer.w,swimmer.z)));
+ float wake=(1.-smoothstep(.012,.082,abs(across-(.15+.26*behind))))*smoothstep(-.15,.18,behind)*(1.-smoothstep(.35,2.1,behind));
+ float d=length(p-splash.xy),age=splash.z;
+ float ring=1.-smoothstep(.014,.075,abs(d-.12-age*1.12));
+ float second=(1.-smoothstep(.018,.062,abs(d+.19-age*.91)))*smoothstep(.2,.45,age);
+ float disturbance=(ring+.55*second)*(1.-smoothstep(.30,1.85,age))*splash.w;
+ col+=vec3(.20,.42,.36)*(wake*.6+disturbance)*(.55+.45*small);
+ gl_FragColor=vec4(col,mix(.89,.68,shallows));
+ #include <colorspace_fragment>
+}
+`;
+function landscape(core, scene, softwareRenderer, lights) {
+  const n = softwareRenderer ? 112 : 178,
+    span = 92,
+    field = core.Landscape(n, span);
+  const positions = [],
+    colors = [],
+    banks = [],
+    lightColors = [],
+    light = new T.Color(),
+    indices = [];
+  const green = new T.Color(0x365f57),
+    dry = new T.Color(0x77915f),
+    sand = new T.Color(0x739181),
+    trail = new T.Color(0xb18d68);
+  function road(x, z) {
+    let s = Math.abs(z - (0.45 * Math.sin(x * 0.57) + 0.55));
+    if (x < -7) s = Math.min(s, Math.abs(x + 8 + (z + 2) * 0.17) + Math.max(0, z - 1) * 1.3);
+    if (x > 6) s = Math.min(s, Math.abs(x - 10.4 + z * 0.18) + Math.max(0, z - 1));
+    return s;
+  }
+  for (let z = 0, i = 0; z <= n; z++)
+    for (let x = 0; x <= n; x++, i++) {
+      const px = (x / n - 0.5) * span,
+        pz = (z / n - 0.5) * span,
+        h = field[i * 2],
+        bank = field[i * 2 + 1];
+      banks.push(bank);
+      positions.push(px, h, pz);
+      const d =
+        0.49 +
+        0.21 * Math.sin(px * 0.73 + Math.cos(pz * 0.44)) +
+        0.2 * Math.sin(pz * 0.28 + px * 0.26) +
+        0.09 * Math.sin(px * 2.1 + pz * 1.31);
+      const c = green
+        .clone()
+        .lerp(dry, smooth(d * 0.8))
+        .lerp(sand, smooth((1.7 - bank) * 0.68));
+      if (bank > 1) c.lerp(trail, smooth((1.65 - road(px, pz)) * 0.98));
+      c.multiplyScalar(0.97 + 0.034 * Math.sin(px * 4.7 - pz * 3.4));
+      lightAt(lights, px, pz, light);
+      lightColors.push(light.r, light.g, light.b);
+      c.r += light.r * 0.68;
+      c.g += light.g * 0.68;
+      c.b += light.b * 0.68;
+      if (bank < -0.1) c.multiplyScalar(0.42);
+      colors.push(c.r, c.g, c.b);
+      if (x < n && z < n) {
+        const a = i,
+          b = i + 1,
+          c = i + n + 1,
+          d = c + 1;
+        indices.push(a, c, b, b, c, d);
+      }
+    }
+  const land = new T.BufferGeometry();
+  land.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  land.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  land.setIndex(indices);
+  land.computeVertexNormals();
+  const terrain = new T.Mesh(
+    land,
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
+  );
+  terrain.receiveShadow = true;
+  scene.add(terrain);
+  const waterGeo = new T.BufferGeometry(),
+    wp = positions.slice();
+  for (let i = 0; i < wp.length; i += 3) {
+    wp[i + 1] = -wp[i + 2];
+    wp[i + 2] = 0;
+  }
+  waterGeo.setAttribute('position', new T.Float32BufferAttribute(wp, 3));
+  waterGeo.setAttribute('bank', new T.Float32BufferAttribute(banks, 1));
+  waterGeo.setAttribute('shoreLight', new T.Float32BufferAttribute(lightColors, 3));
+  // The water shader discards dry land. Avoid submitting those triangles in the first place.
+  const wet = [];
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i],
+      b = indices[i + 1],
+      c = indices[i + 2];
+    if (Math.min(banks[a], banks[b], banks[c]) <= 0.31) wet.push(a, b, c);
+  }
+  waterGeo.setIndex(wet);
+  const water = new Reflector(waterGeo, {
+    textureWidth: softwareRenderer ? 160 : 448,
+    textureHeight: softwareRenderer ? 120 : 336,
+    multisample: 0,
+    clipBias: 0.002,
+    shader: {
+      uniforms: {
+        t: { value: 0 },
+        swimmer: { value: new T.Vector4() },
+        splash: { value: new T.Vector4(0, 0, 5, 0) },
+        color: { value: null },
+        tDiffuse: { value: null },
+        textureMatrix: { value: null },
+      },
+      vertexShader: riverVertex,
+      fragmentShader: riverFragment,
+    },
+  });
+  water.rotation.x = -Math.PI / 2;
+  water.material.transparent = true;
+  water.material.depthWrite = false;
+  water.renderOrder = 1;
+  if (softwareRenderer) {
+    const reflect = water.onBeforeRender.bind(water);
+    let frame = 0;
+    water.onBeforeRender = (...args) => {
+      if (frame++ % 3 === 0) reflect(...args);
+    };
+  }
+  scene.add(water);
+  return { terrain, water, road };
+}
+// Flat stones bed into the walking surface. Taller, moss-capped layers rise beyond the upriver bend.
+function addStonework(scene, core) {
+  const points = [],
+    colors = [];
+  const random = core.Dressing(55904, 3600);
+  let cursor = 0;
+  const rnd = () => random[cursor++ % random.length];
+  const put = (a, b, c, tint) => {
+    points.push(...a, ...b, ...c);
+    for (let i = 0; i < 3; i++) colors.push(tint.r, tint.g, tint.b);
+  };
+  function slab(x, z, rx, rz, yaw, depth, ledge) {
+    const base = core.Height(x, z),
+      height = ledge ? depth : 0.026;
+    const sides = 6,
+      top = [],
+      foot = [],
+      lip = [];
+    const tint = new T.Color(ledge ? 0x718a73 : 0xab916f).lerp(
+      new T.Color(ledge ? 0x486a63 : 0xa18b71),
+      rnd(),
+    );
+    const rock = new T.Color(ledge ? 0x536d76 : 0x9a846d);
+    for (let i = 0; i < sides; i++) {
+      const a = (TAU * i) / sides,
+        r = 0.81 + rnd() * 0.29;
+      const dx = Math.cos(a) * rx * r,
+        dz = Math.sin(a) * rz * r;
+      const px = x + dx * Math.cos(yaw) - dz * Math.sin(yaw),
+        pz = z + dx * Math.sin(yaw) + dz * Math.cos(yaw);
+      const y = ledge ? base + height + dx * 0.046 + dz * 0.034 : core.Height(px, pz) + height;
+      top.push([px, y, pz]);
+      lip.push([x + (px - x) * 1.05, y - height * 0.23, z + (pz - z) * 1.05]);
+      foot.push([
+        x + (px - x) * (ledge ? 1.32 : 1.08),
+        ledge ? Math.min(core.Height(px, pz) - 0.22, y - height) : y - 0.16,
+        z + (pz - z) * (ledge ? 1.32 : 1.08),
+      ]);
+    }
+    for (let i = 0; i < sides; i++) {
+      const j = (i + 1) % sides;
+      put([x, base + height, z], top[j], top[i], tint);
+      put(top[i], top[j], lip[i], tint);
+      put(top[j], lip[j], lip[i], tint);
+      const face = rock.clone().multiplyScalar(0.8 + rnd() * 0.24);
+      put(lip[i], lip[j], foot[i], face);
+      put(lip[j], foot[j], foot[i], face);
+    }
+  }
+  // Irregular, staggered pairs leave some bare road between stones approaching each abutment.
+  for (const [start, end] of [
+    [-16, -3.05],
+    [6.55, 13.3],
+  ]) {
+    for (let x = start; x < end; x += 0.74 + rnd() * 0.24) {
+      const center = 0.45 * Math.sin(x * 0.57) + 0.55;
+      for (const offset of [-0.38, 0.31]) {
+        if (rnd() < 0.23) continue;
+        const px = x + rnd() * 0.16,
+          pz = center + offset + (rnd() - 0.5) * 0.21;
+        if (core.Bank(px, pz) > 1.05)
+          slab(px, pz, 0.36 + rnd() * 0.2, 0.24 + rnd() * 0.13, (rnd() - 0.5) * 0.65, 0.06, false);
+      }
+    }
+  }
+  for (const [x, z, size] of [
+    [-7.5, -17, 2.2],
+    [-12, -21, 3.1],
+    [-4, -23, 2.6],
+    [6, -19, 2.6],
+    [10, -24, 3.4],
+    [14, -20, 2.45],
+    [22, -17, 3.3],
+  ]) {
+    slab(x, z, size * 1.6, size, 0.25, size * 0.49, true);
+    slab(x - size * 0.61, z - size * 0.16, size * 0.77, size * 0.94, 0.36, size * 0.84, true);
+    slab(x + size * 1.06, z + size * 0.2, size * 0.84, size * 0.65, -0.22, size * 0.3, true);
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  const mesh = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+function grass(scene, core, road) {
+  const random = core.Dressing(5331, 24000);
+  let cursor = 0;
+  const rnd = () => random[cursor++ % random.length];
+  const verts = [],
+    cols = [],
+    tips = [],
+    tones = [0x517861, 0x466f63, 0x64825f, 0x7b8b60].map((k) => new T.Color(k));
+  for (let i = 0; i < 1650; i++) {
+    const x = (rnd() - 0.5) * 58,
+      z = (rnd() - 0.5) * 48,
+      bank = core.Bank(x, z);
+    if (bank < 0.98 || road(x, z) < 1.58 || (Math.abs(x + 12) < 2.3 && Math.abs(z + 6.8) < 1.9))
+      continue;
+    const y = core.Height(x, z) + 0.012,
+      tone = tones[i % 4];
+    for (let j = 0; j < 5; j++) {
+      const a = j * 2.4 + i,
+        h = 0.12 + rnd() * 0.2;
+      const bx = x + Math.sin(a) * 0.17,
+        bz = z + Math.cos(a) * 0.17;
+      const dx = 0.033 * Math.cos(a),
+        dz = 0.033 * Math.sin(a);
+      const bendX = 0.11 * Math.sin(a),
+        bendZ = 0.11 * Math.cos(a);
+      const vertex = (px, py, pz, tip, shade) => {
+        verts.push(px, py, pz);
+        cols.push(tone.r * shade, tone.g * shade, tone.b * shade);
+        tips.push(tip);
+      };
+      vertex(bx - dx, y, bz - dz, 0, 0.48);
+      vertex(bx + dx, y, bz + dz, 0, 0.48);
+      vertex(bx + dx * 0.5 + bendX * 0.28, y + h * 0.66, bz + dz * 0.5 + bendZ * 0.28, 0.55, 0.8);
+      vertex(bx - dx, y, bz - dz, 0, 0.48);
+      vertex(bx + dx * 0.5 + bendX * 0.28, y + h * 0.66, bz + dz * 0.5 + bendZ * 0.28, 0.55, 0.8);
+      vertex(bx + bendX, y + h, bz + bendZ, 1, 0.93);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
+  g.setAttribute('tip', new T.Float32BufferAttribute(tips, 1));
+  const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
+  const wind = { value: 0 };
+  m.material.onBeforeCompile = (shader) => {
+    shader.uniforms.wind = wind;
+    shader.vertexShader =
+      'uniform float wind; attribute float tip;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n transformed.x += tip*.065*sin(wind*.9+position.x*.43+position.z*.32);',
+      );
+  };
+  scene.add(m);
+  return wind;
+}
+export class ValeScene {
+  constructor(canvas, core, models) {
+    this.core = core;
+    this.models = models;
+    this.canvas = canvas;
+    this.t = 0;
+    this.zoom = 1;
+    this.bearing = 0.48;
+    this.cameraBearing = this.bearing;
+    this.tilt = 0.78;
+    this.cameraTilt = 0.51;
+    this.sites = [];
+    this.siteWorld = [];
+    this.pickables = [];
+    const r = (this.renderer = new T.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+    }));
+    const gl = r.getContext();
+    const gpuInfo = gl.getExtension('WEBGL_debug_renderer_info');
+    const rendererName = gpuInfo
+      ? gl.getParameter(gpuInfo.UNMASKED_RENDERER_WEBGL)
+      : gl.getParameter(gl.RENDERER);
+    this.softwareRenderer = /swiftshader|llvmpipe|softpipe|software rasterizer|lavapipe/i.test(
+      rendererName,
+    );
+    r.shadowMap.enabled = true;
+    r.shadowMap.autoUpdate = !this.softwareRenderer;
+    this.shadowFrame = 0;
+    r.shadowMap.type = T.PCFShadowMap;
+    r.toneMapping = T.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.06;
+    const scene = (this.scene = new T.Scene());
+    scene.background = new T.Color(0x466681);
+    scene.fog = new T.FogExp2(0x496980, 0.0185);
+    scene.add(new T.HemisphereLight(0xbad4f4, 0x57696c, 1.05));
+    const sun = new T.DirectionalLight(0xffce9d, 1.37);
+    sun.position.set(-23, 39, 13);
+    sun.castShadow = true;
+    const shadowSize = this.softwareRenderer ? 512 : 2048;
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
+    Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 30, bottom: -30, far: 105 });
+    sun.shadow.normalBias = 0.036;
+    sun.shadow.bias = -0.00028;
+    scene.add(sun);
+    const skyRim = new T.DirectionalLight(0x91c8e9, 0.36);
+    skyRim.position.set(11, 12, -23);
+    scene.add(skyRim);
+    const habitat = riverLights(core);
+    const { terrain, water, road } = landscape(core, scene, this.softwareRenderer, habitat.lights);
+    addStonework(scene, core);
+    this.land = terrain;
+    this.water = water;
+    const decor = new T.Group();
+    scene.add(decor);
+    const set = (slot, x, z, scale = 1, yaw = 0, group = decor, variant = 0) => {
+      const o = models.make(slot, { variant });
+      o.position.set(x, core.Height(x, z), z);
+      o.rotation.y = yaw;
+      o.scale.setScalar(scale);
+      group.add(o);
+      return o;
+    };
+    set('cottage', -12, -6.8, 1, 0);
+    set('cottage', 10, -8.9, 0.96, 0.035, decor, 1);
+    set('cottage', 15, 2.1, 1.04, -0.06, decor, 2);
+    this.river = new RiverLife(scene, decor, core, models, habitat.groves, water);
+    for (const [x, z, scale] of [
+      [-19, -8, 0.9],
+      [-15, -13, 1.1],
+      [-5, -11, 1],
+      [-3, -9, 0.8],
+      [6, -11, 1],
+      [15, -5, 0.9],
+      [18, 6, 1.2],
+      [-18, 3, 1],
+      [-15, 8, 0.85],
+      [-5, 10, 0.8],
+      [-8, -13, 1.15],
+      [13, 10, 0.75],
+    ])
+      set('oak', x, z, scale, x * 0.7);
+    for (let i = 0; i < 32; i++) {
+      const x = Math.sin(i * 4.12) * 31,
+        z = -14 - Math.abs(Math.cos(i * 2.43)) * 17;
+      if (core.Bank(x, z) > 1.1)
+        set('pine', x, z, 0.78 + 0.55 * Math.abs(Math.sin(i * 6.7)), i * 2.4);
+    }
+    for (const [x, z] of [
+      [-18, 9],
+      [-17, 11],
+      [-3.9, -9],
+      [-8, 10],
+      [19, -5],
+      [20, -8],
+      [-19, -5],
+      [16, 12],
+    ])
+      set('pine', x, z, 0.94, x);
+    for (const [z, side] of [
+      [-14, 1],
+      [-9, -1],
+      [-5.5, 1],
+      [-3, -1],
+      [2.7, 1],
+      [6.9, -1],
+      [10, 1],
+      [14, -1],
+      [18, 1],
+    ]) {
+      const center = core.RiverCenter(z),
+        x = center + side * (-core.Bank(center, z) + 0.12);
+      for (const [dx, dz, size] of [
+        [0, 0, 1.12],
+        [0.34, 0.67, 0.7],
+        [-0.43, -0.62, 0.56],
+        [0.19, -1.17, 0.31],
+      ]) {
+        set('stone', x + dx * side, z + dz, size, z * 0.83 + dz);
+      }
+      set('rush', x + side * 0.52, z + 0.95, 0.66, z);
+    }
+    for (const [key, x, z] of [
+      ['crate', -9.4, -5.8],
+      ['barrel', -10, -4.83],
+      ['barrel', 13.3, 3.9],
+      ['crate', 13, -8.2],
+      ['crate', -7.25, -6.25],
+    ])
+      set(key, x, z, 0.92, x * 0.23);
+    this.skiff = set('skiff', 1.1, 5.6, 1.1, 1.1, scene);
+    if (this.skiff.userData.source === 'placeholder') batch(this.skiff);
+    for (let i = 0; i < 7; i++) {
+      const x = -19 + i * 0.98,
+        z = -3.3 + 0.19 * Math.sin(i),
+        y = core.Height(x, z);
+      box(decor, 0x7e6347, x, y + 0.43, z, 0.13, 0.86, 0.14);
+      if (i)
+        beam(
+          decor,
+          0xaa8b64,
+          [x - 0.98, core.Height(x - 0.98, z) + 0.59, z],
+          [x, y + 0.58, z],
+          0.085,
+        );
+    }
+    // The ferry flag and mooring bollards make the landing visible from both banks.
+    for (const [x, z] of [
+      [-3.35, -1.6],
+      [6.34, 1.56],
+    ]) {
+      const y = core.Height(x, z);
+      beam(decor, 0x72513b, [x, y, z], [x, y + 3.3, z], 0.115);
+      beam(decor, 0x775d49, [x, y + 2.5, z], [x - 0.42, y + 2.5, z], 0.065);
+      lantern(decor, x - 0.41, y + 2.24, z, 0.92);
+      const flag = part(
+        decor,
+        new T.PlaneGeometry(0.79, 0.4, 3, 2),
+        0x537c76,
+        x + 0.41,
+        y + 2.94,
+        z,
+      );
+      flag.material = flag.material.clone();
+      flag.material.side = T.DoubleSide;
+      const verts = flag.geometry.attributes.position;
+      for (let k = 0; k < verts.count; k++) verts.setZ(k, 0.13 * Math.sin(verts.getX(k) * 4));
+      verts.needsUpdate = true;
+      flag.geometry.computeVertexNormals();
+    }
+    const petals = new T.IcosahedronGeometry(1, 0),
+      flowerRng = core.Dressing(713, 840);
+    for (let i = 0; i < 34; i++) {
+      const cx = flowerRng[i * 3] * 32 - 16,
+        cz = flowerRng[i * 3 + 1] * 21 - 10;
+      if (core.Bank(cx, cz) < 1.15 || road(cx, cz) < 1.8) continue;
+      for (let k = 0; k < 7; k++) {
+        const a = flowerRng[110 + i * 7 + k] * TAU,
+          x = cx + Math.cos(a) * k * 0.075,
+          z = cz + Math.sin(a) * k * 0.075;
+        part(
+          decor,
+          petals,
+          i % 3 ? 0xdccb87 : 0xb79baf,
+          x,
+          core.Height(x, z) + 0.17,
+          z,
+          0.071,
+          0.058,
+          0.073,
+        );
+      }
+    }
+    const makeSite = (i, key) => {
+      const [x, z] = core.Site(i);
+      this.siteWorld.push(V(x, core.Height(x, z), z));
+      let obj;
+      if (key === 'bridgeBroken') {
+        obj = models.make(key);
+        obj.position.set(1.7, 0.27, 0);
+        scene.add(obj);
+        this.broken = obj;
+        this.fixed = models.make('bridgeBuilt');
+        this.fixed.position.copy(obj.position);
+        this.fixed.visible = false;
+        scene.add(this.fixed);
+        const proxy = new T.Mesh(new T.BoxGeometry(8.9, 0.68, 1.9));
+        proxy.visible = false;
+        proxy.position.set(1.7, 0.65, 0);
+        proxy.userData.site = i;
+        scene.add(proxy);
+        this.pickables.push(proxy);
+      } else {
+        obj = set(key, x, z, 1, 0, scene);
+        const proxy = new T.Mesh(new T.BoxGeometry(i === 4 ? 2.0 : 2.3, i === 4 ? 3.7 : 1.9, 2.1));
+        proxy.position.set(x, core.Height(x, z) + (i === 4 ? 1.75 : 0.77), z);
+        proxy.visible = false;
+        proxy.userData.site = i;
+        scene.add(proxy);
+        this.pickables.push(proxy);
+      }
+      if (obj.userData.source === 'placeholder') batch(obj);
+      if (key === 'bridgeBroken') batch(this.fixed);
+      this.sites.push(obj);
+    };
+    ['timber', 'rush', 'bench', 'bridgeBroken', 'bell'].forEach((key, i) => makeSite(i, key));
+    batch(decor);
+    this.wind = grass(scene, core, road);
+    this.hero = models.make('traveler', { animated: true });
+    this.guard = models.make('guard', { animated: true });
+    scene.add(this.hero, this.guard);
+    this.guardPick = new T.Mesh(new T.SphereGeometry(1.1, 8, 6));
+    this.guardPick.visible = false;
+    this.guardPick.userData.guard = true;
+    scene.add(this.guardPick);
+    const indicator = new T.MeshBasicMaterial({ color: 0xffde8c, toneMapped: false });
+    this.marker = new T.Mesh(new T.OctahedronGeometry(0.18), indicator);
+    scene.add(this.marker);
+    this.cursor = new T.Mesh(
+      new T.RingGeometry(0.33, 0.39, 32),
+      new T.MeshBasicMaterial({
+        color: 0xf8dda0,
+        side: T.DoubleSide,
+        transparent: true,
+        opacity: 0.8,
+        depthWrite: false,
+      }),
+    );
+    this.cursor.rotation.x = -Math.PI / 2;
+    this.cursor.visible = false;
+    scene.add(this.cursor);
+    this.warning = new T.Mesh(
+      new T.RingGeometry(1.46, 1.61, 48),
+      new T.MeshBasicMaterial({
+        color: 0xc46644,
+        side: T.DoubleSide,
+        transparent: true,
+        opacity: 0.8,
+      }),
+    );
+    this.warning.rotation.x = -Math.PI / 2;
+    scene.add(this.warning);
+    this.camera = new T.PerspectiveCamera(38, 1, 0.12, 150);
+    this.target = V(-0.25, 1.1, 1.45);
+    this.ray = new T.Raycaster();
+    this.point = new T.Vector2();
+    this.resize();
+    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver.observe(canvas);
+    this.cameraPose(0, false);
+  }
+  resize() {
+    const w = this.canvas.clientWidth || innerWidth,
+      h = this.canvas.clientHeight || innerHeight;
+    const pixelRatio = this.softwareRenderer ? Math.min(1, Math.sqrt(170000 / (w * h))) : 1.6;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+  arrive(state) {
+    this.target.set(state.x, state.ground + 0.72, state.z);
+    this.hero.rotation.y = state.facing;
+    this.cameraRadius = undefined;
+    this.cameraBearing = this.bearing;
+  }
+  cameraPose(dt, playing) {
+    const widthAdjust = this.camera.aspect < 1 ? 1.27 : 1;
+    const distance = (playing ? 14.8 : 20.8) * this.zoom * widthAdjust;
+    this.cameraRadius ??= distance;
+    this.cameraRadius += (distance - this.cameraRadius) * (1 - Math.exp(-10 * dt));
+    const desiredTilt = playing ? this.tilt : 0.51;
+    this.cameraTilt += (desiredTilt - this.cameraTilt) * (1 - Math.exp(-14 * dt));
+    const rotation = this.bearing - this.cameraBearing;
+    this.cameraBearing +=
+      Math.atan2(Math.sin(rotation), Math.cos(rotation)) * (1 - Math.exp(-18 * dt));
+    const goal = playing
+      ? V(this.hero.position.x, this.hero.position.y + 0.72, this.hero.position.z)
+      : V(-0.25, 1.1, 1.45);
+    this.target.lerp(goal, 1 - Math.exp(-6 * dt));
+    const radius = this.cameraRadius;
+    this.camera.position
+      .copy(this.target)
+      .add(
+        V(
+          Math.sin(this.cameraBearing) * radius,
+          radius * this.cameraTilt,
+          Math.cos(this.cameraBearing) * radius,
+        ),
+      );
+    this.camera.lookAt(this.target);
+    this.camera.updateMatrixWorld();
+  }
+  pick(clientX, clientY) {
+    const b = this.canvas.getBoundingClientRect();
+    this.point.set(((clientX - b.left) / b.width) * 2 - 1, 1 - ((clientY - b.top) / b.height) * 2);
+    this.ray.setFromCamera(this.point, this.camera);
+    const list = [...this.pickables, this.land];
+    if (this.guard.visible && this.guard.userData.alive) list.push(this.guardPick);
+    const hit = this.ray.intersectObjects(list, false)[0];
+    if (!hit) return null;
+    return {
+      site: hit.object.userData.site,
+      guard: hit.object.userData.guard,
+      x: hit.point.x,
+      z: hit.point.z,
+    };
+  }
+  cursorAt(x, z) {
+    this.cursor.position.set(x, Math.max(0.05, this.core.Height(x, z)) + 0.06, z);
+    this.cursor.visible = true;
+    this.cursorAtTime = this.t;
+  }
+  frame(s, dt, playing) {
+    this.t += dt;
+    this.water.material.uniforms.t.value = this.t;
+    const landed = this.river.frame(this.t, dt, this.canvas.height * 1.4);
+    this.wind.value = this.river.reduced.matches ? 0 : this.t;
+    this.skiff.position.y = -0.115 + 0.024 * Math.sin(this.t * 1.34);
+    this.skiff.rotation.z = 0.037 * Math.sin(this.t * 0.87);
+    this.hero.position.set(s.x, s.ground, s.z);
+    const turn = Math.atan2(
+      Math.sin(s.facing - this.hero.rotation.y),
+      Math.cos(s.facing - this.hero.rotation.y),
+    );
+    this.hero.rotation.y += turn * (1 - Math.exp(-17 * dt));
+    this.hero.userData.animate?.(
+      s.roll > 0
+        ? 'roll'
+        : s.strike > 0
+          ? 'strike'
+          : s.work >= 0
+            ? 'work'
+            : s.speed > 4
+              ? 'run'
+              : s.speed > 0.12
+                ? 'walk'
+                : 'idle',
+      dt,
+    );
+    const guardTravel = Math.hypot(
+      this.guard.position.x - s.guardX,
+      this.guard.position.z - s.guardZ,
+    );
+    this.guard.userData.alive = !!s.built && s.guardHealth > 0;
+    this.guard.position.set(s.guardX, this.core.Height(s.guardX, s.guardZ), s.guardZ);
+    this.guardPick.position.copy(this.guard.position).y += 1.0;
+    if (s.guardHealth > 0)
+      this.guard.rotation.y = s.built ? Math.atan2(s.x - s.guardX, s.z - s.guardZ) : -1.1;
+    this.guard.userData.animate?.(
+      s.guardHealth === 0
+        ? 'down'
+        : s.guardPhase === 1
+          ? 'strike'
+          : s.built && guardTravel > 0.0001
+            ? 'walk'
+            : 'idle',
+      dt,
+    );
+    this.warning.visible = this.guard.visible && s.guardHealth > 0 && s.guardPhase === 1;
+    this.warning.position.copy(this.guard.position);
+    this.warning.position.y += 0.09;
+    this.fixed.visible = !!s.built;
+    this.broken.visible = !s.built;
+    this.marker.visible = playing && s.objective >= 0;
+    if (this.marker.visible) {
+      const i = s.objective;
+      this.marker.position.copy(this.siteWorld[i]);
+      if (i === 4 && s.guardHealth > 0) this.marker.position.copy(this.guard.position);
+      this.marker.position.y +=
+        (i === 4 ? (s.guardHealth > 0 ? 2.55 : 4.1) : i === 2 ? 1.77 : 1.65) +
+        0.13 * Math.sin(this.t * 2.7);
+      this.marker.rotation.y = this.t;
+    }
+    if (this.cursor.visible && this.t - this.cursorAtTime > 1.5) this.cursor.visible = false;
+    this.cameraPose(dt, playing);
+    if (this.softwareRenderer && this.shadowFrame++ % 4 === 0)
+      this.renderer.shadowMap.needsUpdate = true;
+    this.renderer.render(this.scene, this.camera);
+    return landed;
+  }
+}

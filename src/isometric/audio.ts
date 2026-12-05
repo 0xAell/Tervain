@@ -316,7 +316,7 @@ export class Sound {
       recorded && layer.foley ? { cue: recorded, gain: layer.foley[1] } : undefined
     );
   }
-  update(v: Valley) {
+  update(v: Valley, nearbyCombat = false) {
     if (!this.enabled || !this.volume) return;
     const hour = hourOfDay(v.game.state.clock),
       night = hour < 6 || hour > 19,
@@ -325,7 +325,7 @@ export class Sound {
     const coast = place === 'shore' || place === 'lantern_point',
       forest = place === 'deepwood';
     const enemies = room ? [] : v.actors.filter((a) => a.enemy && !a.dead && distance(a, v.player) < 12);
-    const combat = enemies.length > 0;
+    const combat = nearbyCombat || enemies.length > 0;
     if (combat) {
       this.lastThreat = v.time;
       for (const foe of enemies) {

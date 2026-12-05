@@ -1,7 +1,8 @@
 import type { Atlas } from './atlas';
 import { fieldstoneAt } from './fieldstones';
 import type { PropSpec } from './propCatalogue';
-import { rotate, angleOf, type PropView } from './propPhysics';
+import type { PropView } from './propPhysics';
+import { rotate, angleOf } from './propRotation';
 
 interface Point {
   x: number;
