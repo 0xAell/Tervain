@@ -60,7 +60,7 @@ const TREES_WHY = 'The exact species of the game’s woods (oak, with birch, pin
 export const GROUPS = [
   {
     id: 'vale-village-art', title: 'Coastal village, trail and woodland sprites', kind: 'image', role: 'scenery',
-    match: /^public\/valley\/(?:scenery\.(?:png|json)|icons\/[^/]+\.png)$/, plan: 'keep', fab: null,
+    match: /^(?:(?:public\/valley|assets\/vale-scenery)\/scenery\.(?:png|json)|public\/valley\/(?:portraits\.png|icons\/[^/]+\.png))$/, plan: 'keep', fab: null,
     why: 'The ground-registered cels and matching item icons are used directly in the isometric game.',
     source: 'Original Tervain image generation and pixel editing documented in docs/production/valley-art.md.',
     licence: { id: 'LicenseRef-Tervain-Generated-Art', status: 'project-original' }, unreal: none,
@@ -242,6 +242,13 @@ export const GROUPS = [
     unreal: none,
   },
   {
+    id: 'bell-road-music', title: 'The Bell Road score and field ambience', kind: 'audio', role: 'sound',
+    match: /^public\/assets\/audio\/bell-road\//, plan: 'keep', fab: null,
+    why: 'Shared musical themes and stereo beds accompany the journey from the wreck to the water hearing.',
+    source: 'Original notes, instruments and field textures rendered by tools/world-audio/bell_road.py.',
+    licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' }, unreal: playableSound('BellRoad', 'Cue'),
+  },
+  {
     id: 'vale-spoken-sound', title: 'Bellwether voice performances, field recordings and music', kind: 'audio', role: 'sound', match: /^public\/assets\/audio\/vale\//,
     plan: 'keep', fab: null, why: 'The web and standalone editions share the dialogue, narration, footsteps, wildlife, environmental beds and region music.',
     source: 'ElevenLabs paid output, mastered by tools/world-audio/prepare-vale.py. See public/world-audio-licenses.html and the per-file hashes.',
@@ -304,6 +311,18 @@ export const GROUPS = [
   {
     id: 'warpkeep-archive-manifest', title: 'Warpkeep archive manifest', kind: 'data', role: 'archive', match: /^assets\/warpkeep\/manifest\.json$/,
     plan: 'drop', fab: null, why: 'The archive’s own file list.', source: 'Written by tools/import-warpkeep-assets.mjs.', licence: { id: 'LicenseRef-Warpkeep-Provenance-Required', status: 'project-specific-permission' }, unreal: none,
+  },
+  {
+    id: 'vale-3d-kit', title: 'Vale 3D kit (original low-poly models for the 3D rework)', kind: 'model', role: 'scenery', match: /^assets\/models\/vale-kit\/[^/]+\/[^/]+\.glb$/,
+    plan: 'keep', fab: null,
+    why: 'Original models for a cel-shaded 3D Tervain on a hex grid: one mesh each, with named palette materials an engine maps to its own toon materials, and footprints on the small hex tile of the BitCraft open-source code.',
+    source: 'tools/vale-kit/build.mjs; see docs/art/vale-3d-kit.md', licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' },
+    unreal: mesh('StaticMesh', '/Game/Tervain/ValeKit', (base) => `ValeKit_${pascal(base)}`),
+  },
+  {
+    id: 'vale-3d-kit-catalogue', title: 'Vale 3D kit catalogue', kind: 'data', role: 'scenery', match: /^assets\/models\/vale-kit\/kit\.json$/,
+    plan: 'keep', fab: null, why: 'Each model’s hex footprint, size, triangle count and materials, and the palette’s lit and shaded colours.',
+    source: 'Written by tools/vale-kit/build.mjs.', licence: { id: 'LicenseRef-Tervain-Original', status: 'project-original' }, unreal: none,
   },
 ];
 
