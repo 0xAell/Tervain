@@ -1,4 +1,4 @@
-# The Reed Crossing · Tervain 0.6.1
+# The Reed Crossing · Tervain 0.6.2
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 

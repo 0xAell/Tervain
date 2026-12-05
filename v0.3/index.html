@@ -25,26 +25,36 @@
         <p class="opening">
           The spring flood took the bridge. Across the water, Rillford’s bell hangs silent.
         </p>
-        <button class="primary" id="start" disabled>Opening the Vale…</button>
-        <button class="text" id="new" hidden>New Journey</button>
+        <button class="primary" id="start" disabled data-action-tone="movement">
+          <img class="action-icon" src="./icons/enter.png" alt="" aria-hidden="true" />
+          <span id="start-label">Opening the Vale…</span>
+        </button>
+        <button class="text" id="new" hidden data-action-tone="movement">
+          <img class="action-icon" src="./icons/enter.png" alt="" aria-hidden="true" />
+          New Journey
+        </button>
       </section>
       <footer>
-        <span>TERVAIN &nbsp; 0.6.1</span
+        <span>TERVAIN &nbsp; 0.6.2</span
         ><a href="credits.html" target="_blank" rel="noopener">Credits</a>
       </footer>
     </div>
     <main id="hud" hidden>
       <section class="log">
-        <button id="objective" title="Walk to this objective">
-          <img class="hud-icon" src="./icons/objective.png" alt="" aria-hidden="true" />
+        <button id="objective" title="Walk to this objective" data-action-tone="movement">
+          <img class="action-icon" src="./icons/objective.png" alt="" aria-hidden="true" />
           <span id="objective-text"></span>
         </button>
       </section>
       <nav>
-        <button id="pack-toggle" aria-controls="field-pack" aria-expanded="false" title="Pack and construction (I)">
-          <img class="hud-icon" src="./icons/inventory.png" alt="" aria-hidden="true" />Pack
+        <button id="pack-toggle" aria-label="Pack" aria-controls="field-pack" aria-expanded="false" title="Pack and construction (I)" data-action-tone="storage">
+          <img class="action-icon" src="./icons/inventory.png" alt="" aria-hidden="true" />
+          <span class="nav-label">Pack</span>
         </button>
-        <button id="pause" aria-label="Camp journal" title="Camp journal (Escape)">Ⅱ</button>
+        <button id="pause" aria-label="Camp journal" title="Camp journal (Escape)" data-action-tone="record">
+          <img class="action-icon" src="./icons/camp.png" alt="" aria-hidden="true" />
+          <span class="nav-label">Journal</span>
+        </button>
       </nav>
       <div class="vitals" hidden>
         <div id="hearts" aria-label="Health"></div>
@@ -52,24 +62,41 @@
       <section id="field-pack" aria-labelledby="field-title" hidden>
         <header>
           <h2 id="field-title"></h2>
-          <button id="pack-close" aria-label="Close pack">×</button>
+          <button id="pack-close" aria-label="Close pack" data-action-tone="neutral">
+            <img class="action-icon" src="./icons/exit.png" alt="" aria-hidden="true" />
+          </button>
         </header>
         <div class="pack-pages" role="group" aria-label="Pack pages">
-          <button id="supplies-toggle" aria-pressed="true">Supplies</button>
-          <button id="build-toggle" aria-pressed="false">Construction</button>
+          <button id="supplies-toggle" aria-pressed="true" data-action-tone="craft">
+            <img class="action-icon" src="./icons/craft.png" alt="" aria-hidden="true" />
+            Supplies
+          </button>
+          <button id="build-toggle" aria-pressed="false" data-action-tone="build">
+            <img class="action-icon" src="./icons/build.png" alt="" aria-hidden="true" />
+            Construction
+          </button>
         </div>
         <ul id="field-inventory" aria-label="Carried items"></ul>
         <ul id="field-recipes" aria-label="Available recipes"></ul>
         <details id="field-skills">
-          <summary>Gathering skills</summary>
+          <summary data-action-tone="record">
+            <img class="action-icon" src="./icons/combat-log.png" alt="" aria-hidden="true" />
+            Gathering skills
+          </summary>
           <ul id="skill-list"></ul>
         </details>
         <details id="field-resources">
-          <summary>Find a resource</summary>
+          <summary data-action-tone="gather">
+            <img class="action-icon" src="./icons/reeds.png" alt="" aria-hidden="true" />
+            Find a resource
+          </summary>
           <ul id="resource-list"></ul>
         </details>
         <details id="field-structures">
-          <summary>Your structures</summary>
+          <summary data-action-tone="build">
+            <img class="action-icon" src="./icons/build.png" alt="" aria-hidden="true" />
+            Your structures
+          </summary>
           <ul id="structure-list"></ul>
         </details>
         <p id="field-note"></p>
@@ -78,16 +105,27 @@
         <strong id="placement-name"></strong>
         <p id="placement-status" aria-live="polite">Select a nearby hex.</p>
         <div>
-          <button id="placement-rotate">Rotate <kbd>R</kbd></button>
-          <button id="placement-confirm" disabled>Stake plan</button>
-          <button id="placement-cancel">Cancel</button>
+          <button id="placement-rotate" data-action-tone="movement">
+            <img class="action-icon" src="./icons/rotate.png" alt="" aria-hidden="true" />
+            Rotate <kbd>R</kbd>
+          </button>
+          <button id="placement-confirm" disabled data-action-tone="build">
+            <img class="action-icon" src="./icons/build.png" alt="" aria-hidden="true" />
+            Stake plan
+          </button>
+          <button id="placement-cancel" data-action-tone="neutral">
+            <img class="action-icon" src="./icons/back.png" alt="" aria-hidden="true" />
+            Cancel
+          </button>
         </div>
       </section>
       <div id="target-hover" aria-hidden="true" hidden></div>
       <section id="target" aria-labelledby="target-name" hidden>
         <div class="target-heading">
           <strong id="target-name"></strong>
-          <button id="target-close" aria-label="Clear selected object">×</button>
+          <button id="target-close" aria-label="Clear selected object" data-action-tone="neutral">
+            <img class="action-icon" src="./icons/exit.png" alt="" aria-hidden="true" />
+          </button>
         </div>
         <div class="target-detail">
           <span id="target-detail"></span>
@@ -103,8 +141,14 @@
       <p id="journal-time"></p>
       <p id="journal"></p>
       <div class="journal-options">
-        <button id="sound" aria-pressed="false">Mute sound</button>
-        <button id="grid-toggle" aria-pressed="false">Show hex grid</button>
+        <button id="sound" aria-pressed="false" data-action-tone="neutral">
+          <img id="sound-icon" class="action-icon" src="./icons/sound.png" alt="" aria-hidden="true" />
+          <span id="sound-label">Mute sound</span>
+        </button>
+        <button id="grid-toggle" aria-pressed="false" data-action-tone="insight">
+          <img class="action-icon" src="./icons/grid.png" alt="" aria-hidden="true" />
+          <span id="grid-label">Show hex grid</span>
+        </button>
       </div>
       <p class="controls">
         Click or tap an object to select it. Use its action button, press E, or right-click the object
@@ -113,15 +157,30 @@
         Open Spells to cast a cantrip or spend a spell slot.
         You can wade through shallows along the riverbank. Use the bridge to cross the deep channel.
       </p>
-      <button class="primary" id="resume">Return to the Vale</button
-      ><button class="text" id="long-rest" hidden>Take a long rest</button
-      ><button class="text" id="to-title">Save and return to title</button>
+      <button class="primary" id="resume" data-action-tone="movement">
+        <img class="action-icon" src="./icons/enter.png" alt="" aria-hidden="true" />
+        Return to the Vale
+      </button>
+      <button class="text" id="long-rest" hidden data-action-tone="recovery">
+        <img class="action-icon" src="./icons/camp.png" alt="" aria-hidden="true" />
+        Take a long rest
+      </button>
+      <button class="text" id="to-title" data-action-tone="record">
+        <img class="action-icon" src="./icons/exit.png" alt="" aria-hidden="true" />
+        Save and return to title
+      </button>
     </dialog>
     <dialog id="restart">
       <h2>Begin again?</h2>
       <p>This replaces your saved Reed Crossing journey on this device.</p>
-      <button class="primary" id="confirm">New Journey</button
-      ><button class="text" id="keep">Keep this journey</button>
+      <button class="primary" id="confirm" data-action-tone="movement">
+        <img class="action-icon" src="./icons/enter.png" alt="" aria-hidden="true" />
+        New Journey
+      </button>
+      <button class="text" id="keep" data-action-tone="neutral">
+        <img class="action-icon" src="./icons/back.png" alt="" aria-hidden="true" />
+        Keep this journey
+      </button>
     </dialog>
     <script type="module" src="./src/main.js"></script>
   </body>

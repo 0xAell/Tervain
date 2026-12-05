@@ -240,14 +240,22 @@ nav button,
   padding: 10px 13px;
   font-size: 14px;
 }
-#pack-toggle {
-  display: flex;
+nav button,
+.pack-pages button,
+.journal-options button,
+#target-action,
+#placement button,
+#pack-close,
+#target-close {
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
 }
-#pause {
-  font-size: 19px;
-  padding: 4px 13px;
+.cover button .action-icon,
+dialog > button .action-icon {
+  vertical-align: middle;
+  margin-right: 0.45em;
 }
 .vitals {
   position: absolute;
@@ -346,6 +354,11 @@ dialog .controls {
 dialog .text {
   margin-bottom: 0;
 }
+.cover .text,
+dialog .text {
+  padding: 7px 12px;
+  border-radius: var(--vale-control-radius);
+}
 @media (pointer: coarse) {
   kbd {
     display: none;
@@ -370,8 +383,12 @@ dialog .text {
     top: 8px;
     right: 8px;
   }
-  #pack-toggle .hud-icon {
+  nav .nav-label {
     display: none;
+  }
+  nav button {
+    min-width: 44px;
+    padding-inline: 8px;
   }
   .vitals {
     left: 8px;
@@ -468,7 +485,11 @@ dialog .text {
   padding-bottom: 6px;
 }
 #field-pack li button {
-  display: block;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  column-gap: 8px;
   width: 100%;
   min-height: 39px;
   background: var(--vale-control-fill);
@@ -476,9 +497,6 @@ dialog .text {
   border-radius: var(--vale-control-radius);
   padding: 6px 9px;
   text-align: left;
-}
-#field-pack li button:hover:enabled {
-  background: var(--vale-control-hover);
 }
 #field-pack li button:disabled,
 #placement button:disabled {
@@ -490,6 +508,10 @@ dialog .text {
   color: var(--linen);
   margin-top: 2px;
   font-size: 11px;
+}
+#field-pack li button > small {
+  grid-column: 2;
+  margin-top: 0;
 }
 #field-note {
   font-size: 12px;
@@ -508,6 +530,12 @@ dialog .text {
   cursor: pointer;
   color: var(--gold);
   font-size: 13px;
+  padding: 6px 8px;
+  border-radius: var(--vale-control-radius);
+}
+#field-pack summary .action-icon {
+  vertical-align: middle;
+  margin-inline: 4px 7px;
 }
 #skill-list progress {
   display: block;
@@ -529,13 +557,19 @@ dialog .text {
   color: var(--linen);
   font-size: 12px;
 }
+#placement > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
 #placement button {
   background: var(--vale-control-fill);
   border: 1px solid var(--vale-glass-line);
   border-radius: var(--vale-control-radius);
   padding: 6px 10px;
   min-height: 38px;
-  margin: 0 1px;
+  margin: 0;
   font-size: 13px;
 }
 #placement-confirm:enabled {
@@ -589,7 +623,6 @@ dialog .text {
   accent-color: var(--gold);
 }
 #target-action {
-  display: block;
   width: 100%;
   min-height: 35px;
   margin-top: 8px;
@@ -649,12 +682,17 @@ dialog .text {
 }
 @media (pointer: coarse) {
   #target-close,
+  #pack-close { min-width: 44px; }
+  .log button,
+  #field-pack summary,
+  #target-close,
   #target-action,
   .pack-pages button,
   .journal-options button,
   #placement button,
   #pack-close,
   #field-pack li button { min-height: 44px; }
+  #field-pack summary { padding-block: 10px; }
 }
 
 .field-material-short {
@@ -666,8 +704,12 @@ dialog .text {
   gap: 5px;
 }
 #field-pack .field-recipe-actions button[data-recipe-batch] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   min-width: 44px;
-  color: var(--gold);
+  padding-inline: 5px;
   text-align: center;
 }
 

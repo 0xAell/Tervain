@@ -1,0 +1,72 @@
+[data-action-tone="offense"] { --action-color: #ef9186; }
+[data-action-tone="defense"] { --action-color: #a2c6fa; }
+[data-action-tone="movement"] { --action-color: #79d9d3; }
+[data-action-tone="control"] { --action-color: #eda16d; }
+[data-action-tone="magic"] { --action-color: #c2a4fe; }
+[data-action-tone="recovery"] { --action-color: #a5daa4; }
+[data-action-tone="turn"] { --action-color: #f1d293; }
+[data-action-tone="record"] { --action-color: #cabbad; }
+[data-action-tone="conversation"] { --action-color: #e5c47d; }
+[data-action-tone="insight"] { --action-color: #95c8e1; }
+[data-action-tone="influence"] { --action-color: #91d1b5; }
+[data-action-tone="deception"] { --action-color: #aca7e3; }
+[data-action-tone="romance"] { --action-color: #f4aac8; }
+[data-action-tone="theft"] { --action-color: #d6bb9d; }
+[data-action-tone="gather"] { --action-color: #b5d68a; }
+[data-action-tone="craft"] { --action-color: #e4ac83; }
+[data-action-tone="build"] { --action-color: #e6c977; }
+[data-action-tone="storage"] { --action-color: #a3b8d0; }
+[data-action-tone="neutral"] { --action-color: #b8c3bb; }
+
+:is(#hud, #menu, #title, #restart) :is(button, summary)[data-action-tone] {
+  --action-edge: color-mix(in srgb, var(--action-color) 88%, transparent);
+  --action-rim: color-mix(in srgb, var(--action-color) 45%, transparent);
+  --action-fill: color-mix(in srgb, var(--action-color) 19%, var(--vale-depth));
+  color: var(--paper);
+  background: var(--action-fill);
+  border-color: var(--action-rim);
+  box-shadow: inset 3px 0 var(--action-edge), inset 0 0 0 1px var(--action-rim);
+}
+
+:is(#hud, #menu, #title, #restart) :is(button, summary)[data-action-tone]:hover:enabled,
+:is(#hud, #menu, #title, #restart) summary[data-action-tone]:hover,
+:is(#hud, #menu, #title, #restart) :is(button, summary)[data-action-tone]:focus-visible {
+  --action-fill: color-mix(in srgb, var(--action-color) 29%, var(--vale-depth));
+}
+
+:is(#hud, #menu, #title, #restart) :is(button, summary)[data-action-tone]:focus-visible {
+  outline: 2px solid var(--action-color);
+  outline-offset: 2px;
+}
+
+:is(#hud, #menu, #title, #restart) button[data-action-tone]:is(.primary, .combat-primary, [aria-pressed="true"]),
+:is(#hud, #menu, #title, #restart) details[open] > summary[data-action-tone] {
+  --action-fill: color-mix(in srgb, var(--action-color) 30%, var(--vale-depth));
+  --action-rim: color-mix(in srgb, var(--action-color) 69%, transparent);
+}
+
+:is(#hud, #menu, #title, #restart) button[data-action-tone]:disabled {
+  --action-edge: color-mix(in srgb, var(--action-color) 58%, var(--vale-depth));
+  --action-rim: color-mix(in srgb, var(--action-color) 23%, transparent);
+  --action-fill: color-mix(in srgb, var(--action-color) 11%, var(--vale-depth));
+  color: var(--linen);
+}
+
+.action-icon {
+  display: inline-block;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  object-fit: contain;
+  vertical-align: -0.15em;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  :is(#hud, #menu, #title, #restart) :is(button, summary)[data-action-tone] {
+    border: 1px solid ButtonText;
+  }
+  :is(#hud, #menu, #title, #restart) :is(button, summary)[data-action-tone]:focus-visible {
+    outline-color: Highlight;
+  }
+}

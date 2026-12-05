@@ -36,6 +36,22 @@ function monitor(page) {
 }
 const snap = (page, name) =>
   shots ? page.screenshot({ path: shots + '/' + name + '.png' }) : Promise.resolve();
+async function actionCues(page, expected) {
+  await page.waitForFunction((list) => list.every(([selector, tone, glyph]) => {
+    const control = document.querySelector(selector);
+    const icon = control?.querySelector('img');
+    return control?.dataset.actionTone === tone && icon?.complete && icon.naturalWidth > 0 &&
+      new URL(icon.src).pathname.endsWith(`/icons/${glyph}.png`) && icon.getAttribute('aria-hidden') === 'true';
+  }), expected, { timeout: routeTimeout });
+  const colors = await page.evaluate((list) => list.map(([selector, tone]) => {
+    const style = getComputedStyle(document.querySelector(selector));
+    return [tone, style.getPropertyValue('--action-color').trim(), style.backgroundColor];
+  }), expected);
+  const distinctTones = new Set(colors.map(([tone]) => tone)).size;
+  assert.ok(colors.every(([, accent, background]) => accent && background !== 'rgba(0, 0, 0, 0)'));
+  assert.ok(new Set(colors.map(([, accent]) => accent)).size >= distinctTones);
+  assert.ok(new Set(colors.map(([, , background]) => background)).size >= distinctTones);
+}
 function findTarget(page, { site, node, placement }) {
   return page.evaluate(({ site, node, placement }) => {
     for (const lift of [0.5, 0.8, 0.28, 1.2, 1.7, 0.05]) {
@@ -81,7 +97,12 @@ try {
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.6.1');
+  assert.equal(await page.evaluate(() => tervainQA.version), '0.6.2');
+  await actionCues(page, [
+    ['#objective', 'movement', 'objective'],
+    ['#pack-toggle', 'storage', 'inventory'],
+    ['#pause', 'record', 'camp'],
+  ]);
   const castAtArrival = await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip]));
   assert.deepEqual(castAtArrival.filter(([slot]) => slot !== 'reeve'), [
     ['traveler', 'Idle'],
@@ -235,11 +256,20 @@ try {
   assert.equal(await page.evaluate(() => tervainQA.selected), 'site:6');
   assert.equal(await page.evaluate(() => tervainQA.state.planned), 0);
   assert.equal(await page.evaluate(() => tervainQA.audio.voice.starts), 0, 'Hover and selection stay silent');
+  await actionCues(page, [['#target-action', 'conversation', 'talk']]);
   await page.getByRole('button', { name: 'Talk', exact: true }).click();
   await waitForRecording(page, 'Mara Venn', 1, 'reeve', 'mara-intro');
   await page.keyboard.press('m');
   await page.waitForFunction(() => tervainQA.audio.muted && !tervainQA.audio.voice.active);
   await waitForGuidance(page, 1, 'Three grain carts on my ledger.');
+  await page.locator('#dialogue-panel summary').filter({ hasText: 'Talk further' }).click();
+  await actionCues(page, [
+    ['[data-dialogue-choice="check"]', 'insight', 'insight'],
+    ['[data-dialogue-choice="persuade"]', 'influence', 'persuasion'],
+    ['[data-dialogue-choice="deceive"]', 'deception', 'deceive'],
+    ['[data-dialogue-choice="flirt"]', 'romance', 'flirt'],
+  ]);
+  await snap(page, 'dialogue-actions');
   await chooseDialogue(page, 'check').click();
   const insightCheck = page.locator('#dialogue-check[data-outcome]');
   await insightCheck.waitFor();
@@ -278,6 +308,7 @@ try {
   assert.ok(timber, 'Site zero can be selected');
   await page.mouse.click(...timber);
   await page.locator('#target-action').filter({ hasText: 'Gather timber' }).waitFor();
+  await actionCues(page, [['#target-action', 'gather', 'timber']]);
   await page.keyboard.press('e');
   await page.waitForFunction(() => tervainQA.state.timber === 1, null, { timeout: routeTimeout });
   const stage = async (test) => {
@@ -325,6 +356,12 @@ try {
   }, null, { timeout: routeTimeout });
   await page.waitForFunction(() => tervainQA.encounter?.phase === 'active', null, { timeout: routeTimeout });
   await page.locator('#combat-initiative').waitFor();
+  await actionCues(page, [
+    ['[data-combat-action="attack"]', 'offense', 'attack'],
+    ['[data-combat-action="dash"]', 'movement', 'dash'],
+    ['[data-combat-action="dodge"]', 'defense', 'dodge'],
+    ['[data-combat-action="end"]', 'turn', 'end-turn'],
+  ]);
   assert.deepEqual(await page.evaluate(() => {
     const { player, enemy } = tervainQA.encounter;
     return [player.initiative, enemy.initiative];
@@ -540,6 +577,10 @@ try {
   await residentPage.waitForFunction(() => !tervainQA.world.inventory.some(({ id }) => id === 'brass-ledger-clasp'));
   await residentChoice('grapple').click();
   await residentLine('This starts initiative.');
+  await actionCues(residentPage, [
+    ['[data-dialogue-choice="confirm-action"]', 'control', 'grapple'],
+    ['[data-dialogue-choice="back"]', 'neutral', 'back'],
+  ]);
   await residentChoice('back').click();
   assert.equal(await residentPage.evaluate(() => tervainQA.encounter), null);
   await residentChoice('grapple').click();
@@ -574,6 +615,10 @@ try {
   const cast = async (kind, slots) => {
     const started = await spellPage.evaluate(() => tervainQA.combatEffects.started);
     await openSpells();
+    await actionCues(spellPage, [
+      ['[data-combat-action="sacred-flame"]', 'magic', 'sacred-flame'],
+      ['[data-combat-action="cure-wounds"]', 'recovery', 'cure-wounds'],
+    ]);
     await spell(kind).click();
     await spellPage.waitForFunction(({ kind, slots, started }) => {
       const { encounter, combatEffects } = tervainQA;
