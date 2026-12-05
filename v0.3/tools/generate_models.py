@@ -30,14 +30,31 @@ from kit import (
     clear_scene,
     export_model,
     mesh_stats,
+    render_grotto_diorama,
     render_preview,
 )
 from models_buildings import BUILDING_BUILDERS
 from models_stations_props import STATION_PROP_BUILDERS
 from models_nature_chars import NATURE_CHAR_BUILDERS
+from models_grotto import GROTTO_BUILDERS
 
-ALL_MODELS = BUILDING_BUILDERS + STATION_PROP_BUILDERS + NATURE_CHAR_BUILDERS
+ALL_MODELS = BUILDING_BUILDERS + STATION_PROP_BUILDERS + NATURE_CHAR_BUILDERS + GROTTO_BUILDERS
 OUT_ROOT = os.path.join(REPO_ROOT, "v0.3", "assets", "models")
+
+GROTTO_CAMERA_OVERRIDES = {
+    "tervain_giant_cyan_mushroom": (28.0, 9.0),
+    "tervain_amethyst_spireshroom": (30.0, 10.0),
+    "tervain_amber_honeycaps": (32.0, 11.0),
+    "tervain_grotto_lantern_skiff": (-42.0, 20.0),
+    "tervain_wellspring_axolotl": (56.0, 18.0),
+    "tervain_spring_spirit_pair": (18.0, 14.0),
+    "tervain_grotto_arch_cliff": (22.0, 14.0),
+    "tervain_grotto_fern_cluster": (34.0, 24.0),
+    "tervain_spore_lantern_shrine": (28.0, 18.0),
+    "tervain_weeping_tendril_pillar": (32.0, 12.0),
+    "tervain_grotto_dock_pier": (-34.0, 22.0),
+    "tervain_hex_grotto_pool": (32.0, 28.0),
+}
 
 
 def sha256_file(path):
@@ -87,9 +104,16 @@ def main():
         export_model(obj, glb_abs, fbx_abs)
 
         if do_render:
-            yaw = 32.0 if category == "characters" else 38.0
-            pitch = 16.0 if category == "characters" else 24.0
-            render_preview(obj, os.path.join(preview_tmp, f"{name}.png"), res=(640, 480), yaw_deg=yaw, pitch_deg=pitch)
+            raw_out = os.path.join(preview_tmp, f"{name}.png")
+            if name == "tervain_grotto_diorama":
+                render_grotto_diorama(obj, raw_out, res=(1600, 1200))
+            elif category == "grotto":
+                yaw, pitch = GROTTO_CAMERA_OVERRIDES.get(name, (34.0, 20.0))
+                render_preview(obj, raw_out, res=(640, 480), yaw_deg=yaw, pitch_deg=pitch, theme="grotto")
+            else:
+                yaw = 32.0 if category == "characters" else 38.0
+                pitch = 16.0 if category == "characters" else 24.0
+                render_preview(obj, raw_out, res=(640, 480), yaw_deg=yaw, pitch_deg=pitch, theme="day")
 
         rec = {
             "id": name,
@@ -119,7 +143,18 @@ def main():
             flush=True,
         )
 
-    if not only:
+    manifest_path = os.path.join(OUT_ROOT, "manifest.json")
+    if only and os.path.exists(manifest_path):
+        with open(manifest_path, "r", encoding="utf-8") as f:
+            manifest = json.load(f)
+        by_id = {r["id"]: r for r in records}
+        manifest["models"] = [by_id.get(m["id"], m) for m in manifest["models"]]
+        manifest["count"] = len(manifest["models"])
+        with open(manifest_path, "w", encoding="utf-8") as f:
+            json.dump(manifest, f, indent=2)
+            f.write("\n")
+        print(f"Updated {manifest_path} ({len(records)} models refreshed)", flush=True)
+    elif not only:
         manifest = {
             "schema": "tervain-v0.3-bitcraft-models-v1",
             "generator": "v0.3/tools/generate_models.py",
@@ -139,7 +174,6 @@ def main():
             "count": len(records),
             "models": records,
         }
-        manifest_path = os.path.join(OUT_ROOT, "manifest.json")
         with open(manifest_path, "w", encoding="utf-8") as f:
             json.dump(manifest, f, indent=2)
             f.write("\n")

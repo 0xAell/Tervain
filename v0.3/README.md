@@ -38,6 +38,8 @@ With a local preview running, use `npm run test:browser -- http://127.0.0.1:4173
 
 Base new model PRs on `main`. The Vale kit, Blender library, cast, and procedural pieces use [the same pigments and material finishes](art/vale.json). Match the object’s material first. For example, the skiff thwarts, workbench, and cut ends of logs use `WoodLight`, the traveler’s cloak and ferry pennants use `Cloak`, and fittings use `Iron` or `Bronze`. The model exporters bake a subtle gradient from the feet to upward-facing surfaces. The renderer supplies the directional light. Keep the base color in sRGB when authoring. glTF stores color factors and vertex colors in linear space.
 
+The two underground collections use the same stone and timber as the landing. Their cyan, lilac and amber pigments are reserved for grotto lights, gills and pool ripples. [Under-Spring model gallery](assets/models/README.md).
+
 1. Export a self-contained glTF 2 `.glb` with materials and textures embedded. Use Y up and orient a character toward positive Z. Put new files in `v0.3/public/models/`.
 2. Edit that slot in `models.json`. Set `source` to its repository-relative path, such as `v0.3/public/models/ferry-skiff.glb`. The loader centers the base on the ground, scales to `height` in metres and applies optional `yaw` in radians.
 3. For characters, map `clips` to the names in the GLB. Use the existing mappings as examples. Include the artist, source and redistribution terms in `public/credits.html` and add the applicable notice under `licenses/`.

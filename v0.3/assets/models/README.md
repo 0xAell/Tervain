@@ -1,8 +1,14 @@
 # Tervain 0.3 — BitCraft-Style Single-Player 3D Model Pack
 
-24 original, stylized low-poly 3D models authored specifically for **Tervain 0.3**'s 3D BitCraft-fork rework. Every asset is built from scratch in Blender 5.3 with clean Tervain IP (zero BitCraft proprietary assets redistributed) and engineered to drop straight into a Unity 2022.3 URP BitCraft fork (`.fbx`) as well as glTF 2.0 pipelines (`.glb`).
+37 original, stylized low-poly 3D models (24 Overworld models + 12 Bioluminescent Under-Spring Grotto models + 1 assembled `LargeHexTile` Hero Diorama) authored specifically for **Tervain 0.3**'s 3D BitCraft-fork rework. Every asset is built from scratch in Blender 5.3 with clean Tervain IP (zero BitCraft proprietary assets redistributed) and engineered to drop straight into a Unity 2022.3 URP BitCraft fork (`.fbx`) as well as glTF 2.0 pipelines (`.glb`).
 
 ## Visual Catalog
+
+### Bioluminescent Under-Spring Grotto Diorama (`1× LargeHexTile`)
+![Bioluminescent Under-Spring Grotto Diorama](previews/05-grotto-hero-diorama.webp)
+
+### Bioluminescent Under-Spring Grotto Pack (12 Standalone Assets)
+![Bioluminescent Under-Spring Grotto Pack](previews/04-bioluminescent-grotto.webp)
 
 ### Buildings & Single-Player Landmarks
 ![Buildings & Landmarks](previews/01-buildings.webp)
@@ -34,7 +40,9 @@ Measured directly against `clockworklabs/BitCraftPublic` (`BitCraftServer/packag
 
 ---
 
-## Complete Inventory (24 Models · 28,788 Tris Total)
+## Complete Inventory (37 Models · 67,174 Tris Total · 6.55 MB GLB · 3.06 MB FBX)
+
+### Overworld & Settlement Pack (24 Models · 28,788 Tris)
 
 | Category | Model ID | Footprint | Tris | Dimensions (W × D × H) | Single-Player RPG Role |
 | --- | --- | --- | ---: | --- | --- |
@@ -63,6 +71,26 @@ Measured directly against `clockworklabs/BitCraftPublic` (`BitCraftServer/packag
 | `characters` | `tervain_thornback_boar` | `creature` | 724 | 0.8 × 2.1 × 1.2 m | Hostile Thornback wild boar with curved ivory tusks and seven jagged dorsal spine-thorns |
 | `characters` | `tervain_barrow_sentinel` | `creature` | 1,168 | 1.6 × 0.7 × 2.3 m | 2.33 m Barrow Knight sentinel with crested greathelm, cyan visor, kite shield, and runed broadsword |
 
+### Bioluminescent Under-Spring Grotto Pack (12 Standalone Models + 1 Hero Diorama · 38,386 Tris)
+
+Subterranean nocturnal biome inspired by bioluminescent fungal grotto aesthetics translated into BitCraft's crisp faceted low-poly silhouette language, hex scale, and baked vertex-color + emissive-bloom workflow:
+
+| Category | Model ID | Footprint | Tris | Dimensions (W × D × H) | Single-Player RPG Role |
+| --- | --- | --- | ---: | --- | --- |
+| `grotto` | `tervain_giant_cyan_mushroom` | `1× SmallHexTile` | 2,544 | 5.5 × 4.4 × 7.2 m | Towering curved cyan umbrella mushroom with 24 sculpted glowing radial underside gills |
+| `grotto` | `tervain_amethyst_spireshroom` | `1× SmallHexTile` | 1,996 | 3.2 × 2.4 × 5.5 m | Cluster of slender twilight-violet bell mushrooms with luminous lavender radial gills |
+| `grotto` | `tervain_amber_honeycaps` | `1× SmallHexTile` | 2,584 | 3.7 × 2.9 × 4.2 m | Four-tier warm ochre and honey-gold glowing mushroom grove balancing cool cavern palettes |
+| `grotto` | `tervain_grotto_lantern_skiff` | `1× SmallHexTile` | 1,254 | 3.8 × 1.4 × 1.7 m | Curved wooden subterranean exploration skiff with crooked bow post and glowing blossom lantern |
+| `grotto` | `tervain_wellspring_axolotl` | `1× SmallHexTile` | 1,724 | 4.5 × 3.4 × 1.3 m | Friendly glowing cerulean-and-amethyst axolotl guardian with amber lantern eyes and 6 branching gill fronds |
+| `grotto` | `tervain_spring_spirit_pair` | `sub-hex companion` | 1,140 | 1.8 × 0.8 × 1.1 m | Twin luminous alabaster-white spring spirit companions (seated curious and standing waving) |
+| `grotto` | `tervain_grotto_arch_cliff` | `2× SmallHexTile` | 2,632 | 7.9 × 4.0 × 6.0 m | Monumental faceted blue-slate cavern cliff archway with teal moss, hanging tendrils, and shelf-fungi |
+| `grotto` | `tervain_grotto_fern_cluster` | `1× SmallHexTile` | 1,820 | 3.5 × 2.7 × 1.3 m | Layered wet slate shoreline boulders with teal cavern moss pillows, arched ferns, and baby mushrooms |
+| `grotto` | `tervain_spore_lantern_shrine` | `1× SmallHexTile` | 1,826 | 4.1 × 4.3 × 3.5 m | Under-Spring single-player rest wayshrine with hexagonal ripple pool, carved rune arch, and blossom lantern |
+| `grotto` | `tervain_weeping_tendril_pillar` | `1× SmallHexTile` | 3,154 | 3.1 × 3.0 × 6.4 m | Sculpted cavern rock column with spiraling glowing shelf mushrooms and weeping dewdrop vine tendrils |
+| `grotto` | `tervain_grotto_dock_pier` | `1× SmallHexTile` | 2,432 | 3.3 × 4.6 × 3.0 m | Subterranean skiff landing pier on mossy oak pilings with crooked lantern post and mushroom basket |
+| `grotto` | `tervain_hex_grotto_pool` | `1× SmallHexTile` | 2,114 | 6.3 × 6.7 × 2.8 m | Exact `SmallHexTile` (`R=3.33m`) mirror-dark subterranean pool calibration tile with glowing concentric ripples |
+| `grotto` | `tervain_grotto_diorama` | `1× LargeHexTile` | 13,166 | 21.4 × 20.0 × 12.5 m | Assembled `LargeHexTile` (`R=10.0m`) grotto showcase combining giant mushrooms, skiff, twin spirits, axolotl, and mirror pool |
+
 Machine-readable hashes, bounds, and counts live in [`manifest.json`](manifest.json).
 
 ---
@@ -71,11 +99,11 @@ Machine-readable hashes, bounds, and counts live in [`manifest.json`](manifest.j
 
 1. Copy `v0.3/assets/models/fbx/` into your Unity project (e.g., `Assets/_Project/Tervain/Models/`).
 2. In the Model Importer (`Model` tab), leave **Scale Factor = `1`** and **Convert Units = On** (models are already Y-up meters).
-3. On the `Materials` tab, assign `BitCraft/VertexColorStylized` (for pure vertex-color cel-wrapped rendering) or remap individual `M_Tervain_*` material slots to URP Lit / `bitcraft_Material_01` materials (with emissive bloom enabled on `M_Tervain_glow_amber`, `M_Tervain_glow_ember`, `M_Tervain_glow_rune`, and `M_Tervain_window_warm`).
+3. On the `Materials` tab, assign `BitCraft/VertexColorStylized` (for pure vertex-color cel-wrapped rendering) or remap individual `M_Tervain_*` material slots to URP Lit / `bitcraft_Material_01` materials (with URP Bloom enabled on emissive accents such as `M_Tervain_glow_*`, `M_Tervain_shroom_gill_*`, `M_Tervain_lantern_blossom`, `M_Tervain_axolotl_gill`, `M_Tervain_axolotl_eye`, `M_Tervain_spirit_ivory`, `M_Tervain_ripple_*`, and `M_Tervain_spore_*`).
 
 ## Rebuilding Locally
 
-All 24 `.glb` and `.fbx` models, `manifest.json`, and preview sheets are generated deterministically from `v0.3/tools/`:
+All 37 `.glb` and `.fbx` models, `manifest.json`, and preview sheets are generated deterministically from `v0.3/tools/`:
 
 ```bash
 blender --background --python v0.3/tools/generate_models.py -- --all
