@@ -5,7 +5,7 @@ const residents = {
     history: 'I learned this crossing when the ferry took a day’s wages to run. After the bridge went up, the boat stayed. Some seasons you need both.',
     historyChoice: 'How long have you tended this crossing?',
     check: {
-      skill: 'Persuasion', modifier: 2, dc: 12,
+      skill: 'Persuasion', icon: 'persuasion', modifier: 2, dc: 12,
       choice: 'Tell me what you know about the sentinel.',
       success: 'Give the sentinel a wide berth. If you have to leave the reach of its blade, disengage first. There is no shame in keeping your feet.',
       failure: 'I know currents and ropes. You will have to judge that blade for yourself.',
@@ -15,7 +15,7 @@ const residents = {
     history: 'Each cart belongs to a different household. I keep one ledger so the village knows which barns still have enough to share.',
     historyChoice: 'Who is waiting for the grain?',
     check: {
-      skill: 'Insight', modifier: 1, dc: 12,
+      skill: 'Insight', icon: 'insight', modifier: 1, dc: 12,
       choice: 'Study what Mara leaves unsaid.',
       success: 'Mara keeps a finger on the smallest entry in her ledger. “The miller’s boy is meant to cross with them. If you ring the bell, he’ll know the road is safe.”',
       failure: 'Mara closes the ledger. “Let me know when it’s safe to send the carts.”',
@@ -25,6 +25,15 @@ const residents = {
 
 function signed(value) {
   return value < 0 ? '− ' + Math.abs(value) : '+ ' + value;
+}
+
+function dialogueIcon(name) {
+  const icon = document.createElement('img');
+  icon.className = 'vale-dialogue-icon';
+  icon.src = import.meta.env.BASE_URL + 'icons/' + name + '.png';
+  icon.alt = '';
+  icon.setAttribute('aria-hidden', 'true');
+  return icon;
 }
 
 function readRoll(value) {
@@ -58,6 +67,8 @@ export function createDialoguePanel(root, { onLeave, onChoose, onRoll } = {}) {
   const heading = panel.querySelector('h2');
   const line = panel.querySelector('#dialogue-line');
   const check = panel.querySelector('#dialogue-check');
+  const checkText = document.createElement('span');
+  check.append(dialogueIcon('d20'), checkText);
   const choices = panel.querySelector('.vale-dialogue-choices');
   let current;
 
@@ -67,10 +78,10 @@ export function createDialoguePanel(root, { onLeave, onChoose, onRoll } = {}) {
     check.hidden = !result && !waiting;
     if (result) {
       const { roll, modifier, total, dc, success } = result;
-      check.textContent = `d20 ${roll} ${signed(modifier)} = ${total} · DC ${dc} · ${success ? 'Success' : 'Failure'}`;
+      checkText.textContent = `d20 ${roll} ${signed(modifier)} = ${total} · DC ${dc} · ${success ? 'Success' : 'Failure'}`;
       check.dataset.outcome = success ? 'success' : 'failure';
     } else {
-      check.textContent = waiting ? 'Rolling…' : '';
+      checkText.textContent = waiting ? 'Rolling…' : '';
       delete check.dataset.outcome;
     }
     const rollButton = choices.querySelector('[data-dialogue-choice="check"]');
@@ -128,7 +139,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onRoll } = {}) {
     if (skill) {
       const tag = document.createElement('strong');
       tag.className = 'vale-dialogue-skill';
-      tag.textContent = `${skill.skill} ${signed(skill.modifier).replace(' ', '')} · DC ${skill.dc}`;
+      tag.append(dialogueIcon(skill.icon ?? 'd20'), `${skill.skill} ${signed(skill.modifier).replace(' ', '')} · DC ${skill.dc}`);
       option.append(tag);
     }
     option.append(text);

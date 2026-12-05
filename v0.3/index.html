@@ -29,18 +29,21 @@
         <button class="text" id="new" hidden>New Journey</button>
       </section>
       <footer>
-        <span>TERVAIN &nbsp; 0.4.1</span
+        <span>TERVAIN &nbsp; 0.4.2</span
         ><a href="credits.html" target="_blank" rel="noopener">Credits</a>
       </footer>
     </div>
     <main id="hud" hidden>
       <section class="log">
         <button id="objective" title="Walk to this objective">
-          <span id="objective-text"></span><i aria-hidden="true">↗</i>
+          <img class="hud-icon" src="./icons/objective.png" alt="" aria-hidden="true" />
+          <span id="objective-text"></span>
         </button>
       </section>
       <nav>
-        <button id="pack-toggle" aria-controls="field-pack" aria-expanded="false" title="Pack and construction (I)">Pack</button>
+        <button id="pack-toggle" aria-controls="field-pack" aria-expanded="false" title="Pack and construction (I)">
+          <img class="hud-icon" src="./icons/inventory.png" alt="" aria-hidden="true" />Pack
+        </button>
         <button id="pause" aria-label="Camp journal" title="Camp journal (Escape)">Ⅱ</button>
       </nav>
       <div class="vitals" hidden>
@@ -96,7 +99,7 @@
       <progress id="work" aria-label="Action progress" hidden max="1"></progress>
     </main>
     <dialog id="menu">
-      <h2>Camp journal</h2>
+      <h2><img class="hud-icon" src="./icons/camp.png" alt="" aria-hidden="true" />Camp journal</h2>
       <p id="journal"></p>
       <div class="journal-options">
         <button id="sound" aria-pressed="false">Mute sound</button>

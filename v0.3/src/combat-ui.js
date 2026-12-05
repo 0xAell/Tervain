@@ -25,6 +25,15 @@ function element(tag, className, text = '') {
   return node;
 }
 
+function combatIcon(name) {
+  const image = element('img', 'combat-icon');
+  image.src = import.meta.env.BASE_URL + 'icons/' + name + '.png';
+  image.alt = '';
+  image.setAttribute('aria-hidden', 'true');
+  image.draggable = false;
+  return image;
+}
+
 function write(node, value) {
   if (node.textContent !== value) node.textContent = value;
 }
@@ -66,6 +75,7 @@ function createAction(action, title, key, help, run) {
   button.title = help;
   if (key) button.setAttribute('aria-keyshortcuts', key);
   const label = element('span', '', title);
+  if (action !== 'retry') button.append(combatIcon(action === 'end' ? 'end-turn' : action));
   button.append(label);
   if (key) {
     const shortcut = element('kbd', '', key === 'Enter' ? '↵' : key);
@@ -110,7 +120,8 @@ export function createCombatUI(root, { act }) {
   const dock = element('div', 'combat-dock');
   const log = element('details', 'combat-history');
   log.id = 'combat-log';
-  const logToggle = element('summary', '', 'Combat log');
+  const logToggle = element('summary', '');
+  logToggle.append(combatIcon('combat-log'), element('span', '', 'Combat log'));
   const history = element('ol', 'combat-log-entries');
   log.append(logToggle, history);
 

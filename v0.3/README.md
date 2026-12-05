@@ -1,4 +1,4 @@
-# The Reed Crossing · Tervain 0.4.1
+# The Reed Crossing · Tervain 0.4.2
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
@@ -38,6 +38,8 @@ Trees, rocks, and props leave room around their full silhouettes. The same scene
 Cross the repaired bridge to enter initiative. Click a highlighted hex to move. Adjacent hexes count as 5 feet, and wading in combat uses difficult terrain. The traveler has 12 HP, AC 15, and a blade with a +5 attack bonus and 1d8 + 3 damage. The sentinel has 9 HP, AC 13, and a +3 attack with 1d6 + 1 damage. Both have 30 feet of movement. Each can Attack, Dash, Disengage, or Dodge as its action. Leaving an enemy’s reach can spend that enemy’s reaction on an opportunity attack. Stand spends half the traveler’s movement when prone. Critical hits double the damage dice. A traveler at zero HP rolls death saves, and a lost encounter can be retried from the ferry road. Combat rolls and turn state persist in saves. [Fifth-edition rules attribution](licenses/SRD-5.1.md).
 
 Talk to Mara or Torren to choose an answer or ask for directions. Their optional Insight and Persuasion checks show the die, modifier, DC, and outcome. Each result persists in the journey. Combat and dialogue are separate frontend modules in `src/combat-ui.js` and `src/dialogue-panel.js`, each with its own stylesheet. The combat panel reads the encounter snapshot from `Bridge.Encounter`. The dialogue panel receives the result from `Bridge.RollDialogue`.
+
+The [Vale icons](public/icons/) are individual 128 × 128 transparent PNGs for combat, dialogue, inventory, and world objects. Exploration, combat, and dialogue share the Vale palette, panel surfaces, and icon set alongside their text labels. The [UI kit workbench](src/ui/liquid-glass/) contains the original glass-surface experiments.
 
 ## Build and test
 

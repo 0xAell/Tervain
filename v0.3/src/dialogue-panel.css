@@ -1,7 +1,8 @@
+#hud:has(> .vale-dialogue[open]) > :is(.log, nav, .vitals) {
+  display: none;
+}
+
 dialog.vale-dialogue {
-  --dialogue-light: #f4ecd9;
-  --dialogue-brass: #e4c995;
-  --dialogue-line: #e4c9953d;
   position: fixed;
   inset: auto 0 max(20px, env(safe-area-inset-bottom)) 0;
   width: min(43rem, calc(100% - 2rem));
@@ -12,21 +13,22 @@ dialog.vale-dialogue {
   padding: clamp(0.95rem, 2.7vw, 1.6rem);
   overflow: auto;
   overscroll-behavior: contain;
-  background: linear-gradient(140deg, #182725de, #0f1a1ccc);
-  color: var(--dialogue-light);
-  border: 1px solid var(--dialogue-line);
-  border-top-color: #e4c9958c;
-  border-radius: 5px;
-  box-shadow: 0 14px 60px #060a0b55;
+  background: var(--vale-glass-raised);
+  color: var(--paper);
+  border: 1px solid var(--vale-glass-line);
+  border-top-color: var(--vale-glass-rim);
+  border-radius: var(--vale-panel-radius);
+  box-shadow: var(--vale-glass-shadow);
+  backdrop-filter: var(--vale-glass-blur);
   pointer-events: auto;
 }
 
 dialog.vale-dialogue::backdrop {
-  background: linear-gradient(0deg, #07101392, #07101316 66%, #0710132a);
+  background: linear-gradient(0deg, #07101378, #0710130f 68%);
 }
 
 .vale-dialogue h2 {
-  color: var(--dialogue-brass);
+  color: var(--gold);
   font: 500 clamp(1.19rem, 3vw, 1.68rem)/1.15 Georgia, serif;
   margin: 0 0 0.5rem;
 }
@@ -43,14 +45,14 @@ dialog.vale-dialogue::backdrop {
 }
 
 .vale-dialogue #dialogue-check {
-  color: var(--dialogue-brass);
+  color: var(--gold);
   margin: 0 0 0.42rem;
   font: 650 0.8rem/1.4 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
-.vale-dialogue #dialogue-check[data-outcome='success'] { color: #b9d8b0; }
-.vale-dialogue #dialogue-check[data-outcome='failure'] { color: #efbbac; }
+.vale-dialogue #dialogue-check[data-outcome='success'] { color: var(--vale-success); }
+.vale-dialogue #dialogue-check[data-outcome='failure'] { color: var(--vale-hostile); }
 
 .vale-dialogue-choices {
   display: grid;
@@ -62,19 +64,23 @@ dialog.vale-dialogue::backdrop {
   min-height: 40px;
   padding: 0.55rem 0.75rem;
   -webkit-tap-highlight-color: transparent;
-  color: var(--dialogue-light);
-  background: #e5e8cd0d;
-  border: 1px solid #d2c79e25;
-  border-radius: 3px;
+  color: var(--paper);
+  background: var(--vale-control-fill);
+  border: 1px solid var(--vale-glass-line);
+  border-radius: var(--vale-control-radius);
   text-align: left;
   font: 450 0.94rem/1.35 system-ui, sans-serif;
 }
 
-.vale-dialogue-choices button:hover,
+.vale-dialogue-choices button:hover {
+  border-color: var(--vale-glass-rim);
+  background: var(--vale-control-hover);
+}
+
 .vale-dialogue-choices button:focus-visible {
-  outline: none;
-  border-color: #e4c995a3;
-  background: #e4c99521;
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+  background: var(--vale-control-hover);
 }
 
 .vale-dialogue-choices button:disabled { cursor: wait; }
@@ -82,7 +88,7 @@ dialog.vale-dialogue::backdrop {
 .vale-dialogue-choices [data-dialogue-choice='leave'] {
   justify-self: end;
   min-width: 82px;
-  color: var(--dialogue-brass);
+  color: var(--gold);
   background: transparent;
   text-align: center;
 }
@@ -90,9 +96,18 @@ dialog.vale-dialogue::backdrop {
 .vale-dialogue-skill {
   display: inline-block;
   margin-right: 0.55em;
-  color: #e9cd94;
+  color: var(--gold);
   font-weight: 680;
   font-variant-numeric: tabular-nums;
+}
+
+.vale-dialogue-icon {
+  width: 1.2em;
+  height: 1.2em;
+  margin-inline-end: 0.36em;
+  vertical-align: -0.25em;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 @media (max-width: 540px) {

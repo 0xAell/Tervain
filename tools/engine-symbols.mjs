@@ -107,7 +107,7 @@ export function registerProblems(register, directory = root) {
   return problems;
 }
 
-const cell = (text) => String(text).replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
+const cell = (text) => String(text).replace(/[\\|]/g, '\\$&').replace(/\s+/g, ' ').trim();
 const KIND_TITLE = { type: 'Types', function: 'Functions', macro: 'Macros', specifier: 'Reflection specifiers', header: 'Headers', module: 'Modules', 'build-setting': 'Build settings', 'project-field': 'Project file and folders', 'config-key': 'Configuration', language: 'Rules of the C++ language' };
 
 /** The page: what was checked, the names the public record does not settle, and every name with its source. */

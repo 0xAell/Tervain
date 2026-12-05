@@ -82,9 +82,12 @@ describe('the register of engine names the Unreal seed assumes', () => {
 
   it('has a page that is exactly what the register gives', () => {
     expect(readFileSync(resolve(root, PAGE), 'utf8')).toBe(page(register));
+    const escaped = copy();
+    escaped.symbols[0]!.symbol = 'left\\|right';
+    expect(page(escaped)).toContain(String.raw`left\\\|right`);
     const text = page(register);
     expect(text).toContain(`| verified | ${register.summary.verified} |`);
-    for (const entry of register.symbols.filter((item) => item.status !== 'verified')) expect(text, entry.symbol).toContain(`\`${entry.symbol.replace(/\|/g, '\\|')}\``);
+    for (const entry of register.symbols.filter((item) => item.status !== 'verified')) expect(text, entry.symbol).toContain(`\`${entry.symbol.replace(/[\\|]/g, '\\$&')}\``);
   });
 
   it('checks each passage on its page when asked to, and opens a page again before calling a passage missing', async () => {
