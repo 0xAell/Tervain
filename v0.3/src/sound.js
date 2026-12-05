@@ -1,3 +1,5 @@
+import { voiceLines } from './voice-lines.js';
+
 // The first displacement is low and rounded. Short droplets and filtered spray follow it.
 function waterImpact(ctx) {
   const rate = ctx.sampleRate,
@@ -135,6 +137,8 @@ export class Soundscape {
           { gain: profile.gain, buffer: wadeImpact(ctx, profile) },
         ]),
       );
+      // Cache the short takes while the player is walking to a resident.
+      void Promise.allSettled(Object.keys(voiceLines).map((clip) => this.loadVoice(clip)));
     }
     this.playing = true;
     this.sync();
