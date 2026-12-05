@@ -1,0 +1,58 @@
+#campaign-dialog {
+  position: fixed;
+  inset: auto 1rem max(1rem, env(safe-area-inset-bottom));
+  width: min(38rem, calc(100vw - 2rem));
+  max-height: min(75vh, 34rem);
+  overflow: auto;
+  margin: auto;
+  padding: 1.2rem 1.35rem;
+  border: 1px solid #8b806467;
+  border-radius: .7rem;
+  background: rgb(22 27 23 / .94);
+  box-shadow: 0 .5rem 2rem #080a0788;
+  color: #f4ead3;
+  pointer-events: auto;
+}
+#campaign-dialog h2 {
+  margin: 0;
+  color: #f0d69e;
+  font: 1.4rem Georgia, serif;
+}
+.campaign-speaker {
+  margin: .55rem 0 .25rem;
+  color: #d5bd8e;
+  font-weight: 650;
+}
+.campaign-line { margin: 0 0 1rem; line-height: 1.45; }
+.campaign-choices { display: grid; gap: .4rem; }
+#campaign-dialog button { min-height: 2.55rem; text-align: start; }
+.campaign-choices button { width: 100%; }
+.campaign-choices small { display: block; margin: .2rem .45rem; color: #c8bdab; }
+#campaign-dialog > button { margin-top: .7rem; }
+#story-caption {
+  position: fixed;
+  bottom: max(5rem, calc(env(safe-area-inset-bottom) + 4.5rem));
+  inset-inline: 0;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: min(38rem, calc(100vw - 2rem));
+  box-sizing: border-box;
+  padding: .5rem .8rem;
+  border-radius: .35rem;
+  background: rgb(16 20 17 / .9);
+  color: #f6ecd7;
+  text-align: center;
+  font-size: .88rem;
+  line-height: 1.45;
+  pointer-events: none;
+}
+#story-caption strong { color: #edcf98; }
+#story-caption span { white-space: pre-line; }
+#journal-campaign { border-bottom: 1px solid #a898743e; margin-bottom: .6rem; padding-bottom: .6rem; }
+#journal-campaign p { margin: .35rem 0; }
+#journal-campaign ul { margin: .35rem 0 0; padding-inline-start: 1.1rem; }
+
+@media (pointer: coarse) {
+  #campaign-dialog button { min-height: 44px; }
+  #story-caption { bottom: max(6.5rem, calc(env(safe-area-inset-bottom) + 6rem)); }
+}

@@ -32,6 +32,19 @@ const townCues = {
   11: ['build', 'craft'],
 };
 
+const campaignCues = {
+  talk: ['conversation', 'talk'],
+  dialogue: ['conversation', 'talk'],
+  repair: ['build', 'build'],
+  timber: ['gather', 'timber'],
+  stone: ['gather', 'stone'],
+  reeds: ['gather', 'reeds'],
+  sign: ['record', 'objective'],
+  journal: ['record', 'camp'],
+  bell: ['record', 'bell'],
+  inventory: ['storage', 'inventory'],
+};
+
 const resources = {
   pine: cue('Chop timber', 'gather', 'timber'),
   timber: cue('Gather timber', 'gather', 'timber'),
@@ -125,7 +138,7 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
   const site = hit.site;
   const landmark = townSites.find((entry) => entry.site === site);
   if (landmark) {
-    const [tone, icon] = townCues[site] ?? ['insight', 'inspect'];
+    const [tone, icon] = townCues[site] ?? campaignCues[landmark.slot] ?? ['insight', 'inspect'];
     return { name: landmark.name, detail: landmark.detail, ...cue(landmark.action, tone, icon), disabled: !landmark.enabled };
   }
   const detail = site === 5 || site === 6 ? activity(site) : '';

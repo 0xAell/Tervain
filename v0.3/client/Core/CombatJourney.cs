@@ -89,7 +89,7 @@ public sealed partial class Journey
 
     bool StartEncounter()
     {
-        if (battle != null || !Built || GuardHp <= 0 || Player.X <= 5.25f || Vector2.Distance(Player, Guard) >= 5.1f)
+        if (battle != null || !Built || !SentinelBlocksPassage || Player.X <= 5.25f || Vector2.Distance(Player, Guard) >= 5.1f)
             return false;
         Cancel();
         roll = 0;
@@ -524,7 +524,7 @@ public sealed partial class Journey
         if (saved?.Battle == null) return;
         int site = version >= 7 ? saved.ResidentSite : -1;
         if (site is not (-1 or 5 or 6)) return;
-        if (site < 0 && (!Built || GuardHp <= 0 || Bell)) return;
+        if (site < 0 && (!Built || !SentinelBlocksPassage || Bell)) return;
         var player = new Vector2(saved.PlayerX, saved.PlayerZ);
         var guard = new Vector2(saved.GuardX, saved.GuardZ);
         if (!Vale.CanStand(player, Built, Blocks) || !Vale.CanStand(guard, Built, Blocks) || player == guard) return;

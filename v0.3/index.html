@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#2a3735" />
-    <title>Tervain · The Reed Crossing</title>
+    <title>Tervain · The Witness Roads</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a3735'/%3E%3Cpath d='m9 24 8-18 2 1-7 18m4-8 7-5-6 8' fill='%23e6c792'/%3E%3C/svg%3E"
@@ -21,9 +21,9 @@
       <section class="cover">
         <p class="eyebrow">Bellwether Vale</p>
         <h1>Tervain</h1>
-        <p class="chapter"><span></span>The Reed Crossing</p>
+        <p class="chapter"><span></span>The Witness Roads</p>
         <p class="opening">
-          The spring flood took the bridge. Across the water, Rillford’s bell hangs silent.
+          The spring flood took the bridge. Across the water, Rillford’s bell hangs silent and the millrace is running dry.
         </p>
         <button class="primary" id="start" disabled data-action-tone="movement">
           <img class="action-icon" src="./icons/enter.png" alt="" aria-hidden="true" />
@@ -35,7 +35,7 @@
         </button>
       </section>
       <footer>
-        <span>TERVAIN &nbsp; 0.3.15</span
+        <span>TERVAIN &nbsp; 0.3.16</span
         ><a href="credits.html" target="_blank" rel="noopener">Credits</a>
       </footer>
     </div>
@@ -138,6 +138,7 @@
         <span><strong id="nearby-verb"></strong><small id="nearby-name"></small></span>
       </button>
       <div id="status" role="status" aria-live="polite"></div>
+      <output id="story-caption" aria-live="polite" hidden><strong></strong><span></span></output>
       <progress id="work" aria-label="Action progress" hidden max="1"></progress>
     </main>
     <dialog id="menu">
@@ -145,6 +146,7 @@
       <p id="journal-time"></p>
       <p id="journal"></p>
       <p id="journal-detail" hidden></p>
+      <section id="journal-campaign" hidden></section>
       <details id="town-jobs" hidden>
         <summary>Westbank jobs</summary>
         <ul id="town-job-list"></ul>

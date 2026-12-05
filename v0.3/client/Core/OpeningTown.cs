@@ -11,7 +11,7 @@ internal sealed record TownObjectiveView(int Site, string Title, string Detail);
 internal sealed record TownJobView(string Id, string Title, string Detail, int Site, string Status);
 internal sealed record TownSiteView(int Site, string Id, string Name, float X, float Z, string Action,
     string Detail, bool Enabled, string Slot);
-internal sealed record TownView(int Revision, TownObjectiveView Objective, TownJobView[] Jobs, TownSiteView[] Sites);
+internal sealed record TownView(int Revision, TownObjectiveView Objective, TownJobView[] Jobs, TownSiteView[] Sites, CampaignStatus Campaign);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(TownView))]
@@ -48,7 +48,8 @@ public sealed partial class Journey
         LampSite => !town.LandingLit,
         WaystationSite => Bell && !town.WaystationReached,
         WagonSite => !town.WagonFreed,
-        _ => false,
+        FloodPostSite or WatchwordSite => CanUseSentinelSite(site),
+        _ => CanUseCampaignSite(site),
     };
 
     string TownWorkBlock(int site) => site switch
@@ -74,12 +75,16 @@ public sealed partial class Journey
         WagonSite => "Spend two stone to chock the wheel. The carters will give you a spare rope for the span.",
         WaystationSite when town.WaystationReached => "The crossing report is entered in the road ledger.",
         WaystationSite when !Bell => "Report here once the grain teams hear the far-bank bell.",
-        WaystationSite => "Tell the waystation the span is safe and learn where the next supply run is headed.",
+        WaystationSite => "Report the crossing and find out why the village bell has gone dry.",
+        FloodPostSite when WatchwordLearned => "The waters fall, Sir Aldric. The bell is rung, the carts are sworn.",
+        FloodPostSite => "Read the old ferrymen’s flood oath. The name Sir Aldric Fen is still legible.",
+        WatchwordSite => SentinelReleased ? "Sir Aldric laid down his watch." : "Speak the old formula from the shelter of the rail.",
         _ => "",
     });
 
     TownSiteView TownSite(int site)
     {
+        if (site >= IntakeSite) return CampaignSiteView(site);
         var point = Vale.Sites[site];
         var (action, slot) = site switch
         {
@@ -87,6 +92,8 @@ public sealed partial class Journey
             DispatchSite => ("Recover the satchel", "crate"),
             LampSite => ("Relight the marker", "lantern"),
             WagonSite => ("Free the wagon", "wagon"),
+            FloodPostSite => ("Read the flood post", "inspect"),
+            WatchwordSite => ("Call the watchword · History DC 14", "talk"),
             _ => ("Report the crossing open", "sign"),
         };
         return new(site, point.Id, point.Name, point.X, point.Z, action, TownSiteDetail(site), CanUseTownSite(site), slot);
@@ -102,10 +109,11 @@ public sealed partial class Journey
             1 => "Follow the south bank to the rushes, or free the stalled wagon for a spare rope.",
             2 => "Take the cut rushes to the ferryman’s bench and braid them into rope.",
             3 => "Bring the timber and rope to the broken crossing on the west bank.",
-            4 when GuardHp > 0 => "Cross the repaired deck and clear the road past the sentinel.",
+            4 when SentinelBlocksPassage => "Cross the repaired deck and clear the road past the sentinel, or learn his watchword at the flood post.",
+            WatchwordSite => TownSiteDetail(WatchwordSite),
             4 => "Ring the far-bank bell so the waiting teams know the road is safe.",
             WaystationSite => TownSiteDetail(WaystationSite),
-            _ => "The next supply run will follow the Hill Road. Rillford can move its grain again.",
+            _ => site >= IntakeSite ? CampaignSiteDetail(site) : "The Assembly’s decision is recorded in the Waykeepers’ ledger.",
         });
         TownJobView[] jobs =
         [
@@ -114,20 +122,27 @@ public sealed partial class Journey
                 DispatchDue || town.DispatchReturned ? NoticeSite : DispatchSite, town.DispatchReturned ? "complete" : DispatchDue ? "active" : "available"),
             new("landing-marker", "A light for the ferries", TownSiteDetail(LampSite), LampSite, town.LandingLit ? "complete" : "available"),
             new("stalled-wagon", "A wheel in the mud", TownSiteDetail(WagonSite), WagonSite, town.WagonFreed ? "complete" : "available"),
-            new("grain-road", "The grain road", town.WaystationReached ? "Your report is entered. The supply crews gather on the Hill Road next." :
+            new("grain-road", "The grain road", town.WaystationReached ? "Your crossing report is entered. Rillford’s dry millrace needs attention." :
                 Bell ? "Follow the road to Rillford waystation and report the bell." : "Repair the span, clear the road and ring the bell for the grain teams.",
                 Bell ? WaystationSite : site, town.WaystationReached ? "complete" : Bell ? "active" : "waiting"),
         ];
+        if (!Bell)
+            jobs = [.. jobs, new("flood-watch", "The flood watch", WatchwordLearned ? TownSiteDetail(WatchwordSite) : TownSiteDetail(FloodPostSite),
+                WatchwordLearned && Built ? WatchwordSite : FloodPostSite,
+                SentinelReleased || WatchwordRoll > 0 ? "complete" : WatchwordLearned ? "active" : "available")];
+        jobs = [.. jobs, .. CampaignJobs()];
         var map = Enumerable.Range(NoticeSite, Vale.Sites.Length - NoticeSite).Select(TownSite).ToArray();
-        return JsonSerializer.Serialize(new TownView(WorldRevision + CombatRevision, objective, jobs, map), TownDisplayContext.Default.TownView);
+        return JsonSerializer.Serialize(new TownView(WorldRevision + CombatRevision, objective, jobs, map, CampaignProgress()),
+            TownDisplayContext.Default.TownView);
     }
 
     void BeginTownSite(int site)
     {
+        if (site >= IntakeSite) { BeginCampaignSite(site); return; }
         if (site == NoticeSite && !DispatchDue && !town.Briefed)
         {
             MarkTownBriefed();
-            Say("hint", "Flood notice: three grain wagons are waiting. Mend the span and ring the far-bank bell when it is safe.");
+            Say("story", "westbank-notice");
             return;
         }
         if (!CanUseTownSite(site) || TownWorkBlock(site) != null)
@@ -140,6 +155,7 @@ public sealed partial class Journey
 
     void CompleteTownSite(int site)
     {
+        if (site >= IntakeSite) { CompleteCampaignSite(site); return; }
         if (!CanUseTownSite(site)) return;
         if (TownWorkBlock(site) is { } blocked)
         {
@@ -151,29 +167,29 @@ public sealed partial class Journey
             case NoticeSite when DispatchDue:
                 town = town with { DispatchReturned = true };
                 Add(Item.Stone, 1);
-                Say("hint", "You hang the sealed dispatch and take a spare stone chock from the reward bin. The address reads Rillford waystation.");
+                Say("story", "westbank-dispatch-return");
                 break;
             case DispatchSite:
                 town = town with { DispatchRecovered = true };
-                Say("hint", "The wax seal held. Take the dispatch back to the Westbank notice board.");
+                Say("story", "westbank-dispatch-find");
                 break;
             case LampSite:
                 town = town with { LandingLit = true };
                 Add(Item.Wood, -1);
                 Add(Item.Reeds, 2);
-                Say("build", "The mooring light takes hold. You find two dry rush bundles beneath its cover.");
+                Say("build", "");
+                Say("story", "westbank-light");
                 break;
             case WagonSite:
                 town = town with { WagonFreed = true };
                 Add(Item.Stone, -2);
                 Add(Item.Rope, 1);
-                Say("build", "The wheel clears the rut. The carters give you a spare rope for the crossing.");
+                Say("build", "");
+                Say("story", "westbank-wagon");
                 break;
             case WaystationSite:
                 town = town with { WaystationReached = true };
-                Say("hint", town.DispatchReturned
-                    ? "The runner has your dispatch. The grain road opens today. The next supply crew gathers on the Hill Road."
-                    : "You enter the crossing report in the road ledger. The next supply crew gathers on the Hill Road.");
+                Say("story", town.DispatchReturned ? "waystation-dispatch" : "waystation-report");
                 break;
         }
         town = town with { Briefed = true };

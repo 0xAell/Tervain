@@ -383,13 +383,15 @@ try {
   await waitForRecording(page, 'Torren', 2, 'ferryman', 'torren-intro');
   await dialogueTopic(page, 'story').click();
   await chooseDialogue(page, 'history').click();
-  await waitForRecording(page, 'Torren', 3, 'ferryman', 'torren-history');
+  await page.waitForFunction(() => tervainQA.audio.voice.clip === 'traveler-torren-history' &&
+    tervainQA.audio.voice.active && tervainQA.audio.voice.starts === 3, null, { timeout: routeTimeout });
+  await waitForRecording(page, 'Torren', 4, 'ferryman', 'torren-history');
   await page.keyboard.press('m');
   await page.waitForFunction(() => tervainQA.audio.muted && !tervainQA.audio.voice.active);
-  await waitForGuidance(page, 3, 'After the bridge went up, the boat stayed.');
+  await waitForGuidance(page, 4, 'After the bridge went up, the boat stayed.');
   await chooseDialogue(page, 'back-topic').click();
   await chooseDialogue(page, 'advice').click();
-  await waitForGuidance(page, 3, 'sound timber on the track behind my house.');
+  await waitForGuidance(page, 4, 'sound timber on the track behind my house.');
   await snap(page, 'ferryman');
   await leaveDialogue(page);
   console.log('Dialogue presents voices and choices, shows d20 checks and keeps their result across reopening.');
@@ -679,10 +681,12 @@ try {
     return [crate.q, crate.r, crate.rotation, crate.stored[0].id];
   }), [crate.q, crate.r, 1, 'stone']);
   console.log('Felled a fir and uprooted its stump, restored crafting and project labor, then built the crate and saved its contents.');
-  await stage(() => tervainQA.state.objective === -1 &&
+  await stage(() => tervainQA.state.objective === 14 &&
     tervainQA.town.jobs.find(({ id }) => id === 'grain-road')?.status === 'complete');
-  assert.equal(await page.locator('#objective').isVisible(), false);
-  console.log('Reported the crossing open at the Rillford waystation and unlocked the Hill Road lead.');
+  assert.match(await page.locator('#objective').textContent(), /Sister Edda/);
+  await stage(() => tervainQA.state.objective === 15);
+  await page.locator('#story-caption').filter({ hasText: 'Sister Edda Sorn' }).waitFor({ timeout: routeTimeout });
+  console.log('Reported at the waystation and followed Sister Edda’s voiced lead into The Dry Bell.');
   // Release the desktop WebGL context before a small software-rendering runner starts the phone.
   await ctx.close();
   const residentContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });

@@ -8,6 +8,7 @@ import { daylight, dressSurface, environment, paintGeometry, pigment } from './a
 import { hexTerrain, WorldView } from './world-view.js';
 import { makeObjectHighlight, makeObjectiveChevron, makeTargetMark } from './target-mark.js';
 import { makeTownDressing, makeTownSite } from './town-scene.js';
+import { makeCampaignSite } from './campaign-scene.js';
 import { Wading, rippleCount, wadingUniforms } from './wading.js';
 import { CombatEffects } from './combat-effects.js';
 
@@ -642,9 +643,10 @@ export class ValeScene {
     }
     const makeSite = (i, key) => {
       const [x, z] = core.Site(i);
-      const town = makeTownSite(i);
+      const town = makeTownSite(i) ?? makeCampaignSite(i, models);
       reserve(x, z, town?.radius ?? siteMarkerRadius[i]);
-      this.siteWorld[i] = V(x, core.Height(x, z), z);
+      const elevation = Math.max(core.Height(x, z), town?.floor ?? -Infinity);
+      this.siteWorld[i] = V(x, elevation, z);
       let obj;
       if (key === 'bridgeBroken') {
         obj = models.make(key);
@@ -665,6 +667,7 @@ export class ValeScene {
         if (town) {
           obj = town.object;
           obj.position.copy(this.siteWorld[i]);
+          if (town.floor !== undefined) obj.visible = false;
           scene.add(obj);
           for (const group of town.batches) batch(group);
           if (town.lamp) this.lighting.add(town.lamp, 'post');
@@ -678,7 +681,7 @@ export class ValeScene {
         } else obj = set(key, x, z, 1, 0, scene);
         const bounds = town?.bounds ?? (i === 4 ? [2, 3.7, 2.1] : [2.3, 1.9, 2.1]);
         const proxy = new T.Mesh(new T.BoxGeometry(...bounds));
-        proxy.position.set(x, core.Height(x, z) + (town ? bounds[1] * .5 : i === 4 ? 1.75 : .77), z);
+        proxy.position.set(x, elevation + (town ? bounds[1] * .5 : i === 4 ? 1.75 : .77), z);
         proxy.visible = false;
         proxy.userData.site = i;
         scene.add(proxy);
@@ -829,8 +832,9 @@ export class ValeScene {
     this.pointerRay(clientX, clientY);
     const ground = this.world.groundHit(this.ray);
     const meshes = [], targets = new Map();
-    const activeGuard = this.guard.visible && this.guard.userData.alive;
+    const activeGuard = this.guard.visible && this.guard.userData.alive && !this.guard.userData.released;
     for (const [site, object] of this.sites.entries()) {
+      if (this.townSites.get(site)?.floor !== undefined && !object.visible) continue;
       visibleMeshes(site === 3 && this.fixed.visible ? this.fixed : object, { site }, meshes, targets);
     }
     for (const entry of this.world.entries.values()) {
@@ -849,7 +853,8 @@ export class ValeScene {
     }
     // Small reeds, models with sparse silhouettes, and touch taps still have a generous
     // hit area. An actual visible target or intervening building takes precedence.
-    const proxies = [...this.pickables, ...this.world.pickers];
+    const proxies = this.pickables.filter(proxy => this.townSites.get(proxy.userData.site)?.floor === undefined
+      || this.sites[proxy.userData.site].visible).concat(this.world.pickers);
     if (activeGuard) proxies.push(this.guardPick);
     const near = this.ray.intersectObjects(proxies, false)[0];
     if (near && near.distance < limit) {
@@ -979,6 +984,7 @@ export class ValeScene {
   }
   syncTown(town) {
     if (!town) return;
+    this.guard.userData.released = town.campaign?.sentinelReleased;
     for (const site of this.townSites.values()) site.update?.(town);
   }
   setGridVisible(visible) {
@@ -1088,7 +1094,7 @@ export class ValeScene {
     const site = s.objective, at = this.siteWorld[site];
     this.marker.visible = playing && !!at && encounter?.phase !== 'active';
     if (!this.marker.visible) return;
-    const sentinel = site === 4 && s.guardHealth > 0;
+    const sentinel = site === 4 && s.guardHealth > 0 && !this.guard.userData.released;
     this.marker.position.copy(sentinel ? this.guard.position : at);
     const height = sentinel ? 2.55 : this.townSites.get(site)?.height ?? siteMarkerHeight[site];
     this.marker.position.y += height + (this.river.reduced.matches ? 0 : .055 * Math.sin(this.t * 2.3));
@@ -1122,6 +1128,10 @@ export class ValeScene {
         else if (!fighting && this.dialogueFocus !== resident && data.activity === 2) pose = 'work';
       }
       resident.userData.animate?.(pose, dt);
+    }
+    for (const { object, floor, actor } of this.townSites.values()) {
+      if (floor !== undefined) object.visible = !!s.built;
+      if (actor) actor.userData.animate?.(this.t < actor.userData.talkUntil ? 'talk' : 'idle', dt);
     }
     this.hero.position.set(s.x, s.ground, s.z);
     const prone = encounter?.player.prone || s.health <= 0;

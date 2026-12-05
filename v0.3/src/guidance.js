@@ -238,7 +238,7 @@ export function createGuidance(root, { core, view }) {
     const target = objective === undefined && state.objective >= 0
       ? { site: state.objective }
       : objective;
-    const guard = target?.site === 4 && state.guardHealth > 0;
+    const guard = target?.site === 4 && state.guardHealth > 0 && !view.guard?.userData.released;
     const position = resolvePoint(view, guard ? { guard: true } : target);
 
     if (expanded && map && mapCtx && paperCtx) {

@@ -39,6 +39,17 @@ dialog.vale-dialogue {
   margin-bottom: 0.85rem;
 }
 
+.vale-player-spoken {
+  margin: 0 0 0.55rem;
+  color: var(--vale-muted);
+  font: 450 0.94rem/1.4 system-ui, sans-serif;
+}
+
+.vale-player-spoken strong {
+  margin-inline-end: 0.3em;
+  color: var(--gold);
+}
+
 .vale-dialogue #dialogue-line {
   margin: 0;
   font: 400 clamp(1rem, 2.7vw, 1.12rem)/1.45 Georgia, serif;

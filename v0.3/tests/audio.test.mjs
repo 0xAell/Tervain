@@ -3,7 +3,34 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { test } from 'node:test';
 import { fieldSfx } from '../src/sfx-manifest.js';
-import { voiceCatalog } from '../src/voice-lines.js';
+import { residentReactionVoice, residentVoice, travelerChoiceVoice, voiceCatalog } from '../src/voice-lines.js';
+import { residents } from '../src/resident-writing.js';
+
+test('the interactive cast has distinct speech for reactive lines and spoken player choices', () => {
+  const spokenChoices = [
+    'advice', 'history', 'backstory', 'check', 'persuade', 'deceive', 'flirt',
+    'company', 'return-property', 'apologize', 'charm',
+  ];
+  for (const [site, writing] of Object.entries(residents)) {
+    for (const [id, caption] of Object.entries(writing.violence)) {
+      const reaction = residentReactionVoice(site, id);
+      assert.match(reaction?.clip, new RegExp('-reaction-' + id + '$'));
+      const spoken = Array.from(caption.matchAll(/“([^”]+)”/g), ([, line]) => line);
+      assert.equal(reaction.text, spoken.length ? spoken.join(' ') : caption);
+    }
+    assert.notEqual(residentReactionVoice(site, 'assault-witnessed').clip, residentVoice(site, 'assault-witnessed').clip);
+    for (const id of spokenChoices) {
+      const choice = travelerChoiceVoice(site, id);
+      assert.equal(choice?.speaker, 'Traveler');
+      assert.ok(choice.text.trim());
+    }
+    assert.match(travelerChoiceVoice(site, 'advice', { crossingOpen: true }).clip, /-advice-after$/);
+    assert.match(travelerChoiceVoice(site, 'return-property', { threatened: true }).clip, /-return-property-under-threat$/);
+    for (const id of ['back', 'leave', 'steal', 'grapple', 'fight']) {
+      assert.equal(travelerChoiceVoice(site, id), undefined);
+    }
+  }
+});
 
 test('each authored voice and effect ships as local audio with matching provenance', async () => {
   const root = new URL('../public/audio/', import.meta.url);
