@@ -616,3 +616,12 @@ dialog .text {
   color: var(--gold);
   text-align: center;
 }
+
+#hud:has(#target.target-project:not([hidden])) #status {
+  bottom: max(171px, calc(env(safe-area-inset-bottom) + 166px));
+}
+@media (max-width: 620px) {
+  #hud:has(.verbs:not([hidden])):has(#target.target-project:not([hidden])) #status {
+    bottom: max(216px, calc(env(safe-area-inset-bottom) + 203px));
+  }
+}

@@ -51,6 +51,7 @@ export function describeTarget(hit, state, world, siteName) {
       const ready = missing.length === 0;
       return {
         name: structure.name + ' plan',
+        project: true,
         detail: ready ? 'Ready to build' : 'Needs ' + missing.map((item) => item.missing + ' ' + item.name).join(' · '),
         action: ready ? 'Build' : 'Add materials',
         disabled: !ready && !missing.some((item) => item.available > 0),
@@ -85,6 +86,7 @@ export function describeTarget(hit, state, world, siteName) {
 export function showTarget(info) {
   const panel = byId('target');
   panel.hidden = !info;
+  panel.classList.toggle('target-project', !!info?.project);
   if (!info) return;
   byId('target-name').textContent = info.name;
   const detail = byId('target-detail');
