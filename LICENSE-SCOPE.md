@@ -61,6 +61,8 @@ Provider terms reviewed on 25 November 2026. The following permissions concern T
 
 Clockwork Labs’ source in `v0.3/client/Fork` keeps its Apache 2.0 terms. The playable 0.3 client uses Tervain and KayKit assets. The source snapshot preserves Clockwork’s separate notices and the product has its own media credits. [Source snapshot](https://github.com/0xAell/Tervain/tree/vendor/client-20261204) · [Client notices](v0.3/licenses/README.md) · [Playable credits](v0.3/public/credits.html).
 
+The Reed Crossing 0.6.1 dialogue and effects were generated during an active paid ElevenLabs Creator subscription. The game distributes the edited takes under the existing media scope. [Recording and sound effects ledger](v0.3/public/audio/reed-crossing-provenance.json) · [ElevenLabs publishing policy](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform).
+
 ## Commercial permissions
 
 PolyForm Noncommercial 1.0.0 does not grant commercial permission for code it covers. Separate commercial permission may be requested at [ael@mail.grokbot.com](mailto:ael@mail.grokbot.com). Any permission would require separate authorization from the relevant rights holder; no rate, royalty, guarantee, or other commercial term is set by this notice.

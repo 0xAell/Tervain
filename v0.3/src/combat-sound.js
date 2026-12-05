@@ -12,6 +12,10 @@ const bladeImpact = (at) => [
   tone(at + 0.018, 0.18, 518, 442, 0.08, 0.017),
 ];
 
+const cloth = (at, gain) => texture(at, 0.185, 145, 1040, gain, 0.028);
+const grappleCatch = [
+  tone(0.065, 0.175, 116, 76, 0.24, 0.02, 0.04), cloth(0.04, 0.62),
+];
 const effects = new Map([
   ['attack', {
     launch: [texture(0, 0.21, 260, 1320, 0.79, 0.052)],
@@ -60,7 +64,29 @@ const effects = new Map([
       texture(0.015, 0.54, 185, 925, 0.25, 0.14),
     ],
   }],
+  ['grapple', { launch: [cloth(0, 0.45)], impact: grappleCatch }],
+  ['escape', { launch: [cloth(0, 0.44), cloth(0.07, 0.42)], impact: [cloth(0.12, 0.55)] }],
+  ['release', { launch: [cloth(0, 0.49)] }],
 ]);
+
+export function combatRecording(kind, hit, critical) {
+  if (kind === 'attack' || kind === 'opportunity')
+    return hit ? (critical ? 'blade-critical' : 'blade-hit') : 'blade-swing';
+  if (kind === 'sacred-flame' || kind === 'guiding-bolt') return kind + (hit ? '-hit' : '-miss');
+  if (kind === 'grapple') return hit ? 'grapple-hold' : 'grapple-slip';
+  if (kind === 'escape') return hit ? 'escape-free' : 'escape-held';
+  if (kind === 'release') return 'escape-free';
+  return kind === 'cure-wounds' ? kind : undefined;
+}
+
+const footfalls = {
+  earth: [tone(0, 0.13, 101, 62, 0.26, 0.012), texture(0.013, 0.14, 115, 910, 0.54, 0.029)],
+  grass: [tone(0, 0.11, 95, 66, 0.23, 0.012), texture(0.021, 0.144, 380, 1850, 0.48, 0.021)],
+  wood: [tone(0, 0.15, 153, 91, 0.28, 0.007), tone(0.007, 0.116, 329, 291, 0.08, 0.012)],
+  stone: [tone(0, 0.105, 177, 96, 0.21, 0.006), texture(0.006, 0.112, 380, 1700, 0.49, 0.008)],
+};
+
+export const renderFootfall = (material, rate) => renderLayers(footfalls[material] ?? footfalls.earth, rate);
 
 function addLayer(samples, rate, layer, seed) {
   const { at, duration, gain, rise, low, high, from, to, overtone } = layer;
@@ -95,6 +121,21 @@ function addLayer(samples, rate, layer, seed) {
   }
 }
 
+function renderLayers(layers, rate) {
+  const duration = Math.max(...layers.map(({ at, duration }) => at + duration));
+  const samples = new Float32Array(Math.ceil(duration * rate) + 1);
+  layers.forEach((layer, i) => addLayer(samples, rate, layer, 16453 + i * 7057));
+
+  // Preserve the quieter misses while leaving headroom for ambience and nearby cues.
+  let peak = 0;
+  for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+  if (peak > peakLimit) {
+    const gain = peakLimit / peak;
+    for (let i = 0; i < samples.length; i++) samples[i] *= gain;
+  }
+  return samples;
+}
+
 export function renderCombatEffect(kind, hit, critical, rate) {
   const effect = effects.get(kind);
   if (!effect) return null;
@@ -108,16 +149,5 @@ export function renderCombatEffect(kind, hit, critical, rate) {
       tone(at + 0.041, 0.29, 541, 520, 0.17, 0.037, 0.13),
     );
   }
-  const duration = Math.max(...layers.map(({ at, duration }) => at + duration));
-  const samples = new Float32Array(Math.ceil(duration * rate) + 1);
-  layers.forEach((layer, i) => addLayer(samples, rate, layer, 16453 + i * 7057));
-
-  // Preserve the quieter misses while leaving headroom for ambience and nearby cues.
-  let peak = 0;
-  for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
-  if (peak > peakLimit) {
-    const gain = peakLimit / peak;
-    for (let i = 0; i < samples.length; i++) samples[i] *= gain;
-  }
-  return samples;
+  return renderLayers(layers, rate);
 }

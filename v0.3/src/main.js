@@ -2,7 +2,7 @@ import { unpackState } from './state.js';
 import { Models } from './models.js';
 import { ValeScene } from './scene.js';
 import { Soundscape } from './sound.js';
-import { voiceLines } from './voice-lines.js';
+import { sentinelVoice } from './voice-lines.js';
 import { fieldPack } from './field-pack.js';
 import { describeTarget, showHover, showTarget, targetKey } from './target-ui.js';
 import { createCombatUI } from './combat-ui.js';
@@ -47,24 +47,25 @@ const controls = new Set([
   'ShiftLeft',
   'ShiftRight',
 ]);
-const legacyCombatCues = new Set(['swing', 'hit', 'hurt']);
+const legacyCombatCues = new Set(['swing', 'hit', 'hurt', 'defeat']);
+const combatManeuvers = new Set(['dash', 'dodge', 'disengage', 'stand']);
 let lastHud = '';
+let packOpened = false;
 function showStatus(text, duration = 0) {
   el('status').textContent = text;
   hideAt = duration ? performance.now() + duration : 0;
 }
 function message(text) {
   if (!text) return;
-  finishConversation(dialoguePanel?.active);
+  finishConversation();
   showStatus(text, 3700);
 }
-function finishConversation(showAdvice = false) {
+function finishConversation() {
   if (!conversation) return;
   const { actor, phase } = conversation;
   conversation = null;
   sound.stopVoice();
   if (actor && phase === 'speaking') actor.userData.talkUntil = view.t;
-  if (showAdvice) dialoguePanel?.setSpoken(null);
 }
 function closeDialogue() {
   finishConversation();
@@ -75,15 +76,29 @@ function closeDialogue() {
 function gesture(actor) {
   if (actor) actor.userData.talkUntil = view.t + 1.32;
 }
-function dialogue(notice) {
-  if (conversation?.notice === notice) return;
+function playDialogueVoice(line) {
   finishConversation();
-  const [caption, site, clip] = notice.split('|');
-  const speakerSite = Number(site);
-  const social = JSON.parse(core.ReadResidentSocial(speakerSite));
-  const line = social?.claimExposed || social?.disposition === 'hostile' || social?.charmed || social?.knowsCharmed || social?.witnessedAssault
-    ? null : voiceLines[clip];
-  const actor = view.residents.get(speakerSite);
+  if (!line) return;
+  const actor = view.residents.get(line.site);
+  if (sound.muted) {
+    gesture(actor);
+    return;
+  }
+  const turn = {
+    actor,
+    phase: 'pending',
+    deadline: performance.now() + 1600,
+  };
+  conversation = turn;
+  void sound.speak(line.clip, line.speaker, line.text, turn.deadline).then((started) => {
+    if (conversation !== turn) return;
+    gesture(actor);
+    if (started) turn.phase = 'speaking';
+    else finishConversation();
+  });
+}
+function dialogue(notice) {
+  const [caption, site] = notice.split('|');
   const colon = caption.indexOf(':');
   const guidance = caption.slice(colon + 1).trimStart();
   const speaker = caption.slice(0, colon);
@@ -91,37 +106,16 @@ function dialogue(notice) {
   keys.clear();
   clearHover();
   showStatus('');
-  view.dialogueFocus = actor;
-  dialogueSite = speakerSite;
+  dialogueSite = Number(site);
+  view.dialogueFocus = view.residents.get(dialogueSite);
   dialoguePanel.open({ site: dialogueSite, speaker, guidance });
-  if (!line || sound.muted) {
-    gesture(actor);
-    return;
-  }
-  const turn = {
-    notice,
-    actor,
-    phase: 'pending',
-    deadline: performance.now() + 1200,
-  };
-  conversation = turn;
-  void sound.speak(clip, speaker, line, turn.deadline).then((started) => {
-    if (conversation !== turn || turn.phase !== 'pending') return;
-    gesture(actor);
-    if (!started) {
-      finishConversation(true);
-      return;
-    }
-    turn.phase = 'speaking';
-    dialoguePanel.setSpoken(line);
-  });
 }
 function updateConversation(now) {
   if (!conversation) return;
   if (conversation.phase === 'pending' && now >= conversation.deadline) {
     gesture(conversation.actor);
-    finishConversation(true);
-  } else if (conversation.phase === 'speaking' && !sound.speaking) finishConversation(true);
+    finishConversation();
+  } else if (conversation.phase === 'speaking' && !sound.speaking) finishConversation();
 }
 function save() {
   if (!playing || !core) return;
@@ -157,6 +151,7 @@ function start(fresh = false) {
   paused = false;
   keys.clear();
   lastHud = '';
+  packOpened = false;
   combatStamp = undefined;
   clearTarget();
   state = unpackState(core.State());
@@ -198,12 +193,27 @@ function refreshCombat({ restored = false } = {}) {
   view.setCombatArea(encounter?.cells ?? []);
   if (!restored && encounter) {
     const lastEffect = previous?.effects?.at(-1)?.id ?? 0;
+    const point = encounter.residentSite >= 0
+      ? view.residents.get(encounter.residentSite)?.position
+      : { x: state.guardX, z: state.guardZ };
+    const dx = (point?.x ?? state.x) - state.x, dz = (point?.z ?? state.z) - state.z;
+    const pan = (dx * Math.cos(view.cameraBearing) - dz * Math.sin(view.cameraBearing)) / 6;
+    const gain = 1 / (1 + Math.hypot(dx, dz) / 15);
+    let lastHit;
     for (const effect of encounter.effects) {
       if (effect.id <= lastEffect) continue;
       view.playCombatEffect(effect, state, encounter);
-      sound.combatEffect(effect.kind, effect.hit, effect.critical);
+      const audibleAt = effect.hit ? effect.target : effect.actor;
+      const near = audibleAt === 'player';
+      sound.combatEffect(effect.kind, effect.hit, effect.critical, near ? 0 : pan, near ? 1 : gain);
+      if (effect.hit && effect.target === 'enemy') lastHit = effect.kind;
+    }
+    if (encounter.enemy.hp <= 0 && (previous?.enemy.hp > 0 || (!previous && lastHit))) {
+      const delay = { 'sacred-flame': 0.42, 'guiding-bolt': 0.48 }[lastHit] ?? 0.22;
+      sound.cue('defeat', { pan, delay });
     }
   }
+  if (encounter?.phase === 'active' && (restored || previous?.phase !== 'active')) sound.warmCombat();
   if (encounter?.phase === 'active' && previous?.phase !== 'active') {
     field.reset();
     closeDialogue();
@@ -288,7 +298,7 @@ function syncSound() {
 }
 function toggleSound() {
   sound.toggle();
-  if (sound.muted && conversation?.phase !== 'paused') finishConversation(true);
+  if (sound.muted) finishConversation();
   syncSound();
 }
 function pause() {
@@ -419,6 +429,14 @@ function refreshHover(now) {
   canvas.style.cursor = targetKey(hit) ? 'pointer' : '';
   showHover(targetInfo(hovered), mouse);
 }
+function footSurface({ x, z, built }) {
+  if (built && x >= -2.9 && x <= 6.3 && Math.abs(z) <= 1.03) return 'wood';
+  const bank = core.Bank(x, z);
+  const track = Math.abs(z - (0.45 * Math.sin(x * 0.57) + 0.55));
+  const pavedApproach = (x >= -16 && x <= -3.05) || (x >= 6.55 && x <= 13.3);
+  if (pavedApproach && bank > 1.05 && track <= 0.52) return 'stone';
+  return bank < 1.42 || track < 0.74 ? 'earth' : 'grass';
+}
 el('world').addEventListener('pointerdown', (e) => {
   if (!playing || paused || pointer || e.button !== 0) return;
   pointer = {
@@ -503,7 +521,7 @@ function frame(now) {
     const a = view.cameraBearing;
     if (dialoguePanel.active) {
       core.TalkTime(dt, dialogueSite);
-      if (dialoguePanel.sync(now)) finishConversation();
+      dialoguePanel.sync(now);
     }
     else core.Tick(
       dt,
@@ -516,6 +534,8 @@ function frame(now) {
     refreshCombat();
     refreshWorld();
     field.checkReach();
+    if (field.opened && !packOpened) sound.cue('ui');
+    packOpened = field.opened;
     refreshHud();
     refreshTarget();
     if (field.placing || dialoguePanel.active) {
@@ -529,6 +549,11 @@ function frame(now) {
       const i = s.indexOf('|');
       const type = s.slice(0, i), text = s.slice(i + 1);
       if (type === 'talk') dialogue(text);
+      else if (type === 'warn' && encounter?.residentSite < 0) {
+        sound.cue(type);
+        combatUI.setVoiceCaption(`${sentinelVoice.speaker}: “${sentinelVoice.text}”`);
+        playDialogueVoice(sentinelVoice);
+      }
       else {
         if (!encounter || !legacyCombatCues.has(type)) sound.cue(type);
         message(text);
@@ -555,6 +580,7 @@ function frame(now) {
       const { kind, energy } = view.wadingEvent;
       sound.wade(kind, energy);
     }
+    if (playing) sound.footfall(state, view.hero.userData, view.wading.wet || !!view.wadingEvent, footSurface);
   }
   requestAnimationFrame(frame);
 }
@@ -574,15 +600,21 @@ async function open() {
   view = new ValeScene(el('world'), core, models);
   field = fieldPack(core, view, () => el('world').focus({ preventScroll: true }));
   combatUI = createCombatUI(el('hud'), { act: (action) => {
-    if (core.CombatAction(action)) el('world').focus({ preventScroll: true });
+    if (!core.CombatAction(action)) return;
+    if (combatManeuvers.has(action)) sound.cue(action);
+    el('world').focus({ preventScroll: true });
   } });
   dialoguePanel = createDialoguePanel(el('hud'), {
     onLeave() { closeDialogue(); el('world').focus({ preventScroll: true }); },
     onChoose() { finishConversation(); },
+    onSpeak: playDialogueVoice,
     onRoll({ site }) { return JSON.parse(core.RollDialogue(site)); },
     getResidentState(site) { return JSON.parse(core.ReadResidentSocial(site)); },
     onResidentAction({ site, id }) {
       const result = JSON.parse(core.ChooseResidentAction(site, id));
+      if (result?.roll) sound.cue('dice');
+      if (result?.code === 'property-taken' || result?.code === 'theft-caught') sound.cue('pickpocket');
+      if (result?.code === 'property-returned') sound.cue('store');
       if (id === 'charm' && result?.roll) {
         view.playCharm(site, state, result.code === 'charm-applied');
         sound.cue('charm');
@@ -666,6 +698,7 @@ async function open() {
           splashCount: sound.splashCount,
           wadeCount: sound.wadeCount,
           voice: sound.voiceState,
+          effects: sound.effectState,
           streams: (sound.loops ?? []).map((m) => ({ ready: m.readyState, paused: m.paused })),
         };
       },

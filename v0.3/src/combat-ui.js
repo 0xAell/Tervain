@@ -232,6 +232,7 @@ export function createCombatUI(root, { act }) {
   const context = element('p', 'combat-context');
   context.id = 'combat-context';
   const latest = element('p', 'combat-latest');
+  latest.id = 'combat-latest';
   latest.setAttribute('role', 'status');
   latest.setAttribute('aria-live', 'polite');
   notes.append(context, latest);
@@ -241,6 +242,15 @@ export function createCombatUI(root, { act }) {
 
   let previousOrder = '';
   let previousLog = '';
+  let latestEvent = '';
+  let voiceCaptionTimer;
+
+  function setVoiceCaption(text) {
+    clearTimeout(voiceCaptionTimer);
+    voiceCaptionTimer = undefined;
+    write(latest, text || latestEvent);
+    if (text) voiceCaptionTimer = setTimeout(() => setVoiceCaption(''), 4500);
+  }
 
   function update(encounter) {
     const visible = !!encounter && encounter.phase !== 'inactive';
@@ -249,12 +259,14 @@ export function createCombatUI(root, { act }) {
     if (!visible) {
       log.open = false;
       spellMenu.menu.open = false;
+      if (voiceCaptionTimer) setVoiceCaption('');
       return;
     }
 
     const { phase, turn, round, player, enemy, canAttack, moving } = encounter;
     panel.dataset.phase = phase;
     const active = phase === 'active';
+    if (!active && voiceCaptionTimer) setVoiceCaption('');
     const playerTurn = active && turn === 'player';
     const canAct = playerTurn && player.hp > 0 && !moving;
     spellMenu.menu.hidden = !active || encounter.maxSpellSlots == null;
@@ -310,7 +322,8 @@ export function createCombatUI(root, { act }) {
       const recent = entries.slice(-12).reverse();
       if (oath) recent.unshift(oath);
       history.replaceChildren(...recent.map((line) => element('li', '', line)));
-      write(latest, entries.at(-1) ?? '');
+      latestEvent = entries.at(-1) ?? '';
+      if (!voiceCaptionTimer) write(latest, latestEvent);
       previousLog = logKey;
     }
   }
@@ -331,5 +344,5 @@ export function createCombatUI(root, { act }) {
     return true;
   }
 
-  return { update, handleKey };
+  return { update, handleKey, setVoiceCaption };
 }
