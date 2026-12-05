@@ -56,7 +56,7 @@ try {
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.6');
+  assert.equal(await page.evaluate(() => tervainQA.version), '0.3.7');
   assert.deepEqual(await page.evaluate(() => tervainQA.cast.map((a) => [a.slot, a.clip])), [
     ['traveler', 'Idle'],
     ['ferryman', 'Idle'],
@@ -177,6 +177,10 @@ try {
   });
   await page.keyboard.press('m');
   await page.locator('#objective').click();
+  await page.waitForFunction(() => {
+    const s = tervainQA.state;
+    return s.x > 0.45 && s.x < 4.3 && Math.abs(s.z) < 1.03 && s.waterDepth === 0;
+  }, null, { timeout: routeTimeout });
   await page.waitForFunction(
     () => {
       const s = tervainQA.state;
@@ -267,6 +271,64 @@ try {
   console.log('Gathered and levelled, braided rope, rotated a crate onto a hex, and restored its stored stone.');
   // Release the desktop WebGL context before a small software-rendering runner starts the phone.
   await ctx.close();
+  const riverContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  const riverPage = await riverContext.newPage();
+  monitor(riverPage);
+  await riverPage.addInitScript(() => {
+    if (!localStorage.getItem('tervain:0.3:reed-crossing:1'))
+      localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+        Version: 4, X: -2.1, Z: 4, Hp: 3,
+      }));
+  });
+  await riverPage.goto(base.href);
+  await riverPage.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+  await riverPage.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
+  await riverPage.keyboard.press('m');
+  const shallow = await riverPage.evaluate(() => {
+    for (const z of [4, 3.85, 4.35, 3.65, 4.55]) {
+      for (let offset = 2.2; offset < 3.65; offset += 0.06) {
+        const x = tervainQA.riverCenter(z) - offset;
+        const depth = tervainQA.waterAt(x, z);
+        const screen = tervainQA.projectWater(x, z);
+        if (depth >= 0.32 && depth <= 0.44 && document.elementFromPoint(...screen)?.id === 'world' &&
+            tervainQA.pick(...screen)?.water) return screen;
+      }
+    }
+    return null;
+  });
+  assert.ok(shallow, 'There is a visible knee-deep target on the west bank');
+  await riverPage.mouse.click(...shallow);
+  await riverPage.waitForFunction(() =>
+    tervainQA.state.waterDepth > 0.24 && tervainQA.wading.wet && tervainQA.wading.impacts > 0 &&
+    tervainQA.audio.wadeCount > 0,
+    null, { timeout: routeTimeout });
+  await snap(riverPage, 'wading');
+  const deep = await riverPage.evaluate(() => {
+    const z = 4.0, x = tervainQA.riverCenter(z);
+    return tervainQA.projectWater(x, z);
+  });
+  assert.equal(await riverPage.evaluate((screen) => tervainQA.pick(...screen)?.water, deep), true);
+  await riverPage.mouse.click(...deep);
+  await riverPage.waitForFunction(() => /deep|channel|current/i.test(document.querySelector('#status').textContent));
+  assert.ok(await riverPage.evaluate(() => {
+    const s = tervainQA.state;
+    return !s.built && s.x < tervainQA.riverCenter(s.z) && s.planned === 0;
+  }));
+  const dry = await riverPage.evaluate(() => {
+    for (const [x, z] of [[-2.1, 4], [-2.5, 3.65], [-3.8, 4]]) {
+      const screen = tervainQA.projectWorld(x, z, 0);
+      const hit = tervainQA.pick(...screen);
+      if (hit?.kind === 'ground' && !hit.water && document.elementFromPoint(...screen)?.id === 'world')
+        return screen;
+    }
+    return null;
+  });
+  assert.ok(dry);
+  await riverPage.mouse.click(...dry);
+  await riverPage.waitForFunction(() => tervainQA.state.waterDepth === 0 && !tervainQA.wading.wet,
+    null, { timeout: routeTimeout });
+  console.log('Clicked into the shallows, heard wading, rejected the deep channel and walked back onto dry land.');
+  await riverContext.close();
   const mobile = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -312,7 +374,7 @@ try {
   console.log(
     'PASS: ' +
       supplied.length +
-      ' catalogued GLBs, hex construction, crafting, storage, gathering, pointer travel, touch, both recordings, combat and saved journey.',
+      ' catalogued GLBs, wading and dry bridge travel, hex construction, touch, both recordings, combat and saved journey.',
   );
 } catch (error) {
   for (const context of browser.contexts())

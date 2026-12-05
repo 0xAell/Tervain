@@ -412,11 +412,18 @@ function frame(now) {
       saveAt = now;
     }
   }
-  if (!paused && view.frame(state, dt, playing) && playing) {
-    const dx = view.river.landed.x - state.x,
-      dz = view.river.landed.y - state.z;
-    const right = dx * Math.cos(view.cameraBearing) - dz * Math.sin(view.cameraBearing);
-    sound.splash(Math.hypot(dx, dz), right / 7);
+  if (!paused) {
+    const landed = view.frame(state, dt, playing);
+    if (playing && landed) {
+      const dx = view.river.landed.x - state.x,
+        dz = view.river.landed.y - state.z;
+      const right = dx * Math.cos(view.cameraBearing) - dz * Math.sin(view.cameraBearing);
+      sound.splash(Math.hypot(dx, dz), right / 7);
+    }
+    if (playing && view.wadingEvent) {
+      const { kind, energy } = view.wadingEvent;
+      sound.wade(kind, energy);
+    }
   }
   requestAnimationFrame(frame);
 }
@@ -452,6 +459,10 @@ async function open() {
       projectWorld(x, z, lift = 0.5) {
         return view.worldToScreen(x, z, lift);
       },
+      projectWater(x, z) { return view.waterToScreen(x, z); },
+      waterAt(x, z) { return core.WaterDepth(x, z, !!state.built); },
+      riverCenter(z) { return core.RiverCenter(z); },
+      get wading() { return view.wading.snapshot; },
       pick(x, y) { return view.pick(x, y); },
       get playing() {
         return playing;
@@ -497,6 +508,7 @@ async function open() {
         return {
           muted: sound.muted,
           splashCount: sound.splashCount,
+          wadeCount: sound.wadeCount,
           waterLevel: sound.waterLevel,
           streams: (sound.loops ?? []).map((m) => ({ ready: m.readyState, paused: m.paused })),
         };

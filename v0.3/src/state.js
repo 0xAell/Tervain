@@ -27,6 +27,7 @@ export function unpackState(values) {
     worldRevision,
     nearNode,
     nearPlacement,
+    waterDepth,
   ] = values;
   return {
     x,
@@ -55,5 +56,6 @@ export function unpackState(values) {
     worldRevision,
     nearNode,
     nearPlacement,
+    waterDepth,
   };
 }

@@ -18,6 +18,7 @@ public sealed partial class Journey
     int next;
     WorkTarget? arrivalAction, activeWork;
     float workTime, strike, roll, rollLock, enemyTimer;
+    const float ShinDepth = .22f;
     int enemyPhase; // Waiting, wind-up, recovery.
     Vector2 rollDirection;
     readonly Queue<string> notices = new();
@@ -26,6 +27,7 @@ public sealed partial class Journey
     public Vector2 Guard { get; private set; } = new(9.4f, -2);
     public float Facing { get; private set; } = 0.6f;
     public float Speed { get; private set; }
+    public float WaterDepth => Vale.WaterDepth(Player, Built);
     public int Timber => Count(Item.Wood);
     public int Rush => Count(Item.Reeds);
     public bool Rope => Count(Item.Rope) > 0;
@@ -59,8 +61,12 @@ public sealed partial class Journey
     {
         Cancel();
         if (!float.IsFinite(x) || !float.IsFinite(z) || MathF.Abs(x) > 21 || MathF.Abs(z) > 14) return false;
-        route = nav.Route(Player, new(x, z), Built, Blocks);
-        if (route.Count == 0) Say("hint", "That hex is blocked. Choose open ground or try the crossing.");
+        var destination = new Vector2(x, z);
+        route = nav.Route(Player, destination, Built, Blocks);
+        if (route.Count == 0)
+            Say("hint", Vale.WaterDepth(destination, Built) > Vale.MaxWadeDepth
+                ? "The current is too deep here. Stay in the shallows or use the crossing."
+                : "That hex is blocked. Choose open ground or try the crossing.");
         return route.Count > 0;
     }
     public int Nearest()
@@ -217,6 +223,7 @@ public sealed partial class Journey
     public void Dodge()
     {
         if (rollLock > 0 || activeWork != null) return;
+        if (WaterDepth >= ShinDepth) return;
         CancelRoute(); roll = .29f; rollLock = .95f; rollDirection = new(MathF.Sin(Facing), MathF.Cos(Facing)); Say("roll", "");
     }
     void Move(Vector2 delta)
@@ -240,15 +247,26 @@ public sealed partial class Journey
     void TickOne(float dt, Vector2 keys, bool sprint)
     {
         var before = Player;
+        float depth = WaterDepth;
+        var current = Vale.WadingCurrent(Player, depth);
+        bool walking = true;
         strike = Math.Max(0, strike - dt); rollLock = Math.Max(0, rollLock - dt);
-        if (roll > 0) { roll = Math.Max(0, roll - dt); Move(rollDirection * (7.1f * dt)); }
+        if (roll > 0 && depth >= ShinDepth) roll = 0;
+        if (roll > 0)
+        {
+            roll = Math.Max(0, roll - dt);
+            var velocity = rollDirection * (7.1f * Vale.SpeedFactor(Player, rollDirection, Built));
+            Move((velocity + current) * dt);
+        }
         else if (keys.LengthSquared() > .001f)
         {
             Cancel(); var d = Vector2.Normalize(keys); Facing = MathF.Atan2(d.X, d.Y);
-            Move(d * ((sprint ? 5.2f : 3.35f) * Vale.SpeedFactor(Player, d, Built) * dt));
+            float pace = 3.35f + (sprint ? 1.85f * SprintRoom(depth) : 0);
+            Move((d * (pace * Vale.SpeedFactor(Player, d, Built)) + current) * dt);
         }
         else if (activeWork is WorkTarget work)
         {
+            walking = false;
             workTime += dt; if (workTime >= WorkDuration(work)) Complete(work);
         }
         else if (next < route.Count)
@@ -258,7 +276,10 @@ public sealed partial class Journey
             {
                 var d = delta / len;
                 Facing = MathF.Atan2(d.X, d.Y);
-                Move(d * Math.Min(4.2f * Vale.SpeedFactor(Player, d, Built) * dt, len));
+                // Keep the chosen route, leaning against sideways flow and gaining pace downstream.
+                float pace = 3.35f + .85f * SprintRoom(depth);
+                float speed = pace * Vale.SpeedFactor(Player, d, Built) + Vector2.Dot(current, d);
+                Move(d * Math.Min(speed * dt, len));
             }
             if (Vector2.DistanceSquared(Player, route[next]) < .000004f) next++;
             if (next >= route.Count)
@@ -267,10 +288,21 @@ public sealed partial class Journey
                 if (target.HasValue) Begin(target.Value);
             }
         }
-        Speed = dt > 0 ? Vector2.Distance(before, Player) / dt : 0;
-        if (Speed > 0.01f) Dirty = true;
+        else
+        {
+            walking = false;
+            if (strike == 0 && current != Vector2.Zero) Move(current * (.3f * dt));
+        }
+        float distance = Vector2.Distance(before, Player);
+        Speed = walking ? distance / dt : 0;
+        if (distance > .01f * dt) Dirty = true;
         TickWorld(dt);
         if (Built && GuardHp > 0) TickGuard(dt);
+    }
+    static float SprintRoom(float depth)
+    {
+        var wet = Math.Clamp((depth - .05f) / (ShinDepth - .05f), 0, 1);
+        return 1 - wet * wet * (3 - 2 * wet);
     }
     void TickGuard(float dt)
     {

@@ -11,7 +11,7 @@ public static partial class Bridge
 {
     static Journey game = new();
     public static void Main() { }
-    [JSExport] public static string Version() => "0.3.6";
+    [JSExport] public static string Version() => "0.3.7";
     [JSExport] public static double RiverCenter(double z) => Vale.RiverX((float)z);
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
@@ -27,6 +27,8 @@ public static partial class Bridge
     [JSExport] public static double[] Site(int i) => [Vale.Sites[i].X, Vale.Sites[i].Z];
     [JSExport] public static double Height(double x, double z) => Vale.Ground((float)x, (float)z);
     [JSExport] public static double Bank(double x, double z) => Vale.Bank((float)x, (float)z);
+    [JSExport] public static double WaterDepth(double x, double z, bool built) =>
+        Vale.WaterDepth(new((float)x, (float)z), built);
     [JSExport] public static string World() => game.ReadWorld();
     [JSExport] public static string Scenery() => ValeScenery.Read();
     [JSExport] public static void VisitNode(int id) => game.VisitNode(id);
@@ -73,5 +75,6 @@ public static partial class Bridge
         game.Timber,game.Rush,game.Rope?1:0,game.Built?1:0,game.Bell?1:0,game.Hp,
         game.Guard.X,game.Guard.Y,game.GuardHp,game.GuardPhase,game.Strike,game.Roll,
         game.Work,game.WorkFraction,game.Nearest(),game.ObjectiveSite,game.Dirty?1:0,game.Planned,
-        Vale.Surface(game.Player,game.Built),game.WorldRevision,game.NearNode(),game.NearPlacement()];
+        Vale.Surface(game.Player,game.Built),game.WorldRevision,game.NearNode(),game.NearPlacement(),
+        game.WaterDepth];
 }
