@@ -1,14 +1,14 @@
-# The Reed Crossing · Tervain 0.3.1
+# The Reed Crossing · Tervain 0.3.2
 
 Spring floodwater carried off the middle of Rillford’s footbridge. Start beside the ferryman’s house, gather stormfall timber and rushes, and use the workbench to braid a rope. Once the deck is back in place, the road leads across the river to the barrow guard and the village bell.
 
-At dusk, jade, amber and mauve rivercaps light the banks. Lower the camera at the ferry to watch the trout swim under the skiff, breach and leave two widening rings where it lands. Its splash moves across the stereo field as you turn.
+Torren tends the west landing. Speak to him for directions at any point. Reeds, schist and a moored skiff line the water. From the bridge, watch the trout breach and listen for the soft splash on the side where it lands. The journal’s water-volume slider controls the current and the splash independently of combat and the bell.
 
-![The traveler at Rillford’s lantern-lit crossing](docs/rillford.webp)
+![Torren and the traveler on the west bank](docs/rillford.webp)
 
 ## Play
 
-Select **New Journey** or **Continue**. Select the objective in the upper left to walk to its landmark. Click or tap the ground to set your own route. Selecting a resource or workbench walks up to it and starts the action. The guard has a visible wind-up. Get close to strike or dodge through its attack. The journal saves your position, supplies and progress on this browser.
+Open the [browser game](https://0xaell.github.io/Tervain/v0.3/) and select **New Journey** or **Continue**. Select the objective in the upper left to walk to its landmark. Click or tap the ground to set your own route. Selecting a resource or workbench walks up to it and starts the action. The guard has a visible wind-up. Get close to strike or dodge through its attack. The journal saves your position, supplies and progress on this browser.
 
 | Input | Action |
 | --- | --- |
@@ -34,24 +34,24 @@ With a local preview running, use `npm run test:browser -- http://127.0.0.1:4173
 
 ## Replace a model
 
-Base model PRs on `v0.3/vale-crossing` while the release PR is open. [0.3 development branch](https://github.com/0xAell/Tervain/tree/v0.3/vale-crossing).
+![The traveler, Torren and barrow sentinel in their game rigs](docs/rillford-cast.webp)
+
+Base new model PRs on `main`. The live scene uses assets from the Vale kit and the 0.3 Blender library.
 
 1. Export a self-contained glTF 2 `.glb` with materials and textures embedded. Use Y up and orient a character toward positive Z. Put new files in `v0.3/public/models/`.
-2. Edit that slot in `models.json`. Set `source` to its repository-relative path, such as `v0.3/public/models/ferry-skiff.glb`. The loader centers the base on the ground, scales to `height` in metres and applies optional `yaw` in radians. For a replacement oak, remove the existing asset’s `surface` setting so its own leaf material is used.
+2. Edit that slot in `models.json`. Set `source` to its repository-relative path, such as `v0.3/public/models/ferry-skiff.glb`. The loader centers the base on the ground, scales to `height` in metres and applies optional `yaw` in radians.
 3. For characters, map `clips` to the names in the GLB. Use the existing mappings as examples. Include the artist, source and redistribution terms in `public/credits.html` and add the applicable notice under `licenses/`.
 4. Build and play near the changed landmark. Include an in-game screenshot and the slot name in the PR. For bridge changes, walk across the repaired deck. For characters, check the feet, turns and action animations.
 
 | Slots | Assets in this release |
 | --- | --- |
-| `traveler`, `guard` | Two rigged KayKit characters from Tervain’s 0.2 model library |
-| `pine`, `oak`, `stone` | Shore pine, broadleaf oak and intertidal schist from Tervain |
-| `barrel`, `crate`, `bench` | Tervain’s coopered barrel, wooden crate and workbench |
-| `cottage`, `bell`, `skiff` | Original placeholder cottages, bronze bell tower and ferry skiff |
-| `timber`, `rush` | Original stormfall pile and river rushes |
-| `bridgeBroken`, `bridgeBuilt` | Two playable states of the same timber crossing |
-| `riverCap`, `riverTrout` | Original faceted rivercaps and an animated, fork-tailed trout |
+| `traveler`, `ferryman`, `guard` | Three 15-joint characters with travel, work, conversation and combat animations |
+| `pine`, `oak`, `birch`, `stone`, `shrub`, `nettle` | Silver fir, ancient oak, coastal birch, schist and riverside plants |
+| `cottage`, `reedhouse`, `posthouse`, `bell`, `sign` | Tiled house, thatched cottage, trading pavilion, belfry and ferry sign |
+| `barrel`, `crate`, `bench`, `timber`, `rush` | Supplies, a workbench, stormfall timber and river rushes |
+| `skiff`, `riverTrout`, `bridgeBroken`, `bridgeBuilt` | Moored skiff, fork-tailed trout and two states of the same timber bridge |
 
-A mature rivercap is 2.67 m tall before the colony scales it. The cap’s jade, amber or mauve gills carry the most light along its rim. The trout faces local positive Z. Its 0.58 m height includes the fins. Map an optional looping `Swim` clip in the manifest. The world supplies the travel, breach and matching rings.
+The cast is grounded at the feet and faces local positive Z. Rebuild its GLBs in background Blender with `blender -b -P v0.3/tools/build_actors.py` from the repository root. The traveler and sentinel use the contributor’s original mesh builders. Torren’s cap, oilskin, rope coil and gestures were made for the ferry. The game loads the checked-in GLBs directly.
 
 The bridge is scaled to an 8.8 m span along local X. The top of the deck sits about 0.43 m above the model’s lowest point, with a 1.78 m wide walking surface. Building and landmark collision lives in the C# world, independently of uploaded art. A missing slot model falls back to original geometry.
 

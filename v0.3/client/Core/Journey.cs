@@ -84,6 +84,19 @@ public sealed class Journey
     }
     void Begin(int i)
     {
+        if (i == 5)
+        {
+            var toward = Vale.Sites[i].At - Player;
+            Facing = MathF.Atan2(toward.X, toward.Y);
+            var line = Bell ? "Hear that? The grain carts can cross before sundown." :
+                Built ? (GuardHp > 0 ? "Watch the sentinel’s shield. When it drops, strike." : "Give the bell a pull. They’re waiting for us upriver.") :
+                Rope ? "Good rope. Lash the timbers to the posts on this bank." :
+                Rush > 0 ? "My bench is by the house. Twist those rushes tight." :
+                Timber > 0 ? "Cut the rushes south of my boat. The flood spared a good stand." :
+                "The flood took our span. There’s sound timber on the track behind my house.";
+            Say("talk", "Torren: " + line);
+            return;
+        }
         var text = i switch
         {
             0 when Timber > 0 || Built => "You have enough stormfall timber.",

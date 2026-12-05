@@ -9,6 +9,9 @@ static void Travel(Journey j,int site){
     throw new Exception("Could not reach "+Vale.Sites[site].Name);
 }
 var g=new Journey();
+var conversation=new Journey();
+Travel(conversation,5);
+Check(conversation.ReadNotice().StartsWith("talk|Torren") && conversation.Timber==0 && conversation.Work<0,"Torren gives directions without consuming supplies");
 Check(g.Player==Vale.Arrival && g.Hp==3,"arrival on the west bank");
 Check(!g.Go(Vale.Sites[4].Approach.X,Vale.Sites[4].Approach.Y),"unbuilt crossing blocks a route across the river");
 Check(!g.Go(float.NaN,0),"invalid ray target rejected");

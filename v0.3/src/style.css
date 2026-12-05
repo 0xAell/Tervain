@@ -1,9 +1,9 @@
 :root {
   color-scheme: dark;
-  --ink: #182c2a;
+  --ink: #253236;
   --paper: #f3e9d3;
-  --gold: #eed298;
-  --line: #dad2ab55;
+  --gold: #e8c587;
+  --line: #d9c29b70;
 }
 * {
   box-sizing: border-box;
@@ -51,8 +51,8 @@ a:focus-visible {
   align-items: center;
   pointer-events: none;
   background:
-    linear-gradient(90deg, #112825d9, #132b267a 33%, transparent 72%),
-    linear-gradient(0deg, #102724ae, transparent 25%);
+    linear-gradient(90deg, #263a36e3, #2941398f 33%, transparent 72%),
+    linear-gradient(0deg, #203733b5, transparent 25%);
 }
 .cover {
   margin-left: clamp(28px, 7vw, 132px);
@@ -161,7 +161,7 @@ footer a {
 nav button,
 .verbs button,
 #use {
-  background: #192e2aee;
+  background: #263332ee;
   color: #f7ecd2;
   box-shadow: 0 2px 12px #14292038;
   border: 1px solid var(--line);
@@ -279,7 +279,7 @@ kbd {
   bottom: 118px;
   max-width: min(88vw, 530px);
   padding: 5px 12px;
-  background: #1c302bec;
+  background: #243334ed;
   font: 15px/1.4 Georgia;
   color: var(--paper);
   border-radius: 2px;
@@ -300,7 +300,7 @@ kbd {
 }
 dialog {
   width: min(420px, 90vw);
-  background: #20362e;
+  background: #293a38;
   color: var(--paper);
   border: 1px solid #b89f6b;
   padding: 28px;
@@ -371,7 +371,7 @@ dialog .text {
     max-width: 260px;
   }
   .veil {
-    background: linear-gradient(90deg, #132a24d9, #162e2488 65%, #18332933);
+    background: linear-gradient(90deg, #243b36eb, #28423999 65%, #243a3833);
   }
 }
 @media (max-height: 430px) {
@@ -394,4 +394,21 @@ dialog .text {
   .verbs {
     bottom: 8px;
   }
+}
+
+.water-level {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 1.25rem;
+}
+#water-level {
+  width: 100%;
+  accent-color: var(--gold);
+  margin: 0.65rem 0 0.5rem;
+}
+#water-value {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+  color: var(--gold);
 }

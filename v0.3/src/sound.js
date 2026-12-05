@@ -4,12 +4,12 @@ function waterImpact(ctx) {
     duration = 0.5;
   const buffer = ctx.createBuffer(1, Math.ceil(rate * duration), rate);
   const wave = buffer.getChannelData(0);
-  const cutoff = 1 - Math.exp(-6400 / rate),
+  const cutoff = 1 - Math.exp(-3000 / rate),
     lowCutoff = 1 - Math.exp(-900 / rate);
   const droplets = [
-    [0.052, 380, 0.18],
-    [0.107, 550, 0.12],
-    [0.193, 690, 0.07],
+    [0.07, 198, 0.07],
+    [0.14, 249, 0.045],
+    [0.22, 287, 0.022],
   ];
   let seed = 31399,
     noise = 0,
@@ -20,10 +20,10 @@ function waterImpact(ctx) {
     noise += (seed / 2147483648 - 1 - noise) * cutoff;
     low += (noise - low) * lowCutoff;
     let sample =
-      0.64 *
+      0.4 *
       Math.sin(2 * Math.PI * (91 * t + (38 * (1 - Math.exp(-12 * t))) / 12)) *
       Math.exp(-18 * t);
-    sample += 1.1 * (noise - low) * Math.exp(-11 * t);
+    sample += 0.44 * (noise - low) * Math.exp(-11 * t);
     for (const [at, pitch, level] of droplets) {
       const d = t - at;
       if (d >= 0)
@@ -33,7 +33,7 @@ function waterImpact(ctx) {
           (1 - Math.exp(-240 * d)) *
           Math.exp(-30 * d);
     }
-    wave[i] = sample * Math.min(1, t / 0.006) * Math.min(1, (duration - t) / 0.03);
+    wave[i] = sample * Math.min(1, t / 0.025) * Math.min(1, (duration - t) / 0.03);
   }
   return buffer;
 }
@@ -42,37 +42,85 @@ export class Soundscape {
   constructor() {
     this.splashCount = 0;
     let muted = false;
+    this.waterLevel = 0.48;
     try {
       muted = localStorage.getItem('tervain:0.3:muted') === '1';
+      const stored = localStorage.getItem('tervain:0.3:water');
+      if (stored !== null && Number.isFinite(Number(stored)))
+        this.waterLevel = Math.max(0, Math.min(1, Number(stored)));
     } catch {}
     this.muted = muted || new URLSearchParams(location.search).get('mute') === '1';
   }
+  setWater(value) {
+    if (!Number.isFinite(value)) return;
+    this.waterLevel = Math.max(0, Math.min(1, value));
+    try {
+      localStorage.setItem('tervain:0.3:water', String(this.waterLevel));
+    } catch {}
+    if (this.ctx) this.waterGain.gain.setTargetAtTime(this.waterLevel, this.ctx.currentTime, 0.045);
+  }
   start() {
     if (!this.ctx) {
-      this.ctx = new AudioContext();
-      this.gain = this.ctx.createGain();
-      this.gain.connect(this.ctx.destination);
-      this.loops = ['audio/river.m4a', 'audio/water.mp3'].map((url, i) => {
-        const m = new Audio();
-        m.preload = 'none';
-        m.src = new URL(url, document.baseURI).href;
-        m.loop = true;
-        m.volume = i ? 0.19 : 0.33;
-        return m;
+      const ctx = (this.ctx = new AudioContext());
+      this.master = ctx.createGain();
+      this.master.gain.value = 0;
+      this.master.connect(ctx.destination);
+      this.gain = ctx.createGain();
+      this.gain.gain.value = 0.22;
+      this.gain.connect(this.master);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 1850;
+      filter.Q.value = 0.55;
+      const shelf = ctx.createBiquadFilter();
+      shelf.type = 'highshelf';
+      shelf.frequency.value = 1350;
+      shelf.gain.value = -5.5;
+      this.waterGain = ctx.createGain();
+      this.waterGain.gain.value = this.waterLevel;
+      this.waterGain.connect(filter).connect(shelf).connect(this.master);
+      this.shore = ctx.createGain();
+      this.shore.gain.value = 0.65;
+      this.shore.connect(this.waterGain);
+      this.loops = ['audio/ferry-current.m4a', 'audio/water.mp3'].map((url, i) => {
+        const media = new Audio();
+        media.preload = 'none';
+        media.loop = true;
+        media.src = new URL(url, document.baseURI).href;
+        const level = ctx.createGain();
+        level.gain.value = i ? 0.24 : 0.76;
+        ctx.createMediaElementSource(media).connect(level).connect(this.shore);
+        return media;
       });
+      this.splashBuffer = waterImpact(ctx);
     }
     this.playing = true;
     this.sync();
   }
+  riverDistance(distance) {
+    if (this.ctx)
+      this.shore.gain.setTargetAtTime(
+        0.28 + 0.72 * Math.exp(-Math.max(0, distance) / 7),
+        this.ctx.currentTime,
+        0.36,
+      );
+  }
   sync() {
     if (!this.ctx) return;
-    this.gain.gain.value = this.muted ? 0 : 0.22;
-    if (this.playing && !this.muted) this.splashBuffer ??= waterImpact(this.ctx);
-    for (const m of this.loops) {
-      if (this.playing && !this.muted) {
-        void this.ctx.resume().catch(() => {});
-        void m.play().catch(() => {});
-      } else m.pause();
+    clearTimeout(this.fadeTimer);
+    const audible = this.playing && !this.muted;
+    this.master.gain.setTargetAtTime(
+      audible ? 0.84 : 0,
+      this.ctx.currentTime,
+      audible ? 0.075 : 0.022,
+    );
+    if (audible) {
+      void this.ctx.resume().catch(() => {});
+      for (const m of this.loops) void m.play().catch(() => {});
+    } else {
+      this.fadeTimer = setTimeout(() => {
+        if (!this.playing || this.muted) for (const m of this.loops) m.pause();
+      }, 120);
     }
   }
   pause() {
@@ -87,14 +135,14 @@ export class Soundscape {
     this.sync();
   }
   splash(distance, pan) {
-    if (!this.ctx || this.muted || !this.playing || distance >= 13) return;
+    if (!this.ctx || this.muted || !this.playing || this.waterLevel === 0 || distance >= 13) return;
     const source = this.ctx.createBufferSource(),
       level = this.ctx.createGain(),
       stereo = this.ctx.createStereoPanner();
     source.buffer = this.splashBuffer;
-    level.gain.value = 0.85 * (1 - distance / 13) ** 2;
-    stereo.pan.value = Math.max(-0.85, Math.min(0.85, pan));
-    source.connect(level).connect(stereo).connect(this.gain);
+    level.gain.value = 0.26 * (1 - distance / 13) ** 2;
+    stereo.pan.value = Math.max(-0.66, Math.min(0.66, pan));
+    source.connect(level).connect(stereo).connect(this.waterGain);
     source.onended = () => {
       source.disconnect();
       level.disconnect();
