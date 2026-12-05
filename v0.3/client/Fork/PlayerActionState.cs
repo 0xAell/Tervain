@@ -10,19 +10,21 @@ internal sealed class PlayerActionState<T> where T : struct, IEquatable<T>
     double duration;
 
     internal T? Current { get; private set; }
+    internal double ScheduledEnd => startedAt + duration;
 
     internal void Start(T action, double now, double seconds)
     {
         Current = action;
         startedAt = now;
-        duration = seconds;
+        // The upstream client RequestManager rounds queued work windows to milliseconds.
+        duration = Math.Round(seconds * 1000d) / 1000d;
     }
 
     internal float Progress(double now) => Current.HasValue
         ? (float)(duration <= 0 ? 1 : Math.Clamp((now - startedAt) / duration, 0, 1))
         : 0;
 
-    internal bool Due(double now) => Current.HasValue && now - startedAt >= duration;
+    internal bool Due(double now) => Current.HasValue && now >= ScheduledEnd;
 
     internal bool TryConsume(T request, double now)
     {

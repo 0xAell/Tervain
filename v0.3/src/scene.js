@@ -758,6 +758,8 @@ export class ValeScene {
     this.ray = new T.Raycaster();
     this.waterPlane = new T.Plane(V(0, 1, 0));
     this.waterPoint = V();
+    this.steeringPlane = new T.Plane(V(0, 1, 0));
+    this.steeringPoint = V();
     this.bedRay = new T.Raycaster(V(), V(0, -1, 0));
     this.point = new T.Vector2();
     this.resize();
@@ -934,6 +936,18 @@ export class ValeScene {
     const b = this.canvas.getBoundingClientRect();
     this.point.set(((clientX - b.left) / b.width) * 2 - 1, 1 - ((clientY - b.top) / b.height) * 2);
     this.ray.setFromCamera(this.point, this.camera);
+  }
+  // BitCraft HoldToMoveController.GetMoveDirection projects onto the player's plane.
+  holdDirection(clientX, clientY, player) {
+    this.pointerRay(clientX, clientY);
+    this.steeringPlane.constant = -player.ground;
+    const ray = this.ray.ray;
+    const point = ray.intersectPlane(this.steeringPlane, this.steeringPoint);
+    const dx = point ? point.x - player.x : ray.direction.x;
+    const dz = point ? point.z - player.z : ray.direction.z;
+    const length = Math.hypot(dx, dz);
+    // The Vale's two body radii are 0.36 m.
+    return length > (point ? 0.36 : 0) ? [dx / length, dz / length] : [0, 0];
   }
   preview(clientX, clientY, recipeId = null, rotation = 0) {
     if (!recipeId) {

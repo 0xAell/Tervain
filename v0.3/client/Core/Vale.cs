@@ -259,17 +259,32 @@ public sealed class Navigator
     {
         var raw = nodes.Select(hex => hex.Center()).ToList();
         if (raw[^1] != to) raw.Add(to);
-        var result = new List<Vector2>();
+        var result = new List<Vector2> { from };
         var anchor = from;
         for (var i = 0; i < raw.Count;)
         {
             var last = i;
             while (last + 1 < raw.Count && Vale.Segment(anchor, raw[last + 1], built, occupied)) last++;
             anchor = raw[last];
-            result.Add(anchor);
+            if (anchor != result[^1]) result.Add(anchor);
             i = last + 1;
         }
-        return result;
+        var rounded = PathCorners.CutCorners(result, CanTraverse, CanCutPath);
+        if (rounded.Count > 1) rounded.RemoveAt(0);
+        return rounded;
+
+        bool CanTraverse(Vector2 a, Vector2 b) => Vale.Segment(a, b, built, occupied);
+        bool CanCutPath(Vector2 a, Vector2 b)
+        {
+            // Do not introduce a bridge or wading transition in a corner shortcut.
+            int surface = SurfaceKind(a);
+            int steps = Math.Max(1, (int)MathF.Ceiling(Vector2.Distance(a, b) / .16f));
+            for (int i = 1; i <= steps; i++)
+                if (SurfaceKind(Vector2.Lerp(a, b, (float)i / steps)) != surface) return false;
+            return CanTraverse(a, b);
+        }
+        int SurfaceKind(Vector2 point) =>
+            built && Vale.Deck(point) ? 2 : Vale.WaterDepth(point, built) > .05f ? 1 : 0;
     }
 
     public List<Vector2> Approach(Vector2 from, Vector2 target, float reach, bool built, Func<Vector2, bool> occupied = null)

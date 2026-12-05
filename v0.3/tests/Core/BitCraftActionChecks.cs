@@ -23,6 +23,15 @@ internal static class BitCraftActionChecks
         check(partial.Completed(2) == 1 && partial.Refundable(2) == 0 && !partial.Finished(2),
             "the BitCraft cancellation rule credits completed crafts and refunds full unworked crafts");
 
+        check(MathF.Abs(ProfessionWork.ExtractionDuration(1.8f, 1.2f, 1.3f) - 1.2f) < .0001f,
+            "BitCraft extraction adds both speed bonuses before dividing the recipe duration");
+        action.Start(12, 20, .7824);
+        check(Math.Abs(action.ScheduledEnd - 20.782) < .000001 && action.Due(20.8),
+            "BitCraft request timing rounds the queued window to milliseconds");
+        action.Start(12, action.ScheduledEnd, .7824);
+        check(Math.Abs(action.ScheduledEnd - 21.564) < .000001,
+            "the next queued window begins at the previous scheduled end");
+
         var job = RopeBatch();
         job.CraftBatch("rope", 3);
         check(job.Rush == 2 && !job.Rope && Snapshot(job).CraftJobs.Single() == new SavedCraftJob("rope", 3, 0),

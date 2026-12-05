@@ -17,6 +17,7 @@ internal partial class SaveContext : JsonSerializerContext { }
 public sealed partial class Journey
 {
     readonly Navigator nav = new();
+    readonly BitCraft.WasdDirection wasd = new();
     readonly BitCraft.PlayerActionState<WorkTarget> workAction = new();
     List<Vector2> route = [];
     int next;
@@ -62,7 +63,7 @@ public sealed partial class Journey
     float WorkDuration(WorkTarget target) => target.Kind switch
     {
         ActionKind.Site => target.Id is 3 or LampSite or WagonSite ? 1.2f : .65f,
-        ActionKind.Gather => Math.Max(.52f, 1.05f - .042f * (Rank(experience[(int)SkillFor(GetNode(target.Id).Output)]).Level - 1)),
+        ActionKind.Gather => GatherDuration(GetNode(target.Id)),
         ActionKind.Uproot => Count(Item.Hatchet) > 0 ? .95f : 1.35f,
         ActionKind.Craft => .85f / CraftSteps(Recipes[target.Id]),
         ActionKind.Build => 2.35f / GetPlacement(target.Id).Recipe.ConstructionActions,
@@ -171,11 +172,11 @@ public sealed partial class Journey
         else if (site >= 0) Visit(site);
         else Say("hint", "Approach an object, or select it to walk there.");
     }
-    void StartWork(WorkTarget target, Vector2 at)
+    void StartWork(WorkTarget target, Vector2 at, double? previousEnd = null)
     {
         var look = at - Player;
         if (look.LengthSquared() > .001f) Facing = MathF.Atan2(look.X, look.Y);
-        workAction.Start(target, simulationTime, WorkDuration(target));
+        workAction.Start(target, previousEnd ?? simulationTime, WorkDuration(target));
         Speed = 0;
     }
     void Begin(WorkTarget target)
@@ -258,14 +259,14 @@ public sealed partial class Journey
         StartWork(new(ActionKind.Site, i), Vale.Sites[i].At);
     }
     void Speak(int site, string name, string line, string clip) => Say("talk", $"{name}: {line}|{site}|{clip}");
-    void Complete(WorkTarget target)
+    void Complete(WorkTarget target, double scheduledEnd)
     {
         switch (target.Kind)
         {
             case ActionKind.Gather:
-            case ActionKind.Uproot: CompleteHarvest(target); return;
-            case ActionKind.Craft: CompleteCraft(target); return;
-            case ActionKind.Build: CompleteConstruction(target.Id); return;
+            case ActionKind.Uproot: CompleteHarvest(target, scheduledEnd); return;
+            case ActionKind.Craft: CompleteCraft(target, scheduledEnd); return;
+            case ActionKind.Build: CompleteConstruction(target.Id, scheduledEnd); return;
             case ActionKind.Placed:
                 Hp = DndEncounter.PlayerMaxHp; Dirty = true; Say("rest", "You warm your hands and recover your health."); return;
         }
@@ -314,6 +315,8 @@ public sealed partial class Journey
             if (Vale.Segment(Player, z, Built, Blocks)) Player = z;
         }
     }
+    public void ReleaseMovement() => wasd.Reset();
+
     public void Tick(float elapsed, float x, float z, bool sprint, int speakingTo = -1)
     {
         if (!float.IsFinite(elapsed) || !float.IsFinite(x) || !float.IsFinite(z)) return;
@@ -327,6 +330,7 @@ public sealed partial class Journey
         enemyFlash = Math.Max(0, enemyFlash - dt);
         if (CombatLocked)
         {
+            ReleaseMovement();
             TickEncounter(dt);
             TickWorld(dt);
             if (combatResidentSite >= 0) TickResidents(dt, combatResidentSite, onlyRetreat: true);
@@ -338,22 +342,29 @@ public sealed partial class Journey
         bool walking = true;
         rollLock = Math.Max(0, rollLock - dt);
         if (roll > 0 && depth >= ShinDepth) roll = 0;
+        bool manualIntent = keys.LengthSquared() > .001f;
+        if (!manualIntent || roll > 0) ReleaseMovement();
         if (roll > 0)
         {
             roll = Math.Max(0, roll - dt);
             var velocity = rollDirection * (7.1f * Vale.SpeedFactor(Player, rollDirection, Built));
             Move((velocity + current) * dt);
         }
-        else if (keys.LengthSquared() > .001f)
+        else if (manualIntent)
         {
-            Cancel(); var d = Vector2.Normalize(keys); Facing = MathF.Atan2(d.X, d.Y);
+            // Manual intent takes over before we test whether the next step is walkable.
+            if (!wasd.IsMoving || Planned > 0 || activeWork.HasValue) Cancel();
+            var direction = wasd.Steer(Vector2.Normalize(keys), dt);
+            float strength = direction.Length();
+            var heading = strength > .001f ? direction / strength : Vector2.Zero;
+            if (heading != Vector2.Zero) Facing = MathF.Atan2(heading.X, heading.Y);
             float pace = 3.35f + (sprint ? 1.85f * SprintRoom(depth) : 0);
-            Move((d * (pace * Vale.SpeedFactor(Player, d, Built)) + current) * dt);
+            Move((direction * (pace * Vale.SpeedFactor(Player, heading, Built)) + current) * dt);
         }
         else if (activeWork is WorkTarget work)
         {
             walking = false;
-            if (workAction.Due(simulationTime) && workAction.TryConsume(work, simulationTime)) Complete(work);
+            if (workAction.Due(simulationTime) && workAction.TryConsume(work, simulationTime)) Complete(work, workAction.ScheduledEnd);
         }
         else if (next < route.Count)
         {

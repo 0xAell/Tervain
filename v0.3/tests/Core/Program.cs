@@ -124,6 +124,8 @@ WorldChecks.Run(Check);
 FieldWorkChecks.Run(Check);
 BitCraftActionChecks.Run(Check);
 BitCraftNavigationChecks.Run(Check);
+BitCraftPathCornerChecks.Run(Check);
+BitCraftMovementChecks.Run(Check);
 BitCraftPocketChecks.Run(Check);
 BitCraftProjectChecks.Run(Check);
 DndEncounterChecks.Run(Check);

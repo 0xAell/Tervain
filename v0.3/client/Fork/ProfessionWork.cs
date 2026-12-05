@@ -6,6 +6,10 @@ namespace BitCraft;
 
 internal static class ProfessionWork
 {
+    // BitCraft's client RequestManager applies both additive speed bonuses to the recipe.
+    internal static float ExtractionDuration(float recipeSeconds, float skillSpeed, float gatheringSpeed) =>
+        recipeSeconds / (skillSpeed + gatheringSpeed - 1f);
+
     internal static (int Progress, int ExperienceHits) Hits(int remaining, float toolPower, int bonus, float critical)
     {
         int ordinary = (int)MathF.Round(toolPower, MidpointRounding.AwayFromZero) + bonus;
