@@ -63,6 +63,7 @@ public sealed partial class Journey
     {
         ActionKind.Site => target.Id == 3 ? 1.2f : .65f,
         ActionKind.Gather => Math.Max(.52f, 1.05f - .042f * (Rank(experience[(int)SkillFor(GetNode(target.Id).Output)]).Level - 1)),
+        ActionKind.Uproot => Count(Item.Hatchet) > 0 ? .95f : 1.35f,
         ActionKind.Craft => .85f / CraftSteps(Recipes[target.Id]),
         ActionKind.Build => 2.35f / GetPlacement(target.Id).Recipe.ConstructionActions,
         _ => 1.5f,
@@ -173,6 +174,7 @@ public sealed partial class Journey
                 if (Vale.InReach(Player, ResidentPosition(target.Id), s.Reach + .02f, Built, Blocks)) BeginSite(target.Id);
                 break;
             case ActionKind.Gather:
+            case ActionKind.Uproot:
                 var node = GetNode(target.Id);
                 if (node != null && Vale.InReach(Player, node.At, node.Reach + .02f, Built, Blocks)) StartGather(node, target);
                 break;
@@ -241,7 +243,8 @@ public sealed partial class Journey
     {
         switch (target.Kind)
         {
-            case ActionKind.Gather: CompleteHarvest(target); return;
+            case ActionKind.Gather:
+            case ActionKind.Uproot: CompleteHarvest(target); return;
             case ActionKind.Craft: CompleteCraft(target); return;
             case ActionKind.Build: CompleteConstruction(target.Id); return;
             case ActionKind.Placed:

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { fieldSfx } from '../src/sfx-manifest.js';
+import release from '../package.json' with { type: 'json' };
 
 const base = new URL(process.argv[2] ?? 'http://127.0.0.1:4173/');
 base.searchParams.set('qa', '1');
@@ -97,7 +98,7 @@ try {
   await snap(page, 'title');
   await page.locator('#start').click();
   await page.waitForFunction(() => window.tervainQA?.playing && window.tervainQA.draws > 0);
-  assert.equal(await page.evaluate(() => tervainQA.version), '0.7.0');
+  assert.equal(await page.evaluate(() => tervainQA.version), release.version);
   await actionCues(page, [
     ['#objective', 'movement', 'objective'],
     ['#pack-toggle', 'storage', 'inventory'],
@@ -495,6 +496,21 @@ try {
     await page.locator('#structure-list button').filter({ hasText: 'Supply crate' }).click();
   };
   await gather('Windfall fir', 'wood', 3);
+  const stump = await page.evaluate(() => tervainQA.world.nodes.find((node) => node.stage === 'stump'));
+  assert.ok(stump, 'Chopping a fir ends with its stump still in the ground');
+  const stumpTarget = await findTarget(page, { node: stump });
+  assert.ok(stumpTarget, 'The stump is a selectable world object');
+  await page.mouse.move(...stumpTarget);
+  await page.locator('#target-hover').filter({ hasText: 'Fir stump' }).waitFor();
+  await page.mouse.click(...stumpTarget);
+  await actionCues(page, [['#target-action', 'gather', 'timber']]);
+  await snap(page, 'fir-stump');
+  const timberBefore = await page.evaluate(() => tervainQA.world.inventory.find(({ id }) => id === 'wood').count);
+  await page.getByRole('button', { name: 'Uproot stump', exact: true }).click();
+  await page.waitForFunction((id) => tervainQA.world.nodes.find((node) => node.id === id).stage === 'cleared', stump.id);
+  assert.equal(await page.evaluate(() => tervainQA.world.inventory.find(({ id }) => id === 'wood').count), timberBefore + 1);
+  assert.equal(await findTarget(page, { node: stump }), null, 'The uprooted stump leaves no selectable object');
+  await page.locator('#target').waitFor({ state: 'hidden' });
   await openCrate();
   await page.getByRole('button', { name: 'Add materials', exact: true }).click();
   await page.waitForFunction((id) => {
@@ -517,6 +533,8 @@ try {
   await page.locator('#pause').click();
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+  assert.equal(await page.evaluate((id) => tervainQA.world.nodes.find((node) => node.id === id).stage, stump.id),
+    'cleared', 'The cleared fir stays cleared after a reload');
   assert.equal(await page.evaluate((id) => tervainQA.world.placements.find((p) => p.id === id).workDone, plan.id),
     partialWork, 'Partially funded labor survives reload');
   assert.ok(await page.evaluate(() => tervainQA.state.work < 0 &&
@@ -557,7 +575,7 @@ try {
     const crate = tervainQA.world.placements.find(({ slot }) => slot === 'crate');
     return [crate.q, crate.r, crate.rotation, crate.stored[0].id];
   }), [crate.q, crate.r, 1, 'stone']);
-  console.log('Gathered continuously, restored a paid crafting batch and partially funded labor, built the crate, and saved its contents.');
+  console.log('Felled a fir and uprooted its stump, restored crafting and project labor, then built the crate and saved its contents.');
   // Release the desktop WebGL context before a small software-rendering runner starts the phone.
   await ctx.close();
   const residentContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });

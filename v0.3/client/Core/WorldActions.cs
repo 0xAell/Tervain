@@ -11,14 +11,15 @@ namespace Tervain;
 internal sealed record ItemAmount(string Id, string Name, int Count, bool Bound = false);
 internal sealed record RecipeView(string Id, string Name, string Kind, string Station, string Slot, ItemAmount[] Cost,
     bool CanMake, string Description, int MaxBatch, int Batch = 0, int Progress = 0, int WorkRequired = 0);
-internal sealed record GatherView(int Id, string Slot, string Name, float X, float Z, int Remaining, int Capacity, float Reach);
+internal sealed record GatherView(int Id, string Slot, string Name, float X, float Z, int Remaining, int Capacity, float Reach, string Stage);
 internal sealed record PlacedView(int Id, string Slot, string Name, int Q, int R, float X, float Z, int Rotation, float Reach,
     ItemAmount[] Stored, bool Project, ItemAmount[] Cost, ItemAmount[] Delivered, int WorkDone, int WorkRequired, int WorkFunded);
 internal sealed record SkillView(string Id, string Name, int Level, int Xp, int Next);
 internal sealed record WorldView(int Revision, GatherView[] Nodes, PlacedView[] Placements, ItemAmount[] Inventory, RecipeView[] Recipes, SkillView[] Skills);
 public sealed record PlacementCheck(bool Ok, string Reason, int Q, int R, float X, float Z, int Rotation, string Slot);
 public sealed record SavedStack(string Id, int Count);
-public sealed record SavedNode(int Id, int Remaining, float RecoverIn);
+public sealed record SavedNode(int Id, int Remaining, float RecoverIn,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool StumpCleared = false);
 public sealed record SavedPlacement(int Id, string Recipe, int Q, int R, int Rotation, SavedStack[] Contents,
     bool Project = false, SavedStack[] Delivered = null, int WorkDone = 0);
 public sealed record SavedSkill(string Id, int TotalXp);
@@ -39,7 +40,7 @@ public sealed partial class Journey
 
     enum Item { Wood, Reeds, Rope, Stone, Copper, Herb, Hatchet, Pickaxe, Sickle }
     enum Skill { Woodcutting, Harvesting, Mining }
-    enum ActionKind { Site, Gather, Craft, Placed, Build }
+    enum ActionKind { Site, Gather, Craft, Placed, Build, Uproot }
     readonly record struct WorkTarget(ActionKind Kind, int Id);
     readonly record struct Cost(Item Item, int Quantity);
     sealed record Recipe(string Id, string Name, string Slot, bool Bench, float Radius, Cost[] Cost, string Description, Item? Output = null, int ConstructionActions = 0)
@@ -53,6 +54,11 @@ public sealed partial class Journey
         public float Reach => 1.65f + Radius * .22f;
         public int Remaining { get; set; } = Capacity;
         public float RecoverIn { get; set; }
+        public bool IsFir => Slot == "pine";
+        public bool HasStump => IsFir && Remaining == 0 && !StumpCleared;
+        public bool StumpCleared { get; set; }
+        public string Stage => !IsFir ? null : StumpCleared ? "cleared" : HasStump ? "stump" : "standing";
+        public WorkTarget Work => new(HasStump ? ActionKind.Uproot : ActionKind.Gather, Id);
     }
     sealed record Structure(int Id, HexCoordinates Cell, int Rotation, Recipe Recipe)
     {
@@ -173,7 +179,8 @@ public sealed partial class Journey
 
     public string ReadWorld() => JsonSerializer.Serialize(new WorldView(
         WorldRevision,
-        gathering.Select(n => new GatherView(n.Id, n.Slot, n.Name, n.At.X, n.At.Y, n.Remaining, n.Capacity, n.Reach)).ToArray(),
+        gathering.Select(n => new GatherView(n.Id, n.Slot, n.HasStump ? "Fir stump" : n.Name,
+            n.At.X, n.At.Y, n.Remaining, n.Capacity, n.Reach, n.Stage)).ToArray(),
         structures.Select(s => new PlacedView(s.Id, s.Recipe.Slot, s.Recipe.Name, s.Cell.X, s.Cell.Z,
             s.At.X, s.At.Y, s.Rotation, PlacementReach, Amounts(s.Contents), s.Project,
             s.Project ? s.Recipe.Cost.Select(cost => Amount(cost.Item, cost.Quantity)).ToArray() : [],
@@ -202,7 +209,7 @@ public sealed partial class Journey
         foreach (var node in gathering)
         {
             float distance = Vector2.DistanceSquared(Player, node.At);
-            if (distance >= nearest || !Vale.InReach(Player, node.At, node.Reach, Built, Blocks)) continue;
+            if (node.StumpCleared || distance >= nearest || !Vale.InReach(Player, node.At, node.Reach, Built, Blocks)) continue;
             nearest = distance;
             id = node.Id;
         }
@@ -233,8 +240,7 @@ public sealed partial class Journey
             return true;
         foreach (var n in gathering)
         {
-            // A depleted tree leaves a stump with the same collision footprint.
-            if (n.Radius > 0 && Touches(point, n.At, n.Radius))
+            if (!n.StumpCleared && n.Radius > 0 && Touches(point, n.At, n.Radius))
                 return true;
         }
         return false;
@@ -245,9 +251,9 @@ public sealed partial class Journey
 
     public void VisitNode(int id)
     {
-        if (CombatLocked) return;
-        var node = GetNode(id);
-        if (node != null) Approach(new(ActionKind.Gather, id), node.At, node.Reach);
+        if (CombatLocked || GetNode(id) is not Gathering { StumpCleared: false } node) return;
+        var work = node.Work;
+        if (activeWork != work && arrivalAction != work) Approach(work, node.At, node.Reach);
     }
 
     public void VisitPlacement(int id)
@@ -356,42 +362,57 @@ public sealed partial class Journey
     {
         foreach (var node in gathering)
         {
-            if (node.Remaining != 0) continue;
-            node.RecoverIn -= dt;
-            if (node.RecoverIn > 0) continue;
+            if (node.Remaining != 0 || node.HasStump) continue;
+            node.RecoverIn = Math.Max(0, node.RecoverIn - dt);
+            if (node.RecoverIn > 0 || node.StumpCleared && !CanRegrowFir(node)) continue;
             node.Remaining = node.Capacity;
+            node.StumpCleared = false;
             Changed();
         }
     }
 
-    string GatherBlock(Gathering node)
+    bool CanRegrowFir(Gathering node)
     {
-        if (node.Remaining == 0) return "This source is depleted. Check it again later.";
+        // Reserve the authored pad for regrowth, and wait out movement that accepted the open ground.
+        float clearance = node.Radius + .25f;
+        return !CombatLocked && Planned == 0 && !Touches(Player, node.At, clearance)
+            && !residents.Any(resident => Touches(resident.Position, node.At, clearance));
+    }
+
+    string GatherBlock(Gathering node, WorkTarget target)
+    {
+        if (node.Work != target || node.Remaining == 0 && !node.HasStump)
+            return "This source is depleted. Check it again later.";
         if (node.NeedsTool && node.Tool is Item tool && Count(tool) == 0) return "Make a stone pickaxe at a workbench to mine this seam.";
         return inventory.RoomFor((int)node.Output) == 0 ? "Make room in your pack first." : null;
     }
 
-    bool CanGather(Gathering node) => GatherBlock(node) == null;
-
     void StartGather(Gathering node, WorkTarget target)
     {
-        string reason = GatherBlock(node);
+        string reason = GatherBlock(node, target);
         if (reason != null) { Say("hint", reason); return; }
         StartWork(target, node.At);
     }
 
-    void Gather(Gathering node)
+    void Gather(Gathering node, WorkTarget target)
     {
-        if (!CanGather(node)) return;
+        string reason = GatherBlock(node, target);
+        if (reason != null) { Say("hint", reason); return; }
+        bool uproot = target.Kind == ActionKind.Uproot;
         int toolPower = node.Tool is Item tool && Count(tool) > 0 ? 2 : 1;
-        int available = Math.Min(node.Remaining, inventory.RoomFor((int)node.Output));
+        int available = Math.Min(uproot ? 1 : node.Remaining, inventory.RoomFor((int)node.Output));
         var hit = ProfessionWork.Hits(available, toolPower, 0, 1);
         int amount = hit.Progress;
         if (amount <= 0) return;
         Add(node.Output, amount);
-        node.Remaining -= amount;
-        if (node.Remaining == 0) node.RecoverIn = RecoveryTime;
-        string sound = node.Output switch
+        if (uproot) node.StumpCleared = true;
+        else node.Remaining -= amount;
+        if (node.Remaining == 0 && !node.HasStump) node.RecoverIn = RecoveryTime;
+        string learned = Award(node.Output, hit.ExperienceHits);
+        // BitCraft's extract handler uses produce_offspawn after depletion. The Vale's fir leaves a second work target.
+        if (uproot) Say("stump-pull", "Stump uprooted. 1 × Timber recovered." + learned);
+        else if (node.HasStump) Say("tree-fall", $"Fir felled. {amount} × Timber gathered. Uproot the stump to clear its roots." + learned);
+        else Say(node.Output switch
         {
             Item.Wood => "wood",
             Item.Reeds => "rush",
@@ -399,8 +420,7 @@ public sealed partial class Journey
             Item.Stone => "stone",
             Item.Copper => "copper",
             _ => "craft"
-        };
-        Say(sound, amount + " × " + ItemNames[(int)node.Output] + " gathered." + Award(node.Output, hit.ExperienceHits));
+        }, amount + " × " + ItemNames[(int)node.Output] + " gathered." + learned);
         Changed();
     }
 
@@ -459,7 +479,8 @@ public sealed partial class Journey
     }
 
     SavedWorld SaveWorld() => new(Stacks(inventory),
-        gathering.Where(n => n.Remaining != n.Capacity).Select(n => new SavedNode(n.Id, n.Remaining, n.RecoverIn)).ToArray(),
+        gathering.Where(n => n.Remaining != n.Capacity)
+            .Select(n => new SavedNode(n.Id, n.Remaining, n.RecoverIn, n.StumpCleared)).ToArray(),
         structures.Select(s => new SavedPlacement(s.Id, s.Recipe.Id, s.Cell.X, s.Cell.Z, s.Rotation,
             Stacks(s.Contents), s.Project, s.Project ? Stacks(s.Delivered) : null, s.Project ? s.WorkDone : 0)).ToArray(),
         experience.Select((xp, i) => new SavedSkill(SkillIds[i], xp)).Where(s => s.TotalXp > 0).ToArray(),
@@ -504,9 +525,11 @@ public sealed partial class Journey
             if (node == null) continue;
             node.Remaining = Math.Clamp(harvest.Remaining, 0, node.Capacity);
             node.RecoverIn = float.IsFinite(harvest.RecoverIn) ? Math.Clamp(harvest.RecoverIn, 0, RecoveryTime) : 0;
-            if (node.Remaining != 0) continue;
+            node.StumpCleared = node.IsFir && node.Remaining == 0 && harvest.StumpCleared;
+            if (node.Remaining != 0 || node.HasStump) continue;
             node.RecoverIn = Math.Max(0, node.RecoverIn - elapsed);
-            if (node.RecoverIn == 0) node.Remaining = node.Capacity;
+            // A fir can only respawn after the player position has been restored.
+            if (node.RecoverIn == 0 && !node.StumpCleared) node.Remaining = node.Capacity;
         }
         var ids = new HashSet<int>();
         var displaced = new List<(SavedPlacement Placement, Recipe Recipe, HexCoordinates OldCell)>();

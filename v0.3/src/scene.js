@@ -572,7 +572,8 @@ export class ValeScene {
     this.lighting = new PracticalLights(scene, this.softwareRenderer);
     const { terrain, water, road, gridStrength } = landscape(core, scene, this.softwareRenderer, this.lighting.waterGlow);
     addStonework(scene, core);
-    this.world = new WorldView(scene, core, models, terrain);
+    const layout = JSON.parse(core.Scenery());
+    this.world = new WorldView(scene, core, models, terrain, layout);
     this.gridStrength = gridStrength;
     this.water = water;
     const decor = new T.Group();
@@ -585,7 +586,6 @@ export class ValeScene {
       group.add(o);
       return o;
     };
-    const layout = JSON.parse(core.Scenery());
     const clearings = [];
     const reserve = (x, z, radius) => clearings.push({ x, z, radius });
     const hasClearance = (x, z, gap) =>
@@ -818,8 +818,10 @@ export class ValeScene {
       visibleMeshes(site === 3 && this.fixed.visible ? this.fixed : object, { site }, meshes, targets);
     }
     for (const entry of this.world.entries.values()) {
+      if (entry.data.stage === 'cleared') continue;
       const { nodeId, placementId } = entry.proxy.userData;
-      visibleMeshes(entry.group, { nodeId, placementId }, meshes, targets);
+      visibleMeshes(entry.data.stage === 'stump' ? entry.stump : entry.group,
+        { nodeId, placementId }, meshes, targets);
     }
     if (activeGuard) visibleMeshes(this.guard, { guard: true }, meshes, targets);
     const blocked = this.ray.intersectObjects(this.pickOccluders, true)[0];
@@ -868,7 +870,7 @@ export class ValeScene {
     const node = target?.nodeId !== undefined;
     const id = node ? target.nodeId : target?.placementId;
     const entry = this.world.entries.get((node ? 'node:' : 'placement:') + id);
-    if (!entry) return null;
+    if (!entry || entry.data.stage === 'cleared') return null;
     const { x, z } = entry.data;
     const radius = Math.max(0.56, 0.33 + 0.27 * Math.max(entry.proxy.scale.x, entry.proxy.scale.z));
     return {

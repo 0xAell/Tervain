@@ -16,17 +16,17 @@ public sealed partial class Journey
 
     public void HarvestNode(int id)
     {
-        if (CombatLocked || GetNode(id) is not Gathering node) return;
-        var work = new WorkTarget(ActionKind.Gather, id);
+        if (CombatLocked || GetNode(id) is not Gathering { StumpCleared: false } node) return;
+        var work = node.Work;
         if (activeWork != work && arrivalAction != work) Approach(work, node.At, node.Reach);
-        repeatHarvest = activeWork == work || arrivalAction == work;
+        repeatHarvest = work.Kind == ActionKind.Gather && (activeWork == work || arrivalAction == work);
     }
 
     void CompleteHarvest(WorkTarget work)
     {
         var node = GetNode(work.Id);
-        Gather(node);
-        if (repeatHarvest && CanGather(node)) StartWork(work, node.At);
+        Gather(node, work);
+        if (repeatHarvest && GatherBlock(node, work) == null) StartWork(work, node.At);
         else repeatHarvest = false;
     }
 

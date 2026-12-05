@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { environment } from './art.js';
+import { environment, pigment } from './art.js';
+import { WoodcutEffects, rootPullDuration, treeFallDuration, treeImpactTime } from './woodcut-effects.js';
 
 const tileStride = 12;
 const tau = 2 * Math.PI;
@@ -78,15 +79,23 @@ export function hexTerrain(tileData, material, colorAt, radius) {
 }
 
 const scaleBySlot = { pine: 0.65, stone: 0.83, copper: 0.85, rush: 0.74, timber: 0.82, nettle: 1 };
+const treeStage = (data) => data.stage ?? (data.remaining > 0 ? 'standing' : 'stump');
 
 export class WorldView {
-  constructor(scene, core, models, terrain) {
+  constructor(scene, core, models, terrain, scenery) {
     this.scene = scene;
     this.core = core;
     this.models = models;
     this.terrain = terrain;
     this.entries = new Map();
     this.moving = new Set();
+    this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    this.woodcut = new WoodcutEffects(scene, core);
+    this.scenery = scenery;
+    this.rootBedMaterial = new T.MeshLambertMaterial({
+      color: pigment('WoodDark'), transparent: true, opacity: 0.26, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1,
+    });
     this.ghosts = new Map();
     this.proxyGeometry = new T.BoxGeometry();
     this.proxyMaterial = new T.MeshBasicMaterial();
@@ -150,7 +159,9 @@ export class WorldView {
   }
 
   get pickers() {
-    return Array.from(this.entries.values(), (entry) => entry.proxy);
+    return Array.from(this.entries.values())
+      .filter((entry) => entry.data.stage !== 'cleared')
+      .map((entry) => entry.proxy);
   }
 
   worldPosition(x, z) {
@@ -164,6 +175,24 @@ export class WorldView {
     object.scale.set(scale, 1, scale);
   }
 
+  rootBedAt(x, z) {
+    const geometry = new T.CircleGeometry(0.43, 9);
+    geometry.rotateX(-Math.PI / 2);
+    const positions = geometry.attributes.position;
+    const base = this.core.Height(x, z);
+    for (let i = 0; i < positions.count; i++) {
+      const scale = 0.87 + 0.13 * Math.sin(i * 8.7);
+      const dx = positions.getX(i) * scale, dz = positions.getZ(i) * scale;
+      positions.setXYZ(i, dx, this.core.Height(x + dx, z + dz) - base + 0.014, dz);
+    }
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    const patch = new T.Mesh(geometry, this.rootBedMaterial);
+    patch.position.set(x, base, z);
+    this.scene.add(patch);
+    return patch;
+  }
+
   add(data, isNode) {
     const group = new T.Group();
     group.position.copy(this.worldPosition(data.x, data.z));
@@ -171,6 +200,8 @@ export class WorldView {
     else group.rotation.y = (data.rotation * Math.PI) / 3;
     const model = this.models.make(data.slot, { tracked: !data.project });
     const stump = isNode && data.slot === 'pine' ? this.models.make('stump') : null;
+    const rootBed = stump ? this.rootBedAt(data.x, data.z) : null;
+    const stumpBase = rootBed ? Math.max(-0.11, Math.min(0, rootBed.geometry.boundingBox.min.y) * 0.64) : 0;
     group.add(model);
     if (stump) group.add(stump);
     if (!isNode) this.fitStructure(model);
@@ -181,7 +212,7 @@ export class WorldView {
     proxy.userData.worldZ = data.z;
     proxy.visible = false;
     this.scene.add(group, proxy);
-    const entry = { group, model, stump, border, proxy, data, cut: 0, target: 0 };
+    const entry = { group, model, stump, stumpBase, rootBed, border, proxy, data, cut: 0, target: 0, motion: null };
     this.update(entry, true);
     return entry;
   }
@@ -205,15 +236,19 @@ export class WorldView {
     return border;
   }
 
-  update(entry, immediate) {
+  update(entry, immediate, previous) {
     const { group, model, stump, proxy, data } = entry;
-    if (data.remaining !== undefined) {
+    if (stump) {
+      if (!immediate && !this.reduced.matches) this.startTreeMotion(entry, previous);
+      model.scale.setScalar(scaleBySlot.pine);
+    } else if (data.remaining !== undefined) {
       entry.target = 1 - data.remaining / data.capacity;
       if (immediate) entry.cut = entry.target;
       else if (entry.cut !== entry.target) this.moving.add(entry);
       this.drawNode(entry);
     }
-    const bounds = new T.Box3().setFromObject(stump && data.remaining === 0 ? stump : model);
+    const anchor = stump && treeStage(data) !== 'standing' ? stump : model;
+    const bounds = new T.Box3().setFromObject(anchor);
     const size = bounds.getSize(new T.Vector3());
     proxy.position.copy(group.position);
     proxy.position.y += Math.max(0.32, Math.min(0.88, size.y * 0.5));
@@ -224,21 +259,92 @@ export class WorldView {
     );
     // A new object can be picked immediately before the next render traversal.
     proxy.updateMatrixWorld();
+    if (stump) this.drawTree(entry);
   }
 
-  drawNode({ model, stump, data, cut }) {
-    const scale = scaleBySlot[data.slot] ?? 1;
-    if (stump) {
-      const appear = 1 - Math.max(0, (cut - 0.69) / 0.31);
-      // Let a felled fir fold into its stump without swinging its crown across another tile.
-      stump.visible = appear < 0.07;
-      model.visible = appear > 0.042;
-      const width = scale * (0.54 + 0.46 * appear);
-      model.scale.set(width, scale * appear, width);
-      model.rotation.z = -(1 - appear) * 0.17;
-      model.position.y = -(1 - appear) * 0.16;
-      return;
+  fallDirection({ data, group }) {
+    const { x, z } = data;
+    const fixed = this.scenery.map(({ x, z, clearance }) => [x, z, clearance]);
+    const neighbors = Array.from(this.entries.values())
+      .filter(({ data: other }) => other !== data && other.stage !== 'cleared')
+      .map(({ data: other }) => [other.x, other.z, other.slot === 'pine' ? 0.92 : 0.55]);
+    const obstacles = fixed.concat(neighbors);
+    let best = group.rotation.y, clearance = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      const heading = group.rotation.y + i * tau / 8;
+      let room = 2.25;
+      for (const distance of [1.0, 2.15, 3.35]) {
+        const px = x + distance * Math.cos(heading), pz = z - distance * Math.sin(heading);
+        room += Math.min(0, this.core.Bank(px, pz) - 0.72);
+        for (const [ox, oz, radius] of obstacles)
+          room = Math.min(room, Math.hypot(px - ox, pz - oz) - radius);
+      }
+      if (room > clearance) {
+        best = heading;
+        clearance = room;
+      }
     }
+    return { heading: best, reach: T.MathUtils.clamp(0.78 + clearance * 0.18, 0.58, 1) };
+  }
+
+  startTreeMotion(entry, previous) {
+    const { data, group } = entry;
+    const from = treeStage(previous), to = treeStage(data);
+    if (from === 'standing' && data.remaining < previous.remaining)
+      this.woodcut.burst('chop', data.x, data.z);
+    if (from === 'standing' && to === 'stump') {
+      const { heading, reach } = this.fallDirection(entry);
+      const local = heading - group.rotation.y;
+      entry.motion = { kind: 'fall', elapsed: 0, heading, reach, axis: new T.Vector3(-Math.sin(local), 0, -Math.cos(local)) };
+    } else if (from === 'stump' && to === 'cleared') {
+      entry.motion = { kind: 'pull', elapsed: 0 };
+      this.woodcut.burst('pull', data.x, data.z);
+    } else if (from === to && to === 'standing' && data.remaining < previous.remaining) {
+      entry.motion = { kind: 'chop', elapsed: 0 };
+    } else if (from !== 'standing' && to === 'standing') {
+      entry.motion = { kind: 'grow', elapsed: 0 };
+    } else {
+      entry.motion = null;
+    }
+    if (entry.motion) this.moving.add(entry);
+  }
+
+  drawTree({ model, stump, stumpBase, rootBed, data, motion }) {
+    const stage = treeStage(data);
+    const falling = motion?.kind === 'fall', pulling = motion?.kind === 'pull';
+    model.visible = stage === 'standing' || falling;
+    stump.visible = stage === 'stump' || pulling;
+    rootBed.visible = stage === 'cleared' && (!pulling || motion.elapsed >= 0.27);
+    model.scale.setScalar(scaleBySlot.pine);
+    model.position.y = 0;
+    model.quaternion.identity();
+    stump.scale.setScalar(1);
+    stump.position.y = stumpBase;
+    stump.rotation.z = 0;
+    if (falling) {
+      const progress = T.MathUtils.clamp(motion.elapsed / treeImpactTime, 0, 1);
+      const settle = T.MathUtils.smoothstep(motion.elapsed, treeImpactTime, treeFallDuration);
+      const rise = 0.042 * Math.sin(progress * Math.PI * 3) * (1 - progress);
+      model.quaternion.setFromAxisAngle(motion.axis, rise + Math.pow(progress, 2.1) * (1.42 + 0.08 * settle));
+      model.scale.y *= (1 - progress * (1 - motion.reach)) * (1 - settle);
+      model.scale.x *= 1 - settle;
+      model.scale.z *= 1 - settle;
+      model.position.y = -0.08 * settle;
+    } else if (pulling) {
+      const progress = motion.elapsed / rootPullDuration;
+      const free = T.MathUtils.smoothstep(progress, 0.16, 0.71);
+      stump.position.y = stumpBase + 0.28 * free;
+      stump.rotation.z = 0.14 * Math.sin(11 * progress) * (1 - free) - 0.47 * free;
+      stump.scale.setScalar(1 - T.MathUtils.smoothstep(progress, 0.66, 1));
+    } else if (motion?.kind === 'chop') {
+      model.rotation.z = Math.sin(motion.elapsed * 22) * 0.045 * Math.exp(-motion.elapsed * 9);
+    } else if (motion?.kind === 'grow') {
+      model.scale.multiplyScalar(0.16 + 0.84 * T.MathUtils.smoothstep(motion.elapsed, 0, 0.72));
+    }
+  }
+
+  drawNode({ model, data, cut }) {
+    const scale = scaleBySlot[data.slot] ?? 1;
     const left = 1 - cut * (data.slot === 'stone' || data.slot === 'copper' ? 0.37 : 0.65);
     model.scale.set(scale, scale * left, scale);
     model.position.y = -cut * 0.035;
@@ -267,9 +373,10 @@ export class WorldView {
         if (!this.entries.has(id)) {
           this.entries.set(id, this.add(data, kind === 'node'));
         } else {
-          const changed = previous.data.remaining !== data.remaining;
+          const old = previous.data;
+          const changed = old.remaining !== data.remaining || old.stage !== data.stage;
           previous.data = data;
-          if (changed) this.update(previous, false);
+          if (changed) this.update(previous, false, old);
         }
       }
     }
@@ -285,6 +392,10 @@ export class WorldView {
       this.scene.remove(entry.border);
       entry.border.geometry.dispose();
     }
+    if (entry.rootBed) {
+      this.scene.remove(entry.rootBed);
+      entry.rootBed.geometry.dispose();
+    }
     this.models.forget(entry.model);
     if (entry.stump) this.models.forget(entry.stump);
     this.entries.delete(id);
@@ -292,6 +403,23 @@ export class WorldView {
 
   frame(dt) {
     for (const entry of this.moving) {
+      if (entry.stump) {
+        const motion = entry.motion;
+        if (motion && !this.reduced.matches) {
+          const before = motion.elapsed;
+          motion.elapsed += dt;
+          if (motion.kind === 'fall' && before < treeImpactTime && motion.elapsed >= treeImpactTime) {
+            const distance = 2.9 * motion.reach;
+            this.woodcut.burst('fall', entry.data.x + Math.cos(motion.heading) * distance,
+              entry.data.z - Math.sin(motion.heading) * distance);
+          }
+          const duration = { fall: treeFallDuration, pull: rootPullDuration, chop: 0.31, grow: 0.72 }[motion.kind];
+          if (motion.elapsed >= duration) entry.motion = null;
+        } else entry.motion = null;
+        if (!entry.motion) this.moving.delete(entry);
+        this.drawTree(entry);
+        continue;
+      }
       entry.cut += (entry.target - entry.cut) * (1 - Math.exp(-9 * dt));
       if (Math.abs(entry.cut - entry.target) < 0.008) {
         entry.cut = entry.target;
@@ -299,6 +427,7 @@ export class WorldView {
       }
       this.drawNode(entry);
     }
+    this.woodcut.frame(dt);
   }
 
   clearPreview() {

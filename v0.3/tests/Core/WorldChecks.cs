@@ -19,6 +19,45 @@ static class WorldChecks
         throw new Exception("World action did not finish.");
     }
 
+    static void VerifyFirRegrowth(Journey game, GatherView fir, Action<bool, string> check)
+    {
+        GatherView Tree(Journey journey) => Snapshot(journey).Nodes.Single(n => n.Id == fir.Id);
+        var approach = game.Player;
+        game.VisitNode(fir.Id);
+        game.Tick(.16f, 0, 0, false);
+        float progress = game.WorkFraction;
+        game.VisitNode(fir.Id);
+        check(progress > 0 && game.WorkFraction == progress && game.CancelAction()
+            && Tree(game).Stage == "stump" && game.Timber == fir.Capacity,
+            "reselecting a stump keeps timed progress and cancelling leaves its roots and reward intact");
+
+        game.HarvestNode(fir.Id);
+        WaitForWork(game);
+        check(Tree(game).Stage == "cleared" && game.Timber == fir.Capacity + 1
+            && game.ReadNotice().StartsWith("stump-pull|", StringComparison.Ordinal),
+            "uprooting clears the stump and grants one timber with its own cue");
+        game.HarvestNode(fir.Id);
+        WaitForWork(game);
+        check(game.Timber == fir.Capacity + 1 && game.NearNode() != fir.Id && game.Go(fir.X, fir.Z),
+            "cleared sites no longer qualify for interaction, repeated rewards, or movement collision");
+        WaitForWork(game);
+
+        var at = new Vector2(fir.X, fir.Z);
+        var saved = JsonSerializer.Deserialize(game.SaveGame(), SaveContext.Default.Save);
+        check(Tree(Journey.Load(JsonSerializer.Serialize(saved, SaveContext.Default.Save))).Stage == "cleared"
+            && saved.World.Harvest.Single(node => node.Id == fir.Id).RecoverIn > 90,
+            "the cleared site and its recovery timer survive reload");
+        var away = saved with { World = saved.World with { SavedAt = 1 } };
+        game = Journey.Load(JsonSerializer.Serialize(away, SaveContext.Default.Save));
+        game.Tick(.16f, 0, 0, false);
+        check(Vector2.DistanceSquared(game.Player, at) < .01f && Tree(game).Stage == "cleared",
+            "offline regrowth never moves a player who saved on cleared ground");
+        check(game.Go(approach.X, approach.Y), "cleared ground stays traversable after the recovery timer expires");
+        WaitForWork(game);
+        check(Tree(game) is { Stage: "standing" } grown && grown.Remaining == fir.Capacity,
+            "the fir regrows with its full yield once the player moves away");
+    }
+
     public static void Run(Action<bool, string> check)
     {
         var game = new Journey();
@@ -36,18 +75,17 @@ static class WorldChecks
         game.Tick(.16f, 1, 0, false);
         WaitForWork(game);
         check(Count(game, "wood") == 0, "manual movement cancels gathering before its reward");
-        for (int i = 0; i < wood.Capacity; i++) { game.VisitNode(wood.Id); WaitForWork(game); }
-        check(Count(game, "wood") == 3 && Snapshot(game).Nodes.Single(n => n.Id == wood.Id).Remaining == 0, "a resource depletes as each completed harvest adds to the pack");
-        game.VisitNode(wood.Id);
+        game.HarvestNode(wood.Id);
         WaitForWork(game);
-        check(Count(game, "wood") == 3, "depleted resources yield nothing until regrowth");
+        check(Count(game, "wood") == 3 && Snapshot(game).Nodes.Single(n => n.Id == wood.Id) is { Remaining: 0, Stage: "stump", Name: "Fir stump" },
+            "continuous extraction adds three timber and leaves a distinct stump for a separate action");
         check(Snapshot(game).Skills.Single(s => s.Id == "woodcutting").Level == 2, "finished harvests raise the relevant skill");
         var save = game.SaveGame();
         game = Journey.Load(save);
-        check(Count(game, "wood") == 3 && Snapshot(game).Nodes.Single(n => n.Id == wood.Id).Remaining == 0
-            && Snapshot(game).Skills.Single(s => s.Id == "woodcutting").Level == 2, "packs, depleted resources, and skills survive reload");
-        for (int i = 0; i < 600; i++) game.Tick(1f / 6, 0, 0, false);
-        check(Snapshot(game).Nodes.Single(n => n.Id == wood.Id).Remaining == wood.Capacity, "depleted stands recover on the world clock");
+        check(Count(game, "wood") == 3 && Snapshot(game).Nodes.Single(n => n.Id == wood.Id).Stage == "stump"
+            && Snapshot(game).Skills.Single(s => s.Id == "woodcutting").Level == 2,
+            "the unchanged depleted-fir save shape now restores a selectable stump with the original timber and experience");
+        VerifyFirRegrowth(Journey.Load(save), wood, check);
 
         game.VisitNode(reeds.Id);
         WaitForWork(game);
