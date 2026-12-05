@@ -2,26 +2,26 @@ import './combat-ui.css';
 import { residents } from './resident-writing.js';
 
 const commands = [
-  ['attack', 'Attack', 'F', 'Spend an action to make a melee weapon attack within 5 ft.'],
-  ['dash', 'Dash', '2', 'Spend an action to gain extra movement equal to your speed.'],
-  ['disengage', 'Disengage', '3', 'Spend an action to avoid provoking opportunity attacks for the rest of the turn.'],
-  ['dodge', 'Dodge', '4', 'Spend an action to make attacks you can see harder to land until your next turn.'],
-  ['stand', 'Stand', '5', 'Spend half your movement speed to stand from prone.'],
+  ['attack', 'Attack', 'F', 'offense', 'Spend an action to make a melee weapon attack within 5 ft.'],
+  ['dash', 'Dash', '2', 'movement', 'Spend an action to gain extra movement equal to your speed.'],
+  ['disengage', 'Disengage', '3', 'movement', 'Spend an action to avoid provoking opportunity attacks for the rest of the turn.'],
+  ['dodge', 'Dodge', '4', 'defense', 'Spend an action to make attacks you can see harder to land until your next turn.'],
+  ['stand', 'Stand', '5', 'movement', 'Spend half your movement speed to stand from prone.'],
 ];
 
 const grappleCommands = [
-  ['grapple', 'Grapple', 'canGrapple', 'prone', 'Spend your action to try to hold this opponent.'],
-  ['release', 'Release', 'holding', 'reaction', 'Release your hold for free.'],
-  ['escape', 'Break free', 'canEscape', 'disengage', 'Spend your action to try to escape the hold.'],
-  ['subdue', 'Subdue', 'canSubdue', 'attack', 'Make a melee attack. A finishing blow leaves them unconscious.'],
+  ['grapple', 'Grapple', 'canGrapple', 'control', 'Spend your action to try to hold this opponent.'],
+  ['release', 'Release', 'holding', 'control', 'Release your hold for free.'],
+  ['escape', 'Break free', 'canEscape', 'defense', 'Spend your action to try to escape the hold.', 'break-free'],
+  ['subdue', 'Subdue', 'canSubdue', 'control', 'Make a melee attack. A finishing blow leaves them unconscious.'],
 ];
 
 const spells = [
-  ['sacred-flame', 'Sacred Flame', 'canSacredFlame',
+  ['sacred-flame', 'Sacred Flame', 'canSacredFlame', 'magic',
     'Action · Cantrip · 60 ft · DC 12 Dexterity save or 1d8 radiant'],
-  ['guiding-bolt', 'Guiding Bolt', 'canGuidingBolt',
+  ['guiding-bolt', 'Guiding Bolt', 'canGuidingBolt', 'magic',
     'Action · Level 1 · 120 ft · +4 attack, 4d6 radiant. The next attack against the target has advantage before your next turn ends.'],
-  ['cure-wounds', 'Cure Wounds', 'canCureWounds',
+  ['cure-wounds', 'Cure Wounds', 'canCureWounds', 'recovery',
     'Action · Level 1 · Self · Heal 1d8 + 2 HP'],
 ];
 
@@ -42,9 +42,13 @@ function element(tag, className, text = '') {
   return node;
 }
 
+function combatIconSource(name) {
+  return import.meta.env.BASE_URL + 'icons/' + name + '.png';
+}
+
 function combatIcon(name) {
   const image = element('img', 'combat-icon');
-  image.src = import.meta.env.BASE_URL + 'icons/' + name + '.png';
+  image.src = combatIconSource(name);
   image.alt = '';
   image.setAttribute('aria-hidden', 'true');
   image.draggable = false;
@@ -85,22 +89,23 @@ function updateActor(entry, actor, active) {
   else entry.item.removeAttribute('aria-current');
 }
 
-function createAction(action, title, key, help, run, icon = action === 'end' ? 'end-turn' : action) {
+function createAction(action, title, key, tone, help, run, iconName = action) {
   const button = element('button', 'combat-command');
   button.type = 'button';
   button.dataset.combatAction = action;
+  button.dataset.actionTone = tone;
   button.title = help;
   if (key) button.setAttribute('aria-keyshortcuts', key);
   const label = element('span', '', title);
-  if (action !== 'retry') button.append(combatIcon(icon));
-  button.append(label);
+  const icon = combatIcon(iconName);
+  button.append(icon, label);
   if (key) {
     const shortcut = element('kbd', '', key === 'Enter' ? '↵' : key);
     shortcut.setAttribute('aria-hidden', 'true');
     button.append(shortcut);
   }
   button.addEventListener('click', () => run(action));
-  return { button, label };
+  return { button, label, icon };
 }
 
 function createSpellMenu(act) {
@@ -108,15 +113,17 @@ function createSpellMenu(act) {
   menu.id = 'combat-spells';
   menu.name = 'combat-overlay';
   const toggle = element('summary', '');
+  toggle.dataset.actionTone = 'magic';
   toggle.append(combatIcon('spellbook'), element('span', '', 'Spells'));
   const list = element('div', 'combat-spell-list');
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Combat spells');
   const slots = element('p', 'combat-spell-slots');
-  const buttons = spells.map(([action, title, availability, help]) => {
+  const buttons = spells.map(([action, title, availability, tone, help]) => {
     const button = element('button', 'combat-spell-action');
     button.type = 'button';
     button.dataset.combatAction = action;
+    button.dataset.actionTone = tone;
     const label = element('strong', '', title);
     const description = element('span', '', help);
     label.id = action + '-title';
@@ -191,6 +198,7 @@ export function createCombatUI(root, { act }) {
   log.id = 'combat-log';
   log.name = 'combat-overlay';
   const logToggle = element('summary', '');
+  logToggle.dataset.actionTone = 'record';
   logToggle.setAttribute('aria-label', 'Combat log');
   logToggle.append(combatIcon('combat-log'), element('span', '', 'Combat log'));
   const history = element('ol', 'combat-log-entries');
@@ -211,18 +219,18 @@ export function createCombatUI(root, { act }) {
   actionBar.setAttribute('aria-label', 'Turn actions');
   const actions = Object.fromEntries(commands.map((command) =>
     [command[0], createAction(...command, act)]));
-  actions.end = createAction('end', 'End turn', 'Enter', 'Let the next combatant take a turn.',
-    (action) => act(panel.dataset.phase === 'victory' ? 'continue' : action));
+  actions.end = createAction('end', 'End turn', 'Enter', 'turn', 'Let the next combatant take a turn.',
+    (action) => act(panel.dataset.phase === 'victory' ? 'continue' : action), 'end-turn');
   actions.end.button.classList.add('combat-primary');
-  actions.retry = createAction('retry', 'Retry encounter', '', 'Return to the encounter checkpoint.', act);
+  actions.retry = createAction('retry', 'Retry encounter', '', 'turn', 'Return to the encounter checkpoint.', act);
   actions.retry.button.classList.add('combat-primary');
   actionBar.append(...Object.values(actions).map(({ button }) => button));
 
   const grappleBar = element('div', 'combat-grapple-actions');
   grappleBar.setAttribute('role', 'group');
   grappleBar.setAttribute('aria-label', 'Grappling and nonlethal actions');
-  const grappleActions = grappleCommands.map(([action, label, available, icon, help]) => ({
-    button: createAction(action, label, '', help, act, icon).button,
+  const grappleActions = grappleCommands.map(([action, label, available, tone, help, icon]) => ({
+    button: createAction(action, label, '', tone, help, act, icon).button,
     available,
   }));
   grappleBar.hidden = true;
@@ -309,6 +317,8 @@ export function createCombatUI(root, { act }) {
     actions.end.button.hidden = phase === 'defeat';
     actions.end.button.disabled = active && (!playerTurn || moving);
     write(actions.end.label, phase === 'victory' ? 'Continue' : 'End turn');
+    const endIcon = combatIconSource(phase === 'victory' ? 'exit' : 'end-turn');
+    if (actions.end.icon.getAttribute('src') !== endIcon) actions.end.icon.src = endIcon;
     actions.end.button.title = phase === 'victory' ? 'Return to exploring the Vale.' : 'Let the next combatant take a turn.';
     actions.retry.button.hidden = phase !== 'defeat';
     write(context, contextFor(encounter, playerTurn));

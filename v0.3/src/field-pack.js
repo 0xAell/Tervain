@@ -1,4 +1,13 @@
-import { projectMaterials } from './target-ui.js';
+import { actionIcon } from './action-icons.js';
+import { projectCue, projectMaterials, resourceCue, structureCue } from './target-ui.js';
+
+function packButton(label, tone, icon) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.actionTone = tone;
+  button.append(actionIcon(icon), label);
+  return button;
+}
 
 export function fieldPack(core, view, focusWorld) {
   const find = (id) => document.getElementById(id);
@@ -51,10 +60,11 @@ export function fieldPack(core, view, focusWorld) {
     const focused = document.activeElement?.dataset;
     recipes.replaceChildren(...data.recipes.filter(({ kind }) => kind === tab).map((recipe) => {
       const row = document.createElement('li');
-      const button = document.createElement('button');
+      const plan = tab === 'place';
+      const label = plan ? 'Plan ' + recipe.name : recipe.id === 'rope' ? recipe.name : 'Make ' + recipe.name;
+      const button = packButton(label, plan ? 'build' : 'craft', plan ? 'build' : recipe.id === 'rope' ? 'rope' : 'craft');
       const cost = document.createElement('small');
       button.dataset.recipe = recipe.id;
-      button.textContent = recipe.name;
       button.title = recipe.description;
       recipe.cost.forEach(({ id, count, name }, index) => {
         if (index) cost.append(' · ');
@@ -72,11 +82,11 @@ export function fieldPack(core, view, focusWorld) {
       };
       if (tab === 'craft' && recipe.maxBatch > 1) {
         const actions = document.createElement('div');
-        const batch = document.createElement('button');
+        const batch = packButton('×' + recipe.maxBatch, 'craft', 'craft');
         actions.className = 'field-recipe-actions';
         batch.dataset.recipeBatch = recipe.id;
-        batch.textContent = '×' + recipe.maxBatch;
-        batch.setAttribute('aria-label', recipe.name + ', make ' + recipe.maxBatch);
+        batch.title = recipe.name + ', make ' + recipe.maxBatch;
+        batch.setAttribute('aria-label', batch.title);
         batch.onclick = () => core.CraftBatch(recipe.id, recipe.maxBatch);
         actions.append(button, batch);
         row.append(actions);
@@ -103,8 +113,10 @@ export function fieldPack(core, view, focusWorld) {
   function drawStructures() {
     const rows = data.placements.map((structure) => {
       const row = document.createElement('li');
-      const button = document.createElement('button');
-      button.textContent = structure.name + (structure.project ? ' plan' : '') + ' · Hex ' + structure.q + ', ' + structure.r;
+      const { tone, icon } = structure.project ? { tone: 'build', icon: 'build' } : structureCue(structure.slot);
+      const label = (structure.project ? 'Review ' + structure.name + ' plan' : 'Visit ' + structure.name)
+        + ' · Hex ' + structure.q + ', ' + structure.r;
+      const button = packButton(label, tone, icon);
       button.onclick = () => {
         if (!structure.project) core.VisitPlacement(structure.id);
         openStructure(structure.id);
@@ -135,8 +147,11 @@ export function fieldPack(core, view, focusWorld) {
     }
     const rows = [...closest.values()].sort((a, b) => a.distance - b.distance).map((node) => {
       const row = document.createElement('li');
-      const button = document.createElement('button');
-      button.textContent = node.name + ' · ' + Math.round(node.distance) + ' m';
+      const { action, tone, icon } = resourceCue(node.slot);
+      const button = packButton(action, tone, icon);
+      const location = document.createElement('small');
+      location.textContent = node.name + ' · ' + Math.round(node.distance) + ' m';
+      button.append(location);
       button.dataset.resource = node.id;
       button.onclick = () => {
         close();
@@ -170,8 +185,8 @@ export function fieldPack(core, view, focusWorld) {
       list.replaceChildren(section);
       for (const item of items.filter(({ count, bound }) => count > 0 && !bound)) {
         const row = document.createElement('li');
-        const button = document.createElement('button');
-        button.textContent = (direction > 0 ? 'Store ' : 'Take ') + item.name + ' (' + item.count + ')';
+        const label = (direction > 0 ? 'Store ' : 'Take ') + item.name + ' (' + item.count + ')';
+        const button = packButton(label, 'storage', direction > 0 ? 'storage' : 'inventory');
         button.disabled = !reachable;
         button.onclick = () => core.Transfer(structure.id, item.id, direction);
         row.append(button);
@@ -190,8 +205,8 @@ export function fieldPack(core, view, focusWorld) {
     }
     if (structure.slot === 'bench' || structure.slot === 'campfire') {
       const row = document.createElement('li');
-      const use = document.createElement('button');
-      use.textContent = structure.slot === 'bench' ? 'Open tool recipes' : 'Rest by the fire';
+      const { tone, icon } = structureCue(structure.slot);
+      const use = packButton(structure.slot === 'bench' ? 'Open tool recipes' : 'Rest by the fire', tone, icon);
       use.disabled = !reachable;
       use.onclick = () => {
         if (structure.slot === 'bench') toggle('craft');
@@ -201,8 +216,7 @@ export function fieldPack(core, view, focusWorld) {
       recipes.append(row);
     }
     const row = document.createElement('li');
-    const remove = document.createElement('button');
-    remove.textContent = structure.slot === 'crate' ? 'Dismantle empty crate' : 'Dismantle';
+    const remove = packButton(structure.slot === 'crate' ? 'Dismantle empty crate' : 'Dismantle', 'build', 'build');
     remove.disabled = !reachable || structure.stored.some(({ count }) => count > 0);
     remove.onclick = () => core.Remove(structure.id);
     row.append(remove);
@@ -226,8 +240,8 @@ export function fieldPack(core, view, focusWorld) {
     const needs = materials.filter(({ missing }) => missing > 0);
     const ready = needs.length === 0;
     const work = document.createElement('li');
-    const use = document.createElement('button');
-    use.textContent = ready ? 'Build' : 'Add materials';
+    const cue = projectCue(ready);
+    const use = packButton(cue.action, cue.tone, cue.icon);
     use.disabled = !ready && !needs.some(({ available }) => available > 0);
     use.onclick = () => {
       close();
@@ -236,8 +250,7 @@ export function fieldPack(core, view, focusWorld) {
     };
     work.append(use);
     const action = document.createElement('li');
-    const cancel = document.createElement('button');
-    cancel.textContent = 'Cancel plan';
+    const cancel = packButton('Cancel plan', 'neutral', 'back');
     cancel.disabled = !reachable;
     cancel.onclick = () => core.Remove(structure.id);
     action.append(cancel);
@@ -321,7 +334,7 @@ export function fieldPack(core, view, focusWorld) {
     grid = !grid;
     const toggle = find('grid-toggle');
     toggle.setAttribute('aria-pressed', String(grid));
-    toggle.textContent = grid ? 'Hide hex grid' : 'Show hex grid';
+    find('grid-label').textContent = grid ? 'Hide hex grid' : 'Show hex grid';
     view.setGridVisible?.(grid || !!blueprint);
     if (!grid && !blueprint) view.clearPreview();
   }

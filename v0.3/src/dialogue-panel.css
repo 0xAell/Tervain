@@ -62,6 +62,19 @@ dialog.vale-dialogue::backdrop {
 .vale-dialogue #dialogue-check[data-outcome='success'] { color: var(--vale-success); }
 .vale-dialogue #dialogue-check[data-outcome='failure'] { color: var(--vale-hostile); }
 
+.vale-dialogue #dialogue-check:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.vale-dialogue #dialogue-check .action-icon {
+  width: 1rem;
+  height: 1rem;
+  justify-self: center;
+}
+
 .vale-dialogue-choices {
   display: grid;
   gap: 0.3rem;
@@ -69,37 +82,57 @@ dialog.vale-dialogue::backdrop {
 
 .vale-dialogue-choices button,
 .vale-dialogue-group summary {
-  display: block;
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.55rem;
   min-height: 40px;
+  min-width: 0;
   padding: 0.55rem 0.75rem;
   -webkit-tap-highlight-color: transparent;
   color: var(--paper);
-  background: var(--vale-control-fill);
-  border: 1px solid var(--vale-glass-line);
+  border-width: 1px;
+  border-style: solid;
   border-radius: var(--vale-control-radius);
   text-align: left;
   font: 450 0.94rem/1.35 system-ui, sans-serif;
 }
 
-.vale-dialogue-choices button:enabled:hover,
-.vale-dialogue-group summary:hover {
-  border-color: var(--vale-glass-rim);
-  background: var(--vale-control-hover);
+.vale-dialogue-choices .action-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  justify-self: center;
 }
 
-.vale-dialogue-choices button:focus-visible,
-.vale-dialogue-group summary:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 1px;
-  background: var(--vale-control-hover);
+.vale-dialogue-option-label {
+  overflow-wrap: anywhere;
 }
 
 .vale-dialogue-choices button:disabled { cursor: wait; }
 
 .vale-dialogue-group summary {
-  display: list-item;
+  grid-template-columns: 1.25rem minmax(0, 1fr) 0.65rem;
+  list-style: none;
   cursor: pointer;
-  color: var(--gold);
+  color: var(--action-color, var(--gold));
+}
+
+.vale-dialogue-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.vale-dialogue-group summary::after {
+  content: '';
+  width: 0.35rem;
+  height: 0.35rem;
+  justify-self: center;
+  transform: rotate(-45deg);
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+}
+
+.vale-dialogue-group[open] summary::after {
+  transform: rotate(45deg);
 }
 
 .vale-dialogue-group > button {
@@ -111,33 +144,16 @@ dialog.vale-dialogue::backdrop {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.vale-dialogue-confirm button { text-align: center; }
-
-.vale-dialogue-confirm [data-dialogue-choice='confirm-action'] { color: var(--vale-hostile); }
-
 .vale-dialogue-choices [data-dialogue-choice='leave'] {
   justify-self: end;
-  min-width: 82px;
-  color: var(--gold);
-  background: transparent;
-  text-align: center;
+  min-width: 6rem;
 }
 
 .vale-dialogue-skill {
-  display: inline-block;
-  margin-right: 0.55em;
-  color: var(--gold);
+  margin-inline-end: 0.3em;
+  color: var(--action-color, var(--gold));
   font-weight: 680;
   font-variant-numeric: tabular-nums;
-}
-
-.vale-dialogue-icon {
-  width: 1.2em;
-  height: 1.2em;
-  margin-inline-end: 0.36em;
-  vertical-align: -0.25em;
-  object-fit: contain;
-  pointer-events: none;
 }
 
 @media (max-width: 540px) {

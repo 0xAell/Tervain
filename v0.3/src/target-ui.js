@@ -1,3 +1,5 @@
+import { actionIcon } from './action-icons.js';
+
 const byId = (id) => document.getElementById(id);
 
 export function targetKey(hit) {
@@ -16,6 +18,41 @@ export function projectMaterials(structure, inventory) {
   });
 }
 
+function cue(action, tone, icon) {
+  return { action, tone, icon };
+}
+
+const inspect = cue('Inspect', 'insight', 'inspect');
+const talk = cue('Talk', 'conversation', 'talk');
+
+const resources = {
+  pine: cue('Chop timber', 'gather', 'timber'),
+  timber: cue('Gather timber', 'gather', 'timber'),
+  copper: cue('Mine copper', 'gather', 'ore'),
+  stone: cue('Gather stone', 'gather', 'stone'),
+  rush: cue('Cut rushes', 'gather', 'reeds'),
+  nettle: cue('Gather herbs', 'gather', 'reeds'),
+};
+
+export function resourceCue(slot) {
+  return resources[slot] ?? cue('Gather', 'gather', 'inventory');
+}
+
+const structures = {
+  crate: cue('Open storage', 'storage', 'storage'),
+  bench: cue('Use workbench', 'craft', 'craft'),
+  campfire: cue('Rest', 'recovery', 'camp'),
+  fence: cue('Manage fence', 'build', 'build'),
+};
+
+export function structureCue(slot) {
+  return structures[slot] ?? inspect;
+}
+
+export function projectCue(ready) {
+  return ready ? cue('Build', 'build', 'build') : cue('Add materials', 'build', 'inventory');
+}
+
 export function describeTarget(hit, state, world, siteName, activity = () => '') {
   if (!targetKey(hit)) return null;
   if (hit.guard) {
@@ -24,7 +61,7 @@ export function describeTarget(hit, state, world, siteName, activity = () => '')
     return {
       name: 'Barrow sentinel',
       detail: 'Still obeying the old flood order. No cart crosses until the bell.',
-      action: close ? 'Strike' : 'Approach',
+      ...(close ? cue('Strike', 'offense', 'attack') : cue('Approach', 'movement', 'movement')),
       meter: [state.guardHealth, 9],
     };
   }
@@ -37,7 +74,7 @@ export function describeTarget(hit, state, world, siteName, activity = () => '')
       name: node.name,
       detail: !node.remaining ? 'Regrowing' : needsPickaxe ? 'Requires a stone pickaxe'
         : node.remaining + ' of ' + node.capacity + ' remaining',
-      action: ({ pine: 'Chop', copper: 'Mine', stone: 'Gather stone', rush: 'Cut rushes' })[node.slot] ?? 'Gather',
+      ...resourceCue(node.slot),
       disabled: !node.remaining || needsPickaxe,
       meter: [node.remaining, node.capacity],
     };
@@ -53,7 +90,7 @@ export function describeTarget(hit, state, world, siteName, activity = () => '')
         name: structure.name + ' plan',
         project: true,
         detail: ready ? 'Ready to build' : 'Needs ' + missing.map((item) => item.missing + ' ' + item.name).join(' · '),
-        action: ready ? 'Build' : 'Add materials',
+        ...projectCue(ready),
         disabled: !ready && !missing.some((item) => item.available > 0),
         meter: [
           materials.reduce((sum, item) => sum + item.delivered, 0),
@@ -67,22 +104,22 @@ export function describeTarget(hit, state, world, siteName, activity = () => '')
       name: structure.name,
       detail: structure.slot === 'crate' ? (count ? count + (count === 1 ? ' item stored' : ' items stored') : 'Empty')
         : structure.slot === 'campfire' ? 'Recover health' : '',
-      action: ({ crate: 'Open storage', bench: 'Use workbench', campfire: 'Rest', fence: 'Manage' })[structure.slot] ?? 'Use',
+      ...structureCue(structure.slot),
     };
   }
   const site = hit.site;
+  const detail = site === 5 || site === 6 ? activity(site) : '';
   const action = [
-    state.timber || state.built ? 'Inspect' : 'Gather timber',
-    state.rush || state.rope || state.built ? 'Inspect' : 'Cut rushes',
-    state.objective === 2 ? 'Braid ferry rope' : 'Open recipes',
-    state.built ? 'Inspect' : 'Repair crossing',
-    state.bell ? 'Inspect' : 'Ring the bell',
-    'Talk',
-    'Talk',
+    state.timber || state.built ? inspect : resources.timber,
+    state.rush || state.rope || state.built ? inspect : resources.rush,
+    state.objective === 2 ? cue('Braid ferry rope', 'craft', 'rope') : cue('Open recipes', 'craft', 'craft'),
+    state.built ? inspect : cue('Repair crossing', 'build', 'build'),
+    state.bell ? inspect : cue('Ring the bell', 'record', 'bell'),
+    talk,
+    talk,
   ][site];
   if (!action) return null;
-  const detail = site === 5 || site === 6 ? activity(site) : '';
-  return { name: siteName(site), detail, action: ['Unconscious', 'Dead'].includes(detail) ? 'Inspect' : action };
+  return { name: siteName(site), detail, ...(['Unconscious', 'Dead'].includes(detail) ? inspect : action) };
 }
 
 export function showTarget(info) {
@@ -95,7 +132,8 @@ export function showTarget(info) {
   detail.textContent = info.detail;
   detail.hidden = !info.detail;
   const action = byId('target-action');
-  action.textContent = info.action;
+  action.dataset.actionTone = info.tone;
+  action.replaceChildren(actionIcon(info.icon), info.action);
   action.disabled = !!info.disabled;
   const meter = byId('target-meter');
   meter.hidden = !info.meter;

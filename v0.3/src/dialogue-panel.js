@@ -1,4 +1,5 @@
 import './dialogue-panel.css';
+import { actionIcon } from './action-icons.js';
 import { residents } from './resident-writing.js';
 import { residentGuidanceVoice, residentVoice } from './voice-lines.js';
 
@@ -11,9 +12,28 @@ const responses = {
 };
 
 const residentGroups = [
-  ['Talk further', ['backstory', 'persuade', 'deceive', 'flirt', 'company', 'apologize']],
-  ['Other actions', ['charm', 'steal', 'return-property', 'grapple', 'fight']],
+  ['Talk further', ['conversation', 'talk'], ['backstory', 'persuade', 'deceive', 'flirt', 'company', 'apologize']],
+  ['Other actions', ['neutral', 'options'], ['charm', 'steal', 'return-property', 'grapple', 'fight']],
 ];
+
+const actionCues = {
+  history: ['conversation', 'history'],
+  advice: ['conversation', 'talk'],
+  backstory: ['conversation', 'inspect'],
+  persuade: ['influence', 'persuasion'],
+  deceive: ['deception', 'deceive'],
+  flirt: ['romance', 'flirt'],
+  company: ['romance', 'company'],
+  apologize: ['recovery', 'apology'],
+  charm: ['magic', 'charm'],
+  steal: ['theft', 'steal'],
+  'return-property': ['recovery', 'return-property'],
+  grapple: ['control', 'grapple'],
+  fight: ['offense', 'attack'],
+  back: ['neutral', 'back'],
+  'confirm-action': ['neutral', 'options'],
+  leave: ['neutral', 'exit'],
+};
 
 const approachLabel = {
   persuade: 'Persuasion', deceive: 'Deception', flirt: 'Flirt', charm: 'Charm Person',
@@ -24,13 +44,12 @@ function signed(value) {
   return value < 0 ? '− ' + Math.abs(value) : '+ ' + value;
 }
 
-function dialogueIcon(name) {
-  const icon = document.createElement('img');
-  icon.className = 'vale-dialogue-icon';
-  icon.src = import.meta.env.BASE_URL + 'icons/' + name + '.png';
-  icon.alt = '';
-  icon.setAttribute('aria-hidden', 'true');
-  return icon;
+function applyActionCue(control, [tone, glyph]) {
+  const oldIcon = control.querySelector('.action-icon');
+  const icon = actionIcon(glyph);
+  control.dataset.actionTone = tone;
+  if (oldIcon) oldIcon.replaceWith(icon);
+  else control.prepend(icon);
 }
 
 function readRoll(value) {
@@ -76,7 +95,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
   const line = panel.querySelector('#dialogue-line');
   const check = panel.querySelector('#dialogue-check');
   const checkText = document.createElement('span');
-  check.append(dialogueIcon('d20'), checkText);
+  check.append(actionIcon('d20'), checkText);
   const choices = panel.querySelector('.vale-dialogue-choices');
   const confirmation = panel.querySelector('.vale-dialogue-confirm');
   const residentStatus = panel.querySelector('.vale-resident-state');
@@ -188,10 +207,10 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
       if (!turn.state?.actions?.includes(id)) return;
       if (writing.confirm[id]) {
         turn.pending = id;
-        const confirm = confirmation.querySelector('[data-dialogue-choice="confirm-action"]');
-        confirm.textContent = approachLabel[id];
+        applyActionCue(confirm, actionCues[id]);
+        confirm.querySelector('.vale-dialogue-option-label').textContent = approachLabel[id];
         render();
-        confirmation.querySelector('[data-dialogue-choice="back"]').focus({ preventScroll: true });
+        back.focus({ preventScroll: true });
       } else await residentAction(turn, id);
       return;
     }
@@ -218,28 +237,40 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     const option = document.createElement('button');
     option.type = 'button';
     option.dataset.dialogueChoice = id;
+    const label = document.createElement('span');
+    label.className = 'vale-dialogue-option-label';
     if (skill) {
       const tag = document.createElement('strong');
       tag.className = 'vale-dialogue-skill';
-      tag.append(dialogueIcon(skill.icon ?? 'd20'), `${skill.skill} ${signed(skill.modifier).replace(' ', '')} · DC ${skill.dc}`);
-      option.append(tag);
+      tag.textContent = `${skill.skill} ${signed(skill.modifier).replace(' ', '')} · DC ${skill.dc}`;
+      label.append(tag, ' ');
     } else if (approachLabel[id] && id !== 'charm') {
       const tag = document.createElement('strong');
       tag.className = 'vale-dialogue-skill';
       tag.textContent = approachLabel[id];
-      option.append(tag);
+      label.append(tag, ' ');
     }
-    option.append(text);
+    label.append(text);
+    option.append(label);
+    const cue = skill ? [skill.icon === 'insight' ? 'insight' : 'influence', skill.icon ?? 'd20'] : actionCues[id];
+    applyActionCue(option, cue);
     option.addEventListener('click', () => { void choose(id); });
     return option;
   }
 
+  panel.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || (!event.repeat && !current?.pending)) return;
+    event.preventDefault();
+    if (!event.repeat) cancelConfirmation();
+  });
   panel.addEventListener('cancel', (event) => {
     event.preventDefault();
     if (current?.pending) cancelConfirmation();
     else leave();
   });
-  confirmation.append(button('back', 'Back'), button('confirm-action', 'Confirm'));
+  const back = button('back', 'Back');
+  const confirm = button('confirm-action', 'Confirm');
+  confirmation.append(back, confirm);
 
   return {
     open({ site, speaker, guidance, checkResult }) {
@@ -261,12 +292,15 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
         if (onRoll) choices.append(button('check', writing.check.choice, writing.check));
         choices.append(button('advice', 'What should I do next?'));
         if (state) {
-          for (const [title, ids] of residentGroups) {
+          for (const [title, cue, ids] of residentGroups) {
             const group = document.createElement('details');
             group.className = 'vale-dialogue-group';
             group.name = 'resident-options';
             const summary = document.createElement('summary');
-            summary.textContent = title;
+            const label = document.createElement('span');
+            label.textContent = title;
+            summary.append(label);
+            applyActionCue(summary, cue);
             group.append(summary);
             for (const id of ids) {
               const option = button(id, id === 'backstory' ? writing.backstoryChoice : writing.choices[id] ?? approachLabel[id]);

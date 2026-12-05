@@ -1,3 +1,4 @@
+import './action-colors.css';
 import { unpackState } from './state.js';
 import { Models } from './models.js';
 import { ValeScene } from './scene.js';
@@ -141,7 +142,7 @@ function showTitle() {
   el('title').hidden = false;
   el('start').disabled = false;
   const has = !!readSave();
-  el('start').textContent = has ? 'Continue' : 'New Journey';
+  el('start-label').textContent = has ? 'Continue' : 'New Journey';
   el('new').hidden = !has;
 }
 function start(fresh = false) {
@@ -293,7 +294,8 @@ function interact() {
   }
 }
 function syncSound() {
-  el('sound').textContent = sound.muted ? 'Enable sound' : 'Mute sound';
+  el('sound-label').textContent = sound.muted ? 'Enable sound' : 'Mute sound';
+  el('sound-icon').src = `${import.meta.env.BASE_URL}icons/${sound.muted ? 'mute' : 'sound'}.png`;
   el('sound').setAttribute('aria-pressed', String(sound.muted));
 }
 function toggleSound() {
@@ -714,7 +716,7 @@ async function open() {
 }
 open().catch((error) => {
   console.error('The Vale could not open.', error);
-  el('start').textContent = 'Reload the Vale';
+  el('start-label').textContent = 'Reload the Vale';
   el('start').disabled = false;
   el('start').onclick = () => location.reload();
   document.querySelector('.opening').textContent =
