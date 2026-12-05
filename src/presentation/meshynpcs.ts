@@ -57,7 +57,7 @@ export interface MeshyNpcManifest {
 }
 
 const validFile = (value: MeshyNpcFile | undefined, folder: string, extension: string) => value === undefined
-  || (!!value && typeof value.file === 'string' && new RegExp(`^${folder}/[a-z0-9]+(?:-[a-z0-9]+)*\.${extension}$`).test(value.file)
+  || (!!value && typeof value.file === 'string' && new RegExp(`^${folder}/[a-z0-9]+(?:-[a-z0-9]+)*[.]${extension}$`).test(value.file)
     && Number.isInteger(value.bytes) && value.bytes > 0 && /^[0-9a-f]{64}$/.test(value.sha256));
 
 const PARENT: Record<BoneName, BoneName | null> = {

@@ -22,6 +22,7 @@ What is here and where to start. Most pages are dated records: they say what was
 - World: [setting](world/setting.md), [factions](world/factions.md), [narrative](world/narrative.md).
 - Play: [gameplay](design/gameplay.md), [quests and consequences](design/quests-and-consequences.md).
 - Art: [art, audio and interface direction](art/art-audio-ui.md), [people retexture guide](art/people-retexture.md), and dated revisions and evidence under [`art/`](art).
+- The [Vale 3D kit](art/vale-3d-kit.md): 73 original low-poly models for the planned 3D rework on a hex grid, with their conventions, footprints and palette.
 
 ## Engineering
 
