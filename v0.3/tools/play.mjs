@@ -104,9 +104,10 @@ try {
     ['#pack-toggle', 'storage', 'inventory'],
     ['#pause', 'record', 'camp'],
   ]);
-  const openingMap = page.getByRole('img', { name: /Map of Bellwether Vale/ });
+  const openingMap = page.locator('#vale-map-sheet [role="img"]');
   await openingMap.waitFor();
-  await page.getByRole('img', { name: /Current objective: Read the Westbank notice/ }).waitFor();
+  await page.waitForFunction(() => document.querySelector('#vale-map-sheet [role="img"]')
+    ?.getAttribute('aria-label')?.includes('Read the Westbank notice'));
   await page.getByRole('button', { name: 'Hide minimap' }).click();
   await openingMap.waitFor({ state: 'hidden' });
   await page.getByRole('button', { name: 'Show minimap' }).click();
