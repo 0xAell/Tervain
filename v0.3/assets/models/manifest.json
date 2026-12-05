@@ -14,7 +14,7 @@
       "Universal Render Pipeline/Lit (Principled PBR materials + UV0)"
     ]
   },
-  "count": 24,
+  "count": 37,
   "models": [
     {
       "id": "tervain_cottage_rillford",
@@ -638,6 +638,344 @@
         "path": "fbx/characters/tervain_barrow_sentinel.fbx",
         "bytes": 57084,
         "sha256": "b526a09967dae14349ee154a783e829607a6932833c2406cde39435dd83b2775"
+      }
+    },
+    {
+      "id": "tervain_giant_cyan_mushroom",
+      "category": "grotto",
+      "footprint": "1x SmallHexTile",
+      "description": "Towering curved BitCraft-style bioluminescent cyan umbrella mushroom with 24 sculpted glowing radial underside gills",
+      "triangles": 2544,
+      "vertices": 1706,
+      "materials": 10,
+      "bounds_m": {
+        "width_x": 5.506,
+        "depth_y": 4.422,
+        "height_z": 7.209,
+        "min_z": -0.319,
+        "max_z": 6.89
+      },
+      "glb": {
+        "path": "glb/grotto/tervain_giant_cyan_mushroom.glb",
+        "bytes": 262272,
+        "sha256": "00aacfbdb4bbabc93f4b21789c5916a47b93e4a267f4f597c47a962d5650870f"
+      },
+      "fbx": {
+        "path": "fbx/grotto/tervain_giant_cyan_mushroom.fbx",
+        "bytes": 128028,
+        "sha256": "046fc2908bbd0b3c564eda34f261912f5a5cc961a375cf92730eca2c16bd1675"
+      }
+    },
+    {
+      "id": "tervain_amethyst_spireshroom",
+      "category": "grotto",
+      "footprint": "1x SmallHexTile",
+      "description": "Cluster of slender twilight-violet bell mushrooms with luminous lavender radial gills and mossy stone base",
+      "triangles": 1996,
+      "vertices": 1324,
+      "materials": 8,
+      "bounds_m": {
+        "width_x": 3.178,
+        "depth_y": 2.421,
+        "height_z": 5.538,
+        "min_z": -0.249,
+        "max_z": 5.29
+      },
+      "glb": {
+        "path": "glb/grotto/tervain_amethyst_spireshroom.glb",
+        "bytes": 202856,
+        "sha256": "599f80e1b485d6f699fbb2de7417bd6458ec684e83cfb11245779b6eccedd7b2"
+      },
+      "fbx": {
+        "path": "fbx/grotto/tervain_amethyst_spireshroom.fbx",
+        "bytes": 102748,
+        "sha256": "8caad50fecc46b167d50faa9e761d3a3c24c8f052cc4ed08d2d963aa2500f54f"
+      }
+    },
+    {
+      "id": "tervain_amber_honeycaps",
+      "category": "grotto",
+      "footprint": "1x SmallHexTile",
+      "description": "Four-tier warm ochre and honey-gold glowing umbrella mushroom grove balancing subterranean cool cyan palettes",
+      "triangles": 2584,
+      "vertices": 1718,
+      "materials": 9,
+      "bounds_m": {
+        "width_x": 3.724,
+        "depth_y": 2.906,
+        "height_z": 4.158,
+        "min_z": -0.267,
+        "max_z": 3.891
+      },
+      "glb": {
+        "path": "glb/grotto/tervain_amber_honeycaps.glb",
+        "bytes": 258356,
+        "sha256": "71baf43ef1bfdaa897ceb89eb8b11f6afad8de12153630677358005e1d14f32c"
+      },
+      "fbx": {
+        "path": "fbx/grotto/tervain_amber_honeycaps.fbx",
+        "bytes": 125004,
+        "sha256": "06efa9da7c612aed78f75aeb26f86236816eac3ac3b02d611f249191dbfbfa72"
+      }
+    },
+    {
+      "id": "tervain_grotto_lantern_skiff",
+      "category": "grotto",
+      "footprint": "1x SmallHexTile",
+      "description": "Curved low-poly wooden subterranean exploration skiff with crooked bow lantern post and glowing teardrop blossom lantern",
+      "triangles": 1254,
+      "vertices": 679,
+      "materials": 7,
+      "bounds_m": {
+        "width_x": 3.771,
+        "depth_y": 1.364,
+        "height_z": 1.665,
+        "min_z": 0.0,
+        "max_z": 1.665
+      },
+      "glb": {
+        "path": "glb/grotto/tervain_grotto_lantern_skiff.glb",
+        "bytes": 118708,
+        "sha256": "e971d4499ca0f255f6733ea9ee398809417e29dd4ae6190f7edf36047ebfbe21"
+      },
+      "fbx": {
+        "path": "fbx/grotto/tervain_grotto_lantern_skiff.fbx",
+        "bytes": 56652,
+        "sha256": "f2c92ab9b2474abd2d40e836ad3904b58f89b94cc22c530a403ac4536b53188c"
+      }
+    },
+    {
+      "id": "tervain_wellspring_axolotl",
+      "category": "grotto",
+      "footprint": "1x SmallHexTile",
+      "description": "Friendly glowing cerulean-and-amethyst subterranean axolotl guardian with amber lantern eyes and 6 branching gill fronds",
+      "triangles": 1724,
+      "vertices": 960,
+      "materials": 5,
+      "bounds_m": {
+        "width_x": 4.476,
+        "depth_y": 3.437,
+        "height_z": 1.252,
+        "min_z": 0.0,
+        "max_z": 1.252
+      },
+      "glb": {
+        "path": "glb/grotto/tervain_wellspring_axolotl.glb",
+        "bytes": 176352,
+        "sha256": "6d3e7ebf09c288e1ad46ddfa26b71ea3c759c6203df53fa1c5acdbce16884532"
+      },
+      "fbx": {
+        "path": "fbx/grotto/tervain_wellspring_axolotl.fbx",
+        "bytes": 83308,
+        "sha256": "b03a965920b543ffa064e189071ef3b3f5ba53be57c9f510d1d7a6cf288efafd"
+      }
+    },
+    {
+      "id": "tervain_spring_spirit_pair",
+      "category": "grotto",
+      "footprint": "sub-hex companion",
+      "description": "Twin luminous alabaster-white BitCraft spring spirit companions (seated curious and standing waving) on wet slate",
+      "triangles": 1140,
+      "vertices": 636,
+      "materials": 9,
+      "bounds_m": {
+        "width_x": 1.766,
+        "depth_y": 0.85,
+        "height_z": 1.139,
+        "min_z": 0.0,
+        "max_z": 1.139
+      },
+      "glb": {
+        "path": "glb/grotto/tervain_spring_spirit_pair.glb",
+        "bytes": 135264,
+        "sha256": "0ae9ef0e236da2afe1c66b97b7e164870dc632b3a97b8284c0211e47295b069c"
+      },
+      "fbx": {
+        "path": "fbx/grotto/tervain_spring_spirit_pair.fbx",
+        "bytes": 70604,
+        "sha256": "8454a8bc10595de5c4d03099ed831c14cff7d819d9dfee2e869131da9b6d9a45"
+      }
+    },
+    {
+      "id": "tervain_grotto_arch_cliff",
+      "category": "grotto",
+      "footprint": "2x SmallHexTile",
+      "description": "Monumental faceted blue-slate cavern cliff archway draped in teal moss, hanging vine tendrils, and glowing shelf-fungi",
+      "triangles": 2632,
+      "vertices": 1592,
+      "materials": 13,
+      "bounds_m": {
+        "width_x": 7.921,
+        "depth_y": 3.974,
+        "height_z": 6.001,
+        "min_z": -0.061,
+        "max_z": 5.94
+      },
+      "glb": {
+        "path": "glb/grotto/tervain_grotto_arch_cliff.glb",
+        "bytes": 291596,
+        "sha256": "af56bebeea5efb97f86e46055d81d25d6fc8296e396b961920c747984ff219c8"
+      },
+      "fbx": {
+        "path": "fbx/grotto/tervain_grotto_arch_cliff.fbx",
+        "bytes": 138252,
+        "sha256": "d5a98f0642e6109d3cbcbec29ed717ea6f5d62a47e9b61803a08051d56cd408d"
+      }
+    },
+    {
+      "id": "tervain_grotto_fern_cluster",
+      "category": "grotto",
+      "footprint": "1x SmallHexTile",
+      "description": "Layered wet slate shoreline boulders with teal cavern moss pillows, arched stylized ferns, and baby glowing mushrooms",
+      "triangles": 1820,
+      "vertices": 1238,
+      "materials": 12,
+      "bounds_m": {
+        "width_x": 3.538,
+        "depth_y": 2.722,
+        "height_z": 1.297,
+        "min_z": -0.22,
+        "max_z": 1.077
+      },
+      "glb": {
+        "path": "glb/grotto/tervain_grotto_fern_cluster.glb",
+        "bytes": 194708,
+        "sha256": "c6b9a9c48d415179e99db871752caaa86dc3a13b2bde86d5fcbe0a437cc263c4"
+      },
+      "fbx": {
+        "path": "fbx/grotto/tervain_grotto_fern_cluster.fbx",
+        "bytes": 104156,
+        "sha256": "5eb43307abbcf7865112b76ca672ac7fc11b972e28cf632bec6ac797374021fc"
+      }
+    },
+    {
+      "id": "tervain_spore_lantern_shrine",
+      "category": "grotto",
+      "footprint": "1x SmallHexTile",
+      "description": "Under-Spring single-player rest wayshrine with hexagonal ripple pool basin, rune-carved stone arch, and hanging blossom lantern",
+      "triangles": 1826,
+      "vertices": 1196,
+      "materials": 19,
+      "bounds_m": {
+        "width_x": 4.114,
+        "depth_y": 4.286,
+        "height_z": 3.537,
+        "min_z": -0.35,
+        "max_z": 3.187
+      },
+      "glb": {
+        "path": "glb/grotto/tervain_spore_lantern_shrine.glb",
+        "bytes": 195580,
+        "sha256": "a7d761d95bc1e6b5dc367d0febd1c3f9dc79f4fddb274220ee93919bf4bf3c09"
+      },
+      "fbx": {
+        "path": "fbx/grotto/tervain_spore_lantern_shrine.fbx",
+        "bytes": 103564,
+        "sha256": "604ba7a9161e1b6d4300f4b12bbd2f9af077780f3bb42922229d7527cf271e7b"
+      }
+    },
+    {
+      "id": "tervain_weeping_tendril_pillar",
+      "category": "grotto",
+      "footprint": "1x SmallHexTile",
+      "description": "Sculpted subterranean rock column with spiraling glowing shelf mushrooms and weeping dewdrop vine tendrils",
+      "triangles": 3154,
+      "vertices": 1919,
+      "materials": 16,
+      "bounds_m": {
+        "width_x": 3.146,
+        "depth_y": 3.024,
+        "height_z": 6.445,
+        "min_z": -0.42,
+        "max_z": 6.025
+      },
+      "glb": {
+        "path": "glb/grotto/tervain_weeping_tendril_pillar.glb",
+        "bytes": 334540,
+        "sha256": "be80fe479ef1bec86ec259076f5cc9a6d276cb8e6767d1f5a148128e3e493645"
+      },
+      "fbx": {
+        "path": "fbx/grotto/tervain_weeping_tendril_pillar.fbx",
+        "bytes": 157196,
+        "sha256": "5956d4504043ea729c499f15cff4a83350ce9a133391d2136dc2ba844b48a9d5"
+      }
+    },
+    {
+      "id": "tervain_grotto_dock_pier",
+      "category": "grotto",
+      "footprint": "1x SmallHexTile",
+      "description": "Cozy subterranean skiff landing pier on mossy oak pilings with crooked bow-style lantern post and mushroom basket",
+      "triangles": 2432,
+      "vertices": 1384,
+      "materials": 17,
+      "bounds_m": {
+        "width_x": 3.341,
+        "depth_y": 4.569,
+        "height_z": 2.985,
+        "min_z": -0.355,
+        "max_z": 2.63
+      },
+      "glb": {
+        "path": "glb/grotto/tervain_grotto_dock_pier.glb",
+        "bytes": 251712,
+        "sha256": "c44fa8d419b8adccfae39be8c6b77980627899a45a508fe65c62eda041b2c97f"
+      },
+      "fbx": {
+        "path": "fbx/grotto/tervain_grotto_dock_pier.fbx",
+        "bytes": 113132,
+        "sha256": "3e1b9d1896917f5e7347b9fa79c0cd3b0a660e145d652f0470e47c91958b7121"
+      }
+    },
+    {
+      "id": "tervain_hex_grotto_pool",
+      "category": "grotto",
+      "footprint": "1x SmallHexTile (R=3.33m exact)",
+      "description": "BitCraft SmallHexTile bioluminescent cavern pool calibration tile with mirror-dark water and glowing concentric ripple rings",
+      "triangles": 2114,
+      "vertices": 1496,
+      "materials": 15,
+      "bounds_m": {
+        "width_x": 6.252,
+        "depth_y": 6.656,
+        "height_z": 2.83,
+        "min_z": -0.585,
+        "max_z": 2.245
+      },
+      "glb": {
+        "path": "glb/grotto/tervain_hex_grotto_pool.glb",
+        "bytes": 231332,
+        "sha256": "a32e7feb606cd4454d004b639b54bec9625babc9d860a90d923b6cb2e1ed26f0"
+      },
+      "fbx": {
+        "path": "fbx/grotto/tervain_hex_grotto_pool.fbx",
+        "bytes": 117660,
+        "sha256": "c74df4fb0529802f14dec6816271417b8fdf49110dafba20d2ce51644a3eb840"
+      }
+    },
+    {
+      "id": "tervain_grotto_diorama",
+      "category": "grotto",
+      "footprint": "1x LargeHexTile (R=10.0m)",
+      "description": "Assembled BitCraft-style Bioluminescent Under-Spring Grotto showcase diorama (giant cyan/violet/amber mushrooms, lantern skiff, twin spirits, surfacing axolotl, and mirror pool)",
+      "triangles": 13166,
+      "vertices": 8503,
+      "materials": 34,
+      "bounds_m": {
+        "width_x": 21.392,
+        "depth_y": 19.98,
+        "height_z": 12.455,
+        "min_z": -0.86,
+        "max_z": 11.595
+      },
+      "glb": {
+        "path": "glb/grotto/tervain_grotto_diorama.glb",
+        "bytes": 1341068,
+        "sha256": "b6bb454f36014a6ac107425c11d6d6b21c219558b9e9fe945356332f92f3c681"
+      },
+      "fbx": {
+        "path": "fbx/grotto/tervain_grotto_diorama.fbx",
+        "bytes": 558252,
+        "sha256": "e912cc6fd47f19697d86ffad83171427c96a716a14eceb0cccd20d718cf0ae9d"
       }
     }
   ]

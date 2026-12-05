@@ -86,6 +86,38 @@ PALETTE = {
     "glow_rune":     ((0.28, 0.82, 0.90), 0.28, 0.0, 2.4),
     "window_warm":   ((0.95, 0.74, 0.36), 0.30, 0.0, 1.3),
     "quartz_vein":   ((0.76, 0.84, 0.86), 0.32, 0.10, 0.25),
+    # Bioluminescent Under-Spring Grotto palette (Three.js/Shanef3d inspired, BitCraft stylized)
+    "grotto_cliff_deep": ((0.07, 0.11, 0.20), 0.90, 0.0, 0.0),
+    "grotto_slate":      ((0.17, 0.24, 0.35), 0.86, 0.0, 0.0),
+    "grotto_slate_hi":   ((0.27, 0.37, 0.50), 0.84, 0.0, 0.0),
+    "grotto_moss_dark":  ((0.12, 0.32, 0.38), 0.86, 0.0, 0.0),
+    "grotto_moss_teal":  ((0.21, 0.52, 0.56), 0.82, 0.0, 0.0),
+    "grotto_vine":       ((0.12, 0.22, 0.31), 0.90, 0.0, 0.0),
+    "skiff_timber":      ((0.49, 0.32, 0.19), 0.76, 0.0, 0.0),
+    "shroom_stem_cool":  ((0.28, 0.44, 0.58), 0.78, 0.0, 0.08),
+    "shroom_stem_warm":  ((0.46, 0.31, 0.22), 0.82, 0.0, 0.0),
+    "shroom_cap_cyan":   ((0.20, 0.60, 0.84), 0.58, 0.0, 0.38),
+    "shroom_under_cyan": ((0.11, 0.34, 0.52), 0.65, 0.0, 0.55),
+    "shroom_gill_cyan":  ((0.55, 0.96, 1.00), 0.22, 0.0, 4.6),
+    "shroom_cap_violet": ((0.46, 0.24, 0.74), 0.62, 0.0, 0.36),
+    "shroom_under_violet":((0.24, 0.12, 0.42), 0.65, 0.0, 0.45),
+    "shroom_gill_violet":((0.84, 0.50, 1.00), 0.24, 0.0, 3.8),
+    "shroom_cap_amber":  ((0.62, 0.39, 0.18), 0.70, 0.0, 0.22),
+    "shroom_under_amber":((0.36, 0.20, 0.10), 0.72, 0.0, 0.35),
+    "shroom_gill_amber": ((1.00, 0.76, 0.34), 0.24, 0.0, 3.8),
+    "axolotl_skin":      ((0.28, 0.66, 0.82), 0.44, 0.0, 0.28),
+    "axolotl_belly":     ((0.56, 0.86, 0.94), 0.48, 0.0, 0.38),
+    "axolotl_gill":      ((0.72, 0.26, 0.96), 0.28, 0.0, 2.55),
+    "axolotl_eye":       ((1.00, 0.68, 0.20), 0.16, 0.0, 4.6),
+    "axolotl_pupil":     ((0.10, 0.14, 0.22), 0.22, 0.0, 0.0),
+    "spirit_ivory":      ((0.94, 0.97, 1.00), 0.42, 0.0, 1.42),
+    "spirit_blush":      ((1.00, 0.66, 0.78), 0.42, 0.0, 1.45),
+    "lantern_blossom":   ((1.00, 0.84, 0.92), 0.18, 0.0, 4.8),
+    "spore_gold":        ((1.00, 0.80, 0.40), 0.18, 0.0, 5.6),
+    "spore_rose":        ((1.00, 0.62, 0.86), 0.18, 0.0, 4.8),
+    "water_grotto":      ((0.02, 0.05, 0.10), 0.035, 0.16, 0.0),
+    "ripple_cyan":       ((0.58, 0.92, 1.00), 0.18, 0.0, 3.8),
+    "ripple_violet":     ((0.78, 0.50, 1.00), 0.20, 0.0, 3.2),
 }
 
 
@@ -387,6 +419,292 @@ class ModelBuilder:
             self.box((t, sy, t), center=(p3.x, p3.y, p3.z), rot=rot, mat="oak_dark", bevel=0.008)
             self.box((t, sy, t), center=(p4.x, p4.y, p4.z), rot=rot, mat="oak_dark", bevel=0.008)
 
+    def curved_tube(self, points, radii, segs=8, mat="shroom_stem_cool", cap_ends=True,
+                    smooth=False, shade_boost=1.0):
+        """Sweep a crisp faceted polygonal tube along a 3D point sequence using parallel transport."""
+        pts = [Vector(p) for p in points]
+        if len(pts) < 2:
+            return None
+        bm = bmesh.new()
+        rings = []
+
+        # Initial tangent & orthonormal basis
+        t_prev = (pts[1] - pts[0]).normalized()
+        up_ref = Vector((0.0, 0.0, 1.0)) if abs(t_prev.z) < 0.92 else Vector((1.0, 0.0, 0.0))
+        u_vec = t_prev.cross(up_ref).normalized()
+        v_vec = t_prev.cross(u_vec).normalized()
+
+        for i, p in enumerate(pts):
+            if i == 0:
+                t = (pts[1] - pts[0]).normalized()
+            elif i == len(pts) - 1:
+                t = (pts[-1] - pts[-2]).normalized()
+            else:
+                t = (pts[i + 1] - pts[i - 1]).normalized()
+            if i > 0:
+                q = t_prev.rotation_difference(t)
+                u_vec = (q @ u_vec).normalized()
+                v_vec = t.cross(u_vec).normalized()
+                t_prev = t
+            r = radii[i] if isinstance(radii, (list, tuple)) else radii
+            ring = []
+            for s in range(segs):
+                a = 2.0 * math.pi * s / segs
+                pos = p + (u_vec * math.cos(a) + v_vec * math.sin(a)) * r
+                ring.append(bm.verts.new(pos))
+            rings.append(ring)
+
+        for i in range(len(rings) - 1):
+            for s in range(segs):
+                sn = (s + 1) % segs
+                bm.faces.new((rings[i][s], rings[i][sn], rings[i + 1][sn], rings[i + 1][s]))
+        if cap_ends:
+            bm.faces.new(list(reversed(rings[0])))
+            bm.faces.new(rings[-1])
+        return self._add(bm, mat, smooth=smooth, shade_boost=shade_boost)
+
+    def glow_mushroom(self, base=(0, 0, 0), height=4.2, lean=(0.6, 0.0), stem_r0=0.22, stem_r1=0.11,
+                      cap_r=1.45, cap_h=0.58, cap_mat="shroom_cap_cyan", gill_mat="shroom_gill_cyan",
+                      stem_mat="shroom_stem_cool", radial_segs=14, gill_count=18, bell_style=False,
+                      spots=True, cap_tilt_scale=0.65):
+        """BitCraft stylized bioluminescent mushroom with curved faceted stalk and 3D radial glowing gills."""
+        bx, by, bz = base
+        lx, ly = lean
+        # Curved organic stalk via quadratic arch
+        n_steps = 8
+        pts = []
+        rads = []
+        for i in range(n_steps + 1):
+            t = i / n_steps
+            # Graceful S/arch curve: gentle start, sweeping arc toward lean
+            curve = (t ** 1.35)
+            bow = math.sin(t * math.pi) * 0.18
+            px = bx + lx * curve - ly * bow * 0.35
+            py = by + ly * curve + lx * bow * 0.35
+            pz = bz + height * t
+            pts.append((px, py, pz))
+            # Flared root foot tapering smoothly to slender neck
+            flare = 1.45 if i == 0 else (1.14 if i == 1 else 1.0)
+            r = (stem_r0 * (1.0 - t) + stem_r1 * t) * flare
+            rads.append(r)
+
+        self.curved_tube(pts, rads, segs=8, mat=stem_mat, cap_ends=True)
+
+        # Cap orientation derived from upper stalk tangent (slightly softened so umbrella reads nicely)
+        tip = Vector(pts[-1])
+        tan = (Vector(pts[-1]) - Vector(pts[-3])).normalized()
+        up_blend = (tan * cap_tilt_scale + Vector((0.0, 0.0, 1.0)) * (1.0 - cap_tilt_scale)).normalized()
+        quat = Vector((0.0, 0.0, 1.0)).rotation_difference(up_blend)
+        cap_mtx = Matrix.Translation(tip - up_blend * (cap_h * 0.14)) @ quat.to_matrix().to_4x4()
+
+        # Sculpted faceted umbrella/bell dome cap (top shell + rim bevel + recessed inner cavity)
+        bm_cap = bmesh.new()
+        if bell_style:
+            profile = [
+                (0.95 * cap_r, -0.10 * cap_h),
+                (1.00 * cap_r,  0.04 * cap_h),
+                (0.84 * cap_r,  0.46 * cap_h),
+                (0.46 * cap_r,  0.86 * cap_h),
+                (0.16 * cap_r,  1.00 * cap_h),
+            ]
+        else:
+            profile = [
+                (0.96 * cap_r, -0.06 * cap_h),
+                (1.02 * cap_r,  0.06 * cap_h),
+                (0.86 * cap_r,  0.44 * cap_h),
+                (0.50 * cap_r,  0.82 * cap_h),
+                (0.18 * cap_r,  0.98 * cap_h),
+            ]
+
+        cap_rings = []
+        for r_ring, z_ring in profile:
+            ring = []
+            for s in range(radial_segs):
+                a = 2.0 * math.pi * s / radial_segs
+                wob = 1.0 + 0.035 * math.sin(a * 3.0 + cap_r)
+                ring.append(bm_cap.verts.new((math.cos(a) * r_ring * wob, math.sin(a) * r_ring * wob, z_ring)))
+            cap_rings.append(ring)
+        apex = bm_cap.verts.new((0.0, 0.0, cap_h * 1.03))
+        for ri in range(len(cap_rings) - 1):
+            for s in range(radial_segs):
+                sn = (s + 1) % radial_segs
+                bm_cap.faces.new((cap_rings[ri][s], cap_rings[ri][sn], cap_rings[ri + 1][sn], cap_rings[ri + 1][s]))
+        for s in range(radial_segs):
+            sn = (s + 1) % radial_segs
+            bm_cap.faces.new((cap_rings[-1][s], cap_rings[-1][sn], apex))
+        # Close rim lip into underside gill dish
+        inner_rim = [
+            bm_cap.verts.new((math.cos(2.0 * math.pi * s / radial_segs) * cap_r * 0.88,
+                              math.sin(2.0 * math.pi * s / radial_segs) * cap_r * 0.88,
+                              -0.02 * cap_h))
+            for s in range(radial_segs)
+        ]
+        for s in range(radial_segs):
+            sn = (s + 1) % radial_segs
+            bm_cap.faces.new((cap_rings[0][sn], cap_rings[0][s], inner_rim[s], inner_rim[sn]))
+        bmesh.ops.transform(bm_cap, matrix=cap_mtx, verts=bm_cap.verts)
+        self._add(bm_cap, cap_mat)
+
+        # Darker recessed underside dome cavity so the glowing 3D radial gill blades POP like spokes!
+        under_mat_map = {
+            "shroom_gill_cyan": "shroom_under_cyan",
+            "shroom_gill_violet": "shroom_under_violet",
+            "shroom_gill_amber": "shroom_under_amber",
+        }
+        under_mat = under_mat_map.get(gill_mat, cap_mat)
+        bm_under = bmesh.new()
+        center_bot = bm_under.verts.new((0.0, 0.0, 0.22 * cap_h))
+        outer_g = []
+        mid_g = []
+        for s in range(radial_segs):
+            a = 2.0 * math.pi * s / radial_segs
+            outer_g.append(bm_under.verts.new((math.cos(a) * cap_r * 0.90, math.sin(a) * cap_r * 0.90, 0.01 * cap_h)))
+            mid_g.append(bm_under.verts.new((math.cos(a) * cap_r * 0.45, math.sin(a) * cap_r * 0.45, 0.15 * cap_h)))
+        for s in range(radial_segs):
+            sn = (s + 1) % radial_segs
+            bm_under.faces.new((center_bot, mid_g[sn], mid_g[s]))
+            bm_under.faces.new((mid_g[s], mid_g[sn], outer_g[sn], outer_g[s]))
+        bmesh.ops.transform(bm_under, matrix=cap_mtx, verts=bm_under.verts)
+        self._add(bm_under, under_mat)
+
+        # Glowing 3D radial gill blades protruding distinctly below the darker underside cavity!
+        bm_gill = bmesh.new()
+        fin_thick = max(0.020, cap_r * 0.022)
+        for g in range(gill_count):
+            a = 2.0 * math.pi * g / gill_count
+            ca, sa = math.cos(a), math.sin(a)
+            nx, ny = -sa * fin_thick, ca * fin_thick
+            r_in = max(stem_r1 * 0.95, cap_r * 0.13)
+            r_mid = cap_r * 0.56
+            r_out = cap_r * 0.90
+            z_in_top = 0.18 * cap_h
+            z_in_bot = -0.02 * cap_h
+            z_mid_bot = -0.14 * cap_h
+            z_out_bot = -0.04 * cap_h
+            p_in_t1 = bm_gill.verts.new((ca * r_in + nx, sa * r_in + ny, z_in_top))
+            p_in_t2 = bm_gill.verts.new((ca * r_in - nx, sa * r_in - ny, z_in_top))
+            p_in_b1 = bm_gill.verts.new((ca * r_in + nx, sa * r_in + ny, z_in_bot))
+            p_in_b2 = bm_gill.verts.new((ca * r_in - nx, sa * r_in - ny, z_in_bot))
+            p_mid_b1 = bm_gill.verts.new((ca * r_mid + nx * 0.95, sa * r_mid + ny * 0.95, z_mid_bot))
+            p_mid_b2 = bm_gill.verts.new((ca * r_mid - nx * 0.95, sa * r_mid - ny * 0.95, z_mid_bot))
+            p_out_b1 = bm_gill.verts.new((ca * r_out + nx * 0.55, sa * r_out + ny * 0.55, z_out_bot))
+            p_out_b2 = bm_gill.verts.new((ca * r_out - nx * 0.55, sa * r_out - ny * 0.55, z_out_bot))
+            p_out_t1 = bm_gill.verts.new((ca * r_out + nx * 0.55, sa * r_out + ny * 0.55, 0.03 * cap_h))
+            p_out_t2 = bm_gill.verts.new((ca * r_out - nx * 0.55, sa * r_out - ny * 0.55, 0.03 * cap_h))
+            bm_gill.faces.new((p_in_t1, p_in_b1, p_mid_b1, p_out_b1, p_out_t1))
+            bm_gill.faces.new((p_out_t2, p_out_b2, p_mid_b2, p_in_b2, p_in_t2))
+            bm_gill.faces.new((p_in_b1, p_in_b2, p_mid_b2, p_mid_b1))
+            bm_gill.faces.new((p_mid_b1, p_mid_b2, p_out_b2, p_out_b1))
+
+        bmesh.ops.transform(bm_gill, matrix=cap_mtx, verts=bm_gill.verts)
+        self._add(bm_gill, gill_mat)
+
+        # Stylized glowing bioluminescent facets/spots across the dome cap
+        if spots:
+            n_spots = 7 if cap_r >= 0.8 else 4
+            for sp in range(n_spots):
+                a = 2.0 * math.pi * sp / n_spots + self.rng.uniform(-0.25, 0.25)
+                frac = self.rng.uniform(0.32, 0.72)
+                sr = cap_r * frac
+                sz = cap_h * (1.0 - frac * frac) * 0.92 + 0.02
+                sp_r = cap_r * self.rng.uniform(0.06, 0.11)
+                bm_sp = bmesh.new()
+                bmesh.ops.create_icosphere(bm_sp, subdivisions=1, radius=sp_r)
+                for v in bm_sp.verts:
+                    v.co.z *= 0.35
+                local_m = Matrix.Translation((math.cos(a) * sr, math.sin(a) * sr, sz))
+                bmesh.ops.transform(bm_sp, matrix=cap_mtx @ local_m, verts=bm_sp.verts)
+                self._add(bm_sp, gill_mat)
+
+        return tip
+
+    def blossom_lantern(self, center, scale=1.0, glow_mat="lantern_blossom", cage_mat="oak_dark"):
+        """Warm suspended teardrop blossom lantern inspired by the grotto skiff bow light."""
+        x, y, z = center
+        s = scale
+        # Top hanging loop & wooden blossom calyx cap
+        self.cylinder(0.03 * s, 0.03 * s, 0.10 * s, segs=6, center=(x, y, z + 0.24 * s), mat=cage_mat)
+        self.cylinder(0.14 * s, 0.04 * s, 0.11 * s, segs=6, center=(x, y, z + 0.16 * s), mat=cage_mat)
+        # Luminous faceted teardrop lantern globe
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.14 * s)
+        for v in bm.verts:
+            if v.co.z < 0:
+                taper = max(0.35, 1.0 + v.co.z / (0.16 * s) * 0.55)
+                v.co.x *= taper
+                v.co.y *= taper
+                v.co.z *= 1.38
+            else:
+                v.co.z *= 1.05
+        self._xform(bm, (x, y, z - 0.01 * s), (0, 0, 0))
+        self._add(bm, glow_mat)
+        # Delicate bottom finial & 4 bent ribs hugging the blossom
+        self.cylinder(0.045 * s, 0.015 * s, 0.07 * s, segs=6, center=(x, y, z - 0.21 * s), mat=cage_mat)
+        for i in range(4):
+            a = i * math.pi * 0.5 + math.pi * 0.25
+            ca, sa = math.cos(a), math.sin(a)
+            pts = [
+                (x + ca * 0.06 * s, y + sa * 0.06 * s, z + 0.14 * s),
+                (x + ca * 0.155 * s, y + sa * 0.155 * s, z + 0.01 * s),
+                (x + ca * 0.08 * s, y + sa * 0.08 * s, z - 0.16 * s),
+            ]
+            self.curved_tube(pts, [0.013 * s, 0.014 * s, 0.011 * s], segs=5, mat=cage_mat)
+
+    def cavern_fern(self, center, scale=1.0, fronds=7, rot_z=0.0, mat="grotto_moss_teal"):
+        """Chunky stylized BitCraft subterranean fern rosette with arched polygonal blades."""
+        cx, cy, cz = center
+        for i in range(fronds):
+            a = rot_z + 2.0 * math.pi * i / fronds + self.rng.uniform(-0.18, 0.18)
+            length = scale * self.rng.uniform(0.75, 1.15)
+            arch_h = length * self.rng.uniform(0.38, 0.58)
+            w = length * 0.24
+            ca, sa = math.cos(a), math.sin(a)
+            px, py = -sa, ca
+            bm = bmesh.new()
+            # 4-segment tapered arched fern blade with central midrib ridge
+            stations = [
+                (0.00, 0.00, 0.06 * w),
+                (0.32, 0.72 * arch_h, 0.95 * w),
+                (0.68, 0.98 * arch_h, 0.72 * w),
+                (1.00, 0.48 * arch_h, 0.04 * w),
+            ]
+            rows = []
+            for d, h, hw in stations:
+                bx_p = cx + ca * d * length
+                by_p = cy + sa * d * length
+                bz_p = cz + h
+                vl = bm.verts.new((bx_p - px * hw, by_p - py * hw, bz_p - 0.03 * scale))
+                vm = bm.verts.new((bx_p, by_p, bz_p + 0.03 * scale))
+                vr = bm.verts.new((bx_p + px * hw, by_p + py * hw, bz_p - 0.03 * scale))
+                rows.append((vl, vm, vr))
+            for ri in range(len(rows) - 1):
+                l0, m0, r0 = rows[ri]
+                l1, m1, r1 = rows[ri + 1]
+                bm.faces.new((l0, m0, m1, l1))
+                bm.faces.new((m0, r0, r1, m1))
+            self._add(bm, mat)
+
+    def ripple_ring(self, center, radius, thickness=0.045, segs=24, mat="ripple_cyan", broken=False):
+        """Glowing concentric water surface ripple ring (complete or dashed arcs)."""
+        cx, cy, cz = center
+        bm = bmesh.new()
+        r_in = max(0.05, radius - thickness * 0.5)
+        r_out = radius + thickness * 0.5
+        for i in range(segs):
+            if broken and (i % 5 in (2, 4)):
+                continue
+            a0 = 2.0 * math.pi * i / segs
+            a1 = 2.0 * math.pi * (i + 1) / segs
+            v0 = bm.verts.new((cx + math.cos(a0) * r_in, cy + math.sin(a0) * r_in, cz))
+            v1 = bm.verts.new((cx + math.cos(a0) * r_out, cy + math.sin(a0) * r_out, cz + 0.012))
+            v2 = bm.verts.new((cx + math.cos(a1) * r_out, cy + math.sin(a1) * r_out, cz + 0.012))
+            v3 = bm.verts.new((cx + math.cos(a1) * r_in, cy + math.sin(a1) * r_in, cz))
+            bm.faces.new((v0, v1, v2, v3))
+        if len(bm.faces) > 0:
+            self._add(bm, mat)
+        else:
+            bm.free()
+
     def _xform(self, bm, center, rot):
         m = Matrix.Translation(center) @ Euler(rot, "XYZ").to_matrix().to_4x4()
         bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
@@ -534,8 +852,27 @@ def export_model(obj, glb_path, fbx_path):
     )
 
 
-def render_preview(obj, out_png, res=(640, 480), yaw_deg=38.0, pitch_deg=24.0):
-    """Render a sunlit stylized BitCraft-toned studio preview with Blender EEVEE."""
+def _setup_bloom_compositor(scene, threshold=0.95, strength=0.38, size=0.62):
+    """Add soft bioluminescent Bloom glare in Blender 5.3 compositor."""
+    scene.render.use_compositing = True
+    ng = bpy.data.node_groups.new("GrottoBloomComp", "CompositorNodeTree")
+    ng.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    scene.compositing_node_group = ng
+
+    rl = ng.nodes.new("CompositorNodeRLayers")
+    gl = ng.nodes.new("CompositorNodeGlare")
+    gl.inputs["Type"].default_value = "Bloom"
+    gl.inputs["Threshold"].default_value = threshold
+    gl.inputs["Strength"].default_value = strength
+    gl.inputs["Size"].default_value = size
+    out = ng.nodes.new("NodeGroupOutput")
+
+    ng.links.new(rl.outputs["Image"], gl.inputs["Image"])
+    ng.links.new(gl.outputs["Image"], out.inputs["Image"])
+
+
+def render_preview(obj, out_png, res=(640, 480), yaw_deg=38.0, pitch_deg=24.0, theme="day"):
+    """Render a stylized BitCraft-toned studio preview with Blender EEVEE (day or bioluminescent grotto)."""
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x = res[0]
@@ -549,15 +886,24 @@ def render_preview(obj, out_png, res=(640, 480), yaw_deg=38.0, pitch_deg=24.0):
     except Exception:
         pass
 
-    # Warm storybook sky-to-mist backdrop matching BitCraft daytime look
+    is_grotto = (theme == "grotto")
+    if is_grotto:
+        scene.eevee.use_raytracing = True
+        _setup_bloom_compositor(scene, threshold=0.9, strength=0.42, size=0.65)
+
+    # Backdrop matching either sunlit BitCraft daytime or subterranean bioluminescent grotto
     world = bpy.data.worlds.new("PreviewWorld")
     scene.world = world
     world.use_nodes = True
     wnt = world.node_tree
     wnt.nodes.clear()
     bg = wnt.nodes.new("ShaderNodeBackground")
-    bg.inputs["Color"].default_value = (0.12, 0.17, 0.18, 1.0)
-    bg.inputs["Strength"].default_value = 0.85
+    if is_grotto:
+        bg.inputs["Color"].default_value = (0.015, 0.028, 0.055, 1.0)
+        bg.inputs["Strength"].default_value = 0.55
+    else:
+        bg.inputs["Color"].default_value = (0.12, 0.17, 0.18, 1.0)
+        bg.inputs["Strength"].default_value = 0.85
     wout = wnt.nodes.new("ShaderNodeOutputWorld")
     wnt.links.new(bg.outputs["Background"], wout.inputs["Surface"])
 
@@ -583,13 +929,17 @@ def render_preview(obj, out_png, res=(640, 480), yaw_deg=38.0, pitch_deg=24.0):
     pad_mat = bpy.data.materials.new("TurntableMat")
     pad_mat.use_nodes = True
     pbsdf = pad_mat.node_tree.nodes.get("Principled BSDF")
-    pbsdf.inputs["Base Color"].default_value = (0.14, 0.21, 0.18, 1.0)
-    pbsdf.inputs["Roughness"].default_value = 0.92
+    if is_grotto:
+        pbsdf.inputs["Base Color"].default_value = (0.04, 0.08, 0.13, 1.0)
+        pbsdf.inputs["Roughness"].default_value = 0.22
+        pbsdf.inputs["Metallic"].default_value = 0.10
+    else:
+        pbsdf.inputs["Base Color"].default_value = (0.14, 0.21, 0.18, 1.0)
+        pbsdf.inputs["Roughness"].default_value = 0.92
     pad_mesh.materials.append(pad_mat)
     pad_obj = bpy.data.objects.new("TurntablePad", pad_mesh)
     scene.collection.objects.link(pad_obj)
 
-    # Three-point sunlit stylized rig (warm golden sun + cool sky fill + subtle rim)
     def add_sun(name, energy, color, rot_deg):
         ldata = bpy.data.lights.new(name=name, type="SUN")
         ldata.energy = energy
@@ -598,9 +948,15 @@ def render_preview(obj, out_png, res=(640, 480), yaw_deg=38.0, pitch_deg=24.0):
         lobj.rotation_euler = tuple(math.radians(a) for a in rot_deg)
         scene.collection.objects.link(lobj)
 
-    add_sun("KeySun", 3.4, (1.0, 0.93, 0.80), (48, 12, 32))
-    add_sun("SkyFill", 1.0, (0.66, 0.82, 1.0), (125, -20, -140))
-    add_sun("RimSun", 1.1, (0.98, 0.86, 0.66), (62, 0, -148))
+    if is_grotto:
+        # Cool moonlit subterranean rig so BitCraft bevels read crisply while emissives pop
+        add_sun("GrottoKey", 2.35, (0.64, 0.88, 1.0), (46, 14, 34))
+        add_sun("GrottoVioletFill", 0.95, (0.76, 0.62, 1.0), (118, -18, -136))
+        add_sun("GrottoAmberRim", 0.95, (1.0, 0.82, 0.54), (58, 0, -148))
+    else:
+        add_sun("KeySun", 3.4, (1.0, 0.93, 0.80), (48, 12, 32))
+        add_sun("SkyFill", 1.0, (0.66, 0.82, 1.0), (125, -20, -140))
+        add_sun("RimSun", 1.1, (0.98, 0.86, 0.66), (62, 0, -148))
 
     # Camera framed cleanly around bounding sphere
     cam_data = bpy.data.cameras.new("PreviewCam")
@@ -609,7 +965,7 @@ def render_preview(obj, out_png, res=(640, 480), yaw_deg=38.0, pitch_deg=24.0):
     scene.collection.objects.link(cam_obj)
     scene.camera = cam_obj
 
-    dist = radius * 3.15
+    dist = radius * (3.45 if is_grotto else 3.15)
     yaw = math.radians(yaw_deg)
     pitch = math.radians(pitch_deg)
     cam_pos = center + Vector((
@@ -620,6 +976,90 @@ def render_preview(obj, out_png, res=(640, 480), yaw_deg=38.0, pitch_deg=24.0):
     cam_obj.location = cam_pos
     direction = (center - cam_pos).normalized()
     cam_obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+
+    os.makedirs(os.path.dirname(out_png), exist_ok=True)
+    scene.render.filepath = out_png
+    bpy.ops.render.render(write_still=True)
+
+
+def render_grotto_diorama(obj, out_png, res=(1600, 1200)):
+    """Render the atmospheric BitCraft-style Bioluminescent Grotto hero tableau with mirror water + Bloom."""
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE"
+    scene.eevee.use_raytracing = True
+    scene.render.resolution_x = res[0]
+    scene.render.resolution_y = res[1]
+    scene.render.resolution_percentage = 100
+    scene.render.film_transparent = False
+    scene.render.image_settings.file_format = "PNG"
+    scene.view_settings.view_transform = "AgX"
+    try:
+        scene.view_settings.look = "AgX - Medium High Contrast"
+    except Exception:
+        pass
+
+    _setup_bloom_compositor(scene, threshold=0.92, strength=0.40, size=0.66)
+
+    # Deep midnight subterranean backdrop
+    world = bpy.data.worlds.new("GrottoHeroWorld")
+    scene.world = world
+    world.use_nodes = True
+    wnt = world.node_tree
+    wnt.nodes.clear()
+    bg = wnt.nodes.new("ShaderNodeBackground")
+    bg.inputs["Color"].default_value = (0.005, 0.011, 0.026, 1.0)
+    bg.inputs["Strength"].default_value = 0.28
+    wout = wnt.nodes.new("ShaderNodeOutputWorld")
+    wnt.links.new(bg.outputs["Background"], wout.inputs["Surface"])
+
+    # Soft diffuse-only bioluminescent pool lights (specular_factor=0 avoids fake light-ball discs in mirror water!)
+    def add_point(name, pos, energy, color, radius=0.45):
+        ldata = bpy.data.lights.new(name=name, type="POINT")
+        ldata.energy = energy
+        ldata.color = color
+        ldata.shadow_soft_size = radius
+        ldata.use_shadow = False
+        if hasattr(ldata, "specular_factor"):
+            ldata.specular_factor = 0.0
+        lobj = bpy.data.objects.new(name=name, object_data=ldata)
+        lobj.location = pos
+        scene.collection.objects.link(lobj)
+
+    def add_sun(name, energy, color, rot_deg, cast_shadow=True):
+        ldata = bpy.data.lights.new(name=name, type="SUN")
+        ldata.energy = energy
+        ldata.color = color
+        ldata.use_shadow = cast_shadow
+        if hasattr(ldata, "specular_factor"):
+            ldata.specular_factor = 0.0
+        lobj = bpy.data.objects.new(name=name, object_data=ldata)
+        lobj.rotation_euler = tuple(math.radians(a) for a in rot_deg)
+        scene.collection.objects.link(lobj)
+
+    # Moody moonlit cavern key so BitCraft rock facets stay dark-rich while foreground subjects glow
+    add_sun("CavernMoonKey", 0.45, (0.38, 0.68, 1.0), (50, 12, 24), cast_shadow=True)
+    add_sun("CavernBackRim", 0.35, (0.58, 0.42, 0.98), (68, 0, -152), cast_shadow=False)
+
+    # Localized bioluminescent pools matching the scene focal points
+    add_point("GiantCyanGillLight", (2.1, 0.6, 5.2), 1150.0, (0.42, 0.94, 1.0), radius=1.2)
+    add_point("SkiffLanternLight", (0.7, -2.0, 1.65), 260.0, (1.0, 0.78, 0.86), radius=0.4)
+    add_point("SporeBurstLight", (1.8, -1.6, 2.3), 240.0, (1.0, 0.78, 0.42), radius=0.7)
+    add_point("AxolotlGlowLight", (-1.5, -2.0, 1.05), 240.0, (0.62, 0.42, 1.0), radius=0.5)
+    add_point("LeftAmberShroomLight", (-3.6, 1.0, 3.2), 340.0, (1.0, 0.70, 0.30), radius=0.8)
+    add_point("RightVioletShroomLight", (4.5, 2.0, 4.5), 320.0, (0.76, 0.42, 1.0), radius=0.8)
+    add_point("LeftCyanShroomLight", (-4.8, 3.0, 4.8), 360.0, (0.42, 0.90, 1.0), radius=0.8)
+
+    # Iconic elevated three-quarter lakeside camera framing the full giant cyan canopy AND full water reflection
+    cam_data = bpy.data.cameras.new("DioramaCam")
+    cam_data.lens = 35.0
+    cam_obj = bpy.data.objects.new("DioramaCam", cam_data)
+    scene.collection.objects.link(cam_obj)
+    scene.camera = cam_obj
+
+    cam_pos = Vector((0.30, -15.4, 4.35))
+    target = Vector((0.15, 0.25, 2.85))
+    cam_obj.location = cam_pos
+    cam_obj.rotation_euler = (target - cam_pos).normalized().to_track_quat("-Z", "Y").to_euler()
 
     os.makedirs(os.path.dirname(out_png), exist_ok=True)
     scene.render.filepath = out_png
