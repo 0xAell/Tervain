@@ -2,7 +2,7 @@ import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, beam, lantern, part } from './models.js';
-import { RiverLife, lightAt, shoreLights } from './river-life.js';
+import { RiverLife, lightAt, shoreLights, skiffMooring } from './river-life.js';
 import { daylight, dressSurface, environment, paintGeometry, pigment } from './art.js';
 import { hexTerrain, WorldView } from './world-view.js';
 import { makeTargetMark } from './target-mark.js';
@@ -11,6 +11,19 @@ const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
 const TAU = Math.PI * 2;
 const siteMarkerRadius = [0.94, 0.65, 0.90, 0.81, 0.82, 0.59, 0.59];
+const buildingSlots = new Set(['cottage', 'reedhouse', 'posthouse']);
+const nodeGroundCover = { pine: 0.65, timber: 0.95, stone: 0.55, copper: 0.55, rush: 0.35, nettle: 0.3 };
+
+function settleScenery(object, core, radius) {
+  const { x, y, z } = object.position;
+  const edge = radius * 0.7;
+  const low = Math.min(
+    core.Height(x + edge, z), core.Height(x - edge, z),
+    core.Height(x, z + edge), core.Height(x, z - edge),
+  );
+  // Set roots, piers, and rocks into sloping ground so the downhill edge does not float.
+  object.position.y -= Math.min(0.12, Math.max(0, y - low) * 0.6);
+}
 
 function visibleMeshes(object, target, meshes, targets) {
   if (!object.visible) return;
@@ -411,7 +424,7 @@ function ferryPennant() {
   flag.castShadow = flag.receiveShadow = true;
   return flag;
 }
-function grass(scene, core, road) {
+function grass(scene, core, road, hasClearance) {
   const random = core.Dressing(5331, 24000);
   let cursor = 0;
   const rnd = () => random[cursor++ % random.length];
@@ -424,7 +437,7 @@ function grass(scene, core, road) {
     const x = (rnd() - 0.5) * 58,
       z = (rnd() - 0.5) * 48,
       bank = core.Bank(x, z);
-    if (bank < 0.98 || road(x, z) < 1.58 || (Math.abs(x + 12) < 2.3 && Math.abs(z + 6.8) < 1.9))
+    if (bank < 0.98 || road(x, z) < 1.58 || !hasClearance(x, z, 0.19))
       continue;
     const y = core.Height(x, z) + 0.012,
       tone = tones[i % 4];
@@ -534,98 +547,31 @@ export class ValeScene {
       group.add(o);
       return o;
     };
-    this.pickOccluders = [
-      set('cottage', -12, -6.8, 1, 0, scene),
-      set('reedhouse', 10, -8.9, 0.96, 0.03, scene),
-      set('posthouse', 15, 2.1, 1.04, -0.06, scene),
-    ];
+    const layout = JSON.parse(core.Scenery());
+    const clearings = [];
+    const reserve = (x, z, radius) => clearings.push({ x, z, radius });
+    const hasClearance = (x, z, gap) =>
+      clearings.every((site) => (site.x - x) ** 2 + (site.z - z) ** 2 >= (site.radius + gap) ** 2);
+    this.pickOccluders = [];
+    for (const { slot, x, z, scale, yaw, clearance, groundRadius } of layout) {
+      const building = buildingSlots.has(slot);
+      const object = set(slot, x, z, scale, yaw, building ? scene : decor);
+      if (building) this.pickOccluders.push(object);
+      const footprint = groundRadius || clearance * 0.85;
+      reserve(x, z, footprint);
+      settleScenery(object, core, footprint);
+    }
+    for (const { slot, x, z } of JSON.parse(core.World()).nodes) {
+      reserve(x, z, nodeGroundCover[slot] ?? 0.45);
+    }
     this.river = new RiverLife(scene, core, models, water);
-    for (const [x, z, scale] of [
-      [-19, -8, 0.9],
-      [-15, -13, 1.1],
-      [-5, -11, 1],
-      [-3, -9, 0.8],
-      [6, -11, 1],
-      [15, -5, 0.9],
-      [18, 6, 1.2],
-      [-18, 3, 1],
-      [-15, 8, 0.85],
-      [-5, 10, 0.8],
-      [-8, -13, 1.15],
-      [13, 10, 0.75],
-    ])
-      set(x === -5 || x === 15 || x === -15 ? 'birch' : 'oak', x, z, scale, x * 0.7);
-    for (let i = 0; i < 32; i++) {
-      const x = Math.sin(i * 4.12) * 31,
-        z = -14 - Math.abs(Math.cos(i * 2.43)) * 17;
-      if (core.Bank(x, z) > 1.1)
-        set('pine', x, z, 0.78 + 0.55 * Math.abs(Math.sin(i * 6.7)), i * 2.4);
-    }
-    for (const [x, z] of [
-      [-18, 9],
-      [-17, 11],
-      [-3.9, -9],
-      [-8, 10],
-      [19, -5],
-      [20, -8],
-      [-19, -5],
-      [16, 12],
-    ])
-      set('pine', x, z, 0.94, x);
-    for (const [z, side] of [
-      [-14, 1],
-      [-9, -1],
-      [-5.5, 1],
-      [-3, -1],
-      [2.7, 1],
-      [6.9, -1],
-      [10, 1],
-      [14, -1],
-      [18, 1],
-    ]) {
-      const center = core.RiverCenter(z),
-        x = center + side * (-core.Bank(center, z) + 0.12);
-      for (const [dx, dz, size] of [
-        [0, 0, 1.12],
-        [0.34, 0.67, 0.7],
-        [-0.43, -0.62, 0.56],
-        [0.19, -1.17, 0.31],
-      ]) {
-        set('stone', x + dx * side, z + dz, size, z * 0.83 + dz);
-      }
-      set('rush', x + side * 0.48, z + 0.95, 0.72, z);
-      if (Math.abs(z) % 3 !== 0) {
-        set('rush', x + side * 0.8, z + 0.35, 0.45, z + 0.75);
-        set('rush', x + side * 0.58, z + 1.48, 0.38, z - 1.2);
-      }
-    }
-    for (const [key, x, z] of [
-      ['crate', -9.4, -5.8],
-      ['barrel', -10, -4.83],
-      ['barrel', 13.3, 3.9],
-      ['crate', 13, -8.2],
-      ['crate', -7.25, -6.25],
-    ])
-      set(key, x, z, 0.92, x * 0.23);
-    set('sign', -4.55, -3.95, 1, 0.47);
-    for (const [x, z, scale] of [
-      [-2.8, 6.7, 0.86],
-      [-4.5, 7.8, 0.96],
-      [6.9, -4.1, 1.14],
-      [8.3, 5.7, 0.78],
-      [-5.8, -7.4, 1],
-      [-14, 6.9, 1.02],
-      [13, -10, 0.92],
-    ]) {
-      set('shrub', x, z, scale, x * 0.71);
-      set('nettle', x + 0.72, z - 0.3, 0.8, z);
-    }
-    this.skiff = set('skiff', 1.1, 5.6, 1.1, 1.1, scene);
+    this.skiff = set('skiff', skiffMooring.x, skiffMooring.z, 1.1, skiffMooring.yaw, scene);
     if (this.skiff.userData.source === 'placeholder') batch(this.skiff);
     for (let i = 0; i < 7; i++) {
       const x = -19 + i * 0.98,
         z = -3.3 + 0.19 * Math.sin(i),
         y = core.Height(x, z);
+      reserve(x, z, 0.24);
       box(decor, 'Wood', x, y + 0.43, z, 0.13, 0.86, 0.14);
       if (i)
         beam(
@@ -642,6 +588,7 @@ export class ValeScene {
       [6.34, 1.56],
     ]) {
       const y = core.Height(x, z);
+      reserve(x, z, 0.36);
       beam(decor, 'Wood', [x, y, z], [x, y + 3.3, z], 0.115);
       beam(decor, 'WoodDark', [x, y + 2.5, z], [x - 0.42, y + 2.5, z], 0.065);
       lantern(decor, x - 0.41, y + 2.24, z, 0.92);
@@ -649,31 +596,9 @@ export class ValeScene {
       flag.position.set(x + 0.047, y + 2.97, z);
       decor.add(flag);
     }
-    const petals = new T.IcosahedronGeometry(1, 0),
-      flowerRng = core.Dressing(713, 840);
-    for (let i = 0; i < 34; i++) {
-      const cx = flowerRng[i * 3] * 32 - 16,
-        cz = flowerRng[i * 3 + 1] * 21 - 10;
-      if (core.Bank(cx, cz) < 1.15 || road(cx, cz) < 1.8) continue;
-      for (let k = 0; k < 7; k++) {
-        const a = flowerRng[110 + i * 7 + k] * TAU,
-          x = cx + Math.cos(a) * k * 0.075,
-          z = cz + Math.sin(a) * k * 0.075;
-        part(
-          decor,
-          petals,
-          i % 3 ? 'FlowerYellow' : 'FlowerViolet',
-          x,
-          core.Height(x, z) + 0.17,
-          z,
-          0.071,
-          0.058,
-          0.073,
-        );
-      }
-    }
     const makeSite = (i, key) => {
       const [x, z] = core.Site(i);
+      reserve(x, z, siteMarkerRadius[i]);
       this.siteWorld.push(V(x, core.Height(x, z), z));
       let obj;
       if (key === 'bridgeBroken') {
@@ -713,8 +638,32 @@ export class ValeScene {
     ['timber', 'rush', 'bench', 'bridgeBroken', 'bell', 'ferryman', 'reeve'].forEach((key, i) =>
       makeSite(i, key),
     );
+    const petals = new T.IcosahedronGeometry(1, 0),
+      flowerRng = core.Dressing(713, 840);
+    for (let i = 0; i < 34; i++) {
+      const cx = flowerRng[i * 3] * 32 - 16,
+        cz = flowerRng[i * 3 + 1] * 21 - 10;
+      if (core.Bank(cx, cz) < 1.15 || road(cx, cz) < 1.8 || !hasClearance(cx, cz, 0.56)) continue;
+      reserve(cx, cz, 0.52);
+      for (let k = 0; k < 7; k++) {
+        const a = flowerRng[110 + i * 7 + k] * TAU,
+          x = cx + Math.cos(a) * k * 0.075,
+          z = cz + Math.sin(a) * k * 0.075;
+        part(
+          decor,
+          petals,
+          i % 3 ? 'FlowerYellow' : 'FlowerViolet',
+          x,
+          core.Height(x, z) + 0.17,
+          z,
+          0.071,
+          0.058,
+          0.073,
+        );
+      }
+    }
     batch(decor);
-    this.wind = grass(scene, core, road);
+    this.wind = grass(scene, core, road, hasClearance);
     this.hero = models.make('traveler', { animated: true });
     this.guard = models.make('guard', { animated: true });
     scene.add(this.hero, this.guard);

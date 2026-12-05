@@ -147,7 +147,8 @@ export class WorldView {
 
   fitStructure(object) {
     const size = new T.Box3().setFromObject(object).getSize(new T.Vector3());
-    const scale = Math.min(1, 0.89 / Math.max(size.x, size.z));
+    // A diagonal fit keeps all six rotations clear of objects on adjacent hexes.
+    const scale = Math.min(1, 0.89 / Math.hypot(size.x, size.z));
     object.scale.set(scale, 1, scale);
   }
 
@@ -197,11 +198,13 @@ export class WorldView {
     const scale = scaleBySlot[data.slot] ?? 1;
     if (stump) {
       const appear = 1 - Math.max(0, (cut - 0.69) / 0.31);
-      stump.visible = appear < 0.92;
-      model.visible = appear > 0.017;
-      model.scale.setScalar(scale);
-      model.rotation.z = -(1 - appear) * 1.3;
-      model.position.y = -((1 - appear) ** 2) * 1.36;
+      // Let a felled fir fold into its stump without swinging its crown across another tile.
+      stump.visible = appear < 0.07;
+      model.visible = appear > 0.042;
+      const width = scale * (0.54 + 0.46 * appear);
+      model.scale.set(width, scale * appear, width);
+      model.rotation.z = -(1 - appear) * 0.17;
+      model.position.y = -(1 - appear) * 0.16;
       return;
     }
     const left = 1 - cut * (data.slot === 'stone' || data.slot === 'copper' ? 0.37 : 0.65);

@@ -41,10 +41,11 @@ static class HexChecks
             && !index.TryGetValue(new(2, -2), out _) && !index.TryGetValue(new(3, -1), out _)
             && !index.TryGetValue(new(0, -3), out _), "the terrain index supports negative rows and checks both axes");
 
-        var trunk = new Vector2(-15, 8);
-        check(!Vale.CanStand(trunk, false) && !Vale.CanStand(new(-9.4f, -5.8f), false)
-            && !Vale.Segment(new(-16.4f, 8), new(-13.6f, 8), false),
-            "swept collision respects tree trunks and stored crates");
+        var trunk = ValeScenery.SolidProps.First(p => p.Slot == "oak" && p.Z > 5).At;
+        var crate = ValeScenery.SolidProps.First(p => p.Slot == "crate").At;
+        check(!Vale.CanStand(trunk, false) && !Vale.CanStand(crate, false)
+            && !Vale.Segment(trunk - Vector2.UnitX, trunk + Vector2.UnitX, false),
+            "swept collision follows the visible tree trunks and crates");
         var recovered = Vale.NearestStandable(trunk, false);
         check(Vale.CanStand(recovered, false) && Vector2.Distance(trunk, recovered) < 1.5f,
             "an old save inside a new collider resolves to nearby ground");
@@ -68,14 +69,16 @@ static class HexChecks
             "navigation detours around placed objects and finds a reachable approach");
 
         var nearArrival = HexWorld.Cells.Count(tile => Vector2.DistanceSquared(tile.Center, Vale.Arrival) < 16
-            && HexWorld.CanPlace(tile.Cell, false));
+            && HexWorld.CanPlace(tile.Cell, false)
+            && ValeScenery.HasVisualClearance(tile.Center, ValeScenery.StructureRadius));
         check(nearArrival >= 20
             && !HexWorld.CanPlace(HexCoordinates.FromPosition(new(1.65f, 0)), true)
             && !HexWorld.CanPlace(HexCoordinates.FromPosition(new(15, 2.1f)), true)
             && !HexWorld.CanPlace(HexCoordinates.FromPosition(new(-13, -1)), true),
             "settlement placement offers buildable hexes while protecting the bridge and landmarks");
-        var shore = new Vector2(-2.3f, -2);
-        check(Vale.CanStand(shore, false) && Vale.SpeedFactor(shore, Vector2.UnitX, false) < 1
+        var slowerShore = HexWorld.Cells.Any(t => t.Kind == HexGroundKind.Shore && Vale.CanStand(t.Center, false)
+            && Vale.SpeedFactor(t.Center, Vector2.UnitX, false) < 1);
+        check(slowerShore
             && Vale.SpeedFactor(new(1.65f, 0), Vector2.UnitX, true) == 1,
             "shore slopes reduce movement speed and the completed deck stays level");
     }
