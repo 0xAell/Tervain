@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Numerics;
 using System.Text.Json;
 using Tervain;
 
@@ -148,6 +149,55 @@ static class ResidentSocialChecks
         check(Choose(nearWitness, "fight").Code == "combat-started" &&
             State(Journey.Load(nearWitness.SaveGame()), Torren) is { WitnessedAssault: true, Disposition: "hostile", Trust: -2 },
             "a nearby resident with line of sight remembers witnessing the assault after a reload");
+        var fleeing = Restore(Capture(nearWitness));
+        var beforeRetreat = fleeing.ResidentPosition(Torren);
+        for (int frame = 0; frame < 45; frame++) fleeing.Tick(1f / 60f, 0, 0, false);
+        check(fleeing.CombatLocked && Vector2.Distance(beforeRetreat, fleeing.ResidentPosition(Torren)) > .25f &&
+            fleeing.ResidentActivity(Torren) == "Getting to shelter", "a bystander moves toward shelter while the fight is ongoing");
+
+        var ready = FinalBlow(nearWitness);
+        var lethal = Restore(ready);
+        check(lethal.CombatCommand("attack") && lethal.CombatCommand("continue") &&
+            State(lethal, Mara).Status == "dead" &&
+            State(lethal, Torren) is { ViolenceMemory: "killing-witnessed", WitnessedKilling: true, Trust: -4, Disposition: "hostile" } &&
+            State(lethal, Torren).Actions.SequenceEqual(new[] { "return-property" }),
+            "a visible lethal blow leaves the survivor with a distinct memory and only practical restitution");
+        check(Choose(lethal, "apologize", Torren) is { Code: "apology-refused", State.Trust: -4 } &&
+            Choose(lethal, "charm", Torren) is { Code: "not-available", State.SpellSlots: 2 } &&
+            Choose(lethal, "return-property", Torren) is { Code: "property-returned-under-threat", State.Trust: -4 },
+            "apologies and magic cannot reset a witnessed killing, and returning an item leaves the boundary intact");
+        var lethalReload = Restore(Capture(lethal) with
+        {
+            ResidentClock = Capture(lethal).ResidentClock with { Hours = lethal.ResidentTimeHours + 24 },
+        });
+        check(State(lethalReload, Torren) is { ViolenceMemory: "killing-witnessed", Trust: -4, Actions.Length: 0 },
+            "the witness keeps the memory through reload and a full day passing");
+
+        var nonlethal = Restore(ready);
+        check(nonlethal.CombatCommand("subdue") && nonlethal.CombatCommand("continue") &&
+            State(nonlethal, Torren) is { ViolenceMemory: "knockout-witnessed", WitnessedKilling: false } &&
+            Choose(nonlethal, "apologize", Torren).Code == "apology-refused",
+            "watching someone get knocked out also closes apologies without treating it as a death");
+
+        var absent = Restore(ready);
+        absent.SetResidentCombatPosition(Torren, Vale.NearestStandable(new Vector2(-19, 7), built: false));
+        check(absent.CombatCommand("attack") && absent.CombatCommand("continue") &&
+            State(Journey.Load(absent.SaveGame()), Torren) is { ViolenceMemory: "assault-witnessed", WitnessedKilling: false },
+            "a witness who leaves before the fatal blow only remembers what they saw, even after reloading");
+
+        var legacyViolence = Capture(absent);
+        var migratedViolence = Restore(legacyViolence with
+        {
+            Residents = legacyViolence.Residents with
+            {
+                Entries = legacyViolence.Residents.Entries.Select(entry => entry.Site == Torren
+                    ? entry with { WitnessedOutcome = null, Trust = 0, Apologized = true } : entry).ToArray(),
+            },
+        });
+        check(State(Journey.Load(migratedViolence.SaveGame()), Torren) is
+            { ViolenceMemory: "killing-suspected", WitnessedKilling: false, Disposition: "hostile", Trust: -4 },
+            "an older save combines a known assault and death without pretending the witness saw the fatal blow");
+
         var downed = Fixture(1);
         downed.ResidentCombatResolved(Mara, true, false);
         check(State(downed) is { Status: "unconscious", Assaulted: true, RecoveryInHours: >= 1 and <= 4 } &&
@@ -156,7 +206,42 @@ static class ResidentSocialChecks
         check(State(Restore(recovery)).Status == "unconscious" &&
             State(Restore(recovery with { ResidentClock = recovery.ResidentClock with { Hours = recovery.ResidentClock.Hours + 4 } }))
                 is { Status: "well", Assaulted: true, Disposition: "hostile" }, "nonlethal recovery persists through reload without erasing the assault");
+        var awake = Restore(recovery with { ResidentClock = recovery.ResidentClock with { Hours = recovery.ResidentClock.Hours + 4 } });
+        check(Choose(awake, "apologize") is { Code: "apology-refused", State.ViolenceMemory: "assaulted" },
+            "the person attacked can recover physically without agreeing to resume friendly conversation");
         downed.ResidentCombatResolved(Mara, true, true);
         check(State(Journey.Load(downed.SaveGame())) is { Status: "dead", RecoveryInHours: 0 }, "lethal resident defeat is permanent");
+    }
+
+    static Save FinalBlow(Journey game)
+    {
+        var seed = Capture(game);
+        var from = HexCoordinates.FromPosition(game.Player);
+        var target = from.ImmediateNeighbors().Select(hex => hex.Center())
+            .First(at => Vale.Segment(from.Center(), at, built: false));
+        var witness = from.ImmediateNeighbors().Select(hex => hex.Center())
+            .First(at => at != target && Vale.Segment(from.Center(), at, built: false) &&
+                Vale.CombatLineOfSight(at, target, built: false));
+        return seed with
+        {
+            Combat = seed.Combat with
+            {
+                Battle = seed.Combat.Battle with
+                {
+                    RandomState = 1, Turn = DndSide.Player, ActionAvailable = true, SentinelHp = 1,
+                },
+                PlayerX = from.Center().X, PlayerZ = from.Center().Y, GuardX = target.X, GuardZ = target.Y,
+            },
+            ResidentClock = seed.ResidentClock with
+            {
+                Locations = seed.ResidentClock.Locations.Select(location => location.Site == Torren
+                    ? location with { X = witness.X, Z = witness.Y } : location).ToArray(),
+            },
+            Residents = seed.Residents with
+            {
+                Entries = seed.Residents.Entries.Select(entry => entry.Site == Torren
+                    ? entry with { HasProperty = true } : entry).ToArray(),
+            },
+        };
     }
 }

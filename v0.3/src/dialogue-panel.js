@@ -1,6 +1,6 @@
 import './dialogue-panel.css';
 import { actionIcon } from './action-icons.js';
-import { residents, residentTopics } from './resident-writing.js';
+import { residents, residentTopics, residentViolence } from './resident-writing.js';
 import { residentGuidanceVoice, residentVoice } from './voice-lines.js';
 
 const responses = {
@@ -121,6 +121,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     if (id === 'history') return writing.historyChoice;
     if (id === 'backstory') return writing.backstoryChoice;
     if (id === 'check') return writing.check.choice;
+    if (id === 'return-property' && residentViolence(state)) return writing.violenceRestitutionChoice;
     return writing.choices[id] ?? approachLabel[id];
   }
 
@@ -164,7 +165,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     } else {
       delete check.dataset.outcome;
     }
-    const status = state?.status === 'well' ? (state.charmed ? 'Charmed' :
+    const status = state?.status === 'well' ? (residentViolence(state) ? '' : state.charmed ? 'Charmed' :
       state.knowsCharmed ? 'Remembers being charmed' : state.disposition === 'neutral' ? '' : state.disposition) : state?.status;
     residentStatus.hidden = !status;
     if (residentStatus.textContent !== (status ?? '')) residentStatus.textContent = status ?? '';
@@ -196,10 +197,11 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     turn.waiting = false;
     turn.state = outcome?.state ?? turn.state;
     turn.result = roll && { ...roll, resisted: outcome.code === 'charm-resisted' };
-    turn.response = turn.writing.responses[outcome?.code] ?? responses[outcome?.code] ??
+    const written = turn.writing.violence[outcome?.code];
+    turn.response = written ?? turn.writing.responses[outcome?.code] ?? responses[outcome?.code] ??
       'The conversation has paused. Try speaking again nearby.';
     render();
-    onSpeak?.(residentVoice(turn.site, outcome?.code));
+    onSpeak?.(written ? undefined : residentVoice(turn.site, outcome?.code));
     if (panel.contains(document.activeElement) || document.activeElement === document.body) focusChoice(id);
   }
 
@@ -329,10 +331,11 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     open({ site, speaker, guidance, checkResult }) {
       const writing = residents[site];
       const state = writing && onResidentAction ? getResidentState?.(site) : null;
-      const greeting = state?.claimExposed ? 'claim-exposed' : state?.knowsCharmed ? 'charm-remembered' :
-        state?.witnessedAssault ? 'assault-witnessed' : state?.charmed ? 'charm-active' : state?.status;
+      const greeting = residentViolence(state) ?? (state?.claimExposed ? 'claim-exposed' :
+        state?.knowsCharmed ? 'charm-remembered' : state?.charmed ? 'charm-active' : state?.status);
       const responseKey = writing?.responses[state?.status] ? state.status : greeting;
-      const reaction = writing?.responses[responseKey];
+      const written = writing?.violence[responseKey];
+      const reaction = written ?? writing?.responses[responseKey];
       const hostile = writing && state?.disposition === 'hostile';
       const response = reaction ?? (hostile ? writing.hostile : guidance);
       current = { site, guidance, writing, state, response, path: [], resolved: checkResult ? readRoll(checkResult) : null };
@@ -341,7 +344,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
       render();
       if (!panel.open) panel.show();
       focusChoice();
-      onSpeak?.(reaction || hostile ? residentVoice(site, reaction ? responseKey : 'hostile') : residentGuidanceVoice(site, guidance));
+      onSpeak?.(written ? undefined : reaction || hostile ? residentVoice(site, reaction ? responseKey : 'hostile') : residentGuidanceVoice(site, guidance));
     },
     sync(now) {
       if (!current?.state || current.waiting || now < (current.syncAt ?? 0)) return;
@@ -350,10 +353,13 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
       if (!state) return;
       const prior = current.state;
       current.state = state;
-      const event = !prior.claimExposed && state.claimExposed ? 'claim-exposed' :
+      const violence = residentViolence(state);
+      const event = violence ? (violence !== residentViolence(prior) ? violence : null) :
+        !prior.claimExposed && state.claimExposed ? 'claim-exposed' :
         !prior.knowsCharmed && state.knowsCharmed ? 'charm-remembered' : null;
+      const written = current.writing.violence[event];
       if (event) {
-        current.response = current.writing.responses[event];
+        current.response = written ?? current.writing.responses[event];
         current.result = undefined;
         current.pending = undefined;
       }
@@ -363,7 +369,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
       render();
       if (focusedHere && (!focused.isConnected || focused.closest('[hidden]')))
         focusChoice(focused.dataset.dialogueChoice ?? focused.dataset.dialogueTopic, focused.dataset.dialogueTopic ? 'topic' : 'choice');
-      if (event) onSpeak?.(residentVoice(current.site, event));
+      if (event) onSpeak?.(written ? undefined : residentVoice(current.site, event));
     },
     close,
     escape,

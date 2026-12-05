@@ -666,6 +666,24 @@ try {
   await continueResidents();
   await residentPage.waitForFunction(() => tervainQA.encounter?.residentSite === 6);
   console.log('Read Mara’s backstory, stole and returned her clasp, then started and reloaded her own tactical encounter.');
+  await residentPage.evaluate(() => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+    Version: 8, X: -9.13, Z: 1.41, Hp: 12,
+    Residents: { Entries: [
+      { Site: 5, Assaulted: true, Dead: true },
+      { Site: 6, WitnessedAssault: true, Trust: 0, Apologized: true },
+    ] },
+  })));
+  await residentPage.reload();
+  await continueResidents();
+  assert.equal(await residentPage.evaluate(() => tervainQA.residentSocial(6).violenceMemory), 'killing-suspected',
+    'The game migrates a witness even if the old save recorded an accepted apology');
+  await talkToMara();
+  await residentLine('Torren');
+  assert.ok(await residentChoice('apologize').isHidden() && await residentChoice('advice').isHidden());
+  assert.deepEqual(await residentPage.locator('#dialogue-panel button:visible').allTextContents(), ['Leave']);
+  assert.equal(await residentPage.evaluate(() => tervainQA.encounter), null);
+  await leaveDialogue(residentPage);
+  console.log('A witness in an older save remembers the assault and refuses casual conversation after the death.');
   await residentContext.close();
   const spellContext = await browser.newContext({ viewport: { width: 1120, height: 700 } });
   const spellPage = await spellContext.newPage();
