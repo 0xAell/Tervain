@@ -255,7 +255,9 @@ try {
   await page.addInitScript(() => {
     const key = 'tervain:0.3:reed-crossing:1';
     const entry = localStorage.getItem(key);
-    if (entry) localStorage.setItem(key, JSON.stringify({ ...JSON.parse(entry), CombatSeed: 1 }));
+    // Two player attacks win even if the sentinel reaches melee before the first one.
+    // The first hit leaves the sentinel alive so the spent action can be saved and restored.
+    if (entry) localStorage.setItem(key, JSON.stringify({ ...JSON.parse(entry), CombatSeed: 1574 }));
   });
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
@@ -288,6 +290,10 @@ try {
   }, null, { timeout: routeTimeout });
   await page.waitForFunction(() => tervainQA.encounter?.phase === 'active', null, { timeout: routeTimeout });
   await page.locator('#combat-initiative').waitFor();
+  assert.deepEqual(await page.evaluate(() => {
+    const { player, enemy } = tervainQA.encounter;
+    return [player.initiative, enemy.initiative];
+  }), [18, 11], 'The actual crossing starts the seeded initiative fixture');
   const action = (id) => page.locator(`[data-combat-action="${id}"]`);
   let savedTurn = false;
   for (let i = 0; i < 12; i++) {
@@ -300,13 +306,17 @@ try {
     if (fight.player.prone && fight.player.remainingFeet >= 15) await action('stand').click();
     if (!(await page.evaluate(() => tervainQA.encounter.canAttack))) {
       const spot = await page.evaluate(() => {
-        const { cells } = tervainQA.encounter, { guardX, guardZ } = tervainQA.state;
-        const ordered = [...cells].sort((a, b) => Number(b.melee) - Number(a.melee) ||
-          Math.hypot(a.x - guardX, a.z - guardZ) - Math.hypot(b.x - guardX, b.z - guardZ));
+        const ordered = tervainQA.encounter.cells.filter((cell) => cell.melee)
+          .sort((a, b) => a.feet - b.feet);
         for (const cell of ordered) {
-          const screen = tervainQA.projectWorld(cell.x, cell.z, 0);
-          const hit = tervainQA.pick(...screen);
-          if (document.elementFromPoint(...screen)?.id === 'world' && hit?.kind === 'ground') return screen;
+          const [x, y] = cell.surface > 0 ? tervainQA.projectWorld(cell.x, cell.z, 0)
+            : tervainQA.projectWater(cell.x, cell.z);
+          for (const [dx, dy] of [[0, 0], [-5, 0], [5, 0], [0, -5], [0, 5]]) {
+            const point = [x + dx, y + dy];
+            if (document.elementFromPoint(...point)?.id !== 'world') continue;
+            const hit = tervainQA.pick(...point);
+            if (hit?.kind === 'ground' && Math.hypot(hit.x - cell.x, hit.z - cell.z) < 0.4) return point;
+          }
         }
         return null;
       });
@@ -314,7 +324,8 @@ try {
         const feet = await page.evaluate(() => tervainQA.encounter.player.remainingFeet);
         await page.mouse.click(...spot);
         await page.waitForFunction((before) => !tervainQA.encounter.moving &&
-          tervainQA.encounter.player.remainingFeet < before, feet, { timeout: routeTimeout });
+          tervainQA.encounter.player.remainingFeet < before && tervainQA.encounter.canAttack,
+        feet, { timeout: routeTimeout });
       }
     }
     if (await action('attack').isEnabled()) {
@@ -332,11 +343,16 @@ try {
           [before.round, before.turn, before.player, before.enemy]);
         savedTurn = true;
       }
-    } else if (await action('dodge').isEnabled()) await action('dodge').click();
+    }
     if (await page.evaluate(() => tervainQA.encounter.phase === 'victory')) break;
     await action('end').click();
+    await page.waitForFunction((round) => {
+      const next = tervainQA.encounter;
+      return next && (next.phase !== 'active' || (next.turn === 'player' && next.round > round));
+    }, fight.round, { timeout: routeTimeout });
   }
   assert.equal(await page.evaluate(() => tervainQA.encounter?.phase), 'victory', 'The d20 encounter ends when the sentinel reaches zero HP');
+  assert.ok(savedTurn, 'The playthrough exercised a save and reload of the spent turn');
   await action('end').click();
   await page.waitForFunction(() => tervainQA.encounter === null);
   await stage(() => tervainQA.state.bell === 1);
@@ -610,6 +626,8 @@ try {
         'Last journey state:',
         await page.evaluate(() => window.tervainQA?.state).catch(() => null),
       );
+      const log = await page.evaluate(() => window.tervainQA?.encounter?.log).catch(() => null);
+      if (log?.length) console.error('Last encounter events:', log);
     }
   console.error('Browser errors:', errors);
   throw error;
