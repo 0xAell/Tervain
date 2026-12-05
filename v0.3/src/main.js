@@ -96,7 +96,7 @@ function dialogue(notice) {
     notice,
     actor,
     phase: 'pending',
-    deadline: performance.now() + 600,
+    deadline: performance.now() + 1200,
   };
   conversation = turn;
   void sound.speak(clip, speaker, line, turn.deadline).then((started) => {
