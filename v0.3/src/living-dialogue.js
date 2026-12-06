@@ -28,6 +28,10 @@ export function villagerReply(actor, life, state = {}) {
   const hour = life?.hour ?? 8;
 
   switch (actor.id) {
+    case 'freighter':
+      return actor.carryCount > 0
+        ? 'Grain for Merrit. I’ll put the sacks by the oven before the loaves go in.'
+        : 'The sacks are down. I’ll check the bridge pins on my way back to Rillford.';
     case 'trader':
       if (!open) return 'Tally’s shut for the evening. Bring dry timber at first light and I’ll hold an oat loaf for you.';
       if (bell) return bread > 0

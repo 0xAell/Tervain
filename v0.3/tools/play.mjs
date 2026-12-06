@@ -742,7 +742,33 @@ async function checkAssemblyFreight() {
   }
 }
 
+async function checkFreightCart() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+        Version: 9, X: -2.5, Z: 2.25, Hp: 12, Built: true, GuardDown: true, Bell: true,
+        Town: { Briefed: true, WaystationReached: true },
+        Campaign: { Evidence: 7, Allocation: 'rotation', RoadOpen: true, Ending: 'iron-charter', FreightFromDay: 1,
+          Expeditions: Array.from({ length: 3 }, () => ({ CompletedStops: 4, Decision: 'witness' })) },
+        ResidentClock: { Hours: 24 + 6.86, LastLongRest: -100, Locations: [] },
+      }));
+    });
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.waitForFunction(() => tervainQA.playing && tervainQA.freightCart?.sacks === 2 &&
+      Math.abs(tervainQA.freightCart.wheelTurn) > 1, null, { timeout: routeTimeout });
+    await snap(page, 'assembly-freight-handcart');
+    console.log('Two sacks ride on the moving Assembly handcart and its wheels roll along the road.');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await checkFreightCart();
   await checkAssemblyFreight();
   await checkAssemblyCoda();
   await checkExpeditionGuidance();

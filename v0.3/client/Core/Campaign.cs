@@ -8,7 +8,7 @@ namespace Tervain;
 
 public sealed record SavedExpedition(int CompletedStops = 0, string Decision = "");
 public sealed record SavedCampaign(int Evidence = 0, int SluiceRoll = 0, string Allocation = "",
-    int OarRing = 0, bool RoadOpen = false, SavedExpedition[] Expeditions = null, string Ending = "");
+    int OarRing = 0, bool RoadOpen = false, SavedExpedition[] Expeditions = null, string Ending = "", int FreightFromDay = 0);
 
 internal sealed record CampaignChoice(string Id, string Label, string Voice, string Requirement = "", string Consequence = "");
 internal sealed record CampaignScene(int Site, string Title, string Voice, CampaignChoice[] Choices, string Evidence = "");
@@ -58,7 +58,7 @@ public sealed partial class Journey
         campaign = new(evidence, (evidence & SluiceEvidence) != 0 ? Math.Clamp(saved.SluiceRoll, 0, 20) : 0,
             allocation, Math.Clamp(saved.OarRing, 0, 2), road, trips);
         if (AssemblyReady && NeonExpeditions.Endings.Any(c => c.Id == saved.Ending) && EndingRequirement(saved.Ending) == "")
-            campaign = campaign with { Ending = saved.Ending };
+            campaign = campaign with { Ending = saved.Ending, FreightFromDay = Math.Clamp(saved.FreightFromDay, 0, 834) };
     }
 
     bool HasEvidence(int clue) => (campaign.Evidence & clue) == clue;
@@ -345,7 +345,7 @@ public sealed partial class Journey
         else if (site == NeonExpeditions.Finale.Site)
         {
             AdvanceLivingVale();
-            campaign = campaign with { Ending = id };
+            campaign = campaign with { Ending = id, FreightFromDay = LivingMinute / MinutesPerDay + 1 };
             RememberWriting("assembly-ledger");
             voice = NeonExpeditions.Endings.First(choice => choice.Id == id).Voice;
         }

@@ -380,6 +380,8 @@ function refreshLiving(force = false, fresh = false) {
     if (fresh || life.hours - event.hour > .048) continue;
     const transferTime = view.livingCast.moveWare(event, life, state, view.river.reduced.matches);
     const speaker = view.livingCast.people.get(event.kind === 'purchase' || event.kind === 'barter' ? 'trader' : event.actor);
+    if (event.kind === 'assembly-freight' && speaker?.group.visible && state.room < 0)
+      sound.playWorldCue('cart', { ...worldSoundAt(speaker.position), gain: .65 });
     if (event.good && ['delivery', 'purchase', 'barter'].includes(event.kind) && life.marketOpen && state.room < 0 &&
         !dialoguePanel.active && !campaignPanel.active) {
       const location = { x: life.marketX, z: life.marketZ };
@@ -1549,6 +1551,13 @@ async function open() {
         return view.livingCast.visibleEntries().map(({ actor, group, radius }) => ({
           id: actor.id, x: group.position.x, z: group.position.z, radius,
         }));
+      },
+      get freightCart() {
+        const entry = view.livingCast.people.get('freighter');
+        return entry?.group.visible && entry.freight ? {
+          sacks: entry.freight.sacks.filter(sack => sack.visible).length,
+          wheelTurn: entry.freight.wheels[0].rotation.y,
+        } : null;
       },
       get doors() { return view.doors.map(({ marker, ...door }) => door); },
       get loot() { return JSON.parse(core.Loot()); },

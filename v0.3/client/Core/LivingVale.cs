@@ -30,11 +30,12 @@ public sealed partial class Journey
     static readonly Vector2 HerbGarden = new(-6.35f, 6.45f);
     static readonly Vector2 CampHearth = new(-15.1f, 3.25f);
     const int MinutesPerDay = 1440, StockLimit = 12, KeptMarketEvents = 24, MarketOpening = 7 * 60 + 25, MarketClosing = 17 * 60 + 25;
+    const int FreightDelivery = 7 * 60 + 23;
     const int BakeMinute = 7 * 60 + 25, BreadDeliveryMinute = 7 * 60 + 42;
     const int CommonLoafReserveMinute = 13 * 60 + 13, CommonLoafCollectMinute = 13 * 60 + 23;
 
     enum MarketGood { Rabbit, Bread, Herbs, Cloth, Stone }
-    enum Local { Trader, Hunter, Baker, Pilgrim, Guard, Child, Herbalist, Wayfarer, Hawker, Weaver, Landlord, Runner, Prowler, Priest, Bandit, Doomsayer }
+    enum Local { Trader, Hunter, Baker, Pilgrim, Guard, Child, Herbalist, Wayfarer, Hawker, Weaver, Landlord, Runner, Prowler, Priest, Bandit, Doomsayer, Freighter }
     enum MarketTask { Wages, Rent, Cart, Bake, Oven, Hunter, Pilgrim, Herbs, Child, Hawker, SetAsideLoaf, CollectLoaf, Weaver, Cloth, Prowler, RoadRaid, Rumor, Vigil, Quarry }
 
     sealed record Good(string Id, string Name, int OrdinaryPrice, Item PackItem, int Timber, string Use);
@@ -137,6 +138,13 @@ public sealed partial class Journey
         [At(0,0,-20.2f,4.4f,"On the west road",false), At(14,54,-20.2f,4.4f,"Walking into the village"),
          At(15,15,-10.22f,3.74f,"Warning travelers beside the board",faceSite:7), At(16,25,-10.22f,3.74f,"Leaving before dark"),
          At(16,46,-20.2f,4.4f,"On the west road",false)]),
+        new("freighter", "Brin Axle", "Human", "Freight carter", "Rillford waystation",
+            "Brin hauls the bins that the road agreement pays for. They check the bridge pins on every return trip.", "Focused",
+        [At(0,0,11.7f,4.4f,"Waiting at the waystation",false),
+         At(6,24,11.7f,4.4f,"Pulling grain to the shared oven",carry:"grain"),
+         new(FreightDelivery,new(-13.55f,-1.75f),"Unloading the Assembly freight",Carry:"grain"),
+         At(7,36,-13.55f,-1.75f,"Returning the handcart to Rillford",carry:"grain"),
+         At(8,38,11.7f,4.4f,"Storing the cart at the waystation",false)]),
     ];
 
     static Stop[] BellNightRoute(Local local, int leave, int arrive, int returnAt, Vector2 spot, string duty)
@@ -212,7 +220,7 @@ public sealed partial class Journey
 
     static readonly (int Minute, MarketTask Task)[] DayMarket =
     [
-        (390, MarketTask.Wages), (415, MarketTask.Rent), (443, MarketTask.Cart), (BakeMinute, MarketTask.Bake), (BreadDeliveryMinute, MarketTask.Oven),
+        (390, MarketTask.Wages), (415, MarketTask.Rent), (FreightDelivery, MarketTask.Cart), (BakeMinute, MarketTask.Bake), (BreadDeliveryMinute, MarketTask.Oven),
         (484, MarketTask.Hunter), (QuarryDelivery, MarketTask.Quarry), (514, MarketTask.Pilgrim), (560, MarketTask.Herbs), (672, MarketTask.Child),
         (697, MarketTask.Vigil), (700, MarketTask.Hawker), (CommonLoafReserveMinute, MarketTask.SetAsideLoaf),
         (CommonLoafCollectMinute, MarketTask.CollectLoaf), (823, MarketTask.Cloth), (833, MarketTask.Weaver),
@@ -258,13 +266,13 @@ public sealed partial class Journey
 
     void LoadLivingVale(SavedLivingVale saved)
     {
-        if (saved == null || saved.ThroughMinute < -1 || (saved.Stock == null || saved.Stock.Length < (int)MarketGood.Stone || saved.Stock.Length > livingStock.Length) || saved.Purses?.Length != livingPurses.Length) return;
+        if (saved == null || saved.ThroughMinute < -1 || (saved.Stock == null || saved.Stock.Length < (int)MarketGood.Stone || saved.Stock.Length > livingStock.Length) || (saved.Purses == null || saved.Purses.Length < (int)Local.Freighter || saved.Purses.Length > livingPurses.Length)) return;
         livingThrough = Math.Clamp(saved.ThroughMinute, 0, LivingMinute);
         livingGrain = Math.Clamp(saved.Grain, 0, StockLimit);
         livingFuel = Math.Clamp(saved.Fuel, 0, StockLimit);
         livingCrossingDay = Math.Clamp(saved.CrossingDay, -1, LivingMinute / MinutesPerDay);
         for (int i = 0; i < saved.Stock.Length; i++) livingStock[i] = Math.Clamp(saved.Stock[i], 0, StockLimit);
-        for (int i = 0; i < livingPurses.Length; i++) livingPurses[i] = Math.Clamp(saved.Purses[i], 0, 999);
+        for (int i = 0; i < saved.Purses.Length; i++) livingPurses[i] = Math.Clamp(saved.Purses[i], 0, 999);
         livingEvents.AddRange((saved.Events ?? []).Where(action => action is { Minute: >= 0, Quantity: > 0, Text.Length: <= 200 }
             && action.Minute <= livingThrough && (action.Actor == "player" || LivingPeople.Any(person => person.Id == action.Actor))
             && (action.Good is ("" or "grain") || LivingGoods.Any(good => good.Id == action.Good))).OrderBy(action => action.Minute).TakeLast(KeptMarketEvents));
@@ -359,7 +367,7 @@ public sealed partial class Journey
         _ => Bell ? 3 : day % 2,
     };
 
-    int AssemblyGrain(int day) => campaign.Ending switch
+    int AssemblyGrain(int day) => day < campaign.FreightFromDay ? 0 : campaign.Ending switch
     {
         "iron-charter" => 2,
         "open-ledger" when day % 2 == 1 => 1,
@@ -400,7 +408,7 @@ public sealed partial class Journey
                 {
                     livingGrain += imported;
                     string shipment = campaign.Ending == "iron-charter" ? "the Marcher freight charter" : "the councils’ shared cart";
-                    AddMarketEvent(minute, "assembly-freight", Local.Baker, "grain", imported,
+                    AddMarketEvent(minute, "assembly-freight", Local.Freighter, "grain", imported,
                         $"Merrit receives {imported} extra grain from {shipment}.");
                 }
                 livingFuel = Math.Min(StockLimit, livingFuel + (Bell ? 2 : 1 - day % 2));
@@ -645,6 +653,8 @@ public sealed partial class Journey
             Local.Prowler when stop.Carry == "bread" => LastCarry(local, "bread", "theft", day),
             Local.Bandit when stop.Carry == "grain" => LastCarry(local, "grain", "raid", day),
             Local.Runner when stop.Carry == "stone" => QuarryShipment,
+            Local.Freighter when stop.Carry == "grain" => AssemblyGrain(day) -
+                (minute >= FreightDelivery ? LastCarry(local, "grain", "assembly-freight", day) : 0),
             _ => stop.Count,
         };
         string condition = local switch
@@ -693,7 +703,7 @@ public sealed partial class Journey
         double minute = ResidentTimeHours * 60 % MinutesPerDay;
         return JsonSerializer.Serialize(new ValeLivingView(ResidentTimeHours, day + 1, minute / 60,
             StallIsOpen((int)minute), LivingMarket.X, LivingMarket.Y,
-            Enumerable.Range(0, LivingPeople.Length).Select(i => DisplaySupporter(LivingActor((Local)i, day, minute))).ToArray(),
+            Enumerable.Range(0, AssemblyGrain(day) > 0 ? LivingPeople.Length : (int)Local.Freighter).Select(i => DisplaySupporter(LivingActor((Local)i, day, minute))).ToArray(),
             Enumerable.Range(0, campaign.Allocation.Length == 0 ? (int)MarketGood.Stone : LivingGoods.Length).Select(i =>
             {
                 var good = LivingGoods[i];

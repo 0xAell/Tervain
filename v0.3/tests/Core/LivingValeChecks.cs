@@ -246,12 +246,14 @@ internal static class LivingValeChecks
         var charter = Read(AfterAssembly("iron-charter"));
         var ledger = Read(AfterAssembly("open-ledger"));
         var stillWater = Read(AfterAssembly("still-water"));
-        check(charter.Events.Any(e => e.Kind == "assembly-freight" && e.Quantity == 2) &&
+        check(charter.Events.Any(e => e.Kind == "assembly-freight" && e.Actor == "freighter" && e.Quantity == 2) &&
             ledger.Events.Any(e => e.Kind == "assembly-freight" && e.Quantity == 1) &&
             !stillWater.Events.Any(e => e.Kind == "assembly-freight") &&
             Good(charter, "bread").Stock > Good(ledger, "bread").Stock &&
             Good(ledger, "bread").Stock > Good(stillWater, "bread").Stock &&
-            stillWater.WaterSupply.Contains("no outside shipment"),
+            stillWater.WaterSupply.Contains("no outside shipment") &&
+            Actor(charter, "freighter") is { Visible: true, Moving: true, CarryCount: 0 } &&
+            stillWater.Actors.All(actor => actor.Id != "freighter"),
             "Assembly agreements have distinct freight deliveries and leave the local rotation intact");
         var afterBell = At(7.6, bell: true);
         var beyond = Read(Advance(afterBell, 24 + 14.8));

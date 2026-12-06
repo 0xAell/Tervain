@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { beam, box, lantern, part } from './models.js';
-import { pigment } from './art.js';
+import { paintGeometry, pigment } from './art.js';
 
 const lowPoly = new T.IcosahedronGeometry(1, 0);
 const splitRoll = new T.CylinderGeometry(.5, .5, 1, 7);
@@ -15,7 +15,7 @@ const roleModels = {
   trader: 'reeve', hunter: 'campaign-oren', baker: 'campaign-ila', pilgrim: 'campaign-joss',
   guard: 'guard', child: 'campaign-ila', herbalist: 'campaign-edda', wayfarer: 'campaign-sel',
   hawker: 'campaign-joss', weaver: 'campaign-oren', landlord: 'campaign-darin',
-  priest: 'campaign-edda', runner: 'campaign-sel', prowler: 'traveler', bandit: 'campaign-darin', doomsayer: 'campaign-edda',
+  priest: 'campaign-edda', freighter: 'campaign-oren', runner: 'campaign-sel', prowler: 'traveler', bandit: 'campaign-darin', doomsayer: 'campaign-edda',
 };
 // Half-width of the body at shoulder height, and metres per second covered by the
 // planted foot in one unscaled Walk cycle. Hand-held gear can extend beyond the body.
@@ -33,6 +33,21 @@ const wareDisplays = {
 };
 const commonLoaf = { x: 0, z: .32 };
 const transferSeconds = .62;
+
+const paintedParts = new Map();
+function paintLivingParts(group) {
+  group.traverse(mesh => {
+    if (!mesh.isMesh || mesh.geometry.hasAttribute('color')) return;
+    const swatch = mesh.material.userData.swatch;
+    const key = mesh.geometry.uuid + ':' + swatch;
+    if (!paintedParts.has(key)) {
+      const geometry = mesh.geometry.clone();
+      paintGeometry(geometry, swatch);
+      paintedParts.set(key, geometry);
+    }
+    mesh.geometry = paintedParts.get(key);
+  });
+}
 
 function ware(kind) {
   const object = new T.Group();
@@ -62,6 +77,7 @@ function ware(kind) {
     part(object, splitRoll, 'ClothRed', 0, .02, 0, .145, .33, .145).rotation.z = Math.PI / 2;
     part(object, splitRoll, 'Linen', 0, .02, 0, .16, .032, .16).rotation.z = Math.PI / 2;
   }
+  paintLivingParts(object);
   return object;
 }
 
@@ -540,6 +556,45 @@ function movePerson(core, entry, state, bodies, targetX, targetZ, dt) {
   return null;
 }
 
+const freightWheel = new T.CylinderGeometry(1, 1, 1, 10);
+const freightWheelRadius = .25;
+
+function freightHandcart(parent) {
+  const cart = new T.Group();
+  cart.position.z = -.98;
+  box(cart, 'Wood', 0, .31, 0, .65, .10, .82);
+  for (const x of [-.30, .30]) {
+    box(cart, 'WoodDark', x, .44, 0, .055, .18, .80);
+    beam(cart, 'WoodDark', [x, .27, -.03], [x * .55, .56, .88], .045);
+  }
+  box(cart, 'WoodDark', 0, .23, 0, .87, .055, .055);
+  const wheels = [-.41, .41].map(x => {
+    const hub = new T.Group();
+    hub.position.set(x, freightWheelRadius, 0);
+    hub.rotation.z = Math.PI / 2;
+    const wheel = new T.Group();
+    hub.add(wheel);
+    part(wheel, freightWheel, 'WoodDark', 0, 0, 0, freightWheelRadius, .085, freightWheelRadius);
+    const face = x < 0 ? .05 : -.05;
+    for (const angle of [0, Math.PI / 3, 2 * Math.PI / 3]) {
+      const spokeX = Math.cos(angle) * .19, spokeZ = Math.sin(angle) * .19;
+      beam(wheel, 'WoodLight', [-spokeX, face, -spokeZ], [spokeX, face, spokeZ], .025, .025);
+    }
+    cart.add(hub);
+    return wheel;
+  });
+  const sacks = [-.21, .19].map(z => {
+    const sack = ware('grain');
+    sack.position.set(0, .48, z);
+    sack.scale.setScalar(.75);
+    cart.add(sack);
+    return sack;
+  });
+  paintLivingParts(cart);
+  parent.add(cart);
+  return { wheels, sacks };
+}
+
 export class LivingCast {
   constructor(scene, core, models, residents = [], extraBodies = []) {
     Object.assign(this, { scene, core, models });
@@ -610,6 +665,7 @@ export class LivingCast {
         entry = {
           group, rig, cargo, hand, proxy, shadow, nightLantern, actor, radius,
           strideSpeed: strideSpeed * rig.scale.y, position: group.position,
+          freight: actor.id === 'freighter' ? freightHandcart(group) : null,
         };
         proxy.scale.set(rig.scale.x, rig.scale.y, rig.scale.z);
         this.people.set(actor.id, entry);
@@ -617,7 +673,7 @@ export class LivingCast {
       if (actor.carry !== entry.carry || actor.carryCount !== entry.carryCount) {
         entry.cargo.clear();
         const previous = entry.ware;
-        entry.ware = actor.carry && (actor.carry === 'grain' || Object.hasOwn(wareDisplays, actor.carry))
+        entry.ware = !entry.freight && actor.carry && (actor.carry === 'grain' || Object.hasOwn(wareDisplays, actor.carry))
           ? actor.carry === entry.carry ? previous : ware(actor.carry) : null;
         if (entry.ware) {
           cargoCount(entry.ware, actor.carryCount);
@@ -646,6 +702,7 @@ export class LivingCast {
         entry.working = /bak|weav|unload|trad|sell|mend|pract|hang|sort|mix|sweep|clean|dress|harvest|tending|putting a loaf aside|collecting the common loaf|opening the stall|weighing/i.test(actor.activity);
         entry.carriesLight = /night|lantern/i.test(actor.activity);
       }
+      entry.freight?.sacks.forEach((sack, i) => { sack.visible = i < actor.carryCount; });
       entry.actor = actor;
       entry.seen = true;
       entry.initialized = true;
@@ -700,6 +757,8 @@ export class LivingCast {
       const direction = (shooting || pausingToChat) ? null : movePerson(this.core, entry, state, bodies, targetX, targetZ, dt);
       const displacement = Math.hypot(pos.x - oldX, pos.z - oldZ);
       entry.strideDistance += displacement;
+      if (entry.freight)
+        for (const wheel of entry.freight.wheels) wheel.rotation.y -= displacement / freightWheelRadius;
       const speed = dt > 0 ? displacement / dt : 0;
       const traveling = entry.walking = direction !== null && speed > .02;
       const { resting, working } = entry;
