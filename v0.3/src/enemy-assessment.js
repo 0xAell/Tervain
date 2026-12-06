@@ -114,7 +114,9 @@ export function createEnemyAssessment(core, onCheck) {
       const pledged = view.ally ? view.ally.name + ' has agreed to cover you. Signal during combat.' : '';
       line(detail, view.shotText || (following && combat ? view.signalReason || 'Call for a covering shot on your turn.' : pledged));
     } else if (asking && helper) {
-      action('rally', 'Ask ' + helper.name.split(' ')[0] + ' · Persuasion DC ' + helper.dc,
+      const firstName = helper.name.split(' ')[0];
+      if (helper.canApproach) action('approach', 'Walk to ' + firstName, true, 'movement', 'objective');
+      else action('rally', 'Ask ' + firstName + ' · Persuasion DC ' + helper.dc,
         helper.available, 'influence', 'persuasion');
       const approach = helper.present && helper.willing && !helper.roll && !helper.available && helper.location
         ? helper.location + (helper.distanceHexes != null ? ' · ' + helper.distanceHexes + (helper.distanceHexes === 1 ? ' hex away' : ' hexes away') : '') : '';
@@ -174,11 +176,12 @@ export function createEnemyAssessment(core, onCheck) {
     const { view, helperId } = showing;
     let rolled;
     if (buttonKind === 'insight') rolled = core.TryEnemyInsight(view.target);
-    else if (buttonKind === 'rally') {
+    else if (buttonKind === 'rally' || buttonKind === 'approach') {
       const person = helperId ?? (helpers.hidden ? view.helpers[0]?.id : helpers.value);
       if (person) {
         selectedHelper = person;
-        rolled = core.TryRallyHelper(view.target, person);
+        if (buttonKind === 'approach') core.ApproachVolunteer(view.target, person);
+        else rolled = core.TryRallyHelper(view.target, person);
       }
     } else rolled = core.SignalHelper(view.target);
     if (rolled) onCheck(buttonKind);

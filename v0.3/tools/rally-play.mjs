@@ -67,9 +67,12 @@ export async function checkRally(browser, base, monitor, timeout) {
     await action('insight').click({ timeout });
     await page.waitForFunction(() => tervainQA.enemySupport?.insight?.success, null, { timeout });
     assert.equal(await page.evaluate(() => tervainQA.encounter), null);
-    await clickWorld(page, { ground: [-4.9, -1.5] }, timeout);
-    await page.waitForFunction(() => Math.hypot(tervainQA.state.x + 4.9, tervainQA.state.z + 1.5) < 1.25, null, { timeout });
-    await clickWorld(page, { site: 5 }, timeout);
+    await page.locator('#rally-helper').selectOption('torren');
+    await action('approach').click({ timeout });
+    await page.waitForFunction(() => tervainQA.state.planned > 0, null, { timeout });
+    assert.equal(await page.evaluate(() => tervainQA.enemySupport.helpers.find(helper => helper.id === 'torren').roll), null);
+    await page.waitForFunction(() => tervainQA.state.planned === 0, null, { timeout });
+    assert.equal(await page.evaluate(() => tervainQA.encounter), null);
     await action('rally').click({ timeout });
     await page.waitForFunction(() => tervainQA.living.supporter?.id === 'torren', null, { timeout });
     await clickWorld(page, { ground: [7.1, -.18] }, timeout);

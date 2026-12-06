@@ -12,7 +12,7 @@ public sealed record SavedSupporter(string Id, float X, float Z, float Facing, b
 public sealed record SavedThreatSupport(SavedThreatCheck[] Checks, SavedSupporter Ally, string ShotText);
 internal sealed record AllyView(string Id, string Name, float X, float Z, string Stage);
 internal sealed record HelperOffer(string Id, string Name, string Role, int Dc, bool Available, string Reason, TalkRoll Roll,
-    bool Present, int? DistanceHexes, string Location, bool Willing);
+    bool Present, int? DistanceHexes, string Location, bool Willing, bool CanApproach);
 internal sealed record EnemySupportView(string Target, string Name, bool CanInsight, string InsightReason, int InsightDc,
     TalkRoll Insight, string Clue, HelperOffer[] Helpers, AllyView Ally, bool CanSignal, string SignalReason, string ShotText);
 
@@ -144,18 +144,40 @@ public sealed partial class Journey
 
     int RallyDc(Volunteer person) => person.Id == "torren" ? Math.Clamp(person.Dc - SocialResident(5).Trust, 10, 16) : person.Dc;
 
-    string RallyBlock(string target, Volunteer person, TalkRoll insight, TalkRoll tried, (Vector2 At, bool Present) place)
+    string RallyReadiness(string target, Volunteer person, TalkRoll insight, TalkRoll tried, bool present)
     {
         if (insight?.Success != true) return "First read the enemy with Insight.";
         string unwilling = Willingness(target, person);
         if (unwilling != null) return unwilling;
         if (tried != null) return tried.Success ? "They have already pledged their help." : "They declined. Ask another volunteer or try tomorrow.";
         if (supporter != null || allyShot != "") return "You have already called on a volunteer for this crossing.";
-        var (at, present) = place;
-        if (!present) return "They are away from the village.";
-        if (HexGap(Player, at) > VoiceHexes || !Vale.CombatLineOfSight(Player, at, Built, Blocks))
-            return "Speak to them within six hexes and clear sight.";
-        return ActionBlock();
+        return present ? null : "They are away from the village.";
+    }
+
+    bool CanSpeakTo(Vector2 at) =>
+        HexGap(Player, at) <= VoiceHexes && Vale.CombatLineOfSight(Player, at, Built, Blocks);
+
+    string RallyBlock(string target, Volunteer person, TalkRoll insight, TalkRoll tried, (Vector2 At, bool Present) place) =>
+        RallyReadiness(target, person, insight, tried, place.Present) ??
+        (CanSpeakTo(place.At) ? ActionBlock() : "Speak to them within six hexes and clear sight.");
+
+    public bool ApproachVolunteer(string target, string id)
+    {
+        var person = VolunteerById(id);
+        if (person == null || !Threat(target, out _, out _, out _) || battle != null || HeldResidentSite >= 0)
+            return false;
+        var place = VolunteerPlace(person);
+        if (RallyReadiness(target, person, CurrentCheck(target, ""), CurrentCheck(target, id), place.Present) != null ||
+            CanSpeakTo(place.At)) return false;
+        var path = nav.Approach(Player, place.At, 1.7f, Built, TravelBlocks);
+        if (path.Count == 0)
+        {
+            Say("hint", "There is no clear path to " + person.Name + " from here.");
+            return false;
+        }
+        Cancel();
+        route = path;
+        return true;
     }
 
     string SignalBlock(string target)
@@ -183,7 +205,9 @@ public sealed partial class Journey
             string reason = RallyBlock(target, person, insight, roll, place);
             return new HelperOffer(person.Id, person.Name, person.Role, roll?.Dc ?? RallyDc(person), reason == null, reason ?? "", roll,
                 place.Present, place.Present ? HexGap(Player, place.At) : null, place.Present ? VolunteerLocation(place.At) : "",
-                Willingness(target, person) == null && roll?.Success != false);
+                Willingness(target, person) == null && roll?.Success != false,
+                battle == null && HeldResidentSite < 0 && !CanSpeakTo(place.At) &&
+                RallyReadiness(target, person, insight, roll, place.Present) == null);
         }).ToArray();
         string signal = SignalBlock(target);
         return JsonSerializer.Serialize(new EnemySupportView(target, name, block == null, block ?? "", dc, insight,
