@@ -1481,22 +1481,26 @@ async function open() {
     if (action !== 'signal') sound.cue('dice');
     save();
   });
-  combatUI = createCombatUI(el('hud'), { onInspectEnemy() {
-    if (encounter?.phase !== 'active') return;
-    if (enemyAssessment.visible && combatTarget(selected)) { clearTarget(); return; }
-    const hit = currentOpponent();
-    if (!hit) return;
-    selectTarget(hit);
-  }, act: (action) => {
-    if (action === 'loot') {
-      const body = victoryLoot();
-      if (body) core.VisitLoot(body.id);
-      return;
-    }
-    if (!core.CombatAction(action)) return;
-    if (combatManeuvers.has(action)) sound.cue(action);
-    el('world').focus({ preventScroll: true });
-  } });
+  combatUI = createCombatUI(el('hud'), {
+    spellCoverFrom: (q, r) => core.PreviewGuidingBoltCover(q, r),
+    onInspectEnemy() {
+      if (encounter?.phase !== 'active') return;
+      if (enemyAssessment.visible && combatTarget(selected)) { clearTarget(); return; }
+      const hit = currentOpponent();
+      if (!hit) return;
+      selectTarget(hit);
+    },
+    act: (action) => {
+      if (action === 'loot') {
+        const body = victoryLoot();
+        if (body) core.VisitLoot(body.id);
+        return;
+      }
+      if (!core.CombatAction(action)) return;
+      if (combatManeuvers.has(action)) sound.cue(action);
+      el('world').focus({ preventScroll: true });
+    },
+  });
   dialoguePanel = createDialoguePanel(el('hud'), {
     onLeave() { closeDialogue(); el('world').focus({ preventScroll: true }); },
     onChoose() { finishConversation(); },

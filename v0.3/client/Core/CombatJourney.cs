@@ -291,16 +291,31 @@ public sealed partial class Journey
         var opponent = CombatOpponentPosition;
         int hexes = HexCoordinates.FromPosition(Player).DistanceTo(HexCoordinates.FromPosition(opponent));
         return (hexes, checkSight && Vale.CombatLineOfSight(Player, opponent, Built, Blocks,
-            eyeHeight: battle.PlayerProne ? .35f : .90f));
+            eyeHeight: CombatEyeHeight));
     }
 
-    int SpellCoverBonus() => Vale.RangedCoverBonus(Player, CombatOpponentPosition, Built, Blocks,
-        eyeHeight: battle.PlayerProne ? .35f : .90f);
+    float CombatEyeHeight => battle.PlayerProne ? .35f : .90f;
+
+    int SpellCoverBonus(Vector2 from) =>
+        Vale.RangedCoverBonus(from, CombatOpponentPosition, Built, Blocks, eyeHeight: CombatEyeHeight);
+
+    public int PreviewGuidingBoltCover(int q, int r)
+    {
+        if (battle is not { Outcome: DndOutcome.Ongoing }) return -1;
+        var hex = new HexCoordinates(q, r);
+        var from = hex.Center();
+        var target = CombatOpponentPosition;
+        if (!HexWorld.InPlayArea(from) || !Vale.CombatLineOfSight(from, target, Built, Blocks, CombatEyeHeight))
+            return -1;
+        var bolt = DndEncounter.Spells.First(spell => spell.Spell == DndSpell.GuidingBolt);
+        if (hex.DistanceTo(HexCoordinates.FromPosition(target)) > bolt.RangeHexes) return -2;
+        return SpellCoverBonus(from);
+    }
 
     bool CastCombatSpell(DndSpellDefinition spell)
     {
         var (hexes, visible) = spell.TargetsSelf ? (0, true) : SpellTarget(true);
-        int cover = visible && spell.Spell == DndSpell.GuidingBolt ? SpellCoverBonus() : 0;
+        int cover = visible && spell.Spell == DndSpell.GuidingBolt ? SpellCoverBonus(Player) : 0;
         if (!battle.TryCastSpell(spell, hexes, visible, out string reason, cover))
         {
             SetCombatHint(reason);
@@ -603,7 +618,7 @@ public sealed partial class Journey
         bool melee = canAct && InMelee();
         var (targetRangeHexes, visible) = SpellTarget(phase == "active");
         string attackBlock = AttackBlock();
-        int cover = visible ? SpellCoverBonus() : 0;
+        int cover = visible ? SpellCoverBonus(Player) : 0;
         var spells = DndEncounter.Spells.Select(spell =>
         {
             string reason = CombatMoving ? "Finish moving first." : battle.SpellBlock(spell, targetRangeHexes, visible);

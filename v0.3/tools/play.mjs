@@ -1801,7 +1801,8 @@ try {
   });
   assert.ok(exposed, 'An exposed step can be previewed in the live encounter');
   await spellPage.mouse.move(...exposed);
-  await spellPage.locator('#combat-context').filter({ hasText: 'Provokes a reaction attack' }).waitFor();
+  const routeHint = spellPage.locator('#combat-context').filter({ hasText: 'Provokes a reaction attack' });
+  await routeHint.filter({ hasText: /Guiding Bolt from there: (Clear shot|Line of sight blocked|Out of range|Target has \+\d AC from cover)/ }).waitFor();
   await spellPage.mouse.move(1, 1);
   assert.equal(await spellPage.evaluate(() => tervainQA.encounter.attackBlock), '');
   await actionCues(spellPage, [

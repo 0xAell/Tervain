@@ -28,6 +28,7 @@ public static partial class Bridge
     [JSExport] public static bool ApproachVolunteer(string target, string id) => game.ApproachVolunteer(target, id);
     [JSExport] public static bool TryRallyHelper(string target, string id) => game.TryRallyHelper(target, id);
     [JSExport] public static bool SignalHelper(string target) => game.SignalHelper(target);
+    [JSExport] public static int PreviewGuidingBoltCover(int q, int r) => game.PreviewGuidingBoltCover(q, r);
     [JSExport] public static string Encounter() => game.ReadCombat();
     [JSExport] public static string RollDialogue(int site) => game.RollResidentCheck(site);
     [JSExport] public static string ReadResidentSocial(int site) => game.ReadResidentSocial(site);
