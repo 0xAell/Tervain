@@ -531,7 +531,52 @@ async function checkInteriorLayouts() {
   console.log('The Reedhouse bench works and the waystation ledger files the crossing report indoors.');
 }
 
+async function checkCouncilGrain() {
+  async function chooseAndVisitMarket(choice, explanation) {
+    const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+    try {
+      const page = await context.newPage();
+      monitor(page);
+      await page.addInitScript(() => {
+        localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+          Version: 9, X: 17.65, Z: 5.55, Hp: 12, Built: true, GuardDown: true, Bell: true,
+          Town: { Briefed: true, WaystationReached: true },
+          Campaign: { Evidence: 7, SluiceRoll: 13 },
+          ResidentClock: { Hours: 20, LastLongRest: -100, Locations: [] },
+          LivingVale: { ThroughMinute: 1200, Grain: 0, Fuel: 3, Stock: [0, 0, 0, 0],
+            Purses: [28, 5, 10, 12, 5, 2, 5, 0, 5, 10, 8, 3, 0, 2, 0, 0], Events: [], CrossingDay: 0 },
+        }));
+      });
+      await page.goto(base.href);
+      await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+      await page.waitForFunction(() => tervainQA.playing && tervainQA.state.objective === 17);
+      await page.locator('#objective').click();
+      const council = page.locator('#campaign-dialog');
+      await council.getByRole('button', { name: choice, exact: true }).click({ timeout: routeTimeout });
+      await page.locator('#pause').click();
+      await page.locator('#town-jobs summary').click();
+      await page.getByRole('button', { name: 'Track Westbank market', exact: true }).click();
+      await page.locator('#resume').click();
+      await page.locator('#objective').click();
+      const stall = page.getByRole('dialog', { name: 'Westbank market' });
+      await stall.getByRole('button', { name: 'Wait until 07:25' }).click({ timeout: routeTimeout });
+      await stall.getByRole('button', { name: 'Wait one hour' }).click({ timeout: routeTimeout });
+      await stall.getByText('Today’s trade', { exact: true }).click();
+      await stall.locator('#market-oven').filter({ hasText: explanation }).waitFor();
+      return await page.evaluate(() => tervainQA.living.goods.find(good => good.id === 'bread').stock);
+    } finally {
+      await context.close();
+    }
+  }
+  const quarry = await chooseAndVisitMarket('Give the quarry first draw', /quarry has first draw/);
+  const mill = await chooseAndVisitMarket('Give the mill first draw', /mill has first draw/);
+  assert.equal(quarry, 0);
+  assert.ok(mill > quarry);
+  console.log('The voted water allocation changes the next morning’s bread stock in the playable market.');
+}
+
 try {
+  await checkCouncilGrain();
   await checkInteriorLayouts();
   await checkOutdoorLightCycle();
   await checkShrineVigil();
