@@ -17,6 +17,8 @@ import { createGuidance } from './guidance.js';
 import { showTownJournal, trackedObjective } from './town-journal.js';
 import { createMarketPanel } from './market-panel.js';
 import { livingLine } from './living-voices.js';
+import { villagerReply, neighborExchange } from './living-dialogue.js';
+import { createLivingBubbles } from './living-bubbles.js';
 
 const el = (id) => document.getElementById(id);
 const saveKey = 'tervain:0.3:reed-crossing:1';
@@ -42,6 +44,7 @@ let core,
   campaignPanel,
   storyReader,
   marketPanel,
+  livingBubbles,
   encounter = null,
   combatStamp,
   playing = false,
@@ -70,6 +73,7 @@ let townContext, trackedJob, benchRestriction = '';
 let nearby, nearbySignature = '', nextNearby = 0;
 let life, lifePollAt = 0, heardLivingAt = 0, nextLivingStep = 0, nextWildlifeCue = 0;
 let lastLivingId, lastLivingClip, pendingListener;
+let nextNeighborChatAt = 0, lastExchangePair = '', pendingExchangeReply = null;
 const seenLivingEvents = new Set();
 let storyCaptionUntil = 0;
 let storyLead = null;
@@ -271,7 +275,11 @@ function start(fresh = false) {
   state = unpackState(core.State());
   seenLivingEvents.clear();
   lastLivingId = lastLivingClip = pendingListener = undefined;
+  pendingExchangeReply = null;
+  lastExchangePair = '';
+  livingBubbles?.clear();
   heardLivingAt = performance.now() + 4200;
+  nextNeighborChatAt = performance.now() + 9500;
   refreshLiving(true, true);
   view.syncResidents(core.Residents());
   refreshWorld(true);
@@ -296,10 +304,20 @@ function worldSoundAt(point) {
 }
 
 function sayLiving(person, now, subtitle = false, event) {
+  if (subtitle) view.livingCast.greet(person.actor.id, state, 3.6);
   const line = livingLine(person.actor, event, lastLivingClip, life);
+  const reply = subtitle ? villagerReply(person.actor, life, state) : '';
+  const spoken = line?.text || reply;
   const detail = [person.actor.activity, person.actor.condition].filter(Boolean).join(' · ');
-  if (subtitle) showStatus(`${person.actor.name} · ${line?.text ?? (detail || person.actor.background)}`, 5000);
-  if (!line) return;
+  if (spoken && state.room < 0) {
+    const ms = Math.min(5400, Math.max(3400, (line?.durationSeconds ?? 4.2) * 1000));
+    livingBubbles?.show(person.actor.id, person.actor.name, spoken, ms);
+  }
+  if (subtitle) showStatus(`${person.actor.name} · ${spoken || detail || person.actor.background}`, 5200);
+  if (!line) {
+    if (subtitle) person.barkTime = Math.max(person.barkTime ?? 0, 2.5);
+    return;
+  }
   lastLivingId = person.actor.id;
   lastLivingClip = line.clip;
   heardLivingAt = now + (subtitle ? 12500 : 15000);
@@ -315,6 +333,7 @@ function refreshLiving(force = false, fresh = false) {
   view.livingCast.update(life, fresh || state.room >= 0);
   view.equipSupporter(life.supporter?.id);
   view.townSites.get(34)?.setStock(life.goods, life.commonLoafReserved);
+  view.syncOvenFire(life.fuel);
   marketPanel?.update(life);
   const occurrences = new Map();
   for (const event of life.events) {
@@ -331,9 +350,15 @@ function refreshLiving(force = false, fresh = false) {
         !dialoguePanel.active && !campaignPanel.active) {
       const location = { x: life.marketX, z: life.marketZ };
       sound.playWorldCue('trade', { ...worldSoundAt(location), gain: .72 });
-      if (speaker?.group.visible && now >= heardLivingAt && worldSoundAt(location).distance < 9 &&
-          livingLine(speaker.actor, event, '', life))
-        sayLiving(speaker, now, false, event);
+      const dist = worldSoundAt(location).distance;
+      if (speaker?.group.visible && dist < 9.5) {
+        if (now >= heardLivingAt && livingLine(speaker.actor, event, '', life))
+          sayLiving(speaker, now, false, event);
+        else if (!marketPanel.active && livingBubbles && livingBubbles.count < 2) {
+          const shout = villagerReply(speaker.actor, life, state);
+          if (shout) livingBubbles.show(speaker.actor.id, speaker.actor.name, shout, 3800);
+        }
+      }
     }
   }
   while (seenLivingEvents.size > 96) seenLivingEvents.delete(seenLivingEvents.values().next().value);
@@ -378,6 +403,37 @@ function updateLifeAudio(now) {
       sayLiving(person, now, true);
     } else if (state.planned === 0) pendingListener = undefined;
   }
+  if (pendingExchangeReply && now >= pendingExchangeReply.at) {
+    const { id, name, text } = pendingExchangeReply;
+    pendingExchangeReply = null;
+    const replyPerson = view.livingCast.people.get(id);
+    if (replyPerson?.group.visible && worldSoundAt(replyPerson.group.position).distance < 11) {
+      replyPerson.barkTime = Math.max(replyPerson.barkTime ?? 0, 2.2);
+      livingBubbles?.show(id, name, text, 4200);
+    }
+  }
+  if (!pendingExchangeReply && now >= nextNeighborChatAt && livingBubbles && livingBubbles.count === 0) {
+    const awake = neighbors.filter(({ person, distance }) =>
+      distance < 10.5 && !person.walking && !/sleeping|fever|ill in bed/i.test(person.actor.activity));
+    outer: for (let i = 0; i < awake.length; i++) {
+      for (let j = i + 1; j < awake.length; j++) {
+        const a = awake[i].person, b = awake[j].person;
+        if (Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z) > 2.2) continue;
+        const pairKey = [a.actor.id, b.actor.id].sort().join('+');
+        if (pairKey === lastExchangePair) continue;
+        const lines = neighborExchange(a.actor, b.actor, life, state);
+        if (!lines) continue;
+        const [[first, firstText], [second, secondText]] = lines;
+        const firstEntry = view.livingCast.people.get(first.id);
+        if (firstEntry) firstEntry.barkTime = Math.max(firstEntry.barkTime ?? 0, 2.2);
+        livingBubbles.show(first.id, first.name, firstText, 4000);
+        pendingExchangeReply = { id: second.id, name: second.name, text: secondText, at: now + 2300 };
+        lastExchangePair = pairKey;
+        nextNeighborChatAt = now + 22000;
+        break outer;
+      }
+    }
+  }
   if (sound.muted || sound.speaking || now < heardLivingAt || keys.has('ShiftLeft') || keys.has('ShiftRight')) return;
   const near = neighbors.find(({ person, distance }) => distance < 8 && person.actor.id !== lastLivingId &&
     livingLine(person.actor, undefined, '', life));
@@ -389,6 +445,8 @@ function openMarket() {
   campaignPanel.close();
   storyReader.close();
   clearStoryCaption();
+  livingBubbles?.clear();
+  pendingExchangeReply = null;
   clearTarget();
   field.close();
   keys.clear();
@@ -542,7 +600,10 @@ function targetInfo(hit) {
     const entry = view.livingCast.people.get(hit.livingId);
     if (!entry?.group.visible) return null;
     const actor = entry.actor;
-    return { name: actor.name, detail: `${actor.role} · ${actor.activity}`, action: 'Listen', tone: 'conversation', icon: 'talk' };
+    if (actor.id === 'trader' && life?.marketOpen) {
+      return { name: actor.name, detail: `${actor.role} · ${actor.activity}`, action: 'Trade', tone: 'storage', icon: 'inventory' };
+    }
+    return { name: actor.name, detail: `${actor.role} · ${actor.activity}`, action: 'Talk', tone: 'conversation', icon: 'talk' };
   }
   if (hit?.guard && town?.campaign?.sentinelReleased) return null;
   return describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site), town?.sites, benchRestriction);
@@ -668,6 +729,10 @@ function useTarget(hit, info) {
   else if (hit.lootId !== undefined) core.VisitLoot(hit.lootId);
   else if (hit.roomAction) core.UseRoomAction(roomActions.findIndex(entry => entry.roomAction === hit.roomAction));
   else if (hit.livingId) {
+    if (hit.livingId === 'trader' && life?.marketOpen) {
+      core.Visit(34);
+      return;
+    }
     const person = view.livingCast.people.get(hit.livingId);
     if (!person?.group.visible) return;
     const { x, z } = person.group.position;
@@ -1138,6 +1203,8 @@ function frame(now) {
     state = unpackState(core.State());
     if (room !== state.room) {
       clearTarget();
+      livingBubbles?.clear();
+      pendingExchangeReply = null;
       field.reset();
       keys.clear();
       view.syncRoom(state, true);
@@ -1210,11 +1277,21 @@ function frame(now) {
     }
     if (playing) sound.footfall(state, view.hero.userData, view.wading.wet || !!view.wadingEvent, footSurface);
   }
+  livingBubbles?.update(now, {
+    visible: playing && !paused && state.room < 0 && !encounter && !dialoguePanel.active &&
+      !campaignPanel.active && !storyReader.active && !marketPanel.active && !field.opened,
+    view,
+    positions: (id) => {
+      const entry = view.livingCast.people.get(id);
+      return entry?.group.visible ? entry.position : null;
+    },
+  });
   guidance.update(state, {
     enabled: playing && state.room < 0,
     busy: !!encounter || paused || dialoguePanel.active || campaignPanel.active || storyReader.active || marketPanel.active || field.opened || field.placing,
     objective: objective?.site >= 0 ? { site: objective.site, label: objective.title } : null,
     landmarks: town?.sites,
+    hours: life?.hours,
   });
   requestAnimationFrame(frame);
 }
@@ -1233,6 +1310,7 @@ async function open() {
   state = unpackState(core.State());
   view = new ValeScene(el('world'), core, models);
   guidance = createGuidance(el('hud'), { core, view });
+  livingBubbles = createLivingBubbles(el('hud'));
   field = fieldPack(core, view, () => el('world').focus({ preventScroll: true }));
   enemyAssessment = createEnemyAssessment(core, (action) => {
     if (action !== 'signal') sound.cue('dice');

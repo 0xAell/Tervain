@@ -128,16 +128,50 @@ export function daylight(scene, renderer) {
   rim.position.set(11, 12, -23);
   scene.add(fill, sun, rim);
   const daySky = scene.background.clone(), dayMist = scene.fog.color.clone(), dayFill = fill.color.clone();
-  const duskSky = new T.Color('#30465d'), duskMist = new T.Color('#40546b'), duskFill = new T.Color('#96b8e4');
+  const dayGround = fill.groundColor.clone(), daySun = sun.color.clone(), dayRim = rim.color.clone();
+  const dawnSky = new T.Color('#d6b194'), dawnMist = new T.Color('#e0bc9d'), dawnFill = new T.Color('#ffdeb8');
+  const dawnGround = new T.Color('#6b5644'), dawnSun = new T.Color('#ffbd78'), dawnRim = new T.Color('#98b4d6');
+  const goldSky = new T.Color('#c8865f'), goldMist = new T.Color('#d6966b'), goldFill = new T.Color('#ffc486');
+  const goldGround = new T.Color('#5a4233'), goldSun = new T.Color('#ff984d'), goldRim = new T.Color('#ffbd7c');
+  const duskSky = new T.Color('#283b50'), duskMist = new T.Color('#354a61'), duskFill = new T.Color('#8eb2e0');
+  const duskGround = new T.Color('#2c353d'), duskSun = new T.Color('#89acd8'), duskRim = new T.Color('#7ca2ce');
+  const dayPos = new T.Vector3(-27, 48, 19), dawnPos = new T.Vector3(24, 30, 24);
+  const goldPos = new T.Vector3(-39, 21, 18), nightPos = new T.Vector3(-22, 34, -18);
   return {
     sun,
     setDusk(amount) {
       scene.background.lerpColors(daySky, duskSky, amount);
       scene.fog.color.lerpColors(dayMist, duskMist, amount);
       fill.color.lerpColors(dayFill, duskFill, amount);
+      fill.groundColor.lerpColors(dayGround, duskGround, amount);
+      sun.color.lerpColors(daySun, duskSun, amount);
+      rim.color.lerpColors(dayRim, duskRim, amount);
+      sun.position.lerpVectors(dayPos, nightPos, amount);
       fill.intensity = T.MathUtils.lerp(1.48, 0.95, amount);
       sun.intensity = T.MathUtils.lerp(1.98, 0.23, amount);
       rim.intensity = T.MathUtils.lerp(0.46, 0.22, amount);
+    },
+    setSolarTime(hours, bellNight = 0) {
+      const hour = ((hours % 24) + 24) % 24;
+      const override = T.MathUtils.clamp(Number(bellNight) || 0, 0, 1);
+      const daylightBand = T.MathUtils.smoothstep(hour, 4.9, 7.2) * (1 - T.MathUtils.smoothstep(hour, 18.0, 20.4));
+      const night = Math.max(1 - daylightBand, override);
+      const dawn = (1 - override) * T.MathUtils.smoothstep(hour, 4.7, 6.2) * (1 - T.MathUtils.smoothstep(hour, 6.5, 8.2));
+      const golden = (1 - override) * T.MathUtils.smoothstep(hour, 15.6, 17.55) * (1 - T.MathUtils.smoothstep(hour, 18.1, 20.1));
+      const warm = Math.min(1, dawn + golden);
+
+      scene.background.copy(daySky).lerp(dawnSky, dawn).lerp(goldSky, golden).lerp(duskSky, night);
+      scene.fog.color.copy(dayMist).lerp(dawnMist, dawn).lerp(goldMist, golden).lerp(duskMist, night);
+      fill.color.copy(dayFill).lerp(dawnFill, dawn).lerp(goldFill, golden).lerp(duskFill, night);
+      fill.groundColor.copy(dayGround).lerp(dawnGround, dawn).lerp(goldGround, golden).lerp(duskGround, night);
+      sun.color.copy(daySun).lerp(dawnSun, dawn).lerp(goldSun, golden).lerp(duskSun, night);
+      rim.color.copy(dayRim).lerp(dawnRim, dawn).lerp(goldRim, golden).lerp(duskRim, night);
+
+      sun.position.copy(dayPos).lerp(dawnPos, dawn * 0.85).lerp(goldPos, golden * 0.9).lerp(nightPos, night * 0.75);
+      fill.intensity = T.MathUtils.lerp(T.MathUtils.lerp(1.48, 1.32, warm), 0.92, night);
+      sun.intensity = T.MathUtils.lerp(T.MathUtils.lerp(1.98, 1.72, golden * 0.85 + dawn * 0.55), 0.23, night);
+      rim.intensity = T.MathUtils.lerp(T.MathUtils.lerp(0.46, 0.58, golden), 0.24, night);
+      return Math.min(1, night + golden * 0.32 + dawn * 0.16);
     },
   };
 }

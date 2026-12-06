@@ -23,8 +23,26 @@ const siteMarkerRadius = [0.94, 0.65, 0.90, 0.81, 0.82, 0.59, 0.59];
 const siteMarkerHeight = [1.29, 1.47, 1.55, 1.7, 4.25, 2.06, 2.04];
 const focusTones = { nearby: '#bed9ce', hover: environment.paper, selected: environment.gold };
 const buildingSlots = new Set(['cottage', 'reedhouse', 'posthouse']);
+const animatedStations = new Set(['common-oven', 'camp-hearth']);
+const litStations = new Set(['common-oven', 'camp-hearth', 'herb-garden']);
 const nodeGroundCover = { pine: 0.65, timber: 0.95, stone: 0.55, copper: 0.55, rush: 0.35, nettle: 0.3 };
 const riverMask = 1.6;
+const contactShadowGeo = new T.CircleGeometry(1, 14);
+contactShadowGeo.rotateX(-Math.PI / 2);
+const contactShadowMat = new T.MeshBasicMaterial({
+  color: '#1b2b28',
+  transparent: true,
+  opacity: 0.24,
+  depthWrite: false,
+});
+function addContactShadow(target, radius = 0.4) {
+  const disc = new T.Mesh(contactShadowGeo, contactShadowMat);
+  disc.position.y = 0.025;
+  disc.scale.setScalar(radius);
+  disc.renderOrder = 1;
+  target.add(disc);
+  return disc;
+}
 
 function settleScenery(object, core, radius) {
   const { x, y, z } = object.position;
@@ -669,6 +687,12 @@ export class ValeScene {
     scene.fog = new T.Fog(environment.mist, 0, 126);
     this.atmosphere = daylight(scene, r);
     this.bellNight = false;
+    this.bellNightBlend = 0;
+    this.lastSolarKey = '';
+    this.pennants = [];
+    this.stationFires = [];
+    this.smokeOrigins = [];
+    this.ovenFire = null;
     const { sun } = this.atmosphere;
     sun.castShadow = true;
     const shadowSize = this.softwareRenderer ? 512 : 2048;
@@ -700,13 +724,32 @@ export class ValeScene {
     this.pickOccluders = [];
     for (const { slot, x, z, scale, yaw, clearance, groundRadius } of layout) {
       const building = buildingSlots.has(slot);
-      const object = set(slot, x, z, scale, yaw, building ? scene : decor);
+      const dynamicStation = animatedStations.has(slot);
+      const object = set(slot, x, z, scale, yaw, building || dynamicStation ? scene : decor);
       if (building) this.pickOccluders.push(object);
       const footprint = groundRadius || clearance * 0.85;
       reserve(x, z, footprint);
       settleScenery(object, core, footprint);
       if (building) fitMasonryFooting(object, core);
-      if (building || slot === 'sign') this.lighting.add(object);
+      if (dynamicStation) batch(object);
+      if (building || slot === 'sign' || litStations.has(slot)) this.lighting.add(object);
+      if (object.userData.ovenFireGroup) this.ovenFire = object.userData.ovenFireGroup;
+      if (dynamicStation) {
+        object.traverse((child) => {
+          if (child.userData.lightKind === 'fire') this.stationFires.push(child);
+        });
+        object.updateWorldMatrix(true, false);
+        if (object.userData.smokeOrigin) {
+          const origin = V(...object.userData.smokeOrigin).applyMatrix4(object.matrixWorld);
+          this.smokeOrigins.push({ pos: origin, scale: 0.17, active: () => !this.ovenFire || this.ovenFire.visible });
+        } else if (slot === 'camp-hearth') {
+          this.smokeOrigins.push({
+            pos: V(object.position.x, object.position.y + 0.44, object.position.z),
+            scale: 0.12,
+            active: () => true,
+          });
+        }
+      }
     }
     for (const { slot, x, z } of JSON.parse(core.World()).nodes) {
       reserve(x, z, nodeGroundCover[slot] ?? 0.45);
@@ -740,7 +783,8 @@ export class ValeScene {
       this.lighting.add(lantern(decor, x - 0.41, y + 2.24, z, 0.92), 'post');
       const flag = ferryPennant();
       flag.position.set(x + 0.047, y + 2.97, z);
-      decor.add(flag);
+      scene.add(flag);
+      this.pennants.push({ mesh: flag, phase: x * 0.7 });
     }
     const makeSite = (i, key) => {
       const [x, z] = core.Site(i);
@@ -771,6 +815,8 @@ export class ValeScene {
           if (town.actor) {
             const at = town.actor.position;
             at.y = core.Height(x + at.x, z + at.z) - elevation;
+            town.actor.userData.baseYaw = town.actor.rotation.y;
+            addContactShadow(town.actor, 0.36);
           }
           if (town.floor !== undefined) obj.visible = false;
           scene.add(obj);
@@ -782,6 +828,7 @@ export class ValeScene {
           obj.position.set(x, core.Height(x, z), z);
           obj.rotation.y = key === 'ferryman' ? 0.75 : -0.28;
           if (key === 'ferryman') obj.scale.multiplyScalar(1.1);
+          addContactShadow(obj, 0.38);
           scene.add(obj);
           this.residents.set(i, obj);
         } else {
@@ -832,11 +879,39 @@ export class ValeScene {
     this.wind = grass(scene, core, road, hasClearance);
     this.wildlife = new ValeWildlife(scene, core, { clearings, reduced: this.river.reduced });
     this.livingCast = new LivingCast(scene, core, models, this.residents.values());
+    for (const town of this.townSites.values()) {
+      if (!town.actor) continue;
+      const worldPos = V(
+        town.object.position.x + town.actor.position.x,
+        town.object.position.y + town.actor.position.y,
+        town.object.position.z + town.actor.position.z,
+      );
+      this.livingCast.addStaticBody(worldPos, 0.34, () => town.object.visible);
+    }
+    const puffGeo = new T.IcosahedronGeometry(1, 0);
+    const puffMat = new T.MeshLambertMaterial({
+      color: '#e6e0d4',
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+    });
+    this.smokePuffs = [];
+    for (let s = 0; s < this.smokeOrigins.length; s++) {
+      for (let i = 0; i < 5; i++) {
+        const mesh = new T.Mesh(puffGeo, puffMat.clone());
+        mesh.visible = false;
+        scene.add(mesh);
+        this.smokePuffs.push({ mesh, source: this.smokeOrigins[s], offset: i / 5, sway: s * 2.1 + i * 1.4 });
+      }
+    }
     this.hero = models.make('traveler', { animated: true });
+    addContactShadow(this.hero, 0.40);
     this.gatherTool = new GatherTool(this.hero, models);
     this.wading = new Wading(scene, core, this.hero, water, this.river.reduced);
     this.guard = models.make('guard', { animated: true });
     this.guard.scale.multiplyScalar(1.06);
+    addContactShadow(this.guard, 0.44);
+    this.livingCast.addStaticBody(this.guard.position, 0.42, () => !this.guard.userData.released && !!this.guard.userData.alive);
     scene.add(this.hero, this.guard);
     this.combatEffects = new CombatEffects(scene, this.river.reduced);
     this.castUntil = 0;
@@ -1204,6 +1279,16 @@ export class ValeScene {
       view.top + (1 - point.y) * view.height * 0.5,
     ];
   }
+  visibleScreenPoint(x, z, lift = 0.5) {
+    const point = V(x, (this.interior ? 0 : this.core.Height(x, z)) + lift, z);
+    const view = this.canvas.getBoundingClientRect();
+    point.project(this.camera);
+    if (point.z < -1 || point.z > 1) return null;
+    return [
+      view.left + (point.x + 1) * view.width * 0.5,
+      view.top + (1 - point.y) * view.height * 0.5,
+    ];
+  }
   clearDestination() {
     this.destination = null;
     this.destinationMark.set(null);
@@ -1358,6 +1443,13 @@ export class ValeScene {
     this.marker.quaternion.copy(this.camera.quaternion);
   }
 
+  syncOvenFire(fuel) {
+    const lit = (fuel ?? 0) > 0;
+    if (!this.ovenFire) return;
+    this.ovenFire.visible = lit;
+    this.ovenFire.userData.disabled = !lit;
+  }
+
   frame(s, dt, playing, encounter, hours = 7.55) {
     this.t += dt;
     this.syncRoom(s, playing);
@@ -1376,17 +1468,50 @@ export class ValeScene {
     const uniforms = this.water.material.uniforms;
     uniforms.t.value = this.t;
     const hour = ((hours % 24) + 24) % 24;
-    const light = T.MathUtils.smoothstep(hour, 5.1, 7.65) * (1 - T.MathUtils.smoothstep(hour, 17.6, 20.35));
-    const dusk = this.bellNight ? 1 : 1 - light;
-    if (uniforms.dusk.value !== dusk) {
-      const amount = T.MathUtils.damp(uniforms.dusk.value, dusk, 4.4, dt);
-      uniforms.dusk.value = this.river.reduced.matches || Math.abs(amount - dusk) < 0.002 ? dusk : amount;
-      this.atmosphere.setDusk(uniforms.dusk.value);
+    const targetNight = this.bellNight ? 1 : 0;
+    if (this.bellNightBlend !== targetNight) {
+      const blended = T.MathUtils.damp(this.bellNightBlend, targetNight, 4.4, dt);
+      this.bellNightBlend = this.river.reduced.matches || Math.abs(blended - targetNight) < 0.002 ? targetNight : blended;
+    }
+    const solarKey = `${Math.round(hour * 120)}|${Math.round(this.bellNightBlend * 200)}`;
+    if (solarKey !== this.lastSolarKey) {
+      this.lastSolarKey = solarKey;
+      uniforms.dusk.value = this.atmosphere.setSolarTime(hour, this.bellNightBlend);
     }
     const landed = this.river.frame(this.t, dt);
     this.wildlife.frame(this.t, hours, s, playing);
-    this.livingCast.frame(dt, s, this.river.reduced.matches, this.zoom);
+    this.livingCast.frame(dt, s, this.river.reduced.matches, this.zoom, uniforms.dusk.value);
     this.wind.value = this.river.reduced.matches ? 0 : this.t;
+    if (!this.river.reduced.matches) {
+      for (const { mesh, phase } of this.pennants) {
+        mesh.rotation.y = 0.09 * Math.sin(this.t * 2.1 + phase) + 0.04 * Math.sin(this.t * 4.7 + phase * 1.9);
+        mesh.rotation.z = 0.04 * Math.sin(this.t * 2.9 + phase);
+      }
+      for (let i = 0; i < this.stationFires.length; i++) {
+        const fire = this.stationFires[i];
+        if (!fire.visible) continue;
+        const flicker = 1 + 0.09 * Math.sin(this.t * 9.5 + i * 2.4) + 0.06 * Math.sin(this.t * 16.3 + i);
+        fire.scale.set(0.95 + 0.05 * flicker, flicker, 0.95 + 0.05 * flicker);
+      }
+      for (const puff of this.smokePuffs) {
+        const live = puff.source.active();
+        puff.mesh.visible = live;
+        if (!live) continue;
+        const cycle = (this.t * 0.22 + puff.offset) % 1;
+        const { pos, scale } = puff.source;
+        puff.mesh.position.set(
+          pos.x + cycle * 0.62 + Math.sin(this.t * 1.1 + puff.sway) * 0.14 * cycle,
+          pos.y + cycle * 2.15,
+          pos.z - cycle * 0.28 + Math.cos(this.t * 0.9 + puff.sway) * 0.11 * cycle,
+        );
+        const grow = scale * (0.55 + cycle * 1.75);
+        puff.mesh.scale.set(grow, grow * 0.85, grow);
+        puff.mesh.rotation.y = this.t * 0.4 + puff.sway;
+        puff.mesh.material.opacity = 0.34 * Math.sin(cycle * Math.PI);
+      }
+    } else {
+      for (const puff of this.smokePuffs) puff.mesh.visible = false;
+    }
     this.skiff.position.y = -0.115 + 0.024 * Math.sin(this.t * 1.34);
     this.skiff.rotation.z = 0.037 * Math.sin(this.t * 0.87);
     for (const [site, resident] of this.residents) {
@@ -1414,7 +1539,17 @@ export class ValeScene {
     }
     for (const { object, floor, actor } of this.townSites.values()) {
       if (floor !== undefined) object.visible = !!s.built;
-      if (actor) actor.userData.animate?.(this.t < actor.userData.talkUntil ? 'talk' : 'idle', dt);
+      if (actor) {
+        if (object.visible) {
+          const ax = object.position.x + actor.position.x;
+          const az = object.position.z + actor.position.z;
+          const nearPlayer = Math.hypot(s.x - ax, s.z - az) < 4.5 || this.t < actor.userData.talkUntil;
+          const desired = nearPlayer ? Math.atan2(s.x - ax, s.z - az) : actor.userData.baseYaw ?? actor.rotation.y;
+          const turnDelta = desired - actor.rotation.y;
+          actor.rotation.y += Math.atan2(Math.sin(turnDelta), Math.cos(turnDelta)) * (1 - Math.exp(-7 * dt));
+        }
+        actor.userData.animate?.(this.t < actor.userData.talkUntil ? 'talk' : 'idle', dt);
+      }
     }
     this.hero.position.set(s.x, s.ground, s.z);
     this.gatherTool.show(playing ? s.gatherTool : -1);

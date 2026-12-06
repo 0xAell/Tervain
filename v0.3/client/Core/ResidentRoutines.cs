@@ -245,14 +245,60 @@ public sealed partial class Journey
                 }
             }
             float pace = fleeing ? ResidentFlightPace(resident.Site) : retreating ? 2.6f : 1.6f;
-            WalkResidentRoute(resident, pace * dt);
+            WalkResidentRoute(resident, pace * dt, urgent: fleeing || retreating);
         }
     }
 
-    void WalkResidentRoute(ResidentRoute resident, float availableDistance)
+    const float ResidentBodySpacing = .88f;
+    const float ResidentPlayerSpacing = .72f;
+
+    bool TryResidentBlocker(ResidentRoute mover, Vector2 current, Vector2 candidate, bool urgent, out Vector2 blocker)
+    {
+        blocker = default;
+        if (urgent || battle != null || (Built && (Vale.Deck(current) || Vale.Deck(candidate)))) return false;
+        foreach (var other in residents)
+        {
+            if (other == mover || ResidentCondition(other.Site) != "well") continue;
+            float beforeSq = Vector2.DistanceSquared(current, other.Position);
+            float afterSq = Vector2.DistanceSquared(candidate, other.Position);
+            if (afterSq < ResidentBodySpacing * ResidentBodySpacing && afterSq < beforeSq - 1e-5f)
+            {
+                blocker = other.Position;
+                return true;
+            }
+        }
+        if (!IsIndoors)
+        {
+            float beforeSq = Vector2.DistanceSquared(current, Player);
+            float afterSq = Vector2.DistanceSquared(candidate, Player);
+            if (afterSq < ResidentPlayerSpacing * ResidentPlayerSpacing && afterSq < beforeSq - 1e-5f)
+            {
+                blocker = Player;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool ResidentPointOccupied(ResidentRoute mover, Vector2 point, bool urgent)
+    {
+        if (urgent || battle != null || (Built && Vale.Deck(point))) return false;
+        foreach (var other in residents)
+            if (other != mover && ResidentCondition(other.Site) == "well"
+                && Vector2.DistanceSquared(point, other.Position) < ResidentBodySpacing * ResidentBodySpacing)
+                return true;
+        return !IsIndoors && Vector2.DistanceSquared(point, Player) < ResidentPlayerSpacing * ResidentPlayerSpacing;
+    }
+
+    void WalkResidentRoute(ResidentRoute resident, float availableDistance, bool urgent = false)
     {
         while (availableDistance > 0 && resident.Path.TryPeek(out var point))
         {
+            if (resident.Path.Count > 1 && ResidentPointOccupied(resident, point, urgent))
+            {
+                resident.Path.Dequeue();
+                continue;
+            }
             Vector2 offset = point - resident.Position;
             float distance = offset.Length();
             float step = Math.Min(distance, availableDistance);
@@ -261,6 +307,34 @@ public sealed partial class Journey
             {
                 resident.Path.Clear();
                 resident.RetryAt = ResidentTimeHours + .045d;
+                return;
+            }
+            if (TryResidentBlocker(resident, resident.Position, next, urgent, out var blocker))
+            {
+                // Curve cleanly away from a standing neighbor or the traveler instead of clipping through them.
+                Vector2 dir = distance > .001f ? offset / distance : Vector2.UnitX;
+                Vector2 perp = new(-dir.Y, dir.X);
+                float awaySign = Vector2.Dot(blocker - resident.Position, perp) > 0 ? -1f : 1f;
+                bool stepped = false;
+                foreach (float sign in new[] { awaySign, -awaySign })
+                {
+                    foreach (var (fwd, lat) in new[] { (.70f, .71f), (.26f, .96f), (-.20f, .98f) })
+                    {
+                        Vector2 shifted = resident.Position + Vector2.Normalize(dir * fwd + perp * (lat * sign)) * step;
+                        if (!Vale.Segment(resident.Position, shifted, Built, Blocks)
+                            || TryResidentBlocker(resident, resident.Position, shifted, urgent, out _)) continue;
+                        next = shifted;
+                        offset = shifted - resident.Position;
+                        stepped = true;
+                        break;
+                    }
+                    if (stepped) break;
+                }
+                if (!stepped) return;
+                availableDistance -= step;
+                resident.Position = next;
+                if (offset.LengthSquared() > 1e-6f) resident.Facing = MathF.Atan2(offset.X, offset.Y);
+                resident.Moving = true;
                 return;
             }
             availableDistance -= step;

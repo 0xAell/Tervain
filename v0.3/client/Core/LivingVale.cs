@@ -25,6 +25,10 @@ public sealed partial class Journey
 {
     internal const int LivingMarketSite = 34;
     static readonly Vector2 LivingMarket = new(-13.2f, 2.08f);
+    static readonly Vector2 CommonOven = new(-15.35f, -2.1f);
+    static readonly Vector2 WeaverLoom = new(-18.05f, -1.55f);
+    static readonly Vector2 HerbGarden = new(-6.35f, 6.45f);
+    static readonly Vector2 CampHearth = new(-15.1f, 3.25f);
     const int MinutesPerDay = 1440, StockLimit = 12, KeptMarketEvents = 24, MarketOpening = 7 * 60 + 25, MarketClosing = 17 * 60 + 25;
     const int BakeMinute = 7 * 60 + 25, BreadDeliveryMinute = 7 * 60 + 42;
     const int CommonLoafReserveMinute = 13 * 60 + 13, CommonLoafCollectMinute = 13 * 60 + 23;
@@ -34,11 +38,11 @@ public sealed partial class Journey
     enum MarketTask { Wages, Rent, Cart, Bake, Oven, Hunter, Pilgrim, Herbs, Child, Hawker, SetAsideLoaf, CollectLoaf, Weaver, Cloth, Prowler, RoadRaid, Rumor }
 
     sealed record Good(string Id, string Name, int OrdinaryPrice, Item PackItem, int Timber, string Use);
-    sealed record Stop(int Minute, Vector2 At, string Activity, bool Visible = true, string Carry = "", int Count = 0, int FaceSite = -1);
+    sealed record Stop(int Minute, Vector2 At, string Activity, bool Visible = true, string Carry = "", int Count = 0, int FaceSite = -1, Vector2? FacePoint = null);
     sealed record Person(string Id, string Name, string People, string Role, string Home, string Background, string Condition, Stop[] Stops);
     sealed record Walk(Vector2[] Points, float[] Lengths, float Distance);
-    static Stop At(int hour, int minutes, float x, float z, string activity, bool visible = true, string carry = "", int count = 0, int faceSite = -1) =>
-        new(hour * 60 + minutes, new(x, z), activity, visible, carry, count, faceSite);
+    static Stop At(int hour, int minutes, float x, float z, string activity, bool visible = true, string carry = "", int count = 0, int faceSite = -1, Vector2? facePoint = null) =>
+        new(hour * 60 + minutes, new(x, z), activity, visible, carry, count, faceSite, facePoint);
 
     static readonly Good[] LivingGoods =
     [
@@ -49,87 +53,88 @@ public sealed partial class Journey
     ];
 
     // Walking legs sit between a departure and an arrival. Adjacent equal positions are deliberate pauses or work.
-    // Deliveries and purchases take turns on the west side of the counter. The keeper works
-    // at the south end, the player approaches from the east, and other errands use the lanes.
+    // Westbank's market uses four clear sides: Nella behind the north counter, suppliers on the west,
+    // shoppers along the open south front, and the traveler on the east approach. Craft stations give
+    // the oven, loom, herb garden, shrine grove, and carters' hearth their own uncrowded space.
     static readonly Person[] LivingPeople =
     [
         new("trader", "Nella Flint", "Gnome", "Stall keeper", "Westbank leasehold", "Nella co-owns the stall with the baker’s household. She records credit as flour, not interest.", "Lively",
-        [At(0,0,-15.1f,-2.2f,"At home",false), At(7,9,-15.1f,-2.2f,"Carrying the stock cloth",carry:"cloth",count:1),
+        [At(0,0,-14.1f,-2.5f,"At home",false), At(7,9,-14.1f,-2.5f,"Carrying the stock cloth",carry:"cloth",count:1),
          At(7,23,-13.25f,.98f,"Opening the stall"), At(12,10,-13.25f,.98f,"Weighing the morning sales"),
-         At(17,25,-13.25f,.98f,"Taking stock back to the shed",carry:"cloth",count:1), At(17,42,-15.1f,-2.2f,"At home",false)]),
+         At(17,25,-13.25f,.98f,"Taking stock back to the shed",carry:"cloth",count:1), At(17,42,-14.1f,-2.5f,"At home",false)]),
         new("hunter", "Sorel Ash", "Elf", "Hunter", "Alder commonwood", "Sorel shares a managed commonwood. The households take turns resting the warrens, so some days the hooks are empty.", "Alert",
         [At(0,0,-19.8f,4.5f,"Out on the common",false), At(7,50,-19.8f,4.5f,"Walking in with the morning catch",carry:"rabbit"),
-         At(8,4,-14.57f,2.18f,"Handing over the catch"), At(8,12,-14.57f,2.18f,"Heading back to the alder edge"),
+         At(8,4,-14.62f,2.15f,"Handing over the catch"), At(8,12,-14.62f,2.15f,"Heading back to the alder edge"),
          At(8,24,-19.8f,4.5f,"Out on the common",false), At(16,50,-18.45f,3.65f,"Checking the woodland boundary"),
-         At(16,56,-16.6f,2.48f,"Resting at the wagon",faceSite:11), At(19,10,-16.6f,2.48f,"Going home"), At(19,19,-19.8f,4.5f,"At home",false)]),
+         At(16,56,-16.6f,2.48f,"Resting by the carters’ fire",facePoint:CampHearth), At(19,10,-16.6f,2.48f,"Going home"), At(19,19,-19.8f,4.5f,"At home",false)]),
         new("baker", "Merrit of the Ash Oven", "Human", "Baker", "Rented common oven", "Merrit pays to use the oven and puts aside one loaf for a traveler when there is enough.", "Steady",
-        [At(0,0,-14.45f,-2.9f,"Sheltering by the oven",false), At(6,42,-14.45f,-2.9f,"Tending the oven fire"),
-         At(7,25,-14.45f,-2.9f,"Taking fresh bread to market",carry:"bread"), At(7,42,-14.57f,2.18f,"Setting bread on the stall"),
-         At(7,50,-14.57f,2.18f,"Returning to the oven"), At(8,8,-14.45f,-2.9f,"Mixing the next dough"), At(12,58,-14.45f,-2.9f,"Going to check for a spare loaf"),
-         At(13,13,-14.57f,2.18f,"Putting a loaf aside for Ruth"), At(13,19,-14.57f,2.18f,"Going back to the oven"),
-         At(13,36,-14.45f,-2.9f,"Cleaning the oven"), At(18,25,-14.45f,-2.9f,"At home",false)]),
+        [At(0,0,-14.35f,-2.35f,"Sheltering by the oven",false), At(6,42,-14.35f,-2.35f,"Tending the oven fire",facePoint:CommonOven),
+         At(7,25,-14.35f,-2.35f,"Taking fresh bread to market",carry:"bread"), At(7,42,-14.62f,2.15f,"Setting bread on the stall"),
+         At(7,50,-14.62f,2.15f,"Returning to the oven"), At(8,8,-14.35f,-2.35f,"Mixing the next dough",facePoint:CommonOven), At(12,58,-14.35f,-2.35f,"Going to check for a spare loaf"),
+         At(13,13,-14.62f,2.15f,"Putting a loaf aside for Ruth"), At(13,19,-14.62f,2.15f,"Going back to the oven"),
+         At(13,36,-14.35f,-2.35f,"Cleaning the oven",facePoint:CommonOven), At(18,25,-14.35f,-2.35f,"At home",false)]),
         new("pilgrim", "Tavian", "Orc", "Pilgrim", "Saltward caravan route", "A witness to the Open Wells oath, Tavian walks to the Threefold shrine with a list of wells lost to tolls.", "Blessed",
         [At(0,0,-19.7f,3.25f,"On the west road",false), At(8,9,-19.7f,3.25f,"Coming down the west road"),
-         At(8,34,-12.05f,1.05f,"Buying bread for the road"), At(8,42,-12.05f,1.05f,"Taking bread to the shrine",carry:"bread"),
-         At(9,5,-12.86f,4.58f,"Keeping vigil at the shrine",faceSite:33), At(11,22,-12.86f,4.58f,"Walking to the carters’ road for news"),
-         At(11,32,-16.52f,3.67f,"Asking how the ferry road is kept"), At(11,47,-16.52f,3.67f,"Following the ferry road"),
+         At(8,34,-13.25f,3.25f,"Buying bread for the road"), At(8,42,-13.25f,3.25f,"Taking bread to the shrine",carry:"bread"),
+         At(9,5,-15.55f,7.10f,"Keeping vigil at the shrine",faceSite:33), At(11,22,-15.55f,7.10f,"Walking to the carters’ road for news"),
+         At(11,32,-16.52f,3.67f,"Asking how the ferry road is kept",faceSite:11), At(11,47,-16.52f,3.67f,"Following the ferry road"),
          At(12,11,-5.5f,1.98f,"Reading the old flood signs",faceSite:12), At(13,28,-5.5f,1.98f,"Following the bank back west"),
          At(14,0,-19.7f,3.25f,"On the west road",false)]),
         new("guard", "Ossa Fen", "Human", "Watch patrol", "Westbank households", "The households rotate paid watches. Ossa’s rule is to ask twice before laying hands on anyone.", "Watchful",
-        [At(0,0,-10.95f,2.74f,"Keeping the night watch"), At(2,25,-10.95f,2.74f,"Checking the ferry approach"),
-         At(2,38,-5.14f,1.65f,"Watching the river"), At(4,10,-5.14f,1.65f,"Walking back to the board"),
+        [At(0,0,-10.95f,2.74f,"Keeping the night watch",faceSite:7), At(2,25,-10.95f,2.74f,"Checking the ferry approach"),
+         At(2,38,-5.14f,1.65f,"Watching the river",faceSite:3), At(4,10,-5.14f,1.65f,"Walking back to the board"),
          At(4,23,-10.95f,2.74f,"Reading the night notes",faceSite:7), At(6,20,-10.95f,2.74f,"Going off watch"), At(6,36,-11.2f,-3.3f,"Off duty",false),
-         At(8,48,-11.2f,-3.3f,"Walking the market round"), At(9,0,-9.55f,1.25f,"Watching the market lane"),
-         At(12,10,-9.55f,1.25f,"Going down to the timber road"), At(12,17,-7.03f,-.27f,"Clearing the walking lane"),
+         At(8,48,-11.2f,-3.3f,"Walking the market round"), At(9,0,-9.55f,1.25f,"Watching the market lane",faceSite:34),
+         At(12,10,-9.55f,1.25f,"Going down to the timber road"), At(12,17,-7.03f,-.27f,"Clearing the walking lane",faceSite:3),
          At(16,30,-7.03f,-.27f,"Heading back to the board"), At(16,42,-10.95f,2.74f,"Taking over the night watch",faceSite:7)]),
         new("child", "Pip", "Goblin", "Oven helper", "Westbank leasehold", "Pip lives with an aunt and wants an oven of their own. They are paid in pennies for sweeping and carrying notes.", "Energetic",
-        [At(0,0,-15.36f,-1.9f,"At home",false), At(8,10,-15.36f,-1.9f,"Going to help at the grain wagon"),
+        [At(0,0,-15.45f,-1.05f,"At home",false), At(8,10,-15.45f,-1.05f,"Going to help at the grain wagon"),
          At(8,13,-16.55f,-.96f,"Sorting the grain sacks",faceSite:11), At(8,52,-16.55f,-.96f,"Running along the track"),
          At(9,4,-8.51f,1.94f,"Skipping from stone to stone"), At(11,5,-8.51f,1.94f,"Taking the baker’s change to the stall"),
-         At(11,12,-12.05f,1.05f,"Buying the household loaf"), At(11,20,-12.05f,1.05f,"Taking bread home",carry:"bread"),
-         At(11,31,-15.36f,-1.9f,"Sweeping oven ash"), At(16,5,-15.36f,-1.9f,"At home",false)]),
+         At(11,12,-13.25f,3.25f,"Buying the household loaf"), At(11,20,-13.25f,3.25f,"Taking bread home",carry:"bread"),
+         At(11,31,-15.45f,-1.05f,"Sweeping oven ash",facePoint:CommonOven), At(16,5,-15.45f,-1.05f,"At home",false)]),
         new("herbalist", "Anwen Reed", "Elf", "Herbalist", "Bank garden", "Anwen keeps part of every harvest for people who cannot pay. The riverside plots pass by use and care.", "Low on sleep",
-        [At(0,0,-6.82f,5.46f,"Resting beside the garden",false), At(6,34,-6.82f,5.46f,"Sorting river herbs"),
-         At(9,0,-6.82f,5.46f,"Carrying a bundle to market",carry:"herbs",count:2), At(9,20,-14.57f,2.18f,"Selling the morning herbs"),
-         At(9,27,-14.57f,2.18f,"Walking back to the bank plots"), At(9,47,-6.82f,5.46f,"Harvesting spare leaves"),
+        [At(0,0,-6.82f,5.46f,"Resting beside the garden",false), At(6,34,-6.82f,5.46f,"Sorting river herbs",facePoint:HerbGarden),
+         At(9,0,-6.82f,5.46f,"Carrying a bundle to market",carry:"herbs",count:2), At(9,20,-14.62f,2.15f,"Selling the morning herbs"),
+         At(9,27,-14.62f,2.15f,"Walking back to the bank plots"), At(9,47,-6.82f,5.46f,"Harvesting spare leaves",facePoint:HerbGarden),
          At(18,30,-6.82f,5.46f,"Resting beside the garden",false)]),
         new("wayfarer", "Ruth Vale", "Human", "Day laborer", "No fixed home", "The flood took Ruth’s room and work. She offers to mend baskets but sometimes has to eat at the common oven.", "Tired",
-        [At(0,0,-15.82f,4.25f,"Sleeping in the wagon shelter"), At(8,2,-15.82f,4.25f,"Looking for day work"),
+        [At(0,0,-16.15f,3.55f,"Sleeping by the carters’ hearth",facePoint:CampHearth), At(8,2,-16.15f,3.55f,"Looking for day work"),
          At(8,6,-16.92f,1.86f,"Waiting for day work at the wagon",faceSite:11), At(10,54,-16.92f,1.86f,"Heading over to the notice board"),
          At(11,12,-10.25f,2.85f,"Looking for posted work",faceSite:7), At(13,12,-10.25f,2.85f,"Going to the baker’s meeting place"),
-         At(13,20,-12.05f,1.05f,"Checking for the common loaf"), At(13,23,-12.05f,1.05f,"Collecting the common loaf",carry:"bread"),
-         At(13,36,-12.05f,1.05f,"Going back to the shelter",carry:"bread"),
-         At(14,0,-15.82f,4.25f,"Mending a spare basket"), At(20,0,-15.82f,4.25f,"Sleeping in the wagon shelter")]),
+         At(13,20,-13.25f,3.25f,"Checking for the common loaf"), At(13,23,-13.25f,3.25f,"Collecting the common loaf",carry:"bread"),
+         At(13,32,-13.25f,3.25f,"Going back to the shelter",carry:"bread"),
+         At(13,39,-16.15f,3.55f,"Mending a spare basket",facePoint:CampHearth), At(20,0,-16.15f,3.55f,"Sleeping by the carters’ hearth",facePoint:CampHearth)]),
         new("hawker", "Kes Tallow", "Gnome", "Road hawker", "East-road rooming house", "Kes walks ahead of caravans selling weather gossip. Ossa has already caught them pretending to collect a road fee once.", "Restless",
         [At(0,0,-19.8f,1.45f,"Out on the road",false), At(11,14,-19.8f,1.45f,"Coming in ahead of the carts"),
-         At(11,22,-17.45f,3.25f,"Calling to the passing carters"), At(12,25,-17.45f,3.25f,"Going back before the evening watch"),
+         At(11,22,-17.45f,3.25f,"Calling to the passing carters",faceSite:11), At(12,25,-17.45f,3.25f,"Going back before the evening watch"),
          At(12,33,-19.8f,1.45f,"Out on the road",false)]),
         new("weaver", "Siva Knot", "Goblin", "Weaver", "Rented loom room", "Siva rents the loom by the week. Their cousin left bonded service in the old salt towns. The household refuses to sell labor by the bond.", "Focused",
-        [At(0,0,-16.02f,-2.52f,"At home",false), At(7,37,-16.02f,-2.52f,"Weaving on the rented loom"),
-         At(13,28,-16.02f,-2.52f,"Taking a folded bolt to the exchange",carry:"cloth",count:1), At(13,43,-14.57f,2.18f,"Trading cloth for food"),
-         At(13,53,-14.57f,2.18f,"Taking the household provisions home",carry:"rabbit"), At(14,8,-16.02f,-2.52f,"Dressing the loom"),
-         At(18,15,-16.02f,-2.52f,"At home",false)]),
+        [At(0,0,-17.05f,-1.65f,"At home",false), At(7,37,-17.05f,-1.65f,"Weaving on the rented loom",facePoint:WeaverLoom),
+         At(13,28,-17.05f,-1.65f,"Taking a folded bolt to the exchange",carry:"cloth",count:1), At(13,43,-14.62f,2.15f,"Trading cloth for food"),
+         At(13,53,-14.62f,2.15f,"Taking the household provisions home",carry:"rabbit"), At(14,8,-17.05f,-1.65f,"Dressing the loom",facePoint:WeaverLoom),
+         At(18,15,-17.05f,-1.65f,"At home",false)]),
         new("landlord", "Idris Kettle", "Orc", "House steward", "Cottage freehold", "Idris holds the kiln shed and three rooms in trust for their family. The oven’s lease is posted where anyone can read it.", "Businesslike",
-        [At(0,0,-15.50f,-2.52f,"At home",false), At(6,42,-15.50f,-2.52f,"Walking to inspect the shared oven"),
-         At(6,47,-13.4f,-2.62f,"Collecting the oven rent when due"), At(7,2,-13.4f,-2.62f,"Making rounds"),
-         At(7,5,-12.26f,-2.48f,"Checking a tenant’s broken step"), At(11,51,-12.26f,-2.48f,"Going back to the cottage"), At(11,59,-15.50f,-2.52f,"At home",false)]),
+        [At(0,0,-16.1f,-2.65f,"At home",false), At(6,42,-16.1f,-2.65f,"Walking to inspect the shared oven"),
+         At(6,47,-13.35f,-2.55f,"Collecting the oven rent when due",facePoint:CommonOven), At(7,2,-13.35f,-2.55f,"Making rounds"),
+         At(7,5,-12.26f,-2.48f,"Checking a tenant’s broken step"), At(11,51,-12.26f,-2.48f,"Going back to the cottage"), At(11,59,-16.1f,-2.65f,"At home",false)]),
         new("runner", "Rilo Dock", "Gnome", "Charter courier", "Windrow caravan yards", "Rilo worked under a debt bond before the crossing charter freed them. They carry written claims for travelers refused a fair hearing.", "Reserved",
         [At(0,0,-19.6f,6.10f,"On the south road",false), At(10,10,-19.6f,6.10f,"Running in with road letters"), At(10,26,-10.85f,2.8f,"Leaving a copy at the board",faceSite:7),
          At(10,54,-10.85f,2.8f,"Heading out toward the next hold"), At(11,10,-19.6f,6.10f,"On the south road",false)]),
         new("prowler", "Jori Pike", "Human", "Prowler", "Old river sheds", "Jori slept in the abandoned sheds after the toll road closed. The baker’s free loaf and Ossa’s watch both change how much trouble reaches the stall.", "Nervous",
-        [At(0,0,-18.28f,3.78f,"Out of sight",false), At(19,57,-18.28f,3.78f,"Skirting the west road"), At(20,7,-14.57f,2.18f,"Looking through the closing stock"),
-         At(20,19,-14.57f,2.18f,"Leaving the market lane",carry:"bread"), At(20,29,-18.28f,3.78f,"Out of sight",false)]),
+        [At(0,0,-18.28f,3.78f,"Out of sight",false), At(19,57,-18.28f,3.78f,"Skirting the west road"), At(20,7,-14.62f,2.15f,"Looking through the closing stock"),
+         At(20,19,-14.62f,2.15f,"Leaving the market lane",carry:"bread"), At(20,29,-18.28f,3.78f,"Out of sight",false)]),
         new("priest", "Mira Lowstep", "Goblin", "Shrine caretaker", "Threefold shelter", "Mira takes vows for the Threefold shrine. The offering basin feeds people before the priests eat.", "Calm",
-        [At(0,0,-13.82f,4.46f,"Keeping a night lantern",faceSite:33), At(6,19,-13.82f,4.46f,"Sweeping the shrine steps",faceSite:33), At(11,11,-13.82f,4.46f,"Going to visit the bank households"),
-         At(11,22,-8.42f,3.84f,"Asking after sick households"), At(12,6,-8.42f,3.84f,"Returning to the shrine"), At(12,18,-13.82f,4.46f,"Hearing the afternoon vows",faceSite:33),
-         At(19,0,-13.82f,4.46f,"Keeping a night lantern",faceSite:33)]),
+        [At(0,0,-13.75f,6.95f,"Keeping a night lantern",faceSite:33), At(6,19,-13.75f,6.95f,"Sweeping the shrine steps",faceSite:33), At(11,11,-13.75f,6.95f,"Going to visit the bank households"),
+         At(11,22,-8.42f,3.84f,"Asking after sick households"), At(12,6,-8.42f,3.84f,"Returning to the shrine"), At(12,18,-13.75f,6.95f,"Hearing the afternoon vows",faceSite:33),
+         At(19,0,-13.75f,6.95f,"Keeping a night lantern",faceSite:33)]),
         new("bandit", "Tarn Splitrail", "Human", "Road brigand", "The disused toll post", "Tarn’s crew sells stolen grain two villages away. They watch the pass for times a carter is alone.", "Guarded",
         [At(0,0,-19.8f,6.2f,"Waiting out of sight",false), At(17,18,-19.8f,6.2f,"Coming down the old toll track"),
          At(17,32,-18.09f,1.30f,"Watching the goods road"), At(17,48,-18.09f,1.30f,"Leaving by the toll track",carry:"grain"),
          At(18,1,-19.8f,6.2f,"Out of sight",false)]),
         new("doomsayer", "Vessa Bellmark", "Elf", "Roadside preacher", "The westbound pilgrim road", "Vessa survived the flood and hears warnings in ordinary weather. Some households offer a place at the hearth. Others tire of the noise.", "Uneasy",
         [At(0,0,-20.2f,4.4f,"On the west road",false), At(14,54,-20.2f,4.4f,"Walking into the village"),
-         At(15,15,-10.22f,3.74f,"Warning travelers beside the board"), At(16,25,-10.22f,3.74f,"Leaving before dark"),
+         At(15,15,-10.22f,3.74f,"Warning travelers beside the board",faceSite:7), At(16,25,-10.22f,3.74f,"Leaving before dark"),
          At(16,46,-20.2f,4.4f,"On the west road",false)]),
     ];
 
@@ -159,7 +164,7 @@ public sealed partial class Journey
         .. LivingPeople[(int)Local.Guard].Stops.SkipWhile(stop => stop.Minute < 12 * 60 + 10),
     ];
 
-    static readonly Stop[] HerbalistSick = [At(0,0,-6.82f,5.46f,"Resting beside the garden")];
+    static readonly Stop[] HerbalistSick = [At(0,0,-6.82f,5.46f,"Resting beside the garden",facePoint:HerbGarden)];
     static bool HerbalistHasFever(int day) => day > 0 && DayChoice(day, 31, 7) == 0;
 
     static readonly (int Minute, MarketTask Task)[] DayMarket =
@@ -448,6 +453,7 @@ public sealed partial class Journey
     {
         var stop = stops[index];
         if (stop.FaceSite >= 0) return Bearing(Vale.Sites[stop.FaceSite].At - at);
+        if (stop.FacePoint is Vector2 look && Vector2.DistanceSquared(look, at) > .01f) return Bearing(look - at);
         if (Vector2.DistanceSquared(at, LivingMarket) < 1.65f * 1.65f) return Bearing(LivingMarket - at);
 
         // A worker pausing on the road keeps the heading of the last part of their walk.

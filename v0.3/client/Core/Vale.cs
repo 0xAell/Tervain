@@ -36,7 +36,7 @@ public static class Vale
         new("halvar-ring", "Willow roots below the ferry", -5.9f, 8.8f, 1.35f, -.7f, .25f),
         new("hill-road", "Three Roads junction", 18.05f, 1.0f, 1.55f, .65f, -.5f),
         .. ExpeditionLandmarks(NeonExpeditions.Regions.SelectMany(region => region.Stops).Append(NeonExpeditions.Finale)),
-        new("threefold-shrine", "Threefold shrine", -13.55f, 3.5f, 1.55f, 0, .85f),
+        new("threefold-shrine", "Threefold shrine", -14.7f, 6.35f, 1.55f, 0, .85f),
         new("westbank-market", "Westbank market", -13.2f, 2.08f, 1.72f, 1.22f, .42f),
     ];
 
