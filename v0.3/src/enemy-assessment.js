@@ -112,7 +112,7 @@ export function createEnemyAssessment(core, onCheck) {
         action('signal', 'Signal ' + view.ally.name, view.canSignal, 'influence', 'company');
       } else action(null);
       const pledged = view.ally ? view.ally.name + ' has agreed to cover you. Signal during combat.' : '';
-      line(detail, view.shotText || (following && combat ? view.signalReason || 'Call for a covering shot on your turn.' : pledged));
+      line(detail, view.shotText || (following && combat ? view.signalReason || view.shotPreview : pledged));
     } else if (asking && helper) {
       const firstName = helper.name.split(' ')[0];
       if (helper.canApproach) action('approach', 'Walk to ' + firstName, true, 'movement', 'objective');

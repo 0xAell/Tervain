@@ -48,9 +48,18 @@ internal static class ThreatSupportChecks
             actor.ResidentPosition(5) == newAt && Vale.CanStand(newAt, true),
             "the same ferryman walks from the west bank into a real sentinel encounter");
         var beforeShot = Snapshot(actor);
-        check(View(actor).CanSignal && actor.SignalHelper("sentinel"), "a volunteer with a clear shot can respond to the traveler’s signal");
+        var preview = View(actor);
+        check(preview.CanSignal && preview.ShotPreview.Contains("Keeps your action.") && actor.SignalHelper("sentinel"),
+            "a volunteer with a clear shot previews range and can respond to the traveler’s signal");
+        var tooFar = Load(beforeShot with { ThreatSupport = beforeShot.ThreatSupport with {
+            Ally = beforeShot.ThreatSupport.Ally with { X = -20, Z = 0 },
+        } });
+        check(!View(tooFar).CanSignal && View(tooFar).SignalReason.Contains("Maximum range is 24") &&
+            !tooFar.SignalHelper("sentinel"), "an out-of-range sling names its limit and cannot spend the pledged shot");
         var result = Battle(actor);
         var shot = Snapshot(actor).Combat.Battle.Events.Single(e => e.Kind == "ally-sling");
+        check(preview.ShotPreview.Contains("gives disadvantage") == (shot.RollMode == -1),
+            "covering shot preview matches the attack’s actual disadvantage");
         check(shot.AllyId == "torren" && shot.Roll.HasValue && shot.Bonus == 3 && shot.TargetArmor == battle.Enemy.Ac &&
             result.Enemy.Hp == Math.Max(0, battle.Enemy.Hp - (shot.Damage ?? 0)) && result.Player.Action == battle.Player.Action &&
             result.Effects.Any(e => e.Actor == "torren" && e.OriginX == ally.X && e.OriginZ == ally.Z) &&

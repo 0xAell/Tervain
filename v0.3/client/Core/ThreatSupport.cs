@@ -14,7 +14,7 @@ internal sealed record AllyView(string Id, string Name, float X, float Z, string
 internal sealed record HelperOffer(string Id, string Name, string Role, int Dc, bool Available, string Reason, TalkRoll Roll,
     bool Present, int? DistanceHexes, string Location, bool Willing, bool CanApproach);
 internal sealed record EnemySupportView(string Target, string Name, bool CanInsight, string InsightReason, int InsightDc,
-    TalkRoll Insight, string Clue, HelperOffer[] Helpers, AllyView Ally, bool CanSignal, string SignalReason, string ShotText);
+    TalkRoll Insight, string Clue, HelperOffer[] Helpers, AllyView Ally, bool CanSignal, string SignalReason, string ShotText, string ShotPreview);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(EnemySupportView))]
@@ -215,6 +215,17 @@ public sealed partial class Journey
         volunteerApproach = (pursuit.Target, pursuit.Person, place.At);
     }
 
+    int SupportNormalRange => supporter.Id == "hunter" ? 16 : 6;
+    int SupportMaxRange => supporter.Id == "hunter" ? 64 : 24;
+    bool SupportDisadvantage(int range) => range <= 1 || range > SupportNormalRange;
+
+    string SupportShotPreview(int range)
+    {
+        string condition = range <= 1 ? " · Close range gives disadvantage"
+            : SupportDisadvantage(range) ? " · Long range gives disadvantage" : "";
+        return $"{range} {(range == 1 ? "hex" : "hexes")} from your volunteer to Aldric{condition}. Keeps your action.";
+    }
+
     string SignalBlock(string target)
     {
         if (target != "sentinel" || supporter is not { Returning: false }) return "Recruit a volunteer first.";
@@ -223,9 +234,10 @@ public sealed partial class Journey
         if (CombatMoving || battle.Turn != DndSide.Player || battle.PlayerHp <= 0)
             return "Signal on your turn once you have finished moving.";
         if (Willingness(target, VolunteerById(supporter.Id)) is { } refusal) return refusal;
-        int maxRange = supporter.Id == "hunter" ? 64 : 24;
-        if (HexGap(supporter.At, Guard) > maxRange || !Vale.CombatLineOfSight(supporter.At, Guard, Built, Blocks))
-            return "Draw the sentinel into your volunteer’s line of fire.";
+        int range = HexGap(supporter.At, Guard);
+        if (range > SupportMaxRange) return $"Aldric is {range} hexes from your volunteer. Maximum range is {SupportMaxRange}.";
+        if (!Vale.CombatLineOfSight(supporter.At, Guard, Built, Blocks))
+            return "Your volunteer’s line of fire is blocked. Draw Aldric into the open.";
         return null;
     }
 
@@ -247,7 +259,8 @@ public sealed partial class Journey
         string signal = SignalBlock(target);
         return JsonSerializer.Serialize(new EnemySupportView(target, name, block == null, block ?? "", dc, insight,
             insight?.Success == true ? InsightClue(target) : "", helpers, target == "sentinel" ? CurrentAllyView() : null,
-            signal == null, signal ?? "", target == "sentinel" ? allyShot : ""), ThreatDisplayContext.Default.EnemySupportView);
+            signal == null, signal ?? "", target == "sentinel" ? allyShot : "",
+            signal == null ? SupportShotPreview(HexGap(supporter.At, Guard)) : ""), ThreatDisplayContext.Default.EnemySupportView);
     }
 
     TalkRoll ThreatRoll(string target, string helper, int dc)
@@ -291,7 +304,7 @@ public sealed partial class Journey
         var person = VolunteerById(supporter.Id);
         int range = HexGap(supporter.At, Guard);
         var shot = battle.CoveringShot(person.Id, person.Name, supporter.At.X, supporter.At.Y,
-            range <= 1 || range > (person.Id == "hunter" ? 16 : 6));
+            SupportDisadvantage(range));
         if (shot == null) return false;
         supporter.Facing = MathF.Atan2(Guard.X - supporter.At.X, Guard.Y - supporter.At.Y);
         allyShot = shot.Message;

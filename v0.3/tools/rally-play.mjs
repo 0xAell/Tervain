@@ -81,6 +81,7 @@ export async function checkRally(browser, base, monitor, timeout) {
     const position = page.locator('#enemy-assessment .assessment-reason').first();
     await position.waitFor({ timeout });
     assert.match(await position.textContent(), /\d+ hex(?:es)? away · (?:Clear line of sight|Line of sight blocked)/);
+    await page.locator('#enemy-assessment').getByText(/hex(?:es)? from your volunteer to Aldric.*Keeps your action/).waitFor({ timeout });
     await action('signal').click({ timeout });
     await page.waitForFunction(() => tervainQA.combatEffects.last?.kind === 'ally-sling', null, { timeout });
     const shot = await page.evaluate(() => tervainQA.encounter.effects.find(e => e.kind === 'ally-sling'));
