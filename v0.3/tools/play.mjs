@@ -374,6 +374,7 @@ async function checkPartialCombatLoot() {
     await page.waitForFunction(() => tervainQA.encounter?.canAttack);
     await page.locator('[data-combat-action="attack"]').click();
     await page.locator('#combat-context').filter({ hasText: '1 of 3 fit in your pack.' }).waitFor();
+    assert.deepEqual(await page.evaluate(() => tervainQA.lootProps), [5]);
     await page.locator('[data-combat-action="loot"]').click();
     await page.waitForFunction(() => tervainQA.state.timber === 999 && !tervainQA.encounter);
     await page.reload();
@@ -390,6 +391,8 @@ async function checkPartialCombatLoot() {
     assert.ok(belongings, 'The leftover possessions are still selectable after reload');
     await page.mouse.click(...belongings);
     await page.locator('#target-detail').filter({ hasText: 'Pack full' }).waitFor();
+    assert.deepEqual(await page.evaluate(() => tervainQA.lootProps), [5]);
+    await snap(page, 'westbank-combat-loot');
     console.log('Combat loot previews partial capacity and preserves the leftover supplies on reload.');
   } finally {
     await context.close();

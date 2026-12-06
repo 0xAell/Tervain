@@ -1517,6 +1517,7 @@ async function open() {
       },
       get doors() { return view.doors.map(({ marker, ...door }) => door); },
       get loot() { return JSON.parse(core.Loot()); },
+      get lootProps() { return [...view.loot.values()].filter(entry => entry.supplies.visible && entry.supplies.parent).map(entry => entry.id); },
       get rest() { return { short: core.CanShortRest(), long: core.CanLongRest(), hitDice: core.RestHitDice() }; },
       get wildlife() { return view.wildlife.snapshot; },
       get worldAudio() { return sound.worldAudio; },

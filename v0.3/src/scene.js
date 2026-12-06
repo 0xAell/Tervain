@@ -1272,19 +1272,36 @@ export class ValeScene {
         const marker = new T.Mesh(new T.BoxGeometry(1.32, .58, 1.32));
         marker.visible = false;
         marker.userData.lootId = body.id;
-        entry = { marker };
+        const supplies = new T.Group();
+        const pouch = new T.Mesh(new T.IcosahedronGeometry(.23, 1),
+          new T.MeshStandardMaterial({ color: pigment('Leather'), roughness: .92, flatShading: true }));
+        pouch.scale.set(1.05, .64, .78);
+        pouch.position.y = .15;
+        pouch.rotation.y = .28;
+        pouch.castShadow = pouch.receiveShadow = true;
+        const tie = new T.Mesh(new T.BoxGeometry(.045, .032, .30),
+          new T.MeshStandardMaterial({ color: pigment('WoodLight'), roughness: .95 }));
+        tie.position.set(.015, .258, 0);
+        supplies.add(pouch, tie);
+        entry = { marker, supplies };
         this.loot.set(body.id, entry);
-        this.scene.add(marker);
+        this.scene.add(marker, supplies);
       }
       Object.assign(entry, body);
       entry.marker.position.set(body.x, body.surface + .25, body.z);
+      const offset = this.core.Height(body.x, body.z + .35);
+      entry.supplies.position.set(body.x, offset, body.z + .35);
       entry.marker.updateMatrixWorld(true);
     }
-    for (const [id, { marker }] of this.loot) {
+    for (const [id, { marker, supplies }] of this.loot) {
       if (active.has(id)) continue;
-      this.scene.remove(marker);
+      this.scene.remove(marker, supplies);
       marker.geometry.dispose();
       marker.material.dispose();
+      for (const mesh of supplies.children) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
       this.loot.delete(id);
     }
   }
