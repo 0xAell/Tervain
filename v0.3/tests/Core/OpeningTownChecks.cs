@@ -37,6 +37,9 @@ internal static class OpeningTownChecks
     {
         var game = new Journey();
         var opening = Town(game);
+        game.Visit(3);
+        check(game.Planned == 0 && game.ReadNotice().Contains("one timber and one braided rope"),
+            "requesting an under-supplied crossing repair explains the materials before walking");
         check(opening.Objective is { Site: Notice, Title: "Read the Westbank notice" } &&
             opening.Sites.Select(site => site.Site).SequenceEqual(Enumerable.Range(Notice, Vale.Sites.Length - Notice)) &&
             opening.Jobs.Take(4).Count(job => job.Status == "available") == 3 &&
@@ -53,6 +56,9 @@ internal static class OpeningTownChecks
             new SavedWorld([new("wood", 1), new("stone", 2)], [], [])));
         check(Town(carterRoute).Objective is { Site: Wagon, Title: "Trade work for the carters’ rope" },
             "the repair lead directs a traveler with chocks to the ready wagon instead of requiring rushes");
+        carterRoute.Visit(3);
+        check(carterRoute.Planned == 0 && carterRoute.ReadNotice().Contains("one braided rope"),
+            "crossing repair names only the missing rope when timber is already in the pack");
         Visit(carterRoute, Wagon);
         check(carterRoute.ObjectiveSite == 3 && carterRoute.Rope,
             "the ready wagon route hands off immediately to the crossing");

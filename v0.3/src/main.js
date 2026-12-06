@@ -807,6 +807,7 @@ function interact() {
   }
   const info = targetInfo(selected);
   if (info?.action && !info.disabled) useTarget(selected, info);
+  else if (info?.disabled && info.detail) message(info.detail, 'hint');
   else interactNearby();
 }
 function useTarget(hit, info) {

@@ -931,8 +931,47 @@ async function checkConversationPreload() {
   }
 }
 
+async function checkCrossingRepairSupplies() {
+  for (const rope of [false, true]) {
+    const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+    try {
+      const page = await context.newPage();
+      monitor(page);
+      await page.addInitScript(rope => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+        Version: 9, X: -4.55, Z: .42, Hp: 12, Town: { Briefed: true },
+        World: { Inventory: [{ Id: 'wood', Count: 1 }, ...(rope ? [{ Id: 'rope', Count: 1 }] : [])] },
+      })), rope);
+      await page.goto(base.href);
+      await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+      await page.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
+      const bridge = await findTarget(page, { site: 3 });
+      assert.ok(bridge, 'The damaged crossing is still a selectable object');
+      await page.mouse.click(...bridge);
+      const repair = page.locator('#target-action');
+      await repair.waitFor();
+      if (rope) {
+        assert.equal(await page.locator('#target-detail').textContent(), 'Uses 1 timber and 1 braided rope.');
+        assert.equal(await repair.isEnabled(), true);
+        await repair.click();
+        await page.waitForFunction(() => tervainQA.state.built, null, { timeout: routeTimeout });
+        assert.deepEqual(await page.evaluate(() => [tervainQA.state.timber, tervainQA.state.rope]), [0, 0]);
+      } else {
+        assert.equal(await page.locator('#target-detail').textContent(), 'Bring 1 braided rope.');
+        assert.equal(await repair.isDisabled(), true);
+        await page.keyboard.press('f');
+        await page.locator('#status').filter({ hasText: 'Bring 1 braided rope.' }).waitFor();
+        assert.equal(await page.evaluate(() => tervainQA.state.planned), 0);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+  console.log('The crossing panel names the missing rope and repairs directly once supplies are in the Pack.');
+}
+
 try {
   await checkFreightCart();
+  await checkCrossingRepairSupplies();
   await checkConversationPreload();
   await checkBridgeGroundPick();
   await checkSocialRollReadout();

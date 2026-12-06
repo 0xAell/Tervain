@@ -155,10 +155,22 @@ public sealed partial class Journey
     public bool CanReachSite(int site) => !IsIndoors && site >= 0 && site < Vale.Sites.Length &&
         Vale.InReach(Player, ResidentPosition(site), Vale.Sites[site].Reach, Built, Blocks);
     public string BenchRestriction => PublicBenchOpen ? "" : WestbankBenchClosedReason;
+    string CrossingRepairBlock() => (Timber > 0, Rope) switch
+    {
+        (false, false) => "Bring one timber and one braided rope to repair the crossing.",
+        (true, false) => "Bring one braided rope to repair the crossing.",
+        (false, true) => "Bring one timber to repair the crossing.",
+        _ => null,
+    };
     public void Visit(int i)
     {
         if (CombatLocked || i < 0 || i >= Vale.Sites.Length) return;
         if (HeldResidentSite >= 0) { Say("hint", "Release your hold first."); return; }
+        if (i == 3 && !Built && CrossingRepairBlock() is { } missing)
+        {
+            Say("hint", missing);
+            return;
+        }
         if (IsIndoors)
         {
             if (CurrentRoom == 2 && i == WaystationSite) UseRoomAction(LedgerRoomAction);
@@ -335,7 +347,7 @@ public sealed partial class Journey
             1 when Rush > 0 || Rope || Built => "Look along the banks for more bundles of rushes.",
             2 when Rush == 0 && !FerryRopeJobExists => "The ferryman braids his rope from river rushes.",
             3 when Built => "The timbers hold. Rillford lies across the river.",
-            3 when Timber == 0 || !Rope => "Fit the crossing with timber and braided rope.",
+            3 => CrossingRepairBlock() ?? "",
             4 when !Built => "Repair the crossing to reopen the road.",
             4 when SentinelBlocksPassage => "Sir Aldric bars the road. The old flood post records the words that release him.",
             4 when Bell => "The bell carries across the Vale.",
@@ -373,9 +385,10 @@ public sealed partial class Journey
             case 0: Add(Item.Wood, 1); Say("wood", "+1 Timber" + Award(Item.Wood, 1)); break;
             case 1: Add(Item.Reeds, 1); Say("rush", "+1 Rushes" + Award(Item.Reeds, 1)); break;
             case 3:
-                if (Built || Timber == 0 || !Rope)
+                if (Built) return;
+                if (CrossingRepairBlock() is { } missing)
                 {
-                    Say("hint", "Fit the crossing with timber and braided rope.");
+                    Say("hint", missing);
                     return;
                 }
                 Add(Item.Wood, -1);

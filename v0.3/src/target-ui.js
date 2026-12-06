@@ -140,6 +140,15 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
     };
   }
   const site = hit.site;
+  if (site === 3 && !state.built) {
+    const missing = [state.timber <= 0 && '1 timber', !state.rope && '1 braided rope'].filter(Boolean);
+    return {
+      name: siteName(site),
+      detail: missing.length ? `Bring ${missing.join(' and ')}.` : 'Uses 1 timber and 1 braided rope.',
+      ...cue('Repair crossing', 'build', 'build'),
+      disabled: missing.length > 0,
+    };
+  }
   if (site === 2 && state.objective !== 2 && benchRestriction) {
     return { name: siteName(site), detail: benchRestriction, ...cue('Workbench closed', 'craft', 'craft'), disabled: true };
   }
@@ -153,7 +162,7 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
     state.timber || state.built ? inspect : resources.timber,
     state.rush || state.rope || state.built ? inspect : resources.rush,
     state.objective === 2 ? cue('Braid ferry rope', 'craft', 'rope') : cue('Open recipes', 'craft', 'craft'),
-    state.built ? inspect : cue('Repair crossing', 'build', 'build'),
+    inspect,
     state.bell ? inspect : cue('Ring the bell', 'record', 'bell'),
     talk,
     talk,
