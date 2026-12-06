@@ -641,7 +641,61 @@ async function checkExpeditionGuidance() {
   }
 }
 
+async function checkAssemblyCoda() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => {
+      const key = 'tervain:0.3:reed-crossing:1';
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+        Version: 9, X: 16.55, Z: -2.65, Hp: 12, Built: true, GuardDown: true, Bell: true,
+        Town: { Briefed: true, WaystationReached: true },
+        Campaign: { Evidence: 7, Allocation: 'rotation', RoadOpen: true,
+          Expeditions: Array.from({ length: 3 }, () => ({ CompletedStops: 4, Decision: 'witness' })) },
+      }));
+    });
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.waitForFunction(() => tervainQA.playing && tervainQA.guide.site === 32);
+    await page.locator('#objective').click();
+    const assembly = page.getByRole('dialog', { name: 'The Gathering of Witnesses' });
+    await assembly.getByRole('button', { name: 'The Still Water', exact: true }).click({ timeout: routeTimeout });
+    await page.waitForFunction(() => tervainQA.town.campaign.ending === 'still-water' && tervainQA.guide.site === 4);
+    await page.locator('#pause').click();
+    const routes = page.locator('#expedition-route-list');
+    await routes.getByRole('button', { name: 'Track A kettle at the Spire' }).waitFor();
+    await routes.getByRole('button', { name: 'Track Bell Night' }).click();
+    await page.locator('#resume').click();
+    await page.locator('#objective').click();
+    const coda = page.getByRole('dialog', { name: 'Bell Night' });
+    await coda.getByText(/two strokes beside the quarry/).waitFor({ timeout: routeTimeout });
+    await page.waitForFunction(() => tervainQA.nightBlend > .8);
+    await snap(page, 'bell-night-coda');
+    await coda.getByRole('button', { name: 'Close' }).click();
+    await page.locator('#pause').click();
+    await page.reload();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.waitForFunction(() => tervainQA.playing && tervainQA.town.campaign.ending === 'still-water' &&
+      tervainQA.town.life.coda === 'bell-night');
+    await page.locator('#pause').click();
+    await page.locator('#journal-writings summary').click();
+    await page.locator('#journal-writing-list').getByRole('button', { name: 'The last page of the ledger', exact: true }).click();
+    const ledger = page.getByRole('dialog', { name: 'The last page of the ledger' });
+    await ledger.getByText(/returned the seals to the spring/).waitFor();
+    await ledger.getByRole('button', { name: 'Close' }).click();
+    await page.locator('#journal-writing-list').getByRole('button', { name: 'Bell Night', exact: true }).click();
+    await coda.getByText(/two strokes beside the quarry/).waitFor();
+    await coda.getByRole('button', { name: 'Close' }).click({ timeout: 5000 });
+    await page.getByRole('dialog', { name: 'Camp journal' }).waitFor();
+    console.log('The witnessed Assembly ending leads to Bell Night and preserves the epilogue in the journal after reload.');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await checkAssemblyCoda();
   await checkExpeditionGuidance();
   await checkCouncilTrade();
   await checkInteriorLayouts();

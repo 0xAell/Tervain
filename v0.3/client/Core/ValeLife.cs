@@ -116,12 +116,12 @@ public sealed partial class Journey
             yield return new("bell-night", "Bell Night", coda == BellNight
                 ? "The bell rang for each house and once for the Traveler."
                 : "Return to Rillford after the Assembly to ring the last household stroke.",
-                FerryBell, coda == BellNight ? "complete" : "available");
+                FerryBell, coda == BellNight ? "complete" : "available", Expedition: true);
         if (AwaitingCoda || coda == NorthCamp)
             yield return new("north-camp", "A kettle at the Spire", coda == NorthCamp
                 ? "You sat with Corvin as he tried to tie a bowline."
                 : "Meet Corvin at his fire if you want a quieter farewell.",
-                FrostSpire, coda == NorthCamp ? "complete" : "available");
+                FrostSpire, coda == NorthCamp ? "complete" : "available", Expedition: true);
     }
 
     bool BeginLifeSite(int site)

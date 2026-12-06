@@ -201,7 +201,7 @@ function advanceStoryCaption(now) {
   }
 }
 function openWriting(id, inWorld = false) {
-  if (!storyReader.open(id)) return;
+  if (!storyReader.open(id, town?.campaign.ending)) return;
   view.bellNight = inWorld && id.startsWith('coda-bell-');
   campaignPanel.close();
   closeDialogue();
