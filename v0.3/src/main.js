@@ -618,7 +618,7 @@ function refreshTown(force = false) {
 let worldContext;
 function refreshWorld(force = false) {
   refreshLoot(force);
-  const context = [state.worldRevision, state.near, state.nearPlacement, state.heldResident, state.health, state.combatRevision].join(',');
+  const context = [state.worldRevision, state.near, state.nearPlacement, state.heldResident, state.health, state.combatRevision, state.work, state.room].join(',');
   if (!force && context === worldContext) return;
   worldContext = context;
   world = JSON.parse(core.World());

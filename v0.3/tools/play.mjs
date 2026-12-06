@@ -175,6 +175,9 @@ async function checkWorkbenchApproach() {
     await page.locator('#field-pack').waitFor({ timeout: routeTimeout });
     assert.equal(await page.evaluate(() => tervainQA.state.planned), 0);
     assert.ok(await page.evaluate(() => Math.hypot(tervainQA.state.x + 8, tervainQA.state.z + 5) <= 2.13));
+    const rope = page.locator('[data-recipe="rope"]');
+    assert.equal(await rope.isDisabled(), true);
+    assert.match(await rope.textContent(), /0\/1 Rushes/);
     console.log('A selected workbench opens recipes after the traveler reaches it.');
   } finally {
     await context.close();
@@ -969,6 +972,30 @@ async function checkCrossingRepairSupplies() {
   console.log('The crossing panel names the missing rope and repairs directly once supplies are in the Pack.');
 }
 
+async function checkPaidCraftResume() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+      Version: 9, X: -8, Z: -4.9, Hp: 12, Town: { Briefed: true },
+      CraftJobs: [{ Recipe: 'rope', Count: 2, Progress: 1 }],
+    })));
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.locator('#pack-toggle').click();
+    const rope = page.locator('[data-recipe="rope"]');
+    await rope.filter({ hasText: 'Resume making rope' }).waitFor();
+    assert.match(await rope.textContent(), /1 \/ 2 work steps · 2 paid for/);
+    await rope.click();
+    await rope.filter({ hasText: 'Making rope' }).waitFor();
+    await page.waitForFunction(() => tervainQA.world.inventory.some(item => item.id === 'rope' && item.count === 2));
+  } finally {
+    await context.close();
+  }
+  console.log('Paid crafting reloads at its saved step and resumes without charging materials again.');
+}
+
 try {
   await checkFreightCart();
   await checkCrossingRepairSupplies();
@@ -990,6 +1017,7 @@ try {
   await checkOffRouteOpening();
   await checkWorldSteering();
   await checkWorkbenchApproach();
+  await checkPaidCraftResume();
   await checkRally(browser, base, monitor, routeTimeout);
   const ctx = await browser.newContext({ viewport: { width: 1120, height: 700 } });
   const page = await ctx.newPage();

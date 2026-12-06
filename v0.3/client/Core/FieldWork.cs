@@ -62,6 +62,24 @@ public sealed partial class Journey
         return Math.Max(0, limit);
     }
 
+    string CraftAvailability(Recipe recipe, ProgressiveCraft? job)
+    {
+        if (!job.HasValue && !Has(recipe.Cost)) return "Missing materials.";
+        if (recipe.Output is Item output)
+        {
+            int room = inventory.RoomFor((int)output);
+            if (!job.HasValue && room == 0) return "No space for another " + ItemNames[(int)output].ToLowerInvariant() + ".";
+            if (job is { } saved && saved.Finished(CraftSteps(recipe)) && room < saved.Count)
+                return "Make room in your pack to collect the finished batch.";
+        }
+        if (recipe.Station == CraftStation.Hand) return "";
+        if (IsIndoors) return "Step outside to reach the crafting station.";
+        if (recipe.Station == CraftStation.Fire && !Campfires().Any()) return "Build a campfire to cook here.";
+        if (recipe.Station == CraftStation.Bench && !PublicBenchOpen &&
+            !structures.Any(s => !s.Project && s.Recipe.Id == "workbench")) return WestbankBenchClosedReason;
+        return "";
+    }
+
     static int CraftSteps(Recipe recipe) => recipe.Station == CraftStation.Hand ? 1 : 2;
     bool AtCraftStation(CraftStation station, bool includeClosedPublic = false) => station switch
     {
@@ -114,9 +132,10 @@ public sealed partial class Journey
         var work = new WorkTarget(ActionKind.Craft, index);
         if (activeWork == work || arrivalAction == work) return;
         var recipe = Recipes[index];
-        if (!crafts.ContainsKey(index) && CraftLimit(recipe) == 0)
+        string block = CraftAvailability(recipe, CraftJobFor(index));
+        if (block.Length > 0)
         {
-            Say("hint", Has(recipe.Cost) ? "You already carry that tool or a full stack." : "Gather the materials listed in the recipe.");
+            Say("hint", block);
             return;
         }
         if (AtCraftStation(recipe.Station))
@@ -126,11 +145,6 @@ public sealed partial class Journey
             return;
         }
 
-        if (IsIndoors)
-        {
-            Say("hint", recipe.Station == CraftStation.Fire ? "Step outside to cook over a campfire." : "Step outside to reach a workbench.");
-            return;
-        }
         var stations = recipe.Station == CraftStation.Fire
             ? Campfires().Select(s => (s.At, Reach: PlacementReach))
             : structures.Where(s => !s.Project && s.Recipe.Id == "workbench").Select(s => (s.At, Reach: PlacementReach));

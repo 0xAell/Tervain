@@ -148,7 +148,8 @@ export function fieldPack(core, view, focusWorld) {
       const plan = tab === 'place';
       const product = recipe.id === 'rope' ? 'rope' : recipe.name;
       let label = plan ? 'Plan ' + recipe.name : recipe.id === 'rope' || recipe.station === 'fire' ? recipe.name : 'Make ' + product;
-      if (recipe.batch > 0) label = (recipe.progress >= recipe.workRequired ? 'Collect ' : 'Resume making ') + product;
+      if (recipe.batch > 0) label = (recipe.working ? 'Making ' :
+        recipe.progress >= recipe.workRequired ? 'Collect ' : 'Resume making ') + product;
       const button = packButton(label, plan ? 'build' : 'craft', plan ? 'build' : recipe.id === 'rope' ? 'rope' : 'craft');
       const cost = document.createElement('small');
       button.dataset.recipe = recipe.id;
@@ -157,11 +158,14 @@ export function fieldPack(core, view, focusWorld) {
         if (index) cost.append(' · ');
         const ingredient = document.createElement('span');
         const owned = data.inventory.find((item) => item.id === id)?.count ?? 0;
-        ingredient.textContent = (tab === 'place' && owned < count ? owned + '/' + count : count) + ' ' + name;
-        if (tab === 'place' && owned < count) ingredient.className = 'field-material-short';
+        ingredient.textContent = (owned < count ? owned + '/' + count : count) + ' ' + name;
+        if (owned < count) ingredient.className = 'field-material-short';
         cost.append(ingredient);
       });
-      if (recipe.batch > 0) cost.textContent = recipe.progress + ' / ' + recipe.workRequired + ' work steps · ' + recipe.batch + ' planned';
+      if (recipe.batch > 0) {
+        cost.textContent = recipe.progress + ' / ' + recipe.workRequired + ' work steps · ' + recipe.batch + ' paid for';
+      }
+      if (recipe.block && recipe.block !== 'Missing materials.') cost.append(' · ' + recipe.block);
       button.append(cost);
       button.disabled = tab === 'craft' && !recipe.canMake;
       button.onclick = () => {
