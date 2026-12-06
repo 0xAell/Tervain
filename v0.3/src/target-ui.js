@@ -3,6 +3,7 @@ import { actionIcon } from './action-icons.js';
 const byId = (id) => document.getElementById(id);
 
 export function targetKey(hit) {
+  if (hit?.livingId) return 'person:' + hit.livingId;
   if (hit?.site !== undefined) return 'site:' + hit.site;
   if (hit?.nodeId !== undefined) return 'node:' + hit.nodeId;
   if (hit?.placementId !== undefined) return 'placement:' + hit.placementId;
@@ -42,6 +43,7 @@ const campaignCues = {
   sign: ['record', 'objective'],
   journal: ['record', 'camp'],
   shrine: ['record', 'camp'],
+  market: ['storage', 'inventory'],
   bell: ['record', 'bell'],
   inventory: ['storage', 'inventory'],
 };

@@ -151,6 +151,7 @@ ExpeditionLandmarkChecks.Run(Check);
 ValeLifeChecks.Run(Check);
 ValeFateChecks.Run(Check);
 WestbankJusticeChecks.Run(Check);
+LivingValeChecks.Run(Check);
 SceneryChecks.Run(Check);
 WadeChecks.Run(Check);
 var g=new Journey();

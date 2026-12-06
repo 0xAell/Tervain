@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { beam, box, lantern, material, part } from './models.js';
+import { makeValeMarket } from './living-vale.js';
 
 const root = () => new T.Group();
 const grain = new T.IcosahedronGeometry(1, 1);
@@ -175,7 +176,7 @@ function threefoldShrine() {
   return { object, lamp: light, batches: [stone, offerings], radius: .78, height: 1.65, bounds: [1.55, 1.56, .92] };
 }
 
-const townSites = { 7: noticeBoard, 8: dispatchSatchel, 9: markerLamp, 10: waystationCradle, 11: grainWagon, 33: threefoldShrine };
+const townSites = { 7: noticeBoard, 8: dispatchSatchel, 9: markerLamp, 10: waystationCradle, 11: grainWagon, 33: threefoldShrine, 34: makeValeMarket };
 
 export function makeTownSite(id) {
   return townSites[id]?.();

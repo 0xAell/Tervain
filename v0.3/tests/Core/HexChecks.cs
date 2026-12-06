@@ -71,12 +71,13 @@ static class HexChecks
         var nearArrival = HexWorld.Cells.Count(tile => Vector2.DistanceSquared(tile.Center, Vale.Arrival) < 16
             && HexWorld.CanPlace(tile.Cell, false)
             && ValeScenery.HasVisualClearance(tile.Center, ValeScenery.StructureRadius));
-        check(nearArrival >= 18
+        check(nearArrival >= 16
             && !HexWorld.CanPlace(HexCoordinates.FromPosition(new(1.65f, 0)), true)
             && !HexWorld.CanPlace(HexCoordinates.FromPosition(new(15, 2.1f)), true)
             && !HexWorld.CanPlace(HexCoordinates.FromPosition(new(-13, -1)), true)
             && !HexWorld.CanPlace(HexCoordinates.FromPosition(Vale.Sites[7].At), true)
-            && !HexWorld.CanPlace(HexCoordinates.FromPosition(Vale.Sites[11].At), true),
+            && !HexWorld.CanPlace(HexCoordinates.FromPosition(Vale.Sites[11].At), true)
+            && !HexWorld.CanPlace(HexCoordinates.FromPosition(Vale.Sites[Journey.LivingMarketSite].At), true),
             $"settlement placement offers {nearArrival} nearby buildable hexes while protecting the bridge and town landmarks");
         var slowerShore = HexWorld.Cells.Any(t => t.Kind == HexGroundKind.Shore && Vale.CanStand(t.Center, false)
             && Vale.SpeedFactor(t.Center, Vector2.UnitX, false) < 1);

@@ -11,7 +11,7 @@ public static partial class Bridge
 {
     static Journey game = new();
     public static void Main() { }
-    [JSExport] public static string Version() => "0.3.19";
+    [JSExport] public static string Version() => "0.3.20";
     [JSExport] public static double RiverCenter(double z) => Vale.RiverX((float)z);
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
@@ -48,6 +48,9 @@ public static partial class Bridge
     [JSExport] public static double WaterDepth(double x, double z, bool built) =>
         Vale.WaterDepth(new((float)x, (float)z), built);
     [JSExport] public static string World() => game.ReadWorld();
+    [JSExport] public static string LivingVale() => game.ReadLivingVale();
+    [JSExport] public static bool Barter(string good) => game.BarterLivingVale(good);
+    [JSExport] public static bool WaitAtMarket() => game.WaitAtLivingMarket();
     [JSExport] public static string Scenery() => ValeScenery.Read();
     [JSExport] public static void VisitNode(int id) => game.VisitNode(id);
     [JSExport] public static void HarvestNode(int id) => game.HarvestNode(id);

@@ -1,4 +1,4 @@
-# The Witness Roads · Tervain 0.3.19
+# The Witness Roads · Tervain 0.3.20
 
 Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
 
@@ -13,6 +13,12 @@ Mara Venn starts the day by the west road with a ledger of stranded grain carts.
 The shipped cast has 158 recorded dialogue lines. Campaign witnesses, the traveler’s spoken choices, Torren and Mara’s reactions, and Aldric’s watch all use local ElevenLabs recordings. Subtitles stay available when audio is muted. The road, bridge, and banks have different footsteps. Gathering, shaping supplies, spells, tactical actions, and the bell each have a sound tied to the action. [Recording credits](public/audio/reed-crossing-provenance.json).
 
 ![The traveler on Bellwether Vale’s hex terrain with the ferry house and Rillford landing in view](docs/rillford-hex.webp)
+
+## The living Vale
+
+Browse the Westbank market or watch a day pass one hour at a time from the stall. The hunter, baker, weaver, and herbalist bring goods that people spend their own pennies to buy. Trade timber for bread or herbs and leave fuel for the oven. The market ledger shows deliveries, purchases, rent, and disruptions. Travelers follow the road and use the shrine, and the bridge changes traffic once it opens.
+
+Cats, dogs, mice, rats, squirrels, frogs, turtles, birds, and an occasional worm follow local terrain. Day turns to night on the same saved clock as the residents, and the score, voices, footsteps, and wildlife change with the company nearby. [Actors, households, and regional economy plan](../docs/world/living-vale.md).
 
 ## Play
 

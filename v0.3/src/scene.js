@@ -11,6 +11,8 @@ import { makeTownDressing, makeTownSite } from './town-scene.js';
 import { makeCampaignSite } from './campaign-scene.js';
 import { Wading, rippleCount, wadingUniforms } from './wading.js';
 import { CombatEffects } from './combat-effects.js';
+import { LivingCast } from './living-vale.js';
+import { ValeWildlife } from './vale-wildlife.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
@@ -726,6 +728,8 @@ export class ValeScene {
     }
     batch(decor);
     this.wind = grass(scene, core, road, hasClearance);
+    this.wildlife = new ValeWildlife(scene, core, { clearings, reduced: this.river.reduced });
+    this.livingCast = new LivingCast(scene, core, models);
     this.hero = models.make('traveler', { animated: true });
     this.wading = new Wading(scene, core, this.hero, water, this.river.reduced);
     this.guard = models.make('guard', { animated: true });
@@ -850,6 +854,8 @@ export class ValeScene {
         { nodeId, placementId }, meshes, targets);
     }
     if (activeGuard) visibleMeshes(this.guard, { guard: true }, meshes, targets);
+    const people = this.livingCast.visibleEntries();
+    for (const entry of people) visibleMeshes(entry.group, { livingId: entry.actor.id }, meshes, targets);
     const blocked = this.ray.intersectObjects(this.pickOccluders, true)[0];
     const limit = Math.min(ground?.distance ?? Infinity, blocked?.distance ?? Infinity);
     const exact = this.ray.intersectObjects(meshes, false)[0];
@@ -862,6 +868,7 @@ export class ValeScene {
     const proxies = this.pickables.filter(proxy => this.townSites.get(proxy.userData.site)?.floor === undefined
       || this.sites[proxy.userData.site].visible).concat(this.world.pickers);
     if (activeGuard) proxies.push(this.guardPick);
+    for (const entry of people) proxies.push(entry.proxy);
     const near = this.ray.intersectObjects(proxies, false)[0];
     if (near && near.distance < limit) {
       const target = this.focusAnchor(near.object.userData);
@@ -881,6 +888,13 @@ export class ValeScene {
     return ground ? { kind: 'ground', ...axes, x: ground.point.x, z: ground.point.z } : null;
   }
   focusAnchor(target) {
+    if (target?.livingId) {
+      const entry = this.livingCast?.people.get(target.livingId);
+      if (!entry?.group.visible) return null;
+      const { x, z } = entry.group.position;
+      return { kind: 'person', id: 'person:' + target.livingId, livingId: target.livingId,
+        x, z, radius: .46, lift: entry.proxy.scale.y * .91 };
+    }
     if (target?.site !== undefined) {
       const { site } = target, at = this.siteWorld[site];
       const town = this.townSites.get(site);
@@ -923,6 +937,7 @@ export class ValeScene {
     if (!anchor) return null;
     if (anchor.site !== undefined) return anchor.site === 3 && this.fixed.visible ? this.fixed : this.sites[anchor.site];
     if (anchor.guard) return this.guard;
+    if (anchor.livingId) return this.livingCast.people.get(anchor.livingId)?.group;
     const entry = this.world.entries.get(anchor.id);
     if (entry?.data.stage === 'stump') return entry.stump;
     return entry?.model;
@@ -1107,18 +1122,22 @@ export class ValeScene {
     this.marker.quaternion.copy(this.camera.quaternion);
   }
 
-  frame(s, dt, playing, encounter) {
+  frame(s, dt, playing, encounter, hours = 7.55) {
     this.t += dt;
     this.world.frame(dt);
     const uniforms = this.water.material.uniforms;
     uniforms.t.value = this.t;
-    const dusk = Number(this.bellNight);
+    const hour = ((hours % 24) + 24) % 24;
+    const light = T.MathUtils.smoothstep(hour, 5.1, 7.65) * (1 - T.MathUtils.smoothstep(hour, 17.6, 20.35));
+    const dusk = this.bellNight ? 1 : 1 - light;
     if (uniforms.dusk.value !== dusk) {
       const amount = T.MathUtils.damp(uniforms.dusk.value, dusk, 4.4, dt);
       uniforms.dusk.value = this.river.reduced.matches || Math.abs(amount - dusk) < 0.002 ? dusk : amount;
       this.atmosphere.setDusk(uniforms.dusk.value);
     }
     const landed = this.river.frame(this.t, dt);
+    this.wildlife.frame(this.t, hours, s, playing);
+    this.livingCast.frame(dt, s, this.river.reduced.matches);
     this.wind.value = this.river.reduced.matches ? 0 : this.t;
     this.skiff.position.y = -0.115 + 0.024 * Math.sin(this.t * 1.34);
     this.skiff.rotation.z = 0.037 * Math.sin(this.t * 0.87);

@@ -41,7 +41,7 @@ public sealed partial class Journey
 
     bool DispatchDue => town.DispatchRecovered && !town.DispatchReturned;
 
-    internal bool CanUseTownSite(int site) => site == FateShrineSite || CanUseCombatTrainingSite(site) || CanUseLifeSite(site) || site switch
+    internal bool CanUseTownSite(int site) => site is (FateShrineSite or LivingMarketSite) || CanUseCombatTrainingSite(site) || CanUseLifeSite(site) || site switch
     {
         NoticeSite => !town.Briefed || DispatchDue || HasWestbankJusticeNotice,
         DispatchSite => !town.DispatchRecovered,
@@ -88,6 +88,12 @@ public sealed partial class Journey
     TownSiteView TownSite(int site)
     {
         if (site == FateShrineSite) return FateShrineView();
+        if (site == LivingMarketSite)
+        {
+            var stall = Vale.Sites[site];
+            return new(site, stall.Id, stall.Name, stall.X, stall.Z, "Browse the stall",
+                "See today’s goods and trade timber for bread or herbs.", true, "market");
+        }
         if (site >= IntakeSite) return LifeSiteView(CampaignSiteView(site));
         var point = Vale.Sites[site];
         var (action, slot) = site switch
@@ -141,7 +147,8 @@ public sealed partial class Journey
                 ? FordProofDetail : WatchwordLearned ? TownSiteDetail(WatchwordSite) : TownSiteDetail(FloodPostSite),
                 Built ? FordObjectiveSite : FloodPostSite,
                 SentinelReleased || Built && !SentinelBlocksPassage ? "complete" : WatchwordLearned ? "active" : "available")];
-        jobs = [.. jobs, .. CampaignJobs(), .. CodaJobs(), .. WestbankJusticeJobs(), .. CombatTrainingJobs(), FateJob()];
+        jobs = [.. jobs, .. CampaignJobs(), .. CodaJobs(), .. WestbankJusticeJobs(), .. CombatTrainingJobs(), FateJob(),
+            new("westbank-market", "Westbank market", "Buy a loaf or watch the town’s daily trade.", LivingMarketSite, "available")];
         var sites = Enumerable.Range(NoticeSite, Vale.Sites.Length - NoticeSite).Select(TownSite);
         if (AwaitingCoda) sites = sites.Prepend(BellNightView());
         return JsonSerializer.Serialize(new TownView(WorldRevision + CombatRevision, objective, jobs, sites.ToArray(),

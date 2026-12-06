@@ -11,7 +11,7 @@ public sealed record Save(int Version, float X, float Z, int Timber, int Rush, b
     int Hp, SavedWorld World = null, SavedEncounter Combat = null, uint CombatSeed = 0, SavedTalkCheck[] TalkChecks = null,
     SavedResidents Residents = null, SavedResidentClock ResidentClock = null, int SharedSpellSlots = DndEncounter.MaxSpellSlots,
     SavedCraftJob[] CraftJobs = null, SavedOpeningTown Town = null, SavedSentinelParley Aldric = null, SavedCampaign Campaign = null,
-    SavedValeLife ValeLife = null, SavedValeFate Fate = null, SavedCombatTraining Training = null);
+    SavedValeLife ValeLife = null, SavedValeFate Fate = null, SavedCombatTraining Training = null, SavedLivingVale LivingVale = null);
 [JsonSerializable(typeof(Save))]
 internal partial class SaveContext : JsonSerializerContext { }
 
@@ -205,6 +205,11 @@ public sealed partial class Journey
     }
     void BeginSite(int i)
     {
+        if (i == LivingMarketSite)
+        {
+            Say("market", "");
+            return;
+        }
         if (BeginLifeSite(i) || BeginFateShrine(i) || BeginCombatTrainingSite(i)) return;
         if (i == 5 && ReturnOarRing(i)) return;
         if (i is FloodPostSite or WatchwordSite)
@@ -421,12 +426,21 @@ public sealed partial class Journey
         var wet = Math.Clamp((depth - .05f) / (ShinDepth - .05f), 0, 1);
         return 1 - wet * wet * (3 - 2 * wet);
     }
+    public bool WaitAtLivingMarket()
+    {
+        if (!NearLivingMarket || CombatLocked) return false;
+        Cancel();
+        UpdateResidentClock(1);
+        Changed();
+        return true;
+    }
+
     public string SaveGame()
     {
         Dirty = false;
         return JsonSerializer.Serialize(new Save(9, Player.X, Player.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
             SaveEncounter(), combatSeed, talkChecks.Select(pair => new SavedTalkCheck(pair.Key, pair.Value)).ToArray(),
-            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots, SaveCrafts(), town, aldric, campaign, CaptureValeLife(), CaptureValeFate(), CaptureCombatTraining()), SaveContext.Default.Save);
+            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots, SaveCrafts(), town, aldric, campaign, CaptureValeLife(), CaptureValeFate(), CaptureCombatTraining(), CaptureLivingVale()), SaveContext.Default.Save);
     }
     public static Journey Load(string json)
     {
@@ -459,6 +473,7 @@ public sealed partial class Journey
                 if (check != null && check.Site is (5 or 6) && check.Roll is >= 1 and <= 20)
                     game.talkChecks.TryAdd(check.Site, check.Roll);
             game.LoadResidentClock(s.ResidentClock);
+            game.LoadLivingVale(s.LivingVale);
             game.LoadResidents(s.Residents);
             game.LoadValeFate(s.Fate);
             game.LoadSpellSlots(s.Version >= 7 ? s.SharedSpellSlots : DndEncounter.MaxSpellSlots);

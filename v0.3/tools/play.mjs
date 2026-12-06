@@ -923,6 +923,35 @@ try {
   await snap(phone, 'mobile');
   await mobile.close();
   assert.deepEqual(errors, []);
+  const marketContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const market = await marketContext.newPage();
+  monitor(market);
+  await market.addInitScript(() => {
+    if (localStorage.getItem('tervain:0.3:reed-crossing:1')) return;
+    localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+      Version: 9, X: -12.25, Z: 2.5, Hp: 8, Town: { Briefed: true },
+      ResidentClock: { Hours: 7.85, LastLongRest: -100, Locations: [] },
+      World: { Inventory: [{ Id: 'wood', Count: 9 }], Harvest: [], Placements: [] },
+    }));
+  });
+  await market.goto(base.href);
+  await market.getByRole('button', { name: 'Continue', exact: true }).tap({ timeout: routeTimeout });
+  await market.waitForFunction(() => tervainQA.living?.actors.some(actor => actor.id === 'hunter' && actor.carryCount === 3));
+  await market.locator('#pause').tap();
+  await market.locator('#town-jobs summary').tap();
+  await market.getByRole('button', { name: 'Track Westbank market', exact: true }).tap();
+  await market.locator('#resume').tap();
+  await market.locator('#objective').tap();
+  const stall = market.getByRole('dialog', { name: 'Westbank market' });
+  const beforeTrade = await market.evaluate(() => [tervainQA.living.fuel, tervainQA.living.goods.find(row => row.id === 'bread').stock]);
+  await stall.getByRole('button', { name: /Trade for Oat loaves/ }).tap();
+  await market.waitForFunction(([fuel, bread]) => tervainQA.state.health === 10 && tervainQA.living.fuel === fuel + 1 &&
+    tervainQA.living.goods.find(row => row.id === 'bread').stock === bread - 1, beforeTrade);
+  await stall.getByRole('button', { name: 'Wait one hour' }).tap();
+  await market.waitForFunction(() => tervainQA.living.goods.find(row => row.id === 'rabbit').stock === 3);
+  await stall.getByRole('button', { name: 'Close market' }).tap();
+  await marketContext.close();
+  console.log('Bartered on touch, fueled the oven and waited for a real hunter delivery.');
   const fallback = await browser.newPage({ viewport: { width: 640, height: 480 } });
   const missing = ['guard', 'cottage'].filter((slot) => supplied.includes(slot));
   for (const slot of missing)

@@ -1,0 +1,347 @@
+{
+  "provider": "ElevenLabs",
+  "recordings": [
+    {
+      "actor": "trader",
+      "cue": "open",
+      "clip": "vale-trader-open",
+      "file": "voices/vale-trader-open.m4a",
+      "text": "Fresh loaves. Hooks for the rabbits are on the left.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.1,
+      "sourceSha256": "a318a2cf4e8cdb99a3e151df38ac90415aefb482ce6082e01c75c2e78f6ec2c1",
+      "releaseSha256": "50d8a954ee5a1d69f64117d5539a0fdbc5c78a5297fe715873da793f0332bf5a",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "trader",
+      "cue": "sale",
+      "clip": "vale-trader-sale",
+      "file": "voices/vale-trader-sale.m4a",
+      "text": "That’s one for you. Give the next person room at the stall.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.4,
+      "sourceSha256": "664ceb21206fc48173735a208f149390f3bc063eed3fe14f3ef263044c456378",
+      "releaseSha256": "6502023326cc3d54b1bb1811489628a0a901f899ab58924091ce6bc069493504",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "trader",
+      "cue": "shortage",
+      "clip": "vale-trader-shortage",
+      "file": "voices/vale-trader-shortage.m4a",
+      "text": "The flour cart hasn’t come. There’s what you see, and nothing under the counter.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 4.4,
+      "sourceSha256": "ce22e907e0b7e0df92a73b5cc57287390259baa44247168695246dab7f047b5c",
+      "releaseSha256": "753db1ec0785697adb5b6c193c46794f268a6cf73c34c75b5c06d8866cde475e",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "hunter",
+      "cue": "delivery",
+      "clip": "vale-hunter-delivery",
+      "file": "voices/vale-hunter-delivery.m4a",
+      "text": "Two brace from the hedge. Give me room to set them down.",
+      "voice": "George",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.3,
+      "sourceSha256": "7a57619616e2017d9fdfcd07fbda7feb83c11299738d50244c867f66a09d6c79",
+      "releaseSha256": "3b2fc4969b49796026a0b33e022e8a0990758356a0ace558ac3cf287d27af258",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "hunter",
+      "cue": "return",
+      "clip": "vale-hunter-return",
+      "file": "voices/vale-hunter-return.m4a",
+      "text": "I leave the young ones alone. It’s no good emptying a whole warren.",
+      "voice": "George",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 4.4,
+      "sourceSha256": "b56eeb85e8ee395387412aa371dce3743817200006d27daa604ada6277f9259a",
+      "releaseSha256": "97e220a0ddcbcbcf2d79550860dfc8d9eda8eb143a059edbc1c7eb4fe8532137",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "baker",
+      "cue": "delivery",
+      "clip": "vale-baker-delivery",
+      "file": "voices/vale-baker-delivery.m4a",
+      "text": "Careful with the top loaf. That one’s still hot.",
+      "voice": "Matilda",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.879,
+      "sourceSha256": "80d4bea152e084e590bb089e41ab6047117af703b3f20078db1d21e5c44e66a4",
+      "releaseSha256": "f5c3776248321be9c43dba1ee62d610c021ea2e17015d5bb228bef44f7f9b171",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "pilgrim",
+      "cue": "arrival",
+      "clip": "vale-pilgrim-arrival",
+      "file": "voices/vale-pilgrim-arrival.m4a",
+      "text": "Is this the road to Nera’s ford shrine? I’ve walked since before light.",
+      "voice": "Brian",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 4.6,
+      "sourceSha256": "bab303a2f29115494ab85dd20987ebf126421abb0ee0ea8bb29bf4bf3a25c4c0",
+      "releaseSha256": "56eb85dce1588eb4c4c0d46ca113917ee5ee9310be179e03bc9076f4f0edcf98",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "guard",
+      "cue": "patrol",
+      "clip": "vale-guard-patrol",
+      "file": "voices/vale-guard-patrol.m4a",
+      "text": "Keep the lane clear for the carts, please. I’ll be back at dusk.",
+      "voice": "Daniel",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.9,
+      "sourceSha256": "a21a024dfd3f0b029afec1c07a143bba282cbeadea1d0002749e31b6177aef1c",
+      "releaseSha256": "4e83f300646e8dc6114b28e088f5ecbe43c40216088a0b579df105cac936fe17",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "child",
+      "cue": "day",
+      "clip": "vale-child-day",
+      "file": "voices/vale-child-day.m4a",
+      "text": "That stone looks like a whole tiny loaf. I’m keeping it.",
+      "voice": "Laura",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.3,
+      "sourceSha256": "1f2ac98bbb4f95076a8663dd05f644a23705550f4efb7fc9017edf7ae0b0c0ab",
+      "releaseSha256": "c5cf1d6b7001185c4681c86697e78b6bef90961e861ff534fa5ddde2194e53f9",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "herbalist",
+      "cue": "work",
+      "clip": "vale-herbalist-work",
+      "file": "voices/vale-herbalist-work.m4a",
+      "text": "Steep the leaves gently. You’ll boil the good out of them.",
+      "voice": "Alice",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.2,
+      "sourceSha256": "56125142641e4b729942d2df77ca9891c1152191278735c2cda9d29837b7197f",
+      "releaseSha256": "01262738d22d5cf671a0039994a475953d858d6c2bd181635bf7ba5ffad4d54a",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "wayfarer",
+      "cue": "rest",
+      "clip": "vale-wayfarer-rest",
+      "file": "voices/vale-wayfarer-rest.m4a",
+      "text": "The baker lets me warm my hands here when the oven’s lit.",
+      "voice": "Eric",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.647,
+      "sourceSha256": "77a4f5b2da29dbbaa6ec971d97306cc6c07b601ffe9a5f3365f563dbe142f21d",
+      "releaseSha256": "d7d2345cf06db975f741a37e8002b35df9beb0dd205c46f517e164407c831a1c",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "hawker",
+      "cue": "call",
+      "clip": "vale-hawker-call",
+      "file": "voices/vale-hawker-call.m4a",
+      "text": "Luck charms! Last of the real ones. I said last, didn’t I?",
+      "voice": "Liam",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 4.1,
+      "sourceSha256": "10045321dcc71b880453fe7440161bde731400cc1aef6aaa801f49265dfe80c1",
+      "releaseSha256": "a960933afc9d6d3bc2faf9a383148c8fbe55c90bd0af9ef724bb58cb9cce357a",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "weaver",
+      "cue": "market",
+      "clip": "vale-weaver-market",
+      "file": "voices/vale-weaver-market.m4a",
+      "text": "Fold it edge to edge. The blue has to stay out of the rain.",
+      "voice": "Charlotte",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.3,
+      "sourceSha256": "0848c1a544ba04cbcb0f534a014d0a8f2e7148a4ca51d7fd1baf2e7b91ffee6d",
+      "releaseSha256": "28ffaef70d247badf32541e5f5f5649d75ef64d8bb7f3c2d070a1fa64d9862e2",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "landlord",
+      "cue": "round",
+      "clip": "vale-landlord-round",
+      "file": "voices/vale-landlord-round.m4a",
+      "text": "Tell me before the rent comes due, not the morning after.",
+      "voice": "Chris",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.879,
+      "sourceSha256": "6e1e726f96bb61af7a36bb38b11c3eea71eae41c694dd042f2be0ae5320ece9c",
+      "releaseSha256": "e2077ff0b82c884599ee8db6a9ca41a3f9331e1e5000baebfe97876ef5bf931f",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "priest",
+      "cue": "vigil",
+      "clip": "vale-priest-vigil",
+      "file": "voices/vale-priest-vigil.m4a",
+      "text": "I’m lighting one for the people who still have a long road home.",
+      "voice": "Adam",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.3,
+      "sourceSha256": "05afb141a77b25f8bf1de27fa36cd52afa74230c9d3bf9ed8e69e3ce37c902d8",
+      "releaseSha256": "55d1e1db4d046d37fd4bf1764cb808cc975e93139d27a7f253a2fd68fbc6e973",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "laborer",
+      "cue": "work",
+      "clip": "vale-laborer-work",
+      "file": "voices/vale-laborer-work.m4a",
+      "text": "I can mend that wheel. I’d rather earn a wage than another mark against a debt.",
+      "voice": "Brian",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 4.7,
+      "sourceSha256": "192b9cef8e8898d3783da6552b265dc245b8d3d60cc8da5359e7109fd4bcbc6b",
+      "releaseSha256": "d8947c6fc23ab44e14d1b341fcbf56f29ca2087a32139ba21a9fe45c728f5524",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "bandit",
+      "cue": "road",
+      "clip": "vale-bandit-road",
+      "file": "voices/vale-bandit-road.m4a",
+      "text": "Use the middle road after dark. Nobody ought to walk the old toll track alone.",
+      "voice": "Chris",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 4.4,
+      "sourceSha256": "6b643c4c999cc03bc6890eb53c0c0c576d9947a430429c124dc80a7671b61acc",
+      "releaseSha256": "e28cbaf165a21f2b46efb2015eeb607988f94d2e2527f8abc3f8b9d9cb4f7958",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "doomsayer",
+      "cue": "warning",
+      "clip": "vale-doomsayer-warning",
+      "file": "voices/vale-doomsayer-warning.m4a",
+      "text": "The swallow’s flying low. Roll your flour off the ground before the rain comes.",
+      "voice": "Charlotte",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 4.5,
+      "sourceSha256": "69e576281b460da18cf52936efb06354ef97a92cf401e2df5f9149e0c652e18e",
+      "releaseSha256": "debff618b9456165cd10ac7ea098d075c249960ec2a24a2de8890caaed20864b",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "actor": "prowler",
+      "cue": "night",
+      "clip": "vale-prowler-night",
+      "file": "voices/vale-prowler-night.m4a",
+      "text": "They leave the burned crusts on the ledge. It’s the good bread they lock away.",
+      "voice": "Eric",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 4.1,
+      "sourceSha256": "379086a3258499e0c5e8f252ec876ef440ff43f1fbe87c7529a5328304502252",
+      "releaseSha256": "a26a0e256dbbd392d6eedf36df38fe8a9df86c6f4d553c5d4c4f440895dcc948",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      }
+    }
+  ]
+}

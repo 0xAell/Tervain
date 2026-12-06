@@ -37,6 +37,7 @@ public static class Vale
         new("hill-road", "Three Roads junction", 18.05f, 1.0f, 1.55f, .65f, -.5f),
         .. ExpeditionLandmarks(NeonExpeditions.Regions.SelectMany(region => region.Stops).Append(NeonExpeditions.Finale)),
         new("threefold-shrine", "Threefold shrine", -13.55f, 3.5f, 1.55f, 0, .85f),
+        new("westbank-market", "Westbank market", -13.2f, 2.08f, 1.72f, .95f, .42f),
     ];
 
     internal static Landmark[] ExpeditionLandmarks(IEnumerable<ExpeditionStop> stops)
@@ -172,6 +173,7 @@ public static class Vale
     {
         12 or 18 or 19 => .23f,
         15 or 17 or 32 or 33 => .53f,
+        34 => .57f,
         _ => .40f,
     };
 
@@ -250,6 +252,7 @@ public static class Vale
     static float InteractionInset(Vector2 target, Vector2 direction)
     {
         // Stop visibility checks at the object face, outside its player-radius margin.
+        if (Near(target, Sites[Journey.LivingMarketSite].X, Sites[Journey.LivingMarketSite].Z, .01f)) return .8f;
         foreach (var (x, z, halfX, halfZ) in Structures)
         {
             if (!Near(target, x, z, .01f)) continue;
