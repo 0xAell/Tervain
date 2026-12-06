@@ -178,6 +178,31 @@ internal static class DndEncounterChecks
                 Dice.Length: 8 } && critical.Outcome == DndOutcome.Victory && critical.SpellSlots == 1,
             "Guiding Bolt can reach 120 feet and doubles four d6 damage dice on a critical hit");
 
+        var halfCoverCaster = new System.Numerics.Vector2(-10, -10);
+        var halfCoverTarget = new System.Numerics.Vector2(-2, -8);
+        var deepCoverCaster = new System.Numerics.Vector2(-10, 4);
+        var deepCoverTarget = new System.Numerics.Vector2(-2, -4);
+        check(Vale.CombatLineOfSight(halfCoverCaster, halfCoverTarget, true) &&
+            Vale.RangedCoverBonus(halfCoverCaster, halfCoverTarget, true, null) == 2 &&
+            Vale.CombatLineOfSight(deepCoverCaster, deepCoverTarget, true) &&
+            Vale.RangedCoverBonus(deepCoverCaster, deepCoverTarget, true, null) == 5,
+            "Vale terrain provides half and three-quarters cover while keeping a clear line to the target");
+
+        var bolt = DndEncounter.Spells.Single(spell => spell.Spell == GuidingBolt);
+        foreach (int cover in new[] { 2, 5 })
+        {
+            var covered = Script(12, 20, 1, 10);
+            check(covered.TryCastSpell(bolt, 5, true, out _, cover) &&
+                covered.LastEvent is { Total: 14, Hit: false } shot &&
+                shot.TargetArmor == covered.OpponentArmor + cover && covered.SpellSlots == 1,
+                $"Guiding Bolt resolves the attack against the previewed +{cover} cover AC");
+        }
+        var flame = DndEncounter.Spells.Single(spell => spell.Spell == SacredFlame);
+        var exposedToFlame = Script(12, 20, 1, 9, 4);
+        check(exposedToFlame.TryCastSpell(flame, 5, true, out _, 5) &&
+            exposedToFlame.LastEvent is { Total: 10, Hit: true, Damage: 4 },
+            "Sacred Flame ignores partial cover on its Dexterity save");
+
         var heal = Script(10, 20, 1, 8, 4, 20);
         check(heal.TryCastSpell(CureWounds, 30, false) && heal.LastEvent is { Kind: "cure-wounds", Target: Player, Roll: 8,
                 Total: 10, Healing: 2, Hit: true } && heal.PlayerHp == 12 && heal.SpellSlots == 1,

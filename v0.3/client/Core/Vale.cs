@@ -279,11 +279,11 @@ public static class Vale
     }
 
     internal static bool CombatLineOfSight(Vector2 start, Vector2 end, bool built, Func<Vector2, bool> occupied = null,
-        float eyeHeight = .90f)
+        float eyeHeight = .90f, float targetHeight = .90f)
     {
         if (!HexWorld.InPlayArea(start) || !HexWorld.InPlayArea(end)) return false;
         float fromHeight = Surface(start, built) + eyeHeight;
-        float toHeight = Surface(end, built) + .90f;
+        float toHeight = Surface(end, built) + targetHeight;
         int steps = Math.Max(2, (int)MathF.Ceiling(Vector2.Distance(start, end) / .12f));
         for (int i = 1; i < steps; i++)
         {
@@ -296,6 +296,12 @@ public static class Vale
         }
         return true;
     }
+
+    // Compare chest and waist sight lines only after the ordinary attack ray is clear.
+    internal static int RangedCoverBonus(Vector2 from, Vector2 target, bool built, Func<Vector2, bool> occupied,
+        float eyeHeight = .90f) =>
+        !CombatLineOfSight(from, target, built, occupied, eyeHeight, targetHeight: .66f) ? 5 :
+        !CombatLineOfSight(from, target, built, occupied, eyeHeight, targetHeight: .43f) ? 2 : 0;
 
     public static bool InReach(Vector2 from, Vector2 target, float reach, bool built, Func<Vector2, bool> occupied = null)
     {

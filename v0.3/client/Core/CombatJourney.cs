@@ -294,10 +294,14 @@ public sealed partial class Journey
             eyeHeight: battle.PlayerProne ? .35f : .90f));
     }
 
+    int SpellCoverBonus() => Vale.RangedCoverBonus(Player, CombatOpponentPosition, Built, Blocks,
+        eyeHeight: battle.PlayerProne ? .35f : .90f);
+
     bool CastCombatSpell(DndSpellDefinition spell)
     {
         var (hexes, visible) = spell.TargetsSelf ? (0, true) : SpellTarget(true);
-        if (!battle.TryCastSpell(spell, hexes, visible, out string reason))
+        int cover = visible && spell.Spell == DndSpell.GuidingBolt ? SpellCoverBonus() : 0;
+        if (!battle.TryCastSpell(spell, hexes, visible, out string reason, cover))
         {
             SetCombatHint(reason);
             return false;
@@ -599,11 +603,15 @@ public sealed partial class Journey
         bool melee = canAct && InMelee();
         var (targetRangeHexes, visible) = SpellTarget(phase == "active");
         string attackBlock = AttackBlock();
+        int cover = visible ? SpellCoverBonus() : 0;
         var spells = DndEncounter.Spells.Select(spell =>
         {
             string reason = CombatMoving ? "Finish moving first." : battle.SpellBlock(spell, targetRangeHexes, visible);
+            string summary = spell.Summary;
+            if (cover > 0 && spell.Spell == DndSpell.GuidingBolt)
+                summary += $" Target has {(cover == 5 ? "three-quarters" : "half")} cover (+{cover} AC).";
             return new CombatSpellView(spell.Id, spell.Name, spell.Level, spell.RangeHexes,
-                spell.TargetsSelf ? "self" : "enemy", spell.Summary, reason == null, reason);
+                spell.TargetsSelf ? "self" : "enemy", summary, reason == null, reason);
         }).ToArray();
         int playerInitiativeBonus = battle.InitiativeBonus(DndSide.Player);
         int enemyInitiativeBonus = battle.InitiativeBonus(DndSide.Sentinel);

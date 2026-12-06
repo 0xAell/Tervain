@@ -437,7 +437,7 @@ public sealed class DndEncounter
         Spells.FirstOrDefault(entry => entry.Spell == spell) is { } definition &&
         TryCastSpell(definition, distanceHexes, hasLineOfSight, out _);
 
-    internal bool TryCastSpell(DndSpellDefinition definition, int distanceHexes, bool hasLineOfSight, out string reason)
+    internal bool TryCastSpell(DndSpellDefinition definition, int distanceHexes, bool hasLineOfSight, out string reason, int coverBonus = 0)
     {
         reason = SpellBlock(definition, distanceHexes, hasLineOfSight);
         if (reason != null) return false;
@@ -449,7 +449,7 @@ public sealed class DndEncounter
                 CastSacredFlame();
                 break;
             case DndSpell.GuidingBolt:
-                CastGuidingBolt(distanceHexes == 1);
+                CastGuidingBolt(distanceHexes == 1, coverBonus);
                 break;
             case DndSpell.CureWounds:
                 CastCureWounds();
@@ -472,9 +472,10 @@ public sealed class DndEncounter
         if (damage.HasValue) ApplyDamage(DndSide.Sentinel, damage.Value, critical: false);
     }
 
-    void CastGuidingBolt(bool hostileAdjacent)
+    void CastGuidingBolt(bool hostileAdjacent, int coverBonus)
     {
-        var attack = RollAttack(SpendGuidingBolt(), hostileAdjacent || PlayerProne || SentinelDodge, SpellAttackBonus, stats.Armor);
+        int armor = stats.Armor + coverBonus;
+        var attack = RollAttack(SpendGuidingBolt(), hostileAdjacent || PlayerProne || SentinelDodge, SpellAttackBonus, armor);
         int[] dice = attack.Hit ? new int[attack.Critical ? 8 : 4] : [];
         for (int i = 0; i < dice.Length; i++) dice[i] = Roll(6);
         int? damage = attack.Hit ? dice.Sum() : null;
@@ -482,9 +483,9 @@ public sealed class DndEncounter
             : attack.Hit ? $"{damage} radiant damage." : "Miss.";
         if (damage < SentinelHp) result += $" The next attack against {OpponentName} has advantage through the end of Traveler’s next turn.";
         Record("guiding-bolt", DndSide.Player,
-            $"Traveler casts Guiding Bolt. {DescribeRoll(attack.Roll, attack.Other, attack.Total - SpellAttackBonus)} + {SpellAttackBonus} = {attack.Total} against AC {stats.Armor}. {result}",
+            $"Traveler casts Guiding Bolt. {DescribeRoll(attack.Roll, attack.Other, attack.Total - SpellAttackBonus)} + {SpellAttackBonus} = {attack.Total} against AC {armor}{(coverBonus > 0 ? " with cover" : "")}. {result}",
             attack.Roll, attack.Other, SpellAttackBonus, attack.Total, DndSide.Sentinel, damage, attack.Critical,
-            attack.Hit, stats.Armor, rollMode: attack.Mode, dice: dice);
+            attack.Hit, armor, rollMode: attack.Mode, dice: dice);
         if (damage is int dealt)
         {
             ApplyDamage(DndSide.Sentinel, dealt, attack.Critical);
