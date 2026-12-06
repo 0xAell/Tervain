@@ -1150,6 +1150,11 @@ try {
       await page.locator('#pack-toggle').click();
       if (!(await resources.evaluate((tag) => tag.parentElement.open))) await resources.click();
       await page.locator('#resource-list button').filter({ hasText: name }).click();
+      await page.waitForFunction((contacts) => {
+        const { state, cast, audio } = tervainQA;
+        return audio.effects.gatherContacts > contacts && state.work < 0 &&
+          cast.find(actor => actor.slot === 'traveler')?.pose === 'work';
+      }, contacts, { timeout: routeTimeout });
       await page.waitForFunction(([item, before, contacts, material]) =>
         tervainQA.state.planned === 0 && tervainQA.state.work < 0 &&
         (tervainQA.world.inventory.find((row) => row.id === item)?.count ?? 0) > before &&

@@ -15,6 +15,7 @@ import { LivingCast } from './living-vale.js';
 import { ValeWildlife } from './vale-wildlife.js';
 import { InteriorView } from './interior.js';
 import { GatherTool } from './gather-tool.js';
+import { gatherFollowThrough, gatherWorkPhase } from './gather-motion.js';
 import { followCamera } from './camera-follow.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -1020,12 +1021,16 @@ export class ValeScene {
     this.clearCombatEffects();
     this.hero.position.set(state.x, state.ground, state.z);
     this.wading.reset(state);
+    this.gatherRecovery = null;
     this.hero.rotation.y = state.facing;
     this.hero.rotation.z = 0;
     this.cameraRadius = undefined;
     this.cameraBearing = this.bearing;
     this.cameraTilt = this.tilt;
     this.cameraPose(0, true);
+  }
+  finishGather(tool) {
+    if (tool >= 0) this.gatherRecovery = { tool, remaining: gatherFollowThrough };
   }
   syncRoom(state, playing) {
     const room = playing ? state.room : -1;
@@ -1710,7 +1715,6 @@ export class ValeScene {
     } else {
       for (const puff of this.footDust) puff.mesh.visible = false;
     }
-    this.gatherTool.show(playing ? s.gatherTool : -1);
     const prone = encounter?.player.prone || s.health <= 0;
     this.hero.rotation.z += ((prone ? -Math.PI * 0.5 : 0) - this.hero.rotation.z) * (1 - Math.exp(-10 * dt));
     this.hero.position.y += Math.abs(Math.sin(this.hero.rotation.z)) * 0.19;
@@ -1721,15 +1725,22 @@ export class ValeScene {
     this.hero.rotation.y += turn * (1 - Math.exp(-17 * dt));
     const wet = s.waterDepth > 0.027;
     const running = !wet && s.speed > (this.hero.userData.pose === 'run' ? 3.65 : 4);
+    const cast = this.t < this.castUntil;
+    if (!playing || encounter || prone || s.roll > 0 || s.strike > 0 || cast ||
+        s.speed > .12 || this.gatherRecovery?.remaining <= 0) this.gatherRecovery = null;
+    const followThrough = s.work < 0 && this.gatherRecovery;
+    const tool = followThrough ? followThrough.tool : s.gatherTool;
     const pose = prone ? 'idle' : s.roll > 0 ? 'roll' : s.strike > 0 ? 'strike'
-      : this.t < this.castUntil ? 'cast' : s.work >= 0 ? 'work'
+      : cast ? 'cast' : s.work >= 0 || followThrough ? 'work'
       : running ? 'run' : s.speed > 0.12 ? 'walk' : 'idle';
+    this.gatherTool.show(playing && pose === 'work' ? tool : -1);
     let pace = 1;
     if (pose === 'run') pace = T.MathUtils.clamp(s.speed / 4.65, .84, 1.2);
     if (pose === 'walk') pace = T.MathUtils.clamp(s.speed / (wet ? 2.75 : 3.25), .43, 1.1);
-    // The Work clip lowers the hands halfway through. End each gather cycle at contact.
-    const workPhase = pose === 'work' && s.gatherTool >= 0 ? (s.workFraction + .5) % 1 : undefined;
+    const workPhase = pose === 'work' && tool >= 0
+      ? gatherWorkPhase(followThrough ? 1 : s.workFraction, tool) : undefined;
     this.hero.userData.animate?.(pose, dt * pace, workPhase);
+    if (this.gatherRecovery) this.gatherRecovery.remaining -= dt;
     this.wadingEvent = this.wading.frame(s, dt, playing, this.hero.userData);
     const guardTravel = Math.hypot(
       this.guard.position.x - s.guardX,

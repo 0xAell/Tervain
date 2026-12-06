@@ -1329,6 +1329,7 @@ function frame(now) {
       keys.has('ShiftLeft') || keys.has('ShiftRight'),
     );
     const room = state.room;
+    const gatherTool = state.gatherTool;
     state = unpackState(core.State());
     if (room !== state.room) {
       clearTarget();
@@ -1367,6 +1368,7 @@ function frame(now) {
       const i = s.indexOf('|');
       const type = s.slice(0, i), text = s.slice(i + 1);
       if (type === 'gather-contact') {
+        view.finishGather(gatherTool);
         const node = view.world.entries.get('node:' + text)?.data;
         gatheringContact = !!node && sound.gatherContact(node.slot, worldSoundAt(node).pan);
       }
