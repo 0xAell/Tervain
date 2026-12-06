@@ -114,6 +114,8 @@ public static class ValeScenery
                 "stone" => (.62f, .50f), "crate" => (.62f, .61f), "barrel" => (.39f, .39f),
                 "sign" => (.65f, .15f), "shrub" => (.63f, .24f), "nettle" => (.38f, 0),
                 "rush" => (.45f, 0), "relief-canopy" => (1.3f, .72f), "shoring-rack" => (.94f, .52f),
+                "common-oven" => (.62f, .44f), "weaver-loom" => (.66f, .40f),
+                "herb-garden" => (.72f, .44f), "camp-hearth" => (.56f, .34f),
                 _ => throw new ArgumentOutOfRangeException(nameof(slot)),
             };
             var origin = new Vector2(x, z);
@@ -146,6 +148,10 @@ public static class ValeScenery
 
         Dress("relief-canopy", -17.45f, 2.4f, 1, -.15f);
         Dress("shoring-rack", -6.5f, 3.7f, 1, .25f);
+        Dress("common-oven", -15.35f, -2.1f, 1, .16f);
+        Dress("weaver-loom", -18.05f, -1.55f, 1, .24f);
+        Dress("herb-garden", -6.35f, 6.45f, 1, -.22f);
+        Dress("camp-hearth", -15.1f, 3.25f, 1, .18f);
 
         // Keep the road and door approaches open. Grove sizes vary, with short birches at their edges.
         foreach (var (slot, x, z, scale, yaw) in new (string, float, float, float, float)[]

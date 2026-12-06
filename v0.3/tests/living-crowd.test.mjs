@@ -121,3 +121,65 @@ test('a delivery waits clear of a parked player and resumes once the berth opens
     if (t === 12) assert.ok(distance < .01 && !baker.walking);
   }
 });
+
+test('shoppers converging on an occupied vendor berth queue calmly without body-ramming', () => {
+  const crowd = cast();
+  const berth = { x: -13.25, z: 3.25 };
+  let minPair = Infinity;
+  for (let frame = 0; frame < 600; frame++) {
+    const t = frame / 60;
+    if (frame % 18 === 0) {
+      crowd.update({
+        hours: 9 + t / 60,
+        marketOpen: true,
+        marketX: -13.2,
+        marketZ: 2.08,
+        actors: [
+          villager('pilgrim', berth.x, berth.z, false),
+          villager('child', berth.x + Math.max(0, 2.2 - t * .9), berth.z + .15, t < 2.4),
+          villager('wayfarer', berth.x - Math.max(0, 2.5 - t * .9), berth.z + .2, t < 2.8),
+        ],
+      });
+    }
+    crowd.frame(1 / 60, { ...player, x: -10, z: 3 });
+    const entries = [...crowd.people.values()];
+    for (let i = 0; i < entries.length; i++) {
+      for (let j = i + 1; j < entries.length; j++) {
+        minPair = Math.min(minPair, entries[i].position.distanceTo(entries[j].position));
+      }
+    }
+  }
+  assert.ok(minPair > .60, 'queued shoppers never rammed into each other: ' + minPair);
+  for (const id of ['pilgrim', 'child', 'wayfarer']) {
+    const entry = crowd.people.get(id);
+    assert.equal(entry.walking, false, id + ' settled calmly instead of oscillating');
+    assert.ok(entry.strideDistance < 5.5, id + ' did not pace or jitter: ' + entry.strideDistance);
+  }
+});
+
+test('a villager nudged into an unroutable margin recovers onto walkable ground', () => {
+  const blocked = (x, z) => x > -.2 && x < .2 && z > -.2 && z < .2;
+  const core = {
+    ...flat,
+    LivingStep: (_x, _z, x2, z2) => blocked(x2, z2) ? NaN : 0,
+    LivingDetour: (x, z, tx, tz) => blocked(x, z) ? [] : [tx, tz],
+  };
+  const crowd = cast(core);
+  crowd.update({ hours: 8.5, actors: [villager('weaver', 0, 0, false)] }, true);
+  crowd.frame(1 / 60, player);
+  crowd.update({ hours: 8.51, actors: [villager('weaver', 2.2, 0, false)] });
+  for (let frame = 0; frame < 360; frame++) crowd.frame(1 / 60, player);
+  assert.ok(crowd.people.get('weaver').position.x > 2.0, 'weaver escaped margin and reached target');
+});
+
+test('greeting a villager pauses their walk and turns them toward the speaker', () => {
+  const crowd = cast();
+  crowd.update({ hours: 10, actors: [villager('baker', 0, 0, false)] }, true);
+  crowd.frame(1 / 60, { ...player, x: 0, z: 5 });
+  crowd.greet('baker', { x: 2, z: 0 }, 3);
+  crowd.update({ hours: 10.01, actors: [villager('baker', 0, -1.2, true)] });
+  for (let frame = 0; frame < 90; frame++) crowd.frame(1 / 60, { ...player, x: 2, z: 0 });
+  const baker = crowd.people.get('baker');
+  assert.equal(baker.walking, false, 'greeted villager pauses instead of walking off');
+  assert.ok(Math.abs(baker.group.rotation.y - Math.PI / 2) < .15, 'greeted villager turns to face speaker');
+});

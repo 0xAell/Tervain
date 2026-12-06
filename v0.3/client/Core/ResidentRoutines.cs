@@ -245,11 +245,33 @@ public sealed partial class Journey
                 }
             }
             float pace = fleeing ? ResidentFlightPace(resident.Site) : retreating ? 2.6f : 1.6f;
-            WalkResidentRoute(resident, pace * dt);
+            WalkResidentRoute(resident, pace * dt, urgent: fleeing || retreating);
         }
     }
 
-    void WalkResidentRoute(ResidentRoute resident, float availableDistance)
+    const float ResidentBodySpacing = .88f;
+    const float ResidentPlayerSpacing = .72f;
+
+    bool ResidentBodyClear(ResidentRoute mover, Vector2 current, Vector2 candidate, bool urgent)
+    {
+        if (urgent || battle != null) return true;
+        foreach (var other in residents)
+        {
+            if (other == mover || ResidentCondition(other.Site) != "well") continue;
+            float beforeSq = Vector2.DistanceSquared(current, other.Position);
+            float afterSq = Vector2.DistanceSquared(candidate, other.Position);
+            if (afterSq < ResidentBodySpacing * ResidentBodySpacing && afterSq < beforeSq - 1e-5f) return false;
+        }
+        if (!IsIndoors)
+        {
+            float beforeSq = Vector2.DistanceSquared(current, Player);
+            float afterSq = Vector2.DistanceSquared(candidate, Player);
+            if (afterSq < ResidentPlayerSpacing * ResidentPlayerSpacing && afterSq < beforeSq - 1e-5f) return false;
+        }
+        return true;
+    }
+
+    void WalkResidentRoute(ResidentRoute resident, float availableDistance, bool urgent = false)
     {
         while (availableDistance > 0 && resident.Path.TryPeek(out var point))
         {
@@ -261,6 +283,30 @@ public sealed partial class Journey
             {
                 resident.Path.Clear();
                 resident.RetryAt = ResidentTimeHours + .045d;
+                return;
+            }
+            if (!ResidentBodyClear(resident, resident.Position, next, urgent))
+            {
+                // Step smoothly around a standing neighbor or the traveler instead of clipping through them.
+                Vector2 dir = distance > .001f ? offset / distance : Vector2.UnitX;
+                Vector2 perp = new(-dir.Y, dir.X);
+                bool stepped = false;
+                float sideSign = resident.Site == 5 ? 1f : -1f;
+                foreach (float sign in new[] { sideSign, -sideSign })
+                {
+                    Vector2 shifted = resident.Position + Vector2.Normalize(dir * .6f + perp * (.8f * sign)) * step;
+                    if (!Vale.Segment(resident.Position, shifted, Built, Blocks)
+                        || !ResidentBodyClear(resident, resident.Position, shifted, urgent)) continue;
+                    next = shifted;
+                    offset = shifted - resident.Position;
+                    stepped = true;
+                    break;
+                }
+                if (!stepped) return;
+                availableDistance -= step;
+                resident.Position = next;
+                if (offset.LengthSquared() > 1e-6f) resident.Facing = MathF.Atan2(offset.X, offset.Y);
+                resident.Moving = true;
                 return;
             }
             availableDistance -= step;

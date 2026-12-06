@@ -168,6 +168,20 @@ function compassPosition(point, camera, viewport, panel, clip, cameraPoint) {
   return { x, y, angle: Math.atan2(dy, dx) };
 }
 
+function formatClock(hours) {
+  if (!Number.isFinite(hours)) return '';
+  const totalMinutes = Math.floor((((hours % 24) + 24) % 24) * 60);
+  const hh = Math.floor(totalMinutes / 60);
+  const mm = totalMinutes % 60;
+  const phase = hh >= 5 && hh < 7 ? 'Dawn'
+    : hh >= 7 && hh < 11 ? 'Morning'
+    : hh >= 11 && hh < 14 ? 'Midday'
+    : hh >= 14 && hh < 17 ? 'Afternoon'
+    : hh >= 17 && hh < 20 ? 'Dusk'
+    : 'Night';
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${phase}`;
+}
+
 export function createGuidance(root, { core, view }) {
   const panel = document.createElement('aside');
   panel.id = 'vale-minimap';
@@ -185,7 +199,10 @@ export function createGuidance(root, { core, view }) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', 'Map of Bellwether Vale');
-  sheet.append(canvas);
+  const clock = document.createElement('div');
+  clock.className = 'vale-map-clock';
+  clock.setAttribute('aria-hidden', 'true');
+  sheet.append(canvas, clock);
   panel.append(toggle, sheet);
   const arrow = document.createElement('div');
   arrow.id = 'vale-route-arrow';
@@ -204,7 +221,7 @@ export function createGuidance(root, { core, view }) {
   const point = new Vector3(), clip = new Vector3(), cameraPoint = new Vector3();
 
   let expanded = true;
-  let paneBounds, size, map, paintedBuilt, metric, activeLabelKey, activeRoute;
+  let paneBounds, size, map, paintedBuilt, metric, activeLabelKey, activeRoute, activeClock = '';
   let viewport = { width: innerWidth, height: innerHeight };
   let lastUpdate = -Infinity;
 
@@ -238,12 +255,18 @@ export function createGuidance(root, { core, view }) {
   });
   for (const element of [root, panel, canvas]) observe.observe(element);
 
-  function update(state, { enabled = true, busy = false, objective, landmarks = [] } = {}) {
+  function update(state, { enabled = true, busy = false, objective, landmarks = [], hours } = {}) {
     panel.hidden = !enabled || busy || !mapCtx;
     if (!enabled || busy) {
       arrow.hidden = true;
       lastUpdate = -Infinity;
       return;
+    }
+    const clockText = formatClock(hours);
+    if (clockText !== activeClock) {
+      activeClock = clockText;
+      clock.textContent = clockText;
+      clock.hidden = !clockText;
     }
     const now = performance.now();
     if (now - lastUpdate < 42) return;
