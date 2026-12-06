@@ -827,7 +827,6 @@ function pause() {
   clearStoryCaption();
   closeDialogue();
   sound.pause();
-  el('journal').textContent = core.Objective();
   el('journal-time').textContent = core.ResidentClock();
   showTownJournal(town, trackedJob, trackTownJob, openWriting);
   el('long-rest').hidden = !core.CanLongRest();

@@ -181,6 +181,7 @@ async function checkOffRouteOpening() {
     await page.locator('#pause').click();
     await page.locator('#town-jobs summary').click();
     await page.getByRole('button', { name: 'Track Watermarked dispatch', exact: true }).click();
+    assert.match(await page.locator('#journal').textContent(), /Tracking · Watermarked dispatch/);
     await page.locator('#resume').click();
     await page.locator('#objective').click();
     await page.waitForFunction(() => tervainQA.guide?.site === 7, null, { timeout: routeTimeout });
@@ -189,6 +190,12 @@ async function checkOffRouteOpening() {
     assert.equal(await page.evaluate(() => tervainQA.guide?.id), 'lost-dispatch');
     await page.locator('#objective').click();
     await page.waitForFunction(() => tervainQA.state.objective === 0 && tervainQA.guide?.site === 0, null, { timeout: routeTimeout });
+    await page.locator('#pause').click();
+    assert.equal(await page.locator('#journal').textContent(), 'Gather stormfall timber');
+    await page.locator('#town-jobs summary').click();
+    await page.locator('#town-job-list [data-status="complete"]').filter({ hasText: 'Watermarked dispatch' })
+      .getByText('Complete', { exact: true }).waitFor();
+    await page.locator('#resume').click();
     await page.locator('#objective').click();
     await page.waitForFunction(() => tervainQA.guide?.site === 11, null, { timeout: routeTimeout });
     await page.locator('#objective').click();
