@@ -1406,8 +1406,10 @@ function frame(now) {
   pickupFeed?.update(now);
   const hud = el('hud');
   if (hud) {
-    hud.dataset.hitFlash = String(playing && now < hitFlashUntil && !view.river.reduced.matches);
-    hud.dataset.lowHealth = String(playing && state.health > 0 && state.health <= 4);
+    const hitFlash = String(playing && now < hitFlashUntil && !view.river.reduced.matches);
+    const lowHealth = String(playing && state.health > 0 && state.health <= 4);
+    if (hud.dataset.hitFlash !== hitFlash) hud.dataset.hitFlash = hitFlash;
+    if (hud.dataset.lowHealth !== lowHealth) hud.dataset.lowHealth = lowHealth;
   }
   guidance.update(state, {
     enabled: playing && state.room < 0,

@@ -640,6 +640,11 @@ export class LivingCast {
         entry.sampleX = entry.actor.x;
         entry.sampleZ = entry.actor.z;
       }
+      if (!entry.initialized || entry.actor.activity !== actor.activity) {
+        entry.resting = /sleeping|fever|ill in bed/i.test(actor.activity);
+        entry.working = /bak|weav|unload|trad|sell|mend|pract|hang|sort|mix|sweep|clean|dress|harvest|tending|putting a loaf aside|collecting the common loaf|opening the stall|weighing/i.test(actor.activity);
+        entry.carriesLight = /night|lantern/i.test(actor.activity);
+      }
       entry.actor = actor;
       entry.seen = true;
       entry.initialized = true;
@@ -656,10 +661,10 @@ export class LivingCast {
     const phase = Math.min(1, this.sampleAge / this.sampleDuration);
     const smoothing = 1 - Math.exp(-9 * dt);
     const present = [];
-    const drawRadius = sightRadius * Math.max(1, zoom);
+    const drawRadiusSq = (sightRadius * Math.max(1, zoom)) ** 2;
     for (const entry of this.people.values()) {
       const { group, actor, position } = entry;
-      entry.culled = Math.hypot(position.x - state.x, position.z - state.z) >= drawRadius;
+      entry.culled = (position.x - state.x) ** 2 + (position.z - state.z) ** 2 >= drawRadiusSq;
       group.visible = entry.seen && actor.visible && !entry.culled;
       entry.walking = false;
       if (group.visible) present.push(entry);
@@ -680,7 +685,7 @@ export class LivingCast {
         entry.built = state.built;
         entry.replan = 0;
       }
-      if (nightLantern) nightLantern.visible = dusk > .22 || /night|lantern/i.test(actor.activity);
+      if (nightLantern) nightLantern.visible = dusk > .22 || entry.carriesLight;
       const targetX = T.MathUtils.lerp(entry.sampleX, actor.x, phase);
       const targetZ = T.MathUtils.lerp(entry.sampleZ, actor.z, phase);
       const oldX = pos.x, oldZ = pos.z;
@@ -696,7 +701,7 @@ export class LivingCast {
       entry.strideDistance += displacement;
       const speed = dt > 0 ? displacement / dt : 0;
       const traveling = entry.walking = direction !== null && speed > .02;
-      const resting = /sleeping|fever|ill in bed/i.test(actor.activity);
+      const { resting, working } = entry;
       let yaw = shooting ? group.userData.shotYaw : traveling ? direction : actor.yaw;
       if (!shooting && !traveling && !resting) {
         if (entry.talkHold > 0) {
@@ -709,7 +714,7 @@ export class LivingCast {
           // Stationary neighbors sharing a workplace or shrine gently face one another.
           let companion = null, closestPeer = 2.05;
           for (const other of present) {
-            if (other === entry || other.walking || /sleeping|fever|ill in bed/i.test(other.actor.activity)) continue;
+            if (other === entry || other.walking || other.resting) continue;
             const d = Math.hypot(other.position.x - pos.x, other.position.z - pos.z);
             if (d < closestPeer && (actor.id === 'trader' || other.actor.id === 'trader' || d < 1.85)) {
               closestPeer = d;
@@ -723,7 +728,6 @@ export class LivingCast {
       }
       group.rotation.y += Math.atan2(Math.sin(yaw - group.rotation.y), Math.cos(yaw - group.rotation.y)) * smoothing;
       proxy.position.set(pos.x, pos.y + proxy.scale.y * .69, pos.z);
-      const working = /bak|weav|unload|trad|sell|mend|pract|hang|sort|mix|sweep|clean|dress|harvest|tending|putting a loaf aside|collecting the common loaf|opening the stall|weighing/i.test(actor.activity);
       rig.rotation.z = T.MathUtils.lerp(rig.rotation.z, resting ? -Math.PI * .46 : 0, smoothing);
       rig.position.y = Math.abs(Math.sin(rig.rotation.z)) * .24;
       if (shadow) shadow.visible = !resting;

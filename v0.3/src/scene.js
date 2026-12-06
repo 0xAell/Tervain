@@ -1484,7 +1484,8 @@ export class ValeScene {
   }
   syncResidents(values, restored = false) {
     for (let i = 0; i < values.length; i += 7) {
-      const [site, x, z, facing, activity, condition, ground] = values.slice(i, i + 7);
+      const site = values[i], x = values[i + 1], z = values[i + 2];
+      const facing = values[i + 3], activity = values[i + 4], condition = values[i + 5], ground = values[i + 6];
       const resident = this.residents.get(site);
       if (!resident) continue;
       const data = resident.userData;
