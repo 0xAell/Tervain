@@ -384,10 +384,10 @@ function refreshLiving(force = false, fresh = false) {
     seenLivingEvents.add(key);
     if (fresh || life.hours - event.hour > .048) continue;
     const transferTime = view.livingCast.moveWare(event, life, state, view.river.reduced.matches);
-    const speaker = view.livingCast.people.get(event.kind === 'purchase' || event.kind === 'barter' ? 'trader' : event.actor);
+    const speaker = view.livingCast.people.get(['purchase', 'barter', 'gift'].includes(event.kind) ? 'trader' : event.actor);
     if (event.kind === 'assembly-freight' && speaker?.group.visible && state.room < 0)
       sound.playWorldCue('cart', { ...worldSoundAt(speaker.position), gain: .65 });
-    if (event.good && ['delivery', 'purchase', 'barter'].includes(event.kind) && life.marketOpen && state.room < 0 &&
+    if (event.good && ['delivery', 'purchase', 'barter', 'gift'].includes(event.kind) && life.marketOpen && state.room < 0 &&
         !dialoguePanel.active && !campaignPanel.active) {
       const location = { x: life.marketX, z: life.marketZ };
       const cue = event.good === 'stone' ? 'trade-stone' : event.good === 'herbs' ? 'trade-herbs' : 'trade';

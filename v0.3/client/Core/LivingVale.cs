@@ -33,7 +33,7 @@ public sealed partial class Journey
     const int MinutesPerDay = 1440, StockLimit = 12, KeptMarketEvents = 24, MarketOpening = 7 * 60 + 25, MarketClosing = 17 * 60 + 25;
     const int FreightDelivery = 7 * 60 + 23;
     const int BakeMinute = 7 * 60 + 25, BreadDeliveryMinute = 7 * 60 + 42;
-    const int CommonLoafReserveMinute = 13 * 60 + 13, CommonLoafCollectMinute = 13 * 60 + 23;
+    const int CommonLoafReserveMinute = 13 * 60 + 13, CommonLoafCollectMinute = 13 * 60 + 23, RuthLeavesStall = 13 * 60 + 32;
 
     enum MarketGood { Rabbit, Bread, Herbs, Cloth, Stone }
     enum Local { Trader, Hunter, Baker, Pilgrim, Guard, Child, Herbalist, Wayfarer, Hawker, Weaver, Landlord, Runner, Prowler, Priest, Bandit, Doomsayer, Freighter }
@@ -47,16 +47,19 @@ public sealed partial class Journey
     const int ChildPurchase = 11 * 60 + 12, ChildLeavesStall = 11 * 60 + 20;
     static readonly Vector2 ShopperBerth = new(-13.25f, 3.25f);
 
+    enum HandoffKind { Delivery, Purchase, Gift }
+
     sealed record MarketHandoff(Local Person, MarketGood Good, int Arrival, int Departure, Vector2 Berth, string Receipt,
-        bool IsPurchase = false);
+        HandoffKind Kind = HandoffKind.Delivery);
     static readonly MarketHandoff[] MarketHandoffs = [
         new(Local.Baker, MarketGood.Bread, BreadDeliveryMinute, BreadLeavesStall, SupplierBerth, "Merrit sets fresh oat loaves on the counter."),
         new(Local.Hunter, MarketGood.Rabbit, HunterDelivery, HunterLeavesStall, SupplierBerth, "Sorel hands the morning’s rabbits over to Nella."),
         new(Local.Runner, MarketGood.Stone, QuarryDelivery, QuarryLeavesStall, QuarryBerth, "Rilo unloads quarried stone at Nella’s stall."),
         new(Local.Herbalist, MarketGood.Herbs, HerbDelivery, HerbsLeaveStall, SupplierBerth, "Anwen delivers herbs from the bank garden."),
-        new(Local.Pilgrim, MarketGood.Bread, PilgrimPurchase, PilgrimLeavesStall, ShopperBerth, "Tavian buys a loaf to take to the shrine.", IsPurchase: true),
-        new(Local.Child, MarketGood.Bread, ChildPurchase, ChildLeavesStall, ShopperBerth, "Pip buys bread for the oven household.", IsPurchase: true),
-        new(Local.Weaver, MarketGood.Rabbit, WeaverExchange, WeaverLeavesStall, SupplierBerth, "Siva buys a rabbit to share with the loom household.", IsPurchase: true),
+        new(Local.Pilgrim, MarketGood.Bread, PilgrimPurchase, PilgrimLeavesStall, ShopperBerth, "Tavian buys a loaf to take to the shrine.", HandoffKind.Purchase),
+        new(Local.Child, MarketGood.Bread, ChildPurchase, ChildLeavesStall, ShopperBerth, "Pip buys bread for the oven household.", HandoffKind.Purchase),
+        new(Local.Weaver, MarketGood.Rabbit, WeaverExchange, WeaverLeavesStall, SupplierBerth, "Siva buys a rabbit to share with the loom household.", HandoffKind.Purchase),
+        new(Local.Wayfarer, MarketGood.Bread, CommonLoafCollectMinute, RuthLeavesStall, ShopperBerth, "Ruth collects the common loaf from the stall.", HandoffKind.Gift),
     ];
     static MarketHandoff HandoffFor(int minute) => Array.Find(MarketHandoffs, handoff => handoff.Arrival == minute);
 
@@ -128,8 +131,8 @@ public sealed partial class Journey
         [At(0,0,-16.15f,3.55f,"Sleeping by the carters’ hearth",facePoint:CampHearth), At(8,2,-16.15f,3.55f,"Looking for day work"),
          At(8,6,-16.92f,1.86f,"Waiting for day work at the wagon",faceSite:11), At(10,54,-16.92f,1.86f,"Heading over to the notice board"),
          At(11,12,-10.25f,2.85f,"Looking for posted work",faceSite:7), At(13,12,-10.25f,2.85f,"Going to the baker’s meeting place"),
-         At(13,20,-13.25f,3.25f,"Checking for the common loaf"), At(13,23,-13.25f,3.25f,"Collecting the common loaf",carry:"bread"),
-         At(13,32,-13.25f,3.25f,"Going back to the shelter",carry:"bread"),
+         At(13,20,-13.25f,3.25f,"Checking for the common loaf"), At(13,23,ShopperBerth.X,ShopperBerth.Y,"Collecting the common loaf",carry:"bread"),
+         At(13,32,ShopperBerth.X,ShopperBerth.Y,"Going back to the shelter",carry:"bread"),
          At(13,39,-16.15f,3.55f,"Mending a spare basket",facePoint:CampHearth), At(20,0,-16.15f,3.55f,"Sleeping by the carters’ hearth",facePoint:CampHearth)]),
         new("hawker", "Kes Tallow", "Gnome", "Road hawker", "East-road rooming house", "Kes walks ahead of caravans selling weather gossip. Ossa has already caught them pretending to collect a road fee once.", "Restless",
         [At(0,0,-19.8f,1.45f,"Out on the road",false), At(11,14,-19.8f,1.45f,"Coming in ahead of the carts"),
@@ -431,7 +434,12 @@ public sealed partial class Journey
     void BookHandoff(int minute, int quantity, MarketHandoff handoff)
     {
         if (handoff.Person == Local.Weaver) TradeWeaverProvisions(minute, handoff);
-        else if (handoff.IsPurchase) Purchase(minute, handoff.Good, handoff.Person, handoff.Receipt);
+        else if (handoff.Kind == HandoffKind.Gift)
+        {
+            if (CommonLoafReserved(minute / MinutesPerDay))
+                AddMarketEvent(minute, "gift", handoff.Person, "bread", quantity, handoff.Receipt);
+        }
+        else if (handoff.Kind == HandoffKind.Purchase) Purchase(minute, handoff.Good, handoff.Person, handoff.Receipt);
         else Deliver(minute, handoff.Good, quantity, handoff.Person, handoff.Receipt);
     }
 
@@ -457,7 +465,16 @@ public sealed partial class Journey
             {
                 string good = LivingGoods[(int)delivery.Good].Id;
                 string name = LivingPeople[(int)delivery.Person].Name.Split(' ')[0];
-                if (delivery.IsPurchase)
+                if (delivery.Kind == HandoffKind.Gift)
+                {
+                    if (CommonLoafReserved(departure / MinutesPerDay))
+                    {
+                        livingStock[(int)MarketGood.Bread] = Math.Min(StockLimit, livingStock[(int)MarketGood.Bread] + 1);
+                        AddMarketEvent(departure, "gift-returned", Local.Wayfarer, good, 1,
+                            "Ruth leaves empty-handed. Nella puts the reserved loaf back on the shelf.");
+                    }
+                }
+                else if (delivery.Kind == HandoffKind.Purchase)
                     AddMarketEvent(departure, "purchase-missed", delivery.Person, good, 1,
                         delivery.Person == Local.Weaver && LastCarry(Local.Weaver, "cloth", "delivery", departure / MinutesPerDay) == 0
                             ? "Siva takes the unsold cloth home when the counter stays blocked."
@@ -548,7 +565,7 @@ public sealed partial class Journey
                     LastCarry(Local.Wayfarer, "bread", "gift", day) == 0 && !CommonLoafReserved(day))
                     SetAsideCommonLoaf(minute);
                 if (CommonLoafReserved(day))
-                    AddMarketEvent(minute, "gift", Local.Wayfarer, "bread", 1, "Ruth collects the common loaf from the stall.");
+                    ScheduleHandoff(minute, 1);
                 break;
             case MarketTask.Vigil:
                 if (RememberedLoss(day) is { } loss)
@@ -744,7 +761,8 @@ public sealed partial class Journey
         action.Actor == LivingPeople[(int)actor].Id && action.Good == good && action.Kind == kind && action.Minute / MinutesPerDay == day)?.Quantity ?? 0;
 
     bool CommonLoafReserved(int day) => LastCarry(Local.Baker, "bread", "gift-reserved", day) > 0 &&
-        LastCarry(Local.Wayfarer, "bread", "gift", day) == 0;
+        LastCarry(Local.Wayfarer, "bread", "gift", day) == 0 &&
+        LastCarry(Local.Wayfarer, "bread", "gift-returned", day) == 0;
 
     void SetAsideCommonLoaf(int minute)
     {
@@ -804,8 +822,8 @@ public sealed partial class Journey
         string shipmentGood = shipment == null ? "" : LivingGoods[(int)shipment.Good].Id;
         int queued = shipment != null && stop.Minute == shipment.Arrival
             ? pendingHandoffs.FirstOrDefault(pending => pending.Minute == day * MinutesPerDay + shipment.Arrival)?.Quantity ?? 0 : 0;
-        int waiting = shipment?.IsPurchase == true ? 0 : queued;
-        int missed = shipment is { IsPurchase: false } && stop.Minute == shipment.Departure
+        int waiting = shipment is { Kind: HandoffKind.Delivery } ? queued : 0;
+        int missed = shipment is { Kind: HandoffKind.Delivery } && stop.Minute == shipment.Departure
             ? LastCarry(local, shipmentGood, "delivery-missed", day) : 0;
         string carry = waiting + missed > 0 ? shipmentGood : stop.Carry;
         if (local == Local.Weaver && stop.Minute is >= WeaverExchange and <= WeaverLeavesStall)
@@ -845,6 +863,7 @@ public sealed partial class Journey
         string activity = local switch
         {
             _ when waiting > 0 => "Waiting for the delivery berth to clear",
+            Local.Wayfarer when queued > 0 => "Waiting to collect the reserved loaf",
             _ when queued > 0 => "Waiting for room at the counter",
             Local.Hunter when stop.Carry == "rabbit" && count == 0 => "Walking in with an empty game hook",
             Local.Hunter when stop.Minute == HunterDelivery && LastCarry(local, "rabbit", "delivery", day) == 0 => "Talking with Nella",

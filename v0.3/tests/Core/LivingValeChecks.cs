@@ -194,12 +194,37 @@ internal static class LivingValeChecks
             "Siva walks home with unsold cloth if the counter never clears");
     }
 
+    static void CheckBlockedCommonLoaf(Action<bool, string> check)
+    {
+        var before = Snapshot(At(13 + 21d / 60));
+        var blocked = Restore(before with { X = -13.25f, Z = 3.25f });
+        int stock = Good(Read(blocked), "bread").Stock;
+        var waiting = Advance(blocked, 13 + 25d / 60);
+        var queued = Read(waiting);
+        check(queued.CommonLoafReserved && Good(queued, "bread").Stock == stock &&
+            Actor(queued, "wayfarer") is { CarryCount: 0, Activity: "Waiting to collect the reserved loaf" },
+            "Ruth waits at the blocked counter while the common loaf stays reserved");
+        var saved = Snapshot(waiting);
+        var cleared = Restore(saved with { X = -9, Z = 3.25f });
+        var delivered = Read(Advance(cleared, 13 + 27d / 60));
+        check(!delivered.CommonLoafReserved && Good(delivered, "bread").Stock == stock &&
+            Actor(delivered, "wayfarer") is { Carry: "bread", CarryCount: 1, Condition: "Relieved" } &&
+            delivered.Events.Count(e => e.Actor == "wayfarer" && e.Kind == "gift") == 1,
+            "Ruth collects the existing reserved loaf once after reload and clearing the counter");
+        var expired = Read(Advance(Restore(saved), 13 + 34d / 60));
+        check(!expired.CommonLoafReserved && Good(expired, "bread").Stock == stock + 1 &&
+            Actor(expired, "wayfarer").CarryCount == 0 && expired.Events.Count(e => e.Kind == "gift-returned") == 1 &&
+            !expired.Events.Any(e => e.Kind == "gift"),
+            "a missed collection returns the reserved loaf to stock once and sends Ruth home without it");
+    }
+
     internal static void Run(Action<bool, string> check)
     {
         CheckBlockedDelivery(check);
         CheckSupplierBerths(check);
         CheckShopperQueues(check);
         CheckWeaverExchange(check);
+        CheckBlockedCommonLoaf(check);
         CheckMarketTraffic(false, check);
         CheckMarketTraffic(true, check);
         var opening = Read(new Journey());
