@@ -21,6 +21,9 @@ const recordingPriority = [...startingRecordings, ...combatRecordings, ...Object
 // The impact takes peak about 20 and 30 ms in. Place their crests at the visual contacts.
 const spellImpactDelay = { 'sacred-flame': 0.27, 'guiding-bolt': 0.32 };
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+const barkRange = 13;
+const barkGain = (distance) => .69 * (1 - clamp(distance, 0, barkRange) / barkRange) ** 2;
+const stereoPan = (pan) => clamp(Number.isFinite(pan) ? pan : 0, -.65, .65);
 
 // The first displacement is low and rounded. Short droplets and filtered spray follow it.
 function waterImpact(ctx) {
@@ -358,16 +361,16 @@ export class Soundscape {
         });
     }
   }
-  playSample(buffer, { gain = 1, pan = 0, rate = 1, delay = 0, bus = this.gain } = {}) {
+  playSample(buffer, { gain = 1, pan = 0, rate = 1, delay = 0, bus = this.gain, spatial = false } = {}) {
     const ctx = this.ctx;
     const source = ctx.createBufferSource(), level = ctx.createGain();
     source.buffer = buffer;
     source.playbackRate.value = rate;
     level.gain.value = gain;
     source.connect(level);
-    const stereo = pan ? ctx.createStereoPanner() : null;
+    const stereo = spatial || pan ? ctx.createStereoPanner() : null;
     if (stereo) {
-      stereo.pan.value = clamp(pan, -0.65, 0.65);
+      stereo.pan.value = stereoPan(pan);
       level.connect(stereo).connect(bus);
     } else level.connect(bus);
     this.oneShots.add(source);
@@ -378,7 +381,7 @@ export class Soundscape {
       stereo?.disconnect();
     };
     source.start(ctx.currentTime + delay);
-    return { source, level };
+    return { source, level, stereo };
   }
   playRecording(key, options = {}) {
     const buffer = this.recordings.get(key);
@@ -487,9 +490,26 @@ export class Soundscape {
     source.stop(now + .15);
     this.localVoice = null;
   }
-  async worldBark(clip, { distance = 0, pan = 0, gain = 1 } = {}) {
-    if (!this.worldAudible(distance, 13) || typeof clip !== 'string' || !/^[a-z0-9][a-z0-9-]{0,69}$/.test(clip) ||
-        this.voice || this.voiceRequest || this.localVoiceRequest || gain <= 0) return false;
+  trackWorldBark(indoors = false) {
+    if (indoors) {
+      if (this.localVoice || this.localVoiceRequest) this.stopWorldBark();
+      return;
+    }
+    const voice = this.localVoice;
+    if (!voice || this.ctx.currentTime < voice.nextMix) return;
+    const position = voice.locate();
+    if (!this.worldAudible(position?.distance, barkRange)) {
+      this.stopWorldBark();
+      return;
+    }
+    const now = this.ctx.currentTime;
+    voice.nextMix = now + .040;
+    voice.level.gain.setTargetAtTime(barkGain(position.distance), now, .065);
+    voice.stereo.pan.setTargetAtTime(stereoPan(position.pan), now, .065);
+  }
+  async worldBark(clip, locate) {
+    if (!this.worldAudible(locate()?.distance, barkRange) || typeof clip !== 'string' ||
+        !/^[a-z0-9][a-z0-9-]{0,69}$/.test(clip) || this.voice || this.voiceRequest || this.localVoiceRequest) return false;
     const now = this.ctx.currentTime;
     if (now < (this.nextWorldBark ?? 0)) return false;
     const request = { clip };
@@ -498,18 +518,19 @@ export class Soundscape {
     try {
       const buffer = await this.loadVoice(clip);
       if (this.localVoiceRequest !== request || this.ctx.currentTime - now > 1.5 ||
-          !this.worldAudible(distance, 13) || this.voice || this.voiceRequest) return false;
-      this.localVoiceRequest = null;
+          this.voice || this.voiceRequest) return false;
+      const position = locate();
+      if (!this.worldAudible(position?.distance, barkRange)) return false;
       this.stopWorldBark();
-      this.localVoice = this.playSample(buffer, {
-        bus: this.worldGain, pan: Number.isFinite(pan) ? pan : 0,
-        gain: .69 * clamp(gain, 0, 1) * (1 - clamp(distance, 0, 13) / 13) ** 2,
+      const selection = this.playSample(buffer, {
+        bus: this.worldGain, pan: stereoPan(position.pan), spatial: true, gain: barkGain(position.distance),
       });
+      this.localVoice = { ...selection, locate, nextMix: 0 };
       this.localVoiceStarts++;
       this.nextWorldBark = this.ctx.currentTime + Math.max(3.6, buffer.duration + 1.15);
-      const selection = this.localVoice;
+      const voice = this.localVoice;
       selection.source.addEventListener('ended', () => {
-        if (this.localVoice === selection) this.localVoice = null;
+        if (this.localVoice === voice) this.localVoice = null;
       }, { once: true });
       return true;
     } catch {

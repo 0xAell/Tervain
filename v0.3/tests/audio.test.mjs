@@ -263,3 +263,32 @@ test('voice cache shares in-flight recording loads and evicts the oldest unused 
   assert.ok(!audio.voiceBuffers.has('take-0'));
   assert.equal(audio.voiceLoads.size, 0);
 });
+
+test('a nearby line follows its speaker as the listener moves and stops out of range', async () => {
+  const { Soundscape } = await import('../src/sound.js');
+  const ramps = [];
+  let position = { distance: 2, pan: 0 };
+  const audio = Object.assign(Object.create(Soundscape.prototype), {
+    ctx: { currentTime: 1 }, playing: true, muted: false, localVoiceStarts: 0,
+    loadVoice: async () => ({ duration: 4 }),
+    playSample(_buffer, options) {
+      assert.equal(options.spatial, true);
+      assert.equal(options.pan, 0);
+      return {
+        source: { addEventListener() {}, stop: () => ramps.push('stop') },
+        level: { gain: { setTargetAtTime: gain => ramps.push(gain) } },
+        stereo: { pan: { setTargetAtTime: pan => ramps.push(pan) } },
+      };
+    },
+  });
+  assert.ok(await audio.worldBark('mara', () => position));
+  position = { distance: 6, pan: -.45 };
+  audio.trackWorldBark();
+  assert.ok(ramps[0] > 0 && ramps[0] < .69);
+  assert.equal(ramps[1], -.45);
+  audio.ctx.currentTime += .1;
+  position = { distance: 14, pan: -.6 };
+  audio.trackWorldBark();
+  assert.deepEqual(ramps.slice(-2), [0, 'stop']);
+  assert.equal(audio.localVoice, null);
+});

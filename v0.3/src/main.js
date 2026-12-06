@@ -356,7 +356,8 @@ function sayLiving(person, now, subtitle = false, event) {
   lastLivingClip = line.clip;
   heardLivingAt = now + (subtitle ? 12500 : 15000);
   person.barkTime = Math.min(3.2, line.durationSeconds);
-  void sound.worldBark(line.clip, worldSoundAt(person.group.position));
+  void sound.worldBark(line.clip, () =>
+    state.room < 0 && person.group.visible ? worldSoundAt(person.group.position) : null);
 }
 
 function refreshLiving(force = false, fresh = false) {
@@ -405,6 +406,7 @@ function refreshLiving(force = false, fresh = false) {
 
 function updateLifeAudio(now) {
   if (!life) return;
+  sound.trackWorldBark(state.room >= 0);
   if (state.room >= 0) {
     sound.updateLivingAudio({ hour: life.hour, activity: 0, encounter: false, indoors: true });
     view.wildlife.drainCues();
