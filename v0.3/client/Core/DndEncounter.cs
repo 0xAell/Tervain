@@ -274,12 +274,15 @@ public sealed class DndEncounter
     public int StepCost(DndSide actor) => IsHolding(actor) ? 2 : 1;
     public int TravelHexes(DndSide actor) => Movement / StepCost(actor);
 
+    internal bool WouldProvoke(DndSide actor, bool fromMeleeReach, bool toMeleeReach) =>
+        !disengaging && !IsHolding(actor) && fromMeleeReach && !toMeleeReach && CanReact(Other(actor));
+
     public bool TryStep(DndSide actor, bool fromMeleeReach, bool toMeleeReach, bool takeOpportunity = true)
     {
         int cost = StepCost(actor);
         if (!CanTakeTurn(actor) || IsGrappled(actor) || Movement < cost) return false;
         var opponent = Other(actor);
-        if (takeOpportunity && !disengaging && !IsHolding(actor) && fromMeleeReach && !toMeleeReach && CanReact(opponent))
+        if (takeOpportunity && WouldProvoke(actor, fromMeleeReach, toMeleeReach))
         {
             SetReaction(opponent, false);
             Attack(opponent, opportunity: true);

@@ -224,7 +224,8 @@ function contextFor(encounter, playerTurn, move) {
   }
   if (!playerTurn) return '';
   if (moving) return 'Moving…';
-  if (move) return `Move ${move.hexes} ${move.hexes === 1 ? 'hex' : 'hexes'} · ${player.remainingHexes - move.hexes} left`;
+  if (move) return `Move ${move.hexes} ${move.hexes === 1 ? 'hex' : 'hexes'} · ${player.remainingHexes - move.hexes} left` +
+    (move.provokes ? ' · Provokes a reaction attack' : '');
   if (hint) return hint;
   if (encounter.canWithdraw) return 'You can get away. Withdraw under Tactics.';
   if (encounter.grappled) return 'Grappled. Break free under Tactics.';

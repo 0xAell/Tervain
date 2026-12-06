@@ -944,7 +944,7 @@ export class ValeScene {
     this.objectHighlight = makeObjectHighlight(focusTones);
     this.destinationMark = makeTargetMark(scene, groundAt, environment.paper, false);
     this.combatArea = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({
-      color: pigment('Foam'), transparent: true, opacity: 0.36, depthWrite: false,
+      vertexColors: true, transparent: true, opacity: 0.36, depthWrite: false,
     }));
     this.combatArea.visible = false;
     this.combatArea.renderOrder = 2;
@@ -1320,19 +1320,23 @@ export class ValeScene {
   }
   setCombatArea(cells) {
     const radius = this.core.HexRadius() * .83;
-    const positions = [];
-    for (const { x, z, surface } of cells) {
+    const positions = [], colors = [];
+    const safe = new T.Color(pigment('Foam')), risk = new T.Color(pigment('Bronze'));
+    for (const { x, z, surface, provokes } of cells) {
       for (let side = 0; side < 6; side++) {
         for (const edge of [side, side + 1]) {
           const angle = Math.PI / 2 + edge * Math.PI / 3;
           const px = x + Math.cos(angle) * radius, pz = z + Math.sin(angle) * radius;
           positions.push(px, Math.max(surface, this.core.Height(px, pz)) + .027, pz);
+          const color = provokes ? risk : safe;
+          colors.push(color.r, color.g, color.b);
         }
       }
     }
     this.combatArea.geometry.dispose();
     this.combatArea.geometry = new T.BufferGeometry();
     this.combatArea.geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    this.combatArea.geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     this.combatArea.visible = positions.length > 0;
   }
   clearCombatEffects() {

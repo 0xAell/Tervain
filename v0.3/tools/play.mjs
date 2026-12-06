@@ -924,6 +924,19 @@ try {
     return [player.ac, player.athletics, enemy.ac, enemy.hp, enemy.athletics, strikeChance];
   }), [12, 0, 16, 18, 5, 25], 'A new traveler is at a severe disadvantage against trained Aldric');
   await spellPage.locator('#combat-context').filter({ hasText: '25% chance to hit' }).waitFor();
+  const exposed = await spellPage.evaluate(() => {
+    for (const cell of tervainQA.encounter.cells.filter(cell => cell.provokes)) {
+      const screen = tervainQA.projectWorld(cell.x, cell.z, 0);
+      const hit = tervainQA.pick(...screen);
+      if (document.elementFromPoint(...screen)?.id === 'world' && hit?.q === cell.q && hit?.r === cell.r &&
+          hit.site === undefined && hit.nodeId === undefined && hit.placementId === undefined) return screen;
+    }
+    return null;
+  });
+  assert.ok(exposed, 'An exposed step can be previewed in the live encounter');
+  await spellPage.mouse.move(...exposed);
+  await spellPage.locator('#combat-context').filter({ hasText: 'Provokes a reaction attack' }).waitFor();
+  await spellPage.mouse.move(1, 1);
   assert.equal(await spellPage.evaluate(() => tervainQA.encounter.attackBlock), '');
   await actionCues(spellPage, [
     ['[data-combat-action="attack"]', 'offense', 'attack'],

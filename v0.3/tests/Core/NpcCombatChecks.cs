@@ -93,6 +93,13 @@ internal static class NpcCombatChecks
             View(world) is { SpellSlots: 1, Enemy.Name: "Torren" } && world.GuardHp == DndEncounter.SentinelMaxHp && !world.TrySpendSharedSpellSlot(),
             "Torren can enter a tactical encounter on the west bank using the remaining shared spell slot");
 
+        var retreat = new SavedEncounter(Script(DndOpponent.Torren, 12, 20, 1, 13, 1).Capture(),
+            from.X, from.Y, target.X, target.Y, 5);
+        var retreating = Restore(seed with { Combat = retreat });
+        check(View(retreating).Cells.Any(cell => cell.Hexes == 1 && cell.Provokes) &&
+            retreating.CombatCommand("disengage") && View(retreating).Cells.All(cell => !cell.Provokes),
+            "the movement preview warns about reaction attacks and clears the warning after Disengage");
+
         var played = Script(DndOpponent.Torren, 12, 20, 1, 13, 1);
         played.TryGrapple(Player, true);
         var fixture = new SavedEncounter(played.Capture() with { SpellSlots = 1 }, from.X, from.Y, target.X, target.Y, 5);

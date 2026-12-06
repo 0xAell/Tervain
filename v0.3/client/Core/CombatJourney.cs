@@ -17,7 +17,7 @@ internal sealed record CombatActorView(string Name, int Hp, int MaxHp, int Ac, i
 {
     public int RemainingFeet => RemainingHexes * DndEncounter.HexFeet;
 }
-internal sealed record CombatCellView(int Q, int R, float X, float Z, float Surface, int Hexes, bool Melee)
+internal sealed record CombatCellView(int Q, int R, float X, float Z, float Surface, int Hexes, bool Melee, bool Provokes)
 {
     public int Feet => Hexes * DndEncounter.HexFeet;
 }
@@ -609,13 +609,20 @@ public sealed partial class Journey
         if (CombatMoving || battle is not { Outcome: DndOutcome.Ongoing, Turn: DndSide.Player, PlayerHp: > 0 }) return [];
         var start = HexCoordinates.FromPosition(Player);
         var enemy = HexCoordinates.FromPosition(CombatOpponentPosition);
-        var (costs, _) = CombatReach(start, enemy);
+        var (costs, parents) = CombatReach(start, enemy);
         return costs.Where(entry => entry.Value > 0).Select(entry =>
         {
             var at = entry.Key.Center();
             var surface = Math.Max(0, Vale.Surface(at, Built));
+            bool provokes = false;
+            for (var cell = entry.Key; cell != start; cell = parents[cell])
+            {
+                if (!battle.WouldProvoke(DndSide.Player, InMelee(parents[cell], enemy), InMelee(cell, enemy))) continue;
+                provokes = true;
+                break;
+            }
             return new CombatCellView(entry.Key.X, entry.Key.Z, at.X, at.Y, surface,
-                entry.Value / battle.StepCost(DndSide.Player), InMelee(entry.Key, enemy));
+                entry.Value / battle.StepCost(DndSide.Player), InMelee(entry.Key, enemy), provokes);
         }).ToArray();
     }
 
