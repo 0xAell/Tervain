@@ -698,7 +698,52 @@ async function checkAssemblyCoda() {
   }
 }
 
+async function checkAssemblyFreight() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => {
+      const key = 'tervain:0.3:reed-crossing:1';
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+        Version: 9, X: 16.55, Z: -2.65, Hp: 12, Built: true, GuardDown: true, Bell: true,
+        Town: { Briefed: true, WaystationReached: true },
+        Campaign: { Evidence: 7, Allocation: 'rotation', RoadOpen: true,
+          Expeditions: Array.from({ length: 3 }, () => ({ CompletedStops: 4, Decision: 'witness' })) },
+        ResidentClock: { Hours: 20, LastLongRest: -100, Locations: [] },
+        LivingVale: { ThroughMinute: 1200, Grain: 0, Fuel: 3, Stock: [0, 0, 0, 0],
+          Purses: [28, 5, 10, 12, 5, 2, 5, 0, 5, 10, 8, 3, 0, 2, 0, 0], Events: [], CrossingDay: 0 },
+      }));
+    });
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.waitForFunction(() => tervainQA.playing && tervainQA.guide.site === 32);
+    await page.locator('#objective').click();
+    await page.getByRole('dialog', { name: 'The Gathering of Witnesses' })
+      .getByRole('button', { name: 'The Iron Charter', exact: true }).click({ timeout: routeTimeout });
+    await page.waitForFunction(() => tervainQA.town.campaign.ending === 'iron-charter');
+    assert.equal(await page.evaluate(() => tervainQA.living.events.some(event => event.kind === 'assembly-freight')), false);
+    await page.locator('#pause').click();
+    await page.locator('#town-jobs summary').click();
+    await page.getByRole('button', { name: 'Track Westbank market', exact: true }).click();
+    await page.locator('#resume').click();
+    await page.locator('#objective').click();
+    const stall = page.getByRole('dialog', { name: 'Westbank market' });
+    await stall.getByRole('button', { name: 'Wait until 07:25' }).click({ timeout: routeTimeout });
+    await stall.getByText('Today’s trade', { exact: true }).click();
+    await stall.getByText(/receives 2 extra grain from the Marcher freight charter/).waitFor();
+    await snap(page, 'assembly-freight-receipt');
+    await stall.getByRole('button', { name: 'Wait one hour' }).click({ timeout: routeTimeout });
+    await stall.getByText(/8 on the stall/).waitFor();
+    await snap(page, 'assembly-freight-market');
+    console.log('The Iron Charter vote sends two extra grain on the following morning and stocks eight loaves.');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await checkAssemblyFreight();
   await checkAssemblyCoda();
   await checkExpeditionGuidance();
   await checkCouncilTrade();

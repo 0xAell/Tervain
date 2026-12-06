@@ -344,6 +344,7 @@ public sealed partial class Journey
         }
         else if (site == NeonExpeditions.Finale.Site)
         {
+            AdvanceLivingVale();
             campaign = campaign with { Ending = id };
             RememberWriting("assembly-ledger");
             voice = NeonExpeditions.Endings.First(choice => choice.Id == id).Voice;

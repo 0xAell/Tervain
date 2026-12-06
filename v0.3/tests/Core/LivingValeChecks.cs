@@ -236,6 +236,23 @@ internal static class LivingValeChecks
             quarryMarket.Events.Any(e => e is { Actor: "runner", Good: "stone", Kind: "delivery" }) &&
             Good(Read(Restore(Snapshot(quarryWithStone))), "stone").Stock == Good(quarryMarket, "stone").Stock,
             "the quarry sends a visible courier whose stone joins market stock and persists through saves");
+        Journey AfterAssembly(string ending) => Advance(Restore(allocationStart with
+        {
+            Town = new(Briefed: true, WaystationReached: true),
+            Campaign = new(Evidence: 7, Allocation: "rotation", RoadOpen: true, Ending: ending,
+                Expeditions: NeonExpeditions.Regions.Select(region => new SavedExpedition(region.Stops.Length, "witness")).ToArray()),
+            LivingVale = emptyOven,
+        }), 24 + 7.75);
+        var charter = Read(AfterAssembly("iron-charter"));
+        var ledger = Read(AfterAssembly("open-ledger"));
+        var stillWater = Read(AfterAssembly("still-water"));
+        check(charter.Events.Any(e => e.Kind == "assembly-freight" && e.Quantity == 2) &&
+            ledger.Events.Any(e => e.Kind == "assembly-freight" && e.Quantity == 1) &&
+            !stillWater.Events.Any(e => e.Kind == "assembly-freight") &&
+            Good(charter, "bread").Stock > Good(ledger, "bread").Stock &&
+            Good(ledger, "bread").Stock > Good(stillWater, "bread").Stock &&
+            stillWater.WaterSupply.Contains("no outside shipment"),
+            "Assembly agreements have distinct freight deliveries and leave the local rotation intact");
         var afterBell = At(7.6, bell: true);
         var beyond = Read(Advance(afterBell, 24 + 14.8));
         check(Actor(beyond, "pilgrim") is { Visible: true, X: > 9 } &&

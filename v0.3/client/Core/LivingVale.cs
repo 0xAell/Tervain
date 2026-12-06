@@ -335,7 +335,15 @@ public sealed partial class Journey
         AddMarketEvent(minute, "purchase", buyer, LivingGoods[index].Id, 1, description);
     }
 
-    string OvenWaterSupply => campaign.Allocation switch
+    string OvenWaterSupply => LocalWaterSupply + (campaign.Ending switch
+    {
+        "iron-charter" => " The Marcher charter sends two grain on the road each morning.",
+        "open-ledger" => " The councils share one grain on alternating mornings.",
+        "still-water" => " There is no outside shipment. The households keep their shared draw.",
+        _ => "",
+    });
+
+    string LocalWaterSupply => campaign.Allocation switch
     {
         "rillford" => "The mill has first draw. The baker receives a full grain delivery.",
         "quarry" => "The quarry has first draw. Westbank receives quarry stone. The baker uses grain already on hand.",
@@ -349,6 +357,13 @@ public sealed partial class Journey
         "quarry" => 0,
         "rotation" => 2,
         _ => Bell ? 3 : day % 2,
+    };
+
+    int AssemblyGrain(int day) => campaign.Ending switch
+    {
+        "iron-charter" => 2,
+        "open-ledger" when day % 2 == 1 => 1,
+        _ => 0,
     };
 
     int QuarryShipment => campaign.Allocation switch { "quarry" => 4, "rotation" => 2, _ => 0 };
@@ -380,6 +395,14 @@ public sealed partial class Journey
                 else if (campaign.Allocation == "quarry")
                     AddMarketEvent(minute, "grain-shortage", Local.Baker, "", 1,
                         "No mill grain arrives while the quarry takes first draw.");
+                int imported = Math.Min(StockLimit - livingGrain, AssemblyGrain(day));
+                if (imported > 0)
+                {
+                    livingGrain += imported;
+                    string shipment = campaign.Ending == "iron-charter" ? "the Marcher freight charter" : "the councils’ shared cart";
+                    AddMarketEvent(minute, "assembly-freight", Local.Baker, "grain", imported,
+                        $"Merrit receives {imported} extra grain from {shipment}.");
+                }
                 livingFuel = Math.Min(StockLimit, livingFuel + (Bell ? 2 : 1 - day % 2));
                 if (Bell) livingPurses[(int)Local.Trader] = Math.Min(36, livingPurses[(int)Local.Trader] + 7);
                 break;
