@@ -164,11 +164,28 @@ export class Soundscape {
       this.dialogue.connect(this.master);
       this.worldGain = ctx.createGain();
       this.worldGain.gain.value = .58;
-      const softenWorld = ctx.createBiquadFilter();
+      const softenWorld = this.softenWorld = ctx.createBiquadFilter();
       softenWorld.type = 'lowpass';
       softenWorld.frequency.value = 3800;
       softenWorld.Q.value = .42;
-      this.worldGain.connect(softenWorld).connect(this.master);
+      this.exteriorLeak = ctx.createGain();
+      this.worldGain.connect(softenWorld).connect(this.exteriorLeak).connect(this.master);
+      this.interiorSteps = Object.fromEntries([
+        ['wood', .018, .12, 1250],
+        ['stone', .029, .20, 1950],
+      ].map(([material, arrival, amount, cutoff]) => {
+        const direct = ctx.createGain();
+        const reflection = ctx.createDelay(.05);
+        reflection.delayTime.value = arrival;
+        const damp = ctx.createBiquadFilter();
+        damp.type = 'lowpass';
+        damp.frequency.value = cutoff;
+        const level = ctx.createGain();
+        level.gain.value = amount;
+        direct.connect(this.gain);
+        direct.connect(reflection).connect(damp).connect(level).connect(this.gain);
+        return [material, direct];
+      }));
       this.music = new ValeMusic(ctx, this.master);
       this.loops = ['audio/ferry-current.m4a', 'audio/water.mp3'].map((url, i) => {
         const media = new Audio();
@@ -198,6 +215,8 @@ export class Soundscape {
     if (sheltered !== this.sheltered) {
       this.sheltered = sheltered;
       this.riverFilter.frequency.setTargetAtTime(sheltered ? 520 : 1650, now, .20);
+      this.softenWorld.frequency.setTargetAtTime(sheltered ? 880 : 3800, now, .075);
+      this.exteriorLeak.gain.setTargetAtTime(sheltered ? .19 : 1, now, .095);
       this.music.setShelter(sheltered);
       if (sheltered) this.stopWorldBark();
     }
@@ -545,7 +564,10 @@ export class Soundscape {
     const material = surfaceAt(state);
     const key = 'step-' + material;
     const variation = [1, 0.94, 1.035, 0.977, 1.06][this.footsteps++ % 5];
-    const options = { gain: clamp(state.speed / 4.55, 0.54, 1), rate: variation, pan: planted ? -0.075 : 0.075 };
+    const options = {
+      gain: clamp(state.speed / 4.55, 0.54, 1), rate: variation, pan: planted ? -0.075 : 0.075,
+      bus: state.room >= 0 ? this.interiorSteps[material] : this.gain,
+    };
     if (this.playRecording(key, options)) return;
     let buffer = this.combatBuffers.get(key);
     if (!buffer) {

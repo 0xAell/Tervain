@@ -1,5 +1,7 @@
+export const interiorFloor = (room) => room === 2 ? 'stone' : 'wood';
+
 export function footSurface(core, { x, z, built, room }) {
-  if (room >= 0) return 'wood';
+  if (room >= 0) return interiorFloor(room);
   if (built && core.DeckAt(x, z)) return 'wood';
   const bank = core.Bank(x, z);
   const track = Math.abs(z - (0.45 * Math.sin(x * 0.57) + 0.55));

@@ -538,11 +538,21 @@ async function checkInteriorLayouts() {
           Version: 9, X: x, Z: z, Hp: 3, Built: true, GuardDown: true, Bell: true, Town: { Briefed: true },
         }));
       }, site);
-      await page.goto(base.href);
+      await page.goto(audible.href);
       await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
       await page.locator('#nearby-action').filter({ hasText: site.name }).waitFor();
       await page.keyboard.press('f');
       await page.waitForFunction(id => tervainQA.state.room === id, site.id);
+      const footsteps = await page.evaluate(() => tervainQA.audio.effects.footsteps);
+      await page.keyboard.down('w');
+      try {
+        await page.waitForFunction(({ footsteps, material }) => {
+          const effects = tervainQA.audio.effects;
+          return effects.footsteps > footsteps && effects.last === 'step-' + material;
+        }, { footsteps, material: site.id === 2 ? 'stone' : 'wood' }, { timeout: 5000 });
+      } finally {
+        await page.keyboard.up('w');
+      }
       await snap(page, site.id === 1 ? 'reedhouse-layout' : 'waystation-layout');
       const screen = await page.waitForFunction((id) => {
         const aim = id === 1 ? [1.9, -1.65, .45] : [0, -.14, .65];

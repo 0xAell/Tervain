@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { interiorFloor } from './foot-surface.js';
 import { box, beam, lantern, part } from './models.js';
 
 const styles = [
@@ -100,7 +101,7 @@ function window(group, style, x, width) {
 }
 
 function shell(group, style, roomId) {
-  floor(group, style, roomId === 2);
+  floor(group, style, interiorFloor(roomId) === 'stone');
   box(group, style.wall, 0, 1.16, -2.72, 6.82, 2.32, .23);
   box(group, style.wall, -3.35, 1.16, 0, .22, 2.32, 5.66);
   box(group, style.trim, 0, .09, -2.57, 6.67, .18, .11);
