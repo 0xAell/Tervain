@@ -260,7 +260,10 @@ internal static class NpcCombatChecks
         check(Vale.WaterDepth(from, false) == 0 && Vale.WaterDepth(wet, false) > .027f && view is { Player.RemainingHexes: 6 } &&
             view.Cells.Any(cell => cell.Q == shallows.X && cell.R == shallows.Z && cell.Hexes == 1) &&
             !view.Cells.Any(cell => cell.Q == channel.X && cell.R == channel.Z) &&
-            !game.Go(deep.X, deep.Y) && game.Go(wet.X, wet.Y),
+            !game.Go(deep.X, deep.Y) && View(game).Hint.Contains("too deep") &&
+            !game.Go(target.X, target.Y) && View(game).Hint.Contains("foe occupies") &&
+            !game.CombatCommand("attack") && View(game).Hint == view.AttackBlock &&
+            game.Go(wet.X, wet.Y),
             "tactical reach charges one for an adjacent wading hex and rejects deep water");
         for (int frame = 0; frame < 100 && game.CombatMoving; ++frame) game.Tick(1f / 60f, 0, 0, false);
         check(game.Player == wet && View(game) is { Player.RemainingHexes: 5 },

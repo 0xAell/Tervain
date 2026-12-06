@@ -238,7 +238,8 @@ function contextFor(encounter, playerTurn, move) {
     (move.provokes ? ' · Provokes a reaction attack' : '');
   if (hint) return hint;
   if (encounter.canWithdraw) return 'You can get away. Withdraw under Tactics.';
-  if (encounter.grappled) return 'Grappled. Break free under Tactics.';
+  if (encounter.grappled) return encounter.canEscape ? 'Grappled. Break free under Tactics.' :
+    'Grappled. You need an action to break free.';
   if (encounter.holding) return `Holding ${enemy.name}. Release is free.`;
   if (player.prone) return `Prone. Stand costs ${encounter.standHexes} movement.`;
   if (!player.action) return player.remainingHexes > 0 ? 'Action spent. You can still move.' : 'Action spent. End your turn.';
@@ -516,6 +517,8 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
     if (!event.repeat) {
       const button = actions[action].button;
       if (!button.hidden && !button.disabled) button.click();
+      else if (displayed.phase === 'active' && action === 'attack' && displayed.attackBlock)
+        showResolution({ text: displayed.attackBlock, tone: 'neutral' });
     }
     event.preventDefault();
     return true;

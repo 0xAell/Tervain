@@ -1467,6 +1467,10 @@ try {
   assert.equal(await spellPage.evaluate(() => tervainQA.audio.voice.starts), 0, 'A restored encounter does not replay the warning');
   assert.equal(await spellPage.evaluate(() => tervainQA.combatEffects.started), 0, 'Reload restores the spent slot without replaying its effect');
   assert.equal(await spellPage.evaluate(() => tervainQA.encounter.player.action), false);
+  await spellPage.locator('#world').focus();
+  await spellPage.keyboard.press('f');
+  await spellPage.locator('#combat-latest').filter({ hasText: 'Your action is already spent.' }).waitFor();
+  assert.equal(await spellPage.evaluate(() => tervainQA.combatEffects.started), 0);
   await nextSpellTurn(1);
   await cast('sacred-flame', 1);
   await nextSpellTurn(2);

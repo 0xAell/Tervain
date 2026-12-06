@@ -170,6 +170,11 @@ public sealed partial class Journey
             RefreshBattle();
             return true;
         }
+        if (command is ("attack" or "subdue") && AttackBlock() is { Length: > 0 } attackBlock)
+        {
+            SetCombatHint(attackBlock);
+            return false;
+        }
         if (CombatMoving) return false;
         if (command == "continue" && battle.Outcome == DndOutcome.Victory)
         {
@@ -230,11 +235,7 @@ public sealed partial class Journey
         };
         if (action == null) return false;
         int previousHealth = battle.OpponentHp;
-        if (!battle.TryAction(DndSide.Player, action.Value, InMelee()))
-        {
-            if (action is DndAction.Attack or DndAction.Subdue && !InMelee()) SetCombatHint("Move next to your opponent to attack.");
-            return false;
-        }
+        if (!battle.TryAction(DndSide.Player, action.Value, InMelee())) return false;
         if (action is DndAction.Attack or DndAction.Subdue)
         {
             strike = .46f;
@@ -360,10 +361,25 @@ public sealed partial class Journey
         var start = HexCoordinates.FromPosition(Player);
         var goal = HexCoordinates.FromPosition(new(x, z));
         if (start == goal) return false;
-        var (costs, cameFrom) = CombatReach(start, HexCoordinates.FromPosition(CombatOpponentPosition));
+        var opponent = HexCoordinates.FromPosition(CombatOpponentPosition);
+        var center = goal.Center();
+        var travel = battle.TravelHexes(DndSide.Player);
+        string blocked = battle.OpponentHolding ? "You’re grappled. Break free before moving." :
+            goal == opponent && !battle.PlayerHolding ? "Your foe occupies that hex." :
+            supporter is { Returning: false } && goal == HexCoordinates.FromPosition(supporter.At) ? "Your ally occupies that hex." :
+            Vale.WaterDepth(center, Built) > Vale.MaxWadeDepth ? "The water is too deep to cross here." :
+            !Vale.CanStand(center, Built, Blocks) ? "You can’t stand on that hex." :
+            travel == 0 ? "You have no movement left." :
+            start.DistanceTo(goal) > travel ? $"That hex is out of reach with {travel} movement left." : null;
+        if (blocked != null)
+        {
+            SetCombatHint(blocked);
+            return false;
+        }
+        var (costs, cameFrom) = CombatReach(start, opponent);
         if (!costs.ContainsKey(goal))
         {
-            SetCombatHint("That hex is blocked or beyond the movement you have left.");
+            SetCombatHint("No clear route reaches that hex with your remaining movement.");
             return false;
         }
         QueueCombatPath(start, goal, cameFrom);
@@ -560,6 +576,19 @@ public sealed partial class Journey
         else EndCombatTurn(DndSide.Sentinel);
     }
 
+    string AttackBlock()
+    {
+        if (battle.Outcome != DndOutcome.Ongoing) return "";
+        if (battle.Turn != DndSide.Player) return "Wait for your turn.";
+        if (Hp <= 0) return "The Traveler is down.";
+        if (CombatMoving) return "Finish moving first.";
+        if (!battle.ActionAvailable) return "Your action is already spent.";
+        if (InMelee()) return "";
+        var (range, _) = SpellTarget(true);
+        return range <= 1 ? "An obstacle blocks your weapon." :
+            $"Your foe is {range} hexes away. Melee requires an adjacent hex.";
+    }
+
     public string ReadCombat()
     {
         if (battle == null) return "null";
@@ -568,13 +597,7 @@ public sealed partial class Journey
         bool canAct = phase == "active" && playerTurn && Hp > 0 && battle.ActionAvailable && !CombatMoving;
         bool melee = canAct && InMelee();
         var (targetRangeHexes, visible) = SpellTarget(phase == "active");
-        string attackBlock = phase != "active" ? "" :
-            !playerTurn ? "Wait for your turn." :
-            Hp <= 0 ? "The Traveler is down." :
-            CombatMoving ? "Finish moving first." :
-            !battle.ActionAvailable ? "Your action is already spent." :
-            melee ? "" : targetRangeHexes == 1 ? "An obstacle blocks your weapon." :
-            $"Your foe is {targetRangeHexes} hexes away. Melee requires an adjacent hex.";
+        string attackBlock = AttackBlock();
         var spells = DndEncounter.Spells.Select(spell =>
         {
             string reason = CombatMoving ? "Finish moving first." : battle.SpellBlock(spell, targetRangeHexes, visible);
@@ -613,7 +636,7 @@ public sealed partial class Journey
 
     CombatCellView[] ReachableCombatCells()
     {
-        if (CombatMoving || battle is not { Outcome: DndOutcome.Ongoing, Turn: DndSide.Player, PlayerHp: > 0 }) return [];
+        if (CombatMoving || battle is not { Outcome: DndOutcome.Ongoing, Turn: DndSide.Player, PlayerHp: > 0, OpponentHolding: false }) return [];
         var start = HexCoordinates.FromPosition(Player);
         var enemy = HexCoordinates.FromPosition(CombatOpponentPosition);
         var (costs, parents) = CombatReach(start, enemy);
