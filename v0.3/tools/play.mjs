@@ -1035,6 +1035,11 @@ try {
   await page.locator('#resume').click();
   await stage(() => tervainQA.state.objective === 15);
   await page.locator('#story-caption').filter({ hasText: 'Sister Edda Sorn' }).waitFor({ timeout: routeTimeout });
+  await page.locator('#pause').click();
+  const waterEvidence = page.locator('#journal-campaign details');
+  await waterEvidence.getByText('Water dispute evidence · 1/3', { exact: true }).click();
+  await waterEvidence.getByText(/flood silt and admitted she missed the inspection/).waitFor();
+  await page.locator('#resume').click();
   console.log('Reported at the waystation and followed Sister Edda’s voiced lead into The Dry Bell.');
   // Release the desktop WebGL context before a small software-rendering runner starts the phone.
   await ctx.close();

@@ -13,7 +13,7 @@ public sealed record SavedCampaign(int Evidence = 0, int SluiceRoll = 0, string 
 internal sealed record CampaignChoice(string Id, string Label, string Voice, string Requirement = "", string Consequence = "");
 internal sealed record CampaignScene(int Site, string Title, string Voice, CampaignChoice[] Choices, string Evidence = "");
 internal sealed record CampaignStatus(string Chapter, int Seals, string Allocation, string Ending, string EndingTitle,
-    bool SentinelReleased, string[] Witnesses);
+    bool SentinelReleased, string[] Witnesses, string[] EvidenceNotes, bool ReadyForCouncil);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(CampaignScene))]
@@ -107,9 +107,16 @@ public sealed partial class Journey
             var decision = region.Choices.FirstOrDefault(choice => choice.Id == campaign.Expeditions[index].Decision);
             return decision == null ? $"{region.Name} · pending" : $"{region.Name} · {60 + decision.Standing}% standing";
         }).ToArray();
+        var notes = new List<string>();
+        if (HasEvidence(IntakeEvidence)) notes.Add("Spring intake · Edda found flood silt and admitted she missed the inspection.");
+        if (HasEvidence(SluiceEvidence))
+            notes.Add(campaign.SluiceRoll + InvestigationModifier >= SluiceDc
+                ? "Cracked sluice · You found a fresh split in the support. The village side-channel draws from what remains."
+                : "Cracked sluice · Ila’s chalk marks show where the flood cracked the support. The village cut takes more of the flow.");
+        if (HasEvidence(PermitEvidence)) notes.Add("Quarry permit · Darin admits the crew worked past the permit date. Their pay depended on it.");
         return new(chapter, ExpeditionSeals, campaign.Allocation, campaign.Ending,
             NeonExpeditions.Endings.FirstOrDefault(choice => choice.Id == campaign.Ending)?.Label ?? "",
-            SentinelReleased, witnesses);
+            SentinelReleased, witnesses, notes.ToArray(), HasEvidence(AllEvidence) && campaign.Allocation == "");
     }
 
     string CampaignObjectiveTitle(int site) => site switch

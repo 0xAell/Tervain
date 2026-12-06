@@ -16,6 +16,24 @@ function showCampaign(campaign) {
   const heading = document.createElement('strong');
   heading.textContent = campaign.endingTitle || campaign.chapter;
   section.replaceChildren(heading);
+  if (campaign.evidenceNotes?.length) {
+    const evidence = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = `Water dispute evidence · ${campaign.evidenceNotes.length}/3`;
+    const notes = document.createElement('ul');
+    for (const fact of campaign.evidenceNotes) {
+      const item = document.createElement('li');
+      item.textContent = fact;
+      notes.append(item);
+    }
+    evidence.append(summary, notes);
+    section.append(evidence);
+  }
+  if (campaign.readyForCouncil) {
+    const next = document.createElement('p');
+    next.textContent = 'Bring the three accounts to the water council.';
+    section.append(next);
+  }
   if (!campaign.allocation) return;
 
   const seals = document.createElement('p');

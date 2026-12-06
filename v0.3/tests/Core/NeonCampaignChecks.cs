@@ -57,6 +57,10 @@ internal static class NeonCampaignChecks
             failed.Any(line => line.Contains("d20 1 + 2 = 3") && line.Contains("DC 11")) &&
             failed.Contains("story|dry-sluice-marked"), "a failed Investigation roll still yields witness evidence through Ila's distinct fallback");
         game = Reload(game);
+        var evidence = JsonSerializer.Deserialize(game.ReadTown(), TownDisplayContext.Default.TownView).Campaign;
+        check(evidence.EvidenceNotes.Length == 2 && evidence.EvidenceNotes.Any(note => note.Contains("Ila’s chalk")) &&
+            evidence.EvidenceNotes.Any(note => note.Contains("permit date")) && !evidence.ReadyForCouncil,
+            "the journal remembers only the evidence heard or found, including Ila’s fallback after a failed roll");
         Visit(game, Sluice);
         check(Snapshot(game).Campaign is { Evidence: 6, SluiceRoll: 1 } &&
             !Notices(game).Any(line => line.StartsWith("story|dry-sluice", StringComparison.Ordinal)),
