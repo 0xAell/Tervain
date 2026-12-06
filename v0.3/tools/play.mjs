@@ -333,6 +333,22 @@ async function checkMarketRestitution() {
     const restriction = stall.locator('#market-restriction');
     assert.equal(await restriction.isVisible(), true);
     assert.match(await restriction.textContent(), /violence complaint/);
+    await page.setViewportSize({ width: 340, height: 480 });
+    const layout = await stall.evaluate(panel => {
+      const content = panel.querySelector('.market-content');
+      const summary = panel.querySelector('.market-summary');
+      const footer = panel.querySelector('.market-controls');
+      const before = [summary.getBoundingClientRect().top, footer.getBoundingClientRect().top];
+      content.scrollTop = content.scrollHeight;
+      const frame = panel.getBoundingClientRect();
+      return {
+        scroll: content.scrollTop,
+        fixed: before[0] === summary.getBoundingClientRect().top && before[1] === footer.getBoundingClientRect().top,
+        fits: frame.left >= 0 && frame.top >= 0 && frame.right <= innerWidth && frame.bottom <= innerHeight,
+      };
+    });
+    assert.ok(layout.scroll > 0 && layout.fixed && layout.fits, 'Market stock scrolls inside a compact panel with a fixed summary and footer');
+    await page.setViewportSize({ width: 1120, height: 700 });
     await stall.getByRole('button', { name: 'Close market' }).click();
     await follow('The Westbank record');
     await page.waitForFunction(() => tervainQA.town.jobs.find(job => job.id === 'westbank-justice')?.status === 'complete',

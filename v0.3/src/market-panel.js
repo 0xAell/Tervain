@@ -11,8 +11,10 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
   panel.id = 'market-panel';
   panel.setAttribute('aria-labelledby', 'market-title');
   panel.innerHTML = `<header><h2 id="market-title">Westbank market</h2><button type="button" data-market-close aria-label="Close market">Close</button></header>
-    <p id="market-clock"></p><div class="market-content">
-      <p id="market-wallet"></p><p id="market-restriction" role="status" hidden></p><ul id="market-stock" aria-label="Market stock"></ul>
+    <div class="market-summary">
+      <p id="market-clock"></p><p id="market-wallet"></p><p id="market-restriction" role="status" hidden></p>
+    </div><div class="market-content">
+      <ul id="market-stock" aria-label="Market stock"></ul>
       <details><summary>Today’s trade</summary><p id="market-oven"></p><ul id="market-trade"></ul></details>
     </div><div class="market-controls"><p id="market-receipt" role="status" aria-atomic="true"></p>
       <button type="button" id="market-wait" data-action-tone="turn">Wait one hour</button></div>`;
