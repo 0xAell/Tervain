@@ -352,7 +352,52 @@ async function checkTouchReactionPreview() {
   }
 }
 
+async function checkPartialCombatLoot() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => {
+      const x = -18 * .56 * .8660254, z = 3.36;
+      const key = 'tervain:0.3:reed-crossing:1';
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+        Version: 9, X: x, Z: z, Hp: 12, Town: { Briefed: true },
+        World: { Inventory: [{ Id: 'wood', Count: 998 }, { Id: 'rope', Count: 999 }] },
+        Combat: { PlayerX: x, PlayerZ: z, GuardX: -17 * .56 * .8660254, GuardZ: 4.2, ResidentSite: 5,
+          Battle: { RandomState: 1, Turn: 0, Round: 1, PlayerInitiative: 20, SentinelInitiative: 1,
+            PlayerHp: 12, SentinelHp: 1, Movement: 30, ActionAvailable: true, Events: [] } },
+      }));
+    });
+    const resume = () => page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.goto(base.href);
+    await resume();
+    await page.waitForFunction(() => tervainQA.encounter?.canAttack);
+    await page.locator('[data-combat-action="attack"]').click();
+    await page.locator('#combat-context').filter({ hasText: '1 of 3 fit in your pack.' }).waitFor();
+    await page.locator('[data-combat-action="loot"]').click();
+    await page.waitForFunction(() => tervainQA.state.timber === 999 && !tervainQA.encounter);
+    await page.reload();
+    await resume();
+    await page.waitForFunction(() => tervainQA.playing && tervainQA.loot.some(body => body.id === 5 && body.takeable === 0));
+    const belongings = await page.evaluate(() => {
+      const body = tervainQA.loot.find(body => body.id === 5);
+      for (const lift of [.3, .15, .5, .05]) {
+        const at = tervainQA.projectWorld(body.x, body.z, lift);
+        if (document.elementFromPoint(...at)?.id === 'world' && tervainQA.pick(...at)?.lootId === 5) return at;
+      }
+      return null;
+    });
+    assert.ok(belongings, 'The leftover possessions are still selectable after reload');
+    await page.mouse.click(...belongings);
+    await page.locator('#target-detail').filter({ hasText: 'Pack full' }).waitFor();
+    console.log('Combat loot previews partial capacity and preserves the leftover supplies on reload.');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await checkPartialCombatLoot();
   await checkTouchReactionPreview();
   await checkMarketRestitution();
   await checkShelterRest();

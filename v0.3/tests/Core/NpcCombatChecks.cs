@@ -210,6 +210,13 @@ internal static class NpcCombatChecks
             World = initial.World with { Inventory = [new("wood", 998), new("rope", 999)] } });
         check(game.CombatCommand("attack") && game.ResidentCondition(5) == "dead" && game.NearLoot() == 5,
             "a lethal hit makes the resident’s belongings reachable on the actual combat hex");
+        var preview = JsonSerializer.Deserialize(game.ReadLoot(), WorldDisplayContext.Default.LootViewArray).Single();
+        check(preview.Items.Sum(item => item.Count) == 3 && preview.Takeable == 1,
+            "the loot preview shows the full contents and how much fits before ending combat");
+        var full = Restore(Snapshot(game) with { World = Snapshot(game).World with
+            { Inventory = [new("wood", 999), new("rope", 999)] } });
+        check(!full.VisitLoot(5) && View(full)?.Phase == "victory",
+            "a full pack keeps the victory panel and loot in place");
         var loot = Snapshot(game).World.Loot.Single();
         check(loot.Id == 5 && loot.X == at.X && loot.Z == at.Y && loot.Items.Sum(item => item.Count) == 3 &&
             game.VisitLoot(5) && View(game) == null && game.Timber == 999,
@@ -218,7 +225,7 @@ internal static class NpcCombatChecks
         var partial = Snapshot(game);
         var reopened = Restore(partial);
         var retained = Snapshot(reopened).World.Loot.Single();
-        check(retained.Items.Sum(item => item.Count) == 2 && reopened.VisitLoot(5) && reopened.Timber == 999 &&
+        check(retained.Items.Sum(item => item.Count) == 2 && !reopened.VisitLoot(5) && reopened.Timber == 999 &&
             Snapshot(reopened).World.Loot.Single().Items.Sum(item => item.Count) == 2,
             "a full or retried pickup does not remove items left behind, and the partial stack survives reload");
 

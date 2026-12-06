@@ -577,7 +577,7 @@ function refreshCombat({ restored = false } = {}) {
     keys.clear();
     showStatus('');
   }
-  combatUI.update(encounter, !!victoryLoot());
+  combatUI.update(encounter, victoryLoot());
 }
 function victoryLoot() {
   if (encounter?.phase !== 'victory') return null;
@@ -629,8 +629,12 @@ function targetInfo(hit) {
   }
   if (hit?.lootId !== undefined) {
     const loot = view.loot.get(hit.lootId);
-    return loot && { name: loot.name, detail: loot.items.map(item => `${item.count} ${item.name}`).join(' · '),
-      action: 'Loot', tone: 'storage', icon: 'inventory' };
+    if (!loot) return null;
+    const contents = loot.items.map(item => `${item.count} ${item.name}`).join(' · ');
+    const total = loot.items.reduce((sum, item) => sum + item.count, 0);
+    const room = loot.takeable === 0 ? 'Pack full' : loot.takeable < total ? `${loot.takeable} of ${total} fit` : '';
+    return { name: loot.name, detail: [contents, room].filter(Boolean).join(' · '),
+      action: 'Loot', disabled: loot.takeable === 0, tone: 'storage', icon: 'inventory' };
   }
   if (hit?.roomAction) {
     if (state.room < 0) return null;

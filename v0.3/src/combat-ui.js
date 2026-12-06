@@ -336,13 +336,21 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
   let caption = '';
   let voiceCaptionTimer;
   let displayed;
+  let availableLoot;
   let preview, confirmTouch = false;
 
   function updateContext() {
     if (!displayed) return;
     const playerTurn = displayed.phase === 'active' && displayed.turn === 'player';
     const move = preview && playerTurn && displayed.cells.find(({ q, r }) => q === preview.q && r === preview.r);
-    const hint = contextFor(displayed, playerTurn, move);
+    let hint = contextFor(displayed, playerTurn, move);
+    if (availableLoot && displayed.phase === 'victory') {
+      const supplies = availableLoot.items.map(item => `${item.count} ${item.name}`).join(', ');
+      const total = availableLoot.items.reduce((sum, item) => sum + item.count, 0);
+      const room = availableLoot.takeable === 0 ? 'Pack full.' :
+        availableLoot.takeable < total ? `${availableLoot.takeable} of ${total} fit in your pack.` : '';
+      hint += ` ${supplies}. ${room}`.trimEnd();
+    }
     write(context, move && confirmTouch ? hint + ' · Tap this hex again to move' : hint);
   }
 
@@ -374,7 +382,8 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
     if (result) resolutionTimer = setTimeout(() => showResolution(null), 2600);
   }
 
-  function update(encounter, hasLoot = false) {
+  function update(encounter, loot = null) {
+    availableLoot = loot;
     const previous = displayed;
     displayed = encounter;
     const visible = !!encounter && encounter.phase !== 'inactive';
@@ -455,9 +464,10 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
     if (actions.end.icon.getAttribute('src') !== endIcon) actions.end.icon.src = endIcon;
     actions.end.button.title = phase === 'victory' ? 'Return to exploring the Vale.' : 'Let the next combatant take a turn.';
     actions.retry.button.hidden = phase !== 'defeat';
-    actions.loot.button.hidden = phase !== 'victory' || !hasLoot;
-    actions.loot.button.classList.toggle('combat-emphasis', hasLoot && phase === 'victory');
-    if (hasLoot && phase === 'victory') actions.end.button.classList.remove('combat-emphasis');
+    actions.loot.button.hidden = phase !== 'victory' || !loot;
+    actions.loot.button.disabled = loot?.takeable === 0;
+    actions.loot.button.classList.toggle('combat-emphasis', !!loot?.takeable && phase === 'victory');
+    if (loot?.takeable && phase === 'victory') actions.end.button.classList.remove('combat-emphasis');
     write(actions.retry.label, encounter.recoverLabel || 'Get back up');
     updateContext();
 

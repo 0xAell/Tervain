@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -7,7 +8,7 @@ using BitCraft;
 namespace Tervain;
 
 public sealed record SavedLoot(int Id, float X, float Z, SavedStack[] Items);
-internal sealed record LootView(int Id, string Name, float X, float Z, float Surface, bool Near, ItemAmount[] Items);
+internal sealed record LootView(int Id, string Name, float X, float Z, float Surface, bool Near, ItemAmount[] Items, int Takeable);
 
 public sealed partial class Journey
 {
@@ -50,10 +51,12 @@ public sealed partial class Journey
     bool LootAvailable() => !IsIndoors && Hp > 0 && (battle == null || battle.Outcome == DndOutcome.Victory);
     bool InLootReach(LootBody body) => Vale.InReach(Player, body.At, LootReach, Built, Blocks);
 
+    int TakeableLoot(LootBody body) => PocketItems.Sum(item => Math.Min(body.Items.Count(item), inventory.RoomFor(item)));
+
     public string ReadLoot() => JsonSerializer.Serialize(IsIndoors ? [] : loot.Values
         .Where(body => body.HasItems).OrderBy(body => body.Id)
         .Select(body => new LootView(body.Id, LootName(body.Id), body.At.X, body.At.Y, Vale.Surface(body.At, Built),
-            LootAvailable() && InLootReach(body), Amounts(body.Items))).ToArray(), WorldDisplayContext.Default.LootViewArray);
+            LootAvailable() && InLootReach(body), Amounts(body.Items), TakeableLoot(body))).ToArray(), WorldDisplayContext.Default.LootViewArray);
 
     public int NearLoot() => !LootAvailable() ? -1 : loot.Values
         .Where(body => body.HasItems && InLootReach(body))
@@ -62,6 +65,11 @@ public sealed partial class Journey
     public bool VisitLoot(int id)
     {
         if (!LootAvailable() || !loot.TryGetValue(id, out var body) || !body.HasItems) return false;
+        if (TakeableLoot(body) == 0)
+        {
+            Say("hint", "Your pack has no room for these supplies.");
+            return false;
+        }
         // An explicit pickup also dismisses the victory panel. A normal Continue leaves the loot in place.
         if (battle != null && !CombatCommand("continue")) return false;
         Approach(new(ActionKind.Loot, id), body.At, LootReach);
