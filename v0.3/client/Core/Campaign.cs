@@ -89,11 +89,16 @@ public sealed partial class Journey
             if (!HasEvidence(PermitEvidence)) return PermitSite;
             if (campaign.Allocation == "") return CouncilSite;
             if (!campaign.RoadOpen) return HillRoadSite;
-            foreach (var (region, index) in NeonExpeditions.Regions.Select((value, index) => (value, index)))
+            int nextSite = -1, mostProgress = -1;
+            for (int i = 0; i < NeonExpeditions.Regions.Length; i++)
             {
-                int nextStop = campaign.Expeditions[index].CompletedStops;
-                if (nextStop < region.Stops.Length) return region.Stops[nextStop].Site;
+                int completed = campaign.Expeditions[i].CompletedStops;
+                var stops = NeonExpeditions.Regions[i].Stops;
+                if (completed >= stops.Length || completed <= mostProgress) continue;
+                nextSite = stops[completed].Site;
+                mostProgress = completed;
             }
+            if (nextSite >= 0) return nextSite;
             return campaign.Ending == "" ? NeonExpeditions.Finale.Site : CodaObjectiveSite;
         }
     }
@@ -203,12 +208,12 @@ public sealed partial class Journey
             var stop = region.Stops[Math.Min(progress.CompletedStops, region.Stops.Length - 1)];
             yield return new(region.Id, region.Name, progress.Decision == "" ? stop.Objective :
                 $"The agreement is recorded at {stop.Name}.", stop.Site,
-                progress.Decision != "" ? "complete" : progress.CompletedStops > 0 ? "active" : "available");
+                progress.Decision != "" ? "complete" : progress.CompletedStops > 0 ? "active" : "available", Expedition: true);
         }
         if (AssemblyReady)
             yield return new("assembly", "The Gathering of Witnesses",
                 campaign.Ending == "" ? NeonExpeditions.Finale.Objective : CampaignProgress().EndingTitle,
-                NeonExpeditions.Finale.Site, campaign.Ending == "" ? "active" : "complete");
+                NeonExpeditions.Finale.Site, campaign.Ending == "" ? "active" : "complete", Expedition: true);
     }
 
     bool ReturnOarRing(int site)

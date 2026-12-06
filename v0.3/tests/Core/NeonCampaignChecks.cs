@@ -179,6 +179,10 @@ internal static class NeonCampaignChecks
                     Require(Count(game, stop.Supply) == count - stop.Cost, "no duplicate supply debit at " + stop.Name);
                 }
             }
+            var journal = Town(game);
+            check(journal.Objective.Site == finalSite &&
+                journal.Jobs.Any(job => job.Id == region.Id && job.Site == finalSite && job.Expedition),
+                $"the default trail follows the underway {region.Name} route to its hearing");
             Require(!game.CanReachSite(finalSite) && Scene(game, finalSite) == null && !game.ChooseCampaign(finalSite, witness),
                 "distant expedition agreement cannot be read or committed for " + region.Name);
             Visit(game, finalSite);

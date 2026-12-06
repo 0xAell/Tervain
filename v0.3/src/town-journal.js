@@ -131,11 +131,8 @@ export function showTownJournal(town, pin, track, read, actors) {
   detail.hidden = !detail.textContent;
 
   const jobs = town?.jobs ?? [];
-  const section = document.getElementById('town-jobs');
-  const list = document.getElementById('town-job-list');
-  section.hidden = !jobs.length;
   const focused = document.activeElement?.dataset.trackJob;
-  list.replaceChildren(...jobs.map((job) => {
+  const renderJob = (job) => {
     const item = document.createElement('li');
     item.dataset.status = job.status;
     const title = document.createElement('strong');
@@ -162,6 +159,14 @@ export function showTownJournal(town, pin, track, read, actors) {
       item.append(button);
     }
     return item;
-  }));
-  if (focused) list.querySelector(`[data-track-job="${CSS.escape(focused)}"]`)?.focus();
+  };
+  for (const [section, list, expedition] of [
+    ['journal-expeditions', 'expedition-route-list', true],
+    ['town-jobs', 'town-job-list', false],
+  ]) {
+    const entries = jobs.filter(job => Boolean(job.expedition) === expedition);
+    document.getElementById(section).hidden = !entries.length;
+    document.getElementById(list).replaceChildren(...entries.map(renderJob));
+  }
+  if (focused) document.getElementById('menu').querySelector(`[data-track-job="${CSS.escape(focused)}"]`)?.focus();
 }

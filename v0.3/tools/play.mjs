@@ -600,7 +600,44 @@ async function checkCouncilTrade() {
   console.log('The voted water allocation changes the next morning’s bread and stone trades in the playable market.');
 }
 
+async function checkExpeditionGuidance() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => {
+      const key = 'tervain:0.3:reed-crossing:1';
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+        Version: 9, X: 17.65, Z: 5.55, Hp: 12, Built: true, GuardDown: true, Bell: true,
+        Town: { Briefed: true, WaystationReached: true },
+        Campaign: { Evidence: 7, Allocation: 'rotation', RoadOpen: true,
+          Expeditions: [{}, { CompletedStops: 1 }, {}] },
+      }));
+    });
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.waitForFunction(() => tervainQA.playing && tervainQA.guide.site === 25);
+    await page.locator('#pause').click();
+    const routes = page.locator('#journal-expeditions');
+    await routes.getByText('Alder Basin', { exact: true }).waitFor();
+    await routes.getByText('Rimeward Heights', { exact: true }).waitFor();
+    await routes.getByRole('button', { name: 'Track Saltward Expanse' }).click();
+    assert.equal(await page.evaluate(() => tervainQA.guide.site), 28);
+    assert.equal(await page.locator('#town-jobs').getByText('Saltward Expanse', { exact: true }).count(), 0);
+    await page.reload();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.waitForFunction(() => tervainQA.playing && tervainQA.guide.site === 28);
+    await page.locator('#pause').click();
+    await routes.getByRole('button', { name: 'Untrack Saltward Expanse' }).click();
+    assert.equal(await page.evaluate(() => tervainQA.guide.site), 25);
+    console.log('The journal separates expedition routes, follows the underway road, and restores a manual route pin.');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await checkExpeditionGuidance();
   await checkCouncilTrade();
   await checkInteriorLayouts();
   await checkOutdoorLightCycle();
