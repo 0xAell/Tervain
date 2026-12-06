@@ -1,4 +1,5 @@
 import './dialogue-panel.css';
+import { rollText } from './check-result.js';
 import { actionIcon } from './action-icons.js';
 import { portraitMoodFromState, portraitSvg } from './portraits.js';
 import { residents, residentTopics, residentViolence } from './resident-writing.js';
@@ -37,10 +38,6 @@ const approachLabel = {
   steal: 'Sleight of Hand', grapple: 'Athletics', fight: 'Fight',
 };
 
-function signed(value) {
-  return value < 0 ? '− ' + Math.abs(value) : '+ ' + value;
-}
-
 function applyActionCue(control, [tone, glyph]) {
   const oldIcon = control.querySelector('.action-icon');
   const icon = actionIcon(glyph);
@@ -59,15 +56,6 @@ function readRoll(value) {
   if (!Number.isInteger(roll) || roll < 1 || roll > 20 || !Number.isInteger(modifier) ||
       !Number.isInteger(dc) || !Number.isInteger(total) || typeof success !== 'boolean') return null;
   return { ...value, roll, modifier, dc, total, success };
-}
-
-export function rollText(result) {
-  const { roll, modifier, total, dc, success, skill, otherRoll, opposedRoll, opposedModifier, targetRoll } = result;
-  const dice = Number.isInteger(otherRoll) ? `${roll} / ${otherRoll}` : roll;
-  const target = Number.isInteger(opposedRoll) ? `vs d20 ${opposedRoll} ${signed(opposedModifier ?? 0)} = ${dc}` : `DC ${dc}`;
-  const prefix = skill && result.action !== 'check' ? `${skill} · ` : '';
-  const outcome = targetRoll ? (result.resisted ? 'Resisted' : 'Charmed') : (success ? 'Success' : 'Failure');
-  return `${prefix}d20 ${dice} ${signed(modifier)} = ${total} · ${target} · ${outcome}`;
 }
 
 export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, onResidentAction, getResidentState } = {}) {
@@ -183,10 +171,10 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     panel.classList.toggle('confirming', !!pending);
     confirmation.hidden = !pending;
     check.hidden = !!pending || (!result && !waiting);
-    const breakdown = result ? rollText(result) : waiting ? 'Rolling…' : '';
+    const breakdown = result ? rollText(result, heading.textContent) : waiting ? 'Rolling…' : '';
     if (checkText.textContent !== breakdown) checkText.textContent = breakdown;
     if (result) {
-      const favored = result.targetRoll ? !result.resisted : result.success;
+      const favored = result.targetRoll ? !result.success : result.success;
       check.dataset.outcome = favored ? 'success' : 'failure';
       if (result !== current.presentedRoll) {
         current.presentedRoll = result;
@@ -245,7 +233,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     const roll = readRoll(outcome?.roll);
     turn.waiting = false;
     turn.state = outcome?.state ?? turn.state;
-    turn.result = roll && { ...roll, resisted: outcome.code === 'charm-resisted' };
+    turn.result = roll;
     const written = turn.writing.violence[outcome?.code];
     turn.response = written ?? turn.writing.responses[outcome?.code] ?? responses[outcome?.code] ??
       'The conversation has paused. Try speaking again nearby.';

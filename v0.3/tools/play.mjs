@@ -804,8 +804,54 @@ async function checkFreightCart() {
   }
 }
 
+async function checkSocialRollReadout() {
+  const cases = [
+    [259, 'deceive', /vs Mara Venn’s d20 15 \+ 3 = 18 · Tie · Defender holds/, 'failure'],
+    [1, 'charm', /Mara Venn’s Wisdom save · d20 9 \+ 2 = 11 · DC 12 · Charmed/, 'success'],
+    [10, 'charm', /Mara Venn’s Wisdom save · d20 10 \+ 2 = 12 · DC 12 · Resisted/, 'failure'],
+  ];
+  for (const [seed, action, expected, outcome] of cases) {
+    const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+    try {
+      const page = await context.newPage();
+      monitor(page);
+      await page.addInitScript(seed => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+        Version: 9, X: -9.13, Z: 1.41, Hp: 12, Residents: { RandomState: seed }, SharedSpellSlots: 2,
+      })), seed);
+      await page.goto(base.href);
+      await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+      const mara = await findTarget(page, { site: 6 });
+      assert.ok(mara);
+      await page.mouse.click(...mara, { button: 'right' });
+      await page.locator('#dialogue-speaker').filter({ hasText: 'Mara Venn' }).waitFor();
+      const choice = (id) => page.locator(`[data-dialogue-choice="${id}"]`);
+      await page.locator('[data-dialogue-topic="approach"]').click();
+      await choice(action).click();
+      const row = page.locator('#dialogue-check');
+      await row.filter({ hasText: expected }).waitFor();
+      assert.equal(await row.getAttribute('data-outcome'), outcome);
+      if (seed === 1) {
+        await choice('back-topic').click();
+        await page.locator('[data-dialogue-topic="story"]').click();
+        await choice('persuade').click();
+        await row.filter({ hasText: 'Advantage (rolled' }).waitFor();
+        const rolls = /d20 (\d+) \+ (\d+) = (\d+) · Advantage \(rolled (\d+) and (\d+)\)/.exec(await row.textContent());
+        assert.ok(rolls);
+        const [kept, modifier, total, first, second] = rolls.slice(1).map(Number);
+        assert.equal(kept, Math.max(first, second));
+        assert.equal(total, kept + modifier);
+        await snap(page, 'dialogue-advantage');
+      }
+    } finally {
+      await context.close();
+    }
+  }
+  console.log('Dialogue explains contested ties, who saved against Charm Person, and the kept advantage die.');
+}
+
 try {
   await checkFreightCart();
+  await checkSocialRollReadout();
   await checkAssemblyFreight();
   await checkAssemblyCoda();
   await checkExpeditionGuidance();

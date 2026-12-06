@@ -1,5 +1,5 @@
 import { actionIcon } from './action-icons.js';
-import { rollText } from './dialogue-panel.js';
+import { rollText } from './check-result.js';
 import './enemy-assessment.css';
 
 export function enemyAt(hit) {
