@@ -28,7 +28,8 @@ internal sealed record CombatView(string Phase, string Turn, int Round, string[]
     CombatActorView Enemy, bool CanAttack, bool Moving, string[] Log, string Hint, CombatCellView[] Cells,
     int SpellSlots, int MaxSpellSlots, bool CanSacredFlame, bool CanGuidingBolt, bool CanCureWounds, CombatEffectView[] Effects,
     int ResidentSite, bool CanGrapple, bool Holding, bool Grappled, bool CanEscape, bool CanSubdue,
-    int StandHexes, int TargetRangeHexes, CombatSpellView[] Spells, int StrikeChance, bool CanWithdraw, string RecoverLabel);
+    int StandHexes, int TargetRangeHexes, CombatSpellView[] Spells, int StrikeChance, bool CanWithdraw, string RecoverLabel,
+    bool CanShove = false, bool EnemyProne = false);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(CombatView))]
@@ -200,6 +201,13 @@ public sealed partial class Journey
         if (command == "grapple")
         {
             if (!battle.TryGrapple(DndSide.Player, InMelee())) return false;
+            FaceCombatOpponent();
+            RefreshBattle();
+            return true;
+        }
+        if (command == "shove")
+        {
+            if (!battle.TryShove(DndSide.Player, InMelee())) return false;
             FaceCombatOpponent();
             RefreshBattle();
             return true;
@@ -589,12 +597,13 @@ public sealed partial class Journey
                 .ToArray(), combatResidentSite, canAct && battle.CanGrapple(DndSide.Player, melee),
             battle.PlayerHolding, battle.OpponentHolding, canAct && battle.CanEscape(DndSide.Player), melee,
             battle.TravelerStandHexes, targetRangeHexes, spells, battle.StrikeChance, CanWithdraw(),
-            battle.LegacyRules ? "Retry encounter" : battle.PlayerDead ? "Return with the tide" : "Wake at the landing");
+            battle.LegacyRules ? "Retry encounter" : battle.PlayerDead ? "Return with the tide" : "Wake at the landing",
+            canAct && battle.CanShove(DndSide.Player, melee), battle.OpponentProne);
         return JsonSerializer.Serialize(view, CombatDisplayContext.Default.CombatView);
     }
 
     static bool IsCombatEffect(string kind) => kind is "attack" or "opportunity" or "sacred-flame" or "guiding-bolt" or "cure-wounds"
-        or "grapple" or "escape" or "release" or "ally-sling" or "ally-bow";
+        or "grapple" or "shove" or "escape" or "release" or "ally-sling" or "ally-bow";
     static string SideName(DndSide side) => side == DndSide.Player ? "player" : "enemy";
 
     CombatCellView[] ReachableCombatCells()

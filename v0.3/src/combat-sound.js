@@ -73,6 +73,7 @@ const effects = new Map([
     ],
   }],
   ['grapple', { launch: [cloth(0, 0.45)], impact: grappleCatch }],
+  ['shove', { launch: [cloth(0, 0.5), cloth(0.05, 0.44)], impact: grappleCatch }],
   ['escape', { launch: [cloth(0, 0.44), cloth(0.07, 0.42)], impact: [cloth(0.12, 0.55)] }],
   ['release', { launch: [cloth(0, 0.49)] }],
 ]);
@@ -81,7 +82,7 @@ export function combatRecording(kind, hit, critical) {
   if (kind === 'attack' || kind === 'opportunity')
     return hit ? (critical ? 'blade-critical' : 'blade-hit') : 'blade-swing';
   if (kind === 'sacred-flame' || kind === 'guiding-bolt') return kind + (hit ? '-hit' : '-miss');
-  if (kind === 'grapple') return hit ? 'grapple-hold' : 'grapple-slip';
+  if (kind === 'grapple' || kind === 'shove') return hit ? 'grapple-hold' : 'grapple-slip';
   if (kind === 'escape') return hit ? 'escape-free' : 'escape-held';
   if (kind === 'release') return 'escape-free';
   return kind === 'cure-wounds' ? kind : undefined;

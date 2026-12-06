@@ -11,6 +11,7 @@ internal static class NpcCombatChecks
     public static void Run(Action<bool, string> check)
     {
         OpposedGrapples(check);
+        Shoves(check);
         Subdual(check);
         ResidentJourney(check);
         ResidentEscape(check);
@@ -27,6 +28,28 @@ internal static class NpcCombatChecks
                 throw new InvalidOperationException($"Unexpected d{faces} roll.");
             return roll;
         }, hp, opponent, readiness: null);
+    }
+
+    static void Shoves(Action<bool, string> check)
+    {
+        var shove = Script(DndOpponent.Torren, 12, 20, 1, 15, 2);
+        int before = shove.StrikeChance;
+        check(!shove.TryShove(Player, false) && shove.ActionAvailable,
+            "a shove needs melee reach and spends nothing when it cannot be made");
+        check(shove.TryShove(Player, true) && shove.OpponentProne && shove.LastEvent is { Kind: "shove", Hit: true } &&
+            shove.LastEvent.Message.Contains("Torren’s Athletics") && !shove.ActionAvailable,
+            "a won Athletics contest knocks the opponent prone and spends the action");
+        check(shove.StrikeChance > before, "melee attacks against a prone opponent gain advantage");
+        var restored = DndEncounter.Restore(shove.Capture());
+        check(restored.OpponentProne, "a prone opponent stays prone through a save");
+        int full = shove.BaseMovement(Sentinel);
+        check(shove.EndTurn(Player) && !shove.OpponentProne && shove.Movement == full - (full + 1) / 2 &&
+            shove.LastEvent.Message.Contains("stand up"),
+            "the opponent spends half its movement to stand at the start of its turn");
+
+        var held = Script(DndOpponent.Torren, 12, 20, 1, 2, 19);
+        check(held.TryShove(Player, true) && !held.OpponentProne && held.LastEvent.Hit == false,
+            "a lost contest leaves the opponent on its feet");
     }
 
     static void OpposedGrapples(Action<bool, string> check)

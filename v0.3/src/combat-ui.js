@@ -11,6 +11,7 @@ const commands = [
 
 const grappleCommands = [
   ['grapple', 'Grapple', 'canGrapple', 'control', 'Spend your action to try to hold this opponent.'],
+  ['shove', 'Shove', 'canShove', 'control', 'Spend your action to try to knock this opponent prone. Melee attacks against them gain advantage until they stand.'],
   ['release', 'Release', 'holding', 'control', 'Release your hold for free.'],
   ['escape', 'Break free', 'canEscape', 'defense', 'Spend your action to try to escape the hold.', 'break-free'],
   ['subdue', 'Subdue', 'canSubdue', 'control', 'Make a melee attack. A finishing blow leaves them unconscious.'],
@@ -35,6 +36,7 @@ const effectNames = {
   'guiding-bolt': 'Guiding Bolt',
   'cure-wounds': 'Cure Wounds',
   grapple: 'Grapple',
+  shove: 'Shove',
   escape: 'Break free',
   release: 'Release',
 };
@@ -45,11 +47,11 @@ function describeEffect(effect, healthChange) {
   if (!name) return null;
   const source = actor === 'enemy' ? `Foe · ${name}` : name;
   if (!hit) {
-    const result = { grapple: 'Failed', escape: 'Failed', 'sacred-flame': 'Evaded' }[kind] ?? 'Missed';
+    const result = { grapple: 'Failed', shove: 'Kept footing', escape: 'Failed', 'sacred-flame': 'Evaded' }[kind] ?? 'Missed';
     return { text: `${source} · ${result}`, tone: 'neutral' };
   }
-  if (kind === 'release' || kind === 'escape' || kind === 'grapple') {
-    const result = { release: 'Released', escape: 'Escaped', grapple: 'Held' }[kind];
+  if (kind === 'release' || kind === 'escape' || kind === 'grapple' || kind === 'shove') {
+    const result = { release: 'Released', escape: 'Escaped', grapple: 'Held', shove: 'Prone' }[kind];
     return { text: `${source} · ${result}`, tone: actor === 'enemy' ? 'offense' : 'control' };
   }
   if (kind === 'cure-wounds') return { text: `${source} · ${healthChange ? `+${healthChange} HP` : 'Healed'}`, tone: 'recovery' };
@@ -230,6 +232,7 @@ function contextFor(encounter, playerTurn, move) {
   if (encounter.grappled) return 'Grappled. Break free under Tactics.';
   if (encounter.holding) return `Holding ${enemy.name}. Release is free.`;
   if (player.prone) return `Prone. Stand costs ${encounter.standHexes} movement.`;
+  if (encounter.enemyProne && player.action && canAttack) return `${enemy.name} is prone. Your melee attack has advantage · ${encounter.strikeChance}% to hit`;
   if (!player.action) return player.remainingHexes > 0 ? 'You can still move.' : '';
   if (!canAttack && (encounter.canSacredFlame || encounter.canGuidingBolt))
     return encounter.cells.length ? 'Cast from here, or move beside your foe.' : 'Cast from here.';

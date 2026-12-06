@@ -774,6 +774,8 @@ try {
   ]);
   await spellPage.locator('#combat-tactics summary').click();
   assert.ok(await spellPage.locator('[data-combat-action="withdraw"]').isDisabled());
+  assert.ok(await spellPage.locator('[data-combat-action="shove"]').isEnabled(), 'Shove is offered in melee reach');
+  assert.equal(await spellPage.evaluate(() => tervainQA.encounter.canShove && !tervainQA.encounter.enemyProne), true);
   await spellPage.keyboard.press('Escape');
   await spellPage.waitForFunction((count) => tervainQA.audio.effects.loaded === count, recordedCount);
   const openSpells = () => spellPage.locator('#combat-spells summary').click();

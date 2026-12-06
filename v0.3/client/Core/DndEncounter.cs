@@ -71,7 +71,8 @@ public sealed record DndBattleSave(
     bool PlayerHolding = false,
     bool OpponentHolding = false,
     bool OpponentSubdued = false,
-    DndReadiness? Readiness = null);
+    DndReadiness? Readiness = null,
+    bool OpponentProne = false);
 
 // Combat, damage and conditions are implemented against the 2014 SRD 5.1.
 // The Journey supplies line of sight and melee reach on the Vale's one-point steps.
@@ -167,7 +168,7 @@ public sealed class DndEncounter
         get
         {
             double chance = (1 + Math.Clamp(20 - Math.Max(2, stats.Armor - AttackBonus), 0, 18)) / 20d;
-            bool advantage = guidingBoltExpiresRound != 0;
+            bool advantage = guidingBoltExpiresRound != 0 || OpponentProne;
             bool disadvantage = PlayerProne || SentinelDodge;
             if (advantage && !disadvantage) chance = 1 - (1 - chance) * (1 - chance);
             if (disadvantage && !advantage) chance *= chance;
@@ -177,6 +178,7 @@ public sealed class DndEncounter
     public bool PlayerHolding { get; private set; }
     public bool OpponentHolding { get; private set; }
     public bool OpponentSubdued { get; private set; }
+    public bool OpponentProne { get; private set; }
     public int Movement { get; private set; }
     public bool ActionAvailable { get; private set; }
     public bool PlayerReaction { get; private set; } = true;
@@ -234,6 +236,7 @@ public sealed class DndEncounter
         PlayerStable = PlayerHp == 0 && save.PlayerStable;
         PlayerDead = PlayerHp == 0 && !PlayerStable && save.PlayerDead;
         PlayerProne = PlayerHp == 0 || save.PlayerProne;
+        OpponentProne = SentinelHp > 0 && save.OpponentProne;
         DeathSuccesses = PlayerHp == 0 && !PlayerStable ? Math.Clamp(save.DeathSuccesses, 0, 2) : 0;
         DeathFailures = PlayerHp == 0 && !PlayerStable ? Math.Clamp(save.DeathFailures, 0, PlayerDead ? 3 : 2) : 0;
         Outcome = SentinelHp == 0 ? DndOutcome.Victory
@@ -264,7 +267,7 @@ public sealed class DndEncounter
     public DndBattleSave Capture() => new(randomState, Turn, Round, PlayerInitiative, SentinelInitiative, PlayerHp,
         SentinelHp, Movement * HexFeet, ActionAvailable, PlayerReaction, SentinelReaction, PlayerDodge, SentinelDodge,
         disengaging, DeathSuccesses, DeathFailures, PlayerProne, PlayerStable, PlayerDead, Outcome, eventSequence,
-        events.ToArray(), SpellSlots, guidingBoltExpiresRound, Opponent, PlayerHolding, OpponentHolding, OpponentSubdued, readiness);
+        events.ToArray(), SpellSlots, guidingBoltExpiresRound, Opponent, PlayerHolding, OpponentHolding, OpponentSubdued, readiness, OpponentProne);
 
     public static DndEncounter Restore(DndBattleSave save) => save == null ? null : new(save);
 
@@ -352,6 +355,25 @@ public sealed class DndEncounter
         var defense = BestWrestlingSkill(target);
         if (GrappleContest("grapple", actor, "attempts a grapple", bonus, "Athletics", target, defense.Bonus, defense.Name))
             SetHolding(actor, true);
+        return true;
+    }
+
+    // SRD 5.1 shove: an Athletics check contested by the target's Athletics or Acrobatics knocks it prone.
+    public bool CanShove(DndSide actor, bool inMeleeReach) =>
+        actor == DndSide.Player && CanTakeTurn(actor) && ActionAvailable && inMeleeReach &&
+        IsConscious(Other(actor)) && !OpponentProne;
+
+    public bool TryShove(DndSide actor, bool inMeleeReach)
+    {
+        if (!CanShove(actor, inMeleeReach)) return false;
+        var target = Other(actor);
+        ActionAvailable = false;
+        var defense = BestWrestlingSkill(target);
+        if (GrappleContest("shove", actor, "shoves", Athletics(actor), "Athletics", target, defense.Bonus, defense.Name))
+        {
+            OpponentProne = true;
+            SetDodge(target, false);
+        }
         return true;
     }
 
@@ -516,6 +538,13 @@ public sealed class DndEncounter
         SetReaction(actor, awake);
         Movement = awake && !IsGrappled(actor) ? BaseMovement(actor) : 0;
         ActionAvailable = awake;
+        if (awake && actor == DndSide.Sentinel && OpponentProne)
+        {
+            int stand = (BaseMovement(actor) + 1) / 2;
+            Movement = Math.Max(0, Movement - stand);
+            OpponentProne = false;
+            Record("stand", actor, $"{Name(actor)} spends {stand} movement to stand up.");
+        }
     }
 
     int Initiative(DndSide actor, int dexterity)
@@ -539,7 +568,7 @@ public sealed class DndEncounter
         if (!CanTakeTurn(DndSide.Player) || Opponent != DndOpponent.Sentinel) return null;
         bool bow = id == "hunter";
         int dexterity = bow ? 2 : 1, bonus = dexterity + 2, faces = bow ? 6 : 4;
-        var hit = RollAttack(SpendGuidingBolt(), unfavorableRange || SentinelDodge, bonus, stats.Armor);
+        var hit = RollAttack(SpendGuidingBolt(), unfavorableRange || SentinelDodge || OpponentProne, bonus, stats.Armor);
         int? die = hit.Hit ? Roll(faces) : null;
         int? extra = hit.Critical ? Roll(faces) : null;
         int? damage = die + (extra ?? 0) + dexterity;
@@ -560,8 +589,9 @@ public sealed class DndEncounter
         var target = Other(actor);
         bool targetUnconscious = actor == DndSide.Sentinel && PlayerHp == 0;
         bool advantage = actor == DndSide.Sentinel && (PlayerProne || targetUnconscious);
-        if (actor == DndSide.Player) advantage = SpendGuidingBolt();
-        bool disadvantage = actor == DndSide.Player && PlayerProne
+        // SRD 5.1: melee attacks against a prone creature have advantage; a prone attacker has disadvantage.
+        if (actor == DndSide.Player) advantage = SpendGuidingBolt() | OpponentProne;
+        bool disadvantage = actor == DndSide.Player && PlayerProne || actor == DndSide.Sentinel && OpponentProne
             || (target == DndSide.Player ? PlayerDodge : SentinelDodge);
         bool player = actor == DndSide.Player;
         int armor = player ? stats.Armor : TravelerArmor;
