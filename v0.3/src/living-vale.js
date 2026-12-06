@@ -594,7 +594,7 @@ function freightHandcart(parent) {
   });
   paintLivingParts(cart);
   parent.add(cart);
-  return { cart, wheels, sacks, trail: [], axle: null };
+  return { cart, wheels, sacks, trail: [], axle: null, body: { position: {}, radius: .54 } };
 }
 
 function updateFreightCart(freight, position, carrierYaw, core) {
@@ -629,6 +629,7 @@ function updateFreightCart(freight, position, carrierYaw, core) {
     for (const wheel of wheels) wheel.rotation.y -= rotation;
   }
   freight.axle = { x, z, yaw, height, crossSlope };
+  freight.body.position = freight.axle;
 
 }
 
@@ -771,9 +772,12 @@ export class LivingCast {
     this.playerBody.position = state;
     const bodies = [...this.residentBodies, this.playerBody];
     for (const extra of this.extraBodies) if (!extra.active || extra.active()) bodies.push(extra);
+    const freight = this.people.get('freighter');
+    const cartBody = freight?.group.visible && freight.freight.axle ? freight.freight.body : null;
+    if (cartBody) bodies.push(cartBody);
     for (const entry of present) if (!entry.needsPlacement) bodies.push(entry);
     for (const entry of present) if (entry.needsPlacement) {
-      placeArrival(this.core, entry, bodies);
+      placeArrival(this.core, entry, entry === freight && cartBody ? bodies.filter(body => body !== cartBody) : bodies);
       entry.needsPlacement = false;
       bodies.push(entry);
     }
@@ -795,7 +799,8 @@ export class LivingCast {
         if (Math.hypot(state.x - pos.x, state.z - pos.z) > 4.6) entry.talkHold = 0;
       }
       const pausingToChat = entry.talkHold > 0 && !actor.supportStage && Math.hypot(targetX - pos.x, targetZ - pos.z) < 2.4;
-      const direction = (shooting || pausingToChat) ? null : movePerson(this.core, entry, state, bodies, targetX, targetZ, dt);
+      const obstacles = entry === freight && cartBody ? bodies.filter(body => body !== cartBody) : bodies;
+      const direction = (shooting || pausingToChat) ? null : movePerson(this.core, entry, state, obstacles, targetX, targetZ, dt);
       const displacement = Math.hypot(pos.x - oldX, pos.z - oldZ);
       entry.strideDistance += displacement;
       const speed = dt > 0 ? displacement / dt : 0;
@@ -836,6 +841,10 @@ export class LivingCast {
       if (entry.ware) carryAnchor(entry, cargo.position);
       entry.barkTime = Math.max(0, (entry.barkTime ?? 0) - dt);
     }
+    const axle = freight?.group.visible ? freight.freight.axle : null;
+    if (axle) this.core.FreightFootprint(axle.x, axle.z, axle.yaw, true);
+    else if (this.freightRegistered) this.core.FreightFootprint(0, 0, 0, false);
+    this.freightRegistered = !!axle;
     for (let i = this.transfers.length - 1; i >= 0; i--) {
       const transfer = this.transfers[i];
       transfer.age += dt;

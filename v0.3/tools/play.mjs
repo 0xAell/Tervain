@@ -762,7 +762,7 @@ async function checkFreightCart() {
       const freight = tervainQA.freightCart;
       const axle = freight?.axle;
       const carter = tervainQA.livingPositions.find(actor => actor.id === 'freighter');
-      return tervainQA.playing && freight?.sacks === 2 && axle && carter &&
+      return tervainQA.playing && freight?.sacks === 2 && freight.solid && axle && carter &&
         Math.abs(freight.wheelTurn) > 1 && Math.hypot(axle.x - carter.x, axle.z - carter.z) > .8 &&
         Math.abs(axle.z - carter.z) < .15 && Math.abs(axle.crossSlope) < .05;
     }, null, { timeout: routeTimeout });

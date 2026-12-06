@@ -537,6 +537,31 @@ public sealed partial class Journey
         return true;
     }
 
+    Vector2 freightCenter, freightForward;
+    bool freightPresent;
+
+    internal void SetFreightFootprint(Vector2 center, float yaw, bool present)
+    {
+        freightPresent = present && float.IsFinite(center.X) && float.IsFinite(center.Y) && float.IsFinite(yaw);
+        if (!freightPresent) return;
+        freightCenter = center;
+        freightForward = new(MathF.Sin(yaw), MathF.Cos(yaw));
+    }
+
+    float FreightClearance(Vector2 point)
+    {
+        Vector2 delta = point - freightCenter;
+        float across = MathF.Abs(delta.X * freightForward.Y - delta.Y * freightForward.X);
+        float along = MathF.Abs(Vector2.Dot(delta, freightForward));
+        // Wheel-to-wheel width and cart bed, with room for the traveler's body.
+        return Math.Max(across - .68f, along - .62f);
+    }
+
+    internal bool FreightAt(Vector2 point) => freightPresent && FreightClearance(point) < 0;
+
+    bool TravelBlocks(Vector2 point) => Blocks(point) ||
+        FreightAt(point) && FreightClearance(point) < FreightClearance(Player) - .0001f;
+
     internal float LivingSurface(Vector2 point) => Vale.Surface(point, Built);
 
     // Wider shoulders need room beside the counter, shrine, board and wagon.

@@ -114,7 +114,7 @@ public sealed partial class Journey
             route = InteriorRoute(destination);
             return route.Count > 0;
         }
-        route = nav.Route(Player, destination, Built, Blocks);
+        route = nav.Route(Player, destination, Built, TravelBlocks);
         if (route.Count == 0)
             Say("hint", Vale.WaterDepth(destination, Built) > Vale.MaxWadeDepth
                 ? "The current is too deep here. Stay in the shallows or use the crossing."
@@ -397,7 +397,7 @@ public sealed partial class Journey
         Player = destination;
         return true;
     }
-    bool Walkable(Vector2 p) => IsIndoors ? RoomSegment(Player, p) : Vale.Segment(Player, p, Built, Blocks);
+    bool Walkable(Vector2 p) => IsIndoors ? RoomSegment(Player, p) : Vale.Segment(Player, p, Built, TravelBlocks);
     public void ReleaseMovement() => wasd.Reset();
 
     public void Tick(float elapsed, float x, float z, bool sprint, int speakingTo = -1)

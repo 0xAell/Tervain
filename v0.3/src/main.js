@@ -1558,6 +1558,7 @@ async function open() {
           sacks: entry.freight.sacks.filter(sack => sack.visible).length,
           wheelTurn: entry.freight.wheels[0].rotation.y,
           axle: entry.freight.axle,
+          solid: !!entry.freight.axle && core.FreightAt(entry.freight.axle.x, entry.freight.axle.z),
         } : null;
       },
       get doors() { return view.doors.map(({ marker, ...door }) => door); },

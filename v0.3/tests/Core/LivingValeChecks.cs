@@ -255,6 +255,16 @@ internal static class LivingValeChecks
             Actor(charter, "freighter") is { Visible: true, Moving: true, CarryCount: 0 } &&
             stillWater.Actors.All(actor => actor.Id != "freighter"),
             "Assembly agreements have distinct freight deliveries and leave the local rotation intact");
+        var bridgeStart = Snapshot(At(8, bell: true));
+        var cartTest = Restore(bridgeStart with { X = 0, Z = 0 });
+        cartTest.SetFreightFootprint(new(1.35f, 0), MathF.PI / 2, true);
+        check(cartTest.FreightAt(new(1.35f, 0)) && !cartTest.Go(1.35f, 0),
+            "the loaded cart occupies its hex in player routing");
+        for (int i = 0; i < 48; i++) cartTest.Tick(1f / 60, 1, 0, false);
+        check(cartTest.Player.X is > .4f and < .75f, "manual movement stops at the cart on the bridge");
+        cartTest.SetFreightFootprint(Vector2.Zero, 0, false);
+        for (int i = 0; i < 48; i++) cartTest.Tick(1f / 60, 1, 0, false);
+        check(cartTest.Player.X > 1.6f, "walking continues when the cart moves on");
         var afterBell = At(7.6, bell: true);
         var beyond = Read(Advance(afterBell, 24 + 14.8));
         check(Actor(beyond, "pilgrim") is { Visible: true, X: > 9 } &&
