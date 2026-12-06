@@ -206,7 +206,57 @@ async function checkOffRouteOpening() {
   }
 }
 
+async function checkShelterRest() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => {
+      const key = 'tervain:0.3:reed-crossing:1';
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+        Version: 9, X: -12.02, Z: -4.29, Hp: 3, SharedSpellSlots: 0,
+        Residents: { RandomState: 1 }, Town: { Briefed: true },
+      }));
+    });
+    const resume = async () => {
+      await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+      await page.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
+    };
+    const short = page.getByRole('button', { name: 'Take a short rest', exact: true });
+    const long = page.getByRole('button', { name: 'Take a long rest', exact: true });
+    await page.goto(base.href);
+    await resume();
+    await page.locator('#pause').click();
+    assert.equal(await short.count(), 0);
+    await page.locator('#resume').click();
+    await page.locator('#nearby-action').filter({ hasText: 'cottage' }).waitFor({ timeout: routeTimeout });
+    await page.keyboard.press('f');
+    await page.waitForFunction(() => tervainQA.state.room === 0, null, { timeout: routeTimeout });
+
+    await page.locator('#pause').click();
+    assert.match(await page.locator('#short-rest-detail').textContent(), /1 hour · Spend a Hit Die/);
+    await short.click();
+    await page.waitForFunction(() => tervainQA.rest.hitDice === 0 && tervainQA.state.health > 3);
+    await page.locator('#pause').click();
+    assert.equal(await short.isDisabled(), true);
+    assert.match(await page.locator('#short-rest-detail').textContent(), /No Hit Dice left/);
+    await long.click();
+    await page.waitForFunction(() => tervainQA.state.health === 12 && tervainQA.rest.hitDice === 1);
+    await page.reload();
+    await resume();
+    await page.locator('#pause').click();
+    assert.equal(await page.evaluate(() => tervainQA.state.room), 0);
+    assert.equal(await long.isDisabled(), true);
+    assert.match(await page.locator('#long-rest-detail').textContent(), /begin another long rest in 16 h/);
+    assert.match(await page.locator('#short-rest-detail').textContent(), /no health to recover/);
+    console.log('Entered a cottage, used both rests, and kept health, shelter and the rest timer after reload.');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await checkShelterRest();
   await checkOffRouteOpening();
   await checkWorldSteering();
   await checkWorkbenchApproach();
