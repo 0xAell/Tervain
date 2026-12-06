@@ -15,7 +15,7 @@ internal sealed record ValeLivingActor(string Id, string Name, string People, st
 internal sealed record ValeLivingGood(string Id, string Name, int Stock, bool CanBarter, string Barter, string Block, string Use);
 internal sealed record ValeLivingEvent(double Hour, string Kind, string Actor, string Good, int Quantity, string Text);
 internal sealed record ValeLivingView(double Hours, int Day, double Hour, bool MarketOpen, float MarketX, float MarketZ,
-    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0);
+    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "");
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ValeLivingView))]
@@ -302,6 +302,22 @@ public sealed partial class Journey
         AddMarketEvent(minute, "purchase", buyer, LivingGoods[index].Id, 1, description);
     }
 
+    string OvenWaterSupply => campaign.Allocation switch
+    {
+        "rillford" => "The mill has first draw. The baker receives a full grain delivery.",
+        "quarry" => "The quarry has first draw. The baker is using the grain already on hand.",
+        "rotation" => "The shared draw gives the mill a smaller daily grain delivery.",
+        _ => "",
+    };
+
+    int GrainCartSupply(int day) => campaign.Allocation switch
+    {
+        "rillford" => 4,
+        "quarry" => 0,
+        "rotation" => 2,
+        _ => Bell ? 3 : day % 2,
+    };
+
     void ProcessMarketTask(int day, int minute, MarketTask task)
     {
         switch (task)
@@ -320,7 +336,15 @@ public sealed partial class Journey
                 AddMarketEvent(minute, "rent", Local.Landlord, "", 2, "Idris collects two pennies from Merrit under the posted oven lease.");
                 break;
             case MarketTask.Cart:
-                livingGrain = Math.Min(StockLimit, livingGrain + (Bell ? 3 : day % 2));
+                int grainBefore = livingGrain;
+                livingGrain = Math.Min(StockLimit, livingGrain + GrainCartSupply(day));
+                int delivered = livingGrain - grainBefore;
+                if (delivered > 0 && campaign.Allocation.Length > 0)
+                    AddMarketEvent(minute, "grain-cart", Local.Baker, "grain", delivered,
+                        $"Merrit receives {delivered} grain for the oven.");
+                else if (campaign.Allocation == "quarry")
+                    AddMarketEvent(minute, "grain-shortage", Local.Baker, "", 1,
+                        "No mill grain arrives while the quarry takes first draw.");
                 livingFuel = Math.Min(StockLimit, livingFuel + (Bell ? 2 : 1 - day % 2));
                 if (Bell) livingPurses[(int)Local.Trader] = Math.Min(36, livingPurses[(int)Local.Trader] + 7);
                 break;
@@ -611,7 +635,7 @@ public sealed partial class Journey
                 return new ValeLivingGood(good.Id, good.Name, livingStock[i], block.Length == 0, $"{cost} timber", block, good.Use);
             }).ToArray(),
             livingEvents.Select(action => new ValeLivingEvent(action.Minute / 60d, action.Kind, action.Actor, action.Good, action.Quantity, action.Text)).ToArray(),
-            livingFuel, livingGrain, CommonLoafReserved(day), CurrentAllyView(), MarketTradeRestriction, MarketOpening, MarketClosing),
+            livingFuel, livingGrain, CommonLoafReserved(day), CurrentAllyView(), MarketTradeRestriction, MarketOpening, MarketClosing, OvenWaterSupply),
             LivingValeDisplayContext.Default.ValeLivingView);
     }
 }

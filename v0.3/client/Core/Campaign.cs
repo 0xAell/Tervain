@@ -326,6 +326,7 @@ public sealed partial class Journey
         string voice;
         if (site == CouncilSite)
         {
+            AdvanceLivingVale();
             campaign = campaign with { Allocation = id };
             voice = WaterDecisions.First(choice => choice.Id == id).Voice;
         }

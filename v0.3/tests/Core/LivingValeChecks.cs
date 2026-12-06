@@ -210,6 +210,22 @@ internal static class LivingValeChecks
             "a public death notice changes Mira’s route and produces one named shrine vigil across reloads");
         check(!Read(Advance(withComplaint, 24 + 12)).Events.Any(e => e.Kind == "vigil"),
             "an assault complaint does not trigger the death vigil");
+        var allocationStart = Snapshot(At(24 + 7.20, bell: true));
+        var emptyOven = allocationStart.LivingVale with { Grain = 0, Fuel = 3, Stock = [0, 0, 0, 0] };
+        Journey AfterWaterChoice(string allocation) => Advance(Restore(allocationStart with
+        {
+            Town = new(Briefed: true, WaystationReached: true),
+            Campaign = new(Evidence: 7, Allocation: allocation),
+            LivingVale = emptyOven,
+        }), 24 + 7.75);
+        var millFirst = Read(AfterWaterChoice("rillford"));
+        var quarryFirst = Read(AfterWaterChoice("quarry"));
+        var shared = Read(AfterWaterChoice("rotation"));
+        check(millFirst.Events.Any(e => e.Kind == "grain-cart" && e.Quantity == 4) &&
+            shared.Events.Any(e => e.Kind == "grain-cart" && e.Quantity == 2) &&
+            Good(millFirst, "bread").Stock > Good(shared, "bread").Stock && Good(shared, "bread").Stock > 0 &&
+            Good(quarryFirst, "bread").Stock == 0 && quarryFirst.WaterSupply.Contains("quarry"),
+            "the council allocation changes physical grain deliveries and the loaves actually available for barter");
         var afterBell = At(7.6, bell: true);
         var beyond = Read(Advance(afterBell, 24 + 14.8));
         check(Actor(beyond, "pilgrim") is { Visible: true, X: > 9 } &&

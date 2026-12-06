@@ -45,10 +45,11 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
     if (restriction.textContent !== notice) restriction.textContent = notice;
     restriction.hidden = !notice;
     const recent = town.events.filter(event => Math.floor(event.hour / 24) === Math.floor(town.hours / 24)).slice(-4).reverse();
-    const signature = JSON.stringify([town.goods, recent, town.fuel, town.grain]);
+    const signature = JSON.stringify([town.goods, recent, town.fuel, town.grain, town.waterSupply]);
     if (signature === previous) return;
     previous = signature;
-    panel.querySelector('#market-oven').textContent = `The shared oven has ${town.grain} grain and ${town.fuel} fuel.`;
+    panel.querySelector('#market-oven').textContent = [`The shared oven has ${town.grain} grain and ${town.fuel} fuel.`,
+      town.waterSupply].filter(Boolean).join(' ');
     const focus = document.activeElement?.dataset.barter;
     for (const good of town.goods) {
       if (!rows.has(good.id)) {
