@@ -11,7 +11,7 @@ public static partial class Bridge
 {
     static Journey game = new();
     public static void Main() { }
-    [JSExport] public static string Version() => "0.3.22";
+    [JSExport] public static string Version() => "0.3.23";
     [JSExport] public static double RiverCenter(double z) => Vale.RiverX((float)z);
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
@@ -32,6 +32,17 @@ public static partial class Bridge
     [JSExport] public static void TalkTime(double dt, int site) => game.TickConversation((float)dt, site);
     [JSExport] public static bool CanLongRest() => game.CanLongRest();
     [JSExport] public static bool LongRest() => game.LongRest();
+    [JSExport] public static bool CanShortRest() => game.CanShortRest();
+    [JSExport] public static bool ShortRest() => game.ShortRest();
+    [JSExport] public static int RestHitDice() => game.RestHitDice;
+    [JSExport] public static string Doors() => Journey.ReadDoors();
+    [JSExport] public static int NearDoor() => game.NearDoor();
+    [JSExport] public static int NearRoomAction() => game.NearRoomAction();
+    [JSExport] public static bool VisitDoor(int id) => game.VisitDoor(id);
+    [JSExport] public static bool UseRoomAction(int action) => game.UseRoomAction(action);
+    [JSExport] public static string Loot() => game.ReadLoot();
+    [JSExport] public static int NearLoot() => game.NearLoot();
+    [JSExport] public static bool VisitLoot(int id) => game.VisitLoot(id);
     [JSExport] public static string Save() => game.SaveGame();
     [JSExport] public static string Notice() => game.ReadNotice();
     [JSExport] public static string Objective() => game.Objective;
@@ -111,7 +122,7 @@ public static partial class Bridge
         game.Timber,game.Rush,game.Rope?1:0,game.Built?1:0,game.Bell?1:0,game.Hp,
         game.Guard.X,game.Guard.Y,game.GuardHp,game.GuardPhase,game.Strike,game.Roll,
         game.Work,game.WorkFraction,game.Nearest(),game.ObjectiveSite,game.Dirty?1:0,game.Planned,
-        Vale.Surface(game.Player,game.Built),game.WorldRevision,game.NearNode(),game.NearPlacement(),
-        game.WaterDepth,game.Destination.X,game.Destination.Y,Vale.Surface(game.Destination,game.Built),game.CombatRevision,
-        game.GatherTool];
+        game.PlayerSurface,game.WorldRevision,game.IsIndoors?-1:game.NearNode(),game.IsIndoors?-1:game.NearPlacement(),
+        game.WaterDepth,game.Destination.X,game.Destination.Y,game.DestinationSurface,game.CombatRevision,
+        game.GatherTool,game.CurrentRoom];
 }

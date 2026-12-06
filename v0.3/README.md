@@ -1,4 +1,4 @@
-# The Witness Roads · Tervain 0.3.22
+# The Witness Roads · Tervain 0.3.23
 
 Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
 
@@ -26,13 +26,17 @@ Open the [browser game](https://0xaell.github.io/Tervain/v0.3/) and select **New
 
 Walk or click into the shallows along either bank. Deeper water drags on your stride and the current pulls gently downstream. Footsteps send out ripples and soft splashes. The deep channel still requires the bridge.
 
+Click the door of the ferryman’s cottage, the reedhouse, or the Rillford waystation to walk inside. Click a bench for a one-hour short rest or a bed for an eight-hour long rest. A short rest spends an available Hit Die to heal. A long rest restores health, the Hit Die, and spell slots, with 24 hours between completed long rests. Both are available from the journal beside a finished campfire. Click the door from inside to return outside.
+
+After a lethal victory, **Loot** or F takes what fits in your pack. You can also click the body later. Anything left on the body stays there across saves.
+
 Lanterns and campfires cast light onto nearby ground and objects. Cottage windows spill warm light outward, and the landing lamps and skiff light catch on the moving water.
 
 Gather fir, driftwood, rushes, schist and herbs. One interaction keeps working the stand until it runs out. Move or press Escape to stop. Use a workbench to make a stone hatchet and pickaxe. The pickaxe opens copper seams. Copper makes a sickle for cutting more rushes or herbs per harvest. Woodcutting, harvesting, and mining improve as you work. A crafting batch reserves supplies when work begins. Walk away to suspend it, then use **Resume** in the pack. Cancelling returns whole unworked inputs and collects finished items. Materials already worked into a partial item are spent.
 
 A felled fir leaves a stump. Select it and choose **Uproot stump** to collect one more timber and clear the spot. The journal saves both stages. Fir can regrow after the clearing has had time to recover.
 
-Open **Construction** in your pack to select a workbench, supply crate, campfire, or fence. Rotate and stake a plan on a clear hex. Deliver supplies to unlock a share of the labor, then select **Build** to work up to that limit. The plan saves its materials, rotation, and completed labor. Finished crates accept what fits from a stack and leave the rest with its owner. Saved games from 0.3.3 onward load on the hex terrain.
+Open **Construction** in your pack to select a workbench, supply crate, campfire, or fence. Rotate the preview, then click a clear hex to stake the plan. Deliver supplies to unlock a share of the labor, then select **Build** to work up to that limit. The plan saves its materials, rotation, and completed labor. Finished crates accept what fits from a stack and leave the rest with its owner. Saved games from 0.3.3 onward load on the hex terrain.
 
 Trees, rocks, and props leave room around their full silhouettes. The same scenery layout controls clearance and trunk collision. If a saved structure overlaps the revised scenery, it loads on the nearest clear buildable hex on the same bank with its contents and rotation.
 
@@ -67,7 +71,7 @@ Grabbing or fighting a resident starts initiative. Grapples use opposed checks, 
 
 Combat and dialogue are separate frontend modules in `src/combat-ui.js` and `src/dialogue-panel.js`. The rules engine and saved state own their results.
 
-Open **Spells** during a fight to see each spell’s target, range, action cost, and slot cost. **Sacred Flame** is a cantrip with a range of 12 hexes. **Guiding Bolt** reaches 24 hexes, makes a ranged spell attack, and marks its target on a hit. **Cure Wounds** restores the traveler’s health. The Traveler uses Wisdom +2, spell attack +4, and save DC 12. Guiding Bolt, Cure Wounds, and Charm Person draw from the same two first-level slots. An eight-hour long rest at a campfire restores slots once per day. Slots and the Guiding Bolt mark survive a save and reload. Combat effects follow the rolls recorded in the combat log, and reduced-motion mode replaces moving effects with a fading ground ring.
+Open **Spells** during a fight to see each spell’s target, range, action cost, and slot cost. **Sacred Flame** is a cantrip with a range of 12 hexes. **Guiding Bolt** reaches 24 hexes, makes a ranged spell attack, and marks its target on a hit. **Cure Wounds** restores the traveler’s health. The Traveler uses Wisdom +2, spell attack +4, and save DC 12. Guiding Bolt, Cure Wounds, and Charm Person draw from the same two first-level slots. A long rest restores both slots. Slots and the Guiding Bolt mark survive a save and reload. Combat effects follow the rolls recorded in the combat log, and reduced-motion mode replaces moving effects with a fading ground ring.
 
 The Traveler arrives in everyday clothes with an improvised blade. Aldric has mail, a sword, and years on the road. Torren’s strength makes grappling him risky, while Mara is quicker to slip a hold. Help the carters to earn a drill and a padded coat, and craft a stone hatchet at a workbench. You can withdraw once you reach safety. Losing costs time and leaves you wounded, with the encounter’s consequences intact.
 

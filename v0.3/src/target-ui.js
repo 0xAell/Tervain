@@ -3,6 +3,9 @@ import { actionIcon } from './action-icons.js';
 const byId = (id) => document.getElementById(id);
 
 export function targetKey(hit) {
+  if (hit?.doorId !== undefined) return 'door:' + hit.doorId;
+  if (hit?.lootId !== undefined) return 'loot:' + hit.lootId;
+  if (hit?.roomAction) return 'room:' + hit.roomAction;
   if (hit?.livingId) return 'person:' + hit.livingId;
   if (hit?.site !== undefined) return 'site:' + hit.site;
   if (hit?.nodeId !== undefined) return 'node:' + hit.nodeId;

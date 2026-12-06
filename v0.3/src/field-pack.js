@@ -17,7 +17,6 @@ export function fieldPack(core, view, focusWorld) {
   const bag = find('field-inventory');
   const recipes = find('field-recipes');
   const placement = find('placement');
-  const confirm = find('placement-confirm');
   const status = find('placement-status');
   const packToggle = find('pack-toggle');
   const tabs = { craft: find('supplies-toggle'), place: find('build-toggle') };
@@ -327,9 +326,8 @@ export function fieldPack(core, view, focusWorld) {
 
   function refreshPlacement() {
     const result = tile?.placement;
-    confirm.disabled = !result?.ok;
-    status.textContent = !result ? 'Select a nearby hex.'
-      : result.ok ? 'Hex ' + result.q + ', ' + result.r + ' ready.'
+    status.textContent = !result ? 'Click an open hex to stake the plan.'
+      : result.ok ? 'Click to stake the plan.'
       : result.reason || 'This hex is occupied.';
   }
 
@@ -366,7 +364,7 @@ export function fieldPack(core, view, focusWorld) {
     if (!grid && !blueprint) view.clearPreview();
   }
 
-  confirm.onclick = () => {
+  function stakePlan() {
     const selected = tile?.placement;
     if (!selected?.ok) return;
     if (core.Place(blueprint.id, selected.x, selected.z, rotation) !== false) cancelPlacement();
@@ -374,7 +372,7 @@ export function fieldPack(core, view, focusWorld) {
       tile.placement = view.previewTile(selected.x, selected.z, blueprint.id, rotation).placement;
       refreshPlacement();
     }
-  };
+  }
   find('placement-rotate').onclick = rotate;
   find('placement-cancel').onclick = () => cancelPlacement();
   find('field-resources').ontoggle = () => { if (find('field-resources').open) drawResources(); };
@@ -394,6 +392,7 @@ export function fieldPack(core, view, focusWorld) {
     update(world, nearby) {
       data = world;
       context = nearby;
+      tabs.place.hidden = nearby.room >= 0;
       draw();
     },
     openStructure,
@@ -418,10 +417,11 @@ export function fieldPack(core, view, focusWorld) {
     pick(x, y) {
       if (!blueprint) return false;
       select(x, y);
+      stakePlan();
       return true;
     },
     hover(x, y) {
-      if (blueprint && !tile?.placement?.ok) view.preview(x, y, blueprint.id, rotation);
+      if (blueprint) select(x, y);
       else if (grid && !blueprint) view.preview(x, y);
     },
     get placing() { return !!blueprint; },

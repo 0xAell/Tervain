@@ -127,6 +127,10 @@ static Journey FightSentinel(Journey game, Action<bool, string> check)
         "the trained and equipped traveler can beat the barrow sentinel with an opening spell and tactical movement");
     check(ReadSave(game).Fate.Acts.Any(act => act is { Kind: "killing", Site: 13 }),
         "killing Aldric leaves his name with the Last Witness and unsettles rest");
+    var restoredVictory = Journey.Load(game.SaveGame());
+    var slainGuard = ReadSave(restoredVictory).World.Loot.Single(body => body.Id == 4);
+    check(restoredVictory.Guard == game.Guard && new Vector2(slainGuard.X, slainGuard.Z) == game.Guard && slainGuard.Items.Length == 2,
+        "Aldric’s body and unclaimed loot stay at the actual combat position after reloading");
     check(game.CombatCommand("continue") && !game.CombatLocked, "victory returns the player to open-world controls");
     return game;
 }

@@ -13,6 +13,7 @@ internal static class NpcCombatChecks
         OpposedGrapples(check);
         Subdual(check);
         ResidentJourney(check);
+        Looting(check);
         CombatTerrain(check);
     }
 
@@ -141,6 +142,54 @@ internal static class NpcCombatChecks
         fight.SetResidentCombatPosition(6, target);
         check(fight.BeginResidentCombat(6) && View(fight) is { SpellSlots: 1, Enemy.Name: "Mara Venn" },
             "starting an encounter with another resident does not refill the shared spell slot pool");
+    }
+
+    static void Looting(Action<bool, string> check)
+    {
+        var traveler = HexCoordinates.FromPosition(new Vector2(-9, 3));
+        var opponent = traveler.ImmediateNeighbors().First(cell => Vale.Segment(traveler.Center(), cell.Center(), false));
+        var from = traveler.Center();
+        var at = opponent.Center();
+        var initial = Snapshot(new Journey());
+        var combat = new SavedEncounter(Script(DndOpponent.Torren, 12, 20, 1).Capture() with
+        {
+            SentinelHp = 1, RandomState = 1,
+        }, from.X, from.Y, at.X, at.Y, ResidentSite: 5);
+
+        var subdued = Restore(initial with { X = from.X, Z = from.Y, Combat = combat });
+        check(subdued.CombatCommand("subdue") && subdued.ResidentCondition(5) == "unconscious" &&
+            subdued.ReadLoot() == "[]" && !subdued.VisitLoot(5),
+            "an unconscious resident never exposes a loot action");
+
+        var game = Restore(initial with { X = from.X, Z = from.Y, Combat = combat,
+            World = initial.World with { Inventory = [new("wood", 998), new("rope", 999)] } });
+        check(game.CombatCommand("attack") && game.ResidentCondition(5) == "dead" && game.NearLoot() == 5,
+            "a lethal hit makes the resident’s belongings reachable on the actual combat hex");
+        var loot = Snapshot(game).World.Loot.Single();
+        check(loot.Id == 5 && loot.X == at.X && loot.Z == at.Y && loot.Items.Sum(item => item.Count) == 3 &&
+            game.VisitLoot(5) && View(game) == null && game.Timber == 999,
+            "looting once dismisses victory, transfers what fits, and stops at the existing pocket capacity");
+
+        var partial = Snapshot(game);
+        var reopened = Restore(partial);
+        var retained = Snapshot(reopened).World.Loot.Single();
+        check(retained.Items.Sum(item => item.Count) == 2 && reopened.VisitLoot(5) && reopened.Timber == 999 &&
+            Snapshot(reopened).World.Loot.Single().Items.Sum(item => item.Count) == 2,
+            "a full or retried pickup does not remove items left behind, and the partial stack survives reload");
+
+        game = Restore(partial with { X = -11.2f, Z = 5, World = partial.World with { Inventory = [] } });
+        check(game.NearLoot() < 0 && game.VisitLoot(5) && game.Planned > 0,
+            "a single loot action from outside reach plots a normal world route");
+        for (int frame = 0; frame < 1200 && game.Planned > 0; frame++) game.Tick(1f / 60, 0, 0, false);
+        var emptied = Snapshot(game);
+        game = Restore(emptied);
+        check(game.ReadLoot() == "[]" && !game.VisitLoot(5) && game.Timber == 1 && game.Rope &&
+            emptied.World.Loot.Single().Items.Length == 0 && game.ResidentCondition(5) == "dead",
+            "arrival takes the remaining supplies once, and an emptied body never refills after reload");
+
+        var old = Restore(emptied with { World = emptied.World with { Loot = null } });
+        check(Snapshot(old).World.Loot.Single().Items.Sum(item => item.Count) == 3,
+            "a pre-loot save with a confirmed death creates the original supplies once on migration");
     }
 
     static void CombatTerrain(Action<bool, string> check)

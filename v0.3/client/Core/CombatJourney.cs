@@ -316,7 +316,11 @@ public sealed partial class Journey
                 GuardHp = battle.OpponentHp;
                 if (won)
                 {
-                    if (!battle.OpponentSubdued) RecordFateDeed("killing", WatchwordSite);
+                    if (!battle.OpponentSubdued)
+                    {
+                        RecordFateDeed("killing", WatchwordSite);
+                        RecordLoot(AldricLoot, Guard);
+                    }
                     Say("defeat", battle.OpponentSubdued ? "Aldric is unconscious. The bell is within reach." :
                         "Aldric is dead. The bell is within reach.");
                 }
@@ -325,7 +329,9 @@ public sealed partial class Journey
             {
                 residentResolutionReported = true;
                 bool defeated = battle.Outcome == DndOutcome.Victory;
-                ResidentCombatResolved(combatResidentSite, defeated, defeated && !battle.OpponentSubdued);
+                bool killed = defeated && !battle.OpponentSubdued;
+                ResidentCombatResolved(combatResidentSite, defeated, killed);
+                if (killed) RecordLoot(combatResidentSite, CombatOpponentPosition);
             }
             if (battle.Outcome != DndOutcome.Ongoing) combatPath.Clear();
         }

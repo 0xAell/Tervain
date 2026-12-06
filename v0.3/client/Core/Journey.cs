@@ -11,7 +11,8 @@ public sealed record Save(int Version, float X, float Z, int Timber, int Rush, b
     int Hp, SavedWorld World = null, SavedEncounter Combat = null, uint CombatSeed = 0, SavedTalkCheck[] TalkChecks = null,
     SavedResidents Residents = null, SavedResidentClock ResidentClock = null, int SharedSpellSlots = DndEncounter.MaxSpellSlots,
     SavedCraftJob[] CraftJobs = null, SavedOpeningTown Town = null, SavedSentinelParley Aldric = null, SavedCampaign Campaign = null,
-    SavedValeLife ValeLife = null, SavedValeFate Fate = null, SavedCombatTraining Training = null, SavedLivingVale LivingVale = null);
+    SavedValeLife ValeLife = null, SavedValeFate Fate = null, SavedCombatTraining Training = null, SavedLivingVale LivingVale = null,
+    SavedRoom Room = null);
 [JsonSerializable(typeof(Save))]
 internal partial class SaveContext : JsonSerializerContext { }
 
@@ -37,7 +38,7 @@ public sealed partial class Journey
     public Vector2 Guard { get; private set; } = new(9.4f, -2);
     public float Facing { get; private set; } = 0.6f;
     public float Speed { get; private set; }
-    public float WaterDepth => Vale.WaterDepth(Player, Built);
+    public float WaterDepth => IsIndoors ? 0 : Vale.WaterDepth(Player, Built);
     public int Timber => Count(Item.Wood);
     public int Rush => Count(Item.Reeds);
     public bool Rope => Count(Item.Rope) > 0;
@@ -105,6 +106,11 @@ public sealed partial class Journey
         Cancel();
         if (!float.IsFinite(x) || !float.IsFinite(z) || MathF.Abs(x) > 21 || MathF.Abs(z) > 14) return false;
         var destination = new Vector2(x, z);
+        if (IsIndoors)
+        {
+            route = InteriorRoute(destination);
+            return route.Count > 0;
+        }
         route = nav.Route(Player, destination, Built, Blocks);
         if (route.Count == 0)
             Say("hint", Vale.WaterDepth(destination, Built) > Vale.MaxWadeDepth
@@ -114,6 +120,7 @@ public sealed partial class Journey
     }
     public int Nearest()
     {
+        if (IsIndoors) return -1;
         int best = -1; float closest = float.MaxValue;
         for (int i = 0; i < Vale.Sites.Length; i++)
         {
@@ -124,11 +131,12 @@ public sealed partial class Journey
         }
         return best;
     }
-    public bool CanReachSite(int site) => site >= 0 && site < Vale.Sites.Length &&
+    public bool CanReachSite(int site) => !IsIndoors && site >= 0 && site < Vale.Sites.Length &&
         Vale.InReach(Player, ResidentPosition(site), Vale.Sites[site].Reach, Built, Blocks);
     public void Visit(int i)
     {
         if (CombatLocked || i < 0 || i >= Vale.Sites.Length) return;
+        if (IsIndoors) { ApproachRoomAction(RoomStands.Length + i, 0); return; }
         var s = Vale.Sites[i];
         var target = new WorkTarget(ActionKind.Site, i);
         if (IsResident(i))
@@ -165,6 +173,12 @@ public sealed partial class Journey
     public void Interact()
     {
         if (CombatLocked) return;
+        if (IsIndoors)
+        {
+            int action = NearRoomAction();
+            if (action >= 0) UseRoomAction(action);
+            return;
+        }
         var site = Nearest();
         var node = GetNode(NearNode());
         var placed = GetPlacement(NearPlacement());
@@ -188,6 +202,8 @@ public sealed partial class Journey
     {
         switch (target.Kind)
         {
+            case ActionKind.Door: EnterDoor(target.Id); break;
+            case ActionKind.Room: DoRoomAction(target.Id); break;
             case ActionKind.Site:
                 var s = Vale.Sites[target.Id];
                 if (Vale.InReach(Player, ResidentPosition(target.Id), s.Reach + .02f, Built, Blocks)) BeginSite(target.Id);
@@ -203,6 +219,9 @@ public sealed partial class Journey
             case ActionKind.Placed:
                 var structure = GetPlacement(target.Id);
                 if (CanUse(structure)) UseStructure(structure);
+                break;
+            case ActionKind.Loot:
+                TakeLoot(target.Id);
                 break;
         }
     }
@@ -285,9 +304,8 @@ public sealed partial class Journey
             case ActionKind.Craft: CompleteCraft(target, scheduledEnd); return;
             case ActionKind.Build: CompleteConstruction(target.Id, scheduledEnd); return;
             case ActionKind.Placed:
-                Hp = FateRestHealth(); Dirty = true;
-                Say("rest", FateRestInterrupted ? "You wake before dawn. The blood vow still weighs on your rest." :
-                    "You warm your hands and recover your health.");
+                if (!ShortRest()) Say("hint", RestHitDice == 0 ? "A long rest will restore your Hit Die." :
+                    "You are as rested as the campfire can make you.");
                 return;
         }
         if (target.Id >= NoticeSite)
@@ -325,22 +343,23 @@ public sealed partial class Journey
     public void Dodge()
     {
         if (CombatLocked) { CombatCommand("dodge"); return; }
-        if (rollLock > 0 || activeWork != null) return;
+        if (IsIndoors || rollLock > 0 || activeWork != null) return;
         if (WaterDepth >= ShinDepth) return;
         CancelRoute(); roll = .29f; rollLock = .95f; rollDirection = new(MathF.Sin(Facing), MathF.Cos(Facing)); Say("roll", "");
     }
     void Move(Vector2 delta)
     {
         var p = Player + delta;
-        if (Vale.Segment(Player, p, Built, Blocks)) Player = p;
+        if (Walkable(p)) Player = p;
         else
         {
             var x = Player + new Vector2(delta.X, 0);
-            if (Vale.Segment(Player, x, Built, Blocks)) Player = x;
+            if (Walkable(x)) Player = x;
             var z = Player + new Vector2(0, delta.Y);
-            if (Vale.Segment(Player, z, Built, Blocks)) Player = z;
+            if (Walkable(z)) Player = z;
         }
     }
+    bool Walkable(Vector2 p) => IsIndoors ? RoomSegment(Player, p) : Vale.Segment(Player, p, Built, Blocks);
     public void ReleaseMovement() => wasd.Reset();
 
     public void Tick(float elapsed, float x, float z, bool sprint, int speakingTo = -1)
@@ -362,10 +381,11 @@ public sealed partial class Journey
             if (combatResidentSite >= 0) TickResidents(dt, combatResidentSite, onlyRetreat: true);
             return;
         }
-        TickReleasedSentinel(dt);
+        int originRoom = CurrentRoom;
+        if (!IsIndoors) TickReleasedSentinel(dt);
         var before = Player;
         float depth = WaterDepth;
-        var current = Vale.WadingCurrent(Player, depth);
+        var current = IsIndoors ? Vector2.Zero : Vale.WadingCurrent(Player, depth);
         bool walking = true;
         rollLock = Math.Max(0, rollLock - dt);
         if (roll > 0 && depth >= ShinDepth) roll = 0;
@@ -416,15 +436,17 @@ public sealed partial class Journey
             walking = false;
             if (strike == 0 && current != Vector2.Zero) Move(current * (.3f * dt));
         }
+        if (CurrentRoom != originRoom) return;
         float distance = Vector2.Distance(before, Player);
         Speed = walking ? distance / dt : 0;
         if (distance > .01f * dt) Dirty = true;
         TickWorld(dt);
         TickResidents(dt, speakingTo);
-        StartEncounter();
+        if (!IsIndoors) StartEncounter();
     }
     float TravelSpeed(Vector2 heading, float depth, bool sprint)
     {
+        if (IsIndoors) return 2.8f;
         var wet = Math.Clamp((depth - .05f) / (ShinDepth - .05f), 0, 1);
         float pace = float.Lerp(sprint ? SprintPace : RunPace, WadePace, wet * wet * (3 - 2 * wet));
         return pace * Vale.SpeedFactor(Player, heading, Built);
@@ -441,9 +463,10 @@ public sealed partial class Journey
     public string SaveGame()
     {
         Dirty = false;
-        return JsonSerializer.Serialize(new Save(9, Player.X, Player.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
+        var outdoor = SavePosition;
+        return JsonSerializer.Serialize(new Save(9, outdoor.X, outdoor.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
             SaveEncounter(), combatSeed, talkChecks.Select(pair => new SavedTalkCheck(pair.Key, pair.Value)).ToArray(),
-            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots, SaveCrafts(), town, aldric, campaign, CaptureValeLife(), CaptureValeFate(), CaptureCombatTraining(), CaptureLivingVale()), SaveContext.Default.Save);
+            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots, SaveCrafts(), town, aldric, campaign, CaptureValeLife(), CaptureValeFate(), CaptureCombatTraining(), CaptureLivingVale(), CaptureRoom()), SaveContext.Default.Save);
     }
     public static Journey Load(string json)
     {
@@ -481,7 +504,9 @@ public sealed partial class Journey
             game.LoadValeFate(s.Fate);
             game.LoadSpellSlots(s.Version >= 7 ? s.SharedSpellSlots : DndEncounter.MaxSpellSlots);
             game.LoadCrafts(s.CraftJobs);
+            if (s.Combat == null) game.LoadRoom(s.Room);
             game.LoadEncounter(s.Combat, s.Version);
+            game.LoadLoot(s.World?.Loot);
         }
         catch (JsonException) { }
         return game;

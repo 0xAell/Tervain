@@ -5,12 +5,16 @@ using System.Numerics;
 namespace Tervain;
 
 public sealed record SavedResidentLocation(int Site, float X, float Z, float Facing);
-public sealed record SavedResidentClock(double Hours, double LastLongRest, SavedResidentLocation[] Locations);
+public sealed record SavedResidentClock(double Hours, double LastLongRest, SavedResidentLocation[] Locations, int? HitDice = null);
 
 public sealed partial class Journey
 {
     const double OpeningHour = 7.55;
     const double HoursPerSecond = 1d / 60d;
+    const double LongRestHours = 8;
+    const int MaxRestHitDice = 1;
+    const int RestDieSides = 8;
+    const int RestConstitution = DndEncounter.PlayerMaxHp - RestDieSides;
     record ResidentStop(double Hour, Vector2 Position, string Activity, bool Working = false, Vector2? AfterBell = null);
 
     sealed class ResidentRoute(int site, float facing)
@@ -51,6 +55,7 @@ public sealed partial class Journey
     readonly Navigator residentNavigator = new();
     double lastLongRest = -100;
     double nextResidentUpdate;
+    public int RestHitDice { get; private set; } = MaxRestHitDice;
     internal double ResidentTimeHours { get; private set; } = OpeningHour;
 
     static bool IsResident(int site) => site is 5 or 6;
@@ -241,31 +246,53 @@ public sealed partial class Journey
         }
     }
 
-    public bool CanLongRest() => battle == null && Hp > 0 && ResidentTimeHours - lastLongRest >= 24 &&
-        structures.Exists(s => s is { Project: false } && s.Recipe.Id == "campfire" && CanUse(s));
+    bool CanRestInShelter() => battle == null && Hp > 0 && (IsIndoors ||
+        structures.Exists(s => !s.Project && s.Recipe.Id == "campfire" && CanUse(s)));
+
+    public bool CanShortRest() => RestHitDice > 0 && Hp < FateRestHealth() && CanRestInShelter();
+
+    public bool ShortRest()
+    {
+        if (!CanShortRest()) return false;
+        Cancel();
+        // The level-one traveler spends one d8 Hit Die at the end of a short rest.
+        int rolled = NextResidentDie(RestDieSides);
+        int recovered = Math.Min(FateRestHealth() - Hp, rolled + RestConstitution);
+        RestHitDice--;
+        Hp += recovered;
+        UpdateResidentClock(1);
+        Say("rest", $"Short rest · 1 hour. Hit Die {rolled} + {RestConstitution}. Recovered {recovered} HP.");
+        Changed();
+        return true;
+    }
+
+    public bool CanLongRest() => ResidentTimeHours + LongRestHours - lastLongRest >= 24 && CanRestInShelter();
 
     public bool LongRest()
     {
         if (!CanLongRest()) return false;
         Cancel();
-        UpdateResidentClock(8);
+        UpdateResidentClock(LongRestHours);
         lastLongRest = ResidentTimeHours;
+        RestHitDice = MaxRestHitDice;
         SharedSpellSlots = DndEncounter.MaxSpellSlots;
         Hp = FateRestHealth();
-        if (FateRestInterrupted) Say("hint", "You finish the night restless. The old hurt is still with you.");
+        Say("rest", FateRestInterrupted ? "Long rest · 8 hours. The old hurt still weighs on you."
+            : "Long rest · 8 hours. Health, your Hit Die, and spells restored.");
         Changed();
         return true;
     }
 
     SavedResidentClock CaptureResidentClock() => new(ResidentTimeHours, lastLongRest,
         Array.ConvertAll(residents, resident => new SavedResidentLocation(resident.Site,
-            resident.Position.X, resident.Position.Y, resident.Facing)));
+            resident.Position.X, resident.Position.Y, resident.Facing)), RestHitDice);
 
     void LoadResidentClock(SavedResidentClock clock)
     {
         if (clock == null) return;
         if (double.IsFinite(clock.Hours)) ResidentTimeHours = Math.Clamp(clock.Hours, OpeningHour, 20000);
         if (double.IsFinite(clock.LastLongRest)) lastLongRest = Math.Clamp(clock.LastLongRest, -100, ResidentTimeHours);
+        RestHitDice = Math.Clamp(clock.HitDice ?? MaxRestHitDice, 0, MaxRestHitDice);
         foreach (var saved in clock.Locations ?? [])
         {
             if (saved == null || !IsResident(saved.Site)) continue;

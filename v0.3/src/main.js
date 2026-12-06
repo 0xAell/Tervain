@@ -320,7 +320,7 @@ function refreshLiving(force = false, fresh = false) {
     if (fresh || life.hours - event.hour > .048) continue;
     view.livingCast.moveWare(event, life, state, view.river.reduced.matches);
     const trader = view.livingCast.people.get(event.actor);
-    if (event.good && life.marketOpen && !dialoguePanel.active && !campaignPanel.active) {
+    if (event.good && life.marketOpen && state.room < 0 && !dialoguePanel.active && !campaignPanel.active) {
       const location = { x: life.marketX, z: life.marketZ };
       sound.playWorldCue('trade', { ...worldSoundAt(location), gain: .72 });
       if (trader?.actor.visible && now >= heardLivingAt && worldSoundAt(location).distance < 9)
@@ -332,6 +332,11 @@ function refreshLiving(force = false, fresh = false) {
 
 function updateLifeAudio(now) {
   if (!life) return;
+  if (state.room >= 0) {
+    sound.updateLivingAudio({ hour: life.hour, activity: 0, encounter: false });
+    view.wildlife.drainCues();
+    return;
+  }
   const neighbors = view.livingCast.visibleEntries().map((person) => ({
     person, distance: worldSoundAt(person.group.position).distance,
   })).filter(({ distance }) => distance < 10).sort((a, b) => a.distance - b.distance);
@@ -452,7 +457,18 @@ function refreshCombat({ restored = false } = {}) {
     keys.clear();
     showStatus('');
   }
-  combatUI.update(encounter);
+  combatUI.update(encounter, !!victoryLoot());
+}
+function victoryLoot() {
+  if (encounter?.phase !== 'victory') return null;
+  return view.loot.get(encounter.residentSite >= 0 ? encounter.residentSite : 4);
+}
+let lootStamp;
+function refreshLoot(force = false) {
+  const stamp = `${state.worldRevision}:${state.room}`;
+  if (!force && stamp === lootStamp) return;
+  lootStamp = stamp;
+  view.syncLoot(JSON.parse(core.Loot()));
 }
 function refreshTown(force = false) {
   const signature = [state.worldRevision, state.objective, state.guardHealth > 0, state.health, state.combatRevision].join(',');
@@ -463,6 +479,7 @@ function refreshTown(force = false) {
 }
 let worldContext;
 function refreshWorld(force = false) {
+  refreshLoot(force);
   const context = [state.worldRevision, state.near, state.nearPlacement].join(',');
   if (!force && context === worldContext) return;
   worldContext = context;
@@ -470,7 +487,36 @@ function refreshWorld(force = false) {
   view.syncWorld(world, force);
   field.update(world, state);
 }
+const roomActions = [
+  { roomAction: 'leave', name: 'Door', action: 'Leave', tone: 'movement', icon: 'exit', x: 0, z: 2.13, radius: .63, lift: .74 },
+  { roomAction: 'short-rest', name: 'Bench', action: 'Short rest', tone: 'recovery', icon: 'camp', x: -1.9, z: -1.65, radius: .63, lift: .45 },
+  { roomAction: 'long-rest', name: 'Bed', action: 'Long rest', tone: 'recovery', icon: 'camp', x: 1.9, z: -1.65, radius: .63, lift: .40 },
+];
 function targetInfo(hit) {
+  if (hit?.doorId !== undefined) {
+    const door = view.doors[hit.doorId];
+    return door && state.room < 0 && (door.id === 0 || state.built)
+      ? { name: door.name, action: 'Enter', tone: 'movement', icon: 'enter' } : null;
+  }
+  if (hit?.lootId !== undefined) {
+    const loot = view.loot.get(hit.lootId);
+    return loot && { name: loot.name, detail: loot.items.map(item => `${item.count} ${item.name}`).join(' · '),
+      action: 'Loot', tone: 'storage', icon: 'inventory' };
+  }
+  if (hit?.roomAction) {
+    if (state.room < 0) return null;
+    const action = roomActions.find(entry => entry.roomAction === hit.roomAction);
+    if (hit.roomAction === 'short-rest') {
+      const ready = core.CanShortRest();
+      const dice = core.RestHitDice();
+      return { ...action, disabled: !ready, detail: ready ? '1 hour · Spend a Hit Die' : dice ? 'No healing needed' : 'No Hit Dice left' };
+    }
+    if (hit.roomAction === 'long-rest') {
+      const ready = core.CanLongRest();
+      return { ...action, disabled: !ready, detail: ready ? '8 hours · Restore health and spells' : 'One long rest per day' };
+    }
+    return action;
+  }
   if (hit?.livingId) {
     const entry = view.livingCast.people.get(hit.livingId);
     if (!entry?.group.visible) return null;
@@ -508,6 +554,21 @@ function canInteractNearby() {
     state.work < 0;
 }
 function currentNearbyChoice() {
+  let local;
+  if (state.room >= 0) {
+    const action = roomActions[core.NearRoomAction()];
+    if (action) local = { ...action, kind: 'room-action', id: 'room:' + state.room + ':' + action.roomAction };
+  } else {
+    const body = core.NearLoot();
+    const door = core.NearDoor();
+    if (body >= 0) local = { lootId: body };
+    else if (door >= 0) local = { doorId: door };
+  }
+  if (local) {
+    const info = targetInfo(local);
+    if (info?.action && !info.disabled) return { hit: local, info, key: targetKey(local) };
+  }
+  if (state.room >= 0) return null;
   return nearbyChoice(core.Nearby(), targetInfo, selected, hovered, trackedObjective(town, trackedJob)?.site);
 }
 function refreshNearby(now, force = false) {
@@ -568,7 +629,10 @@ function useTarget(hit, info) {
     pointer.checkHold = false;
     pointer.steering = false;
   }
-  if (hit.livingId) {
+  if (hit.doorId !== undefined) core.VisitDoor(hit.doorId);
+  else if (hit.lootId !== undefined) core.VisitLoot(hit.lootId);
+  else if (hit.roomAction) core.UseRoomAction(roomActions.findIndex(entry => entry.roomAction === hit.roomAction));
+  else if (hit.livingId) {
     const person = view.livingCast.people.get(hit.livingId);
     if (!person?.group.visible) return;
     const { x, z } = person.group.position;
@@ -620,6 +684,7 @@ function pause() {
   el('journal-time').textContent = core.ResidentClock();
   showTownJournal(town, trackedJob, trackTownJob, openWriting);
   el('long-rest').hidden = !core.CanLongRest();
+  el('short-rest').hidden = !core.CanShortRest();
   el('menu').showModal();
   el('resume').focus();
 }
@@ -645,15 +710,13 @@ el('confirm').onclick = () => {
 el('keep').onclick = () => el('restart').close();
 el('pause').onclick = pause;
 el('resume').onclick = resume;
-el('long-rest').onclick = () => {
-  if (!core.LongRest()) return;
-  el('journal-time').textContent = core.ResidentClock();
-  el('long-rest').hidden = true;
+function finishRest(rest) {
+  if (!rest()) return;
   save();
   resume();
-  sound.cue('rest');
-  showStatus('Eight hours pass. Your spell slots return.', 3700, 'rest');
-};
+}
+el('short-rest').onclick = () => finishRest(() => core.ShortRest());
+el('long-rest').onclick = () => finishRest(() => core.LongRest());
 el('menu').addEventListener('cancel', (e) => {
   e.preventDefault();
   resume();
@@ -763,7 +826,7 @@ addEventListener('keydown', (e) => {
       else clearTarget();
     },
     KeyI: () => field.toggle('craft'),
-    KeyB: () => field.toggle('place'),
+    KeyB: () => { if (state.room < 0) field.toggle('place'); },
     KeyG: () => field.toggleGrid(),
     KeyR: () => field.turn(),
     Space: () => core.Dodge(),
@@ -821,7 +884,8 @@ function canSteerPointer() {
   return !encounter && !dialoguePanel.active && !campaignPanel.active && !storyReader.active &&
     !marketPanel.active && !field.opened && !field.placing;
 }
-function footSurface({ x, z, built }) {
+function footSurface({ x, z, built, room }) {
+  if (room >= 0) return 'wood';
   if (built && x >= -2.9 && x <= 6.3 && Math.abs(z) <= 1.03) return 'wood';
   const bank = core.Bank(x, z);
   const track = Math.abs(z - (0.45 * Math.sin(x * 0.57) + 0.55));
@@ -903,6 +967,10 @@ function usePointer(event, act, press) {
   if (campaignPanel.active) campaignPanel.close();
   field.close();
   const hit = press === undefined ? view.pick(event.clientX, event.clientY) : press;
+  if (hit?.lootId !== undefined && encounter?.phase === 'victory') {
+    core.VisitLoot(hit.lootId);
+    return;
+  }
   if (encounter) {
     if (combatTarget(hit)) {
       selectTarget(hit);
@@ -914,7 +982,8 @@ function usePointer(event, act, press) {
   const manual = travelInput().some(Boolean);
   if (targetKey(hit)) {
     selectTarget(hit);
-    if (act && (!manual || hit.guard)) interact();
+    const immediate = hit.doorId !== undefined || hit.lootId !== undefined || hit.roomAction;
+    if ((act || immediate) && (!manual || hit.guard)) interact();
     return;
   }
   if (manual) return;
@@ -976,8 +1045,16 @@ function frame(now) {
       steering?.[1] ?? -x * Math.sin(a) + z * Math.cos(a),
       keys.has('ShiftLeft') || keys.has('ShiftRight'),
     );
+    const room = state.room;
     state = unpackState(core.State());
+    if (room !== state.room) {
+      clearTarget();
+      field.reset();
+      keys.clear();
+      view.syncRoom(state, true);
+    }
     view.syncResidents(core.Residents());
+    refreshLoot();
     refreshCombat();
     refreshWorld();
     refreshTown();
@@ -992,7 +1069,7 @@ function frame(now) {
     refreshNearby(now);
     refreshTarget();
     if (now - (view.lastWaterMix ?? -500) > 200) {
-      sound.riverDistance(core.Bank(state.x, state.z));
+      sound.riverDistance(state.room >= 0 ? 12 : core.Bank(state.x, state.z));
       view.lastWaterMix = now;
     }
     for (let s = core.Notice(); s; s = core.Notice()) {
@@ -1043,7 +1120,7 @@ function frame(now) {
     if (playing) sound.footfall(state, view.hero.userData, view.wading.wet || !!view.wadingEvent, footSurface);
   }
   guidance.update(state, {
-    enabled: playing,
+    enabled: playing && state.room < 0,
     busy: !!encounter || paused || dialoguePanel.active || campaignPanel.active || storyReader.active || marketPanel.active || field.opened || field.placing,
     objective: objective?.site >= 0 ? { site: objective.site, label: objective.title } : null,
     landmarks: town?.sites,
@@ -1067,6 +1144,11 @@ async function open() {
   guidance = createGuidance(el('hud'), { core, view });
   field = fieldPack(core, view, () => el('world').focus({ preventScroll: true }));
   combatUI = createCombatUI(el('hud'), { act: (action) => {
+    if (action === 'loot') {
+      const body = victoryLoot();
+      if (body) core.VisitLoot(body.id);
+      return;
+    }
     if (!core.CombatAction(action)) return;
     if (combatManeuvers.has(action)) sound.cue(action);
     el('world').focus({ preventScroll: true });
@@ -1136,6 +1218,9 @@ async function open() {
       },
       get world() { return world; },
       get living() { return life; },
+      get doors() { return view.doors.map(({ marker, ...door }) => door); },
+      get loot() { return JSON.parse(core.Loot()); },
+      get rest() { return { short: core.CanShortRest(), long: core.CanLongRest(), hitDice: core.RestHitDice() }; },
       get wildlife() { return view.wildlife.snapshot; },
       get worldAudio() { return sound.worldAudio; },
       get nightBlend() { return view.water.material.uniforms.dusk.value; },

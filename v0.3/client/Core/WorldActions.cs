@@ -23,11 +23,13 @@ public sealed record SavedNode(int Id, int Remaining, float RecoverIn,
 public sealed record SavedPlacement(int Id, string Recipe, int Q, int R, int Rotation, SavedStack[] Contents,
     bool Project = false, SavedStack[] Delivered = null, int WorkDone = 0);
 public sealed record SavedSkill(string Id, int TotalXp);
-public sealed record SavedWorld(SavedStack[] Inventory, SavedNode[] Harvest, SavedPlacement[] Placements, SavedSkill[] Skills = null, long SavedAt = 0);
+public sealed record SavedWorld(SavedStack[] Inventory, SavedNode[] Harvest, SavedPlacement[] Placements,
+    SavedSkill[] Skills = null, long SavedAt = 0, SavedLoot[] Loot = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(WorldView))]
 [JsonSerializable(typeof(PlacementCheck))]
+[JsonSerializable(typeof(LootView[]))]
 internal partial class WorldDisplayContext : JsonSerializerContext { }
 
 public sealed partial class Journey
@@ -40,7 +42,7 @@ public sealed partial class Journey
 
     enum Item { Wood, Reeds, Rope, Stone, Copper, Herb, Hatchet, Pickaxe, Sickle }
     enum Skill { Woodcutting, Harvesting, Mining }
-    enum ActionKind { Site, Gather, Craft, Placed, Build, Uproot }
+    enum ActionKind { Site, Gather, Craft, Placed, Build, Uproot, Loot, Door, Room }
     readonly record struct WorkTarget(ActionKind Kind, int Id);
     readonly record struct Cost(Item Item, int Quantity);
     sealed record Recipe(string Id, string Name, string Slot, bool Bench, float Radius, Cost[] Cost, string Description, Item? Output = null, int ConstructionActions = 0)
@@ -487,7 +489,7 @@ public sealed partial class Journey
         structures.Select(s => new SavedPlacement(s.Id, s.Recipe.Id, s.Cell.X, s.Cell.Z, s.Rotation,
             Stacks(s.Contents), s.Project, s.Project ? Stacks(s.Delivered) : null, s.Project ? s.WorkDone : 0)).ToArray(),
         experience.Select((xp, i) => new SavedSkill(SkillIds[i], xp)).Where(s => s.TotalXp > 0).ToArray(),
-        DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+        DateTimeOffset.UtcNow.ToUnixTimeSeconds(), SaveLoot());
 
     static void LoadStacks(SavedStack[] stacks, ItemPockets into, Cost[] accepted = null)
     {

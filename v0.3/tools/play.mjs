@@ -502,10 +502,10 @@ try {
     return null;
   });
   assert.ok(cell, 'A free visible hex is available for a supply crate');
-  await page.mouse.click(...cell);
   await page.locator('#placement-rotate').click();
+  await page.mouse.move(...cell);
   await snap(page, 'placement');
-  await page.locator('#placement-confirm').click();
+  await page.mouse.click(...cell);
   await page.waitForFunction(() => tervainQA.world.placements.some((p) =>
     p.slot === 'crate' && p.project && p.rotation === 1 && p.delivered.length === 0));
   const plan = await page.evaluate(() => tervainQA.world.placements.find(({ slot }) => slot === 'crate'));

@@ -13,6 +13,7 @@ import { Wading, rippleCount, wadingUniforms } from './wading.js';
 import { CombatEffects } from './combat-effects.js';
 import { LivingCast } from './living-vale.js';
 import { ValeWildlife } from './vale-wildlife.js';
+import { InteriorView } from './interior.js';
 import { GatherTool } from './gather-tool.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -589,6 +590,9 @@ export class ValeScene {
     this.siteWorld = [];
     this.pickables = [];
     this.townSites = new Map();
+    this.rooms = new Map();
+    this.roomId = -1;
+    this.loot = new Map();
     const r = (this.renderer = new T.WebGLRenderer({
       canvas,
       antialias: true,
@@ -608,6 +612,15 @@ export class ValeScene {
     this.shadowFrame = 0;
     r.shadowMap.type = T.PCFShadowMap;
     const scene = (this.scene = new T.Scene());
+    this.doors = JSON.parse(core.Doors());
+    for (const door of this.doors) {
+      const marker = new T.Mesh(new T.BoxGeometry(1.05, 1.85, .63));
+      marker.position.set(door.x, core.Height(door.x, door.z) + 1.16, door.z + .17);
+      marker.visible = false;
+      marker.userData.doorId = door.id;
+      scene.add(marker);
+      door.marker = marker;
+    }
     scene.background = new T.Color(environment.sky);
     scene.fog = new T.FogExp2(environment.mist, 0.0135);
     this.atmosphere = daylight(scene, r);
@@ -848,6 +861,26 @@ export class ValeScene {
     this.cameraTilt = this.tilt;
     this.cameraPose(0, true);
   }
+  syncRoom(state, playing) {
+    const room = playing ? state.room : -1;
+    if (room === this.roomId) return;
+    if (room >= 0) {
+      this.outsideCamera ??= { bearing: this.bearing, tilt: this.tilt, zoom: this.zoom };
+      this.bearing = .44;
+      this.tilt = .92;
+      this.zoom = 1;
+      if (!this.rooms.has(room)) this.rooms.set(room, new InteriorView(room, batch));
+      this.interior = this.rooms.get(room);
+      this.interior.scene.add(this.hero);
+    } else {
+      this.interior = null;
+      this.scene.add(this.hero);
+      Object.assign(this, this.outsideCamera);
+      this.outsideCamera = null;
+    }
+    this.roomId = room;
+    this.arrive(state);
+  }
   cameraPose(dt, playing, encounter) {
     const widthAdjust = this.camera.aspect < 1 ? 1.27 : 1;
     const speaking = playing && this.dialogueFocus;
@@ -855,6 +888,7 @@ export class ValeScene {
     const opponent = this.combatOpponent(encounter);
     const separation = fighting ? opponent.position.distanceTo(this.hero.position) : 0;
     let range = playing ? 14.4 : 18.8;
+    if (this.interior) range = 8.8;
     if (speaking) range = 9.4;
     if (fighting) range = Math.max(12.6, separation * (this.camera.aspect < 1 ? 2.55 : 2));
     const distance = range * this.zoom * widthAdjust;
@@ -868,6 +902,7 @@ export class ValeScene {
     const goal = playing
       ? V(this.hero.position.x, this.hero.position.y + 0.72, this.hero.position.z)
       : V(-0.25, 1.1, 1.45);
+    if (this.interior) goal.set(goal.x * .34, .54, goal.z * .34 - .14);
     if (speaking) goal.lerp(this.dialogueFocus.position.clone().add(V(0, 1.04, 0)), 0.55);
     else if (fighting) goal.lerp(opponent.position.clone().add(V(0, 0.85, 0)), this.camera.aspect < 1 ? .5 : .35);
     const follow = 1 - Math.exp(-5 * dt);
@@ -890,6 +925,7 @@ export class ValeScene {
   }
   pick(clientX, clientY) {
     this.pointerRay(clientX, clientY);
+    if (this.interior) return this.interior.pick(this.ray);
     const ground = this.world.groundHit(this.ray);
     const meshes = [], targets = new Map();
     const activeGuard = this.guard.visible && this.guard.userData.alive && !this.guard.userData.released;
@@ -910,6 +946,11 @@ export class ValeScene {
     const limit = Math.min(ground?.distance ?? Infinity, blocked?.distance ?? Infinity);
     const exact = this.ray.intersectObjects(meshes, false)[0];
     const axes = { q: ground?.tile.q, r: ground?.tile.r };
+    const interactables = this.doors.filter(door => door.id === 0 || this.fixed.visible).map(door => door.marker);
+    for (const { marker } of this.loot.values()) interactables.push(marker);
+    const interactive = this.ray.intersectObjects(interactables, false)[0];
+    if (interactive && interactive.distance < Math.min(limit + .17, exact?.distance ?? Infinity))
+      return { ...axes, ...this.focusAnchor(interactive.object.userData) };
     if (exact && exact.distance < limit) {
       return { ...axes, ...this.focusAnchor(targets.get(exact.object)) };
     }
@@ -938,6 +979,15 @@ export class ValeScene {
     return ground ? { kind: 'ground', ...axes, x: ground.point.x, z: ground.point.z } : null;
   }
   focusAnchor(target) {
+    if (target?.kind === 'room-action') return target;
+    if (target?.doorId !== undefined) {
+      const door = this.doors[target.doorId];
+      return door && { kind: 'door', doorId: door.id, id: 'door:' + door.id, x: door.x, z: door.z, radius: .55, lift: 1.12 };
+    }
+    if (target?.lootId !== undefined) {
+      const entry = this.loot.get(target.lootId);
+      return entry && { kind: 'loot', lootId: entry.id, id: 'loot:' + entry.id, x: entry.x, z: entry.z, radius: .57, lift: .40 };
+    }
     if (target?.livingId) {
       const entry = this.livingCast?.people.get(target.livingId);
       if (!entry?.group.visible) return null;
@@ -1053,6 +1103,31 @@ export class ValeScene {
     this.world.sync(snapshot, immediate);
     this.lighting.setPlaced(this.world.entries.values());
   }
+  syncLoot(bodies) {
+    const active = new Set();
+    for (const body of bodies) {
+      active.add(body.id);
+      let entry = this.loot.get(body.id);
+      if (!entry) {
+        const marker = new T.Mesh(new T.BoxGeometry(1.32, .58, 1.32));
+        marker.visible = false;
+        marker.userData.lootId = body.id;
+        entry = { marker };
+        this.loot.set(body.id, entry);
+        this.scene.add(marker);
+      }
+      Object.assign(entry, body);
+      entry.marker.position.set(body.x, body.surface + .25, body.z);
+      entry.marker.updateMatrixWorld(true);
+    }
+    for (const [id, { marker }] of this.loot) {
+      if (active.has(id)) continue;
+      this.scene.remove(marker);
+      marker.geometry.dispose();
+      marker.material.dispose();
+      this.loot.delete(id);
+    }
+  }
   syncTown(town) {
     if (!town) return;
     this.guard.userData.released = town.campaign?.sentinelReleased;
@@ -1062,7 +1137,7 @@ export class ValeScene {
     this.gridStrength.value = visible ? 2.2 : 1;
   }
   worldToScreen(x, z, lift = 0.5) {
-    return this.projectPoint(V(x, this.core.Height(x, z) + lift, z));
+    return this.projectPoint(V(x, (this.interior ? 0 : this.core.Height(x, z)) + lift, z));
   }
   waterToScreen(x, z) {
     return this.projectPoint(V(x, 0, z));
@@ -1177,6 +1252,18 @@ export class ValeScene {
 
   frame(s, dt, playing, encounter, hours = 7.55) {
     this.t += dt;
+    this.syncRoom(s, playing);
+    if (this.interior) {
+      this.hero.position.set(s.x, 0, s.z);
+      const turn = s.facing - this.hero.rotation.y;
+      this.hero.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-17 * dt));
+      this.gatherTool.show(-1);
+      this.hero.userData.animate?.(s.speed > .12 ? 'walk' : 'idle', dt);
+      this.wadingEvent = null;
+      this.cameraPose(dt, playing, null);
+      this.renderer.render(this.interior.scene, this.camera);
+      return;
+    }
     this.world.frame(dt);
     const uniforms = this.water.material.uniforms;
     uniforms.t.value = this.t;

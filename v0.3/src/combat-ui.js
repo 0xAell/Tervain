@@ -292,6 +292,7 @@ export function createCombatUI(root, { act }) {
       act(panel.dataset.phase === 'victory' ? 'continue' : action);
     }, 'end-turn');
   actions.retry = createAction('retry', 'Get back up', '', 'recovery', 'Time passes. Your wounds and spent magic remain.', act);
+  actions.loot = createAction('loot', 'Loot', 'F', 'storage', 'Walk to the body and take what fits in your pack.', act, 'inventory');
   actions.withdraw = createAction('withdraw', 'Withdraw', '', 'movement', 'Fall back to safety to leave the encounter.', useTactic, 'exit');
   actions.retry.button.classList.add('combat-emphasis');
   const grappleActions = grappleCommands.map(([action, label, available, tone, help, icon]) => ({
@@ -301,7 +302,7 @@ export function createCombatUI(root, { act }) {
   tacticList.append(...commands.slice(1).map(([id]) => actions[id].button),
     ...grappleActions.map(({ button }) => button), actions.withdraw.button, reactionStatus);
   tactics.append(tacticList);
-  actionBar.append(actions.attack.button, spellMenu.menu, tactics, actions.end.button, actions.retry.button);
+  actionBar.append(actions.attack.button, spellMenu.menu, tactics, actions.loot.button, actions.end.button, actions.retry.button);
 
   const context = element('p', 'combat-context');
   context.id = 'combat-context';
@@ -360,7 +361,7 @@ export function createCombatUI(root, { act }) {
     if (result) resolutionTimer = setTimeout(() => showResolution(null), 2600);
   }
 
-  function update(encounter) {
+  function update(encounter, hasLoot = false) {
     const previous = displayed;
     displayed = encounter;
     const visible = !!encounter && encounter.phase !== 'inactive';
@@ -437,6 +438,9 @@ export function createCombatUI(root, { act }) {
     if (actions.end.icon.getAttribute('src') !== endIcon) actions.end.icon.src = endIcon;
     actions.end.button.title = phase === 'victory' ? 'Return to exploring the Vale.' : 'Let the next combatant take a turn.';
     actions.retry.button.hidden = phase !== 'defeat';
+    actions.loot.button.hidden = phase !== 'victory' || !hasLoot;
+    actions.loot.button.classList.toggle('combat-emphasis', hasLoot && phase === 'victory');
+    if (hasLoot && phase === 'victory') actions.end.button.classList.remove('combat-emphasis');
     write(actions.retry.label, encounter.recoverLabel || 'Get back up');
     updateContext();
 
@@ -469,7 +473,8 @@ export function createCombatUI(root, { act }) {
         event.target.matches('input, textarea, select') ||
         event.target.closest('#combat-spells, #combat-tactics, #combat-log') ||
         (event.code === 'Enter' && event.target.closest('button, summary, a')))) return false;
-    const action = shortcuts[event.code];
+    const action = event.code === 'KeyF' && displayed?.phase === 'victory' && !actions.loot.button.hidden
+      ? 'loot' : shortcuts[event.code];
     if (!action) return false;
     if (!event.repeat) {
       const button = actions[action].button;

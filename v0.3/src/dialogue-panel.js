@@ -298,7 +298,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     }
     if (id !== 'check') {
       if (!turn.state?.actions?.includes(id)) return;
-      if (writing.confirm[id]) {
+      if (writing.confirm[id] && id !== 'charm') {
         turn.pending = id;
         applyActionCue(confirm, actionCues[id]);
         confirm.querySelector('.vale-dialogue-option-label').textContent = approachLabel[id];
@@ -334,7 +334,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     if (id === 'advice') option.classList.add('vale-dialogue-guide');
     const label = document.createElement('span');
     label.className = 'vale-dialogue-option-label';
-    const tagText = skill?.skill ?? (id === 'charm' ? null : approachLabel[id]);
+    const tagText = skill?.skill ?? (id === 'charm' ? '1 spell slot' : approachLabel[id]);
     if (tagText && tagText !== text) {
       const tag = document.createElement('strong');
       tag.className = 'vale-dialogue-skill';
