@@ -15,7 +15,7 @@ import { createEnemyAssessment } from './enemy-assessment.js';
 import { createDialoguePanel } from './dialogue-panel.js';
 import { createGuidance } from './guidance.js';
 import { showTownJournal, trackedObjective } from './town-journal.js';
-import { createMarketPanel } from './market-panel.js';
+import { createMarketPanel, marketTime } from './market-panel.js';
 import { livingLine } from './living-voices.js';
 import { villagerReply, neighborExchange } from './living-dialogue.js';
 import { createLivingBubbles } from './living-bubbles.js';
@@ -649,6 +649,12 @@ function targetInfo(hit) {
       return { ...action, disabled: !!block, detail: block || '8 hours · Restore health, Hit Die and spells' };
     }
     return action;
+  }
+  if (hit?.site === 34 && life && !life.marketOpen) {
+    const nextDay = Math.floor(life.hour * 60) >= life.closesAt;
+    return { name: 'Westbank market', action: 'Check opening hours',
+      detail: `Stall closed · Opens ${nextDay ? 'tomorrow ' : 'at '}${marketTime(life.opensAt)}`,
+      tone: 'record', icon: 'inspect' };
   }
   if (hit?.livingId) {
     const entry = view.livingCast.people.get(hit.livingId);

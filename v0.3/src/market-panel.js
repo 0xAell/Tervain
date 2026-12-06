@@ -1,5 +1,11 @@
 import './market-panel.css';
 
+export function marketTime(minutes) {
+  const hour = Math.floor(minutes / 60);
+  const minute = minutes % 60;
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
 export function createMarketPanel(host, { barter, wait, onClose }) {
   const panel = document.createElement('dialog');
   panel.id = 'market-panel';
@@ -21,9 +27,12 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
 
   function update(town, timber) {
     if (!panel.open || !town) return;
-    const hour = Math.floor(town.hour);
-    const closing = town.marketOpen ? 'Stall open' : 'Stall closed';
-    const clockText = `Day ${town.day} · ${String(hour).padStart(2, '0')}:00 · ${closing}`;
+    const minute = Math.floor(town.hour * 60);
+    const opens = marketTime(town.opensAt);
+    const closes = marketTime(town.closesAt);
+    const closing = town.marketOpen ? `Closes at ${closes}` :
+      `Closed · Opens ${minute >= town.closesAt ? 'tomorrow ' : 'at '}${opens}`;
+    const clockText = `Day ${town.day} · ${marketTime(minute)} · ${closing}`;
     if (clock.textContent !== clockText) clock.textContent = clockText;
     const balance = `In your pack · ${timber} timber`;
     if (wallet.textContent !== balance) wallet.textContent = balance;
