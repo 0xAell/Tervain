@@ -1150,7 +1150,7 @@ try {
       World: { Inventory: [{ Id: 'wood', Count: 9 }], Harvest: [], Placements: [] },
     }));
   });
-  await market.goto(base.href);
+  await market.goto(audible.href);
   await market.getByRole('button', { name: 'Continue', exact: true }).tap({ timeout: routeTimeout });
   await market.waitForFunction(() => tervainQA.living?.actors.some(actor => actor.id === 'hunter' && actor.carryCount === 3));
   await market.locator('#pause').tap();
@@ -1167,6 +1167,8 @@ try {
   await market.waitForFunction(([fuel, bread]) => tervainQA.state.health === 8 && tervainQA.living.fuel === fuel + 1 &&
     tervainQA.living.goods.find(row => row.id === 'bread').stock === bread - 1 &&
     tervainQA.world.inventory.some(row => row.id === 'bread' && row.count === 1), beforeTrade);
+  const footsteps = await market.evaluate(() => tervainQA.worldAudio.footsteps);
+  await market.waitForFunction((count) => tervainQA.worldAudio.footsteps > count, footsteps, { timeout: routeTimeout });
   assert.match(await stall.locator('#market-wallet').textContent(), /8 timber/);
   assert.equal(await breadControl.evaluate(button => button.isConnected), true);
   await stall.getByRole('button', { name: 'Wait one hour' }).tap();

@@ -119,6 +119,7 @@ export class Soundscape {
     this.localRustles = new Map();
     this.localCueTimes = new Map();
     this.localCues = 0;
+    this.localFootsteps = 0;
     this.localVoiceStarts = 0;
     let muted = false;
     try {
@@ -381,7 +382,7 @@ export class Soundscape {
   }
   get worldAudio() {
     return { ...this.music?.state, cues: this.localCues, barks: this.localVoiceStarts,
-      sheltered: this.sheltered, shoreLevel: this.shoreLevel };
+      sheltered: this.sheltered, shoreLevel: this.shoreLevel, footsteps: this.localFootsteps };
   }
   worldAudible(distance, range) {
     return this.ctx && this.playing && !this.muted && !this.sheltered && Number.isFinite(distance) && distance < range;
@@ -405,6 +406,7 @@ export class Soundscape {
       if (!buffer || !this.worldAudible(distance, 15)) return false;
       this.playSample(buffer, { ...mix, gain: this.voice ? mix.gain * .55 : mix.gain });
       this.localCues++;
+      if (footstep) this.localFootsteps++;
       return true;
     };
     if (foley) {
