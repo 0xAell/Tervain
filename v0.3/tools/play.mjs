@@ -531,8 +531,8 @@ async function checkInteriorLayouts() {
   console.log('The Reedhouse bench works and the waystation ledger files the crossing report indoors.');
 }
 
-async function checkCouncilGrain() {
-  async function chooseAndVisitMarket(choice, explanation) {
+async function checkCouncilTrade() {
+  async function chooseAndVisitMarket(choice, explanation, buysStone) {
     const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
     try {
       const page = await context.newPage();
@@ -540,6 +540,7 @@ async function checkCouncilGrain() {
       await page.addInitScript(() => {
         localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
           Version: 9, X: 17.65, Z: 5.55, Hp: 12, Built: true, GuardDown: true, Bell: true,
+          World: { Inventory: [{ Id: "wood", Count: 8 }], Harvest: [], Placements: [] },
           Town: { Briefed: true, WaystationReached: true },
           Campaign: { Evidence: 7, SluiceRoll: 13 },
           ResidentClock: { Hours: 20, LastLongRest: -100, Locations: [] },
@@ -563,20 +564,32 @@ async function checkCouncilGrain() {
       await stall.getByRole('button', { name: 'Wait one hour' }).click({ timeout: routeTimeout });
       await stall.getByText('Today’s trade', { exact: true }).click();
       await stall.locator('#market-oven').filter({ hasText: explanation }).waitFor();
-      return await page.evaluate(() => tervainQA.living.goods.find(good => good.id === 'bread').stock);
+      const stock = await page.evaluate(() => Object.fromEntries(tervainQA.living.goods.map(good => [good.id, good.stock])));
+      const stone = stall.getByRole('button', { name: /Trade for Quarry stone/ });
+      if (buysStone) {
+        assert.ok(stock.stone > 0);
+        await stone.click({ timeout: 10000 });
+        await page.waitForFunction(before => tervainQA.living.goods.find(good => good.id === 'stone').stock === before - 1, stock.stone);
+      } else {
+        assert.equal(stock.stone, 0);
+        assert.ok(await stone.isDisabled());
+      }
+      return stock;
     } finally {
       await context.close();
     }
   }
-  const quarry = await chooseAndVisitMarket('Give the quarry first draw', /quarry has first draw/);
-  const mill = await chooseAndVisitMarket('Give the mill first draw', /mill has first draw/);
-  assert.equal(quarry, 0);
-  assert.ok(mill > quarry);
-  console.log('The voted water allocation changes the next morning’s bread stock in the playable market.');
+  const quarry = await chooseAndVisitMarket('Give the quarry first draw', /quarry has first draw/, true);
+  const mill = await chooseAndVisitMarket('Give the mill first draw', /mill has first draw/, false);
+  const rotation = await chooseAndVisitMarket('Sign a witnessed day-and-night rotation', /shared draw/, true);
+  assert.equal(quarry.bread, 0);
+  assert.ok(mill.bread > rotation.bread && rotation.bread > quarry.bread);
+  assert.ok(quarry.stone > rotation.stone && rotation.stone > mill.stone);
+  console.log('The voted water allocation changes the next morning’s bread and stone trades in the playable market.');
 }
 
 try {
-  await checkCouncilGrain();
+  await checkCouncilTrade();
   await checkInteriorLayouts();
   await checkOutdoorLightCycle();
   await checkShrineVigil();
