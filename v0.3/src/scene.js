@@ -1459,7 +1459,7 @@ export class ValeScene {
     if (effect.actor === 'player' && ['sacred-flame', 'guiding-bolt', 'cure-wounds'].includes(effect.kind)
       && !this.river.reduced.matches) this.castUntil = this.t + 0.64;
   }
-  syncResidents(values) {
+  syncResidents(values, restored = false) {
     for (let i = 0; i < values.length; i += 7) {
       const [site, x, z, facing, activity, condition, ground] = values.slice(i, i + 7);
       const resident = this.residents.get(site);
@@ -1471,6 +1471,12 @@ export class ValeScene {
       data.condition = condition;
       this.siteWorld[site].set(x, ground, z);
       resident.position.copy(this.siteWorld[site]);
+      if (restored) {
+        resident.rotation.y = facing;
+        resident.rotation.z = condition ? -Math.PI * .5 : 0;
+        resident.position.y += condition ? .16 : 0;
+        data.settledPose = false;
+      }
       const proxy = this.residentProxies.get(site);
       if (proxy) {
         proxy.position.set(x, ground + (condition ? 0.28 : 0.77), z);
@@ -1589,16 +1595,25 @@ export class ValeScene {
     for (const [site, resident] of this.residents) {
       const data = resident.userData;
       const fighting = encounter?.residentSite === site;
-      const facingPlayer = fighting || this.dialogueFocus === resident;
-      const shooting = data.shotTime > 0;
-      if (shooting) data.shotTime = Math.max(0, data.shotTime - dt);
-      const desired = shooting ? data.shotYaw : facingPlayer ? Math.atan2(s.x - resident.position.x, s.z - resident.position.z)
-        : data.facing ?? resident.rotation.y;
-      const delta = desired - resident.rotation.y;
-      resident.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-8 * dt));
       const down = data.condition || fighting && encounter.enemy.hp <= 0;
-      resident.rotation.z += ((down ? -Math.PI * .5 : 0) - resident.rotation.z) * (1 - Math.exp(-9 * dt));
+      const facingPlayer = !down && (fighting || this.dialogueFocus === resident);
+      const shooting = !down && data.shotTime > 0;
+      if (shooting) data.shotTime = Math.max(0, data.shotTime - dt);
+      if (!down) {
+        const desired = shooting ? data.shotYaw : facingPlayer ? Math.atan2(s.x - resident.position.x, s.z - resident.position.z)
+          : data.facing ?? resident.rotation.y;
+        const delta = desired - resident.rotation.y;
+        resident.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-8 * dt));
+      } else data.shotTime = 0;
+      const fall = down ? -Math.PI * .5 : 0;
+      resident.rotation.z += (fall - resident.rotation.z) * (this.river.reduced.matches ? 1 : 1 - Math.exp(-9 * dt));
       resident.position.y = this.siteWorld[site].y + Math.abs(Math.sin(resident.rotation.z)) * .16;
+      if (down && Math.abs(resident.rotation.z - fall) < .015) {
+        if (!data.settledPose) resident.userData.animate?.('idle', .14);
+        data.settledPose = true;
+        continue;
+      }
+      data.settledPose = false;
       let pose = 'idle';
       if (!down) {
         if (shooting) pose = 'release-shot';

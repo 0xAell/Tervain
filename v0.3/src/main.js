@@ -299,7 +299,7 @@ function start(fresh = false) {
   heardLivingAt = performance.now() + 4200;
   nextNeighborChatAt = performance.now() + 9500;
   refreshLiving(true, true);
-  view.syncResidents(core.Residents());
+  view.syncResidents(core.Residents(), true);
   refreshWorld(true);
   refreshTown(true);
   showStatus('');
@@ -1528,6 +1528,10 @@ async function open() {
       get encounter() { return encounter; },
       get enemySupport() { return enemyAssessment.current; },
       get residents() { return Array.from(core.Residents()); },
+      residentPose(site) {
+        const resident = view.residents.get(site);
+        return resident && { tilt: resident.rotation.z, facing: resident.rotation.y, settled: !!resident.userData.settledPose };
+      },
       residentSocial(site) { return JSON.parse(core.ReadResidentSocial(site)); },
       get clock() { return core.ResidentClock(); },
       get previewedCombatRoute() { return view.combatRoute.visible ? view.combatRoute.geometry.attributes.position.count : 0; },

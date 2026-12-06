@@ -392,7 +392,19 @@ async function checkPartialCombatLoot() {
     await page.mouse.click(...belongings);
     await page.locator('#target-detail').filter({ hasText: 'Pack full' }).waitFor();
     assert.deepEqual(await page.evaluate(() => tervainQA.lootProps), [5]);
+    await page.waitForFunction(() => {
+      const pose = tervainQA.residentPose(5);
+      return pose.settled && Math.abs(pose.tilt + Math.PI / 2) < .015;
+    });
+    const facing = await page.evaluate(() => tervainQA.residentPose(5).facing);
     await snap(page, 'westbank-combat-loot');
+    await page.keyboard.down('a');
+    try {
+      await page.waitForFunction(() => tervainQA.state.speed > .2);
+    } finally {
+      await page.keyboard.up('a');
+    }
+    assert.equal(await page.evaluate(() => tervainQA.residentPose(5).facing), facing);
     console.log('Combat loot previews partial capacity and preserves the leftover supplies on reload.');
   } finally {
     await context.close();
