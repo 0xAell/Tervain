@@ -924,6 +924,7 @@ try {
     return [player.ac, player.athletics, enemy.ac, enemy.hp, enemy.athletics, strikeChance];
   }), [12, 0, 16, 18, 5, 25], 'A new traveler is at a severe disadvantage against trained Aldric');
   await spellPage.locator('#combat-context').filter({ hasText: '25% chance to hit' }).waitFor();
+  assert.equal(await spellPage.evaluate(() => tervainQA.encounter.attackBlock), '');
   await actionCues(spellPage, [
     ['[data-combat-action="attack"]', 'offense', 'attack'],
     ['#combat-spells summary', 'magic', 'spellbook'],
@@ -959,6 +960,9 @@ try {
   };
   const beforeCure = await spellPage.evaluate(() => tervainQA.audio.effects.recorded);
   await cast('cure-wounds', 1);
+  assert.equal(await spell('attack').getAttribute('title'), 'Your action is already spent.');
+  await spellPage.locator('#combat-context').filter({ hasText: 'Action spent.' }).waitFor();
+
   await spellPage.waitForFunction((before) => {
     const { effects } = tervainQA.audio;
     return effects.recorded > before && effects.last === 'cure-wounds';

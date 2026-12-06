@@ -230,10 +230,12 @@ function contextFor(encounter, playerTurn, move) {
   if (encounter.grappled) return 'Grappled. Break free under Tactics.';
   if (encounter.holding) return `Holding ${enemy.name}. Release is free.`;
   if (player.prone) return `Prone. Stand costs ${encounter.standHexes} movement.`;
-  if (!player.action) return player.remainingHexes > 0 ? 'You can still move.' : '';
-  if (!canAttack && (encounter.canSacredFlame || encounter.canGuidingBolt))
-    return encounter.cells.length ? 'Cast from here, or move beside your foe.' : 'Cast from here.';
-  if (!canAttack) return encounter.cells.length ? 'Choose a highlighted hex to move.' : 'Out of melee reach.';
+  if (!player.action) return player.remainingHexes > 0 ? 'Action spent. You can still move.' : 'Action spent. End your turn.';
+  if (!canAttack) {
+    const next = encounter.spells?.some(spell => spell.target === 'enemy' && spell.available)
+      ? 'You can cast from here.' : encounter.cells.length ? 'Choose a highlighted hex to move.' : 'End your turn.';
+    return [encounter.attackBlock, next].filter(Boolean).join(' ');
+  }
   return Number.isInteger(encounter.strikeChance) ? `${encounter.strikeChance}% chance to hit with your weapon` : '';
 }
 
@@ -422,6 +424,7 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
         : !player.action || (action === 'attack' && !canAttack) ||
           (encounter.grappled && (action === 'dash' || action === 'dodge')));
     }
+    actions.attack.button.title = encounter.attackBlock || commands[0][4];
     for (const { button, available } of grappleActions) {
       button.hidden = !active || !encounter[available];
       button.disabled = moving;

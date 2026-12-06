@@ -28,7 +28,7 @@ internal sealed record CombatView(string Phase, string Turn, int Round, string[]
     CombatActorView Enemy, bool CanAttack, bool Moving, string[] Log, string Hint, CombatCellView[] Cells,
     int SpellSlots, int MaxSpellSlots, bool CanSacredFlame, bool CanGuidingBolt, bool CanCureWounds, CombatEffectView[] Effects,
     int ResidentSite, bool CanGrapple, bool Holding, bool Grappled, bool CanEscape, bool CanSubdue,
-    int StandHexes, int TargetRangeHexes, CombatSpellView[] Spells, int StrikeChance, bool CanWithdraw, string RecoverLabel);
+    int StandHexes, int TargetRangeHexes, CombatSpellView[] Spells, int StrikeChance, bool CanWithdraw, string RecoverLabel, string AttackBlock);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(CombatView))]
@@ -561,6 +561,13 @@ public sealed partial class Journey
         bool canAct = phase == "active" && playerTurn && Hp > 0 && battle.ActionAvailable && !CombatMoving;
         bool melee = canAct && InMelee();
         var (targetRangeHexes, visible) = SpellTarget(canAct);
+        string attackBlock = phase != "active" ? "" :
+            !playerTurn ? "Wait for your turn." :
+            Hp <= 0 ? "The Traveler is down." :
+            CombatMoving ? "Finish moving first." :
+            !battle.ActionAvailable ? "Your action is already spent." :
+            melee ? "" : targetRangeHexes == 1 ? "An obstacle blocks your weapon." :
+            $"Your foe is {targetRangeHexes} hexes away. Melee requires an adjacent hex.";
         var spells = DndEncounter.Spells.Select(spell =>
         {
             string reason = CombatMoving ? "Finish moving first." : battle.SpellBlock(spell, targetRangeHexes, visible);
@@ -589,7 +596,7 @@ public sealed partial class Journey
                 .ToArray(), combatResidentSite, canAct && battle.CanGrapple(DndSide.Player, melee),
             battle.PlayerHolding, battle.OpponentHolding, canAct && battle.CanEscape(DndSide.Player), melee,
             battle.TravelerStandHexes, targetRangeHexes, spells, battle.StrikeChance, CanWithdraw(),
-            battle.LegacyRules ? "Retry encounter" : battle.PlayerDead ? "Return with the tide" : "Wake at the landing");
+            battle.LegacyRules ? "Retry encounter" : battle.PlayerDead ? "Return with the tide" : "Wake at the landing", attackBlock);
         return JsonSerializer.Serialize(view, CombatDisplayContext.Default.CombatView);
     }
 
