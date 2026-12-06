@@ -153,8 +153,21 @@ test('shoppers converging on an occupied vendor berth queue calmly without body-
   for (const id of ['pilgrim', 'child', 'wayfarer']) {
     const entry = crowd.people.get(id);
     assert.equal(entry.walking, false, id + ' settled calmly instead of oscillating');
+    assert.ok(entry.position.x <= berth.x + .26, id + ' leaves the east approach available');
     assert.ok(entry.strideDistance < 5.5, id + ' did not pace or jitter: ' + entry.strideDistance);
   }
+
+  crowd.update({
+    hours: 9.2, marketOpen: true, marketX: -13.2, marketZ: 2.08,
+    actors: [villager('child', berth.x, berth.z, false), villager('wayfarer', berth.x, berth.z, false)],
+  });
+  for (let frame = 0; frame < 240; frame++) crowd.frame(1 / 60, { ...player, x: -10, z: 3 });
+  const distances = ['child', 'wayfarer'].map(id => {
+    const { x, z } = crowd.people.get(id).position;
+    return Math.hypot(x - berth.x, z - berth.z);
+  });
+  assert.ok(Math.min(...distances) < .055, 'one customer advances to the vacant counter');
+  assert.ok(Math.max(...distances) > .60, 'the other customer keeps a separate berth');
 });
 
 test('a villager nudged into an unroutable margin recovers onto walkable ground', () => {

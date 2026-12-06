@@ -306,9 +306,18 @@ function pointClearOfBodies(entry, bodies, x, z, extraGap = 0) {
   return true;
 }
 
+function marketWaitClear(entry, bodies, x, z, targetX, targetZ) {
+  // Keep the east approach and the gap in front of the counter open for the traveler.
+  return x <= targetX + .24 && z >= targetZ - .15 && bodies.every(body => {
+    const berth = body.waitBerth;
+    return body === entry || !berth ||
+      Math.hypot(berth.x - x, berth.z - z) >= entry.radius + body.radius + crowdGap + .04;
+  });
+}
+
 // When a vendor counter spot or landmark berth is occupied by another person or the player,
 // find a nearby open waiting berth on the approaching side so villagers queue calmly instead of ramming.
-function findWaitBerth(core, entry, bodies, targetX, targetZ) {
+function findWaitBerth(core, entry, bodies, targetX, targetZ, marketQueue) {
   const pos = entry.position;
   const baseAngle = Math.atan2(pos.x - targetX, pos.z - targetZ);
   let best = null, bestScore = Infinity;
@@ -318,6 +327,7 @@ function findWaitBerth(core, entry, bodies, targetX, targetZ) {
       const angle = baseAngle + spread;
       const cx = targetX + Math.sin(angle) * ring;
       const cz = targetZ + Math.cos(angle) * ring;
+      if (marketQueue && !marketWaitClear(entry, bodies, cx, cz, targetX, targetZ)) continue;
       if (!pointClearOfBodies(entry, bodies, cx, cz, .02)) continue;
       if (!Number.isFinite(core.LivingStep(cx, cz, cx, cz))) continue;
       const travel = Math.hypot(cx - pos.x, cz - pos.z);
@@ -366,7 +376,7 @@ function placeArrival(core, entry, occupied) {
   }
 }
 
-function movePerson(core, entry, state, bodies, targetX, targetZ, dt) {
+function movePerson(core, entry, state, bodies, targetX, targetZ, dt, marketAt) {
   const { position: pos, radius } = entry;
   entry.passHold = Math.max(0, (entry.passHold ?? 0) - dt);
   entry.sepCooldown = Math.max(0, (entry.sepCooldown ?? 0) - dt);
@@ -389,10 +399,12 @@ function movePerson(core, entry, state, bodies, targetX, targetZ, dt) {
 
   let goalX = targetX, goalZ = targetZ;
   if (targetOccupant) {
+    const marketQueue = marketAt && Math.abs(targetX - marketAt.x) < .35 &&
+      Math.abs(targetZ - marketAt.z - 1.17) < .35;
     const directDist = Math.hypot(targetOccupant.position.x - pos.x, targetOccupant.position.z - pos.z);
     const standOff = radius + targetOccupant.radius + crowdGap + .05;
     // If we are already calmly waiting at polite conversation distance with clear separation, hold still.
-    if (directDist >= standOff - .03 && directDist <= standOff + .42 && pointClearOfBodies(entry, bodies, pos.x, pos.z, -.01)) {
+    if (!marketQueue && directDist >= standOff - .03 && directDist <= standOff + .42 && pointClearOfBodies(entry, bodies, pos.x, pos.z, -.01)) {
       entry.waitBerth = null;
       entry.settled = true;
       return null;
@@ -400,11 +412,12 @@ function movePerson(core, entry, state, bodies, targetX, targetZ, dt) {
     // If a second villager or crowd backs up behind the occupant, claim a clean curved wait berth.
     const othersNear = bodies.some(b => b !== entry && b !== targetOccupant &&
       Math.hypot(b.position.x - targetX, b.position.z - targetZ) < standOff + .95);
-    if (othersNear) {
+    if (marketQueue || othersNear) {
       const berth = entry.waitBerth;
       const berthValid = berth && pointClearOfBodies(entry, bodies, berth.x, berth.z, 0) &&
-        Math.hypot(berth.x - targetX, berth.z - targetZ) < 1.85;
-      if (!berthValid) entry.waitBerth = findWaitBerth(core, entry, bodies, targetX, targetZ);
+        Math.hypot(berth.x - targetX, berth.z - targetZ) < 1.85 &&
+        (!marketQueue || marketWaitClear(entry, bodies, berth.x, berth.z, targetX, targetZ));
+      if (!berthValid) entry.waitBerth = findWaitBerth(core, entry, bodies, targetX, targetZ, marketQueue);
       if (entry.waitBerth) {
         goalX = entry.waitBerth.x;
         goalZ = entry.waitBerth.z;
@@ -800,7 +813,7 @@ export class LivingCast {
       }
       const pausingToChat = entry.talkHold > 0 && !actor.supportStage && Math.hypot(targetX - pos.x, targetZ - pos.z) < 2.4;
       const obstacles = entry === freight && cartBody ? bodies.filter(body => body !== cartBody) : bodies;
-      const direction = (shooting || pausingToChat) ? null : movePerson(this.core, entry, state, obstacles, targetX, targetZ, dt);
+      const direction = (shooting || pausingToChat) ? null : movePerson(this.core, entry, state, obstacles, targetX, targetZ, dt, this.marketAt);
       const displacement = Math.hypot(pos.x - oldX, pos.z - oldZ);
       entry.strideDistance += displacement;
       const speed = dt > 0 ? displacement / dt : 0;
