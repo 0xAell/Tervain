@@ -8,8 +8,8 @@ using System.Text.Json.Serialization;
 namespace Tervain;
 
 public sealed record SavedLivingEvent(int Minute, string Kind, string Actor, string Good, int Quantity, string Text);
-public sealed record SavedMarketDelivery(int Minute, int Quantity);
-public sealed record SavedLivingVale(int ThroughMinute, int Grain, int[] Stock, int[] Purses, SavedLivingEvent[] Events, int CrossingDay = -1, int Fuel = 3, int PendingHunterDelivery = -1, SavedMarketDelivery[] PendingDeliveries = null);
+public sealed record SavedMarketHandoff(int Minute, int Quantity);
+public sealed record SavedLivingVale(int ThroughMinute, int Grain, int[] Stock, int[] Purses, SavedLivingEvent[] Events, int CrossingDay = -1, int Fuel = 3, int PendingHunterDelivery = -1, SavedMarketHandoff[] PendingDeliveries = null, SavedMarketHandoff[] PendingHandoffs = null);
 
 internal sealed record ValeLivingActor(string Id, string Name, string People, string Role, string Home, string Background,
     string Condition, string Activity, string Carry, int CarryCount, float X, float Z, float Yaw, bool Moving, bool Visible, string SupportStage = null);
@@ -42,14 +42,21 @@ public sealed partial class Journey
     const int QuarryLeavesStall = 8 * 60 + 35;
     static readonly Vector2 SupplierBerth = new(-14.62f, 2.15f), QuarryBerth = new(-11.15f, 2.52f);
 
-    sealed record SupplyDelivery(Local Supplier, MarketGood Good, int Arrival, int Departure, Vector2 Berth, string Receipt);
-    static readonly SupplyDelivery[] SupplyDeliveries = [
+    const int PilgrimPurchase = 8 * 60 + 34, PilgrimLeavesStall = 8 * 60 + 42;
+    const int ChildPurchase = 11 * 60 + 12, ChildLeavesStall = 11 * 60 + 20;
+    static readonly Vector2 ShopperBerth = new(-13.25f, 3.25f);
+
+    sealed record MarketHandoff(Local Person, MarketGood Good, int Arrival, int Departure, Vector2 Berth, string Receipt,
+        bool IsPurchase = false);
+    static readonly MarketHandoff[] MarketHandoffs = [
         new(Local.Baker, MarketGood.Bread, BreadDeliveryMinute, BreadLeavesStall, SupplierBerth, "Merrit sets fresh oat loaves on the counter."),
         new(Local.Hunter, MarketGood.Rabbit, HunterDelivery, HunterLeavesStall, SupplierBerth, "Sorel hands the morning’s rabbits over to Nella."),
         new(Local.Runner, MarketGood.Stone, QuarryDelivery, QuarryLeavesStall, QuarryBerth, "Rilo unloads quarried stone at Nella’s stall."),
         new(Local.Herbalist, MarketGood.Herbs, HerbDelivery, HerbsLeaveStall, SupplierBerth, "Anwen delivers herbs from the bank garden."),
+        new(Local.Pilgrim, MarketGood.Bread, PilgrimPurchase, PilgrimLeavesStall, ShopperBerth, "Tavian buys a loaf to take to the shrine.", IsPurchase: true),
+        new(Local.Child, MarketGood.Bread, ChildPurchase, ChildLeavesStall, ShopperBerth, "Pip buys bread for the oven household.", IsPurchase: true),
     ];
-    static SupplyDelivery DeliveryFor(int minute) => Array.Find(SupplyDeliveries, delivery => delivery.Arrival == minute);
+    static MarketHandoff HandoffFor(int minute) => Array.Find(MarketHandoffs, handoff => handoff.Arrival == minute);
 
     enum MarketTask { Wages, Rent, Cart, Bake, Oven, Hunter, Pilgrim, Herbs, Child, Hawker, SetAsideLoaf, CollectLoaf, Weaver, Cloth, Prowler, RoadRaid, Rumor, Vigil, Quarry }
 
@@ -92,7 +99,7 @@ public sealed partial class Journey
          At(13,36,-14.35f,-2.35f,"Cleaning the oven",facePoint:CommonOven), At(18,25,-14.35f,-2.35f,"At home",false)]),
         new("pilgrim", "Tavian", "Orc", "Pilgrim", "Saltward caravan route", "A witness to the Open Wells oath, Tavian walks to the Threefold shrine with a list of wells lost to tolls.", "Blessed",
         [At(0,0,-19.7f,3.25f,"On the west road",false), At(8,9,-19.7f,3.25f,"Coming down the west road"),
-         At(8,34,-13.25f,3.25f,"Buying bread for the road"), At(8,42,-13.25f,3.25f,"Taking bread to the shrine",carry:"bread"),
+         At(8,34,ShopperBerth.X,ShopperBerth.Y,"Buying bread for the road"), At(8,42,ShopperBerth.X,ShopperBerth.Y,"Taking bread to the shrine",carry:"bread"),
          At(9,5,-15.55f,7.10f,"Keeping vigil at the shrine",faceSite:33), At(11,22,-15.55f,7.10f,"Walking to the carters’ road for news"),
          At(11,32,-16.52f,3.67f,"Asking how the ferry road is kept",faceSite:11), At(11,47,-16.52f,3.67f,"Following the ferry road"),
          At(12,11,-5.5f,1.98f,"Reading the old flood signs",faceSite:12), At(13,28,-5.5f,1.98f,"Following the bank back west"),
@@ -108,7 +115,7 @@ public sealed partial class Journey
         [At(0,0,-15.45f,-1.05f,"At home",false), At(8,10,-15.45f,-1.05f,"Going to help at the grain wagon"),
          At(8,13,-16.55f,-.96f,"Sorting the grain sacks",faceSite:11), At(8,52,-16.55f,-.96f,"Running along the track"),
          At(9,4,-8.51f,1.94f,"Skipping from stone to stone"), At(11,5,-8.51f,1.94f,"Taking the baker’s change to the stall"),
-         At(11,12,-13.25f,3.25f,"Buying the household loaf"), At(11,20,-13.25f,3.25f,"Taking bread home",carry:"bread"),
+         At(11,12,ShopperBerth.X,ShopperBerth.Y,"Buying the household loaf"), At(11,20,ShopperBerth.X,ShopperBerth.Y,"Taking bread home",carry:"bread"),
          At(11,31,-15.45f,-1.05f,"Sweeping oven ash",facePoint:CommonOven), At(16,5,-15.45f,-1.05f,"At home",false)]),
         new("herbalist", "Anwen Reed", "Elf", "Herbalist", "Bank garden", "Anwen keeps part of every harvest for people who cannot pay. The riverside plots pass by use and care.", "Low on sleep",
         [At(0,0,-6.82f,5.46f,"Resting beside the garden",false), At(6,34,-6.82f,5.46f,"Sorting river herbs",facePoint:HerbGarden),
@@ -236,7 +243,7 @@ public sealed partial class Journey
     static readonly (int Minute, MarketTask Task)[] DayMarket =
     [
         (390, MarketTask.Wages), (415, MarketTask.Rent), (FreightDelivery, MarketTask.Cart), (BakeMinute, MarketTask.Bake), (BreadDeliveryMinute, MarketTask.Oven),
-        (HunterDelivery, MarketTask.Hunter), (QuarryDelivery, MarketTask.Quarry), (514, MarketTask.Pilgrim), (HerbDelivery, MarketTask.Herbs), (672, MarketTask.Child),
+        (HunterDelivery, MarketTask.Hunter), (QuarryDelivery, MarketTask.Quarry), (PilgrimPurchase, MarketTask.Pilgrim), (HerbDelivery, MarketTask.Herbs), (ChildPurchase, MarketTask.Child),
         (697, MarketTask.Vigil), (700, MarketTask.Hawker), (CommonLoafReserveMinute, MarketTask.SetAsideLoaf),
         (CommonLoafCollectMinute, MarketTask.CollectLoaf), (823, MarketTask.Cloth), (833, MarketTask.Weaver),
         (915, MarketTask.Rumor), (1063, MarketTask.RoadRaid), (1215, MarketTask.Prowler),
@@ -247,7 +254,7 @@ public sealed partial class Journey
     readonly int[] livingStock = new int[LivingGoods.Length];
     readonly int[] livingPurses = new int[LivingPeople.Length];
     readonly List<SavedLivingEvent> livingEvents = [];
-    readonly List<SavedMarketDelivery> pendingDeliveries = [];
+    readonly List<SavedMarketHandoff> pendingHandoffs = [];
     int livingThrough = -1, livingGrain, livingFuel, livingPathStamp = -1, livingCrossingDay = -1;
     bool livingPathBuilt;
 
@@ -277,22 +284,22 @@ public sealed partial class Journey
     SavedLivingVale CaptureLivingVale()
     {
         AdvanceLivingVale();
-        return new(livingThrough, livingGrain, (int[])livingStock.Clone(), (int[])livingPurses.Clone(), livingEvents.ToArray(), livingCrossingDay, livingFuel, PendingDeliveries: pendingDeliveries.ToArray());
+        return new(livingThrough, livingGrain, (int[])livingStock.Clone(), (int[])livingPurses.Clone(), livingEvents.ToArray(), livingCrossingDay, livingFuel, PendingHandoffs: pendingHandoffs.ToArray());
     }
 
     void LoadLivingVale(SavedLivingVale saved)
     {
         if (saved == null || saved.ThroughMinute < -1 || (saved.Stock == null || saved.Stock.Length < (int)MarketGood.Stone || saved.Stock.Length > livingStock.Length) || (saved.Purses == null || saved.Purses.Length < (int)Local.Freighter || saved.Purses.Length > livingPurses.Length)) return;
         livingThrough = Math.Clamp(saved.ThroughMinute, 0, LivingMinute);
-        foreach (var pending in saved.PendingDeliveries ?? [])
+        foreach (var pending in saved.PendingHandoffs ?? saved.PendingDeliveries ?? [])
             if (pending is { Minute: >= 0, Quantity: > 0 and <= StockLimit } &&
-                pending.Minute <= livingThrough && DeliveryFor(pending.Minute % MinutesPerDay) != null &&
-                !pendingDeliveries.Any(delivery => delivery.Minute == pending.Minute))
-                pendingDeliveries.Add(pending);
+                pending.Minute <= livingThrough && HandoffFor(pending.Minute % MinutesPerDay) != null &&
+                !pendingHandoffs.Any(delivery => delivery.Minute == pending.Minute))
+                pendingHandoffs.Add(pending);
         int legacyHunter = saved.PendingHunterDelivery;
         if (legacyHunter >= 0 && legacyHunter % MinutesPerDay == HunterDelivery && legacyHunter <= livingThrough &&
-            !pendingDeliveries.Any(delivery => delivery.Minute == legacyHunter))
-            pendingDeliveries.Add(new(legacyHunter, HunterCatch(legacyHunter / MinutesPerDay)));
+            !pendingHandoffs.Any(delivery => delivery.Minute == legacyHunter))
+            pendingHandoffs.Add(new(legacyHunter, HunterCatch(legacyHunter / MinutesPerDay)));
         livingGrain = Math.Clamp(saved.Grain, 0, StockLimit);
         livingFuel = Math.Clamp(saved.Fuel, 0, StockLimit);
         livingCrossingDay = Math.Clamp(saved.CrossingDay, -1, LivingMinute / MinutesPerDay);
@@ -403,36 +410,45 @@ public sealed partial class Journey
 
     bool BerthBlocked(Vector2 berth) => !IsIndoors && Vector2.DistanceSquared(Player, berth) < .85f * .85f;
 
-    void ReceiveShipment(int minute, int quantity)
+    void BookHandoff(int minute, int quantity, MarketHandoff handoff)
     {
-        if (quantity <= 0) return;
-        var delivery = DeliveryFor(minute % MinutesPerDay);
-        if (LivingMinute < minute + delivery.Departure - delivery.Arrival && BerthBlocked(delivery.Berth))
-            pendingDeliveries.Add(new(minute, quantity));
-        else Deliver(minute, delivery.Good, quantity, delivery.Supplier, delivery.Receipt);
+        if (handoff.IsPurchase) Purchase(minute, handoff.Good, handoff.Person, handoff.Receipt);
+        else Deliver(minute, handoff.Good, quantity, handoff.Person, handoff.Receipt);
     }
 
-    void CheckPendingDeliveries(int minute)
+    void ScheduleHandoff(int minute, int quantity)
     {
-        for (int i = 0; i < pendingDeliveries.Count;)
+        if (quantity <= 0) return;
+        var delivery = HandoffFor(minute % MinutesPerDay);
+        if (LivingMinute < minute + delivery.Departure - delivery.Arrival && BerthBlocked(delivery.Berth))
+            pendingHandoffs.Add(new(minute, quantity));
+        else BookHandoff(minute, quantity, delivery);
+    }
+
+    void CheckPendingHandoffs(int minute)
+    {
+        for (int i = 0; i < pendingHandoffs.Count;)
         {
-            var pending = pendingDeliveries[i];
-            var delivery = DeliveryFor(pending.Minute % MinutesPerDay);
+            var pending = pendingHandoffs[i];
+            var delivery = HandoffFor(pending.Minute % MinutesPerDay);
             int departure = pending.Minute + delivery.Departure - delivery.Arrival;
-            if (delivery.Supplier == Local.Hunter && supporter?.Id == "hunter")
-                pendingDeliveries.RemoveAt(i);
+            if (delivery.Person == Local.Hunter && supporter?.Id == "hunter")
+                pendingHandoffs.RemoveAt(i);
             else if (minute >= departure)
             {
                 string good = LivingGoods[(int)delivery.Good].Id;
-                string name = LivingPeople[(int)delivery.Supplier].Name.Split(' ')[0];
-                AddMarketEvent(departure, "delivery-missed", delivery.Supplier, good, pending.Quantity,
+                string name = LivingPeople[(int)delivery.Person].Name.Split(' ')[0];
+                if (delivery.IsPurchase)
+                    AddMarketEvent(departure, "purchase-missed", delivery.Person, good, 1,
+                        $"{name} leaves empty-handed when the counter stays blocked.");
+                else AddMarketEvent(departure, "delivery-missed", delivery.Person, good, pending.Quantity,
                     $"{name} takes the shipment away when the delivery space stays blocked.");
-                pendingDeliveries.RemoveAt(i);
+                pendingHandoffs.RemoveAt(i);
             }
             else if (minute > pending.Minute && !BerthBlocked(delivery.Berth))
             {
-                Deliver(minute, delivery.Good, pending.Quantity, delivery.Supplier, delivery.Receipt);
-                pendingDeliveries.RemoveAt(i);
+                BookHandoff(minute, pending.Quantity, delivery);
+                pendingHandoffs.RemoveAt(i);
             }
             else i++;
         }
@@ -481,22 +497,22 @@ public sealed partial class Journey
                 break;
             case MarketTask.Oven:
                 int batch = LastCarry(Local.Baker, "bread", "bake", day);
-                ReceiveShipment(minute, batch);
+                ScheduleHandoff(minute, batch);
                 break;
             case MarketTask.Hunter when supporter?.Id != "hunter":
-                ReceiveShipment(minute, HunterCatch(day));
+                ScheduleHandoff(minute, HunterCatch(day));
                 break;
             case MarketTask.Quarry:
-                ReceiveShipment(minute, QuarryShipment);
+                ScheduleHandoff(minute, QuarryShipment);
                 break;
             case MarketTask.Pilgrim:
-                Purchase(minute, MarketGood.Bread, Local.Pilgrim, "Tavian buys a loaf to take to the shrine.");
+                ScheduleHandoff(minute, 1);
                 break;
             case MarketTask.Herbs when !HerbalistHasFever(day):
-                ReceiveShipment(minute, 1 + DayChoice(day, 13, 3));
+                ScheduleHandoff(minute, 1 + DayChoice(day, 13, 3));
                 break;
             case MarketTask.Child:
-                Purchase(minute, MarketGood.Bread, Local.Child, "Pip buys bread for the oven household.");
+                ScheduleHandoff(minute, 1);
                 break;
             case MarketTask.Hawker when DayChoice(day, 5, 3) == 0 && livingPurses[(int)Local.Pilgrim] > 1:
                 TransferPennies(Local.Pilgrim, Local.Hawker, 1);
@@ -552,10 +568,10 @@ public sealed partial class Journey
             {
                 int absolute = day * MinutesPerDay + minute;
                 if (absolute <= livingThrough || absolute > now) continue;
-                CheckPendingDeliveries(absolute);
+                CheckPendingHandoffs(absolute);
                 ProcessMarketTask(day, absolute, task);
             }
-        CheckPendingDeliveries(now);
+        CheckPendingHandoffs(now);
         livingThrough = now;
     }
 
@@ -766,11 +782,12 @@ public sealed partial class Journey
         }
         if (!moving && stop.Visible)
             yaw = StationaryFacing(stops, index, at);
-        var shipment = Array.Find(SupplyDeliveries, delivery => delivery.Supplier == local);
+        var shipment = Array.Find(MarketHandoffs, delivery => delivery.Person == local);
         string shipmentGood = shipment == null ? "" : LivingGoods[(int)shipment.Good].Id;
-        int waiting = shipment != null && stop.Minute == shipment.Arrival
-            ? pendingDeliveries.FirstOrDefault(pending => pending.Minute == day * MinutesPerDay + shipment.Arrival)?.Quantity ?? 0 : 0;
-        int missed = shipment != null && stop.Minute == shipment.Departure
+        int queued = shipment != null && stop.Minute == shipment.Arrival
+            ? pendingHandoffs.FirstOrDefault(pending => pending.Minute == day * MinutesPerDay + shipment.Arrival)?.Quantity ?? 0 : 0;
+        int waiting = shipment?.IsPurchase == true ? 0 : queued;
+        int missed = shipment is { IsPurchase: false } && stop.Minute == shipment.Departure
             ? LastCarry(local, shipmentGood, "delivery-missed", day) : 0;
         string carry = waiting + missed > 0 ? shipmentGood : stop.Carry;
         int count = local switch
@@ -804,6 +821,7 @@ public sealed partial class Journey
         string activity = local switch
         {
             _ when waiting > 0 => "Waiting for the delivery berth to clear",
+            _ when queued > 0 => "Waiting for room at the counter",
             Local.Hunter when stop.Carry == "rabbit" && count == 0 => "Walking in with an empty game hook",
             Local.Hunter when stop.Minute == HunterDelivery && LastCarry(local, "rabbit", "delivery", day) == 0 => "Talking with Nella",
             Local.Baker when stop.Carry == "bread" && count == 0 => "Going to the market empty-handed",

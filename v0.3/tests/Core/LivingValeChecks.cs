@@ -91,7 +91,7 @@ internal static class LivingValeChecks
             "clearing the delivery berth allows exactly one handoff");
         var legacy = Restore(saved with {
             X = -11.4f, Z = 2.4f,
-            LivingVale = saved.LivingVale with { PendingHunterDelivery = 484, PendingDeliveries = null },
+            LivingVale = saved.LivingVale with { PendingHunterDelivery = 484, PendingDeliveries = null, PendingHandoffs = null },
         });
         check(Good(Read(Advance(legacy, 8 + 6d / 60)), "rabbit").Stock == 3,
             "a save with the old pending hunter field still delivers the catch");
@@ -130,10 +130,37 @@ internal static class LivingValeChecks
         }
     }
 
+    static void CheckShopperQueues(Action<bool, string> check)
+    {
+        foreach (var (buyer, due) in new[] { ("pilgrim", 514), ("child", 672) })
+        {
+            var original = Snapshot(At((due - 2) / 60d));
+            var blocked = Restore(original with { X = -13.25f, Z = 3.25f });
+            int stock = Good(Read(blocked), "bread").Stock;
+            var waiting = Advance(blocked, (due + 1.2) / 60d);
+            var atCounter = Read(waiting);
+            check(Good(atCounter, "bread").Stock == stock &&
+                Actor(atCounter, buyer).Activity.Contains("Waiting for room") &&
+                !atCounter.Events.Any(e => e.Actor == buyer && e.Kind == "purchase"),
+                $"{buyer} waits for room without buying early");
+            var save = Snapshot(waiting);
+            var cleared = Restore(save with { X = -9, Z = 3.25f });
+            var purchased = Read(Advance(cleared, (due + 2.2) / 60d));
+            check(Good(purchased, "bread").Stock == stock - 1 &&
+                purchased.Events.Count(e => e.Actor == buyer && e.Kind == "purchase") == 1,
+                $"{buyer} completes the purchase once after the counter clears");
+            var missed = Read(Advance(Restore(save), (due + 9.2) / 60d));
+            check(Good(missed, "bread").Stock == stock && Actor(missed, buyer).CarryCount == 0 &&
+                missed.Events.Any(e => e.Actor == buyer && e.Kind == "purchase-missed"),
+                $"{buyer} leaves empty-handed when the counter stays blocked");
+        }
+    }
+
     internal static void Run(Action<bool, string> check)
     {
         CheckBlockedDelivery(check);
         CheckSupplierBerths(check);
+        CheckShopperQueues(check);
         CheckMarketTraffic(false, check);
         CheckMarketTraffic(true, check);
         var opening = Read(new Journey());
