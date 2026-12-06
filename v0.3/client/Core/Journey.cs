@@ -336,8 +336,7 @@ public sealed partial class Journey
             case ActionKind.Craft: CompleteCraft(target, scheduledEnd); return;
             case ActionKind.Build: CompleteConstruction(target.Id, scheduledEnd); return;
             case ActionKind.Placed:
-                if (!ShortRest()) Say("hint", RestHitDice == 0 ? "A long rest will restore your Hit Die." :
-                    "You are as rested as the campfire can make you.");
+                if (!ShortRest()) Say("hint", ShortRestBlock());
                 return;
         }
         if (target.Id >= NoticeSite)

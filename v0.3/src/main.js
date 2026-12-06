@@ -631,13 +631,12 @@ function targetInfo(hit) {
     if (state.room < 0) return null;
     const action = roomActions.find(entry => entry.roomAction === hit.roomAction);
     if (hit.roomAction === 'short-rest') {
-      const ready = core.CanShortRest();
-      const dice = core.RestHitDice();
-      return { ...action, disabled: !ready, detail: ready ? '1 hour · Spend a Hit Die' : dice ? 'No healing needed' : 'No Hit Dice left' };
+      const block = core.ShortRestBlock();
+      return { ...action, disabled: !!block, detail: block || '1 hour · Spend a Hit Die' };
     }
     if (hit.roomAction === 'long-rest') {
-      const ready = core.CanLongRest();
-      return { ...action, disabled: !ready, detail: ready ? '8 hours · Restore health and spells' : 'One long rest per day' };
+      const block = core.LongRestBlock();
+      return { ...action, disabled: !!block, detail: block || '8 hours · Restore health, Hit Die and spells' };
     }
     return action;
   }
@@ -829,8 +828,16 @@ function pause() {
   sound.pause();
   el('journal-time').textContent = core.ResidentClock();
   showTownJournal(town, trackedJob, trackTownJob, openWriting);
-  el('long-rest').hidden = !core.CanLongRest();
-  el('short-rest').hidden = !core.CanShortRest();
+  const shelter = core.HasRestShelter();
+  for (const [id, block, label] of [
+    ['short-rest', core.ShortRestBlock(), '1 hour · Spend a Hit Die'],
+    ['long-rest', core.LongRestBlock(), '8 hours · Restore health, Hit Die and spells'],
+  ]) {
+    const control = el(id);
+    control.hidden = !shelter;
+    control.disabled = !!block;
+    el(id + '-detail').textContent = block || label;
+  }
   el('menu').showModal();
   el('resume').focus();
 }

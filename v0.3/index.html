@@ -183,13 +183,15 @@
         <img class="action-icon" src="./icons/enter.png" alt="" aria-hidden="true" />
         Return to the Vale
       </button>
-      <button class="text" id="short-rest" hidden data-action-tone="recovery">
+      <button class="text" id="short-rest" aria-labelledby="short-rest-label" aria-describedby="short-rest-detail" hidden data-action-tone="recovery">
         <img class="action-icon" src="./icons/camp.png" alt="" aria-hidden="true" />
-        Take a short rest
+        <span id="short-rest-label">Take a short rest</span>
+        <span class="rest-detail" id="short-rest-detail"></span>
       </button>
-      <button class="text" id="long-rest" hidden data-action-tone="recovery">
+      <button class="text" id="long-rest" aria-labelledby="long-rest-label" aria-describedby="long-rest-detail" hidden data-action-tone="recovery">
         <img class="action-icon" src="./icons/camp.png" alt="" aria-hidden="true" />
-        Take a long rest
+        <span id="long-rest-label">Take a long rest</span>
+        <span class="rest-detail" id="long-rest-detail"></span>
       </button>
       <button class="text" id="to-title" data-action-tone="record">
         <img class="action-icon" src="./icons/exit.png" alt="" aria-hidden="true" />

@@ -52,7 +52,8 @@ internal static class ResidentRoutineChecks
              "World":{"Placements":[{"Id":1,"Recipe":"campfire","Q":-7,"R":4,"Rotation":0}]}}
             """);
         var exposed = Journey.Load("""{"Version":9,"X":-2.1,"Z":4,"Hp":3}""");
-        check(!exposed.CanShortRest() && !exposed.CanLongRest() && camp.CanShortRest() && camp.RestHitDice == 1,
+        check(!exposed.CanShortRest() && !exposed.CanLongRest() && !exposed.HasRestShelter() &&
+            exposed.ShortRestBlock().Contains("Find shelter") && camp.HasRestShelter() && camp.CanShortRest() && camp.RestHitDice == 1,
             "rest needs a reachable shelter and older travelers receive their unused Hit Die");
         double beforeShort = camp.ResidentTimeHours;
         camp.VisitPlacement(1);
@@ -61,12 +62,15 @@ internal static class ResidentRoutineChecks
             Math.Abs(camp.ResidentTimeHours - beforeShort - 1 - 8d / 60d) < .01,
             "a campfire visit spends a rolled Hit Die for an hour-long rest without restoring spell slots");
         camp = Journey.Load(camp.SaveGame());
-        check(!camp.ShortRest() && camp.RestHitDice == 0 && camp.Hp == 8,
+        check(!camp.ShortRest() && camp.RestHitDice == 0 && camp.Hp == 8 && camp.ShortRestBlock().Contains("No Hit Dice"),
             "an exhausted Hit Die persists after reload and prevents repeating short-rest healing");
         double beforeRest = camp.ResidentTimeHours;
         check(camp.LongRest() && camp.Hp == DndEncounter.PlayerMaxHp && camp.RestHitDice == 1 && camp.SharedSpellSlots == DndEncounter.MaxSpellSlots &&
             Math.Abs(camp.ResidentTimeHours - beforeRest - 8) < .01 && !Journey.Load(camp.SaveGame()).LongRest(),
             "a long campfire rest restores health, the Hit Die and spells and persists its daily limit");
+        var rested = Journey.Load(camp.SaveGame());
+        check(rested.ShortRestBlock().Contains("no health to recover") && rested.LongRestBlock().Contains("16 h"),
+            "a rested traveler is told why short rest is unavailable and when a long rest can begin");
 
         var lodged = Journey.Load("""
             {"Version":9,"X":-12.02,"Z":-4.29,"Hp":3,"SharedSpellSlots":0,"Residents":{"RandomState":1},

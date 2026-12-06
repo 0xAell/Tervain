@@ -711,6 +711,7 @@ dialog .text {
   #target-action .action-icon { width: 1em; height: 1em; }
 }
 #journal-detail { color: var(--vale-muted); }
+.rest-detail { display: block; font-size: .8rem; font-weight: normal; }
 :is(#town-jobs, #journal-settings, #journal-fate) {
   margin-block: .65rem;
   padding: .5rem .65rem;

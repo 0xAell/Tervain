@@ -359,10 +359,23 @@ public sealed partial class Journey
         ResidentTimeHours = until;
     }
 
-    bool CanRestInShelter() => battle == null && HeldResidentSite < 0 && Hp > 0 && (IsIndoors ||
-        structures.Exists(s => !s.Project && s.Recipe.Id == "campfire" && CanUse(s)));
+    public bool HasRestShelter() => IsIndoors ||
+        structures.Exists(s => !s.Project && s.Recipe.Id == "campfire" && CanUse(s));
 
-    public bool CanShortRest() => RestHitDice > 0 && Hp < FateRestHealth() && CanRestInShelter();
+    string ShelterRestBlock() => battle != null ? "End the encounter before resting." :
+        HeldResidentSite >= 0 ? "Release your hold before resting." :
+        Hp <= 0 ? "You are unable to rest." :
+        !HasRestShelter() ? "Find shelter or a campfire before resting." : "";
+
+    public string ShortRestBlock()
+    {
+        var shelter = ShelterRestBlock();
+        if (shelter != "") return shelter;
+        if (Hp >= FateRestHealth()) return "You have no health to recover with a short rest.";
+        return RestHitDice > 0 ? "" : "No Hit Dice left. A long rest restores your Hit Die.";
+    }
+
+    public bool CanShortRest() => ShortRestBlock() == "";
 
     public bool ShortRest()
     {
@@ -379,7 +392,18 @@ public sealed partial class Journey
         return true;
     }
 
-    public bool CanLongRest() => ResidentTimeHours + LongRestHours - lastLongRest >= 24 && CanRestInShelter();
+    public string LongRestBlock()
+    {
+        var shelter = ShelterRestBlock();
+        if (shelter != "") return shelter;
+        double hours = lastLongRest + 24 - LongRestHours - ResidentTimeHours;
+        if (hours <= 0) return "";
+        int minutes = (int)Math.Ceiling(hours * 60);
+        return minutes >= 60 ? $"You can begin another long rest in {(minutes + 59) / 60} h." :
+            $"You can begin another long rest in {minutes} min.";
+    }
+
+    public bool CanLongRest() => LongRestBlock() == "";
 
     public bool LongRest()
     {
