@@ -147,6 +147,8 @@ export class Soundscape {
       this.waterGain = ctx.createGain();
       this.waterGain.gain.value = 0.41;
       this.waterGain.connect(filter).connect(shelf).connect(this.master);
+      this.waterEffects = ctx.createGain();
+      this.waterEffects.connect(this.waterGain);
       this.shore = ctx.createGain();
       this.shore.gain.value = 0.65;
       this.ambience = ctx.createGain();
@@ -263,7 +265,7 @@ export class Soundscape {
       this.voiceRequest = null;
       if (performance.now() >= deadline) return false;
       const ctx = this.ctx, now = ctx.currentTime;
-      const start = Math.max(now + 0.012, this.voiceReadyAt ?? 0);
+      const start = Math.max(now + 0.040, this.voiceReadyAt ?? 0);
       const source = ctx.createBufferSource(), envelope = ctx.createGain();
       source.buffer = buffer;
       envelope.gain.value = 0;
@@ -383,9 +385,13 @@ export class Soundscape {
     if (focus === this.audioFocus) return;
     this.audioFocus = focus;
     const now = this.ctx.currentTime;
-    const attack = focus === 'exploration' ? .28 : .085;
-    this.worldGain.gain.setTargetAtTime(focus === 'speech' ? .22 : focus === 'combat' ? .24 : .58, now, attack);
-    this.ambience.gain.setTargetAtTime(focus === 'speech' ? .62 : focus === 'combat' ? .76 : 1, now, attack);
+    const speech = focus === 'speech';
+    const combat = focus === 'combat';
+    const fade = speech ? .032 : .24;
+    this.worldGain.gain.setTargetAtTime(speech ? .16 : combat ? .24 : .58, now, fade);
+    this.ambience.gain.setTargetAtTime(speech ? .46 : combat ? .76 : 1, now, fade);
+    this.gain.gain.setTargetAtTime(speech ? .16 : .22, now, fade);
+    this.waterEffects.gain.setTargetAtTime(speech ? .60 : 1, now, fade);
     this.music.setFocus(focus);
   }
   updateLivingAudio(environment) {
@@ -516,41 +522,25 @@ export class Soundscape {
   }
   splash(distance, pan) {
     if (!this.ctx || this.muted || !this.playing || distance >= 13) return;
-    const source = this.ctx.createBufferSource(),
-      level = this.ctx.createGain(),
-      stereo = this.ctx.createStereoPanner();
-    source.buffer = this.splashBuffer;
-    level.gain.value = 0.26 * (1 - distance / 13) ** 2;
-    stereo.pan.value = Math.max(-0.66, Math.min(0.66, pan));
-    source.connect(level).connect(stereo).connect(this.waterGain);
-    source.onended = () => {
-      source.disconnect();
-      level.disconnect();
-      stereo.disconnect();
-    };
-    source.start();
+    this.playSample(this.splashBuffer, {
+      gain: 0.26 * (1 - distance / 13) ** 2,
+      pan,
+      bus: this.waterEffects,
+    });
     this.splashCount++;
   }
   wade(kind, energy = 1, pan = 0) {
     if (!this.ctx || this.muted || !this.playing) return;
     const effect = this.wadeBuffers.get(kind);
     if (!effect || !Number.isFinite(energy)) return;
-    const force = Math.max(0, Math.min(1, energy));
-    const source = this.ctx.createBufferSource(),
-      level = this.ctx.createGain(),
-      stereo = this.ctx.createStereoPanner();
+    const force = clamp(energy, 0, 1);
     const variation = [0.97, 1.035, 0.945, 1.07][this.wadeCount % 4];
-    source.buffer = effect.buffer;
-    source.playbackRate.value = variation * (1.02 - 0.07 * force);
-    level.gain.value = effect.gain * (0.46 + 0.54 * force);
-    stereo.pan.value = clamp(pan, -.12, .12);
-    source.connect(level).connect(stereo).connect(this.waterGain);
-    source.onended = () => {
-      source.disconnect();
-      level.disconnect();
-      stereo.disconnect();
-    };
-    source.start();
+    this.playSample(effect.buffer, {
+      gain: effect.gain * (0.46 + 0.54 * force),
+      rate: variation * (1.02 - 0.07 * force),
+      pan: clamp(pan, -.12, .12),
+      bus: this.waterEffects,
+    });
     this.wadeCount++;
   }
   combatEffect(kind, hit = true, critical = false, pan = 0, gain = 1) {

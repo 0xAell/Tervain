@@ -135,6 +135,7 @@ test('foreground speech ducks existing ambience and returns to combat before exp
   const gain = bus => ({ gain: { setTargetAtTime: (level, time, ramp) => changes.push([bus, level, time, ramp]) } });
   const audio = Object.assign(Object.create(Soundscape.prototype), {
     ctx: { currentTime: 10 }, worldGain: gain('world'), ambience: gain('river'),
+    gain: gain('effects'), waterEffects: gain('splash'),
     music: { setFocus: focus => changes.push(['nature', focus]), update() {} },
   });
   audio.updateLivingAudio({ encounter: true });
@@ -146,8 +147,12 @@ test('foreground speech ducks existing ambience and returns to combat before exp
   audio.updateLivingAudio({ encounter: false });
   assert.deepEqual(changes.filter(([bus]) => bus === 'nature').map(([, focus]) => focus),
     ['combat', 'speech', 'combat', 'exploration']);
-  assert.deepEqual(changes.filter(([bus]) => bus === 'world').map(([, level]) => level), [.24, .22, .24, .58]);
-  assert.deepEqual(changes.filter(([bus]) => bus === 'river').map(([, level]) => level), [.76, .62, .76, 1]);
+  assert.deepEqual(changes.filter(([bus]) => bus === 'world').map(([, level]) => level), [.24, .16, .24, .58]);
+  assert.deepEqual(changes.filter(([bus]) => bus === 'river').map(([, level]) => level), [.76, .46, .76, 1]);
+  assert.deepEqual(changes.filter(([bus]) => bus === 'effects').map(([, level]) => level), [.22, .16, .22, .22]);
+  const splash = changes.filter(([bus]) => bus === 'splash');
+  assert.deepEqual(splash.map(([, level]) => level), [1, .60, 1, 1]);
+  assert.ok(splash[1][3] < splash[2][3], 'speech takes priority quickly and releases gently');
 });
 
 test('quarry and herb trades use distinct contact foley on the world bus', async () => {
