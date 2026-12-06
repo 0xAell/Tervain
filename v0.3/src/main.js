@@ -1362,10 +1362,15 @@ function frame(now) {
       sound.setExteriorAcoustics(sheltered ? 0 : core.Bank(state.x, state.z), sheltered);
       view.lastWaterMix = now;
     }
+    let gatheringContact = false;
     for (let s = core.Notice(); s; s = core.Notice()) {
       const i = s.indexOf('|');
       const type = s.slice(0, i), text = s.slice(i + 1);
-      if (type === 'talk') dialogue(text);
+      if (type === 'gather-contact') {
+        const node = view.world.entries.get('node:' + text)?.data;
+        gatheringContact = !!node && sound.gatherContact(node.slot, worldSoundAt(node).pan);
+      }
+      else if (type === 'talk') dialogue(text);
       else if (type === 'story') showStoryCue(text);
       else if (type === 'reading') {
         if (text.startsWith('coda-bell-')) refreshLiving(true, true);
@@ -1382,7 +1387,9 @@ function frame(now) {
         playDialogueVoice(sentinelVoice);
       }
       else {
-        if (!encounter || !legacyCombatCues.has(type)) sound.cue(type);
+        if ((!gatheringContact || type === 'tree-fall') && (!encounter || !legacyCombatCues.has(type)))
+          sound.cue(type);
+        gatheringContact = false;
         message(text, type);
       }
     }

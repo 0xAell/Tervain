@@ -1138,19 +1138,23 @@ try {
   assert.equal(await page.evaluate(() => tervainQA.state.objective), 10);
   console.log('Read Aldric’s oath, verified Nera’s response and rang the bell without fighting.');
   const resources = page.locator('#field-resources summary');
-  const gather = async (name, item, minimum) => {
+  const gather = async (name, item, minimum, material) => {
+    if (await page.evaluate(() => tervainQA.audio.muted)) await page.keyboard.press('m');
     while (!(await page.evaluate(([item, minimum]) =>
       (tervainQA.world.inventory.find((row) => row.id === item)?.count ?? 0) >= minimum,
       [item, minimum]))) {
-      const before = await page.evaluate((item) =>
-        tervainQA.world.inventory.find((row) => row.id === item)?.count ?? 0, item);
+      const [before, contacts] = await page.evaluate((item) => [
+        tervainQA.world.inventory.find((row) => row.id === item)?.count ?? 0,
+        tervainQA.audio.effects.gatherContacts,
+      ], item);
       await page.locator('#pack-toggle').click();
       if (!(await resources.evaluate((tag) => tag.parentElement.open))) await resources.click();
       await page.locator('#resource-list button').filter({ hasText: name }).click();
-      await page.waitForFunction(([item, before]) =>
+      await page.waitForFunction(([item, before, contacts, material]) =>
         tervainQA.state.planned === 0 && tervainQA.state.work < 0 &&
-        (tervainQA.world.inventory.find((row) => row.id === item)?.count ?? 0) > before,
-        [item, before], { timeout: routeTimeout });
+        (tervainQA.world.inventory.find((row) => row.id === item)?.count ?? 0) > before &&
+        tervainQA.audio.effects.gatherContacts > contacts && tervainQA.audio.effects.gatherMaterial === material,
+        [item, before, contacts, material], { timeout: routeTimeout });
     }
   };
   await page.locator('#pack-toggle').click();
@@ -1191,7 +1195,7 @@ try {
     if (!(await structures.evaluate((section) => section.open))) await structures.locator('summary').click();
     await page.locator('#structure-list button').filter({ hasText: 'Supply crate' }).click();
   };
-  await gather('Windfall fir', 'wood', 3);
+  await gather('Windfall fir', 'wood', 3, 'pine');
   const stump = await page.evaluate(() => tervainQA.world.nodes.find((node) => node.stage === 'stump'));
   assert.ok(stump, 'Chopping a fir ends with its stump still in the ground');
   const stumpTarget = await findTarget(page, { node: stump });
@@ -1220,7 +1224,7 @@ try {
     return p?.project && p.workDone > 0 && p.workDone === p.workFunded && tervainQA.state.work < 0;
   }, plan.id, { timeout: routeTimeout });
   const partialWork = await page.evaluate((id) => tervainQA.world.placements.find((p) => p.id === id).workDone, plan.id);
-  await gather('River rushes', 'reeds', 3);
+  await gather('River rushes', 'reeds', 3, 'rush');
   assert.ok(await page.evaluate(() => tervainQA.world.skills.find((s) =>
     s.id === 'woodcutting' && (s.level > 1 || s.xp > 0))));
   await page.locator('#pack-toggle').click();
@@ -1240,7 +1244,7 @@ try {
   await page.waitForFunction(() => tervainQA.state.work < 0 &&
     tervainQA.world.inventory.some((row) => row.id === 'rope' && row.count >= 3));
   await page.locator('#pack-close').click();
-  await gather('Loose schist', 'stone', 1);
+  await gather('Loose schist', 'stone', 1, 'stone');
   await openCrate();
   await page.getByRole('button', { name: 'Add materials', exact: true }).click();
   await page.waitForFunction((id) => {

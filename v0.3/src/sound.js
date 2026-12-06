@@ -2,7 +2,7 @@ import { voiceLines } from './voice-lines.js';
 import { storagePrefix } from './storage.js';
 import { combatRecording, renderCombatEffect, renderFootfall } from './combat-sound.js';
 import { fieldSfx } from './sfx-manifest.js';
-import { woodcutSound } from './woodcut-effects.js';
+import { gatherContactSound, woodcutSound } from './woodcut-effects.js';
 import { ValeMusic, livingFoley, livingRecordings, livingRustle } from './living-audio.js';
 
 const sfxAliases = {
@@ -112,6 +112,7 @@ export class Soundscape {
     this.recordedEffects = 0;
     this.synthesizedEffects = 0;
     this.footsteps = 0;
+    this.gatherContacts = 0;
     this.oneShots = new Set();
     this.voiceBuffers = new Map();
     this.voiceStarts = 0;
@@ -310,6 +311,7 @@ export class Soundscape {
   get effectState() {
     return {
       recorded: this.recordedEffects, synthesized: this.synthesizedEffects, footsteps: this.footsteps,
+      gatherContacts: this.gatherContacts, gatherMaterial: this.gatherMaterial ?? null,
       last: this.lastEffect ?? null, loaded: [...this.recordings.values()].filter(Boolean).length,
     };
   }
@@ -570,6 +572,23 @@ export class Soundscape {
     this.playSample(buffer, { pan, gain });
     this.synthesizedEffects++;
     this.lastEffect = recording ?? kind;
+    return true;
+  }
+  gatherContact(material, pan) {
+    if (!this.ctx || this.muted || !this.playing) return false;
+    const key = 'gather-' + material;
+    let buffer = this.combatBuffers.get(key);
+    if (!buffer) {
+      const samples = gatherContactSound(material, this.ctx.sampleRate);
+      if (!samples) return false;
+      buffer = this.ctx.createBuffer(1, samples.length, this.ctx.sampleRate);
+      buffer.copyToChannel(samples, 0);
+      this.combatBuffers.set(key, buffer);
+    }
+    const rate = [.97, 1.025, 1, .955][this.gatherContacts % 4];
+    this.playSample(buffer, { pan, rate });
+    this.gatherContacts++;
+    this.gatherMaterial = material;
     return true;
   }
   cue(type, { pan = 0, delay = 0 } = {}) {

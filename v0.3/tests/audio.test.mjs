@@ -214,3 +214,20 @@ test('wading steps put the ripple on the planted boot and leave idle water quiet
   assert.equal(wading.frame({ ...state, z: .51, speed: 0 }, 1 / 60, true, gait), null);
   assert.equal(wading.snapshot.steps, 2);
 });
+
+test('gathering contact has distinct short, bounded sounds without a hard edge', async () => {
+  const { gatherContactSound } = await import('../src/woodcut-effects.js');
+  const profiles = ['pine', 'timber', 'stone', 'copper', 'rush', 'nettle'];
+  const fingerprints = new Set();
+  for (const material of profiles) {
+    const contact = gatherContactSound(material, 48000);
+    assert.equal(contact.length, 8640);
+    assert.equal(Math.abs(contact[0]), 0);
+    assert.ok(Math.abs(contact.at(-1)) < .001);
+    const peak = Math.max(...contact.map(Math.abs));
+    assert.ok(peak > .04 && peak < .6, material);
+    fingerprints.add(createHash('sha256').update(Buffer.from(contact.buffer)).digest('hex'));
+  }
+  assert.equal(fingerprints.size, profiles.length);
+  assert.equal(gatherContactSound('unknown', 48000), null);
+});

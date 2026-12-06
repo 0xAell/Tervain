@@ -431,6 +431,7 @@ public sealed partial class Journey
         string learned = Award(node.Output, hit.ExperienceHits);
         // BitCraft's extract handler uses produce_offspawn after depletion. The Vale's fir leaves a second work target.
         string reward = $"+{amount} {ItemNames[(int)node.Output]}";
+        if (!uproot) Say("gather-contact", node.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (uproot) Say("stump-pull", reward + " · Stump cleared" + learned);
         else if (node.HasStump) Say("tree-fall", reward + " · Fir felled" + learned);
         else Say(node.Output switch
