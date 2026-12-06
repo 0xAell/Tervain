@@ -85,6 +85,7 @@ const lastInventoryCounts = new Map();
 const seenLivingEvents = new Set();
 let storyCaptionUntil = 0;
 let storyLead = null;
+let nextStoryLine = null;
 let pointer;
 // BitCraftPublic 2b54b028, PlayerActionController_Internals.cs. See licenses/README.md.
 const primaryHoldMs = 300;
@@ -141,7 +142,7 @@ function closeDialogue() {
 function gesture(actor) {
   if (actor) actor.userData.talkUntil = view.t + 1.32;
 }
-function playDialogueVoice(line, next = null) {
+function playDialogueVoice(line, next = null, story = false) {
   finishConversation();
   if (!line) return;
   const actor = line.site === -2 ? view.hero : view.residents.get(line.site) ?? view.townSites.get(line.site)?.actor;
@@ -153,6 +154,7 @@ function playDialogueVoice(line, next = null) {
     actor,
     phase: 'pending',
     next,
+    story,
     deadline: performance.now() + 3600,
   };
   conversation = turn;
@@ -169,21 +171,34 @@ function completeVoice(turn) {
   if (turn.next) playDialogueVoice(turn.next);
 }
 function clearStoryCaption() {
+  nextStoryLine = null;
   storyCaptionUntil = 0;
   el('story-caption').hidden = true;
+}
+function showStoryLine(line) {
+  const caption = el('story-caption');
+  caption.firstElementChild.textContent = line.speaker + ' · ';
+  caption.lastElementChild.textContent = line.text;
+  caption.hidden = false;
+  storyCaptionUntil = performance.now() + Math.max(2300, 600 + line.text.length * 43);
+  playDialogueVoice(line, null, true);
 }
 function showStoryCue(clip) {
   const line = voiceByClip(clip);
   if (!line) return;
-  const caption = el('story-caption');
   const lead = storyLead;
   storyLead = null;
-  caption.firstElementChild.textContent = lead ? lead.speaker + ' · ' : line.speaker + ' · ';
-  caption.lastElementChild.textContent = lead ? lead.text + '\n' + line.speaker + ' · ' + line.text : line.text;
-  caption.hidden = false;
-  const length = line.text.length + (lead?.text.length ?? 0);
-  storyCaptionUntil = performance.now() + Math.max(4300, 1100 + length * 47);
-  playDialogueVoice(lead ?? line, lead ? line : null);
+  nextStoryLine = lead ? line : null;
+  showStoryLine(lead ?? line);
+}
+function advanceStoryCaption(now) {
+  if (!storyCaptionUntil || now < storyCaptionUntil || conversation?.story) return;
+  const next = nextStoryLine;
+  if (!next) clearStoryCaption();
+  else {
+    nextStoryLine = null;
+    showStoryLine(next);
+  }
 }
 function openWriting(id, inWorld = false) {
   if (!storyReader.open(id)) return;
@@ -1365,7 +1380,7 @@ function frame(now) {
     }
     el('world-interaction').hidden = !!encounter || dialoguePanel.active || campaignPanel.active || storyReader.active || marketPanel.active || field.placing;
     updateConversation(now);
-    if (storyCaptionUntil && now >= storyCaptionUntil) clearStoryCaption();
+    advanceStoryCaption(now);
     if (hideAt && now > hideAt) {
       showStatus('');
     }

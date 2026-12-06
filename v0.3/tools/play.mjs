@@ -553,7 +553,19 @@ async function checkCouncilTrade() {
       await page.waitForFunction(() => tervainQA.playing && tervainQA.state.objective === 17);
       await page.locator('#objective').click();
       const council = page.locator('#campaign-dialog');
+      const voiced = choice === 'Give the quarry first draw';
+      if (voiced) await page.keyboard.press('m');
       await council.getByRole('button', { name: choice, exact: true }).click({ timeout: routeTimeout });
+      if (voiced) {
+        const caption = page.locator('#story-caption');
+        await page.waitForFunction(() => tervainQA.audio.voice.clip === 'council-quarry-choice');
+        assert.match(await caption.textContent(), /Traveler.*Give the quarry first draw/s);
+        assert.doesNotMatch(await caption.textContent(), /Darin Kest/);
+        await page.waitForFunction(() => tervainQA.audio.voice.clip === 'council-quarry');
+        assert.match(await caption.textContent(), /Darin Kest.*My crew can take the first draw/s);
+        assert.doesNotMatch(await caption.textContent(), /Traveler/);
+        await page.keyboard.press('m');
+      }
       await page.locator('#pause').click();
       await page.locator('#town-jobs summary').click();
       await page.getByRole('button', { name: 'Track Westbank market', exact: true }).click();
