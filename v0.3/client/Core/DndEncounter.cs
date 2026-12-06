@@ -11,7 +11,7 @@ public enum DndOutcome { Ongoing, Victory, Defeat }
 public enum DndOpponent { Sentinel, Torren, Mara }
 
 [Flags]
-public enum DndReadiness { Untrained = 0, StoneHatchet = 1, Drilled = 2, PaddedCoat = 4 }
+public enum DndReadiness { Untrained = 0, StoneHatchet = 1, Drilled = 2, PaddedCoat = 4, Burdened = 8 }
 
 internal sealed record DndSpellDefinition(DndSpell Spell, string Id, string Name, int Level, int RangeHexes,
     string Summary)
@@ -123,7 +123,7 @@ public sealed class DndEncounter
         _ => legacy ? LegacySentinel : Sentinel,
     };
 
-    const DndReadiness ValidReadiness = DndReadiness.StoneHatchet | DndReadiness.Drilled | DndReadiness.PaddedCoat;
+    const DndReadiness ValidReadiness = DndReadiness.StoneHatchet | DndReadiness.Drilled | DndReadiness.PaddedCoat | DndReadiness.Burdened;
 
     readonly Func<int, int> testDie;
     readonly List<DndEvent> events = [];
@@ -133,6 +133,7 @@ public sealed class DndEncounter
     bool Hatchet => HasReadiness(DndReadiness.StoneHatchet);
     bool Drilled => HasReadiness(DndReadiness.Drilled);
     bool Padded => HasReadiness(DndReadiness.PaddedCoat);
+    bool Burdened => HasReadiness(DndReadiness.Burdened);
     int AttackBonus => LegacyRules ? 5 : Hatchet && Drilled ? 2 : 0;
     int DamageDie => LegacyRules ? 8 : Hatchet ? 6 : 4;
     uint randomState;
@@ -157,11 +158,13 @@ public sealed class DndEncounter
     public int TravelerAthletics => LegacyRules ? 5 : Drilled ? 2 : 0;
     public int OpponentAthletics => stats.Athletics;
     // Equipment is a local pace tradeoff for these outfits. The normal 30 ft budget remains the baseline.
-    internal int BaseMovement(DndSide actor) => !LegacyRules &&
-        (actor == DndSide.Player ? Padded : Opponent == DndOpponent.Sentinel) ? SpeedHexes - 1 : SpeedHexes;
+    // SRD variant encumbrance: a load over the traveler's limit costs another 10 ft (one hex).
+    internal int BaseMovement(DndSide actor) => LegacyRules ? SpeedHexes
+        : actor == DndSide.Player ? SpeedHexes - (Padded ? 1 : 0) - (Burdened ? 1 : 0)
+        : Opponent == DndOpponent.Sentinel ? SpeedHexes - 1 : SpeedHexes;
     public int TravelerStandHexes => (BaseMovement(DndSide.Player) + 1) / 2;
     public string TravelerEquipment => LegacyRules ? "Sword and armor"
-        : (Hatchet ? "Stone hatchet" : "Improvised blade") + (Padded ? " · padded coat" : " · no armor");
+        : (Hatchet ? "Stone hatchet" : "Improvised blade") + (Padded ? " · padded coat" : " · no armor") + (Burdened ? " · heavy pack" : "");
     public string OpponentEquipment => stats.Equipment;
     public int StrikeChance
     {

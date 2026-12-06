@@ -1,3 +1,6 @@
+// Matches Journey.CarryLimit (SRD variant encumbrance, Strength 12).
+export const CARRY_LIMIT = 60;
+
 // Bridge.State packs one numeric snapshot per frame across the WebAssembly boundary.
 export function unpackState(values) {
   const [
@@ -37,6 +40,7 @@ export function unpackState(values) {
     heldResident = -1,
     ownsPaddedCoat = 0,
     paddedCoatEquipped = 0,
+    carried = 0,
   ] = values;
   return {
     x,
@@ -75,5 +79,8 @@ export function unpackState(values) {
     heldResident,
     ownsPaddedCoat: !!ownsPaddedCoat,
     paddedCoatEquipped: !!paddedCoatEquipped,
+    carried,
+    carryLimit: CARRY_LIMIT,
+    burdened: carried > CARRY_LIMIT,
   };
 }

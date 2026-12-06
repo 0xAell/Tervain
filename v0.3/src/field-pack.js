@@ -57,6 +57,18 @@ export function fieldPack(core, view, focusWorld) {
       const button = bag.querySelector(`[data-provision="${CSS.escape(focusedProvision)}"]:enabled`);
       (button ?? find('pack-close')).focus({ preventScroll: true });
     }
+    if (tab === 'craft' && context.carried > 0) {
+      const row = document.createElement('li');
+      const load = document.createElement('strong');
+      row.id = 'pack-load';
+      row.className = context.burdened ? 'burdened' : '';
+      load.textContent = `${context.carried} / ${context.carryLimit} lb`;
+      row.title = context.burdened
+        ? 'Over your carrying limit. You walk slower and lose 10 ft of movement in a fight. Store materials to lighten the pack.'
+        : 'Carried weight. Over the limit you walk slower and lose 10 ft of movement in a fight.';
+      row.append(actionIcon('craft'), context.burdened ? 'Heavy pack · slowed' : 'Pack weight', load);
+      bag.prepend(row);
+    }
     if (tab === 'craft' && context.ownsPaddedCoat) {
       const row = document.createElement('li');
       const equipped = context.paddedCoatEquipped;

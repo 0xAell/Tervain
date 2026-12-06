@@ -89,6 +89,18 @@ internal static class CombatReadinessChecks
             packedCoat.SetPaddedCoat(true) && Restore(Snapshot(packedCoat)).PaddedCoatEquipped,
             "the coat stays owned while packed and remembers both equipment choices across reload");
 
+        var light = Restore(saved with { World = saved.World with { Inventory = [new SavedStack("wood", 12)] } });
+        var heavy = Restore(saved with { World = saved.World with { Inventory = [new SavedStack("wood", 12), new SavedStack("stone", 1)] } });
+        check(light is { CarriedWeight: 60, Burdened: false, TravelerMovementScale: 1f } &&
+            heavy is { CarriedWeight: 65, Burdened: true, TravelerMovementScale: .80f } &&
+            Restore(Snapshot(heavy)).Burdened,
+            "a pack over 60 lb encumbers the traveler and slows walking, and the load survives reload");
+        var loaded = Script(DndReadiness.Burdened, DndOpponent.Mara, 20, 1);
+        var both = Script(DndReadiness.Burdened | DndReadiness.PaddedCoat, DndOpponent.Mara, 20, 1);
+        check(loaded is { Movement: 5 } && both is { Movement: 4 } &&
+            loaded.TravelerEquipment.EndsWith("heavy pack") && DndEncounter.Restore(both.Capture()).Movement == 4,
+            "encumbrance costs one combat hex and stacks with the padded coat, so a light villager outpaces a loaded traveler");
+
         var start = new HexCoordinates(-4, 6);
         var far = new HexCoordinates(-10, 6);
         var game = Restore(saved with { X = start.Center().X, Z = start.Center().Y,

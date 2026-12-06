@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 
 namespace Tervain;
@@ -14,7 +15,20 @@ public sealed partial class Journey
     // Older saves used ownership as the active equipment flag.
     public bool OwnsPaddedCoat => training.PaddedCoat;
     public bool PaddedCoatEquipped => OwnsPaddedCoat && training.CoatEquipped != false;
-    public float TravelerMovementScale => PaddedCoatEquipped ? .80f : 1f;
+    public float TravelerMovementScale => (PaddedCoatEquipped ? .80f : 1f) * (Burdened ? .80f : 1f);
+
+    // SRD 5.1 variant encumbrance for a Strength 12 traveler: over 5 x Strength pounds is encumbered.
+    public const int CarryLimit = 60;
+    static int ItemWeight(Item item) => item switch
+    {
+        Item.Wood or Item.Stone => 5,
+        Item.Copper or Item.Pickaxe => 3,
+        Item.Rope or Item.Hatchet or Item.Sickle or Item.Rabbit or Item.Cloth => 2,
+        Item.RoastRabbit => 1,
+        _ => 0,
+    };
+    public int CarriedWeight => PocketItems.Sum(i => Count((Item)i) * ItemWeight((Item)i));
+    public bool Burdened => CarriedWeight > CarryLimit;
 
     public bool SetPaddedCoat(bool equipped)
     {
@@ -31,7 +45,8 @@ public sealed partial class Journey
 
     DndReadiness TravelerReadiness => (Count(Item.Hatchet) > 0 ? DndReadiness.StoneHatchet : DndReadiness.Untrained)
         | (training.Drilled ? DndReadiness.Drilled : DndReadiness.Untrained)
-        | (PaddedCoatEquipped ? DndReadiness.PaddedCoat : DndReadiness.Untrained);
+        | (PaddedCoatEquipped ? DndReadiness.PaddedCoat : DndReadiness.Untrained)
+        | (Burdened ? DndReadiness.Burdened : DndReadiness.Untrained);
 
     bool EarnedCartersCoat => town.WagonFreed && (town.LandingLit || town.DispatchReturned);
     bool CanUseCombatTrainingSite(int site) =>
