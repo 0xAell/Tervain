@@ -348,6 +348,7 @@ public sealed partial class Journey
 
     void AdvanceWorldTime(double hours)
     {
+        AdvanceLivingVale();
         // Residents still have to reach their destinations during the skipped hours.
         double until = ResidentTimeHours + hours;
         while (until - ResidentTimeHours > 1e-6)
@@ -357,6 +358,8 @@ public sealed partial class Journey
             TickResidents(seconds, notifyReports: false);
         }
         ResidentTimeHours = until;
+        AdvanceLivingVale(timeSkipped: true);
+        if (marketArrivals != null) marketArrivals = [];
     }
 
     public bool HasRestShelter() => IsIndoors ||

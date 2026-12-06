@@ -260,6 +260,22 @@ internal static class LivingValeChecks
         check(waiting.WaitAtLivingMarket() && Math.Abs(Read(waiting).Hour - 18.1) < .001 && !Read(waiting).MarketOpen &&
             !new Journey().WaitAtLivingMarket(), "waiting at a reachable stall advances the common clock and crosses closing time");
 
+        var waitingOnLoaf = At(13 + 25d / 60, market: true);
+        waitingOnLoaf.ObserveMarketArrivals("");
+        check(Read(waitingOnLoaf).CommonLoafReserved && waitingOnLoaf.WaitAtLivingMarket(),
+            "waiting starts with Ruth’s loaf still reserved and the visible counter unattended");
+        var afterLoafWait = Read(waitingOnLoaf);
+        check(!afterLoafWait.CommonLoafReserved && afterLoafWait.Events.Count(e => e.Kind == "gift") == 1 &&
+            afterLoafWait.Events.Single(e => e.Kind == "gift").Hour < 13 + 32d / 60 &&
+            !afterLoafWait.Events.Any(e => e.Kind == "gift-returned"),
+            "a wait resolves Ruth’s pending visit before her departure, even without a live arrival report");
+
+        var waitingOnMarket = At(7 + 40d / 60, market: true);
+        waitingOnMarket.ObserveMarketArrivals("");
+        check(waitingOnMarket.WaitAtLivingMarket() && Read(waitingOnMarket).Events.Any(e =>
+            e.Actor == "pilgrim" && e.Kind == "purchase" && Math.Abs(e.Hour - (8 + 34d / 60)) < .001),
+            "a visit near the end of a wait uses its scheduled time without waiting for foreground movement");
+
         var overnight = At(22, market: true);
         check(overnight.WaitAtLivingMarket(true) && Read(overnight) is { MarketOpen: true, Day: 2 } atOpen &&
             Math.Abs(atOpen.Hour - (7 + 25d / 60)) < .001 &&

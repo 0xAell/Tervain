@@ -368,7 +368,9 @@ function refreshLiving(force = false, fresh = false) {
   if (!force && now < lifePollAt) return;
   lifePollAt = now + 290;
   core.ObserveMarketArrivals(fresh ? '' : view.livingCast.marketArrivals());
+  const previousHours = life?.hours;
   life = JSON.parse(core.LivingVale());
+  const timeSkipped = previousHours !== undefined && life.hours - previousHours > .20;
   view.livingCast.update(life, fresh || state.room >= 0);
   view.equipSupporter(life.supporter?.id);
   view.townSites.get(34)?.setStock(life.goods, life.commonLoafReserved);
@@ -383,7 +385,7 @@ function refreshLiving(force = false, fresh = false) {
     const key = `${fields}|${count}`;
     if (seenLivingEvents.has(key)) continue;
     seenLivingEvents.add(key);
-    if (fresh || life.hours - event.hour > .048) continue;
+    if (fresh || timeSkipped || life.hours - event.hour > .048) continue;
     const transferTime = view.livingCast.moveWare(event, life, state, view.river.reduced.matches);
     const speaker = view.livingCast.people.get(['purchase', 'barter', 'gift'].includes(event.kind) ? 'trader' : event.actor);
     if (event.kind === 'assembly-freight' && speaker?.group.visible && state.room < 0)
@@ -1552,7 +1554,7 @@ async function open() {
     wait(untilOpen) {
       if (!core.WaitAtMarket(untilOpen)) return;
       state = unpackState(core.State());
-      refreshLiving(true);
+      refreshLiving(true, true);
       save();
     },
     onClose() { if (!paused) el('world').focus({ preventScroll: true }); },

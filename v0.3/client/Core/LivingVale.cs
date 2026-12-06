@@ -458,16 +458,16 @@ public sealed partial class Journey
         else Deliver(minute, handoff.Good, quantity, handoff.Person, handoff.Receipt);
     }
 
-    void ScheduleHandoff(int minute, int quantity)
+    void ScheduleHandoff(int minute, int quantity, bool timeSkipped)
     {
         if (quantity <= 0) return;
         var delivery = HandoffFor(minute % MinutesPerDay);
-        if (LivingMinute < minute + delivery.Departure - delivery.Arrival && HandoffMustWait(delivery))
+        if (!timeSkipped && LivingMinute < minute + delivery.Departure - delivery.Arrival && HandoffMustWait(delivery))
             pendingHandoffs.Add(new(minute, quantity));
         else BookHandoff(minute, quantity, delivery);
     }
 
-    void CheckPendingHandoffs(int minute)
+    void CheckPendingHandoffs(int minute, bool timeSkipped = false)
     {
         for (int i = 0; i < pendingHandoffs.Count;)
         {
@@ -498,7 +498,7 @@ public sealed partial class Journey
                     $"{name} takes the shipment away before reaching the delivery space.");
                 pendingHandoffs.RemoveAt(i);
             }
-            else if (minute > pending.Minute && !HandoffMustWait(delivery))
+            else if (minute > pending.Minute && (timeSkipped || !HandoffMustWait(delivery)))
             {
                 BookHandoff(minute, pending.Quantity, delivery);
                 pendingHandoffs.RemoveAt(i);
@@ -507,7 +507,7 @@ public sealed partial class Journey
         }
     }
 
-    void ProcessMarketTask(int day, int minute, MarketTask task)
+    void ProcessMarketTask(int day, int minute, MarketTask task, bool timeSkipped)
     {
         switch (task)
         {
@@ -550,22 +550,22 @@ public sealed partial class Journey
                 break;
             case MarketTask.Oven:
                 int batch = LastCarry(Local.Baker, "bread", "bake", day);
-                ScheduleHandoff(minute, batch);
+                ScheduleHandoff(minute, batch, timeSkipped);
                 break;
             case MarketTask.Hunter when supporter?.Id != "hunter":
-                ScheduleHandoff(minute, HunterCatch(day));
+                ScheduleHandoff(minute, HunterCatch(day), timeSkipped);
                 break;
             case MarketTask.Quarry:
-                ScheduleHandoff(minute, QuarryShipment);
+                ScheduleHandoff(minute, QuarryShipment, timeSkipped);
                 break;
             case MarketTask.Pilgrim:
-                ScheduleHandoff(minute, 1);
+                ScheduleHandoff(minute, 1, timeSkipped);
                 break;
             case MarketTask.Herbs when !HerbalistHasFever(day):
-                ScheduleHandoff(minute, 1 + DayChoice(day, 13, 3));
+                ScheduleHandoff(minute, 1 + DayChoice(day, 13, 3), timeSkipped);
                 break;
             case MarketTask.Child:
-                ScheduleHandoff(minute, 1);
+                ScheduleHandoff(minute, 1, timeSkipped);
                 break;
             case MarketTask.Hawker when DayChoice(day, 5, 3) == 0 && livingPurses[(int)Local.Pilgrim] > 1:
                 TransferPennies(Local.Pilgrim, Local.Hawker, 1);
@@ -580,7 +580,7 @@ public sealed partial class Journey
                     LastCarry(Local.Wayfarer, "bread", "gift", day) == 0 && !CommonLoafReserved(day))
                     SetAsideCommonLoaf(minute);
                 if (CommonLoafReserved(day))
-                    ScheduleHandoff(minute, 1);
+                    ScheduleHandoff(minute, 1, timeSkipped);
                 break;
             case MarketTask.Vigil:
                 if (RememberedLoss(day) is { } loss)
@@ -588,7 +588,7 @@ public sealed partial class Journey
                         $"Mira lights a candle at the Threefold shrine for {ResidentShortName(loss.Victim)}.");
                 break;
             case MarketTask.Weaver:
-                ScheduleHandoff(minute, 1);
+                ScheduleHandoff(minute, 1, timeSkipped);
                 break;
             case MarketTask.Rumor when DayChoice(day, 37, 3) == 0:
                 AddMarketEvent(minute, "rumor", Local.Doomsayer, "", 1,
@@ -607,7 +607,7 @@ public sealed partial class Journey
         }
     }
 
-    void AdvanceLivingVale()
+    void AdvanceLivingVale(bool timeSkipped = false)
     {
         if (livingThrough < 0) StartLivingVale();
         int now = LivingMinute;
@@ -618,15 +618,18 @@ public sealed partial class Journey
                 CheckPendingHandoffs(now);
             return;
         }
+        // A deliberate wait lets the town run without the player's foreground crowd position.
+        // Give visits already in progress their next minute before replaying newer market tasks.
+        if (timeSkipped) CheckPendingHandoffs(livingThrough + 1, timeSkipped: true);
         for (int day = Math.Max(0, livingThrough) / MinutesPerDay; day <= now / MinutesPerDay; day++)
             foreach (var (minute, task) in DayMarket)
             {
                 int absolute = day * MinutesPerDay + minute;
                 if (absolute <= livingThrough || absolute > now) continue;
-                CheckPendingHandoffs(absolute);
-                ProcessMarketTask(day, absolute, task);
+                CheckPendingHandoffs(absolute, timeSkipped);
+                ProcessMarketTask(day, absolute, task, timeSkipped);
             }
-        CheckPendingHandoffs(now);
+        CheckPendingHandoffs(now, timeSkipped);
         livingThrough = now;
     }
 
