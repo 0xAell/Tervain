@@ -6,7 +6,7 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
   panel.setAttribute('aria-labelledby', 'market-title');
   panel.innerHTML = `<header><h2 id="market-title">Westbank market</h2><button type="button" data-market-close aria-label="Close market">Close</button></header>
     <p id="market-clock"></p><div class="market-content">
-      <p id="market-wallet"></p><ul id="market-stock" aria-label="Market stock"></ul>
+      <p id="market-wallet"></p><p id="market-restriction" role="status" hidden></p><ul id="market-stock" aria-label="Market stock"></ul>
       <details><summary>Today’s trade</summary><p id="market-oven"></p><ul id="market-trade"></ul></details>
     </div><div class="market-controls"><button type="button" id="market-wait" data-action-tone="turn">Wait one hour</button></div>`;
   host.append(panel);
@@ -15,6 +15,7 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
   const trades = panel.querySelector('#market-trade');
   const clock = panel.querySelector('#market-clock');
   const wallet = panel.querySelector('#market-wallet');
+  const restriction = panel.querySelector('#market-restriction');
   const rows = new Map();
   let previous = '';
 
@@ -26,6 +27,9 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
     if (clock.textContent !== clockText) clock.textContent = clockText;
     const balance = `In your pack · ${timber} timber`;
     if (wallet.textContent !== balance) wallet.textContent = balance;
+    const notice = town.tradeRestriction || '';
+    if (restriction.textContent !== notice) restriction.textContent = notice;
+    restriction.hidden = !notice;
     const recent = town.events.filter(event => Math.floor(event.hour / 24) === Math.floor(town.hours / 24)).slice(-4).reverse();
     const signature = JSON.stringify([town.goods, recent, town.fuel, town.grain]);
     if (signature === previous) return;
@@ -51,7 +55,7 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
       }
       const { detail, button } = rows.get(good.id);
       detail.textContent = good.stock ? `${good.stock} on the stall · ${good.use}` : 'Sold out';
-      if (good.block && good.stock) detail.textContent += ' · ' + good.block;
+      if (good.block && good.block !== notice && good.stock) detail.textContent += ' · ' + good.block;
       button.disabled = !good.canBarter;
       button.textContent = good.stock ? `Trade · ${good.barter}` : 'Unavailable';
       button.setAttribute('aria-label', `Trade for ${good.name} · ${good.barter}`);

@@ -267,7 +267,54 @@ async function checkShelterRest(hostile = false) {
   }
 }
 
+async function checkMarketRestitution() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => {
+      const key = 'tervain:0.3:reed-crossing:1';
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+        Version: 9, X: -12.25, Z: 2.5, Hp: 8, Town: { Briefed: true },
+        ResidentClock: { Hours: 7.85, LastLongRest: -100, Locations: [] },
+        World: { Inventory: [{ Id: 'wood', Count: 9 }, { Id: 'stone', Count: 2 }] },
+        Residents: { Reports: [{ Victim: 6, Reporter: 6, Crime: 'assault', ReportAt: 7, Filed: true }] },
+      }));
+    });
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
+    const follow = async (job) => {
+      await page.locator('#pause').click();
+      const jobs = page.locator('#town-jobs');
+      if (!await jobs.evaluate(details => details.open)) await jobs.locator('summary').click();
+      await jobs.getByRole('button', { name: 'Track ' + job, exact: true }).click();
+      await page.locator('#resume').click();
+      await page.locator('#objective').click();
+    };
+    const stall = page.getByRole('dialog', { name: 'Westbank market' });
+    const bread = stall.getByRole('button', { name: /Trade for Oat loaves/ });
+    await follow('Westbank market');
+    await stall.waitFor({ timeout: routeTimeout });
+    assert.equal(await bread.isDisabled(), true);
+    assert.match(await stall.getByRole('status').textContent(), /violence complaint/);
+    await stall.getByRole('button', { name: 'Close market' }).click();
+    await follow('The Westbank record');
+    await page.waitForFunction(() => tervainQA.town.jobs.find(job => job.id === 'westbank-justice')?.status === 'complete',
+      null, { timeout: routeTimeout });
+    await follow('Westbank market');
+    await stall.waitFor({ timeout: routeTimeout });
+    assert.equal(await stall.getByRole('status').count(), 0);
+    await bread.click();
+    await page.waitForFunction(() => tervainQA.state.timber === 8 && tervainQA.world.inventory.some(row => row.id === 'bread'));
+    console.log('Nella resumes trading after public restitution through the notice board.');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await checkMarketRestitution();
   await checkShelterRest();
   await checkShelterRest(true);
   await checkOffRouteOpening();

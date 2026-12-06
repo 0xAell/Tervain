@@ -158,6 +158,21 @@ internal static class LivingValeChecks
             Read(afterPurchases).Fuel == afternoon.Fuel + 2 &&
             Snapshot(afterPurchases).World.Inventory.Single(item => item.Id == "herb").Count == 1,
             "barter fuels the next bake, adds a real herb and takes the same bundle out of the stall");
+        var regularTrade = Snapshot(At(7.85, market: true));
+        var pendingReport = new SavedWestbankReport(6, 6, "assault", 8);
+        Journey WithReport(SavedWestbankReport report) => Restore(regularTrade with
+        {
+            Residents = regularTrade.Residents with { Reports = [report] },
+        });
+        var refused = WithReport(pendingReport with { Filed = true });
+        var refuseView = Read(refused);
+        check(refuseView.MarketOpen && refuseView.TradeRestriction.Contains("Nella") &&
+            !refused.BarterLivingVale("bread") && refused.Timber == 9 &&
+            Good(Read(refused), "bread").Stock == Good(refuseView, "bread").Stock,
+            "a filed assault blocks the player's purchase while the market and its stock stay available to townspeople");
+        check(WithReport(pendingReport).BarterLivingVale("bread") &&
+            WithReport(pendingReport with { Filed = true, Settled = true }).BarterLivingVale("bread"),
+            "Nella trades before a report reaches the notice board and after restitution");
         var evening = Advance(afterPurchases, 19.25);
         check(!Read(evening).MarketOpen && !evening.BarterLivingVale("bread") && evening.Hp == 8 &&
             evening.Timber == afterPurchases.Timber,

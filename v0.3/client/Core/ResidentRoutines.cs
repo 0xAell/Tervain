@@ -378,8 +378,7 @@ public sealed partial class Journey
             if (owner.Condition != "well")
                 return $"Nobody here can give you permission to rest in {ResidentShortName(ownerSite)}’s home.";
         }
-        if (CurrentRoom == 2 && westbankReports.Exists(report => OpenWestbankReport(report) &&
-            (report.Crime == WestbankAssault || IsFatalReport(report))))
+        if (CurrentRoom == 2 && HasOpenViolenceComplaint)
             return "The waykeepers are withholding lodging while the violence complaint is open.";
         return "";
     }
