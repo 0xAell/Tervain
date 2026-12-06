@@ -5,8 +5,19 @@ function stockOf(life, id) {
   return life?.goods?.find((good) => good.id === id)?.stock ?? 0;
 }
 
+function atBellNight(actor) {
+  return actor.activity?.includes('Bell Night') ?? false;
+}
+
+const bellNightReplies = {
+  baker: 'I brought the oven tally. Pip knows all the names by heart, but they want to hold the list themselves.',
+  child: 'One stroke for each house. Merrit says to leave a breath before the last one.',
+  trader: 'I usually count what each house owes. Tonight I only need to know their names.',
+};
+
 export function villagerReply(actor, life, state = {}) {
   if (!actor) return '';
+  if (atBellNight(actor)) return bellNightReplies[actor.id] ?? '';
   const bell = !!state.bell;
   const built = !!state.built;
   const open = !!life?.marketOpen;
@@ -100,6 +111,14 @@ export function villagerReply(actor, life, state = {}) {
 // Short, human two-beat exchanges heard when stationary neighbors share a village station.
 export function neighborExchange(a, b, life, state = {}) {
   const pair = [a.id, b.id].sort().join('+');
+  if (atBellNight(a) || atBellNight(b)) {
+    if (atBellNight(a) && atBellNight(b) && pair === 'baker+child') {
+      const [baker, child] = a.id === 'baker' ? [a, b] : [b, a];
+      return [[baker, 'You’ve got the whole list, Pip. Take your time.'],
+        [child, 'I left a line at the bottom. We don’t know everyone’s name yet.']];
+    }
+    return null;
+  }
   const bell = !!state.bell;
   const bread = stockOf(life, 'bread');
   const exchanges = {

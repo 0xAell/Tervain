@@ -63,3 +63,12 @@ test('Mira speaks about the loss while keeping a public vigil', () => {
   assert.match(villagerReply({ id: 'priest', condition: 'In mourning', activity: 'Keeping vigil' }, baseLife),
     /name on the board/);
 });
+
+test('Bell Night conversations stay with the gathering', () => {
+  const pip = { id: 'child', activity: 'Calling the household names on Bell Night' };
+  const merrit = { id: 'baker', activity: 'Keeping the oven household’s place on Bell Night' };
+  assert.match(villagerReply(pip, baseLife), /One stroke for each house/);
+  assert.deepEqual(neighborExchange(pip, merrit, baseLife).map(([actor]) => actor.id), ['baker', 'child']);
+  assert.match(neighborExchange(pip, merrit, baseLife)[1][1], /everyone’s name/);
+  assert.equal(neighborExchange(pip, { id: 'trader', activity: 'Opening the stall' }, baseLife), null);
+});
