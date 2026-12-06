@@ -373,7 +373,6 @@ function refreshLiving(force = false, fresh = false) {
   const timeSkipped = previousHours !== undefined && life.hours - previousHours > .20;
   view.livingCast.update(life, fresh || state.room >= 0);
   view.equipSupporter(life.supporter?.id);
-  view.townSites.get(34)?.setStock(life.goods, life.commonLoafReserved);
   view.townSites.get(33)?.setVigil(life.actors.some(actor => actor.id === 'priest' && actor.condition === 'In mourning'));
   view.syncOvenFire(life.fuel);
   marketPanel?.update(life, state.timber);
@@ -1420,7 +1419,7 @@ function frame(now) {
   const objective = trackedObjective(town, trackedJob);
   if (!paused) {
     const visibleState = objective && objective.site !== state.objective ? { ...state, objective: objective.site } : state;
-    const landed = view.frame(visibleState, dt, playing, encounter, life?.hours);
+    const landed = view.frame(visibleState, dt, playing, encounter, life);
     if (playing) updateLifeAudio(now);
     if (playing && landed) {
       const dx = view.river.landed.x - state.x,

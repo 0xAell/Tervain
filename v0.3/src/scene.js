@@ -1617,7 +1617,8 @@ export class ValeScene {
     this.ovenFire.userData.disabled = !lit;
   }
 
-  frame(s, dt, playing, encounter, hours = 7.55) {
+  frame(s, dt, playing, encounter, life) {
+    const hours = life?.hours ?? 7.55;
     this.t += dt;
     this.syncRoom(s, playing);
     if (this.interior) {
@@ -1643,6 +1644,7 @@ export class ValeScene {
     const landed = this.river.frame(this.t, dt);
     this.wildlife.frame(this.t, hours, s, playing);
     this.livingCast.frame(dt, s, this.river.reduced.matches, this.zoom, uniforms.dusk.value);
+    if (life) this.townSites.get(34)?.setStock(life.goods, life.commonLoafReserved, this.livingCast.transfers);
     this.wind.value = this.river.reduced.matches ? 0 : this.t;
     if (!this.river.reduced.matches) {
       for (const { mesh, phase } of this.pennants) {

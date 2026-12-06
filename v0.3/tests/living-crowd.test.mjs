@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Group, Scene } from 'three';
-import { LivingCast } from '../src/living-vale.js';
+import { LivingCast, makeValeMarket } from '../src/living-vale.js';
 
 const flat = {
   LivingSurface: () => 0,
@@ -220,4 +220,23 @@ test('a market pickup shows a single loaf until the handoff lands or the scene r
   crowd.moveWare(pickup, market, player, true);
   assert.equal(heldLoaf.visible, true);
   assert.equal(crowd.transfers.length, 0);
+});
+
+test('a delivery joins the visible shelf stock only when its prop lands', () => {
+  const crowd = cast({ ...flat, Height: () => 0 });
+  const stall = makeValeMarket();
+  const market = { marketX: 0, marketZ: 0, hours: 8.1, actors: [villager('hunter', -1.4, 0, false)] };
+  crowd.update(market);
+  crowd.frame(1 / 60, player);
+  const visibleProps = () => stall.object.children.filter(child => child.visible).length;
+  stall.setStock([{ id: 'rabbit', stock: 1 }], false);
+  const before = visibleProps();
+  const delivery = { actor: 'hunter', kind: 'delivery', good: 'rabbit', quantity: 2 };
+  assert.ok(crowd.moveWare(delivery, market, player, false) > 0);
+  const goods = [{ id: 'rabbit', stock: 3 }];
+  stall.setStock(goods, false, crowd.transfers);
+  assert.equal(visibleProps(), before);
+  for (let frame = 0; frame < 40; frame++) crowd.frame(1 / 60, player);
+  stall.setStock(goods, false, crowd.transfers);
+  assert.equal(visibleProps(), before + 2);
 });

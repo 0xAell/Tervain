@@ -133,11 +133,19 @@ export function makeValeMarket() {
   beam(timber, 'IronDark', [.79, 1.73, .61], [.79, 1.58, .61], .024);
   const light = lantern(object, .79, 1.48, .61, .50);
   object.add(timber, canopy, tables);
+  let drawnGoods, drawnReserved, drawnTransfers;
   return {
     object, lamp: light, batches: [timber, canopy, tables], radius: 1.07, bounds: [1.96, 2.35, 1.38],
-    setStock(goods, commonLoafReserved) {
-      for (const { id, stock } of goods)
-        shelf.get(id)?.forEach((item, index) => { item.visible = index < stock; });
+    setStock(goods, commonLoafReserved, transfers = []) {
+      if (goods === drawnGoods && commonLoafReserved === drawnReserved && transfers.length === drawnTransfers) return;
+      drawnGoods = goods;
+      drawnReserved = commonLoafReserved;
+      drawnTransfers = transfers.length;
+      for (const { id, stock } of goods) {
+        const incoming = transfers.reduce((total, transfer) =>
+          total + (transfer.good === id ? transfer.deliveryQuantity : 0), 0);
+        shelf.get(id)?.forEach((item, index) => { item.visible = index < stock - incoming; });
+      }
       reservedLoaf.visible = !!commonLoafReserved;
     },
   };
@@ -903,7 +911,8 @@ export class LivingCast {
       market.marketZ + z);
     const customer = person ? person.group.localToWorld(carryAnchor(person, new T.Vector3())) : new T.Vector3(
       player.x + Math.sin(player.facing) * .27, player.ground + .92, player.z + Math.cos(player.facing) * .27);
-    if (stall.distanceTo(customer) > 1.85) return;
+    const delivering = event.kind === 'delivery';
+    if (stall.distanceTo(customer) > (delivering ? 2.65 : 1.85)) return;
     const across = customer.x - market.marketX, ahead = customer.z - market.marketZ;
     const height = stall.y + .14;
     let inside, outside;
@@ -918,7 +927,7 @@ export class LivingCast {
       outside = new T.Vector3(lane, height, market.marketZ + (ahead > 0 ? .68 : -.84));
     }
     const points = [stall, inside, outside, customer];
-    if (event.kind === 'delivery') points.reverse();
+    if (delivering) points.reverse();
     const path = new T.CatmullRomCurve3(points);
     if (!this.transferPool.has(event.good)) this.transferPool.set(event.good, []);
     const mesh = this.transferPool.get(event.good).pop() ?? ware(event.good);
@@ -926,10 +935,11 @@ export class LivingCast {
     mesh.position.copy(points[0]);
     this.scene.add(mesh);
     // The carried model takes over when the moving prop reaches their hand.
-    const receivedWare = event.kind !== 'delivery' && person?.carry === event.good && person.ware?.visible
+    const receivedWare = !delivering && person?.carry === event.good && person.ware?.visible
       ? person.ware : null;
     if (receivedWare) receivedWare.visible = false;
-    this.transfers.push({ mesh, path, age: 0, good: event.good, receivedWare });
+    this.transfers.push({ mesh, path, age: 0, good: event.good, receivedWare,
+      deliveryQuantity: delivering ? event.quantity : 0 });
     return transferSeconds;
   }
 }
