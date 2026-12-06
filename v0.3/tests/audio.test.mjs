@@ -231,3 +231,35 @@ test('gathering contact has distinct short, bounded sounds without a hard edge',
   assert.equal(fingerprints.size, profiles.length);
   assert.equal(gatherContactSound('unknown', 48000), null);
 });
+
+test('voice cache shares in-flight recording loads and evicts the oldest unused take', async (t) => {
+  const { Soundscape } = await import('../src/sound.js');
+  const calls = [];
+  const audio = Object.assign(Object.create(Soundscape.prototype), {
+    voiceLoads: new Map(), voiceBuffers: new Map(),
+    ctx: { decodeAudioData: async bytes => ({ bytes }) },
+    playing: true, muted: true,
+  });
+  t.mock.method(globalThis, 'fetch', async url => {
+    calls.push(url.pathname);
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+  });
+  const previousDocument = globalThis.document;
+  globalThis.document = { baseURI: 'https://example.test/tervain/' };
+  t.after(() => { globalThis.document = previousDocument; });
+  audio.warmVoice('silent');
+  assert.deepEqual(calls, []);
+  audio.muted = false;
+  audio.warmVoice('mara');
+  const first = audio.loadVoice('mara');
+  assert.equal(first, audio.loadVoice('mara'));
+  assert.equal(calls.length, 1);
+  await first;
+  for (let i = 0; i < 23; i++) await audio.loadVoice('take-' + i);
+  assert.equal(audio.voiceBuffers.size, 24);
+  await audio.loadVoice('mara');
+  await audio.loadVoice('new');
+  assert.ok(audio.voiceBuffers.has('mara'));
+  assert.ok(!audio.voiceBuffers.has('take-0'));
+  assert.equal(audio.voiceLoads.size, 0);
+});

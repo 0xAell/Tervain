@@ -16,6 +16,7 @@ const combatRecordings = [
   'sacred-flame-miss', 'guiding-bolt-miss', 'grapple-hold', 'grapple-slip', 'escape-free',
   'escape-held', 'blade-critical', 'opponent-down', 'encounter-ready',
 ];
+const voiceCacheLimit = 24;
 const recordingPriority = [...startingRecordings, ...combatRecordings, ...Object.keys(fieldSfx)];
 // The impact takes peak about 20 and 30 ms in. Place their crests at the visual contacts.
 const spellImpactDelay = { 'sacred-flame': 0.27, 'guiding-bolt': 0.32 };
@@ -115,6 +116,7 @@ export class Soundscape {
     this.gatherContacts = 0;
     this.oneShots = new Set();
     this.voiceBuffers = new Map();
+    this.voiceLoads = new Map();
     this.voiceStarts = 0;
     this.localRecordings = new Map();
     this.localRustles = new Map();
@@ -182,8 +184,6 @@ export class Soundscape {
           { gain: profile.gain, buffer: wadeImpact(ctx, profile) },
         ]),
       );
-      // Cache the short takes while the player is walking to a resident.
-      void Promise.allSettled(Object.keys(voiceLines).map((clip) => this.loadVoice(clip)));
     }
     this.playing = true;
     this.updateFocusMix();
@@ -216,6 +216,10 @@ export class Soundscape {
       void this.ctx.resume().catch(() => {});
       for (const m of this.loops) void m.play().catch(() => {});
       this.warmEffects(recordingPriority);
+      if (!this.openingVoicesWarmed) {
+        this.openingVoicesWarmed = true;
+        for (const clip of Object.keys(voiceLines)) this.warmVoice(clip);
+      }
       this.music.start();
     } else {
       this.music.stop();
@@ -239,19 +243,30 @@ export class Soundscape {
     } catch {}
     this.sync();
   }
+  warmVoice(clip) {
+    if (clip && this.ctx && this.playing && !this.muted) void this.loadVoice(clip).catch(() => {});
+  }
   loadVoice(clip) {
-    if (!this.voiceBuffers.has(clip)) {
+    const cached = this.voiceBuffers.get(clip);
+    if (cached) {
+      this.voiceBuffers.delete(clip);
+      this.voiceBuffers.set(clip, cached);
+      return Promise.resolve(cached);
+    }
+    if (!this.voiceLoads.has(clip)) {
       const url = new URL(`audio/voices/${clip}.m4a`, document.baseURI);
-      const buffer = fetch(url).then((response) => {
+      const pending = fetch(url).then((response) => {
         if (!response.ok) throw Error('Dialogue recording unavailable');
         return response.arrayBuffer();
-      }).then((bytes) => this.ctx.decodeAudioData(bytes)).catch((error) => {
-        this.voiceBuffers.delete(clip);
-        throw error;
-      });
-      this.voiceBuffers.set(clip, buffer);
+      }).then((bytes) => this.ctx.decodeAudioData(bytes)).then((buffer) => {
+        this.voiceBuffers.set(clip, buffer);
+        if (this.voiceBuffers.size > voiceCacheLimit)
+          this.voiceBuffers.delete(this.voiceBuffers.keys().next().value);
+        return buffer;
+      }).finally(() => this.voiceLoads.delete(clip));
+      this.voiceLoads.set(clip, pending);
     }
-    return this.voiceBuffers.get(clip);
+    return this.voiceLoads.get(clip);
   }
   async speak(clip, speaker, text, deadline) {
     if (!this.ctx || !this.playing || this.muted) return false;

@@ -164,6 +164,7 @@ function playDialogueVoice(line, next = null, story = false) {
     if (started) turn.phase = 'speaking';
     else completeVoice(turn);
   });
+  if (next) sound.warmVoice(next.clip);
 }
 function completeVoice(turn) {
   if (conversation !== turn) return;

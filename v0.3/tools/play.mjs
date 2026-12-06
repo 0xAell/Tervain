@@ -897,8 +897,43 @@ async function checkBridgeGroundPick() {
   console.log('The repaired span is directly walkable by clicking or tapping the deck.');
 }
 
+async function checkConversationPreload() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    const requests = [];
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname;
+      if (path.includes('/audio/voices/')) requests.push(path.split('/').at(-1));
+    });
+    await page.addInitScript(() => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+      Version: 9, X: -9.13, Z: 1.41, Hp: 12,
+    })));
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    assert.deepEqual(requests, []);
+    await page.keyboard.press('m');
+    await page.waitForFunction(() => !tervainQA.audio.muted);
+    const mara = await findTarget(page, { site: 6 });
+    assert.ok(mara);
+    await page.mouse.click(...mara, { button: 'right' });
+    await page.locator('#dialogue-speaker').filter({ hasText: 'Mara Venn' }).waitFor();
+    await page.locator('[data-dialogue-topic="story"]').click();
+    await page.locator('[data-dialogue-choice="backstory"]').click();
+    await page.waitForFunction(() => tervainQA.audio.voice.clip === 'traveler-mara-backstory', null, { timeout: routeTimeout });
+    assert.ok(requests.includes('mara-backstory.m4a'), 'The reply request starts before the current voice finishes');
+    await page.waitForFunction(() => tervainQA.audio.voice.clip === 'mara-backstory', null, { timeout: routeTimeout });
+    assert.equal(requests.filter(file => file === 'mara-backstory.m4a').length, 1);
+    console.log('Muted startup skips dialogue downloads and Mara’s reply is fetched once ahead of playback.');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
   await checkFreightCart();
+  await checkConversationPreload();
   await checkBridgeGroundPick();
   await checkSocialRollReadout();
   await checkAssemblyFreight();
