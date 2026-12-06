@@ -1,5 +1,6 @@
 import './combat-ui.css';
 import { residents } from './resident-writing.js';
+import { portraitSvg } from './portraits.js';
 
 const commands = [
   ['attack', 'Attack', 'F', 'offense', 'Spend an action to attack the opponent in an adjacent hex.'],
@@ -84,6 +85,8 @@ function write(node, value) {
 function initiativeEntry(side) {
   const item = element('li', 'combat-actor');
   item.dataset.combatant = side;
+  const portrait = element('span', 'combat-actor-portrait');
+  portrait.setAttribute('aria-hidden', 'true');
   const initiative = element('span', 'combat-actor-initiative');
   const body = element('div', 'combat-actor-body');
   const name = element('strong', 'combat-actor-name');
@@ -92,14 +95,21 @@ function initiativeEntry(side) {
   const hp = element('meter', 'combat-actor-health');
   hp.min = 0;
   body.append(name, stats, equipment, hp);
-  item.append(initiative, body);
-  return { item, initiative, name, stats, equipment, hp };
+  item.append(portrait, initiative, body);
+  return { item, portrait, initiative, name, stats, equipment, hp };
 }
 
 function updateActor(entry, actor, active) {
   const values = [actor.name, actor.initiative, actor.hp, actor.maxHp, actor.ac, actor.equipment, actor.athletics, active].join('|');
   if (entry.values === values) return;
   entry.values = values;
+  const side = entry.item.dataset.combatant;
+  const mood = actor.hp / Math.max(1, actor.maxHp) <= 0.4 ? 'worried' : side === 'enemy' ? 'stern' : 'neutral';
+  const portraitKey = `${actor.name}|${mood}`;
+  if (entry.portraitKey !== portraitKey) {
+    entry.portraitKey = portraitKey;
+    entry.portrait.innerHTML = portraitSvg(actor.name, mood);
+  }
   write(entry.name, actor.name);
   write(entry.initiative, String(actor.initiative));
   entry.initiative.setAttribute('aria-label', `Initiative ${actor.initiative}`);

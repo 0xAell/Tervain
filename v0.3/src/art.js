@@ -129,6 +129,55 @@ export function dressSurface(material, roofed = false) {
   return material;
 }
 
+function createSkyDome(scene) {
+  const uniforms = {
+    horizon: { value: new T.Color(environment.mist) },
+    zenith: { value: new T.Color(environment.sky) },
+    sunTint: { value: new T.Color(environment.sun) },
+    sunDir: { value: new T.Vector3(-27, 48, 19).normalize() },
+    night: { value: 0 },
+  };
+  const mat = new T.ShaderMaterial({
+    side: T.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms,
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 horizon, zenith, sunTint, sunDir;
+      uniform float night;
+      varying vec3 vDir;
+      void main() {
+        vec3 d = normalize(vDir);
+        float h = clamp(d.y * 1.45 + 0.08, 0.0, 1.0);
+        vec3 sky = mix(horizon, zenith, pow(h, 0.72));
+        float sunDot = max(dot(d, normalize(sunDir)), 0.0);
+        float halo = pow(sunDot, 10.0) * (0.28 - 0.16 * night);
+        float disc = smoothstep(0.9965, 0.9985, sunDot) * (0.55 - 0.25 * night);
+        sky += sunTint * (halo + disc);
+        if (night > 0.2 && d.y > 0.08) {
+          vec2 cell = floor(d.xz / (d.y + 0.35) * 42.0);
+          float rnd = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+          float star = smoothstep(0.988, 0.999, rnd) * smoothstep(0.08, 0.35, d.y) * smoothstep(0.2, 0.85, night);
+          sky += vec3(0.85, 0.91, 1.0) * star * 0.65;
+        }
+        gl_FragColor = vec4(sky, 1.0);
+      }
+    `,
+  });
+  const mesh = new T.Mesh(new T.SphereGeometry(118, 20, 12), mat);
+  mesh.renderOrder = -10;
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  return { mesh, uniforms };
+}
+
 // Preview turntables and the live Vale use the same exposure and light directions.
 export function daylight(scene, renderer) {
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -139,6 +188,7 @@ export function daylight(scene, renderer) {
   const rim = new T.DirectionalLight(environment.rim, 0.46);
   rim.position.set(11, 12, -23);
   scene.add(fill, sun, rim);
+  const skyDome = createSkyDome(scene);
   const daySky = scene.background.clone(), dayMist = scene.fog.color.clone(), dayFill = fill.color.clone();
   const dayGround = fill.groundColor.clone(), daySun = sun.color.clone(), dayRim = rim.color.clone();
   const dawnSky = new T.Color('#d6b194'), dawnMist = new T.Color('#e0bc9d'), dawnFill = new T.Color('#ffdeb8');
@@ -151,6 +201,7 @@ export function daylight(scene, renderer) {
   const goldPos = new T.Vector3(-39, 21, 18), nightPos = new T.Vector3(-22, 34, -18);
   return {
     sun,
+    skyDome: skyDome.mesh,
     setDusk(amount) {
       scene.background.lerpColors(daySky, duskSky, amount);
       scene.fog.color.lerpColors(dayMist, duskMist, amount);
@@ -162,6 +213,11 @@ export function daylight(scene, renderer) {
       fill.intensity = T.MathUtils.lerp(1.48, 0.95, amount);
       sun.intensity = T.MathUtils.lerp(1.98, 0.23, amount);
       rim.intensity = T.MathUtils.lerp(0.46, 0.22, amount);
+      skyDome.uniforms.horizon.value.copy(scene.fog.color);
+      skyDome.uniforms.zenith.value.copy(scene.background);
+      skyDome.uniforms.sunTint.value.copy(sun.color);
+      skyDome.uniforms.sunDir.value.copy(sun.position).normalize();
+      skyDome.uniforms.night.value = amount;
     },
     setSolarTime(hours, bellNight = 0) {
       const hour = ((hours % 24) + 24) % 24;
@@ -183,6 +239,11 @@ export function daylight(scene, renderer) {
       fill.intensity = T.MathUtils.lerp(T.MathUtils.lerp(1.48, 1.32, warm), 0.92, night);
       sun.intensity = T.MathUtils.lerp(T.MathUtils.lerp(1.98, 1.72, golden * 0.85 + dawn * 0.55), 0.23, night);
       rim.intensity = T.MathUtils.lerp(T.MathUtils.lerp(0.46, 0.58, golden), 0.24, night);
+      skyDome.uniforms.horizon.value.copy(scene.fog.color);
+      skyDome.uniforms.zenith.value.copy(scene.background);
+      skyDome.uniforms.sunTint.value.copy(sun.color);
+      skyDome.uniforms.sunDir.value.copy(sun.position).normalize();
+      skyDome.uniforms.night.value = night;
       return Math.min(1, night + golden * 0.32 + dawn * 0.16);
     },
   };
