@@ -610,6 +610,8 @@ function refreshTown(force = false) {
   if (!force && signature === townContext) return;
   townContext = signature;
   town = JSON.parse(core.Town());
+  if (trackedJob && town.jobs.some(job => job.id === trackedJob && job.status === 'complete'))
+    storeTownPin(undefined);
   view.syncTown(town);
 }
 let worldContext;
@@ -885,8 +887,8 @@ function pause() {
   menu.scrollTop = 0;
   el('journal-heading').focus({ preventScroll: true });
 }
-function trackTownJob(id) {
-  trackedJob = trackedJob === id ? undefined : id;
+function storeTownPin(id) {
+  trackedJob = id;
   try {
     const key = saveKey + ':tracked-job';
     if (trackedJob) localStorage.setItem(key, trackedJob);
@@ -894,9 +896,14 @@ function trackTownJob(id) {
   } catch {
     // Tracking still works for the current session.
   }
+}
+function trackTownJob(id) {
+  storeTownPin(trackedJob === id ? undefined : id);
   showTownJournal(town, trackedJob, trackTownJob, openWriting, life?.actors);
   refreshHud();
+  if (!id) el('journal-heading').focus({ preventScroll: true });
 }
+el('journal-follow-main').onclick = () => trackTownJob(undefined);
 function resume() {
   if (!playing) return;
   el('menu').close();

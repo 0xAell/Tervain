@@ -123,12 +123,19 @@ export function showTownJournal(town, pin, track, read, actors) {
   showWritings(town?.life?.writings, read);
   showPeople(actors);
   const objective = trackedObjective(town, pin);
+  const trackingJob = !!pin && objective?.id === pin;
   const lead = document.getElementById('journal');
-  lead.textContent = objective?.id === pin && pin ? 'Tracking · ' + objective.title : objective?.title ?? '';
+  lead.textContent = trackingJob ? 'Tracking · ' + objective.title : objective?.title ?? '';
   lead.hidden = !lead.textContent;
   const detail = document.getElementById('journal-detail');
   detail.textContent = objective?.detail ?? '';
   detail.hidden = !detail.textContent;
+  const main = document.getElementById('journal-main-lead');
+  main.hidden = !trackingJob || !(town?.objective?.site >= 0);
+  if (!main.hidden) {
+    document.getElementById('journal-main-title').textContent = town.objective.title;
+    document.getElementById('journal-main-detail').textContent = town.objective.detail;
+  }
 
   const jobs = town?.jobs ?? [];
   const focused = document.activeElement?.dataset.trackJob;

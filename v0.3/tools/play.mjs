@@ -182,6 +182,7 @@ async function checkOffRouteOpening() {
     await page.locator('#town-jobs summary').click();
     await page.getByRole('button', { name: 'Track Watermarked dispatch', exact: true }).click();
     assert.match(await page.locator('#journal').textContent(), /Tracking · Watermarked dispatch/);
+    await page.locator('#journal-main-lead').getByText('Read the Westbank notice', { exact: true }).waitFor();
     await page.locator('#resume').click();
     await page.locator('#objective').click();
     await page.waitForFunction(() => tervainQA.guide?.site === 7, null, { timeout: routeTimeout });
@@ -192,6 +193,7 @@ async function checkOffRouteOpening() {
     await page.waitForFunction(() => tervainQA.state.objective === 0 && tervainQA.guide?.site === 0, null, { timeout: routeTimeout });
     await page.locator('#pause').click();
     assert.equal(await page.locator('#journal').textContent(), 'Gather stormfall timber');
+    assert.equal(await page.evaluate(() => localStorage.getItem('tervain:0.3:reed-crossing:1:tracked-job')), null);
     await page.locator('#town-jobs summary').click();
     await page.locator('#town-job-list [data-status="complete"]').filter({ hasText: 'Watermarked dispatch' })
       .getByText('Complete', { exact: true }).waitFor();
@@ -633,7 +635,10 @@ async function checkExpeditionGuidance() {
     await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
     await page.waitForFunction(() => tervainQA.playing && tervainQA.guide.site === 28);
     await page.locator('#pause').click();
-    await routes.getByRole('button', { name: 'Untrack Saltward Expanse' }).click();
+    await routes.getByRole('button', { name: 'Untrack Saltward Expanse' }).waitFor();
+    await page.getByRole('button', { name: 'Track main story', exact: true }).click();
+    assert.ok(await page.locator('#journal-main-lead').isHidden());
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'journal-heading');
     assert.equal(await page.evaluate(() => tervainQA.guide.site), 26);
     console.log('The journal separates expedition routes, follows the underway road, and restores a manual route pin.');
   } finally {

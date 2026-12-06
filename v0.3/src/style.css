@@ -710,7 +710,14 @@ dialog .text {
 @media (max-width: 420px) {
   #target-action .action-icon { width: 1em; height: 1em; }
 }
-#journal-detail { color: var(--vale-muted); }
+#journal-detail, #journal-main-detail { color: var(--vale-muted); }
+#journal-main-lead {
+  border-inline-start: 2px solid var(--vale-glass-line);
+  margin-block: .65rem;
+  padding: .3rem 0 .3rem .65rem;
+}
+#journal-main-detail { margin: .25rem 0 .5rem; }
+#journal-follow-main { padding: .28rem .55rem; min-height: 36px; }
 .rest-detail { display: block; font-size: .8rem; font-weight: normal; }
 :is(#town-jobs, #journal-expeditions, #journal-settings, #journal-fate) {
   margin-block: .65rem;
