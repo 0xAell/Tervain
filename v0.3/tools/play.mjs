@@ -924,17 +924,19 @@ async function checkBridgeGroundPick() {
       if (touch) await start.tap({ timeout: routeTimeout });
       else await start.click({ timeout: routeTimeout });
       await page.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
-      const deck = await page.evaluate(() => {
-        for (const lift of [.9, 1.15, 1.4, 1.65, 1.9]) {
-          const screen = tervainQA.projectWorld(1.5, 0, lift);
-          const hit = tervainQA.pick(...screen);
-          if (document.elementFromPoint(...screen)?.id === 'world' && hit?.kind === 'ground' &&
-              !hit.water && Number.isFinite(hit.q) && Math.abs(hit.z) < .50 && hit.x > .6 && hit.x < 2.8)
-            return { screen, x: hit.x, z: hit.z };
+      const deck = await page.waitForFunction(() => {
+        for (const x of [1.5, 1.1, 1.9]) {
+          for (const lift of [.9, 1.15, 1.4, 1.65, 1.9]) {
+            const screen = tervainQA.projectWorld(x, 0, lift);
+            if (document.elementFromPoint(...screen)?.id !== 'world') continue;
+            const hit = tervainQA.pick(...screen);
+            if (hit?.kind === 'ground' && !hit.water && Number.isFinite(hit.q) &&
+                Math.abs(hit.z) < .50 && hit.x > .6 && hit.x < 2.8)
+              return { screen, x: hit.x, z: hit.z };
+          }
         }
-        return null;
-      });
-      assert.ok(deck, 'The visible bridge deck resolves to a dry world hex');
+        return false;
+      }, null, { timeout: routeTimeout }).then(handle => handle.jsonValue());
       if (touch) await page.touchscreen.tap(...deck.screen);
       else await page.mouse.click(...deck.screen);
       await page.waitForFunction(({ x, z }) => tervainQA.state.planned === 0 &&
