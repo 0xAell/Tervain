@@ -1529,10 +1529,14 @@ async function open() {
   });
   marketPanel = createMarketPanel(el('hud'), {
     barter(good) {
-      core.Barter(good);
+      const accepted = core.Barter(good);
       state = unpackState(core.State());
       refreshLiving(true);
-      save();
+      if (accepted) save();
+      const text = accepted
+        ? life.events.findLast(event => event.kind === 'barter' && event.actor === 'player' && event.good === good)?.text
+        : life.goods.find(item => item.id === good)?.block;
+      return { accepted, text: text || (accepted ? 'Trade complete.' : 'That trade is unavailable.') };
     },
     wait(untilOpen) {
       if (!core.WaitAtMarket(untilOpen)) return;

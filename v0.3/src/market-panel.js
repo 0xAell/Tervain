@@ -14,7 +14,8 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
     <p id="market-clock"></p><div class="market-content">
       <p id="market-wallet"></p><p id="market-restriction" role="status" hidden></p><ul id="market-stock" aria-label="Market stock"></ul>
       <details><summary>Today’s trade</summary><p id="market-oven"></p><ul id="market-trade"></ul></details>
-    </div><div class="market-controls"><button type="button" id="market-wait" data-action-tone="turn">Wait one hour</button></div>`;
+    </div><div class="market-controls"><p id="market-receipt" role="status" aria-atomic="true"></p>
+      <button type="button" id="market-wait" data-action-tone="turn">Wait one hour</button></div>`;
   host.append(panel);
   const dismiss = panel.querySelector('[data-market-close]');
   const stock = panel.querySelector('#market-stock');
@@ -22,6 +23,7 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
   const clock = panel.querySelector('#market-clock');
   const wallet = panel.querySelector('#market-wallet');
   const waitButton = panel.querySelector('#market-wait');
+  const receipt = panel.querySelector('#market-receipt');
   let untilOpen = false;
   const restriction = panel.querySelector('#market-restriction');
   const rows = new Map();
@@ -63,7 +65,11 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
         button.dataset.barter = good.id;
         button.dataset.actionTone = 'storage';
         button.setAttribute('aria-describedby', detail.id);
-        button.onclick = () => barter(good.id);
+        button.onclick = () => {
+          const result = barter(good.id);
+          receipt.textContent = result.text;
+          receipt.dataset.outcome = result.accepted ? 'trade' : 'blocked';
+        };
         row.append(name, detail, button);
         stock.append(row);
         rows.set(good.id, { detail, button });
@@ -72,7 +78,7 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
       detail.textContent = good.stock ? `${good.stock} on the stall · ${good.use}` : 'Sold out';
       if (good.block && good.block !== notice && good.stock) detail.textContent += ' · ' + good.block;
       button.disabled = !good.canBarter;
-      button.textContent = good.stock ? `Trade · ${good.barter}` : 'Unavailable';
+      button.textContent = good.stock ? `1 for ${good.barter}` : 'Unavailable';
       button.setAttribute('aria-label', `Trade for ${good.name} · ${good.barter}`);
     }
     if (focus) (stock.querySelector(`[data-barter="${CSS.escape(focus)}"]:enabled`) ?? dismiss).focus({ preventScroll: true });
@@ -89,13 +95,17 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
     onClose();
   }
   dismiss.onclick = close;
-  waitButton.onclick = () => wait(untilOpen);
+  waitButton.onclick = () => {
+    receipt.textContent = '';
+    wait(untilOpen);
+  };
   panel.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
   return {
     get active() { return panel.open; },
     open(town, timber) {
       if (panel.open) return;
       previous = '';
+      receipt.textContent = '';
       panel.show();
       update(town, timber);
       dismiss.focus({ preventScroll: true });

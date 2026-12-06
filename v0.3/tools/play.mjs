@@ -1879,8 +1879,11 @@ try {
   const footsteps = await market.evaluate(() => tervainQA.worldAudio.footsteps);
   await market.waitForFunction((count) => tervainQA.worldAudio.footsteps > count, footsteps, { timeout: routeTimeout });
   assert.match(await stall.locator('#market-wallet').textContent(), /8 timber/);
+  await stall.locator('#market-receipt').filter({ hasText: /1 oat loaf.*1 timber/ }).waitFor();
+  assert.equal(await stall.locator('#market-receipt').getAttribute('data-outcome'), 'trade');
   assert.equal(await breadControl.evaluate(button => button.isConnected), true);
   await stall.getByRole('button', { name: 'Wait one hour' }).tap();
+  assert.equal(await stall.locator('#market-receipt').textContent(), '');
   await market.waitForFunction(() => tervainQA.living.goods.find(row => row.id === 'rabbit').stock === 3);
   // Keep the player beside the stall through the morning deliveries and the midday rush.
   for (let hour = 8; hour <= 11; hour++) {

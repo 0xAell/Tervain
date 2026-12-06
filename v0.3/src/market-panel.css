@@ -12,6 +12,9 @@
 #market-panel header { display: flex; justify-content: space-between; align-items: center; gap: .65rem; padding: .42rem .88rem 0; }
 .market-content { overflow: auto; overscroll-behavior: contain; padding: 0 .88rem; }
 .market-controls { padding: .42rem .88rem; border-top: 1px solid var(--vale-glass-line); }
+#market-receipt { margin: 0 0 .4rem; font: 600 .82rem/1.35 system-ui, sans-serif; color: var(--vale-success); }
+#market-receipt:empty { margin: 0; }
+#market-receipt[data-outcome='blocked'] { color: var(--vale-hostile); }
 #market-panel h2 { color: var(--gold); font-size: 1.34rem; }
 #market-panel button { min-height: 44px; border-radius: var(--vale-control-radius); padding: .25rem .58rem; }
 #market-panel button[data-market-close] { background: var(--vale-control-fill); }
