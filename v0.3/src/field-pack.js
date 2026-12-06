@@ -57,11 +57,14 @@ export function fieldPack(core, view, focusWorld) {
   function draw() {
     if (!tab || !data) return;
     const focusedProvision = document.activeElement?.dataset.provision;
+    const focusedFilter = document.activeElement?.dataset.packCategory;
+    const focusedCoat = document.activeElement?.id === 'padded-coat';
     pack.querySelector('.pack-pages').hidden = tab === 'structure';
     find('field-skills').hidden = tab !== 'craft';
     find('field-resources').hidden = tab !== 'craft' || context.room >= 0;
     find('field-structures').hidden = tab !== 'place' || data.placements.length === 0;
     if (tab === 'structure') {
+      filterBar.hidden = true;
       drawStructure();
       return;
     }
@@ -73,10 +76,15 @@ export function fieldPack(core, view, focusWorld) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = label;
+        btn.dataset.packCategory = id;
         btn.setAttribute('aria-pressed', String(category === id));
         btn.onclick = () => { category = id; draw(); };
         return btn;
       }));
+    }
+    if (focusedFilter) {
+      const filter = !filterBar.hidden && filterBar.querySelector(`[data-pack-category="${CSS.escape(focusedFilter)}"]`);
+      (filter || find('pack-close')).focus({ preventScroll: true });
     }
     bag.hidden = tab === 'place' || !hasItems;
     const shownItems = data.inventory.filter((item) => item.count > 0 && matchesCategory(item, category));
@@ -95,7 +103,7 @@ export function fieldPack(core, view, focusWorld) {
       row.append(actionIcon(supplyIcons[item.id] ?? (item.recovery ? 'hit-points' : 'craft')), info, count);
       if (item.recovery > 0) {
         const verb = item.id === 'dressing' ? 'Apply' : 'Eat';
-        const use = packButton(`${verb} · +${item.recovery} HP`, 'recovery', 'hit-points');
+        const use = packButton(item.canUse ? `${verb} · +${item.healing} HP` : verb, 'recovery', 'hit-points');
         use.dataset.provision = item.id;
         use.setAttribute('aria-label', `${verb} ${item.name}`);
         use.disabled = !item.canUse;
@@ -125,6 +133,7 @@ export function fieldPack(core, view, focusWorld) {
       gearInfo.append('Padded coat', gearNote);
       row.append(actionIcon('armor-class'), gearInfo, toggle);
       bag.append(row);
+      if (focusedCoat) (toggle.disabled ? find('pack-close') : toggle).focus({ preventScroll: true });
     }
     find('skill-list').replaceChildren(...(data.skills || []).map((skill) => {
       const row = document.createElement('li');

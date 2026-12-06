@@ -8,7 +8,7 @@ using BitCraft;
 
 namespace Tervain;
 
-internal sealed record ItemAmount(string Id, string Name, int Count, bool Bound = false, int Recovery = 0, bool CanUse = false);
+internal sealed record ItemAmount(string Id, string Name, int Count, bool Bound = false, int Recovery = 0, bool CanUse = false, int Healing = 0);
 internal sealed record RecipeView(string Id, string Name, string Kind, string Station, string Slot, ItemAmount[] Cost,
     bool CanMake, string Description, int MaxBatch, int Batch = 0, int Progress = 0, int WorkRequired = 0, string Block = "", bool Working = false);
 internal sealed record GatherView(int Id, string Slot, string Name, float X, float Z, int Remaining, int Capacity, float Reach, string Stage);
@@ -199,7 +199,12 @@ public sealed partial class Journey
         Amounts(inventory).Select(amount =>
         {
             int recovery = RecoveryFrom((Item)Array.IndexOf(ItemIds, amount.Id));
-            return amount with { Recovery = recovery, CanUse = recovery > 0 && CanUseProvision };
+            return amount with
+            {
+                Recovery = recovery,
+                CanUse = recovery > 0 && CanUseProvision,
+                Healing = CanUseProvision ? Math.Min(recovery, DndEncounter.PlayerMaxHp - Hp) : 0,
+            };
         }).Concat(ResidentPropertyInventory()).ToArray(),
         Recipes.Select((r, index) =>
         {

@@ -997,6 +997,38 @@ async function checkPaidCraftResume() {
   console.log('Paid crafting reloads at its saved step and resumes without charging materials again.');
 }
 
+async function checkPackProvisionPreview() {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+      Version: 9, X: -8, Z: -4.9, Hp: 11,
+      World: { Inventory: [{ Id: 'bread', Count: 2 }] },
+    })));
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.locator('#pack-toggle').click();
+    const filter = page.getByRole('button', { name: 'Provisions', exact: true });
+    await filter.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await filter.getAttribute('aria-pressed'), 'true');
+    assert.ok(await filter.evaluate(button => button === document.activeElement));
+    const loaf = page.locator('[data-provision="bread"]');
+    await loaf.filter({ hasText: '+1 HP' }).waitFor();
+    await loaf.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => tervainQA.state.health === 12 &&
+      tervainQA.world.inventory.some(item => item.id === 'bread' && item.count === 1));
+    assert.equal(await loaf.isDisabled(), true);
+    assert.doesNotMatch(await loaf.textContent(), /HP/);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'pack-close');
+  } finally {
+    await context.close();
+  }
+  console.log('Pack filtering retains keyboard focus and food previews and restores only the missing health.');
+}
+
 async function checkCampfireRestPreview() {
   const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
   try {
@@ -1069,6 +1101,7 @@ async function checkDryFootContacts() {
 try {
   await checkFreightCart();
   await checkDryFootContacts();
+  await checkPackProvisionPreview();
   await checkCrossingRepairSupplies();
   await checkConversationPreload();
   await checkBridgeGroundPick();
