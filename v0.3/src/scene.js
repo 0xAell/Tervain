@@ -921,6 +921,28 @@ export class ValeScene {
       return { mesh, age: 1, duration: 0.42, vx: 0, vy: 0, vz: 0 };
     });
     this.dustCursor = 0;
+    const moteGeo = new T.OctahedronGeometry(0.036, 0);
+    const moteMat = new T.MeshBasicMaterial({
+      color: pigment('GlowAmber'),
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    this.ambientMotes = Array.from({ length: 18 }, (_, i) => {
+      const mesh = new T.Mesh(moteGeo, moteMat.clone());
+      mesh.visible = false;
+      scene.add(mesh);
+      const angle = i * 2.39996;
+      const dist = 2.4 + (i % 6) * 2.1;
+      return {
+        mesh,
+        ox: Math.cos(angle) * dist,
+        oz: Math.sin(angle) * dist,
+        oy: 0.55 + (i % 5) * 0.42,
+        phase: i * 1.37,
+      };
+    });
     this.hero = models.make('traveler', { animated: true });
     addContactShadow(this.hero, 0.40);
     this.gatherTool = new GatherTool(this.hero, models);
@@ -1074,6 +1096,7 @@ export class ValeScene {
     const pullback = Math.max(0, this.camera.position.distanceTo(this.target) - ordinaryDistance);
     this.scene.fog.near = pullback;
     this.scene.fog.far = Math.min(this.camera.far, pullback + 126);
+    if (this.atmosphere.skyDome) this.atmosphere.skyDome.position.copy(this.camera.position);
     this.camera.lookAt(this.target);
     this.camera.updateMatrixWorld();
   }
@@ -1545,6 +1568,23 @@ export class ValeScene {
       }
     } else {
       for (const puff of this.smokePuffs) puff.mesh.visible = false;
+    }
+    if (!this.river.reduced.matches) {
+      const duskAmt = uniforms.dusk.value;
+      const firefly = duskAmt > 0.28;
+      for (const m of this.ambientMotes) {
+        m.mesh.visible = true;
+        const wx = s.x + m.ox + Math.sin(this.t * 0.45 + m.phase) * 1.1;
+        const wz = s.z + m.oz + Math.cos(this.t * 0.38 + m.phase * 1.2) * 1.1;
+        const wy = this.core.Height(wx, wz) + m.oy + Math.sin(this.t * 1.1 + m.phase) * 0.22;
+        m.mesh.position.set(wx, wy, wz);
+        const pulse = 0.5 + 0.5 * Math.sin(this.t * (firefly ? 3.2 : 1.4) + m.phase * 2.1);
+        m.mesh.scale.setScalar(firefly ? 0.85 + pulse * 0.55 : 0.65);
+        m.mesh.material.color.set(firefly ? pigment('Flame') : environment.paper);
+        m.mesh.material.opacity = firefly ? 0.25 + pulse * 0.62 : 0.16 + pulse * 0.18;
+      }
+    } else {
+      for (const m of this.ambientMotes) m.mesh.visible = false;
     }
     this.skiff.position.y = -0.115 + 0.024 * Math.sin(this.t * 1.34);
     this.skiff.rotation.z = 0.037 * Math.sin(this.t * 0.87);

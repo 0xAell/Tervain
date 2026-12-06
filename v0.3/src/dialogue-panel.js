@@ -1,5 +1,6 @@
 import './dialogue-panel.css';
 import { actionIcon } from './action-icons.js';
+import { portraitMoodFromState, portraitSvg } from './portraits.js';
 import { residents, residentTopics, residentViolence } from './resident-writing.js';
 import { residentGuidanceVoice, residentReactionVoice, residentVoice, travelerChoiceVoice } from './voice-lines.js';
 
@@ -77,7 +78,10 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
   panel.setAttribute('aria-describedby', 'dialogue-line');
   panel.innerHTML = `
     <header class="vale-dialogue-header">
-      <h2 id="dialogue-speaker"></h2>
+      <div class="vale-dialogue-identity">
+        <span class="vale-portrait" aria-hidden="true"></span>
+        <h2 id="dialogue-speaker"></h2>
+      </div>
       <p class="vale-resident-state" hidden></p>
     </header>
     <div class="vale-dialogue-response" aria-live="polite" aria-atomic="true">
@@ -96,6 +100,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
   root.append(panel);
 
   const heading = panel.querySelector('h2');
+  const portrait = panel.querySelector('.vale-portrait');
   const responsePanel = panel.querySelector('.vale-dialogue-exchange');
   const line = panel.querySelector('#dialogue-line');
   const playerCaption = panel.querySelector('#dialogue-player-line');
@@ -397,6 +402,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
       const response = reaction ?? (hostile ? writing.hostile : guidance);
       current = { site, guidance, writing, state, response, path: [], resolved: checkResult ? readRoll(checkResult) : null };
       heading.textContent = speaker;
+      portrait.innerHTML = portraitSvg(speaker, portraitMoodFromState(state));
       choicesKey = undefined;
       render();
       if (!panel.open) panel.show();
