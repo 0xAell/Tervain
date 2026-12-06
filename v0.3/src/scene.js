@@ -1006,7 +1006,9 @@ export class ValeScene {
   resize() {
     const w = this.canvas.clientWidth || innerWidth,
       h = this.canvas.clientHeight || innerHeight;
-    const pixelRatio = this.softwareRenderer ? Math.min(1, Math.sqrt(170000 / (w * h))) : 1.6;
+    // Keep high-DPR views within a pixel budget without reducing normal desktop resolution.
+    const pixelRatio = this.softwareRenderer ? Math.min(1, Math.sqrt(170000 / (w * h)))
+      : Math.max(1, Math.min(1.6, Math.sqrt(2200000 / (w * h))));
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;

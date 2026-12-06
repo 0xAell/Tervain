@@ -98,6 +98,13 @@ For a release build, run `npm run build` and `npm run preview`. Serve the conten
 
 The public preview uses the same build with a separate storage namespace. Run `TERVAIN_SOURCE_REVISION=$(git rev-parse HEAD) npm run build:preview` to produce its site files and embed the exact source revision in the HTML.
 
+For a 0.3 frame-pacing run, serve a build stamped with `TERVAIN_SOURCE_REVISION` and run
+`npm run test:hardware -- <url> --revision <full-commit> --profile desktop --report <report.json>` from `v0.3`.
+Run again with `--profile mac` for the high-DPR view. The check requires hardware WebGL and uses muted headless Chrome.
+It verifies the served revision, keyboard travel, a stationary camera orbit and survey zoom, and a routed walk into and
+out of the river. The report records phase-level frame times, draw calls, motion, and errors. The root repository’s
+[play gate](../docs/engineering/play-gate.md) still governs its own client and branch protection.
+
 With a local preview running, use `npm run test:browser -- http://127.0.0.1:4173/`. Set `CHROME` to a Chromium or Chrome executable, or run `npx playwright install chromium` first. The headless test mutes hardware output while exercising dialogue and sound effects. It plays the expedition through the bell, reloads a save, checks the trout and its wake, tilts the camera, tries touch input, and exercises an unavailable model. Set `SHOTS` to a directory to capture the journey.
 
 ## Replace a model
