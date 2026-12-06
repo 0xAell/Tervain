@@ -89,15 +89,51 @@ internal static class LivingValeChecks
         var delivered = Read(Advance(cleared, 8 + 6d / 60));
         check(Good(delivered, "rabbit").Stock == 3 && delivered.Events.Count(e => e.Actor == "hunter" && e.Kind == "delivery") == 1,
             "clearing the delivery berth allows exactly one handoff");
+        var legacy = Restore(saved with {
+            X = -11.4f, Z = 2.4f,
+            LivingVale = saved.LivingVale with { PendingHunterDelivery = 484, PendingDeliveries = null },
+        });
+        check(Good(Read(Advance(legacy, 8 + 6d / 60)), "rabbit").Stock == 3,
+            "a save with the old pending hunter field still delivers the catch");
         var missed = Read(Advance(resumed, 8 + 13d / 60));
         check(Good(missed, "rabbit").Stock == 0 && missed.Events.Any(e => e.Actor == "hunter" && e.Kind == "delivery-missed") &&
             Actor(missed, "hunter").CarryCount == 3,
             "Sorel leaves with the catch if the berth remains blocked through his service window");
     }
 
+    static void CheckSupplierBerths(Action<bool, string> check)
+    {
+        foreach (var (id, good, due, x, z) in new (string, string, int, float, float)[] {
+            ("baker", "bread", 462, -14.62f, 2.15f),
+            ("runner", "stone", 503, -11.15f, 2.52f),
+            ("herbalist", "herbs", 560, -14.62f, 2.15f),
+        })
+        {
+            var original = Snapshot(At((due - 2) / 60d, bell: id == "runner"));
+            var blocked = Restore(original with {
+                X = x, Z = z,
+                Town = original.Town with { WaystationReached = id == "runner" },
+                Campaign = original.Campaign with { Evidence = 7, Allocation = "rotation" },
+            });
+            var before = Read(blocked);
+            int stock = Good(before, good).Stock;
+            var waiting = Advance(blocked, (due + 1.2) / 60d);
+            var atBerth = Read(waiting);
+            int bundle = Actor(atBerth, id).CarryCount;
+            check(Good(atBerth, good).Stock == stock && bundle > 0 && Actor(atBerth, id).Carry == good,
+                $"{id} keeps the shipment while the berth is blocked");
+            var cleared = Restore(Snapshot(waiting) with { X = -9, Z = 2 });
+            var delivered = Read(Advance(cleared, (due + 2.2) / 60d));
+            check(delivered.Events.Count(e => e.Actor == id && e.Kind == "delivery" && e.Good == good) == 1 &&
+                Good(delivered, good).Stock > stock && Actor(delivered, id).CarryCount == 0,
+                $"{id} completes one delivery after the space clears and drops the carried shipment");
+        }
+    }
+
     internal static void Run(Action<bool, string> check)
     {
         CheckBlockedDelivery(check);
+        CheckSupplierBerths(check);
         CheckMarketTraffic(false, check);
         CheckMarketTraffic(true, check);
         var opening = Read(new Journey());
