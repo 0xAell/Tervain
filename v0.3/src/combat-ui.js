@@ -336,18 +336,20 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
   let caption = '';
   let voiceCaptionTimer;
   let displayed;
-  let preview;
+  let preview, confirmTouch = false;
 
   function updateContext() {
     if (!displayed) return;
     const playerTurn = displayed.phase === 'active' && displayed.turn === 'player';
     const move = preview && playerTurn && displayed.cells.find(({ q, r }) => q === preview.q && r === preview.r);
-    write(context, contextFor(displayed, playerTurn, move));
+    const hint = contextFor(displayed, playerTurn, move);
+    write(context, move && confirmTouch ? hint + ' · Tap this hex again to move' : hint);
   }
 
-  function previewMove(hex) {
-    if (hex?.q === preview?.q && hex?.r === preview?.r) return;
+  function previewMove(hex, tapAgain = false) {
+    if (hex?.q === preview?.q && hex?.r === preview?.r && tapAgain === confirmTouch) return;
     preview = hex;
+    confirmTouch = tapAgain;
     updateContext();
   }
 

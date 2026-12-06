@@ -51,6 +51,7 @@ let core,
   pickupFeed,
   encounter = null,
   combatStamp,
+  pendingRiskyHex,
   playing = false,
   paused = false,
   last = 0,
@@ -514,6 +515,10 @@ function refreshHud() {
 function refreshCombat({ restored = false } = {}) {
   if (combatStamp === state.combatRevision) return;
   combatStamp = state.combatRevision;
+  if (pendingRiskyHex) {
+    pendingRiskyHex = undefined;
+    combatUI.previewMove(null);
+  }
   const previous = encounter;
   encounter = JSON.parse(core.Encounter());
   view.setCombatArea(encounter?.cells ?? []);
@@ -658,6 +663,8 @@ function combatTarget(hit) {
   return encounter?.residentSite >= 0 ? hit?.site === encounter.residentSite : hit?.guard;
 }
 function clearTarget() {
+  pendingRiskyHex = undefined;
+  combatUI?.previewMove(null);
   enemyAssessment?.hide();
   combatUI?.markInspected(false);
   pendingListener = undefined;
@@ -674,6 +681,10 @@ function clearTarget() {
   lastTarget = '';
 }
 function selectTarget(hit) {
+  if (pendingRiskyHex) {
+    pendingRiskyHex = undefined;
+    combatUI?.previewMove(null);
+  }
   selected = hit;
   view.setFocus(hit, { selected: true });
   refreshNearby(performance.now(), true);
@@ -1021,7 +1032,7 @@ function travelInput() {
 function clearHover() {
   mouse = hovered = undefined;
   view?.setFocus(null);
-  combatUI?.previewMove(null);
+  if (!pendingRiskyHex) combatUI?.previewMove(null);
   showHover(null);
   canvas.style.cursor = '';
 }
@@ -1068,6 +1079,7 @@ el('world').addEventListener('pointerdown', (e) => {
       pointer.consumed = true;
       pointer.checkHold = false;
       canvas.setPointerCapture(e.pointerId);
+      pendingRiskyHex = undefined;
       clearHover();
     }
     return;
@@ -1134,6 +1146,7 @@ el('world').addEventListener('pointermove', (e) => {
     pointer.drag = true;
     pointer.checkHold = false;
     if (pointer.groundPress) core.CancelAction();
+    pendingRiskyHex = undefined;
     clearHover();
   }
   if (pointer.drag) {
@@ -1176,7 +1189,19 @@ function usePointer(event, act, press) {
     if (encounter.phase === 'active' && (combatTarget(hit) || enemyAssessment.canSelectHelper(hit))) {
       selectTarget(hit);
       if (act && combatTarget(hit)) core.CombatAction('attack');
-    } else if (hit && !targetKey(hit) && encounter.phase === 'active') core.Go(hit.x, hit.z);
+    } else if (hit && !targetKey(hit) && encounter.phase === 'active') {
+      if (event.pointerType === 'touch') {
+        const cell = encounter.cells.find(({ q, r }) => q === hit.q && r === hit.r);
+        if (cell?.provokes && pendingRiskyHex !== cell) {
+          pendingRiskyHex = cell;
+          combatUI.previewMove(cell, true);
+          return;
+        }
+        pendingRiskyHex = undefined;
+        combatUI.previewMove(null);
+      }
+      core.Go(hit.x, hit.z);
+    }
     return;
   }
   // BitCraft's WASD controls downgrade peaceful quick actions to selection while moving.

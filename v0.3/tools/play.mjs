@@ -314,7 +314,44 @@ async function checkMarketRestitution() {
   }
 }
 
+async function checkTouchReactionPreview() {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+        Version: 9, X: 9.21451, Z: -0.84, Hp: 8, Built: true, CombatSeed: 1574,
+      }));
+    });
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).tap({ timeout: 60000 });
+    await page.waitForFunction(() => tervainQA.encounter?.canAttack, null, { timeout: routeTimeout });
+    const exposed = await page.evaluate(() => {
+      for (const cell of tervainQA.encounter.cells.filter(cell => cell.provokes)) {
+        const screen = tervainQA.projectWorld(cell.x, cell.z, 0);
+        const hit = tervainQA.pick(...screen);
+        if (document.elementFromPoint(...screen)?.id === 'world' && hit?.q === cell.q && hit?.r === cell.r &&
+            hit.site === undefined && hit.nodeId === undefined && hit.placementId === undefined) return screen;
+      }
+      return null;
+    });
+    assert.ok(exposed, 'Touch users have a reachable exposed hex to preview');
+    const start = await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]);
+    await page.touchscreen.tap(...exposed);
+    await page.locator('#combat-context').filter({ hasText: 'Tap this hex again to move' }).waitFor();
+    assert.deepEqual(await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]), start);
+    await page.touchscreen.tap(...exposed);
+    await page.waitForFunction(() => tervainQA.encounter.effects.some(effect => effect.kind === 'opportunity'),
+      null, { timeout: routeTimeout });
+    console.log('Touch previews a risky hex before the second tap commits the move.');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await checkTouchReactionPreview();
   await checkMarketRestitution();
   await checkShelterRest();
   await checkShelterRest(true);
