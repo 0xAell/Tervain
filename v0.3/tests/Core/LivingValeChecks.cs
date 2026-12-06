@@ -30,13 +30,68 @@ internal static class LivingValeChecks
         return Restore(save with { ResidentClock = save.ResidentClock with { Hours = hour } });
     }
 
+    static void CheckMarketTraffic(bool repaired, Action<bool, string> check)
+    {
+        // Use the live clock and the public cast view, including normal route-cache invalidation.
+        var game = Advance(At(12, bell: repaired), 24);
+        var market = Vale.Sites[Journey.LivingMarketSite];
+        ValeLivingActor[] previous = [];
+        int peakShoppers = 0;
+        float closestIdlePair = float.MaxValue, longestStep = 0;
+        bool standable = true, pilgrimEntered = false, courierEntered = false, pilgrimCrossed = false;
+        for (int minute = 0; minute < 1440; minute++)
+        {
+            var people = Read(game).Actors;
+            int visitors = 0;
+            for (int i = 0; i < people.Length; i++)
+            {
+                var actor = people[i];
+                if (!actor.Visible) continue;
+                var feet = new Vector2(actor.X, actor.Z);
+                standable &= float.IsFinite(game.LivingStep(feet, feet));
+                if (Vector2.Distance(feet, market.At) < 2.3f) visitors++;
+                pilgrimCrossed |= actor.Id == "pilgrim" && actor.X > 10;
+                if (previous.Length > 0 && previous[i].Visible)
+                    longestStep = Math.Max(longestStep, Vector2.Distance(feet, new(previous[i].X, previous[i].Z)));
+                else if (actor.X < -18)
+                {
+                    pilgrimEntered |= actor.Id == "pilgrim";
+                    courierEntered |= actor.Id == "runner";
+                }
+                if (actor.Moving) continue;
+                foreach (var neighbor in people.Take(i).Where(person => person.Visible && !person.Moving))
+                    closestIdlePair = Math.Min(closestIdlePair, Vector2.Distance(feet, new(neighbor.X, neighbor.Z)));
+            }
+            peakShoppers = Math.Max(peakShoppers, visitors);
+            previous = people;
+            for (int tenth = 0; tenth < 10; tenth++) game.AdvanceResidentCombatClock();
+        }
+        string crossing = repaired ? "repaired" : "broken";
+        check(peakShoppers <= 3 && closestIdlePair >= .80f,
+            $"a full day with the {crossing} crossing keeps the counter clear (peak {peakShoppers}) and leaves standing room ({closestIdlePair:F2} m)");
+        check(standable && longestStep < 1.5f && pilgrimEntered && courierEntered && pilgrimCrossed == repaired,
+            $"every visible errand on the {crossing} crossing stays on walkable ground without teleporting (longest one-minute step {longestStep:F2} m), and travelers enter by road");
+    }
+
     internal static void Run(Action<bool, string> check)
     {
+        CheckMarketTraffic(false, check);
+        CheckMarketTraffic(true, check);
         var opening = Read(new Journey());
         check(opening.MarketOpen && Actor(opening, "trader").Visible && Good(opening, "herbs").Stock == 2 &&
             opening.Actors.Select(actor => actor.People).Distinct().Count() >= 5,
             "Westbank opens with a staffed market, available stock and a mixed cast");
         check(!Good(opening, "herbs").CanBarter, "the player cannot trade with the open stall from a distance");
+
+        var midmorning = Read(At(10.5));
+        bool LookingAt(string id, int site)
+        {
+            var person = Actor(midmorning, id);
+            var direction = Vector2.Normalize(Vale.Sites[site].At - new Vector2(person.X, person.Z));
+            return !person.Moving && Vector2.Dot(new(MathF.Sin(person.Yaw), MathF.Cos(person.Yaw)), direction) > .99f;
+        }
+        check(LookingAt("runner", 7) && LookingAt("pilgrim", 33) && LookingAt("trader", Journey.LivingMarketSite),
+            "the courier reads the board, the pilgrim faces the shrine and the keeper attends the counter");
 
         var waiting = At(17.1, market: true);
         check(waiting.WaitAtLivingMarket() && Math.Abs(Read(waiting).Hour - 18.1) < .001 && !Read(waiting).MarketOpen &&

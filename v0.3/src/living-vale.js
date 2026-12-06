@@ -9,6 +9,13 @@ const roleModels = {
   hawker: 'campaign-joss', weaver: 'campaign-oren', landlord: 'campaign-darin',
   priest: 'campaign-edda', runner: 'campaign-sel', prowler: 'traveler', bandit: 'campaign-darin', doomsayer: 'campaign-edda',
 };
+// Half-width of the body at shoulder height, and metres per second covered by the
+// planted foot in one unscaled Walk cycle. Hand-held gear can extend beyond the body.
+const gaitByModel = {
+  guard: [.48, 2.26], traveler: [.40, 1.90], reeve: [.31, 1.90],
+  'campaign-edda': [.32, 1.92], 'campaign-ila': [.38, 1.95], 'campaign-oren': [.37, 1.99],
+  'campaign-joss': [.35, 1.92], 'campaign-sel': [.36, 1.96], 'campaign-darin': [.42, 1.65],
+};
 const counterY = .74;
 const trayY = counterY + .034;
 const wareDisplays = {
@@ -135,90 +142,179 @@ function carryAnchor(entry, target) {
   return target;
 }
 
-const sideSteps = [0, .90, -.90, 1.65, -1.65];
-const crowdGap = .065;
-const playerRadius = .32;
+const crowdGap = .075;
+const playerRadius = .40;
+const sightRadius = 19;
+const steeringAngles = [0, .48, -.48, .95, -.95, 1.45, -1.45, 1.95, -1.95];
 
-function encroachment(x, z, radius, body) {
-  const gap = radius + body.radius + crowdGap;
-  return Math.max(0, gap - Math.hypot(x - body.position.x, z - body.position.z));
+// Test the whole stride. A person already overlapping at a doorway can step out,
+// but cannot push further through the other body.
+function clearsPeople(entry, bodies, dx, dz) {
+  const pos = entry.position;
+  const lengthSq = dx * dx + dz * dz;
+  for (const body of bodies) {
+    if (entry === body) continue;
+    const x = body.position.x - pos.x, z = body.position.z - pos.z;
+    const gap = entry.radius + body.radius + crowdGap;
+    const startSq = x * x + z * z;
+    const projection = x * dx + z * dz;
+    if (projection <= 0) continue;
+    const along = Math.min(1, projection / lengthSq);
+    const nearestSq = (x - dx * along) ** 2 + (z - dz * along) ** 2;
+    if (nearestSq < Math.min(startSq, gap * gap) - 1e-9) return false;
+  }
+  return true;
 }
 
-function movePerson(core, entry, state, people, dt, smoothing) {
-  const { group, actor, radius } = entry;
-  const pos = group.position;
-  let dx = actor.x - pos.x, dz = actor.z - pos.z;
-  let closest = null, overlap = 0;
-  for (const body of people) {
-    if (body === entry) continue;
-    const depth = encroachment(pos.x, pos.z, radius, body);
-    if (depth > overlap) {
-      overlap = depth;
-      closest = body;
+function placeArrival(core, entry, occupied) {
+  const pos = entry.position;
+  const free = (x, z) => occupied.every(body => Math.hypot(body.position.x - x, body.position.z - z) >=
+    entry.radius + body.radius + crowdGap);
+  if (free(pos.x, pos.z)) return;
+  // Reconcile the loaded moment before it is drawn, keeping shop counter and walls solid.
+  for (const ring of [.36, .72, 1.08, 1.44]) {
+    for (let i = 0; i < 12; i++) {
+      const angle = entry.actor.yaw + i * Math.PI / 6;
+      const x = pos.x + Math.sin(angle) * ring, z = pos.z + Math.cos(angle) * ring;
+      if (!free(x, z)) continue;
+      const height = core.LivingStep(pos.x, pos.z, x, z);
+      if (!Number.isFinite(height)) continue;
+      pos.set(x, height, z);
+      return;
     }
   }
+}
+
+function movePerson(core, entry, state, bodies, targetX, targetZ, dt) {
+  const { position: pos, radius } = entry;
+  let dx = targetX - pos.x, dz = targetZ - pos.z;
+  // A short displacement past a post can put a wall between us and the schedule.
+  // Use the same hex navigator as the simulation to rejoin the route on foot.
+  entry.replan -= dt;
+  if (entry.replan <= 0 && (entry.blockedPath || entry.detour || Math.hypot(dx, dz) > .35)) {
+    const route = core.LivingDetour(pos.x, pos.z, targetX, targetZ);
+    entry.detour = route.length > 2 ? route : null;
+    entry.corner = 0;
+    entry.blockedPath = false;
+    entry.noRoute = route.length === 0;
+    entry.replan = .55;
+  }
+  if (entry.detour) {
+    const path = entry.detour;
+    while (entry.corner < path.length - 2 &&
+      Math.hypot(path[entry.corner] - pos.x, path[entry.corner + 1] - pos.z) < .055) entry.corner += 2;
+    if (entry.corner < path.length - 2) {
+      dx = path[entry.corner] - pos.x;
+      dz = path[entry.corner + 1] - pos.z;
+    } else entry.detour = null;
+  }
+  if (entry.noRoute && entry.replan > 0) dx = dz = 0;
+  const distance = Math.hypot(dx, dz);
+  const forwardX = distance ? dx / distance : 0, forwardZ = distance ? dz / distance : 0;
+  let closest, overlap = 0, blocker, ahead = Infinity;
+  for (const body of bodies) {
+    if (body === entry) continue;
+    const x = body.position.x - pos.x, z = body.position.z - pos.z;
+    const gap = radius + body.radius + crowdGap;
+    const separation = Math.hypot(x, z);
+    if (gap - separation > overlap) {
+      closest = body;
+      overlap = gap - separation;
+    }
+    const along = forwardX * x + forwardZ * z;
+    const across = forwardZ * x - forwardX * z;
+    if (along > 0 && along < ahead && along < gap + .46 && Math.abs(across) < gap + .055
+        && (along <= distance || Math.hypot(x - dx, z - dz) < gap + .035)) {
+      blocker = body;
+      ahead = along;
+    }
+  }
+
+  let yaw = Math.atan2(dx, dz);
+  let step = Math.min(distance * (1 - Math.exp(-10 * dt)), 2.5 * dt);
   if (closest) {
     const awayX = pos.x - closest.position.x, awayZ = pos.z - closest.position.z;
-    const distance = Math.hypot(awayX, awayZ);
-    // Move clear before resuming the schedule, including when a player stops directly on the actor.
-    dx = distance > .001 ? awayX / distance * overlap : Math.sin(actor.yaw + Math.PI / 2) * overlap;
-    dz = distance > .001 ? awayZ / distance * overlap : Math.cos(actor.yaw + Math.PI / 2) * overlap;
-  }
-  if (!closest && state.speed > .3) {
-    const headingX = Math.sin(state.facing), headingZ = Math.cos(state.facing);
-    const offsetX = pos.x - state.x, offsetZ = pos.z - state.z;
-    const forward = offsetX * headingX + offsetZ * headingZ;
-    const across = offsetX * headingZ - offsetZ * headingX;
-    const clearance = radius + playerRadius + crowdGap + .10;
-    if (forward > -.22 && forward < .45 + state.speed * .34 && Math.abs(across) < clearance) {
-      // Step out of the player's path to the nearest side while there is room to do so.
-      const distanceToSide = (clearance - Math.abs(across)) * (across >= 0 ? 1 : -1);
-      dx = headingZ * distanceToSide;
-      dz = -headingX * distanceToSide;
+    yaw = Math.hypot(awayX, awayZ) > .00001 ? Math.atan2(awayX, awayZ)
+      : entry.actor.id < (closest.actor?.id ?? '') ? Math.PI / 2 : -Math.PI / 2;
+    step = Math.min(overlap + .001, 1.8 * dt);
+  } else if (blocker) {
+    const x = blocker.position.x - pos.x, z = blocker.position.z - pos.z;
+    const gap = radius + blocker.radius + crowdGap + .035;
+    // A stationary person owns their standing place. Stop at conversation distance
+    // if the target itself is occupied; pass on a consistent side for through traffic.
+    if (Math.hypot(targetX - blocker.position.x, targetZ - blocker.position.z) < gap) {
+      step = Math.min(step, Math.max(0, Math.hypot(x, z) - gap));
+    } else {
+      const across = forwardZ * x - forwardX * z;
+      if (!entry.passSide || entry.passing !== blocker || Math.abs(across) > gap * .45) entry.passSide = across > .025 ? -1 : 1;
+      const tangent = Math.asin(Math.min(1, gap / Math.hypot(x, z)));
+      yaw = Math.atan2(x, z) + entry.passSide * tangent;
     }
   }
-  const distance = Math.hypot(dx, dz);
-  const step = Math.min(distance * smoothing, dt * (closest ? 3.2 : 2.5));
-  if (step < .0005) {
-    // Deck state may change while an actor stands in place.
-    if (entry.built !== state.built) pos.y = core.LivingSurface(pos.x, pos.z);
-    entry.built = state.built;
-    return null;
+  entry.passing = blocker;
+  let yieldingToPlayer = false;
+  if (!closest && state.speed > .3) {
+    const hx = Math.sin(state.facing), hz = Math.cos(state.facing);
+    const x = pos.x - state.x, z = pos.z - state.z;
+    const along = x * hx + z * hz, across = x * hz - z * hx;
+    const gap = radius + playerRadius + crowdGap + .10;
+    if (along > -.22 && along < .45 + state.speed * .34 && Math.abs(across) < gap) {
+      yieldingToPlayer = true;
+      yaw = Math.atan2(hz, -hx) + (across < 0 ? Math.PI : 0);
+      step = Math.min(2.5 * dt, gap - Math.abs(across));
+    }
   }
-  const yaw = Math.atan2(dx, dz);
-  for (const offset of sideSteps) {
+  if (step < .00005) return null;
+  for (const offset of steeringAngles) {
     const direction = yaw + offset;
-    const x = pos.x + Math.sin(direction) * step, z = pos.z + Math.cos(direction) * step;
-    if (people.some(body => body !== entry && encroachment(x, z, radius, body) >
-      encroachment(pos.x, pos.z, radius, body) + .001)) continue;
-    const y = core.LivingStep(pos.x, pos.z, x, z);
-    if (!Number.isFinite(y)) continue;
-    pos.set(x, y, z);
-    entry.built = state.built;
+    const x = Math.sin(direction) * step, z = Math.cos(direction) * step;
+    if (!clearsPeople(entry, bodies, x, z)) continue;
+    const height = core.LivingStep(pos.x, pos.z, pos.x + x, pos.z + z);
+    if (!Number.isFinite(height)) {
+      if (!closest && !blocker && !yieldingToPlayer) {
+        entry.blockedPath = true;
+        return null;
+      }
+      continue;
+    }
+    pos.set(pos.x + x, height, pos.z + z);
     return direction;
   }
+  if (blocker && !closest) entry.passSide *= -1;
   return null;
 }
 
 export class LivingCast {
-  constructor(scene, core, models) {
+  constructor(scene, core, models, residents = []) {
     Object.assign(this, { scene, core, models });
     this.people = new Map();
+    this.residentBodies = Array.from(residents, resident => ({ position: resident.position, radius: .32 }));
+    this.sampleAge = 0;
     this.transfers = [];
     this.transferPool = new Map();
     this.playerBody = { position: {}, radius: playerRadius };
   }
 
-  update(visit) {
+  update(visit, reset = false) {
     const seen = new Set();
     const timeJump = this.lastHours !== undefined && Math.abs(visit.hours - this.lastHours) > .20;
+    if (reset || timeJump) {
+      for (const transfer of this.transfers) {
+        this.scene.remove(transfer.mesh);
+        this.transferPool.get(transfer.good).push(transfer.mesh);
+      }
+      this.transfers.length = 0;
+    }
     this.lastHours = visit.hours;
+    this.sampleDuration = T.MathUtils.clamp(this.sampleAge, .1, .5);
+    this.sampleAge = 0;
     for (const actor of visit.actors) {
       seen.add(actor.id);
       let entry = this.people.get(actor.id);
       if (!entry) {
         const group = new T.Group();
-        const rig = this.models.make(roleModels[actor.id] ?? 'campaign-joss', { animated: true });
+        const model = roleModels[actor.id] ?? 'campaign-joss';
+        const rig = this.models.make(model, { animated: true });
         const tint = personScale(actor, rig);
         if (tint !== defaultColor) rig.traverse(mesh => {
           if (!mesh.isMesh || !mesh.material?.color || Array.isArray(mesh.material)) return;
@@ -234,8 +330,9 @@ export class LivingCast {
         proxy.visible = false;
         proxy.userData.livingId = actor.id;
         this.scene.add(proxy);
-        const radius = (actor.id === 'guard' ? .37 : .31) * rig.scale.x;
-        entry = { group, rig, cargo, hand, proxy, actor, radius, position: group.position };
+        const [shoulder, strideSpeed] = gaitByModel[model];
+        const radius = shoulder * rig.scale.x;
+        entry = { group, rig, cargo, hand, proxy, actor, radius, strideSpeed: strideSpeed * rig.scale.y, position: group.position };
         proxy.scale.set(rig.scale.x, rig.scale.y, rig.scale.z);
         this.people.set(actor.id, entry);
       }
@@ -251,9 +348,20 @@ export class LivingCast {
         entry.carry = actor.carry;
         entry.carryCount = actor.carryCount;
       }
-      if (!entry.initialized || timeJump || actor.visible && !entry.actor.visible) {
+      if (!entry.initialized || reset || timeJump || entry.culled || !entry.seen || actor.visible && !entry.actor.visible) {
+        entry.sampleX = actor.x;
+        entry.sampleZ = actor.z;
+        entry.detour = entry.passing = null;
+        entry.blockedPath = entry.noRoute = entry.walking = false;
+        entry.strideDistance = entry.barkTime = 0;
+        entry.replan = 0;
+        entry.needsPlacement = true;
+        entry.built = undefined;
         entry.position.set(actor.x, this.core.LivingSurface(actor.x, actor.z), actor.z);
         entry.group.rotation.y = actor.yaw;
+      } else {
+        entry.sampleX = entry.actor.x;
+        entry.sampleZ = entry.actor.z;
       }
       entry.actor = actor;
       entry.seen = true;
@@ -267,19 +375,40 @@ export class LivingCast {
   }
 
   frame(dt, state, reduced) {
+    this.sampleAge += dt;
+    const phase = Math.min(1, this.sampleAge / this.sampleDuration);
     const smoothing = 1 - Math.exp(-9 * dt);
     const present = [];
     for (const entry of this.people.values()) {
       const { group, actor, position } = entry;
-      group.visible = entry.seen && actor.visible && Math.hypot(position.x - state.x, position.z - state.z) < 19;
+      entry.culled = Math.hypot(position.x - state.x, position.z - state.z) >= sightRadius;
+      group.visible = entry.seen && actor.visible && !entry.culled;
+      entry.walking = false;
       if (group.visible) present.push(entry);
     }
     this.playerBody.position = state;
-    const bodies = [...present, this.playerBody];
+    const bodies = [...this.residentBodies, this.playerBody];
+    for (const entry of present) if (!entry.needsPlacement) bodies.push(entry);
+    for (const entry of present) if (entry.needsPlacement) {
+      placeArrival(this.core, entry, bodies);
+      entry.needsPlacement = false;
+      bodies.push(entry);
+    }
     for (const entry of present) {
       const { group, rig, actor, cargo, proxy, position: pos } = entry;
-      const direction = movePerson(this.core, entry, state, bodies, dt, smoothing);
-      const traveling = direction !== null && (actor.moving || Math.hypot(actor.x - pos.x, actor.z - pos.z) > .095);
+      if (entry.built !== state.built) {
+        pos.y = this.core.LivingSurface(pos.x, pos.z);
+        entry.built = state.built;
+        entry.replan = 0;
+      }
+      const targetX = T.MathUtils.lerp(entry.sampleX, actor.x, phase);
+      const targetZ = T.MathUtils.lerp(entry.sampleZ, actor.z, phase);
+      const oldX = pos.x, oldZ = pos.z;
+      const direction = movePerson(this.core, entry, state, bodies, targetX, targetZ, dt);
+      const displacement = Math.hypot(pos.x - oldX, pos.z - oldZ);
+      entry.strideDistance += displacement;
+      const speed = dt > 0 ? displacement / dt : 0;
+      const traveling = entry.walking = direction !== null && speed > .018;
       const yaw = traveling ? direction : actor.yaw;
       group.rotation.y += Math.atan2(Math.sin(yaw - group.rotation.y), Math.cos(yaw - group.rotation.y)) * smoothing;
       proxy.position.set(pos.x, pos.y + proxy.scale.y * .69, pos.z);
@@ -287,7 +416,8 @@ export class LivingCast {
       const resting = /sleeping|fever|ill in bed/i.test(actor.activity);
       rig.rotation.z = T.MathUtils.lerp(rig.rotation.z, resting ? -Math.PI * .46 : 0, smoothing);
       rig.position.y = Math.abs(Math.sin(rig.rotation.z)) * .24;
-      rig.userData.animate?.(traveling ? 'walk' : entry.barkTime > 0 ? 'talk' : working ? 'work' : 'idle', dt);
+      const pose = traveling ? 'walk' : entry.barkTime > 0 ? 'talk' : working ? 'work' : 'idle';
+      rig.userData.animate?.(pose, dt, undefined, T.MathUtils.clamp(speed / entry.strideSpeed, .035, 1.6));
       if (entry.ware) carryAnchor(entry, cargo.position);
       entry.barkTime = Math.max(0, (entry.barkTime ?? 0) - dt);
     }

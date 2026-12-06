@@ -1,4 +1,5 @@
 import './action-colors.css';
+import { version } from '../package.json';
 import { actionIcon } from './action-icons.js';
 import { unpackState } from './state.js';
 import { Models } from './models.js';
@@ -308,7 +309,7 @@ function refreshLiving(force = false, fresh = false) {
   if (!force && now < lifePollAt) return;
   lifePollAt = now + 290;
   life = JSON.parse(core.LivingVale());
-  view.livingCast.update(life);
+  view.livingCast.update(life, fresh || state.room >= 0);
   view.townSites.get(34)?.setStock(life.goods, life.commonLoafReserved);
   marketPanel?.update(life);
   const occurrences = new Map();
@@ -326,7 +327,7 @@ function refreshLiving(force = false, fresh = false) {
         !dialoguePanel.active && !campaignPanel.active) {
       const location = { x: life.marketX, z: life.marketZ };
       sound.playWorldCue('trade', { ...worldSoundAt(location), gain: .72 });
-      if (speaker?.actor.visible && now >= heardLivingAt && worldSoundAt(location).distance < 9 &&
+      if (speaker?.group.visible && now >= heardLivingAt && worldSoundAt(location).distance < 9 &&
           livingLine(speaker.actor, event, '', life))
         sayLiving(speaker, now, false, event);
     }
@@ -354,10 +355,15 @@ function updateLifeAudio(now) {
       nextWildlifeCue = now + 3100;
     }
   }
-  const walking = neighbors.find(({ person, distance }) => person.actor.moving && distance < 5.3);
-  if (walking && now >= nextLivingStep) {
-    sound.playWorldCue('step-earth', { ...worldSoundAt(walking.person.group.position), gain: .46 });
-    nextLivingStep = now + 560;
+  let footfall;
+  for (const { person, distance } of neighbors) {
+    const step = Math.floor(person.strideDistance / (.58 * person.rig.scale.x));
+    if (!footfall && person.walking && step > person.lastAudibleStep && distance < 5.3) footfall = person;
+    person.lastAudibleStep = step;
+  }
+  if (footfall && now >= nextLivingStep) {
+    sound.playWorldCue('step-earth', { ...worldSoundAt(footfall.position), gain: .46 });
+    nextLivingStep = now + 230;
   }
   if (pendingListener) {
     const person = view.livingCast.people.get(pendingListener);
@@ -1149,7 +1155,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 async function open() {
-  const runtimeUrl = new URL('runtime/dotnet.js', document.baseURI).href;
+  const runtimeUrl = new URL(`runtime/dotnet.js?v=${version}`, document.baseURI).href;
   const [{ dotnet }, response] = await Promise.all([
     import(/* @vite-ignore */ runtimeUrl),
     fetch(new URL('models.json', document.baseURI)),
@@ -1239,6 +1245,11 @@ async function open() {
       },
       get world() { return world; },
       get living() { return life; },
+      get livingPositions() {
+        return view.livingCast.visibleEntries().map(({ actor, group, radius }) => ({
+          id: actor.id, x: group.position.x, z: group.position.z, radius,
+        }));
+      },
       get doors() { return view.doors.map(({ marker, ...door }) => door); },
       get loot() { return JSON.parse(core.Loot()); },
       get rest() { return { short: core.CanShortRest(), long: core.CanLongRest(), hitDice: core.RestHitDice() }; },

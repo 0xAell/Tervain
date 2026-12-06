@@ -984,10 +984,40 @@ try {
     tervainQA.world.inventory.some(row => row.id === 'bread' && row.count === 1), beforeTrade);
   await stall.getByRole('button', { name: 'Wait one hour' }).tap();
   await market.waitForFunction(() => tervainQA.living.goods.find(row => row.id === 'rabbit').stock === 3);
+  // Keep the player beside the stall through the morning deliveries and the midday rush.
+  for (let hour = 8; hour <= 11; hour++) {
+    if (hour > 8) await stall.getByRole('button', { name: 'Wait one hour' }).tap();
+    await market.waitForFunction(expected => {
+      const { living, livingPositions } = tervainQA;
+      if (living.hour < expected || !livingPositions.some(actor => actor.id === 'trader')) return false;
+      const atStall = livingPositions.filter(actor => Math.hypot(actor.x - living.marketX, actor.z - living.marketZ) < 2.3);
+      return atStall.length <= 4 && atStall.every(actor => livingPositions.every(other =>
+        other.id === actor.id || Math.hypot(actor.x - other.x, actor.z - other.z) >= actor.radius + other.radius - .02));
+    }, hour, { timeout: 5000 });
+  }
   await stall.getByRole('button', { name: 'Close market' }).tap();
   await market.getByRole('button', { name: 'Pack', exact: true }).tap();
   await market.getByRole('button', { name: 'Eat Oat loaf', exact: true }).tap();
   await market.waitForFunction(() => tervainQA.state.health === 10 && !tervainQA.world.inventory.some(row => row.id === 'bread'));
+  await market.addInitScript(() => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+    Version: 9, X: -12.25, Z: 2.5, Hp: 12, Town: { Briefed: true },
+    ResidentClock: { Hours: 9 + 18 / 60, LastLongRest: -100, Locations: [] },
+  })));
+  await market.reload();
+  await market.getByRole('button', { name: 'Continue', exact: true }).tap({ timeout: routeTimeout });
+  // Observe the physical delivery, then keep the market in view as Anwen walks back to the garden.
+  await market.waitForFunction(() => {
+    const { living, livingPositions } = tervainQA;
+    const anwen = livingPositions.find(actor => actor.id === 'herbalist');
+    return anwen && living.events.some(event => event.kind === 'delivery' && event.good === 'herbs') &&
+      Math.hypot(anwen.x - living.marketX, anwen.z - living.marketZ) < 1.8;
+  }, null, { timeout: routeTimeout });
+  await market.waitForFunction(() => {
+    const { living, livingPositions } = tervainQA;
+    const anwen = livingPositions.find(actor => actor.id === 'herbalist');
+    return anwen && living.actors.find(actor => actor.id === 'herbalist').moving &&
+      Math.hypot(anwen.x - living.marketX, anwen.z - living.marketZ) > 2.4;
+  }, null, { timeout: routeTimeout });
   await marketContext.close();
   console.log('Bartered on touch, fueled the oven, waited for a real hunter delivery and used the purchased loaf from the Pack.');
   const fallback = await browser.newPage({ viewport: { width: 640, height: 480 } });

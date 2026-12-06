@@ -787,7 +787,7 @@ export class ValeScene {
     batch(decor);
     this.wind = grass(scene, core, road, hasClearance);
     this.wildlife = new ValeWildlife(scene, core, { clearings, reduced: this.river.reduced });
-    this.livingCast = new LivingCast(scene, core, models);
+    this.livingCast = new LivingCast(scene, core, models, this.residents.values());
     this.hero = models.make('traveler', { animated: true });
     this.gatherTool = new GatherTool(this.hero, models);
     this.wading = new Wading(scene, core, this.hero, water, this.river.reduced);
