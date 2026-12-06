@@ -128,7 +128,28 @@ async function checkWorldSteering() {
     await page.keyboard.press('Digit0');
     assert.equal(await page.evaluate(() => tervainQA.zoom), 1);
     assert.deepEqual(await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]), stopped);
-    console.log('Verified targeting, hold-to-steer, camera orbit and keyboard and wheel zoom.');
+    const routePoint = await page.evaluate(() => {
+      for (const [x, z] of [[-8, 5], [-7.6, .55], [-18.2, .55]]) {
+        const p = tervainQA.projectWorld(x, z, 0);
+        const hit = tervainQA.pick(...p);
+        if (document.elementFromPoint(...p)?.id === 'world' && hit?.kind === 'ground' && !hit.water)
+          return p;
+      }
+      return null;
+    });
+    assert.ok(routePoint, 'There is an open destination for the travel line');
+    await page.mouse.click(...routePoint);
+    await page.waitForFunction(() => tervainQA.state.planned > 0);
+    await page.getByRole('img', { name: /Walking route and destination marked/ }).waitFor();
+    await snap(page, 'minimap-walking-route');
+    await page.keyboard.down('d');
+    try {
+      await page.waitForFunction(() => tervainQA.state.planned === 0);
+    } finally {
+      await page.keyboard.up('d');
+    }
+    await page.getByRole('img', { name: /Walking route and destination marked/ }).waitFor({ state: 'hidden' });
+    console.log('Verified targeting, hold-to-steer, camera orbit, zoom and the live minimap route.');
   } finally {
     await context.close();
   }

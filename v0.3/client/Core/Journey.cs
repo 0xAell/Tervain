@@ -65,6 +65,17 @@ public sealed partial class Journey
     public int GuardPhase => enemyFlash > 0 ? 2 : battle is { Outcome: DndOutcome.Ongoing, Turn: DndSide.Sentinel } && !CombatMoving ? 1 : 0;
     public int Planned => CombatLocked ? combatPath.Count + (combatStep.HasValue ? 1 : 0) : route.Count - next;
     public Vector2 Destination => CombatLocked ? CombatDestination : Planned > 0 ? route[^1] : Player;
+    internal double[] TravelRoute()
+    {
+        if (CombatLocked || IsIndoors || next >= route.Count) return [];
+        var points = new double[(route.Count - next) * 2];
+        for (int i = next, j = 0; i < route.Count; i++)
+        {
+            points[j++] = route[i].X;
+            points[j++] = route[i].Y;
+        }
+        return points;
+    }
     float WorkDuration(WorkTarget target) => target.Kind switch
     {
         ActionKind.Site => target.Id is 3 or LampSite or WagonSite ? 1.2f : .65f,

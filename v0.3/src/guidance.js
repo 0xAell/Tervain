@@ -106,6 +106,23 @@ function drawPin(ctx, x, y, main) {
   ctx.restore();
 }
 
+function drawTravelRoute(ctx, state, projection, points) {
+  if (!points.length) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(...projection.at(state.x, state.z));
+  for (let i = 0; i < points.length; i += 2) ctx.lineTo(...projection.at(points[i], points[i + 1]));
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = colors.ink;
+  ctx.lineWidth = 3.1;
+  ctx.stroke();
+  ctx.strokeStyle = colors.route;
+  ctx.lineWidth = 1.35;
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawDestination(ctx, x, y) {
   ctx.save();
   ctx.beginPath();
@@ -290,7 +307,10 @@ export function createGuidance(root, { core, view }) {
         const pin = resolvePoint(view, landmark);
         if (pin) drawPin(mapCtx, ...map.at(pin.x, pin.z), false);
       }
-      if (enRoute) drawDestination(mapCtx, ...map.at(destinationX, destinationZ));
+      if (enRoute) {
+        drawTravelRoute(mapCtx, state, map, core.TravelRoute());
+        drawDestination(mapCtx, ...map.at(destinationX, destinationZ));
+      }
       if (position) drawPin(mapCtx, ...map.at(position.x, position.z), true);
       drawPlayer(mapCtx, state, map);
     }
@@ -301,7 +321,7 @@ export function createGuidance(root, { core, view }) {
       activeRoute = enRoute;
       const objectiveName = typeof labelKey === 'number' ? core.SiteName(labelKey) : labelKey;
       const label = ['Map of Bellwether Vale.', objectiveName ? `Current objective: ${objectiveName}.` : '',
-        enRoute ? 'Travel destination marked.' : ''].filter(Boolean).join(' ');
+        enRoute ? 'Walking route and destination marked.' : ''].filter(Boolean).join(' ');
       canvas.setAttribute('aria-label', label);
     }
 
