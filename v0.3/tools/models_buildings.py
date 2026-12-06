@@ -60,12 +60,16 @@ def build_cottage_rillford():
         b.box((0.16, 0.80, 0.86), center=(-2.73, wy, 2.08), mat="window_warm", bevel=0.01)
         b.box((0.22, 0.96, 0.12), center=(-2.76, wy, 1.63), mat="oak_dark", bevel=0.015)
 
-    # Protruding stone hearth chimney on east wall + twin terracotta chimney pots
-    b.box((1.15, 1.45, 2.65), center=(3.10, 0.35, 1.05), mat="stone_mid", bevel=0.05, taper_top=0.84)
-    b.box((0.86, 1.02, 3.65), center=(3.02, 0.35, 4.05), mat="stone_light", bevel=0.04, taper_top=0.86)
-    b.box((0.98, 1.14, 0.20), center=(3.02, 0.35, 5.92), mat="stone_dark", bevel=0.03)
+    # Grounded hearth and corbelled stone courses put the vertical flue beyond the cedar eave.
+    # The eave's fascia ends before x=3.35. The flue's wallward face starts at x=3.39.
+    b.box((1.13, 1.32, 1.98), center=(3.11, 0.35, 0.64), mat="stone_mid", bevel=0.04)
+    b.box((0.98, 1.17, 0.37), center=(3.18, 0.35, 1.80), mat="stone_mid", bevel=0.025)
+    b.box((0.78, 1.00, 0.33), center=(3.28, 0.35, 2.13), mat="stone_light", bevel=0.025)
+    b.box((0.58, 0.86, 0.26), center=(3.38, 0.35, 2.41), mat="stone_mid", bevel=0.02)
+    b.box((0.28, 0.72, 3.31), center=(3.53, 0.35, 4.16), mat="stone_light", bevel=0.02)
+    b.box((0.36, 0.93, 0.20), center=(3.53, 0.35, 5.89), mat="stone_dark", bevel=0.02)
     for dy in (-0.22, 0.22):
-        b.cylinder(0.14, 0.11, 0.42, segs=7, center=(3.02, 0.35 + dy, 6.20), mat="clay_terracotta", bevel=0.015)
+        b.cylinder(0.135, 0.11, 0.42, segs=7, center=(3.53, 0.35 + dy, 6.20), mat="clay_terracotta", bevel=0.015)
 
     # Stacked firewood lean-to on west wall + supply barrel
     for row in range(3):

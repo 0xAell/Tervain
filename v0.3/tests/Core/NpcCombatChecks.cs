@@ -13,6 +13,8 @@ internal static class NpcCombatChecks
         OpposedGrapples(check);
         Subdual(check);
         ResidentJourney(check);
+        ResidentEscape(check);
+        Looting(check);
         CombatTerrain(check);
     }
 
@@ -24,7 +26,7 @@ internal static class NpcCombatChecks
             if (!dice.TryDequeue(out int roll) || roll < 1 || roll > faces)
                 throw new InvalidOperationException($"Unexpected d{faces} roll.");
             return roll;
-        }, hp, opponent);
+        }, hp, opponent, readiness: null);
     }
 
     static void OpposedGrapples(Action<bool, string> check)
@@ -38,10 +40,11 @@ internal static class NpcCombatChecks
 
         var drag = Script(DndOpponent.Torren, 12, 20, 1, 12, 11, 13, 12);
         check(drag.TryGrapple(Player, true) && drag.LastEvent.Message.Contains("Torren’s Athletics") &&
-            drag.PlayerHolding && drag.TryStep(Player, true, false) && drag.Movement == 5 && drag.SentinelReaction &&
+            drag.PlayerHolding && drag.TravelHexes(Player) == 3 && drag.TryStep(Player, true, false) &&
+            drag.Movement == 4 && drag.PlayerHp == 12 && drag.OpponentHp == 14 && drag.SentinelReaction &&
             drag.EndTurn(Player) && drag.Movement == 0 && !drag.TryStep(Sentinel, true, false) &&
             !drag.TryAction(Sentinel, DndAction.Dash, false) && !drag.TryAction(Sentinel, DndAction.Dodge, false),
-            "dragging uses one movement and a held resident cannot move, Dash, or Dodge");
+            "dragging halves the travel budget without dealing damage, and a held resident cannot move, Dash, or Dodge");
         check(drag.TryEscape(Sentinel) && drag.LastEvent is { Kind: "escape", Hit: false, Total: 17, OpposedTotal: 17 } &&
             drag.PlayerHolding && !drag.ActionAvailable && drag.TryRelease(Player) && drag.Movement == 6,
             "an escape tie preserves the hold and the grappler can release freely outside their turn");
@@ -87,7 +90,7 @@ internal static class NpcCombatChecks
         var world = Restore(seed);
         world.SetResidentCombatPosition(5, target);
         check(world.TrySpendSharedSpellSlot() && world.BeginResidentCombat(5) && !world.Built && world.CombatResidentSite == 5 &&
-            View(world) is { SpellSlots: 1, Enemy.Name: "Torren" } && world.GuardHp == 9 && !world.TrySpendSharedSpellSlot(),
+            View(world) is { SpellSlots: 1, Enemy.Name: "Torren" } && world.GuardHp == DndEncounter.SentinelMaxHp && !world.TrySpendSharedSpellSlot(),
             "Torren can enter a tactical encounter on the west bank using the remaining shared spell slot");
 
         var played = Script(DndOpponent.Torren, 12, 20, 1, 13, 1);
@@ -102,7 +105,7 @@ internal static class NpcCombatChecks
         fight.Tick(1f / 60f, 0, 0, false);
         var dragged = Restore(Snapshot(fight));
         check(dragged.Player == new Vector2(step.X, step.Z) && dragged.CombatOpponentPosition == from &&
-            dragged.Guard == guard && View(dragged) is { Holding: true, Player.RemainingHexes: 5 },
+            dragged.Guard == guard && View(dragged) is { Holding: true, Player.RemainingHexes: 2 },
             "a save during a paid drag lands both participants in their correct hexes and leaves the sentinel untouched");
 
         var distant = resident.ImmediateNeighbors().First(cell => cell.DistanceTo(traveler) == 2 &&
@@ -130,7 +133,7 @@ internal static class NpcCombatChecks
             Restore(Snapshot(caster)).SharedSpellSlots == 0, "casting in resident combat spends the action and the shared slot, which stays spent on reload");
         fight = Restore(seed with { Combat = ready, SharedSpellSlots = 1 });
         check(fight.CombatCommand("subdue") && View(fight) is { Phase: "victory", Enemy.Stable: true } &&
-            fight.ResidentCondition(5) == "unconscious" && fight.Guard == guard && fight.GuardHp == 9 && !fight.Bell,
+            fight.ResidentCondition(5) == "unconscious" && fight.Guard == guard && fight.GuardHp == DndEncounter.SentinelMaxHp && !fight.Bell,
             "subduing a resident sets their world condition and cannot advance the sentinel or bell objective");
         var finished = Snapshot(fight);
         fight = Restore(finished);
@@ -141,6 +144,90 @@ internal static class NpcCombatChecks
         fight.SetResidentCombatPosition(6, target);
         check(fight.BeginResidentCombat(6) && View(fight) is { SpellSlots: 1, Enemy.Name: "Mara Venn" },
             "starting an encounter with another resident does not refill the shared spell slot pool");
+    }
+
+    static void ResidentEscape(Action<bool, string> check)
+    {
+        var traveler = HexCoordinates.FromPosition(new Vector2(-9, 3));
+        var resident = traveler.ImmediateNeighbors().First(cell => Vale.Segment(traveler.Center(), cell.Center(), false));
+        var from = traveler.Center();
+        var at = resident.Center();
+        var seed = Snapshot(new Journey()) with { X = from.X, Z = from.Y };
+
+        Journey HeldResident(DndOpponent opponent, int site)
+        {
+            var combat = Script(opponent, 12, 20, 1, 18, 1);
+            combat.TryGrapple(Player, true);
+            combat.EndTurn(Player);
+            var encounter = new SavedEncounter(combat.Capture() with { RandomState = 2 }, from.X, from.Y, at.X, at.Y, site);
+            return Restore(seed with { Combat = encounter });
+        }
+
+        var mara = HeldResident(DndOpponent.Mara, 6);
+        for (int i = 0; i < 40; i++) mara.Tick(1f / 60f, 0, 0, false);
+        var fleeing = Snapshot(mara);
+        check(fleeing.Combat is { OpponentFleeing: true } && View(mara) is { Holding: false, Enemy.Action: false } &&
+            View(mara).Effects.Last() is { Kind: "escape", Hit: true },
+            "Mara starts looking for an escape route only after she wins the contest and spends her action");
+        mara = Restore(fleeing);
+        for (int i = 0; i < 600 && mara.CombatLocked; i++) mara.Tick(1f / 60f, 0, 0, false);
+        check(!mara.CombatLocked && mara.CombatResidentSite == -1 && mara.Hp == 12 && mara.ResidentCondition(6) == "well" &&
+            Vector2.Distance(mara.ResidentPosition(6), from) > Vector2.Distance(at, from) && mara.ReadLoot() == "[]",
+            "Mara can run after escaping, including after reload, without an automatic strike, victory or loot");
+
+        var torren = HeldResident(DndOpponent.Torren, 5);
+        for (int i = 0; i < 40; i++) torren.Tick(1f / 60f, 0, 0, false);
+        check(torren.CombatLocked && torren.CombatOpponentPosition == at && torren.Hp == 12 &&
+            View(torren) is { Holding: false, Enemy.Action: false } defended && defended.Hint.Contains("holds his ground"),
+            "Torren breaks the hold and keeps his ground, having spent his action escaping");
+    }
+
+    static void Looting(Action<bool, string> check)
+    {
+        var traveler = HexCoordinates.FromPosition(new Vector2(-9, 3));
+        var opponent = traveler.ImmediateNeighbors().First(cell => Vale.Segment(traveler.Center(), cell.Center(), false));
+        var from = traveler.Center();
+        var at = opponent.Center();
+        var initial = Snapshot(new Journey());
+        var combat = new SavedEncounter(Script(DndOpponent.Torren, 12, 20, 1).Capture() with
+        {
+            SentinelHp = 1, RandomState = 1,
+        }, from.X, from.Y, at.X, at.Y, ResidentSite: 5);
+
+        var subdued = Restore(initial with { X = from.X, Z = from.Y, Combat = combat });
+        check(subdued.CombatCommand("subdue") && subdued.ResidentCondition(5) == "unconscious" &&
+            subdued.ReadLoot() == "[]" && !subdued.VisitLoot(5),
+            "an unconscious resident never exposes a loot action");
+
+        var game = Restore(initial with { X = from.X, Z = from.Y, Combat = combat,
+            World = initial.World with { Inventory = [new("wood", 998), new("rope", 999)] } });
+        check(game.CombatCommand("attack") && game.ResidentCondition(5) == "dead" && game.NearLoot() == 5,
+            "a lethal hit makes the resident’s belongings reachable on the actual combat hex");
+        var loot = Snapshot(game).World.Loot.Single();
+        check(loot.Id == 5 && loot.X == at.X && loot.Z == at.Y && loot.Items.Sum(item => item.Count) == 3 &&
+            game.VisitLoot(5) && View(game) == null && game.Timber == 999,
+            "looting once dismisses victory, transfers what fits, and stops at the existing pocket capacity");
+
+        var partial = Snapshot(game);
+        var reopened = Restore(partial);
+        var retained = Snapshot(reopened).World.Loot.Single();
+        check(retained.Items.Sum(item => item.Count) == 2 && reopened.VisitLoot(5) && reopened.Timber == 999 &&
+            Snapshot(reopened).World.Loot.Single().Items.Sum(item => item.Count) == 2,
+            "a full or retried pickup does not remove items left behind, and the partial stack survives reload");
+
+        game = Restore(partial with { X = -11.2f, Z = 5, World = partial.World with { Inventory = [] } });
+        check(game.NearLoot() < 0 && game.VisitLoot(5) && game.Planned > 0,
+            "a single loot action from outside reach plots a normal world route");
+        for (int frame = 0; frame < 1200 && game.Planned > 0; frame++) game.Tick(1f / 60, 0, 0, false);
+        var emptied = Snapshot(game);
+        game = Restore(emptied);
+        check(game.ReadLoot() == "[]" && !game.VisitLoot(5) && game.Timber == 1 && game.Rope &&
+            emptied.World.Loot.Single().Items.Length == 0 && game.ResidentCondition(5) == "dead",
+            "arrival takes the remaining supplies once, and an emptied body never refills after reload");
+
+        var old = Restore(emptied with { World = emptied.World with { Loot = null } });
+        check(Snapshot(old).World.Loot.Single().Items.Sum(item => item.Count) == 3,
+            "a pre-loot save with a confirmed death creates the original supplies once on migration");
     }
 
     static void CombatTerrain(Action<bool, string> check)

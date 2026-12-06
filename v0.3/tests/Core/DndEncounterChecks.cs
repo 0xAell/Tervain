@@ -27,7 +27,7 @@ internal static class DndEncounterChecks
             if (!dice.TryDequeue(out int roll) || roll < 1 || roll > faces)
                 throw new InvalidOperationException($"Unexpected d{faces} roll.");
             return roll;
-        }, hp);
+        }, hp, readiness: null);
     }
 
     static void InitiativeAndAttacks(Action<bool, string> check)
@@ -138,7 +138,8 @@ internal static class DndEncounterChecks
         check(JsonSerializer.Serialize(saved) == JsonSerializer.Serialize(copy.Capture()),
             "saved initiative, events and movement state restore exactly");
         var resumed = DndEncounter.Restore(saved with { Movement = 15 });
-        check(saved.Movement == 55 && resumed is { Movement: 3 } && resumed.Capture().Movement == 15,
+        check(saved.Movement == (original.BaseMovement(actor) * 2 - 1) * DndEncounter.HexFeet &&
+            resumed is { Movement: 3 } && resumed.Capture().Movement == 15,
             "the old save field keeps feet while live movement spends hexes");
         original.EndTurn(actor);
         copy.EndTurn(actor);

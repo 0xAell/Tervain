@@ -50,8 +50,30 @@ function showWritings(ids, read) {
   if (focused) list.querySelector(`[data-read-writing="${CSS.escape(focused)}"]`)?.focus();
 }
 
+function showFate(fate) {
+  const section = document.getElementById('journal-fate');
+  section.hidden = !fate;
+  if (!fate) return;
+  const duties = document.getElementById('fate-obligations');
+  duties.replaceChildren(...(fate.concerns ?? []).map((concern) => {
+    const text = document.createElement('p');
+    text.textContent = concern;
+    return text;
+  }));
+  document.getElementById('fate-gods').replaceChildren(...fate.gods.map(({ name, domain, sign }) => {
+    const entry = document.createElement('li');
+    const title = document.createElement('strong');
+    const text = document.createElement('p');
+    title.textContent = name;
+    text.textContent = sign || domain;
+    entry.append(title, text);
+    return entry;
+  }));
+}
+
 export function showTownJournal(town, pin, track, read) {
   showCampaign(town?.campaign);
+  showFate(town?.fate);
   showWritings(town?.life?.writings, read);
   const objective = town?.objective;
   const detail = document.getElementById('journal-detail');

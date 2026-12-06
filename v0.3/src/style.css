@@ -3,25 +3,29 @@
   --vale-tint: color-mix(in srgb, var(--ink) 84%, var(--pine));
   --vale-depth: color-mix(in srgb, var(--ink) 55%, #101b18);
   --vale-glass: linear-gradient(
-    150deg,
-    color-mix(in srgb, var(--vale-tint) 90%, transparent),
-    color-mix(in srgb, var(--vale-depth) 87%, transparent)
+    152deg,
+    color-mix(in srgb, var(--vale-tint) 84%, transparent),
+    color-mix(in srgb, var(--vale-depth) 80%, transparent)
   );
   --vale-glass-raised: linear-gradient(
-    150deg,
-    color-mix(in srgb, var(--vale-tint) 97%, transparent),
-    color-mix(in srgb, var(--vale-depth) 94%, transparent)
+    152deg,
+    color-mix(in srgb, var(--vale-tint) 93%, transparent),
+    color-mix(in srgb, var(--vale-depth) 89%, transparent)
   );
-  --vale-glass-line: color-mix(in srgb, var(--gold) 32%, transparent);
-  --vale-glass-rim: color-mix(in srgb, var(--gold) 52%, transparent);
-  --vale-glass-shadow: inset 0 1px #f6e3b815, 0 8px 28px #0d1c1870;
-  --vale-glass-blur: blur(6px) saturate(1.1);
-  --vale-panel-radius: 6px;
-  --vale-control-radius: 4px;
-  --vale-control-fill: color-mix(in srgb, var(--paper) 8%, transparent);
-  --vale-control-hover: color-mix(in srgb, var(--gold) 18%, transparent);
+  --vale-glass-line: color-mix(in srgb, var(--gold) 30%, transparent);
+  --vale-glass-rim: color-mix(in srgb, var(--gold) 56%, transparent);
+  --vale-glass-shadow:
+    inset 0 1px 0 #f6e3b826,
+    inset 0 -1px 0 #09131048,
+    0 10px 28px #0a161378;
+  --vale-glass-blur: blur(14px) saturate(1.24);
+  --vale-panel-radius: 10px;
+  --vale-control-radius: 6px;
+  --vale-motion: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  --vale-control-fill: color-mix(in srgb, var(--paper) 9%, transparent);
+  --vale-control-hover: color-mix(in srgb, var(--gold) 20%, transparent);
   --vale-muted: var(--linen);
-  --vale-success: #c3d7b4;
+  --vale-success: #b9d1a7;
   --vale-hostile: color-mix(in srgb, var(--paper) 55%, var(--danger));
 }
 
@@ -33,6 +37,12 @@
     --vale-glass-blur: none;
     --vale-control-fill: color-mix(in srgb, var(--ink) 94%, var(--paper));
     --vale-control-hover: color-mix(in srgb, var(--ink) 82%, var(--gold));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --vale-motion: 0ms linear;
   }
 }
 * {
@@ -189,12 +199,12 @@ footer a {
 .log,
 .vitals,
 nav button,
-.verbs button,
 #field-pack,
 #placement,
 #target,
 #target-hover,
 #nearby-action,
+#work-card,
 #status {
   background: var(--vale-glass);
   color: var(--paper);
@@ -202,6 +212,22 @@ nav button,
   border: 1px solid var(--vale-glass-line);
   border-top-color: var(--vale-glass-rim);
   border-radius: var(--vale-panel-radius);
+  backdrop-filter: var(--vale-glass-blur);
+}
+.log,
+nav button,
+.verbs button,
+#field-pack li button,
+#placement button,
+.pack-pages button,
+.journal-options button,
+#target-action,
+.primary {
+  transition:
+    background-color var(--vale-motion),
+    border-color var(--vale-motion),
+    box-shadow var(--vale-motion),
+    transform var(--vale-motion);
 }
 .log {
   position: absolute;
@@ -209,15 +235,18 @@ nav button,
   left: 18px;
   padding: 0;
   max-width: min(70vw, 390px);
+  overflow: hidden;
 }
 .log button {
-  padding: 9px 12px;
+  min-height: 44px;
+  width: 100%;
+  padding: 7px 11px;
+  border-radius: calc(var(--vale-panel-radius) - 1px);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: .48rem;
   text-align: left;
-  background: none;
-  font-size: clamp(15px, 1.6vw, 21px);
+  font-size: clamp(.9rem, 1.45vw, 1.13rem);
   line-height: 1.2;
 }
 .hud-icon {
@@ -236,10 +265,10 @@ nav {
   display: flex;
   gap: 5px;
 }
-nav button,
-.verbs button {
-  padding: 10px 13px;
-  font-size: 14px;
+nav button {
+  min-height: 44px;
+  padding: 8px 11px;
+  font: 600 .82rem/1.15 system-ui, sans-serif;
 }
 nav button,
 .pack-pages button,
@@ -269,43 +298,9 @@ dialog > button .action-icon {
   font: 14px/1.25 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
-.verbs {
-  position: absolute;
-  right: 18px;
-  bottom: max(28px, env(safe-area-inset-bottom));
-  display: flex;
-  gap: 6px;
-}
 kbd {
   font-size: 10px;
   color: var(--linen);
-  margin-left: 5px;
-}
-.verbs button:hover {
-  border-color: var(--gold);
-}
-#status,
-#work {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  text-align: center;
-}
-#status {
-  bottom: max(150px, calc(env(safe-area-inset-bottom) + 145px));
-  width: max-content;
-  max-width: min(88vw, 530px);
-  padding: 5px 12px;
-  font: 15px/1.4 Georgia;
-}
-#status:empty {
-  display: none;
-}
-#work {
-  bottom: 48px;
-  width: 115px;
-  height: 5px;
-  accent-color: var(--gold);
 }
 dialog {
   width: min(420px, 90vw);
@@ -364,12 +359,10 @@ dialog .text {
   kbd {
     display: none;
   }
-  .verbs button,
-  nav button {
+    nav button {
     min-height: 44px;
     min-width: 44px;
   }
-  .verbs,
   .vitals {
     bottom: max(14px, env(safe-area-inset-bottom));
   }
@@ -393,9 +386,6 @@ dialog .text {
   }
   .vitals {
     left: 8px;
-  }
-  .verbs {
-    right: 8px;
   }
   .cover {
     margin-left: 26px;
@@ -424,8 +414,7 @@ dialog .text {
   .primary {
     padding: 0.6em 1.4em;
   }
-  .vitals,
-  .verbs {
+  .vitals {
     bottom: 8px;
   }
 }
@@ -434,10 +423,6 @@ dialog .text {
 #placement {
   position: absolute;
   pointer-events: auto;
-}
-#field-pack,
-#target {
-  backdrop-filter: var(--vale-glass-blur);
 }
 #field-pack {
   right: 18px;
@@ -475,11 +460,21 @@ dialog .text {
   line-height: 1.35;
   padding: 4px 0;
 }
-#field-inventory li {
+#field-inventory {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: .3rem;
 }
+#field-inventory li {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  padding: .23rem .42rem;
+  border: 1px solid var(--vale-glass-line);
+  border-radius: var(--vale-control-radius);
+  font: .73rem/1.3 system-ui, sans-serif;
+}
+#field-inventory strong { color: var(--gold); font-variant-numeric: tabular-nums; }
 #field-pack .field-caption {
   color: var(--gold);
   border-bottom: 1px solid var(--vale-glass-line);
@@ -549,9 +544,14 @@ dialog .text {
   left: 50%;
   bottom: max(58px, env(safe-area-inset-bottom));
   width: min(340px, calc(100vw - 20px));
-  padding: 10px 12px;
+  padding: 11px 13px;
   text-align: center;
   transform: translateX(-50%);
+}
+#placement-name {
+  display: block;
+  color: var(--gold);
+  font: 500 17px/1.2 Georgia, serif;
 }
 #placement p {
   margin: 4px 0 8px;
@@ -577,10 +577,6 @@ dialog .text {
   color: var(--ink);
   background: var(--gold);
 }
-#hud:has(#placement:not([hidden])) :is(#target, #work, #status) {
-  visibility: hidden;
-}
-
 .pack-pages button,
 .journal-options button {
   background: var(--vale-control-fill);
@@ -588,101 +584,140 @@ dialog .text {
   border-radius: var(--vale-control-radius);
   color: var(--paper);
 }
-#target {
+#world-interaction {
   position: absolute;
-  left: 50%;
-  bottom: max(24px, calc(env(safe-area-inset-bottom) + 18px));
-  transform: translateX(-50%);
-  width: min(290px, calc(100vw - 28px));
-  padding: 8px 12px 10px;
-  pointer-events: auto;
+  inset-inline: 0;
+  bottom: max(.75rem, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: .38rem;
+  width: min(28rem, calc(100vw - 1.2rem));
+  margin-inline: auto;
+}
+#target {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) 44px;
+  align-items: center;
+  gap: .38rem;
+  width: 100%;
+  min-height: 56px;
+  padding: .25rem .24rem .25rem .68rem;
 }
 .target-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 18px;
+  min-width: 0;
+  display: grid;
+  gap: .16rem;
+}
+#target-name {
+  font: 600 1rem/1.16 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+#target-detail,
+#nearby-name {
+  color: var(--vale-muted);
+  font: .73rem/1.3 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+#target-name {
+  color: var(--gold);
+  font: 500 18px/1.2 Georgia, serif;
 }
 #target-close {
-  min-width: 34px;
-  min-height: 32px;
+  min-width: 44px;
+  min-height: 44px;
   background: transparent;
   color: var(--linen);
-  font-size: 23px;
-  line-height: 1;
 }
-.target-detail {
-  color: var(--linen);
-  font: 12px/1.45 system-ui, sans-serif;
-}
+#target-close:hover { color: var(--paper); }
 #target-meter {
-  display: block;
-  width: 100%;
-  height: 5px;
-  margin-top: 4px;
+  width: min(100%, 7.5rem);
+  height: 4px;
   accent-color: var(--gold);
 }
 #target-action {
-  width: 100%;
-  min-height: 35px;
-  margin-top: 8px;
-  color: var(--ink);
-  background: var(--gold);
+  min-height: 44px;
+  padding: .25rem .48rem;
   border-radius: var(--vale-control-radius);
+  font: 650 .82rem/1.14 system-ui, sans-serif;
 }
-#target-action:disabled {
-  color: var(--linen);
-  background: var(--vale-control-fill);
-  cursor: default;
-}
+#target-action:disabled { cursor: default; }
+#target:has(#target-action[hidden]) { grid-template-columns: minmax(0, 1fr) 44px; }
 #nearby-action {
-  position: absolute;
-  left: 50%;
-  bottom: max(24px, calc(env(safe-area-inset-bottom) + 18px));
-  transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
-  gap: .6rem;
-  min-width: 10rem;
-  min-height: 44px;
-  padding: .38rem .78rem;
-  font: 13px/1.25 system-ui, sans-serif;
+  gap: .55rem;
+  min-width: min(14rem, 100%);
+  max-width: 100%;
+  min-height: 48px;
+  padding: .42rem .68rem;
+  font: .9rem/1.22 system-ui, sans-serif;
   text-align: left;
 }
-#nearby-action[hidden] { display: none; }
-#nearby-action kbd,
-#target-action kbd {
-  padding: .15rem .34rem;
+#nearby-icon .action-icon {
+  width: 1.42rem;
+  height: 1.42rem;
+}
+.nearby-label {
+  display: grid;
+  flex: 1;
+  gap: .14rem;
+}
+#world-interaction kbd {
+  padding: .13rem .32rem;
   border: 1px solid currentColor;
   border-radius: 4px;
-  font: 650 .77rem/1.12 system-ui, sans-serif;
+  font: 650 .69rem/1.1 system-ui, sans-serif;
 }
-#nearby-action :is(strong, small) { display: block; }
-#nearby-action small { color: var(--vale-muted); font-size: .75rem; }
-#nearby-action:hover,
-#nearby-action:focus-visible { border-color: var(--action-color, var(--gold)); }
 #target-hover {
   position: absolute;
-  max-width: min(85vw, 320px);
-  padding: 5px 8px;
-  font: 12px/1.4 system-ui, sans-serif;
+  max-width: min(70vw, 14rem);
+  padding: .24rem .43rem;
+  font: 600 .73rem/1.32 system-ui, sans-serif;
 }
-#hud:not(:has(#target:not([hidden]))) #status {
-  bottom: max(62px, calc(env(safe-area-inset-bottom) + 55px));
+#status,
+#work-card {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  width: max-content;
+  max-width: 100%;
+  padding: .44rem .72rem;
+  border-color: color-mix(in srgb, var(--action-color, var(--gold)) 52%, transparent);
+  font: 600 .85rem/1.3 system-ui, sans-serif;
 }
-#hud:has(#target:not([hidden])) #work { bottom: 15px; }
-#hud:has(#nearby-action:not([hidden])) #status {
-  bottom: max(77px, calc(env(safe-area-inset-bottom) + 69px));
+#status:empty { display: none; }
+#status .action-icon { width: 1.3rem; height: 1.3rem; flex: none; }
+#status > span { min-width: 0; overflow-wrap: anywhere; }
+#status:not([data-action-tone='insight']) > span { color: var(--action-color); }
+@media (prefers-reduced-motion: no-preference) {
+  #status:not([data-action-tone='insight']) > span { animation: reward-in .2s ease-out; }
+  @keyframes reward-in {
+    from { opacity: .55; transform: translateY(3px); }
+  }
+}
+#work-card {
+  display: grid;
+  width: min(14rem, 100%);
+  grid-template-columns: 1fr auto;
+}
+#work {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: .32rem;
+  accent-color: var(--action-color, var(--gold));
+}
+@media (max-width: 420px) {
+  #target-action .action-icon { width: 1em; height: 1em; }
 }
 #journal-detail { color: var(--vale-muted); }
-#town-jobs {
+:is(#town-jobs, #journal-settings, #journal-fate) {
   margin-block: .65rem;
   padding: .5rem .65rem;
   border: 1px solid var(--vale-glass-line);
   border-radius: var(--vale-control-radius);
 }
-#town-jobs summary { color: var(--gold); cursor: pointer; font-weight: 650; }
+:is(#town-jobs, #journal-settings, #journal-fate) > summary { color: var(--gold); cursor: pointer; font-weight: 650; }
 #town-job-list { margin: .35rem 0 0; padding: 0; list-style: none; }
 #town-job-list li { padding-block: .45rem; }
 #town-job-list li + li { border-top: 1px solid var(--vale-glass-line); }
@@ -717,23 +752,9 @@ dialog .text {
     width: min(285px, calc(100vw - 16px));
   }
 }
-@media (max-width: 620px) {
-  #hud:has(.verbs:not([hidden])) #target {
-    bottom: max(69px, calc(env(safe-area-inset-bottom) + 52px));
-  }
-  #hud:has(.verbs:not([hidden])) #nearby-action {
-    bottom: max(69px, calc(env(safe-area-inset-bottom) + 52px));
-  }
-  #hud:has(.verbs:not([hidden])):has(#nearby-action:not([hidden])) #status {
-    bottom: max(125px, calc(env(safe-area-inset-bottom) + 108px));
-  }
-  #hud:has(.verbs:not([hidden])):has(#target:not([hidden])) #status {
-    bottom: max(195px, calc(env(safe-area-inset-bottom) + 182px));
-  }
-}
 @media (pointer: coarse) {
-  #nearby-action kbd,
-  #target-action kbd { display: none; }
+  #world-interaction kbd { display: none; }
+  #work-card { grid-template-columns: 1fr; }
   #town-job-list li button { min-height: 44px; }
   #target-close,
   #pack-close { min-width: 44px; }
@@ -767,11 +788,60 @@ dialog .text {
   text-align: center;
 }
 
-#hud:has(#target.target-project:not([hidden])) #status {
-  bottom: max(181px, calc(env(safe-area-inset-bottom) + 176px));
+#fate-gods { list-style: none; margin: .45rem 0 0; padding: 0; }
+#fate-gods li { padding: .4rem 0; }
+#fate-gods li + li { border-top: 1px solid var(--vale-glass-line); }
+#fate-gods strong { color: var(--gold); }
+:is(#fate-gods, #fate-obligations) p { font-size: .88rem; margin: .18rem 0 0; }
+#fate-obligations:not(:empty) { border-inline-start: 2px solid var(--gold); margin-block: .45rem; padding-inline-start: .48rem; }
+
+#living-bubbles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
 }
-@media (max-width: 620px) {
-  #hud:has(.verbs:not([hidden])):has(#target.target-project:not([hidden])) #status {
-    bottom: max(226px, calc(env(safe-area-inset-bottom) + 213px));
-  }
+
+#living-bubbles[hidden] {
+  display: none;
+}
+
+.living-bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: min(260px, 64vw);
+  padding: 6px 10px 7px;
+  border-radius: 10px;
+  background: var(--vale-glass);
+  border: 1px solid var(--vale-glass-line);
+  border-top-color: var(--vale-glass-rim);
+  box-shadow: var(--vale-glass-shadow);
+  backdrop-filter: var(--vale-glass-blur);
+  color: var(--paper);
+  font: 400 12px/1.35 Georgia, 'Times New Roman', serif;
+  transition: opacity 0.36s ease;
+  will-change: transform, opacity;
+}
+
+.living-bubble[hidden] {
+  display: none;
+}
+
+.living-bubble[data-fading='true'] {
+  opacity: 0;
+}
+
+.living-bubble strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--gold);
+  font: 600 10.5px/1.15 system-ui, sans-serif;
+  letter-spacing: 0.03em;
+}
+
+.living-bubble span {
+  display: block;
+  color: var(--paper);
 }

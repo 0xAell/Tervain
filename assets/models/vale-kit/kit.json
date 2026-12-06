@@ -2745,7 +2745,7 @@
           2.825
         ]
       },
-      "triangles": 1520,
+      "triangles": 1608,
       "materials": [
         "WoodLight",
         "Wood",
@@ -2908,8 +2908,8 @@
           "type": "perimeter"
         }
       ],
-      "bytes": 150564,
-      "sha256": "c711852dda5231efbf09dd0924d737d82fc6181447b12ee6362e23a6489b81fc"
+      "bytes": 158484,
+      "sha256": "72fb607b099a785a85c419d9768019de7df80bfe96b6060dd5a74e2774238e19"
     },
     {
       "id": "watermill",

@@ -11,7 +11,8 @@ public sealed record Save(int Version, float X, float Z, int Timber, int Rush, b
     int Hp, SavedWorld World = null, SavedEncounter Combat = null, uint CombatSeed = 0, SavedTalkCheck[] TalkChecks = null,
     SavedResidents Residents = null, SavedResidentClock ResidentClock = null, int SharedSpellSlots = DndEncounter.MaxSpellSlots,
     SavedCraftJob[] CraftJobs = null, SavedOpeningTown Town = null, SavedSentinelParley Aldric = null, SavedCampaign Campaign = null,
-    SavedValeLife ValeLife = null);
+    SavedValeLife ValeLife = null, SavedValeFate Fate = null, SavedCombatTraining Training = null, SavedLivingVale LivingVale = null,
+    SavedRoom Room = null, SavedThreatSupport ThreatSupport = null);
 [JsonSerializable(typeof(Save))]
 internal partial class SaveContext : JsonSerializerContext { }
 
@@ -21,12 +22,15 @@ public sealed partial class Journey
     readonly BitCraft.WasdDirection wasd = new();
     readonly BitCraft.PlayerActionState<WorkTarget> workAction = new();
     List<Vector2> route = [];
-    int next;
+    int next, residentApproachRetries;
     WorkTarget? arrivalAction;
     WorkTarget? activeWork => workAction.Current;
     double simulationTime;
     float strike, roll, rollLock, enemyFlash;
     const float ShinDepth = .22f;
+    const float WadePace = 3.35f;
+    const float RunPace = 4.6f;
+    const float SprintPace = 5.2f;
     Vector2 rollDirection;
     readonly Queue<string> notices = new();
 
@@ -34,7 +38,7 @@ public sealed partial class Journey
     public Vector2 Guard { get; private set; } = new(9.4f, -2);
     public float Facing { get; private set; } = 0.6f;
     public float Speed { get; private set; }
-    public float WaterDepth => Vale.WaterDepth(Player, Built);
+    public float WaterDepth => IsIndoors ? 0 : Vale.WaterDepth(Player, Built);
     public int Timber => Count(Item.Wood);
     public int Rush => Count(Item.Reeds);
     public bool Rope => Count(Item.Rope) > 0;
@@ -72,7 +76,7 @@ public sealed partial class Journey
     };
     void Say(string kind, string message) => notices.Enqueue(kind + "|" + message);
     public string ReadNotice() => notices.TryDequeue(out string message) ? message : "";
-    public string Objective => ObjectiveSite switch
+    public string Objective => !Bell && Built ? FordObjectiveTitle(ObjectiveSite) : ObjectiveSite switch
     {
         NoticeSite => "Read the Westbank notice",
         0 => "Gather stormfall timber",
@@ -80,12 +84,11 @@ public sealed partial class Journey
         2 => "Braid a rope at the workbench",
         3 => "Repair the crossing",
         4 when AwaitingCoda => "Return to Rillford for Bell Night",
-        4 => SentinelBlocksPassage ? "Drive the barrow guard from the bell" : "Ring the Rillford bell",
-        WatchwordSite => "Call the flood watchword",
+        4 => "Ring the Rillford bell",
         WaystationSite => "Report to Rillford waystation",
         _ => town.WaystationReached ? CampaignObjectiveTitle(ObjectiveSite) : "The grain road is open",
     };
-    public int ObjectiveSite => Bell ? (town.WaystationReached ? CampaignObjectiveSite : WaystationSite) : Built ? (CanUseSentinelSite(WatchwordSite) ? WatchwordSite : 4) :
+    public int ObjectiveSite => Bell ? (town.WaystationReached ? CampaignObjectiveSite : WaystationSite) : Built ? FordObjectiveSite :
         !town.Briefed && Timber == 0 && Rush == 0 && !Rope ? NoticeSite :
         Timber == 0 ? 0 : !Rope && Rush == 0 && !FerryRopeJobExists ? 1 : !Rope ? 2 : 3;
     void CancelRoute() { route.Clear(); next = 0; arrivalAction = null; }
@@ -103,6 +106,11 @@ public sealed partial class Journey
         Cancel();
         if (!float.IsFinite(x) || !float.IsFinite(z) || MathF.Abs(x) > 21 || MathF.Abs(z) > 14) return false;
         var destination = new Vector2(x, z);
+        if (IsIndoors)
+        {
+            route = InteriorRoute(destination);
+            return route.Count > 0;
+        }
         route = nav.Route(Player, destination, Built, Blocks);
         if (route.Count == 0)
             Say("hint", Vale.WaterDepth(destination, Built) > Vale.MaxWadeDepth
@@ -112,6 +120,7 @@ public sealed partial class Journey
     }
     public int Nearest()
     {
+        if (IsIndoors) return -1;
         int best = -1; float closest = float.MaxValue;
         for (int i = 0; i < Vale.Sites.Length; i++)
         {
@@ -122,21 +131,20 @@ public sealed partial class Journey
         }
         return best;
     }
-    public bool CanReachSite(int site) => site >= 0 && site < Vale.Sites.Length &&
+    public bool CanReachSite(int site) => !IsIndoors && site >= 0 && site < Vale.Sites.Length &&
         Vale.InReach(Player, ResidentPosition(site), Vale.Sites[site].Reach, Built, Blocks);
+    public string BenchRestriction => PublicBenchOpen ? "" : WestbankBenchClosedReason;
     public void Visit(int i)
     {
         if (CombatLocked || i < 0 || i >= Vale.Sites.Length) return;
+        if (HeldResidentSite >= 0) { Say("hint", "Release your hold first."); return; }
+        if (IsIndoors) { ApproachRoomAction(RoomStands.Length + i, 0); return; }
         var s = Vale.Sites[i];
         var target = new WorkTarget(ActionKind.Site, i);
         if (IsResident(i))
         {
-            var at = ResidentPosition(i);
-            var approach = at + (s.Approach - s.At);
-            if (!Vale.InReach(Player, at, s.Reach, Built, Blocks)
-                && Vale.InReach(approach, at, s.Reach, Built, Blocks)
-                && RouteTo(target, nav.Route(Player, approach, Built, Blocks))) return;
-            Approach(target, at, s.Reach);
+            residentApproachRetries = 2;
+            ApproachResident(target);
             return;
         }
         // Prefer the dressed approach at a landmark, then fall back to any open neighboring hex.
@@ -144,6 +152,16 @@ public sealed partial class Journey
             && Vale.InReach(s.Approach, s.At, s.Reach, Built, Blocks)
             && RouteTo(target, nav.Route(Player, s.Approach, Built, Blocks))) return;
         Approach(target, s.At, s.Reach);
+    }
+    void ApproachResident(WorkTarget target)
+    {
+        var site = Vale.Sites[target.Id];
+        var at = ResidentPosition(target.Id);
+        var approach = at + (site.Approach - site.At);
+        if (!Vale.InReach(Player, at, site.Reach, Built, Blocks)
+            && Vale.InReach(approach, at, site.Reach, Built, Blocks)
+            && RouteTo(target, nav.Route(Player, approach, Built, Blocks))) return;
+        Approach(target, at, site.Reach);
     }
     bool RouteTo(WorkTarget target, List<Vector2> path)
     {
@@ -155,6 +173,11 @@ public sealed partial class Journey
     }
     void Approach(WorkTarget target, Vector2 at, float reach)
     {
+        if (HeldResidentSite >= 0)
+        {
+            Say("hint", "Release your hold first.");
+            return;
+        }
         Cancel();
         if (Vale.InReach(Player, at, reach, Built, Blocks)) { Begin(target); return; }
         if (!RouteTo(target, nav.Approach(Player, at, reach, Built, Blocks)))
@@ -163,6 +186,12 @@ public sealed partial class Journey
     public void Interact()
     {
         if (CombatLocked) return;
+        if (IsIndoors)
+        {
+            int action = NearRoomAction();
+            if (action >= 0) UseRoomAction(action);
+            return;
+        }
         var site = Nearest();
         var node = GetNode(NearNode());
         var placed = GetPlacement(NearPlacement());
@@ -186,9 +215,21 @@ public sealed partial class Journey
     {
         switch (target.Kind)
         {
+            case ActionKind.ResidentGrapple: CompleteResidentGrapple(target.Id); break;
+            case ActionKind.Door: EnterDoor(target.Id); break;
+            case ActionKind.Room: DoRoomAction(target.Id); break;
             case ActionKind.Site:
                 var s = Vale.Sites[target.Id];
                 if (Vale.InReach(Player, ResidentPosition(target.Id), s.Reach + .02f, Built, Blocks)) BeginSite(target.Id);
+                else if (IsResident(target.Id))
+                {
+                    if (residentApproachRetries > 0)
+                    {
+                        residentApproachRetries--;
+                        ApproachResident(target);
+                    }
+                    else Say("hint", $"{s.Name} has moved on. Approach again when they stop.");
+                }
                 break;
             case ActionKind.Gather:
             case ActionKind.Uproot:
@@ -199,14 +240,23 @@ public sealed partial class Journey
                 BeginCraft(target, requestedCrafts);
                 break;
             case ActionKind.Placed:
+            case ActionKind.ManagePlacement:
                 var structure = GetPlacement(target.Id);
-                if (CanUse(structure)) UseStructure(structure);
+                if (CanUse(structure)) UseStructure(structure, target.Kind == ActionKind.ManagePlacement);
+                break;
+            case ActionKind.Loot:
+                TakeLoot(target.Id);
                 break;
         }
     }
     void BeginSite(int i)
     {
-        if (BeginLifeSite(i)) return;
+        if (i == LivingMarketSite)
+        {
+            Say("market", "");
+            return;
+        }
+        if (BeginLifeSite(i) || BeginFateShrine(i) || BeginCombatTrainingSite(i)) return;
         if (i == 5 && ReturnOarRing(i)) return;
         if (i is FloodPostSite or WatchwordSite)
         {
@@ -238,7 +288,7 @@ public sealed partial class Journey
                 return;
             }
             var line = Bell ? "Hear that? The grain carts can cross before sundown." :
-                Built ? (SentinelBlocksPassage ? "Watch your footing near the sentinel. Move in, strike, and keep enough movement to choose your ground." : "Give the bell a pull. They’re waiting for us upriver.") :
+                Built ? (SentinelBlocksPassage ? "Aldric wore that mail on the old road. Read his oath at the flood post before you put a blade to it." : "Give the bell a pull. They’re waiting for us upriver.") :
                 Rope ? "Good rope. Lash the timbers to the posts on this bank." :
                 Rush > 0 ? "My bench is by the house. Twist those rushes tight." :
                 Timber > 0 ? "Cut the rushes south of my boat. The flood spared a good stand." :
@@ -247,16 +297,21 @@ public sealed partial class Journey
             Speak(i, "Torren", line, clip);
             return;
         }
+        if (i == 2 && ObjectiveSite != 2)
+        {
+            if (PublicBenchOpen) Say("recipes", "");
+            else Say("hint", BenchRestriction);
+            return;
+        }
         var text = i switch
         {
             0 when Timber > 0 || Built => "There is more timber at the marked stands and driftwood piles.",
             1 when Rush > 0 || Rope || Built => "Look along the banks for more bundles of rushes.",
-            2 when Rope || Built => "The rope is already braided.",
             2 when Rush == 0 && !FerryRopeJobExists => "The ferryman braids his rope from river rushes.",
             3 when Built => "The timbers hold. Rillford lies across the river.",
             3 when Timber == 0 || !Rope => "Fit the crossing with timber and braided rope.",
             4 when !Built => "Repair the crossing to reopen the road.",
-            4 when SentinelBlocksPassage => "The sentinel watches the bell. Close to melee range on your turn.",
+            4 when SentinelBlocksPassage => "Sir Aldric bars the road. The old flood post records the words that release him.",
             4 when Bell => "The bell carries across the Vale.",
             _ => ""
         };
@@ -278,7 +333,9 @@ public sealed partial class Journey
             case ActionKind.Craft: CompleteCraft(target, scheduledEnd); return;
             case ActionKind.Build: CompleteConstruction(target.Id, scheduledEnd); return;
             case ActionKind.Placed:
-                Hp = DndEncounter.PlayerMaxHp; Dirty = true; Say("rest", "You warm your hands and recover your health."); return;
+                if (!ShortRest()) Say("hint", RestHitDice == 0 ? "A long rest will restore your Hit Die." :
+                    "You are as rested as the campfire can make you.");
+                return;
         }
         if (target.Id >= NoticeSite)
         {
@@ -288,8 +345,8 @@ public sealed partial class Journey
         MarkTownBriefed();
         switch (target.Id)
         {
-            case 0: Add(Item.Wood, 1); Say("wood", "Gathered stormfall timber." + Award(Item.Wood, 1)); break;
-            case 1: Add(Item.Reeds, 1); Say("rush", "Cut a bundle of river rushes." + Award(Item.Reeds, 1)); break;
+            case 0: Add(Item.Wood, 1); Say("wood", "+1 Timber" + Award(Item.Wood, 1)); break;
+            case 1: Add(Item.Reeds, 1); Say("rush", "+1 Rushes" + Award(Item.Reeds, 1)); break;
             case 3:
                 if (Built || Timber == 0 || !Rope)
                 {
@@ -315,22 +372,25 @@ public sealed partial class Journey
     public void Dodge()
     {
         if (CombatLocked) { CombatCommand("dodge"); return; }
-        if (rollLock > 0 || activeWork != null) return;
+        if (IsIndoors || HeldResidentSite >= 0 || rollLock > 0 || activeWork != null) return;
         if (WaterDepth >= ShinDepth) return;
         CancelRoute(); roll = .29f; rollLock = .95f; rollDirection = new(MathF.Sin(Facing), MathF.Cos(Facing)); Say("roll", "");
     }
-    void Move(Vector2 delta)
+    bool Move(Vector2 delta)
     {
-        var p = Player + delta;
-        if (Vale.Segment(Player, p, Built, Blocks)) Player = p;
-        else
-        {
-            var x = Player + new Vector2(delta.X, 0);
-            if (Vale.Segment(Player, x, Built, Blocks)) Player = x;
-            var z = Player + new Vector2(0, delta.Y);
-            if (Vale.Segment(Player, z, Built, Blocks)) Player = z;
-        }
+        if (TryMove(Player + delta)) return true;
+        bool moved = delta.X != 0 && TryMove(Player + new Vector2(delta.X, 0));
+        if (delta.Y != 0 && TryMove(Player + new Vector2(0, delta.Y))) moved = true;
+        return moved;
     }
+    bool TryMove(Vector2 destination)
+    {
+        if (!Walkable(destination) || !CanMoveWithHold(destination)) return false;
+        MoveHeldResident(destination - Player);
+        Player = destination;
+        return true;
+    }
+    bool Walkable(Vector2 p) => IsIndoors ? RoomSegment(Player, p) : Vale.Segment(Player, p, Built, Blocks);
     public void ReleaseMovement() => wasd.Reset();
 
     public void Tick(float elapsed, float x, float z, bool sprint, int speakingTo = -1)
@@ -352,10 +412,11 @@ public sealed partial class Journey
             if (combatResidentSite >= 0) TickResidents(dt, combatResidentSite, onlyRetreat: true);
             return;
         }
-        TickReleasedSentinel(dt);
+        int originRoom = CurrentRoom;
+        if (!IsIndoors) TickReleasedSentinel(dt);
         var before = Player;
         float depth = WaterDepth;
-        var current = Vale.WadingCurrent(Player, depth);
+        var current = IsIndoors ? Vector2.Zero : Vale.WadingCurrent(Player, depth);
         bool walking = true;
         rollLock = Math.Max(0, rollLock - dt);
         if (roll > 0 && depth >= ShinDepth) roll = 0;
@@ -364,7 +425,7 @@ public sealed partial class Journey
         if (roll > 0)
         {
             roll = Math.Max(0, roll - dt);
-            var velocity = rollDirection * (7.1f * Vale.SpeedFactor(Player, rollDirection, Built));
+            var velocity = rollDirection * (7.1f * Vale.SpeedFactor(Player, rollDirection, Built) * TravelerMovementScale);
             Move((velocity + current) * dt);
         }
         else if (manualIntent)
@@ -375,8 +436,8 @@ public sealed partial class Journey
             float strength = direction.Length();
             var heading = strength > .001f ? direction / strength : Vector2.Zero;
             if (heading != Vector2.Zero) Facing = MathF.Atan2(heading.X, heading.Y);
-            float pace = 3.35f + (sprint ? 1.85f * SprintRoom(depth) : 0);
-            Move((direction * (pace * Vale.SpeedFactor(Player, heading, Built)) + current) * dt);
+            float speed = TravelSpeed(heading, depth, sprint);
+            Move((direction * speed + current) * dt);
         }
         else if (activeWork is WorkTarget work)
         {
@@ -391,11 +452,14 @@ public sealed partial class Journey
                 var d = delta / len;
                 Facing = MathF.Atan2(d.X, d.Y);
                 // Keep the chosen route, leaning against sideways flow and gaining pace downstream.
-                float pace = 3.35f + .85f * SprintRoom(depth);
-                float speed = pace * Vale.SpeedFactor(Player, d, Built) + Vector2.Dot(current, d);
-                Move(d * Math.Min(speed * dt, len));
+                float speed = TravelSpeed(d, depth, sprint) + Vector2.Dot(current, d);
+                if (!Move(d * Math.Min(speed * dt, len)) && HeldResidentSite >= 0)
+                {
+                    CancelRoute();
+                    Say("hint", "There isn’t room for both of you. Choose open ground or release your hold.");
+                }
             }
-            if (Vector2.DistanceSquared(Player, route[next]) < .000004f) next++;
+            if (next < route.Count && Vector2.DistanceSquared(Player, route[next]) < .000004f) next++;
             if (next >= route.Count)
             {
                 var target = arrivalAction; CancelRoute();
@@ -407,24 +471,40 @@ public sealed partial class Journey
             walking = false;
             if (strike == 0 && current != Vector2.Zero) Move(current * (.3f * dt));
         }
+        if (CurrentRoom != originRoom) return;
         float distance = Vector2.Distance(before, Player);
         Speed = walking ? distance / dt : 0;
         if (distance > .01f * dt) Dirty = true;
         TickWorld(dt);
         TickResidents(dt, speakingTo);
-        StartEncounter();
+        TickResidentHold();
+        TickSupporter(dt);
+        if (!IsIndoors) StartEncounter();
     }
-    static float SprintRoom(float depth)
+    float TravelSpeed(Vector2 heading, float depth, bool sprint)
     {
+        if (IsIndoors) return 2.8f * TravelerMovementScale;
         var wet = Math.Clamp((depth - .05f) / (ShinDepth - .05f), 0, 1);
-        return 1 - wet * wet * (3 - 2 * wet);
+        bool holding = HeldResidentSite >= 0;
+        float pace = float.Lerp(sprint && !holding ? SprintPace : RunPace, WadePace, wet * wet * (3 - 2 * wet));
+        return pace * Vale.SpeedFactor(Player, heading, Built) * TravelerMovementScale * (holding ? .5f : 1);
     }
+    public bool WaitAtLivingMarket()
+    {
+        if (!NearLivingMarket || CombatLocked || HeldResidentSite >= 0) return false;
+        Cancel();
+        AdvanceWorldTime(1);
+        Changed();
+        return true;
+    }
+
     public string SaveGame()
     {
         Dirty = false;
-        return JsonSerializer.Serialize(new Save(9, Player.X, Player.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
+        var outdoor = SavePosition;
+        return JsonSerializer.Serialize(new Save(9, outdoor.X, outdoor.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
             SaveEncounter(), combatSeed, talkChecks.Select(pair => new SavedTalkCheck(pair.Key, pair.Value)).ToArray(),
-            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots, SaveCrafts(), town, aldric, campaign, CaptureValeLife()), SaveContext.Default.Save);
+            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots, SaveCrafts(), town, aldric, campaign, CaptureValeLife(), CaptureValeFate(), CaptureCombatTraining(), CaptureLivingVale(), CaptureRoom(), CaptureThreatSupport()), SaveContext.Default.Save);
     }
     public static Journey Load(string json)
     {
@@ -436,6 +516,7 @@ public sealed partial class Journey
             if (s is null || s.Version is not (3 or 4 or 5 or 6 or 7 or 8 or 9)) return game;
             game.Built = s.Built; game.Bell = s.Built && s.Bell;
             game.LoadOpeningTown(s.Town);
+            game.LoadCombatTraining(s.Training);
             game.LoadCampaign(s.Campaign);
             game.LoadValeLife(s.ValeLife);
             if (s.World != null) game.LoadWorld(s.World);
@@ -456,10 +537,15 @@ public sealed partial class Journey
                 if (check != null && check.Site is (5 or 6) && check.Roll is >= 1 and <= 20)
                     game.talkChecks.TryAdd(check.Site, check.Roll);
             game.LoadResidentClock(s.ResidentClock);
+            game.LoadLivingVale(s.LivingVale);
             game.LoadResidents(s.Residents);
+            game.LoadValeFate(s.Fate);
             game.LoadSpellSlots(s.Version >= 7 ? s.SharedSpellSlots : DndEncounter.MaxSpellSlots);
             game.LoadCrafts(s.CraftJobs);
+            if (s.Combat == null) game.LoadRoom(s.Room);
             game.LoadEncounter(s.Combat, s.Version);
+            game.LoadThreatSupport(s.ThreatSupport);
+            game.LoadLoot(s.World?.Loot);
         }
         catch (JsonException) { }
         return game;

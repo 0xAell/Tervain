@@ -1,0 +1,41 @@
+.enemy-assessment {
+  display: grid;
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  gap: .27rem;
+  padding: .5rem .25rem .3rem;
+  border-top: 1px solid var(--vale-glass-line);
+  color: var(--paper);
+  font: .78rem/1.34 system-ui, sans-serif;
+  pointer-events: auto;
+}
+.combat-initiative .enemy-assessment {
+  padding: .55rem .65rem;
+  border: 1px solid var(--vale-glass-line);
+  border-radius: var(--vale-panel-radius);
+  background: var(--vale-glass-raised);
+  max-height: 32dvh;
+  overflow-y: auto;
+}
+.assessment-heading { color: var(--gold); }
+.enemy-assessment p { margin: 0; }
+.assessment-roll { color: var(--linen); font-variant-numeric: tabular-nums; }
+.assessment-reason { color: var(--vale-muted); }
+.assessment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.assessment-helper,
+.assessment-action {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.4rem;
+  padding: .3rem .55rem;
+  color: var(--paper);
+  font: 600 .78rem/1.25 system-ui, sans-serif;
+  border: 1px solid var(--vale-glass-line);
+  border-radius: var(--vale-control-radius);
+}
+.assessment-helper { background: var(--vale-depth); }
+.assessment-action { display: inline-flex; align-items: center; gap: .35rem; }
+@media (pointer: coarse) {
+  .assessment-helper, .assessment-action { min-height: 44px; }
+}

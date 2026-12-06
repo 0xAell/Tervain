@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using System.Text.Json;
 
 namespace Tervain;
 
@@ -47,14 +48,45 @@ internal static class ResidentRoutineChecks
 
         var camp = Journey.Load("""
             {"Version":7,"X":-2.1,"Z":4,"Hp":3,"SharedSpellSlots":0,
+             "Residents":{"RandomState":1},
              "World":{"Placements":[{"Id":1,"Recipe":"campfire","Q":-7,"R":4,"Rotation":0}]}}
             """);
+        var exposed = Journey.Load("""{"Version":9,"X":-2.1,"Z":4,"Hp":3}""");
+        check(!exposed.CanShortRest() && !exposed.CanLongRest() && camp.CanShortRest() && camp.RestHitDice == 1,
+            "rest needs a reachable shelter and older travelers receive their unused Hit Die");
+        double beforeShort = camp.ResidentTimeHours;
         camp.VisitPlacement(1);
         TravelTime(camp, 8);
+        check(camp.Hp == 8 && camp.RestHitDice == 0 && camp.SharedSpellSlots == 0 &&
+            Math.Abs(camp.ResidentTimeHours - beforeShort - 1 - 8d / 60d) < .01,
+            "a campfire visit spends a rolled Hit Die for an hour-long rest without restoring spell slots");
+        camp = Journey.Load(camp.SaveGame());
+        check(!camp.ShortRest() && camp.RestHitDice == 0 && camp.Hp == 8,
+            "an exhausted Hit Die persists after reload and prevents repeating short-rest healing");
         double beforeRest = camp.ResidentTimeHours;
-        check(camp.LongRest() && camp.Hp == DndEncounter.PlayerMaxHp && camp.SharedSpellSlots == DndEncounter.MaxSpellSlots &&
+        check(camp.LongRest() && camp.Hp == DndEncounter.PlayerMaxHp && camp.RestHitDice == 1 && camp.SharedSpellSlots == DndEncounter.MaxSpellSlots &&
             Math.Abs(camp.ResidentTimeHours - beforeRest - 8) < .01 && !Journey.Load(camp.SaveGame()).LongRest(),
-            "a campfire rest advances time, restores the traveler, and persists its daily limit");
+            "a long campfire rest restores health, the Hit Die and spells and persists its daily limit");
+
+        var lodged = Journey.Load("""
+            {"Version":9,"X":-12.02,"Z":-4.29,"Hp":3,"SharedSpellSlots":0,"Residents":{"RandomState":1},
+             "World":{"Harvest":[{"Id":3,"Remaining":0,"RecoverIn":35}]}}
+            """);
+        check(!lodged.CanShortRest() && lodged.VisitDoor(0) && lodged.IsIndoors && lodged.CanShortRest() &&
+            lodged.UseRoomAction(1), "the same rest rules recognize an entered cottage and route to its bench");
+        TravelTime(lodged, 4);
+        var replenished = JsonSerializer.Deserialize(lodged.ReadWorld(), WorldDisplayContext.Default.WorldView).Nodes.Single(node => node.Id == 3);
+        check(replenished.Remaining == replenished.Capacity, "the skipped hour restores a depleted stand as the world keeps running during rest");
+        lodged = Journey.Load(lodged.SaveGame());
+        check(lodged.IsIndoors && lodged.Hp == 8 && lodged.RestHitDice == 0 && lodged.UseRoomAction(2),
+            "the bench's short rest and spent die persist inside the cottage");
+        TravelTime(lodged, 4);
+        check(lodged.Hp == DndEncounter.PlayerMaxHp && lodged.RestHitDice == 1 &&
+            lodged.SharedSpellSlots == DndEncounter.MaxSpellSlots && lodged.UseRoomAction(0),
+            "the cottage bed provides a long rest before the traveler leaves");
+        TravelTime(lodged, 4);
+        check(!lodged.IsIndoors && !lodged.CanLongRest(),
+            "leaving a rested room returns the traveler outside with the daily limit intact");
     }
 
     static void TravelTime(Journey world, int seconds)

@@ -9,9 +9,15 @@ const profiles = {
   chop: { count: 6, reach: 0.12, lift: 0.46, speed: 0.82, tint: 'WoodLight' },
   fall: { count: 12, reach: 0.48, lift: 0.10, speed: 1.18, tint: 'LeafPine' },
   pull: { count: 11, reach: 0.25, lift: 0.18, speed: 1.04, tint: 'Trail' },
+  split: { count: 5, reach: 0.18, lift: 0.20, speed: 0.73, tint: 'WoodLight' },
+  stone: { count: 6, reach: 0.22, lift: 0.28, speed: 0.87, tint: 'Schist', shape: [1.1, 0.87, 1.16] },
+  ore: { count: 7, reach: 0.24, lift: 0.34, speed: 0.94, tint: 'Copper', shape: [1.08, 0.78, 1.01] },
+  reeds: { count: 5, reach: 0.18, lift: 0.36, speed: 0.63, tint: 'Reed', shape: [2.2, 0.28, 0.72] },
+  herbs: { count: 5, reach: 0.17, lift: 0.20, speed: 0.54, tint: 'Herb', shape: [1.38, 0.40, 1.16] },
 };
+const woodChip = [1.8, 0.63, 0.9];
 
-export class WoodcutEffects {
+export class ResourceImpactEffects {
   constructor(scene, core) {
     this.core = core;
     this.pose = new T.Object3D();
@@ -26,7 +32,7 @@ export class WoodcutEffects {
   }
 
   burst(kind, x, z) {
-    const { count, reach, lift, speed, tint } = profiles[kind];
+    const { count, reach, lift, speed, tint, shape = woodChip } = profiles[kind];
     const tone = new T.Color(pigment(tint));
     for (let i = 0; i < count && this.particles.length < 36; i++) {
       const angle = (this.seed++ * 2.399963) % (Math.PI * 2);
@@ -37,12 +43,13 @@ export class WoodcutEffects {
         x: px, z: pz, vx: cos * pace, vz: sin * pace,
         y: this.core.Height(px, pz) + lift, vy: 0.74 + (i % 4) * 0.32,
         size: 0.028 + (i % 4) * 0.011, age: 0, life: 0.29 + (i % 4) * 0.067,
-        tint: tone.clone().multiplyScalar(0.74 + (i % 5) * 0.12),
+        shape, tint: tone.clone().multiplyScalar(0.74 + (i % 5) * 0.12),
       });
     }
   }
 
-  frame(dt) {
+  frame(dt, reduced) {
+    if (reduced) this.particles.length = 0;
     if (!this.mesh.visible && this.particles.length === 0) return;
     this.particles = this.particles.filter((p) => (p.age += dt) < p.life);
     const pose = this.pose;
@@ -51,7 +58,7 @@ export class WoodcutEffects {
       const x = p.x + p.vx * age, z = p.z + p.vz * age;
       pose.position.set(x, Math.max(this.core.Height(x, z) + 0.013, p.y + p.vy * age - 5.3 * age * age), z);
       pose.rotation.set(age * 8 + i, age * 5, i * 0.9 - age * 6);
-      pose.scale.set(1.8, 0.63, 0.9).multiplyScalar(p.size * (1 - (age / p.life) ** 3));
+      pose.scale.fromArray(p.shape).multiplyScalar(p.size * (1 - (age / p.life) ** 3));
       pose.updateMatrix();
       this.mesh.setMatrixAt(i, pose.matrix);
       this.mesh.setColorAt(i, p.tint);

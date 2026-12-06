@@ -1,6 +1,8 @@
 import { actionIcon } from './action-icons.js';
 import { projectStatus, resourceCue, structureCue } from './target-ui.js';
 
+const supplyIcons = { wood: 'timber', reeds: 'reeds', rope: 'rope', stone: 'stone', copper: 'ore', herb: 'reeds' };
+
 function packButton(label, tone, icon) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -15,7 +17,6 @@ export function fieldPack(core, view, focusWorld) {
   const bag = find('field-inventory');
   const recipes = find('field-recipes');
   const placement = find('placement');
-  const confirm = find('placement-confirm');
   const status = find('placement-status');
   const packToggle = find('pack-toggle');
   const tabs = { craft: find('supplies-toggle'), place: find('build-toggle') };
@@ -24,27 +25,49 @@ export function fieldPack(core, view, focusWorld) {
 
   function draw() {
     if (!tab || !data) return;
+    const focusedProvision = document.activeElement?.dataset.provision;
     pack.querySelector('.pack-pages').hidden = tab === 'structure';
     find('field-skills').hidden = tab !== 'craft';
-    find('field-resources').hidden = tab !== 'craft';
+    find('field-resources').hidden = tab !== 'craft' || context.room >= 0;
     find('field-structures').hidden = tab !== 'place' || data.placements.length === 0;
     if (tab === 'structure') {
       drawStructure();
       return;
     }
-    find('field-title').textContent = tab === 'craft' ? 'Traveler’s pack' : 'Construction';
-    bag.hidden = tab === 'place';
+    find('field-title').textContent = tab === 'craft' ? 'Pack' : 'Build';
+    bag.hidden = tab === 'place' || (!context.ownsPaddedCoat && !data.inventory.some(({ count }) => count > 0));
     bag.replaceChildren(...data.inventory.filter(({ count }) => count > 0).map((item) => {
       const row = document.createElement('li');
       const count = document.createElement('strong');
       count.textContent = item.count;
-      row.append(item.name, count);
+      row.append(actionIcon(supplyIcons[item.id] ?? (item.recovery ? 'hit-points' : 'craft')), item.name, count);
+      if (item.recovery > 0) {
+        const verb = item.id === 'dressing' ? 'Apply' : 'Eat';
+        const use = packButton(`${verb} · +${item.recovery} HP`, 'recovery', 'hit-points');
+        use.dataset.provision = item.id;
+        use.setAttribute('aria-label', `${verb} ${item.name}`);
+        use.disabled = !item.canUse;
+        use.title = item.canUse ? `Recover up to ${item.recovery} HP.` : 'Use outside combat when injured and with your hands free.';
+        use.onclick = () => core.UseProvision(item.id);
+        row.append(use);
+      }
       return row;
     }));
-    if (!bag.children.length) {
-      const empty = document.createElement('li');
-      empty.textContent = 'Your pack is empty.';
-      bag.append(empty);
+    if (focusedProvision) {
+      const button = bag.querySelector(`[data-provision="${CSS.escape(focusedProvision)}"]:enabled`);
+      (button ?? find('pack-close')).focus({ preventScroll: true });
+    }
+    if (tab === 'craft' && context.ownsPaddedCoat) {
+      const row = document.createElement('li');
+      const equipped = context.paddedCoatEquipped;
+      const toggle = packButton(equipped ? 'Remove' : 'Wear', 'defense', 'armor-class');
+      toggle.id = 'padded-coat';
+      toggle.disabled = context.heldResident >= 0;
+      toggle.setAttribute('aria-label', equipped ? 'Remove padded coat' : 'Wear padded coat');
+      toggle.title = 'Padded coat gives +1 Armor Class and slows movement.';
+      toggle.onclick = () => core.SetPaddedCoat(!equipped);
+      row.append(actionIcon('armor-class'), 'Padded coat', toggle);
+      bag.append(row);
     }
     find('skill-list').replaceChildren(...(data.skills || []).map((skill) => {
       const row = document.createElement('li');
@@ -58,11 +81,16 @@ export function fieldPack(core, view, focusWorld) {
       return row;
     }));
     const focused = document.activeElement?.dataset;
-    recipes.replaceChildren(...data.recipes.filter(({ kind }) => kind === tab).map((recipe) => {
+    const availableRecipes = data.recipes.filter((recipe) => {
+      if (recipe.kind !== tab) return false;
+      const supply = recipe.id === 'roast-rabbit' ? 'rabbit' : recipe.id === 'dressing' ? 'cloth' : '';
+      return !supply || recipe.batch > 0 || data.inventory.some((item) => item.id === supply && item.count > 0);
+    });
+    recipes.replaceChildren(...availableRecipes.map((recipe) => {
       const row = document.createElement('li');
       const plan = tab === 'place';
       const product = recipe.id === 'rope' ? 'rope' : recipe.name;
-      let label = plan ? 'Plan ' + recipe.name : recipe.id === 'rope' ? recipe.name : 'Make ' + product;
+      let label = plan ? 'Plan ' + recipe.name : recipe.id === 'rope' || recipe.station === 'fire' ? recipe.name : 'Make ' + product;
       if (recipe.batch > 0) label = (recipe.progress >= recipe.workRequired ? 'Collect ' : 'Resume making ') + product;
       const button = packButton(label, plan ? 'build' : 'craft', plan ? 'build' : recipe.id === 'rope' ? 'rope' : 'craft');
       const cost = document.createElement('small');
@@ -104,16 +132,16 @@ export function fieldPack(core, view, focusWorld) {
         actions.append(button, batch);
         row.append(actions);
       } else row.append(button);
-      if (recipe.station === 'bench') {
+      if (recipe.station === 'bench' || recipe.station === 'fire') {
         const label = document.createElement('small');
-        label.textContent = 'At a workbench';
+        label.textContent = recipe.station === 'bench' ? 'At a workbench' : 'At a campfire';
         row.append(label);
       }
       return row;
     }));
     find('field-note').textContent = tab === 'craft'
-      ? 'Select trees, reeds, or deposits to gather. Stand beside a workbench to make tools.'
-      : 'Stake a plan on a free hex. Deliver materials and build as each stage is funded.';
+      ? ''
+      : 'Stake a plan, then bring materials to build it.';
     if (focused?.recipeBatch) {
       const id = CSS.escape(focused.recipeBatch);
       (recipes.querySelector('[data-recipe-batch="' + id + '"]') ??
@@ -131,12 +159,16 @@ export function fieldPack(core, view, focusWorld) {
     const rows = data.placements.map((structure) => {
       const row = document.createElement('li');
       const { tone, icon } = structure.project ? { tone: 'build', icon: 'build' } : structureCue(structure.slot);
-      const label = (structure.project ? 'Review ' + structure.name + ' plan' : 'Visit ' + structure.name)
+      const review = structure.project || structure.slot !== 'crate';
+      const label = (review ? `Review ${structure.name}${structure.project ? ' plan' : ''}` : `Visit ${structure.name}`)
         + ' · Hex ' + structure.q + ', ' + structure.r;
       const button = packButton(label, tone, icon);
       button.onclick = () => {
-        if (!structure.project) core.VisitPlacement(structure.id);
-        openStructure(structure.id);
+        if (review) openStructure(structure.id);
+        else {
+          close();
+          core.VisitPlacement(structure.id);
+        }
         focusWorld();
       };
       row.append(button);
@@ -248,6 +280,13 @@ export function fieldPack(core, view, focusWorld) {
     remove.onclick = () => core.Remove(structure.id);
     row.append(remove);
     recipes.append(row);
+    if (!reachable) {
+      const visit = packButton('Walk over', 'movement', 'movement');
+      visit.onclick = () => { close(); focusWorld(); core.ManagePlacement(structure.id); };
+      const row = document.createElement('li');
+      row.append(visit);
+      recipes.prepend(row);
+    }
     find('field-note').textContent = reachable
       ? structure.slot === 'crate' ? 'Move one item or as much of the stack as space allows.' : 'Dismantling returns the construction materials.'
       : 'Move closer to use this structure.';
@@ -330,9 +369,8 @@ export function fieldPack(core, view, focusWorld) {
 
   function refreshPlacement() {
     const result = tile?.placement;
-    confirm.disabled = !result?.ok;
-    status.textContent = !result ? 'Select a nearby hex.'
-      : result.ok ? 'Hex ' + result.q + ', ' + result.r + ' ready.'
+    status.textContent = !result ? 'Click an open hex to stake the plan.'
+      : result.ok ? 'Click to stake the plan.'
       : result.reason || 'This hex is occupied.';
   }
 
@@ -369,7 +407,7 @@ export function fieldPack(core, view, focusWorld) {
     if (!grid && !blueprint) view.clearPreview();
   }
 
-  confirm.onclick = () => {
+  function stakePlan() {
     const selected = tile?.placement;
     if (!selected?.ok) return;
     if (core.Place(blueprint.id, selected.x, selected.z, rotation) !== false) cancelPlacement();
@@ -377,7 +415,7 @@ export function fieldPack(core, view, focusWorld) {
       tile.placement = view.previewTile(selected.x, selected.z, blueprint.id, rotation).placement;
       refreshPlacement();
     }
-  };
+  }
   find('placement-rotate').onclick = rotate;
   find('placement-cancel').onclick = () => cancelPlacement();
   find('field-resources').ontoggle = () => { if (find('field-resources').open) drawResources(); };
@@ -397,6 +435,7 @@ export function fieldPack(core, view, focusWorld) {
     update(world, nearby) {
       data = world;
       context = nearby;
+      tabs.place.hidden = nearby.room >= 0 || nearby.heldResident >= 0;
       draw();
     },
     openStructure,
@@ -421,10 +460,11 @@ export function fieldPack(core, view, focusWorld) {
     pick(x, y) {
       if (!blueprint) return false;
       select(x, y);
+      stakePlan();
       return true;
     },
     hover(x, y) {
-      if (blueprint && !tile?.placement?.ok) view.preview(x, y, blueprint.id, rotation);
+      if (blueprint) select(x, y);
       else if (grid && !blueprint) view.preview(x, y);
     },
     get placing() { return !!blueprint; },

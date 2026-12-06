@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { beam, box, lantern, material, part } from './models.js';
+import { makeValeMarket } from './living-vale.js';
 
 const root = () => new T.Group();
 const grain = new T.IcosahedronGeometry(1, 1);
@@ -16,8 +17,8 @@ function paper(board, x, y, width, height, stamp) {
 }
 
 function noticeBoard() {
-  const object = root(), board = root(), dispatch = root();
-  for (const x of [-.49, .49]) box(board, 'WoodDark', x, .75, 0, .105, 1.5, .14);
+  const object = root(), board = root(), dispatch = root(), report = root();
+  for (const x of [-.49, .49]) box(board, 'WoodDark', x, .80, 0, .105, 1.60, .14);
   for (let row = 0; row < 3; row++)
     box(board, 'Wood', 0, .97 + row * .21, .013, 1.2, .204, .17);
   beam(board, 'WoodDark', [-.69, 1.54, .01], [0, 1.72, .01], .105, .42);
@@ -26,11 +27,16 @@ function noticeBoard() {
   paper(board, .18, 1.05, .38, .28, 'Ochre');
   box(dispatch, 'Canvas', .34, 1.31, .126, .35, .17, .047);
   box(dispatch, 'ClothRed', .34, 1.29, .153, .067, .063, .015);
-  object.add(board, dispatch);
-  dispatch.visible = false;
+  paper(report, -.12, 1.18, .36, .44, 'ClothRed');
+  report.position.z = .06;
+  object.add(board, dispatch, report);
+  dispatch.visible = report.visible = false;
   return {
-    object, batches: [board, dispatch], radius: .72, height: 1.98, bounds: [1.47, 1.8, .5],
-    update(town) { dispatch.visible = jobStatus(town, 'lost-dispatch') === 'complete'; },
+    object, batches: [board, dispatch, report], radius: .72, height: 1.98, bounds: [1.47, 1.8, .5],
+    update(town) {
+      dispatch.visible = jobStatus(town, 'lost-dispatch') === 'complete';
+      report.visible = jobStatus(town, 'westbank-justice') === 'active';
+    },
   };
 }
 
@@ -149,7 +155,43 @@ function grainWagon() {
   };
 }
 
-const townSites = { 7: noticeBoard, 8: dispatchSatchel, 9: markerLamp, 10: waystationCradle, 11: grainWagon };
+function threefoldShrine() {
+  const object = root(), stone = root(), offerings = root();
+  const ledge = .20;
+  // Weathered flagstone apron gives the relocated shrine its own quiet wayside nook.
+  for (const [x, z, w, d, tone, yaw] of [
+    [-.48, .58, .52, .38, 'Cobble', .08], [.02, .64, .56, .40, 'Schist', -.05],
+    [.50, .56, .46, .34, 'Cobble', -.14], [-.72, .16, .34, .42, 'Stone', .12],
+    [.72, .14, .34, .40, 'Stone', -.10],
+  ]) {
+    const slab = box(stone, tone, x, .024, z, w, .048, d);
+    slab.rotation.y = yaw;
+  }
+  box(stone, 'Schist', 0, ledge / 2, .04, 1.49, ledge, .88);
+  box(stone, 'Stone', 0, .34, -.17, 1.22, .31, .62);
+  for (const [x, height] of [[-.42, .69], [0, .98], [.42, .80]]) {
+    box(stone, 'Schist', x, .49 + height / 2, -.17, .26, height, .31).rotation.z = x * -.12;
+    box(stone, 'Stone', x, .51 + height, -.17, .30, .1, .36);
+  }
+  beam(stone, 'Bronze', [-.52, .91, 0], [-.32, .91, 0], .025, .027);
+  beam(stone, 'Bronze', [-.52, .84, 0], [-.32, .84, 0], .025, .027);
+  beam(stone, 'Copper', [-.09, 1.24, 0], [0, 1.39, 0], .035, .025);
+  beam(stone, 'Copper', [0, 1.39, 0], [.09, 1.24, 0], .035, .025);
+  box(stone, 'Bronze', .42, 1.04, 0, .12, .12, .022).rotation.z = Math.PI / 4;
+  for (const [x, z, size] of [[-.44, .22, .13], [-.32, .26, .08], [.36, .22, .14]]) {
+    part(offerings, grain, 'Driftwood', x, ledge + size * .45, z, size, size * .45, size * .8);
+  }
+  const lampZ = .30, lampY = .74, lampSize = .55;
+  const armY = lampY + .25 * lampSize + .08;
+  box(stone, 'IronDark', 0, armY, -.012, .09, .17, .04);
+  beam(stone, 'IronDark', [0, armY, -.015], [0, armY, lampZ], .034);
+  beam(stone, 'IronDark', [0, armY, lampZ], [0, lampY + .24 * lampSize, lampZ], .023);
+  const light = lantern(object, 0, lampY, lampZ, lampSize);
+  object.add(stone, offerings);
+  return { object, lamp: light, batches: [stone, offerings], radius: .78, height: 1.65, bounds: [1.55, 1.56, .92] };
+}
+
+const townSites = { 7: noticeBoard, 8: dispatchSatchel, 9: markerLamp, 10: waystationCradle, 11: grainWagon, 33: threefoldShrine, 34: makeValeMarket };
 
 export function makeTownSite(id) {
   return townSites[id]?.();
@@ -185,6 +227,122 @@ export function makeTownDressing(slot) {
     for (let j = 0; j < 4; j++)
       box(rack, j % 2 ? 'WoodLight' : 'Driftwood', .024 * j, .24 + j * .069, -.1, 1.65, .063, .36);
     return rack;
+  }
+  if (slot === 'common-oven') {
+    const oven = root();
+    const flameGeo = new T.CylinderGeometry(0, 1, 1, 5);
+    // Stone hearth base + domed cobble bread oven facing +X toward Merrit.
+    box(oven, 'Schist', 0, .27, 0, .96, .54, .92);
+    box(oven, 'Stone', .04, .56, 0, 1.04, .09, .98);
+    part(oven, grain, 'PlasterWarm', -.04, .88, 0, .48, .38, .46);
+    part(oven, grain, 'Cobble', -.06, .76, 0, .50, .22, .48);
+    // Dark recessed iron firebox arch facing +X.
+    box(oven, 'IronDark', .44, .76, 0, .14, .34, .40);
+    box(oven, 'Coal', .39, .69, 0, .20, .18, .28);
+    // Separate live-lit fire group toggled off when oven fuel runs dry.
+    const fire = root();
+    fire.position.set(.44, .68, 0);
+    fire.userData.lightKind = 'fire';
+    fire.userData.ovenFire = true;
+    for (const [z, h, hue] of [[-.05, .17, 'Flame'], [.04, .14, 'Ember'], [0, .11, 'GlowAmber']]) {
+      const tongue = part(fire, flameGeo, hue, .02, h * .45, z, .055, h, .055);
+      tongue.userData.tervainPart = false;
+    }
+    oven.add(fire);
+    // Brick chimney stack + gentle smoke origin.
+    box(oven, 'StoneDark', -.24, 1.38, -.08, .26, .82, .26);
+    box(oven, 'Cobble', -.24, 1.80, -.08, .32, .08, .32);
+    oven.userData.smokeOrigin = [-.24, 1.88, -.08];
+    oven.userData.ovenFireGroup = fire;
+    // Stacked firewood cord on the south side + flour sack & wooden baker's peel.
+    for (let i = 0; i < 4; i++)
+      beam(oven, i % 2 ? 'Bark' : 'Wood', [-.18, .10 + (i > 1 ? .11 : 0), .56 + (i % 2) * .11], [.28, .10 + (i > 1 ? .11 : 0), .56 + (i % 2) * .11], .075);
+    part(oven, grain, 'Canvas', .22, .20, -.56, .18, .22, .17).rotation.y = .4;
+    box(oven, 'Rope', .22, .38, -.56, .05, .04, .05);
+    beam(oven, 'WoodLight', [.54, .06, .34], [.40, 1.18, .40], .032);
+    box(oven, 'Wood', .38, 1.24, .41, .16, .22, .03);
+    return oven;
+  }
+  if (slot === 'weaver-loom') {
+    const loom = root();
+    // Standing oak A-frame loom facing +X toward Siva.
+    for (const z of [-.48, .48]) {
+      beam(loom, 'WoodDark', [-.22, 0, z], [.08, 1.62, z], .082);
+      beam(loom, 'Wood', [.24, 0, z], [.08, 1.62, z], .072);
+      box(loom, 'WoodDark', .02, .06, z, .62, .10, .10);
+    }
+    beam(loom, 'WoodLight', [.08, 1.54, -.54], [.08, 1.54, .54], .078);
+    beam(loom, 'Wood', [.06, .42, -.50], [.06, .42, .50], .064);
+    beam(loom, 'WoodLight', [.11, .92, -.49], [.11, .92, .49], .048);
+    // Vertical taut linen warp threads + woven crimson-and-ochre cloth panel.
+    for (let i = 0; i < 7; i++) {
+      const z = -.36 + i * .12;
+      beam(loom, 'Linen', [.07, .44, z], [.08, 1.52, z], .014);
+    }
+    box(loom, 'ClothRed', .09, .76, 0, .032, .56, .76);
+    box(loom, 'Ochre', .105, .64, 0, .016, .07, .76);
+    box(loom, 'Linen', .105, .92, 0, .016, .05, .76);
+    // Basket of dyed yarn spools beside the loom foot.
+    box(loom, 'Driftwood', .30, .14, .42, .28, .26, .26);
+    for (const [dx, dz, hue] of [[-.05, -.04, 'ClothRed'], [.06, .03, 'ClothBlue'], [0, .05, 'Ochre']])
+      part(loom, grain, hue, .30 + dx, .29, .42 + dz, .07, .07, .07);
+    return loom;
+  }
+  if (slot === 'herb-garden') {
+    const garden = root();
+    // Timber-bordered raised herb bed with rich soil & fresh green tufts.
+    for (const [x, z, w, d] of [[0, .18, 1.18, .66], [-.06, -.36, .92, .36]]) {
+      box(garden, 'WoodDark', x, .11, z, w, .22, d);
+      box(garden, 'Soil', x, .18, z, w - .12, .11, d - .12);
+    }
+    for (const [x, z, hue, s] of [
+      [-.38, .18, 'Herb', .12], [-.16, .26, 'Moss', .11], [.06, .14, 'LeafShade', .13],
+      [.28, .24, 'Herb', .11], [.42, .12, 'Moss', .10], [-.24, -.34, 'LeafShade', .11],
+      [.04, -.36, 'Herb', .12], [.22, -.32, 'Moss', .10],
+    ]) {
+      part(garden, grain, hue, x, .29, z, s, s * .85, s).rotation.y = x * 4;
+    }
+    for (const [x, z, hue] of [[-.28, .28, 'FlowerYellow'], [.16, .22, 'FlowerViolet'], [-.12, -.34, 'FlowerYellow']])
+      part(garden, grain, hue, x, .36, z, .05, .04, .05);
+    // Wooden A-frame herb drying rack + terracotta watering crock + lantern.
+    for (const x of [-.44, .44]) box(garden, 'Wood', x, .54, -.52, .07, 1.08, .07);
+    beam(garden, 'WoodLight', [-.50, 1.02, -.52], [.50, 1.02, -.52], .055);
+    for (let i = 0; i < 4; i++) {
+      const hx = -.30 + i * .20;
+      beam(garden, 'Rope', [hx, 1.0, -.52], [hx, .84, -.52], .014);
+      part(garden, grain, i % 2 ? 'Herb' : 'LeafShade', hx, .76, -.52, .07, .12, .06);
+    }
+    part(garden, grain, 'Clay', .56, .16, .26, .13, .17, .13);
+    lantern(garden, .46, .88, -.46, .44);
+    return garden;
+  }
+  if (slot === 'camp-hearth') {
+    const camp = root();
+    const flameGeo = new T.CylinderGeometry(0, 1, 1, 5);
+    // Stone-ringed carters' hearth fire with crossed logs & warm practical light.
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      part(camp, grain, i % 2 ? 'Cobble' : 'Schist', Math.cos(a) * .33, .08, Math.sin(a) * .33, .13, .09, .12).rotation.y = a;
+    }
+    box(camp, 'Coal', 0, .04, 0, .44, .06, .44);
+    beam(camp, 'Driftwood', [-.24, .08, -.10], [.22, .14, .12], .065);
+    beam(camp, 'WoodDark', [-.18, .12, .16], [.22, .08, -.16], .062);
+    const fire = root();
+    fire.position.set(0, .10, 0);
+    fire.userData.lightKind = 'fire';
+    for (const [dx, dz, h, hue] of [[-.05, -.02, .26, 'Flame'], [.05, .04, .22, 'Ember'], [0, -.04, .18, 'GlowAmber']]) {
+      const tongue = part(fire, flameGeo, hue, dx, h * .45, dz, .065, h, .065);
+      tongue.userData.tervainPart = false;
+    }
+    camp.add(fire);
+    // Split-log seat on the east side + woven wool-and-linen shelter mat on the west side for Ruth.
+    beam(camp, 'Bark', [.46, .14, -.28], [.52, .14, .30], .13);
+    box(camp, 'WoodLight', .49, .21, .01, .16, .05, .54).rotation.y = -.11;
+    const mat = box(camp, 'SageCloth', -.48, .032, .14, .44, .05, .74);
+    mat.rotation.y = .22;
+    const pillow = box(camp, 'Linen', -.53, .075, -.12, .32, .065, .20);
+    pillow.rotation.y = .22;
+    return camp;
   }
   return null;
 }

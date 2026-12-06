@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "recordings": [
+    {
+      "kind": "animal cue",
+      "file": "cat.m4a",
+      "sourceId": "cat-1",
+      "source": "public/audio/animals/cat-1.m4a",
+      "sourceSha256": "aa7c9ae9154bced1d772b9e4c31eb86d9ad5b4970c520d3ec9a106052a24925c",
+      "sourceManifest": "docs/engineering/animal-audio-assets.json",
+      "generator": "ElevenLabs eleven_text_to_sound_v2",
+      "releaseSha256": "368ddac8fbf54c6f834c71d47b8cc75ae2081bfe0c31dee6e0fcc08a02ee1b77",
+      "peakDbfs": -16.0,
+      "processing": {
+        "sourceRangeSeconds": null,
+        "gainDb": -11.3,
+        "lowpassHz": 3500,
+        "sampleRate": 32000,
+        "channels": 1
+      },
+      "bytes": 5061
+    },
+    {
+      "kind": "animal cue",
+      "file": "dog.m4a",
+      "sourceId": "dog-1",
+      "source": "public/audio/animals/dog-1.m4a",
+      "sourceSha256": "808a0b7ec9befc8994a7512a1ac93f8ab06870edcb6fd0e93185763268242fb1",
+      "sourceManifest": "docs/engineering/animal-audio-assets.json",
+      "generator": "ElevenLabs eleven_text_to_sound_v2",
+      "releaseSha256": "7cbec1f72bbecfb47346906aa1fbfc7fdac254c8f62fb23ead4d7be7daf50c58",
+      "peakDbfs": -15.9,
+      "processing": {
+        "sourceRangeSeconds": null,
+        "gainDb": -11.6,
+        "lowpassHz": 2850,
+        "sampleRate": 32000,
+        "channels": 1
+      },
+      "bytes": 6281
+    },
+    {
+      "kind": "animal cue",
+      "file": "frog.m4a",
+      "sourceId": "n_frog",
+      "source": "assets/audio/source/world/n_frog.mp3",
+      "sourceSha256": "dcbace41e26a7cadba512f289e28fe8f5d423c74570f6d45d2e80f7ca1de2f47",
+      "sourceManifest": "docs/engineering/world-audio-assets.json",
+      "generator": "ElevenLabs eleven_text_to_sound_v2",
+      "releaseSha256": "0e0bad336d41089290eaf8178dd94564707810cc5d34c1047723bd95d7cba304",
+      "peakDbfs": -13.0,
+      "processing": {
+        "sourceRangeSeconds": [
+          0,
+          2.011
+        ],
+        "gainDb": -11.7,
+        "lowpassHz": 2450,
+        "sampleRate": 32000,
+        "channels": 1
+      },
+      "bytes": 15523
+    },
+    {
+      "kind": "animal cue",
+      "file": "songbird.m4a",
+      "sourceId": "n_songbird",
+      "source": "assets/audio/source/world/n_songbird.mp3",
+      "sourceSha256": "3d5091e86ec6af1cb2988388df59c815d7ddfac564ebd62d23ab29edd464b787",
+      "sourceManifest": "docs/engineering/world-audio-assets.json",
+      "generator": "ElevenLabs eleven_text_to_sound_v2",
+      "releaseSha256": "566313ab1c656f84e9c8c95b11f762381b4556701c860c7b6a0e207cb03e798a",
+      "peakDbfs": -13.6,
+      "processing": {
+        "sourceRangeSeconds": [
+          0,
+          2.696
+        ],
+        "gainDb": -16.0,
+        "lowpassHz": 3800,
+        "sampleRate": 32000,
+        "channels": 1
+      },
+      "bytes": 20250
+    },
+    {
+      "kind": "animal cue",
+      "file": "smallbird.m4a",
+      "sourceId": "n_smallbird",
+      "source": "assets/audio/source/world/n_smallbird.mp3",
+      "sourceSha256": "50b2386ba9dc6d1be5fd550bbfcf830692a6cc1fc0a65c3640a65999b26723ef",
+      "sourceManifest": "docs/engineering/world-audio-assets.json",
+      "generator": "ElevenLabs eleven_text_to_sound_v2",
+      "releaseSha256": "ba8a07eedaa03330fe29c177755c4fe10ccfe75112d6302b105a4cbe0198114c",
+      "peakDbfs": -16.1,
+      "processing": {
+        "sourceRangeSeconds": [
+          0.223,
+          0.692
+        ],
+        "gainDb": -4.9,
+        "lowpassHz": 3900,
+        "sampleRate": 32000,
+        "channels": 1
+      },
+      "bytes": 7223
+    },
+    {
+      "kind": "animal cue",
+      "file": "owl.m4a",
+      "sourceId": "n_owl",
+      "source": "assets/audio/source/world/n_owl.mp3",
+      "sourceSha256": "9f2fd11b93d72de6789fe228b0e983e9c0b438cdae4c7860e618c8f97c8f2bea",
+      "sourceManifest": "docs/engineering/world-audio-assets.json",
+      "generator": "ElevenLabs eleven_text_to_sound_v2",
+      "releaseSha256": "0bea4f304b9312d9133a7ad276a11682fa9ab1a1469ddd5f08ce5b6fb4c578ba",
+      "peakDbfs": -13.9,
+      "processing": {
+        "sourceRangeSeconds": [
+          0.608,
+          2.104
+        ],
+        "gainDb": -16.0,
+        "lowpassHz": 2750,
+        "sampleRate": 32000,
+        "channels": 1
+      },
+      "bytes": 15869
+    },
+    {
+      "kind": "ambient bed",
+      "file": "forest-day.m4a",
+      "sourceId": "a_forest_day",
+      "source": "public/assets/audio/world/loop-forest_day.m4a",
+      "sourceSha256": "f731b16ed8614ab27f2cbf0d756051445fddc57c87eca65a8fd0e4c9872d7130",
+      "sourceManifest": "docs/engineering/world-audio-assets.json",
+      "generator": "ElevenLabs eleven_text_to_sound_v2",
+      "releaseSha256": "92350ca999e250c3ae0e2b97a37302b15cef2ea428fde63bec63822ae1a753b3",
+      "peakDbfs": -12.4,
+      "processing": {
+        "sourceRangeSeconds": null,
+        "gainDb": -4.2,
+        "lowpassHz": 3000,
+        "sampleRate": 32000,
+        "channels": 2
+      },
+      "bytes": 201855
+    },
+    {
+      "kind": "ambient bed",
+      "file": "forest-night.m4a",
+      "sourceId": "a_forest_night",
+      "source": "public/assets/audio/world/loop-forest_night.m4a",
+      "sourceSha256": "150d50bfd652853c67a7ac5b340ba00180702a05802da9c912bfb22de0f4aca7",
+      "sourceManifest": "docs/engineering/world-audio-assets.json",
+      "generator": "ElevenLabs eleven_text_to_sound_v2",
+      "releaseSha256": "75823833489327ee6ddbb3e945db1c1c01e5f4ee9673af74202df79a391f0238",
+      "peakDbfs": -13.8,
+      "processing": {
+        "sourceRangeSeconds": null,
+        "gainDb": -6.4,
+        "lowpassHz": 2450,
+        "sampleRate": 32000,
+        "channels": 2
+      },
+      "bytes": 201966
+    }
+  ]
+}

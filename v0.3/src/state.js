@@ -32,6 +32,11 @@ export function unpackState(values) {
     destinationZ,
     destinationGround,
     combatRevision,
+    gatherTool = -1,
+    room = -1,
+    heldResident = -1,
+    ownsPaddedCoat = 0,
+    paddedCoatEquipped = 0,
   ] = values;
   return {
     x,
@@ -65,5 +70,10 @@ export function unpackState(values) {
     destinationZ,
     destinationGround,
     combatRevision,
+    gatherTool,
+    room,
+    heldResident,
+    ownsPaddedCoat: !!ownsPaddedCoat,
+    paddedCoatEquipped: !!paddedCoatEquipped,
   };
 }

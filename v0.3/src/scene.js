@@ -11,6 +11,10 @@ import { makeTownDressing, makeTownSite } from './town-scene.js';
 import { makeCampaignSite } from './campaign-scene.js';
 import { Wading, rippleCount, wadingUniforms } from './wading.js';
 import { CombatEffects } from './combat-effects.js';
+import { LivingCast } from './living-vale.js';
+import { ValeWildlife } from './vale-wildlife.js';
+import { InteriorView } from './interior.js';
+import { GatherTool } from './gather-tool.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
@@ -19,8 +23,26 @@ const siteMarkerRadius = [0.94, 0.65, 0.90, 0.81, 0.82, 0.59, 0.59];
 const siteMarkerHeight = [1.29, 1.47, 1.55, 1.7, 4.25, 2.06, 2.04];
 const focusTones = { nearby: '#bed9ce', hover: environment.paper, selected: environment.gold };
 const buildingSlots = new Set(['cottage', 'reedhouse', 'posthouse']);
+const animatedStations = new Set(['common-oven', 'camp-hearth']);
+const litStations = new Set(['common-oven', 'camp-hearth', 'herb-garden']);
 const nodeGroundCover = { pine: 0.65, timber: 0.95, stone: 0.55, copper: 0.55, rush: 0.35, nettle: 0.3 };
 const riverMask = 1.6;
+const contactShadowGeo = new T.CircleGeometry(1, 14);
+contactShadowGeo.rotateX(-Math.PI / 2);
+const contactShadowMat = new T.MeshBasicMaterial({
+  color: '#1b2b28',
+  transparent: true,
+  opacity: 0.24,
+  depthWrite: false,
+});
+function addContactShadow(target, radius = 0.4) {
+  const disc = new T.Mesh(contactShadowGeo, contactShadowMat);
+  disc.position.y = 0.025;
+  disc.scale.setScalar(radius);
+  disc.renderOrder = 1;
+  target.add(disc);
+  return disc;
+}
 
 function settleScenery(object, core, radius) {
   const { x, y, z } = object.position;
@@ -31,6 +53,44 @@ function settleScenery(object, core, radius) {
   );
   // Set roots, piers, and rocks into sloping ground so the downhill edge does not float.
   object.position.y -= Math.min(0.12, Math.max(0, y - low) * 0.6);
+}
+
+function fitMasonryFooting(object, core) {
+  // Keep the sill, steps and roof at their authored heights. Extend only the
+  // buried bottom course of the plinth where the hex grade falls away.
+  object.updateWorldMatrix(true, true);
+  const courseTop = object.position.y + .065 * object.scale.y;
+  const world = new T.Vector3();
+  const bounds = new T.Box3();
+  object.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    const geometry = mesh.geometry;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    if (bounds.copy(geometry.boundingBox).applyMatrix4(mesh.matrixWorld).min.y > courseTop) return;
+
+    const vertices = geometry.getAttribute('position');
+    const bottomCourse = [];
+    let extension = 0;
+    for (let i = 0; i < vertices.count; i++) {
+      world.fromBufferAttribute(vertices, i).applyMatrix4(mesh.matrixWorld);
+      if (world.y > courseTop) continue;
+      bottomCourse.push(i);
+      extension = Math.max(extension, world.y - (core.Height(world.x, world.z) - .018));
+    }
+    if (extension <= .001) return;
+
+    mesh.geometry = geometry.clone();
+    const fitted = mesh.geometry.getAttribute('position');
+    const inverse = mesh.matrixWorld.clone().invert();
+    for (const i of bottomCourse) {
+      world.fromBufferAttribute(vertices, i).applyMatrix4(mesh.matrixWorld);
+      world.y -= extension;
+      world.applyMatrix4(inverse);
+      fitted.setXYZ(i, world.x, world.y, world.z);
+    }
+    mesh.geometry.computeBoundingBox();
+    mesh.geometry.computeBoundingSphere();
+  });
 }
 
 function visibleMeshes(object, target, meshes, targets) {
@@ -97,6 +157,7 @@ function batch(p) {
   }
 }
 const riverVertex = `
+#include <fog_pars_vertex>
 uniform mat4 textureMatrix;
 varying vec4 reflectionUV;
 attribute float bank;
@@ -104,9 +165,15 @@ attribute float bed;
 varying float vBank;
 varying float vBed;
 varying vec3 vPos;
-void main(){reflectionUV=textureMatrix*vec4(position,1.);vBank=bank;vBed=bed;vPos=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.0);}
+void main(){
+ reflectionUV=textureMatrix*vec4(position,1.);vBank=bank;vBed=bed;vPos=(modelMatrix*vec4(position,1.0)).xyz;
+ vec4 mvPosition=viewMatrix*vec4(vPos,1.0);
+ gl_Position=projectionMatrix*mvPosition;
+ #include <fog_vertex>
+}
 `;
 const riverFragment = `
+#include <fog_pars_fragment>
 uniform float t, dusk;
 uniform sampler2D tDiffuse;
 uniform vec4 swimmer, splash;
@@ -178,6 +245,7 @@ void main(){
  float opacity=mix(.89,.68,shallows)*mix(.74,1.,smoothstep(.02,.36,-vBed));
  gl_FragColor=vec4(col,opacity);
  #include <colorspace_fragment>
+ #include <fog_fragment>
 }
 `;
 function landscape(core, scene, softwareRenderer, riverLamps) {
@@ -200,13 +268,13 @@ function landscape(core, scene, softwareRenderer, riverLamps) {
     if (x > 6) s = Math.min(s, Math.abs(x - 10.4 + z * 0.18) + Math.max(0, z - 1));
     return s;
   }
-  function groundColor(px, pz) {
+  function groundColor(px, pz, distantBank) {
     const x = Math.min(n - 0.0001, Math.max(0, (px / span + 0.5) * n));
     const z = Math.min(n - 0.0001, Math.max(0, (pz / span + 0.5) * n));
     const a = (Math.floor(x) + Math.floor(z) * (n + 1)) * 2 + 1;
     const u = x % 1,
       v = z % 1;
-    const bank = T.MathUtils.lerp(
+    const bank = distantBank ?? T.MathUtils.lerp(
       T.MathUtils.lerp(field[a], field[a + 2], u),
       T.MathUtils.lerp(field[a + (n + 1) * 2], field[a + (n + 2) * 2], u),
       v,
@@ -267,6 +335,40 @@ function landscape(core, scene, softwareRenderer, riverLamps) {
   };
   const terrain = hexTerrain(core.Tiles(), soil, groundColor, core.HexRadius());
   scene.add(terrain.mesh);
+  // Beyond the playable hexes, continue the same banks and hills at a coarser spacing.
+  // These distant triangles are scenery only and stay out of the movement and picking grids.
+  const horizonVertices = [], horizonColors = [], horizonFaces = [];
+  const sideSteps = 64, ringSize = 4 * sideSteps, firstWater = banks.length;
+  const extents = [span / 2 - 1.5, span / 2, 54, 64, 78, 96, 120];
+  for (const [ring, extent] of extents.entries()) {
+    for (let side = 0; side < 4; side++) for (let i = 0; i < sideSteps; i++) {
+      const along = extent * (2 * i / sideSteps - 1);
+      const px = [along, extent, -along, -extent][side];
+      const pz = [-extent, along, extent, -along][side];
+      const bank = core.Bank(px, pz);
+      const y = core.Height(px, pz) - (ring === 0 ? .40 : .035);
+      horizonVertices.push(px, y, pz);
+      const tint = groundColor(px, pz, bank);
+      horizonColors.push(tint.r, tint.g, tint.b);
+      positions.push(px, -pz, 0);
+      bed.push(y);
+      banks.push(bank);
+      if (!ring) continue;
+      const corner = side * sideSteps + i, next = (corner + 1) % ringSize;
+      const inner = (ring - 1) * ringSize, outer = ring * ringSize;
+      const quad = [inner + corner, inner + next, outer + corner, inner + next, outer + next, outer + corner];
+      horizonFaces.push(...quad);
+      if (ring >= 2) for (const vertex of quad) indices.push(firstWater + vertex);
+    }
+  }
+  const horizonGeo = new T.BufferGeometry();
+  horizonGeo.setAttribute('position', new T.Float32BufferAttribute(horizonVertices, 3));
+  horizonGeo.setAttribute('color', new T.Float32BufferAttribute(horizonColors, 3));
+  horizonGeo.setAttribute('hexEdge', new T.BufferAttribute(new Float32Array(banks.length - firstWater).fill(1), 1));
+  horizonGeo.setAttribute('hexShow', new T.BufferAttribute(new Float32Array(banks.length - firstWater), 1));
+  horizonGeo.setIndex(horizonFaces);
+  horizonGeo.computeVertexNormals();
+  scene.add(new T.Mesh(horizonGeo, soil));
   const waterGeo = new T.BufferGeometry();
   waterGeo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   waterGeo.setAttribute('bank', new T.Float32BufferAttribute(banks, 1));
@@ -287,6 +389,7 @@ function landscape(core, scene, softwareRenderer, riverLamps) {
     clipBias: 0.002,
     shader: {
       uniforms: {
+        ...T.UniformsLib.fog,
         t: { value: 0 },
         dusk: { value: 0 },
         riverLamps: { value: null },
@@ -311,6 +414,7 @@ function landscape(core, scene, softwareRenderer, riverLamps) {
   });
   water.material.uniforms.riverLamps.value = riverLamps;
   water.rotation.x = -Math.PI / 2;
+  water.material.fog = true;
   water.material.transparent = true;
   water.material.depthWrite = false;
   water.renderOrder = 1;
@@ -540,7 +644,7 @@ export class ValeScene {
     this.zoom = 1;
     this.bearing = 0.48;
     this.cameraBearing = this.bearing;
-    this.tilt = 0.78;
+    this.tilt = 0.65;
     this.cameraTilt = 0.51;
     this.sites = [];
     this.residents = new Map();
@@ -548,6 +652,9 @@ export class ValeScene {
     this.siteWorld = [];
     this.pickables = [];
     this.townSites = new Map();
+    this.rooms = new Map();
+    this.roomId = -1;
+    this.loot = new Map();
     const r = (this.renderer = new T.WebGLRenderer({
       canvas,
       antialias: true,
@@ -567,10 +674,25 @@ export class ValeScene {
     this.shadowFrame = 0;
     r.shadowMap.type = T.PCFShadowMap;
     const scene = (this.scene = new T.Scene());
+    this.doors = JSON.parse(core.Doors());
+    for (const door of this.doors) {
+      const marker = new T.Mesh(new T.BoxGeometry(1.05, 1.85, .63));
+      marker.position.set(door.x, core.Height(door.x, door.z) + 1.16, door.z + .17);
+      marker.visible = false;
+      marker.userData.doorId = door.id;
+      scene.add(marker);
+      door.marker = marker;
+    }
     scene.background = new T.Color(environment.sky);
-    scene.fog = new T.FogExp2(environment.mist, 0.0135);
+    scene.fog = new T.Fog(environment.mist, 0, 126);
     this.atmosphere = daylight(scene, r);
     this.bellNight = false;
+    this.bellNightBlend = 0;
+    this.lastSolarKey = '';
+    this.pennants = [];
+    this.stationFires = [];
+    this.smokeOrigins = [];
+    this.ovenFire = null;
     const { sun } = this.atmosphere;
     sun.castShadow = true;
     const shadowSize = this.softwareRenderer ? 512 : 2048;
@@ -602,12 +724,32 @@ export class ValeScene {
     this.pickOccluders = [];
     for (const { slot, x, z, scale, yaw, clearance, groundRadius } of layout) {
       const building = buildingSlots.has(slot);
-      const object = set(slot, x, z, scale, yaw, building ? scene : decor);
+      const dynamicStation = animatedStations.has(slot);
+      const object = set(slot, x, z, scale, yaw, building || dynamicStation ? scene : decor);
       if (building) this.pickOccluders.push(object);
       const footprint = groundRadius || clearance * 0.85;
       reserve(x, z, footprint);
       settleScenery(object, core, footprint);
-      if (building || slot === 'sign') this.lighting.add(object);
+      if (building) fitMasonryFooting(object, core);
+      if (dynamicStation) batch(object);
+      if (building || slot === 'sign' || litStations.has(slot)) this.lighting.add(object);
+      if (object.userData.ovenFireGroup) this.ovenFire = object.userData.ovenFireGroup;
+      if (dynamicStation) {
+        object.traverse((child) => {
+          if (child.userData.lightKind === 'fire') this.stationFires.push(child);
+        });
+        object.updateWorldMatrix(true, false);
+        if (object.userData.smokeOrigin) {
+          const origin = V(...object.userData.smokeOrigin).applyMatrix4(object.matrixWorld);
+          this.smokeOrigins.push({ pos: origin, scale: 0.17, active: () => !this.ovenFire || this.ovenFire.visible });
+        } else if (slot === 'camp-hearth') {
+          this.smokeOrigins.push({
+            pos: V(object.position.x, object.position.y + 0.44, object.position.z),
+            scale: 0.12,
+            active: () => true,
+          });
+        }
+      }
     }
     for (const { slot, x, z } of JSON.parse(core.World()).nodes) {
       reserve(x, z, nodeGroundCover[slot] ?? 0.45);
@@ -616,20 +758,18 @@ export class ValeScene {
     this.skiff = set('skiff', skiffMooring.x, skiffMooring.z, 1.1, skiffMooring.yaw, scene);
     this.lighting.add(this.skiff, 'skiff');
     if (this.skiff.userData.source === 'placeholder') batch(this.skiff);
-    for (let i = 0; i < 7; i++) {
-      const x = -19 + i * 0.98,
-        z = -3.3 + 0.19 * Math.sin(i),
-        y = core.Height(x, z);
+    const paddock = core.PaddockFence();
+    let previousPost;
+    for (let i = 0; i < paddock.length; i += 2) {
+      const x = paddock[i], z = paddock[i + 1], y = core.Height(x, z);
       reserve(x, z, 0.24);
       box(decor, 'Wood', x, y + 0.43, z, 0.13, 0.86, 0.14);
-      if (i)
-        beam(
-          decor,
-          'WoodLight',
-          [x - 0.98, core.Height(x - 0.98, z) + 0.59, z],
-          [x, y + 0.58, z],
-          0.085,
-        );
+      const joint = [x, y + 0.59, z];
+      if (previousPost) {
+        beam(decor, 'WoodLight', previousPost, joint, 0.085);
+        reserve((previousPost[0] + x) / 2, (previousPost[2] + z) / 2, 0.24);
+      }
+      previousPost = joint;
     }
     // The ferry flag and mooring bollards make the landing visible from both banks.
     for (const [x, z] of [
@@ -643,7 +783,8 @@ export class ValeScene {
       this.lighting.add(lantern(decor, x - 0.41, y + 2.24, z, 0.92), 'post');
       const flag = ferryPennant();
       flag.position.set(x + 0.047, y + 2.97, z);
-      decor.add(flag);
+      scene.add(flag);
+      this.pennants.push({ mesh: flag, phase: x * 0.7 });
     }
     const makeSite = (i, key) => {
       const [x, z] = core.Site(i);
@@ -671,6 +812,12 @@ export class ValeScene {
         if (town) {
           obj = town.object;
           obj.position.copy(this.siteWorld[i]);
+          if (town.actor) {
+            const at = town.actor.position;
+            at.y = core.Height(x + at.x, z + at.z) - elevation;
+            town.actor.userData.baseYaw = town.actor.rotation.y;
+            addContactShadow(town.actor, 0.36);
+          }
           if (town.floor !== undefined) obj.visible = false;
           scene.add(obj);
           for (const group of town.batches) batch(group);
@@ -680,9 +827,14 @@ export class ValeScene {
           obj = models.make(key, { animated: true });
           obj.position.set(x, core.Height(x, z), z);
           obj.rotation.y = key === 'ferryman' ? 0.75 : -0.28;
+          if (key === 'ferryman') obj.scale.multiplyScalar(1.1);
+          addContactShadow(obj, 0.38);
           scene.add(obj);
           this.residents.set(i, obj);
-        } else obj = set(key, x, z, 1, 0, scene);
+        } else {
+          obj = set(key, x, z, 1, 0, scene);
+          if (key === 'bell') fitMasonryFooting(obj, core);
+        }
         const bounds = town?.bounds ?? (i === 4 ? [2, 3.7, 2.1] : [2.3, 1.9, 2.1]);
         const proxy = new T.Mesh(new T.BoxGeometry(...bounds));
         proxy.position.set(x, elevation + (town ? bounds[1] * .5 : i === 4 ? 1.75 : .77), z);
@@ -725,9 +877,41 @@ export class ValeScene {
     }
     batch(decor);
     this.wind = grass(scene, core, road, hasClearance);
+    this.wildlife = new ValeWildlife(scene, core, { clearings, reduced: this.river.reduced });
+    this.livingCast = new LivingCast(scene, core, models, this.residents.values());
+    for (const town of this.townSites.values()) {
+      if (!town.actor) continue;
+      const worldPos = V(
+        town.object.position.x + town.actor.position.x,
+        town.object.position.y + town.actor.position.y,
+        town.object.position.z + town.actor.position.z,
+      );
+      this.livingCast.addStaticBody(worldPos, 0.34, () => town.object.visible);
+    }
+    const puffGeo = new T.IcosahedronGeometry(1, 0);
+    const puffMat = new T.MeshLambertMaterial({
+      color: '#e6e0d4',
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+    });
+    this.smokePuffs = [];
+    for (let s = 0; s < this.smokeOrigins.length; s++) {
+      for (let i = 0; i < 5; i++) {
+        const mesh = new T.Mesh(puffGeo, puffMat.clone());
+        mesh.visible = false;
+        scene.add(mesh);
+        this.smokePuffs.push({ mesh, source: this.smokeOrigins[s], offset: i / 5, sway: s * 2.1 + i * 1.4 });
+      }
+    }
     this.hero = models.make('traveler', { animated: true });
+    addContactShadow(this.hero, 0.40);
+    this.gatherTool = new GatherTool(this.hero, models);
     this.wading = new Wading(scene, core, this.hero, water, this.river.reduced);
     this.guard = models.make('guard', { animated: true });
+    this.guard.scale.multiplyScalar(1.06);
+    addContactShadow(this.guard, 0.44);
+    this.livingCast.addStaticBody(this.guard.position, 0.42, () => !this.guard.userData.released && !!this.guard.userData.alive);
     scene.add(this.hero, this.guard);
     this.combatEffects = new CombatEffects(scene, this.river.reduced);
     this.castUntil = 0;
@@ -743,7 +927,7 @@ export class ValeScene {
     this.objectHighlight = makeObjectHighlight(focusTones);
     this.destinationMark = makeTargetMark(scene, groundAt, environment.paper, false);
     this.combatArea = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({
-      color: '#bbddd1', transparent: true, opacity: 0.34, depthWrite: false,
+      color: pigment('Foam'), transparent: true, opacity: 0.36, depthWrite: false,
     }));
     this.combatArea.visible = false;
     this.combatArea.renderOrder = 2;
@@ -760,7 +944,7 @@ export class ValeScene {
     );
     this.warning.rotation.x = -Math.PI / 2;
     scene.add(this.warning);
-    this.camera = new T.PerspectiveCamera(38, 1, 0.12, 150);
+    this.camera = new T.PerspectiveCamera(46, 1, 0.12, 150);
     this.target = V(-0.25, 1.1, 1.45);
     this.ray = new T.Raycaster();
     this.waterPlane = new T.Plane(V(0, 1, 0));
@@ -796,19 +980,46 @@ export class ValeScene {
     this.cameraTilt = this.tilt;
     this.cameraPose(0, true);
   }
+  syncRoom(state, playing) {
+    const room = playing ? state.room : -1;
+    if (room === this.roomId) return;
+    if (room >= 0) {
+      this.outsideCamera ??= { bearing: this.bearing, tilt: this.tilt, zoom: this.zoom };
+      this.bearing = .44;
+      this.tilt = .92;
+      this.zoom = 1;
+      if (!this.rooms.has(room)) this.rooms.set(room, new InteriorView(room, batch));
+      this.interior = this.rooms.get(room);
+      this.interior.scene.add(this.hero);
+    } else {
+      this.interior = null;
+      this.scene.add(this.hero);
+      Object.assign(this, this.outsideCamera);
+      this.outsideCamera = null;
+    }
+    this.roomId = room;
+    this.arrive(state);
+  }
+  setZoom(value) {
+    this.zoom = T.MathUtils.clamp(value, .70, this.interior ? 1.55 : 2.50);
+  }
   cameraPose(dt, playing, encounter) {
     const widthAdjust = this.camera.aspect < 1 ? 1.27 : 1;
     const speaking = playing && this.dialogueFocus;
     const fighting = playing && encounter?.phase === 'active';
     const opponent = this.combatOpponent(encounter);
     const separation = fighting ? opponent.position.distanceTo(this.hero.position) : 0;
-    let range = playing ? 14.8 : 20.8;
-    if (speaking) range = 10.9;
-    if (fighting) range = Math.max(range, separation * (this.camera.aspect < 1 ? 3 : 2.25));
-    const distance = range * this.zoom * widthAdjust;
+    let range = playing ? 14.4 : 18.8;
+    if (this.interior) range = 8.8;
+    if (speaking) range = 9.4;
+    if (fighting) range = Math.max(12.6, separation * (this.camera.aspect < 1 ? 2.55 : 2));
+    // At survey distance, pitch toward the map without adding a second zoom from camera height.
+    const overview = playing && !this.interior ? T.MathUtils.smoothstep(this.zoom, 1.35, 2.50) : 0;
+    const baseTilt = fighting ? Math.max(this.tilt, .78) : playing ? this.tilt : .51;
+    const desiredTilt = Math.max(baseTilt, .34 + 1.20 * overview);
+    const distance = range * this.zoom * widthAdjust * Math.hypot(1, baseTilt) / Math.hypot(1, desiredTilt);
     this.cameraRadius ??= distance;
     this.cameraRadius += (distance - this.cameraRadius) * (1 - Math.exp(-10 * dt));
-    const desiredTilt = playing ? this.tilt : 0.51;
     this.cameraTilt += (desiredTilt - this.cameraTilt) * (1 - Math.exp(-14 * dt));
     const rotation = this.bearing - this.cameraBearing;
     this.cameraBearing +=
@@ -816,9 +1027,14 @@ export class ValeScene {
     const goal = playing
       ? V(this.hero.position.x, this.hero.position.y + 0.72, this.hero.position.z)
       : V(-0.25, 1.1, 1.45);
+    if (this.interior) goal.set(goal.x * .34, .54, goal.z * .34 - .14);
     if (speaking) goal.lerp(this.dialogueFocus.position.clone().add(V(0, 1.04, 0)), 0.55);
     else if (fighting) goal.lerp(opponent.position.clone().add(V(0, 0.85, 0)), this.camera.aspect < 1 ? .5 : .35);
-    this.target.lerp(goal, 1 - Math.exp(-6 * dt));
+    const follow = 1 - Math.exp(-5 * dt);
+    // Let the travel camera glide across hex elevation seams without slowing horizontal tracking.
+    this.target.x += (goal.x - this.target.x) * follow;
+    this.target.z += (goal.z - this.target.z) * follow;
+    this.target.y += (goal.y - this.target.y) * (1 - Math.exp(-(speaking || fighting ? 5 : 3.8) * dt));
     const radius = this.cameraRadius;
     this.camera.position
       .copy(this.target)
@@ -829,11 +1045,16 @@ export class ValeScene {
           Math.cos(this.cameraBearing) * radius,
         ),
       );
+    const ordinaryDistance = 14.4 * widthAdjust * Math.hypot(1, baseTilt);
+    const pullback = Math.max(0, this.camera.position.distanceTo(this.target) - ordinaryDistance);
+    this.scene.fog.near = pullback;
+    this.scene.fog.far = Math.min(this.camera.far, pullback + 126);
     this.camera.lookAt(this.target);
     this.camera.updateMatrixWorld();
   }
   pick(clientX, clientY) {
     this.pointerRay(clientX, clientY);
+    if (this.interior) return this.interior.pick(this.ray);
     const ground = this.world.groundHit(this.ray);
     const meshes = [], targets = new Map();
     const activeGuard = this.guard.visible && this.guard.userData.alive && !this.guard.userData.released;
@@ -848,10 +1069,17 @@ export class ValeScene {
         { nodeId, placementId }, meshes, targets);
     }
     if (activeGuard) visibleMeshes(this.guard, { guard: true }, meshes, targets);
+    const people = this.livingCast.visibleEntries();
+    for (const entry of people) visibleMeshes(entry.group, { livingId: entry.actor.id }, meshes, targets);
     const blocked = this.ray.intersectObjects(this.pickOccluders, true)[0];
     const limit = Math.min(ground?.distance ?? Infinity, blocked?.distance ?? Infinity);
     const exact = this.ray.intersectObjects(meshes, false)[0];
     const axes = { q: ground?.tile.q, r: ground?.tile.r };
+    const interactables = this.doors.filter(door => door.id === 0 || this.fixed.visible).map(door => door.marker);
+    for (const { marker } of this.loot.values()) interactables.push(marker);
+    const interactive = this.ray.intersectObjects(interactables, false)[0];
+    if (interactive && interactive.distance < Math.min(limit + .17, exact?.distance ?? Infinity))
+      return { ...axes, ...this.focusAnchor(interactive.object.userData) };
     if (exact && exact.distance < limit) {
       return { ...axes, ...this.focusAnchor(targets.get(exact.object)) };
     }
@@ -860,6 +1088,7 @@ export class ValeScene {
     const proxies = this.pickables.filter(proxy => this.townSites.get(proxy.userData.site)?.floor === undefined
       || this.sites[proxy.userData.site].visible).concat(this.world.pickers);
     if (activeGuard) proxies.push(this.guardPick);
+    for (const entry of people) proxies.push(entry.proxy);
     const near = this.ray.intersectObjects(proxies, false)[0];
     if (near && near.distance < limit) {
       const target = this.focusAnchor(near.object.userData);
@@ -879,6 +1108,22 @@ export class ValeScene {
     return ground ? { kind: 'ground', ...axes, x: ground.point.x, z: ground.point.z } : null;
   }
   focusAnchor(target) {
+    if (target?.kind === 'room-action') return target;
+    if (target?.doorId !== undefined) {
+      const door = this.doors[target.doorId];
+      return door && { kind: 'door', doorId: door.id, id: 'door:' + door.id, x: door.x, z: door.z, radius: .55, lift: 1.12 };
+    }
+    if (target?.lootId !== undefined) {
+      const entry = this.loot.get(target.lootId);
+      return entry && { kind: 'loot', lootId: entry.id, id: 'loot:' + entry.id, x: entry.x, z: entry.z, radius: .57, lift: .40 };
+    }
+    if (target?.livingId) {
+      const entry = this.livingCast?.people.get(target.livingId);
+      if (!entry?.group.visible) return null;
+      const { x, z } = entry.group.position;
+      return { kind: 'person', id: 'person:' + target.livingId, livingId: target.livingId,
+        x, z, radius: .46, lift: entry.proxy.scale.y * .91 };
+    }
     if (target?.site !== undefined) {
       const { site } = target, at = this.siteWorld[site];
       const town = this.townSites.get(site);
@@ -921,6 +1166,7 @@ export class ValeScene {
     if (!anchor) return null;
     if (anchor.site !== undefined) return anchor.site === 3 && this.fixed.visible ? this.fixed : this.sites[anchor.site];
     if (anchor.guard) return this.guard;
+    if (anchor.livingId) return this.livingCast.people.get(anchor.livingId)?.group;
     const entry = this.world.entries.get(anchor.id);
     if (entry?.data.stage === 'stump') return entry.stump;
     return entry?.model;
@@ -982,9 +1228,34 @@ export class ValeScene {
   clearPreview() {
     this.world.clearPreview();
   }
-  syncWorld(snapshot) {
-    this.world.sync(snapshot);
+  syncWorld(snapshot, immediate) {
+    this.world.sync(snapshot, immediate);
     this.lighting.setPlaced(this.world.entries.values());
+  }
+  syncLoot(bodies) {
+    const active = new Set();
+    for (const body of bodies) {
+      active.add(body.id);
+      let entry = this.loot.get(body.id);
+      if (!entry) {
+        const marker = new T.Mesh(new T.BoxGeometry(1.32, .58, 1.32));
+        marker.visible = false;
+        marker.userData.lootId = body.id;
+        entry = { marker };
+        this.loot.set(body.id, entry);
+        this.scene.add(marker);
+      }
+      Object.assign(entry, body);
+      entry.marker.position.set(body.x, body.surface + .25, body.z);
+      entry.marker.updateMatrixWorld(true);
+    }
+    for (const [id, { marker }] of this.loot) {
+      if (active.has(id)) continue;
+      this.scene.remove(marker);
+      marker.geometry.dispose();
+      marker.material.dispose();
+      this.loot.delete(id);
+    }
   }
   syncTown(town) {
     if (!town) return;
@@ -995,7 +1266,7 @@ export class ValeScene {
     this.gridStrength.value = visible ? 2.2 : 1;
   }
   worldToScreen(x, z, lift = 0.5) {
-    return this.projectPoint(V(x, this.core.Height(x, z) + lift, z));
+    return this.projectPoint(V(x, (this.interior ? 0 : this.core.Height(x, z)) + lift, z));
   }
   waterToScreen(x, z) {
     return this.projectPoint(V(x, 0, z));
@@ -1003,6 +1274,16 @@ export class ValeScene {
   projectPoint(point) {
     const view = this.canvas.getBoundingClientRect();
     point.project(this.camera);
+    return [
+      view.left + (point.x + 1) * view.width * 0.5,
+      view.top + (1 - point.y) * view.height * 0.5,
+    ];
+  }
+  visibleScreenPoint(x, z, lift = 0.5) {
+    const point = V(x, (this.interior ? 0 : this.core.Height(x, z)) + lift, z);
+    const view = this.canvas.getBoundingClientRect();
+    point.project(this.camera);
+    if (point.z < -1 || point.z > 1) return null;
     return [
       view.left + (point.x + 1) * view.width * 0.5,
       view.top + (1 - point.y) * view.height * 0.5,
@@ -1041,11 +1322,65 @@ export class ValeScene {
     if (actor) this.combatEffects.play({ kind: 'charm-person', hit, critical: false },
       V(state.x, state.ground, state.z), actor.position);
   }
+  equipSupporter(id) {
+    if (this.armedHelper === id || !id && this.supportActor?.userData.shotTime > 0) return;
+    if (this.supportGear) this.supportGear.visible = false;
+    this.supportGear = this.supportActor = null;
+    this.armedHelper = undefined;
+    if (!id) return;
+    const rig = id === 'torren' ? this.residents.get(5) : this.livingCast.people.get(id)?.rig;
+    if (!rig) return;
+    let gear = rig.getObjectByName('Support gear');
+    if (!gear) {
+      gear = new T.Group();
+      gear.name = 'Support gear';
+      const bow = id === 'hunter' && this.models.templates.get('hunting-bow')?.scene;
+      if (bow) {
+        gear.add(bow.clone(true));
+        gear.rotation.x = .32;
+      } else if (id === 'hunter') {
+        beam(gear, 'Wood', [0,-.64,.13], [0,0,-.03], .032);
+        beam(gear, 'Wood', [0,0,-.03], [0,.64,.13], .032);
+        beam(gear, 'Linen', [0,-.64,.13], [0,.64,.13], .009);
+      } else {
+        beam(gear, 'Rope', [-.02,0,0], [-.047,-.23,.035], .014);
+        beam(gear, 'Rope', [.02,0,0], [.047,-.23,.035], .014);
+        box(gear, 'Leather', 0,-.24,.035,.11,.062,.046);
+      }
+      const hand = rig.getObjectByName('Hand.L') ?? rig.getObjectByName('HandL');
+      if (hand) {
+        gear.position.set(0,.045,0);
+        hand.add(gear);
+      } else {
+        gear.position.set(-.35,.93,.13);
+        rig.add(gear);
+      }
+    }
+    gear.visible = true;
+    this.supportGear = gear;
+    this.supportActor = id === 'torren' ? rig : this.livingCast.people.get(id).group;
+    this.armedHelper = id;
+  }
   playCombatEffect(effect, state, encounter) {
     const player = V(state.x, state.ground, state.z);
     const opponent = this.combatOpponent(encounter);
     const foe = opponent === this.guard ? V(state.guardX, this.core.Height(state.guardX, state.guardZ), state.guardZ)
       : opponent.position;
+    if ((effect.kind === 'ally-bow' || effect.kind === 'ally-sling') &&
+        Number.isFinite(effect.originX) && Number.isFinite(effect.originZ)) {
+      const origin = V(effect.originX, this.core.LivingSurface(effect.originX, effect.originZ), effect.originZ);
+      const citizen = this.livingCast.people.get(effect.actor);
+      const helper = effect.actor === 'torren' ? this.residents.get(5) : citizen?.group;
+      // Align the release to the rendered shoulders when the cast is between simulation samples.
+      if (helper?.visible && Math.hypot(origin.x - helper.position.x, origin.z - helper.position.z) < 1.1)
+        origin.copy(helper.position);
+      if (helper) {
+        helper.userData.shotYaw = Math.atan2(foe.x - origin.x, foe.z - origin.z);
+        helper.userData.shotTime = .52;
+      }
+      this.combatEffects.play(effect, origin, foe);
+      return;
+    }
     this.combatEffects.play(effect, effect.actor === 'player' ? player : foe,
       effect.target === 'player' ? player : foe);
     if (effect.actor === 'enemy' && opponent !== this.guard) opponent.userData.strikeUntil = this.t + 0.42;
@@ -1079,10 +1414,13 @@ export class ValeScene {
         const wet = this.core.WaterDepth(x, z, !!state.built) > 0;
         const floor = wet ? 0 : surface > ground + 0.02 ? surface : undefined;
         this.destination = { x, z, floor, radius: 0.34 };
+        this.destinationAge = 0;
         this.destinationMark.set(this.destination);
       }
       this.destinationFade = 1;
-      this.destinationMark.setOpacity(0.72);
+      this.destinationAge += dt;
+      const pulse = this.river.reduced.matches ? 0 : Math.max(0, 1 - this.destinationAge * 4);
+      this.destinationMark.setOpacity(0.72 + 0.25 * pulse);
       return;
     }
     if (!this.destination) return;
@@ -1105,26 +1443,84 @@ export class ValeScene {
     this.marker.quaternion.copy(this.camera.quaternion);
   }
 
-  frame(s, dt, playing, encounter) {
+  syncOvenFire(fuel) {
+    const lit = (fuel ?? 0) > 0;
+    if (!this.ovenFire) return;
+    this.ovenFire.visible = lit;
+    this.ovenFire.userData.disabled = !lit;
+  }
+
+  frame(s, dt, playing, encounter, hours = 7.55) {
     this.t += dt;
+    this.syncRoom(s, playing);
+    if (this.interior) {
+      this.hero.position.set(s.x, 0, s.z);
+      const turn = s.facing - this.hero.rotation.y;
+      this.hero.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-17 * dt));
+      this.gatherTool.show(-1);
+      this.hero.userData.animate?.(s.speed > .12 ? 'walk' : 'idle', dt);
+      this.wadingEvent = null;
+      this.cameraPose(dt, playing, null);
+      this.renderer.render(this.interior.scene, this.camera);
+      return;
+    }
     this.world.frame(dt);
     const uniforms = this.water.material.uniforms;
     uniforms.t.value = this.t;
-    const dusk = Number(this.bellNight);
-    if (uniforms.dusk.value !== dusk) {
-      const amount = T.MathUtils.damp(uniforms.dusk.value, dusk, 4.4, dt);
-      uniforms.dusk.value = this.river.reduced.matches || Math.abs(amount - dusk) < 0.002 ? dusk : amount;
-      this.atmosphere.setDusk(uniforms.dusk.value);
+    const hour = ((hours % 24) + 24) % 24;
+    const targetNight = this.bellNight ? 1 : 0;
+    if (this.bellNightBlend !== targetNight) {
+      const blended = T.MathUtils.damp(this.bellNightBlend, targetNight, 4.4, dt);
+      this.bellNightBlend = this.river.reduced.matches || Math.abs(blended - targetNight) < 0.002 ? targetNight : blended;
+    }
+    const solarKey = `${Math.round(hour * 120)}|${Math.round(this.bellNightBlend * 200)}`;
+    if (solarKey !== this.lastSolarKey) {
+      this.lastSolarKey = solarKey;
+      uniforms.dusk.value = this.atmosphere.setSolarTime(hour, this.bellNightBlend);
     }
     const landed = this.river.frame(this.t, dt);
+    this.wildlife.frame(this.t, hours, s, playing);
+    this.livingCast.frame(dt, s, this.river.reduced.matches, this.zoom, uniforms.dusk.value);
     this.wind.value = this.river.reduced.matches ? 0 : this.t;
+    if (!this.river.reduced.matches) {
+      for (const { mesh, phase } of this.pennants) {
+        mesh.rotation.y = 0.09 * Math.sin(this.t * 2.1 + phase) + 0.04 * Math.sin(this.t * 4.7 + phase * 1.9);
+        mesh.rotation.z = 0.04 * Math.sin(this.t * 2.9 + phase);
+      }
+      for (let i = 0; i < this.stationFires.length; i++) {
+        const fire = this.stationFires[i];
+        if (!fire.visible) continue;
+        const flicker = 1 + 0.09 * Math.sin(this.t * 9.5 + i * 2.4) + 0.06 * Math.sin(this.t * 16.3 + i);
+        fire.scale.set(0.95 + 0.05 * flicker, flicker, 0.95 + 0.05 * flicker);
+      }
+      for (const puff of this.smokePuffs) {
+        const live = puff.source.active();
+        puff.mesh.visible = live;
+        if (!live) continue;
+        const cycle = (this.t * 0.22 + puff.offset) % 1;
+        const { pos, scale } = puff.source;
+        puff.mesh.position.set(
+          pos.x + cycle * 0.62 + Math.sin(this.t * 1.1 + puff.sway) * 0.14 * cycle,
+          pos.y + cycle * 2.15,
+          pos.z - cycle * 0.28 + Math.cos(this.t * 0.9 + puff.sway) * 0.11 * cycle,
+        );
+        const grow = scale * (0.55 + cycle * 1.75);
+        puff.mesh.scale.set(grow, grow * 0.85, grow);
+        puff.mesh.rotation.y = this.t * 0.4 + puff.sway;
+        puff.mesh.material.opacity = 0.34 * Math.sin(cycle * Math.PI);
+      }
+    } else {
+      for (const puff of this.smokePuffs) puff.mesh.visible = false;
+    }
     this.skiff.position.y = -0.115 + 0.024 * Math.sin(this.t * 1.34);
     this.skiff.rotation.z = 0.037 * Math.sin(this.t * 0.87);
     for (const [site, resident] of this.residents) {
       const data = resident.userData;
       const fighting = encounter?.residentSite === site;
       const facingPlayer = fighting || this.dialogueFocus === resident;
-      const desired = facingPlayer ? Math.atan2(s.x - resident.position.x, s.z - resident.position.z)
+      const shooting = data.shotTime > 0;
+      if (shooting) data.shotTime = Math.max(0, data.shotTime - dt);
+      const desired = shooting ? data.shotYaw : facingPlayer ? Math.atan2(s.x - resident.position.x, s.z - resident.position.z)
         : data.facing ?? resident.rotation.y;
       const delta = desired - resident.rotation.y;
       resident.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-8 * dt));
@@ -1133,18 +1529,30 @@ export class ValeScene {
       resident.position.y = this.siteWorld[site].y + Math.abs(Math.sin(resident.rotation.z)) * .16;
       let pose = 'idle';
       if (!down) {
-        if (data.activity === 1 || fighting && data.travel) pose = 'walk';
+        if (shooting) pose = 'release-shot';
+        else if (data.activity === 1 || data.activity === 3 || fighting && data.travel) pose = 'walk';
         else if (this.t < data.strikeUntil) pose = 'work';
         else if (this.t < data.talkUntil) pose = 'talk';
         else if (!fighting && this.dialogueFocus !== resident && data.activity === 2) pose = 'work';
       }
-      resident.userData.animate?.(pose, dt);
+      resident.userData.animate?.(pose, dt * (data.activity === 3 ? 1.65 : 1));
     }
     for (const { object, floor, actor } of this.townSites.values()) {
       if (floor !== undefined) object.visible = !!s.built;
-      if (actor) actor.userData.animate?.(this.t < actor.userData.talkUntil ? 'talk' : 'idle', dt);
+      if (actor) {
+        if (object.visible) {
+          const ax = object.position.x + actor.position.x;
+          const az = object.position.z + actor.position.z;
+          const nearPlayer = Math.hypot(s.x - ax, s.z - az) < 4.5 || this.t < actor.userData.talkUntil;
+          const desired = nearPlayer ? Math.atan2(s.x - ax, s.z - az) : actor.userData.baseYaw ?? actor.rotation.y;
+          const turnDelta = desired - actor.rotation.y;
+          actor.rotation.y += Math.atan2(Math.sin(turnDelta), Math.cos(turnDelta)) * (1 - Math.exp(-7 * dt));
+        }
+        actor.userData.animate?.(this.t < actor.userData.talkUntil ? 'talk' : 'idle', dt);
+      }
     }
     this.hero.position.set(s.x, s.ground, s.z);
+    this.gatherTool.show(playing ? s.gatherTool : -1);
     const prone = encounter?.player.prone || s.health <= 0;
     this.hero.rotation.z += ((prone ? -Math.PI * 0.5 : 0) - this.hero.rotation.z) * (1 - Math.exp(-10 * dt));
     this.hero.position.y += Math.abs(Math.sin(this.hero.rotation.z)) * 0.19;
@@ -1154,11 +1562,16 @@ export class ValeScene {
     );
     this.hero.rotation.y += turn * (1 - Math.exp(-17 * dt));
     const wet = s.waterDepth > 0.027;
+    const running = !wet && s.speed > (this.hero.userData.pose === 'run' ? 3.65 : 4);
     const pose = prone ? 'idle' : s.roll > 0 ? 'roll' : s.strike > 0 ? 'strike'
       : this.t < this.castUntil ? 'cast' : s.work >= 0 ? 'work'
-      : s.speed > 4 && !wet ? 'run' : s.speed > 0.12 ? 'walk' : 'idle';
-    const pace = wet && pose === 'walk' ? T.MathUtils.clamp(s.speed / 2.75, 0.43, 1) : 1;
-    this.hero.userData.animate?.(pose, dt * pace);
+      : running ? 'run' : s.speed > 0.12 ? 'walk' : 'idle';
+    let pace = 1;
+    if (pose === 'run') pace = T.MathUtils.clamp(s.speed / 4.65, .84, 1.2);
+    if (pose === 'walk') pace = T.MathUtils.clamp(s.speed / (wet ? 2.75 : 3.25), .43, 1.1);
+    // The Work clip lowers the hands halfway through. End each gather cycle at contact.
+    const workPhase = pose === 'work' && s.gatherTool >= 0 ? (s.workFraction + .5) % 1 : undefined;
+    this.hero.userData.animate?.(pose, dt * pace, workPhase);
     this.wadingEvent = this.wading.frame(s, dt, playing);
     const guardTravel = Math.hypot(
       this.guard.position.x - s.guardX,
@@ -1185,6 +1598,12 @@ export class ValeScene {
     this.warning.visible = !!sentinelFighting && this.guard.visible && s.guardHealth > 0 && s.guardPhase === 1;
     this.warning.position.copy(this.guard.position);
     this.warning.position.y += 0.09;
+    if (this.warning.visible) {
+      this.warning.material.opacity = this.river.reduced.matches ? 0.78 : 0.66 + 0.16 * Math.sin(this.t * 5.2);
+    }
+    if (this.combatArea.visible) {
+      this.combatArea.material.opacity = this.river.reduced.matches ? 0.36 : 0.32 + 0.08 * Math.sin(this.t * 2.4);
+    }
     this.fixed.visible = !!s.built;
     this.broken.visible = !s.built;
     this.updateDestination(s, dt, playing);

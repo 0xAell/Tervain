@@ -11,6 +11,22 @@
       "work": "Work"
     }
   },
+  "field-hatchet": {
+    "source": "assets/models/vale-kit/tools/axe.glb",
+    "height": 0.94
+  },
+  "field-pickaxe": {
+    "source": "assets/models/vale-kit/tools/pickaxe.glb",
+    "height": 0.90
+  },
+  "hunting-bow": {
+    "source": "assets/models/vale-kit/tools/bow.glb",
+    "height": 1.46
+  },
+  "field-sickle": {
+    "source": "assets/models/vale-kit/tools/sickle.glb",
+    "height": 0.55
+  },
   "guard": {
     "source": "v0.3/public/models/sentinel.glb",
     "height": 2.14,
@@ -99,7 +115,7 @@
   "reeve": {
     "source": "v0.3/assets/models/glb/cast/npcs/tervain_npc_mara_venn.glb",
     "height": 1.78,
-    "clips": { "idle": "Idle", "talk": "Point" }
+    "clips": { "idle": "Idle", "talk": "Point", "walk": "Walk", "work": "Work" }
   },
   "reedhouse": {
     "source": "assets/models/vale-kit/village/cottage-rillford.glb",

@@ -3,6 +3,10 @@ import { actionIcon } from './action-icons.js';
 const byId = (id) => document.getElementById(id);
 
 export function targetKey(hit) {
+  if (hit?.doorId !== undefined) return 'door:' + hit.doorId;
+  if (hit?.lootId !== undefined) return 'loot:' + hit.lootId;
+  if (hit?.roomAction) return 'room:' + hit.roomAction;
+  if (hit?.livingId) return 'person:' + hit.livingId;
   if (hit?.site !== undefined) return 'site:' + hit.site;
   if (hit?.nodeId !== undefined) return 'node:' + hit.nodeId;
   if (hit?.placementId !== undefined) return 'placement:' + hit.placementId;
@@ -41,6 +45,8 @@ const campaignCues = {
   reeds: ['gather', 'reeds'],
   sign: ['record', 'objective'],
   journal: ['record', 'camp'],
+  shrine: ['record', 'camp'],
+  market: ['storage', 'inventory'],
   bell: ['record', 'bell'],
   inventory: ['storage', 'inventory'],
 };
@@ -62,7 +68,7 @@ export function resourceCue(node) {
 const structures = {
   crate: cue('Open storage', 'storage', 'storage'),
   bench: cue('Use workbench', 'craft', 'craft'),
-  campfire: cue('Rest', 'recovery', 'camp'),
+  campfire: cue('Short rest', 'recovery', 'camp'),
   fence: cue('Manage fence', 'build', 'build'),
 };
 
@@ -84,16 +90,15 @@ export function projectStatus(structure, inventory) {
   };
 }
 
-export function describeTarget(hit, state, world, siteName, activity = () => '', townSites = []) {
+export function describeTarget(hit, state, world, siteName, activity = () => '', townSites = [], benchRestriction = '') {
   if (!targetKey(hit)) return null;
   if (hit.guard) {
     if (!state.built || state.guardHealth <= 0) return null;
     const close = Math.hypot(state.x - state.guardX, state.z - state.guardZ) < 2.1;
     return {
       name: 'Barrow sentinel',
-      detail: 'Still obeying the old flood order. No cart crosses until the bell.',
+      detail: 'A trained guard in mail. The flood post records how to end his watch.',
       ...(close ? cue('Strike', 'offense', 'attack') : cue('Approach', 'movement', 'movement')),
-      meter: [state.guardHealth, 9],
     };
   }
   if (hit.nodeId !== undefined) {
@@ -120,7 +125,6 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
       const status = projectStatus(structure, world.inventory);
       return {
         name: structure.name + ' plan',
-        project: true,
         detail: status.detail,
         action: status.action, tone: status.tone, icon: status.icon, disabled: status.disabled,
         meter: [structure.workDone, structure.workRequired],
@@ -131,11 +135,14 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
     return {
       name: structure.name,
       detail: structure.slot === 'crate' ? (count ? count + (count === 1 ? ' item stored' : ' items stored') : 'Empty')
-        : structure.slot === 'campfire' ? 'Recover health' : '',
+        : structure.slot === 'campfire' ? 'Spend a Hit Die to heal. Long rest is in the journal.' : '',
       ...structureCue(structure.slot),
     };
   }
   const site = hit.site;
+  if (site === 2 && state.objective !== 2 && benchRestriction) {
+    return { name: siteName(site), detail: benchRestriction, ...cue('Workbench closed', 'craft', 'craft'), disabled: true };
+  }
   const landmark = townSites.find((entry) => entry.site === site);
   if (landmark) {
     const [tone, icon] = townCues[site] ?? campaignCues[landmark.slot] ?? ['insight', 'inspect'];
@@ -158,7 +165,6 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
 export function showTarget(info, shortcut = false) {
   const panel = byId('target');
   panel.hidden = !info;
-  panel.classList.toggle('target-project', !!info?.project);
   if (!info) return;
   byId('target-name').textContent = info.name;
   const detail = byId('target-detail');
@@ -166,13 +172,14 @@ export function showTarget(info, shortcut = false) {
   detail.hidden = !info.detail;
   const action = byId('target-action');
   action.dataset.actionTone = info.tone;
+  action.hidden = !info.action;
   action.replaceChildren(actionIcon(info.icon), info.action);
   if (shortcut) {
     const key = document.createElement('kbd');
     key.setAttribute('aria-hidden', 'true');
     key.textContent = 'F';
     action.append(key);
-    action.setAttribute('aria-keyshortcuts', 'F');
+    action.setAttribute('aria-keyshortcuts', 'F E');
   } else action.removeAttribute('aria-keyshortcuts');
   action.disabled = !!info.disabled;
   const meter = byId('target-meter');
@@ -190,7 +197,7 @@ export function nearbyChoice(snapshot, describe, selected, hovered, objectiveSit
   for (let i = 0; i < snapshot.length; i += 2) {
     const hit = { [kinds[snapshot[i]]]: snapshot[i + 1] };
     const info = describe(hit);
-    if (info && !info.disabled) choices.push({ hit, info, key: targetKey(hit) });
+    if (info?.action && !info.disabled && info.action !== 'Inspect') choices.push({ hit, info, key: targetKey(hit) });
   }
   return choices.find(({ key }) => key === targetKey(selected)) ??
     choices.find(({ key }) => key === targetKey(hovered)) ??
@@ -202,16 +209,25 @@ export function showNearby(info) {
   prompt.hidden = !info;
   if (!info) return;
   prompt.dataset.actionTone = info.tone;
+  byId('nearby-icon').replaceChildren(actionIcon(info.icon));
   byId('nearby-verb').textContent = info.action;
   byId('nearby-name').textContent = info.name;
 }
 
+let hoverWidth, hoverHeight, hoverViewport;
+
 export function showHover(info, pointer) {
   const label = byId('target-hover');
-  label.hidden = !info || !pointer;
-  if (label.hidden) return;
-  const text = info.name + (info.detail ? ' · ' + info.detail : '');
-  if (label.textContent !== text) label.textContent = text;
-  label.style.left = Math.min(innerWidth - label.offsetWidth - 8, pointer.x + 13) + 'px';
-  label.style.top = Math.max(8, pointer.y - label.offsetHeight - 8) + 'px';
+  const hidden = !info || !pointer;
+  const measure = !hidden && (label.hidden || label.textContent !== info.name || hoverViewport !== innerWidth);
+  label.hidden = hidden;
+  if (hidden) return;
+  if (measure) {
+    label.textContent = info.name;
+    hoverWidth = label.offsetWidth;
+    hoverHeight = label.offsetHeight;
+    hoverViewport = innerWidth;
+  }
+  label.style.left = Math.min(innerWidth - hoverWidth - 8, pointer.x + 13) + 'px';
+  label.style.top = Math.max(8, pointer.y - hoverHeight - 8) + 'px';
 }

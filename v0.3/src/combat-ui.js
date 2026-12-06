@@ -26,6 +26,37 @@ const shortcuts = {
   Enter: 'end',
 };
 
+const effectNames = {
+  attack: 'Attack',
+  opportunity: 'Opportunity attack',
+  'ally-bow': 'Ally’s shortbow',
+  'ally-sling': 'Ally’s sling',
+  'sacred-flame': 'Sacred Flame',
+  'guiding-bolt': 'Guiding Bolt',
+  'cure-wounds': 'Cure Wounds',
+  grapple: 'Grapple',
+  escape: 'Break free',
+  release: 'Release',
+};
+
+function describeEffect(effect, healthChange) {
+  const { kind, actor, hit, critical } = effect;
+  const name = effectNames[kind];
+  if (!name) return null;
+  const source = actor === 'enemy' ? `Foe · ${name}` : name;
+  if (!hit) {
+    const result = { grapple: 'Failed', escape: 'Failed', 'sacred-flame': 'Evaded' }[kind] ?? 'Missed';
+    return { text: `${source} · ${result}`, tone: 'neutral' };
+  }
+  if (kind === 'release' || kind === 'escape' || kind === 'grapple') {
+    const result = { release: 'Released', escape: 'Escaped', grapple: 'Held' }[kind];
+    return { text: `${source} · ${result}`, tone: actor === 'enemy' ? 'offense' : 'control' };
+  }
+  if (kind === 'cure-wounds') return { text: `${source} · ${healthChange ? `+${healthChange} HP` : 'Healed'}`, tone: 'recovery' };
+  const change = healthChange ? ` · −${healthChange} HP` : '';
+  return { text: `${source} · ${critical ? 'Critical hit' : 'Hit'}${change}`, tone: actor === 'enemy' ? 'offense' : 'impact' };
+}
+
 function element(tag, className, text = '') {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -57,23 +88,29 @@ function initiativeEntry(side) {
   const body = element('div', 'combat-actor-body');
   const name = element('strong', 'combat-actor-name');
   const stats = element('span', 'combat-actor-stats');
+  const equipment = element('span', 'combat-actor-equipment');
   const hp = element('meter', 'combat-actor-health');
   hp.min = 0;
-  body.append(name, stats, hp);
+  body.append(name, stats, equipment, hp);
   item.append(initiative, body);
-  return { item, initiative, name, stats, hp };
+  return { item, initiative, name, stats, equipment, hp };
 }
 
 function updateActor(entry, actor, active) {
-  const values = [actor.name, actor.initiative, actor.hp, actor.maxHp, actor.ac, active].join('|');
+  const values = [actor.name, actor.initiative, actor.hp, actor.maxHp, actor.ac, actor.equipment, actor.athletics, active].join('|');
   if (entry.values === values) return;
   entry.values = values;
   write(entry.name, actor.name);
   write(entry.initiative, String(actor.initiative));
   entry.initiative.setAttribute('aria-label', `Initiative ${actor.initiative}`);
-  write(entry.stats, `HP ${actor.hp} / ${actor.maxHp} · AC ${actor.ac}`);
+  write(entry.stats, `${actor.hp}/${actor.maxHp} HP · ${actor.ac} AC`);
+  entry.stats.setAttribute('aria-label', `${actor.hp} of ${actor.maxHp} hit points, armor class ${actor.ac}`);
+  write(entry.equipment, actor.equipment || '');
+  entry.equipment.title = actor.athletics != null ? `${actor.equipment} · Athletics ${actor.athletics >= 0 ? '+' : ''}${actor.athletics}` : '';
+  entry.equipment.hidden = !actor.equipment;
   entry.hp.max = actor.maxHp;
   entry.hp.value = actor.hp;
+  entry.item.style.setProperty('--health-ratio', String(actor.hp / actor.maxHp));
   entry.hp.setAttribute('aria-label', `${actor.name} health`);
   entry.item.classList.toggle('is-active', active);
   if (active) entry.item.setAttribute('aria-current', 'true');
@@ -118,7 +155,7 @@ function disclosure(id, label, tone, icon, command = false) {
 }
 
 function createSpellMenu(act) {
-  const { menu } = disclosure('combat-spells', 'Spells', 'magic', 'spellbook', true);
+  const { menu, toggle } = disclosure('combat-spells', 'Spells', 'magic', 'spellbook', true);
   const list = element('div', 'combat-spell-list');
   list.setAttribute('role', 'group');
   list.setAttribute('aria-label', 'Combat spells');
@@ -144,6 +181,7 @@ function createSpellMenu(act) {
     button.append(combatIcon(action), text);
     button.addEventListener('click', () => {
       menu.open = false;
+      toggle.focus({ preventScroll: true });
       act(action);
     });
     const row = { button, description, reason };
@@ -155,9 +193,10 @@ function createSpellMenu(act) {
   function update({ spells, spellSlots, maxSpellSlots, targetRangeHexes }) {
     for (const spell of spells) {
       const { button, description, reason } = buttons.get(spell.id) ?? addSpell(spell);
-      const cost = spell.level === 0 ? 'Cantrip' : '1 level 1 slot';
+      const cost = spell.level === 0 ? 'Cantrip' : '1 spell slot';
       const range = spell.target === 'self' ? 'Self' : `Within ${spell.rangeHexes} hexes`;
-      write(description, `1 action · ${cost} · ${range}. ${spell.summary}`);
+      write(description, `${cost} · ${range}. ${spell.summary}`);
+      button.title = 'Costs 1 action.';
       button.disabled = !spell.available;
       reason.hidden = !spell.reason;
       write(reason, spell.reason || '');
@@ -168,7 +207,7 @@ function createSpellMenu(act) {
 
   list.append(slots);
   menu.append(list);
-  return { menu, update };
+  return { menu, toggle, update };
 }
 
 function contextFor(encounter, playerTurn, move) {
@@ -178,26 +217,27 @@ function contextFor(encounter, playerTurn, move) {
     const outcome = enemy.stable ? 'unconscious' : enemy.dead ? 'dead' : '';
     return writing?.responses[outcome] ?? `${enemy.name} defeated.`;
   }
-  if (phase === 'defeat') return player.stable ? 'The traveler is stable at 0 HP.' : 'The traveler fell.';
+  if (phase === 'defeat') return player.stable ? 'You come to after four hours, still hurt.' : 'Eight hours pass before you wake on the west bank.';
   if (player.hp === 0) {
     if (player.stable) return 'Stable at 0 HP.';
     return `Death saves · ${player.deathSuccesses ?? 0} succeeded, ${player.deathFailures ?? 0} failed.`;
   }
-  if (!playerTurn) return `${enemy.name} is taking a turn.`;
+  if (!playerTurn) return '';
   if (moving) return 'Moving…';
   if (move) return `Move ${move.hexes} ${move.hexes === 1 ? 'hex' : 'hexes'} · ${player.remainingHexes - move.hexes} left`;
   if (hint) return hint;
-  if (encounter.grappled) return 'Grappled. Use Tactics to break free.';
-  if (encounter.holding) return `Holding ${enemy.name}. Release between steps for free.`;
-  if (player.prone) return `Prone. Stand for ${encounter.standHexes} movement.`;
-  if (!player.action) return player.remainingHexes > 0 ? 'You can still move before ending your turn.' : 'End your turn.';
+  if (encounter.canWithdraw) return 'You can get away. Withdraw under Tactics.';
+  if (encounter.grappled) return 'Grappled. Break free under Tactics.';
+  if (encounter.holding) return `Holding ${enemy.name}. Release is free.`;
+  if (player.prone) return `Prone. Stand costs ${encounter.standHexes} movement.`;
+  if (!player.action) return player.remainingHexes > 0 ? 'You can still move.' : '';
   if (!canAttack && (encounter.canSacredFlame || encounter.canGuidingBolt))
-    return 'Cast from here or step into melee reach.';
-  if (!canAttack) return 'Move to a hex beside your opponent to attack.';
-  return '';
+    return encounter.cells.length ? 'Cast from here, or move beside your foe.' : 'Cast from here.';
+  if (!canAttack) return encounter.cells.length ? 'Choose a highlighted hex to move.' : 'Out of melee reach.';
+  return Number.isInteger(encounter.strikeChance) ? `${encounter.strikeChance}% chance to hit with your weapon` : '';
 }
 
-export function createCombatUI(root, { act }) {
+export function createCombatUI(root, { act, onInspectEnemy }) {
   const panel = element('section', 'turn-combat');
   panel.id = 'turn-combat';
   panel.setAttribute('aria-label', 'Turn-based combat');
@@ -209,17 +249,24 @@ export function createCombatUI(root, { act }) {
   const order = element('ol', 'combat-order');
   order.setAttribute('aria-label', 'Initiative order');
   const actors = { player: initiativeEntry('player'), enemy: initiativeEntry('enemy') };
+  const inspectEnemy = element('button', 'combat-inspect-enemy');
+  inspectEnemy.type = 'button';
+  inspectEnemy.setAttribute('aria-controls', 'enemy-assessment');
+  inspectEnemy.append(combatIcon('insight'));
+  inspectEnemy.addEventListener('click', onInspectEnemy);
+  actors.enemy.item.append(inspectEnemy);
   initiative.append(roundLabel, order);
 
   const dock = element('div', 'combat-dock');
   const tools = element('div', 'combat-tools');
   const spellMenu = createSpellMenu(act);
-  const { menu: log, toggle: logToggle } = disclosure('combat-log', 'Combat log', 'record', 'combat-log');
+  const { menu: log, toggle: logToggle } = disclosure('combat-log', 'Rolls', 'record', 'combat-log');
   logToggle.setAttribute('aria-label', 'Combat log');
   const history = element('ol', 'combat-log-entries');
   log.append(history);
   tools.append(log);
 
+  const header = element('div', 'combat-header');
   const turnState = element('div', 'combat-turn-state');
   const turnLabel = element('strong', 'combat-turn-label');
   turnLabel.setAttribute('aria-live', 'polite');
@@ -227,6 +274,7 @@ export function createCombatUI(root, { act }) {
   const actionStatus = element('span', 'combat-resource');
   const reactionStatus = element('span', 'combat-resource');
   turnState.append(turnLabel, movement, actionStatus);
+  header.append(turnState, tools);
 
   const actionBar = element('div', 'combat-actions');
   actionBar.id = 'combat-actions';
@@ -236,38 +284,53 @@ export function createCombatUI(root, { act }) {
   const tacticList = element('div', 'combat-tactic-list');
   tacticList.setAttribute('role', 'group');
   tacticList.setAttribute('aria-label', 'Combat tactics');
-  const useTactic = (action) => { tactics.open = false; act(action); };
+  const useTactic = (action) => {
+    if (tactics.open) {
+      tactics.open = false;
+      tacticsToggle.focus({ preventScroll: true });
+    }
+    act(action);
+  };
   const actions = Object.fromEntries(commands.map((command) =>
     [command[0], createAction(...command, command[0] === 'attack' ? act : useTactic)]));
   actions.end = createAction('end', 'End turn', 'Enter', 'turn', 'Let the next combatant take a turn.',
-    (action) => act(panel.dataset.phase === 'victory' ? 'continue' : action), 'end-turn');
-  actions.end.button.classList.add('combat-primary');
-  actions.retry = createAction('retry', 'Retry encounter', '', 'turn', 'Return to the encounter checkpoint.', act);
-  actions.retry.button.classList.add('combat-primary');
+    (action) => {
+      tactics.open = false;
+      spellMenu.menu.open = false;
+      act(panel.dataset.phase === 'victory' ? 'continue' : action);
+    }, 'end-turn');
+  actions.retry = createAction('retry', 'Get back up', '', 'recovery', 'Time passes. Your wounds and spent magic remain.', act);
+  actions.loot = createAction('loot', 'Loot', 'F', 'storage', 'Walk to the body and take what fits in your pack.', act, 'inventory');
+  actions.withdraw = createAction('withdraw', 'Withdraw', '', 'movement', 'Fall back to safety to leave the encounter.', useTactic, 'exit');
+  actions.retry.button.classList.add('combat-emphasis');
   const grappleActions = grappleCommands.map(([action, label, available, tone, help, icon]) => ({
     button: createAction(action, label, '', tone, help, useTactic, icon).button,
     available,
   }));
   tacticList.append(...commands.slice(1).map(([id]) => actions[id].button),
-    ...grappleActions.map(({ button }) => button), reactionStatus);
+    ...grappleActions.map(({ button }) => button), actions.withdraw.button, reactionStatus);
   tactics.append(tacticList);
-  actionBar.append(actions.attack.button, spellMenu.menu, tactics, actions.end.button, actions.retry.button);
+  actionBar.append(actions.attack.button, spellMenu.menu, tactics, actions.loot.button, actions.end.button, actions.retry.button);
 
-  const notes = element('div', 'combat-notes');
   const context = element('p', 'combat-context');
   context.id = 'combat-context';
   const latest = element('p', 'combat-latest');
   latest.id = 'combat-latest';
   latest.setAttribute('role', 'status');
-  latest.setAttribute('aria-live', 'polite');
-  notes.append(context, latest);
-  dock.append(tools, turnState, actionBar, notes);
+  const spoken = element('span', 'combat-caption');
+  const resultLabel = element('span', 'combat-resolution');
+  latest.append(spoken, resultLabel);
+  latest.hidden = true;
+  initiative.append(latest);
+  dock.append(header, actionBar, context);
   panel.append(initiative, dock);
   root.append(panel);
 
   let previousOrder = '';
   let previousLog = '';
-  let latestEvent = '';
+  let resolution;
+  let resolutionTimer;
+  let caption = '';
   let voiceCaptionTimer;
   let displayed;
   let preview;
@@ -285,14 +348,29 @@ export function createCombatUI(root, { act }) {
     updateContext();
   }
 
-  function setVoiceCaption(text) {
-    clearTimeout(voiceCaptionTimer);
-    voiceCaptionTimer = undefined;
-    write(latest, text || latestEvent);
-    if (text) voiceCaptionTimer = setTimeout(() => setVoiceCaption(''), 4500);
+  function updateLatest() {
+    write(spoken, caption);
+    write(resultLabel, resolution?.text || '');
+    latest.dataset.resultTone = resolution?.tone || 'neutral';
+    latest.hidden = !caption && !resolution;
   }
 
-  function update(encounter) {
+  function setVoiceCaption(text) {
+    clearTimeout(voiceCaptionTimer);
+    caption = text;
+    updateLatest();
+    voiceCaptionTimer = text ? setTimeout(() => setVoiceCaption(''), 4500) : undefined;
+  }
+
+  function showResolution(result) {
+    clearTimeout(resolutionTimer);
+    resolution = result;
+    updateLatest();
+    if (result) resolutionTimer = setTimeout(() => showResolution(null), 2600);
+  }
+
+  function update(encounter, hasLoot = false) {
+    const previous = displayed;
     displayed = encounter;
     const visible = !!encounter && encounter.phase !== 'inactive';
     panel.hidden = !visible;
@@ -303,6 +381,7 @@ export function createCombatUI(root, { act }) {
       tactics.open = false;
       preview = null;
       if (voiceCaptionTimer) setVoiceCaption('');
+      if (resolution) showResolution(null);
       return;
     }
 
@@ -322,17 +401,19 @@ export function createCombatUI(root, { act }) {
     }
     updateActor(actors.player, player, playerTurn);
     updateActor(actors.enemy, enemy, active && turn === 'enemy');
+    inspectEnemy.hidden = !active;
+    inspectEnemy.setAttribute('aria-label', 'Inspect ' + enemy.name);
+    inspectEnemy.title = 'Inspect ' + enemy.name;
     write(roundLabel, `Round ${round}`);
-    write(turnLabel, playerTurn ? 'Your turn' : active ? 'Enemy turn' : 'Combat ended');
-    for (const slot of [movement, actionStatus, reactionStatus]) slot.hidden = !active;
-    if (active) {
+    write(turnLabel, playerTurn ? 'Your turn' : active ? 'Foe’s turn' : phase === 'victory' ? 'Victory' : 'Defeat');
+    movement.hidden = actionStatus.hidden = !playerTurn || player.hp === 0;
+    reactionStatus.hidden = !active;
+    if (playerTurn) {
       const hexes = player.remainingHexes;
       write(movement, `${hexes} ${hexes === 1 ? 'hex' : 'hexes'} left`);
-      write(actionStatus, player.action ? 'Action ready' : 'Action spent');
-      write(reactionStatus, player.reaction ? 'Reaction ready' : 'Reaction spent');
-      actionStatus.classList.toggle('is-spent', !player.action);
-      reactionStatus.classList.toggle('is-spent', !player.reaction);
+      write(actionStatus, player.action ? '1 action' : 'Action spent');
     }
+    write(reactionStatus, player.reaction ? 'Reaction ready' : 'Reaction spent');
 
     for (const [action] of commands) {
       const button = actions[action].button;
@@ -345,18 +426,44 @@ export function createCombatUI(root, { act }) {
       button.hidden = !active || !encounter[available];
       button.disabled = moving;
     }
+    actions.withdraw.button.hidden = !playerTurn;
+    actions.withdraw.button.disabled = !encounter.canWithdraw;
+    actions.withdraw.button.title = encounter.residentSite < 0
+      ? 'Fall back across the west end of the bridge to withdraw.'
+      : 'Break free and put four hexes between you and your opponent.';
     tactics.hidden = !active;
     if (!active) tactics.open = false;
     tacticsToggle.dataset.actionTone = encounter.grappled || player.prone ? 'defense' : 'movement';
     actionBar.classList.toggle('is-outcome', !active);
     actions.end.button.hidden = phase === 'defeat';
     actions.end.button.disabled = active && (!playerTurn || moving);
+    const recover = canAct && (encounter.canEscape || (player.prone && player.remainingHexes >= encounter.standHexes));
+    const melee = canAct && canAttack && !recover;
+    const cast = canAct && !melee && !recover && encounter.spells?.some(({ available }) => available);
+    tacticsToggle.classList.toggle('combat-emphasis', recover || encounter.canWithdraw);
+    actions.attack.button.classList.toggle('combat-emphasis', melee);
+    spellMenu.toggle.classList.toggle('combat-emphasis', !!cast);
+    actions.end.button.classList.toggle('combat-emphasis', phase === 'victory' || (canAct && !player.action));
     write(actions.end.label, phase === 'victory' ? 'Continue' : 'End turn');
     const endIcon = combatIconSource(phase === 'victory' ? 'exit' : 'end-turn');
     if (actions.end.icon.getAttribute('src') !== endIcon) actions.end.icon.src = endIcon;
     actions.end.button.title = phase === 'victory' ? 'Return to exploring the Vale.' : 'Let the next combatant take a turn.';
     actions.retry.button.hidden = phase !== 'defeat';
+    actions.loot.button.hidden = phase !== 'victory' || !hasLoot;
+    actions.loot.button.classList.toggle('combat-emphasis', hasLoot && phase === 'victory');
+    if (hasLoot && phase === 'victory') actions.end.button.classList.remove('combat-emphasis');
+    write(actions.retry.label, encounter.recoverLabel || 'Get back up');
     updateContext();
+
+    if (previous?.phase === 'active') {
+      const lastId = previous.effects?.at(-1)?.id ?? 0;
+      const fresh = (encounter.effects ?? []).filter(({ id }) => id > lastId);
+      const effect = fresh.at(-1);
+      if (effect) {
+        const change = fresh.length === 1 ? Math.abs(encounter[effect.target].hp - previous[effect.target].hp) : 0;
+        showResolution(describeEffect(effect, change));
+      }
+    }
 
     const entries = (encounter.log ?? []).map((event) => typeof event === 'string' ? event : event.message);
     const oath = enemy.name === 'Barrow sentinel'
@@ -367,8 +474,6 @@ export function createCombatUI(root, { act }) {
       const recent = entries.slice(-12).reverse();
       if (oath) recent.unshift(oath);
       history.replaceChildren(...recent.map((line) => element('li', '', line)));
-      latestEvent = entries.at(-1) ?? '';
-      if (!voiceCaptionTimer) write(latest, latestEvent);
       previousLog = logKey;
     }
   }
@@ -379,7 +484,8 @@ export function createCombatUI(root, { act }) {
         event.target.matches('input, textarea, select') ||
         event.target.closest('#combat-spells, #combat-tactics, #combat-log') ||
         (event.code === 'Enter' && event.target.closest('button, summary, a')))) return false;
-    const action = shortcuts[event.code];
+    const action = event.code === 'KeyF' && displayed?.phase === 'victory' && !actions.loot.button.hidden
+      ? 'loot' : shortcuts[event.code];
     if (!action) return false;
     if (!event.repeat) {
       const button = actions[action].button;
@@ -389,5 +495,10 @@ export function createCombatUI(root, { act }) {
     return true;
   }
 
-  return { update, handleKey, setVoiceCaption, previewMove };
+  function markInspected(inspected) {
+    const expanded = String(!!inspected);
+    if (inspectEnemy.getAttribute('aria-expanded') !== expanded) inspectEnemy.setAttribute('aria-expanded', expanded);
+  }
+
+  return { update, handleKey, setVoiceCaption, previewMove, inspectionHost: initiative, markInspected };
 }

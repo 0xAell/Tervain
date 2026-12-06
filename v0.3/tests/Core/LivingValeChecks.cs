@@ -1,0 +1,188 @@
+using System;
+using System.Linq;
+using System.Numerics;
+using System.Text.Json;
+using Tervain;
+
+internal static class LivingValeChecks
+{
+    static Save Snapshot(Journey game) => JsonSerializer.Deserialize(game.SaveGame(), SaveContext.Default.Save);
+    static Journey Restore(Save save) => Journey.Load(JsonSerializer.Serialize(save, SaveContext.Default.Save));
+    static ValeLivingView Read(Journey game) => JsonSerializer.Deserialize(game.ReadLivingVale(), LivingValeDisplayContext.Default.ValeLivingView);
+    static ValeLivingGood Good(ValeLivingView view, string id) => view.Goods.Single(good => good.Id == id);
+    static ValeLivingActor Actor(ValeLivingView view, string id) => view.Actors.Single(actor => actor.Id == id);
+
+    static Journey At(double time, bool market = false, bool bell = false)
+    {
+        var original = Snapshot(new Journey());
+        var point = market ? Vale.Sites[34].Approach : Vale.Arrival;
+        return Restore(original with
+        {
+            X = point.X, Z = point.Y, Hp = 8, Built = bell, Bell = bell, GuardDown = bell,
+            ResidentClock = original.ResidentClock with { Hours = time },
+            World = new SavedWorld([new("wood", 9)], [], []), LivingVale = null,
+        });
+    }
+
+    static Journey Advance(Journey game, double hour)
+    {
+        var save = Snapshot(game);
+        return Restore(save with { ResidentClock = save.ResidentClock with { Hours = hour } });
+    }
+
+    static void CheckMarketTraffic(bool repaired, Action<bool, string> check)
+    {
+        // Use the live clock and the public cast view, including normal route-cache invalidation.
+        var game = Advance(At(12, bell: repaired), 24);
+        var market = Vale.Sites[Journey.LivingMarketSite];
+        ValeLivingActor[] previous = [];
+        int peakShoppers = 0;
+        float closestIdlePair = float.MaxValue, longestStep = 0;
+        bool standable = true, pilgrimEntered = false, courierEntered = false, pilgrimCrossed = false;
+        for (int minute = 0; minute < 1440; minute++)
+        {
+            var people = Read(game).Actors;
+            int visitors = 0;
+            for (int i = 0; i < people.Length; i++)
+            {
+                var actor = people[i];
+                if (!actor.Visible) continue;
+                var feet = new Vector2(actor.X, actor.Z);
+                standable &= float.IsFinite(game.LivingStep(feet, feet));
+                if (Vector2.Distance(feet, market.At) < 2.3f) visitors++;
+                pilgrimCrossed |= actor.Id == "pilgrim" && actor.X > 10;
+                if (previous.Length > 0 && previous[i].Visible)
+                    longestStep = Math.Max(longestStep, Vector2.Distance(feet, new(previous[i].X, previous[i].Z)));
+                else if (actor.X < -18)
+                {
+                    pilgrimEntered |= actor.Id == "pilgrim";
+                    courierEntered |= actor.Id == "runner";
+                }
+                if (actor.Moving) continue;
+                foreach (var neighbor in people.Take(i).Where(person => person.Visible && !person.Moving))
+                    closestIdlePair = Math.Min(closestIdlePair, Vector2.Distance(feet, new(neighbor.X, neighbor.Z)));
+            }
+            peakShoppers = Math.Max(peakShoppers, visitors);
+            previous = people;
+            for (int tenth = 0; tenth < 10; tenth++) game.AdvanceResidentCombatClock();
+        }
+        string crossing = repaired ? "repaired" : "broken";
+        check(peakShoppers <= 3 && closestIdlePair >= .80f,
+            $"a full day with the {crossing} crossing keeps the counter clear (peak {peakShoppers}) and leaves standing room ({closestIdlePair:F2} m)");
+        check(standable && longestStep < 1.5f && pilgrimEntered && courierEntered && pilgrimCrossed == repaired,
+            $"every visible errand on the {crossing} crossing stays on walkable ground without teleporting (longest one-minute step {longestStep:F2} m), and travelers enter by road");
+    }
+
+    internal static void Run(Action<bool, string> check)
+    {
+        CheckMarketTraffic(false, check);
+        CheckMarketTraffic(true, check);
+        var opening = Read(new Journey());
+        check(opening.MarketOpen && Actor(opening, "trader").Visible && Good(opening, "herbs").Stock == 2 &&
+            opening.Actors.Select(actor => actor.People).Distinct().Count() >= 5,
+            "Westbank opens with a staffed market, available stock and a mixed cast");
+        check(!Good(opening, "herbs").CanBarter, "the player cannot trade with the open stall from a distance");
+
+        var midmorning = Read(At(10.5));
+        bool LookingAt(string id, int site)
+        {
+            var person = Actor(midmorning, id);
+            var direction = Vector2.Normalize(Vale.Sites[site].At - new Vector2(person.X, person.Z));
+            return !person.Moving && Vector2.Dot(new(MathF.Sin(person.Yaw), MathF.Cos(person.Yaw)), direction) > .99f;
+        }
+        check(LookingAt("runner", 7) && LookingAt("pilgrim", 33) && LookingAt("trader", Journey.LivingMarketSite),
+            "the courier reads the board, the pilgrim faces the shrine and the keeper attends the counter");
+
+        var waiting = At(17.1, market: true);
+        check(waiting.WaitAtLivingMarket() && Math.Abs(Read(waiting).Hour - 18.1) < .001 && !Read(waiting).MarketOpen &&
+            !new Journey().WaitAtLivingMarket(), "waiting at a reachable stall advances the common clock and crosses closing time");
+
+        const int bakeDay = 48;
+        var beforeBake = At(bakeDay + 7.40);
+        var onTheWay = Advance(beforeBake, bakeDay + 7.50);
+        var baker = Actor(Read(onTheWay), "baker");
+        var oven = Read(Advance(onTheWay, bakeDay + 7.75));
+        check(baker is { Carry: "bread", CarryCount: 6, Moving: true } && Good(Read(onTheWay), "bread").Stock == 0 &&
+            Read(onTheWay).Grain == Read(beforeBake).Grain - 3 && Read(onTheWay).Fuel == Read(beforeBake).Fuel - 2 &&
+            Good(oven, "bread").Stock == baker.CarryCount && oven.Grain == Read(onTheWay).Grain && oven.Fuel == Read(onTheWay).Fuel,
+            "Merrit bakes, carries and sells the same batch while the oven pays for it once");
+        var legacyBake = Snapshot(beforeBake);
+        var restoredBake = Read(Restore(legacyBake with { ResidentClock = legacyBake.ResidentClock with { Hours = bakeDay + 7.50 },
+            LivingVale = legacyBake.LivingVale with { ThroughMinute = bakeDay * 60 + 450 } }));
+        check(Actor(restoredBake, "baker").CarryCount == 6 && restoredBake.Grain == Read(onTheWay).Grain,
+            "baking and carrying also line up when upgrading in the middle of the baker’s morning walk");
+
+        var morning = At(7.85, market: true);
+        var bringing = Read(morning);
+        var hunter = Actor(bringing, "hunter");
+        check(hunter is { Moving: true, Carry: "rabbit", CarryCount: 3 } &&
+            Vale.CanStand(new Vector2(hunter.X, hunter.Z), false),
+            "the hunter visibly carries three rabbits over a legal walking route before delivery");
+        var delivered = Advance(morning, 8.20);
+        var atStall = Read(delivered);
+        check(Good(atStall, "rabbit").Stock == 3 && Actor(atStall, "hunter").CarryCount == 0 &&
+            atStall.Events.Any(e => e is { Kind: "delivery", Actor: "hunter", Good: "rabbit", Quantity: 3 }),
+            "the hunter unloads real stock at the same time the visible load leaves their hands");
+
+        var afterPurchases = Advance(delivered, 14.0);
+        var afternoon = Read(afterPurchases);
+        check(afternoon.Events.Count(e => e.Kind == "purchase") == 3 &&
+            Good(afternoon, "bread").Stock == Good(atStall, "bread").Stock - 3 && Good(afternoon, "rabbit").Stock == 2 &&
+            Actor(afternoon, "wayfarer").Condition == "Relieved",
+            "three separate households deplete real goods and the common loaf changes Ruth’s condition");
+        var beforeLoaf = Advance(delivered, 13 + 12d / 60);
+        var afterReserve = Advance(beforeLoaf, 13 + 14d / 60);
+        var afterCollection = Advance(afterReserve, 13 + 24d / 60);
+        check(!Read(beforeLoaf).CommonLoafReserved && Read(afterReserve).CommonLoafReserved && !Read(afterCollection).CommonLoafReserved &&
+            Good(Read(afterReserve), "bread").Stock == Good(Read(beforeLoaf), "bread").Stock - 1 &&
+            Good(Read(afterCollection), "bread").Stock == Good(Read(afterReserve), "bread").Stock &&
+            Actor(Read(afterCollection), "wayfarer") is { Carry: "bread", CarryCount: 1 } &&
+            Read(afterCollection).Events.Count(e => e.Kind == "gift") == 1,
+            "Merrit reserves one loaf from the counter and Ruth collects the same loaf without reducing stock again");
+        var oldPickup = Restore(Snapshot(beforeLoaf) with { ResidentClock = Snapshot(beforeLoaf).ResidentClock with { Hours = 13.30 },
+            LivingVale = Snapshot(beforeLoaf).LivingVale with { ThroughMinute = 798 } });
+        var migratedLoaf = Read(Advance(oldPickup, 13.40));
+        check(migratedLoaf.Events.Count(e => e.Kind == "gift") == 1 &&
+            Good(migratedLoaf, "bread").Stock == Good(Read(beforeLoaf), "bread").Stock - 1,
+            "a save made during the common loaf errand still gives Ruth one loaf after upgrading");
+        check(afternoon.Events.Any(e => e.Kind == "rent" && e.Actor == "landlord") &&
+            Snapshot(afterPurchases).LivingVale.Purses.Sum() == Snapshot(delivered).LivingVale.Purses.Sum(),
+            "rent, purchases and delivery pay move existing pennies between the day's households");
+        var noonReload = Read(Restore(Snapshot(afterPurchases)));
+        check(Good(noonReload, "rabbit").Stock == 2 && noonReload.Events.SequenceEqual(afternoon.Events),
+            "reloading at the same hour does not replay the morning’s payments or deliveries");
+
+        int wood = afterPurchases.Timber, herbStock = Good(afternoon, "herbs").Stock;
+        check(Good(afternoon, "herbs").CanBarter && afterPurchases.BarterLivingVale("herbs") &&
+            afterPurchases.Timber == wood - 2 && Good(Read(afterPurchases), "herbs").Stock == herbStock - 1 &&
+            Read(afterPurchases).Fuel == afternoon.Fuel + 2 &&
+            Snapshot(afterPurchases).World.Inventory.Single(item => item.Id == "herb").Count == 1,
+            "barter fuels the next bake, adds a real herb and takes the same bundle out of the stall");
+        var evening = Advance(afterPurchases, 19.25);
+        check(!Read(evening).MarketOpen && !evening.BarterLivingVale("bread") && evening.Hp == 8 &&
+            evening.Timber == afterPurchases.Timber,
+            "after closing, a rejected barter spends no timber and does not heal the player");
+
+        var late = At(48 + 20.5, market: true, bell: true);
+        var theft = Read(late);
+        var watch = Read(Advance(late, 72 + 7.6));
+        check(theft.Events.Any(e => e.Kind == "theft" && e.Actor == "prowler") &&
+            watch.Events.Any(e => e.Kind == "patrol" && e.Actor == "guard") &&
+            Actor(watch, "guard").Activity.Contains("missing loaf"),
+            "a stolen loaf removes stock and changes the next morning’s actual patrol schedule");
+        var dusk = Snapshot(At(18, market: true));
+        var withComplaint = Restore(dusk with { Residents = dusk.Residents with { Reports = [new(6, 5, "assault", 17, Filed: true)] } });
+        var afterComplaint = Read(Advance(withComplaint, 24 + 7.60));
+        var withSettlement = Restore(dusk with { Residents = dusk.Residents with { Reports = [new(6, 5, "assault", 17, Filed: true, Settled: true)] } });
+        var afterSettlement = Read(Advance(withSettlement, 24 + 7.60));
+        check(afterComplaint.Events.Any(e => e.Kind == "patrol" && e.Text.Contains("complaint")) &&
+            Actor(afterComplaint, "guard").Activity.Contains("complaints") &&
+            !afterSettlement.Events.Any(e => e.Kind == "patrol" && e.Text.Contains("complaint")),
+            "a filed, unsettled assault complaint brings Ossa onto the notice lane the next morning");
+        var afterBell = At(7.6, bell: true);
+        var beyond = Read(Advance(afterBell, 24 + 14.8));
+        check(Actor(beyond, "pilgrim") is { Visible: true, X: > 9 } &&
+            Actor(beyond, "pilgrim").Activity.Contains("Rillford"),
+            "opening the crossing sends the next day's pilgrims through the bridge to Rillford");
+    }
+}

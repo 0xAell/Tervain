@@ -14,7 +14,8 @@ public sealed record SavedResidentSocial(int Site, int Trust, double CharmUntil,
     bool Apologized, bool Assaulted, double RecoverAt, bool Dead, string FlirtOutcome, SavedResidentRoll[] Rolls,
     double VerifyClaimAt = 0, bool ClaimExposed = false, bool WitnessedAssault = false, string WitnessedOutcome = null);
 
-public sealed record SavedResidents(uint RandomState = 0, SavedResidentSocial[] Entries = null);
+public sealed record SavedResidents(uint RandomState = 0, SavedResidentSocial[] Entries = null, SavedWestbankReport[] Reports = null,
+    SavedResidentGrapple Grapple = null);
 
 internal sealed record ResidentSocialView(int Site, string Disposition, int Trust, bool Charmed, string Status,
     bool HasProperty, string Property, string[] Actions, bool KnowsCharmed, int SpellSlots,
@@ -89,7 +90,12 @@ public sealed partial class Journey
 
     internal void AdvanceResidentSocial()
     {
-        foreach (var resident in socialResidents) RefreshResidentSocial(resident);
+        foreach (var resident in socialResidents)
+        {
+            RefreshResidentSocial(resident);
+            DiscoverWestbankKilling(resident);
+        }
+        AdvanceWestbankRumors();
     }
 
     void RefreshResidentSocial(ResidentState resident)
@@ -122,11 +128,17 @@ public sealed partial class Journey
         Dirty = true;
     }
 
+    void RepairTrustAfterTheft(ResidentState resident)
+    {
+        if (resident.Apologized && resident.ViolenceMemory == null && TheftComplaint(resident.Site) is { Settled: true })
+            ChangeResidentTrust(resident, 1);
+    }
+
     static bool IsResidentRoll(string action) => action is "check" or "persuade" or "deceive" or "flirt" or "charm" or "steal";
 
     IEnumerable<string> ResidentOptions(ResidentState resident)
     {
-        if (CombatLocked || resident.Condition != "well") yield break;
+        if (CombatLocked || resident.Condition != "well" || HeldResidentSite >= 0) yield break;
         if (resident.ViolenceMemory != null)
         {
             if (resident.HasProperty) yield return "return-property";
@@ -148,7 +160,7 @@ public sealed partial class Journey
         if (SharedSpellSlots > 0 && !resident.Rolls.ContainsKey("charm")) yield return "charm";
         if (resident.HasProperty) yield return "return-property";
         if (!resident.Apologized && resident.Trust < 0) yield return "apologize";
-        yield return "grapple";
+        if (GripAvailable) yield return "grapple";
         yield return "fight";
     }
 
@@ -202,6 +214,7 @@ public sealed partial class Journey
         if (resident == null) return Reply("not-available");
         RefreshResidentSocial(resident);
         if (CombatLocked) return Reply("combat-active");
+        if (HeldResidentSite >= 0) return Reply("not-available");
         if (resident.Condition != "well") return Reply(resident.Condition);
         if (!ResidentInReach(resident, action)) return Reply("out-of-reach");
         if (resident.ViolenceMemory != null && action != "return-property")
@@ -243,7 +256,11 @@ public sealed partial class Journey
                 if (!TrySpendSharedSpellSlot()) return Reply("no-spell-slots");
                 var save = MakeResidentRoll(resident, action, "Wisdom save", resident.Wisdom, DndEncounter.SpellSaveDc,
                     targetRoll: true);
-                if (!save.Success) resident.CharmUntil = ResidentTimeHours + 1;
+                if (!save.Success)
+                {
+                    resident.CharmUntil = ResidentTimeHours + 1;
+                    RecordFateDeed("coercion", site);
+                }
                 return Reply(save.Success ? "charm-resisted" : "charm-applied", save);
             case "steal":
                 // A wary resident is watching the traveler's hands. Passive Advantage adds five.
@@ -252,45 +269,59 @@ public sealed partial class Journey
                 EndResidentCharm(resident);
                 if (!steal.Success)
                 {
-                    ChangeResidentTrust(resident, -2);
+                    resident.Trust = Math.Max(-4, Math.Min(-2, resident.Trust - 2));
+                    ScheduleWestbankReport(WestbankTheft, site, site);
                     return Reply("theft-caught", steal);
                 }
                 resident.HasProperty = true;
+                RecordFateDeed("theft", site);
                 Changed();
                 return Reply("property-taken", steal);
             case "return-property":
                 resident.HasProperty = false;
+                RecordFateDeed("return-property", site);
                 bool underThreat = resident.ViolenceMemory != null;
                 if (!underThreat) ChangeResidentTrust(resident, 1);
                 Changed();
                 return Reply(underThreat ? "property-returned-under-threat" : "property-returned");
             case "apologize":
                 resident.Apologized = true;
-                ChangeResidentTrust(resident, 2);
+                if (TheftComplaint(site) != null) RepairTrustAfterTheft(resident);
+                else ChangeResidentTrust(resident, 1);
+                Dirty = true;
                 return Reply("apology-accepted");
             case "grapple":
+                return AttemptResidentGrapple(resident);
             case "fight":
                 Vector2 assaultAt = ResidentPosition(site);
                 Vector2 attackerAt = Player;
-                if (!BeginResidentCombat(site, action == "grapple")) return Reply("not-available");
-                EndResidentCharm(resident);
-                RecordAssaultWitness(resident, assaultAt, attackerAt);
-                resident.Assaulted = true;
-                resident.Trust = Math.Min(resident.Trust, -3);
-                Dirty = true;
+                if (!BeginResidentCombat(site)) return Reply("not-available");
+                RecordResidentAssault(resident, assaultAt, attackerAt);
                 return Reply("combat-started", close: true);
             default:
                 return Reply("not-available");
         }
     }
 
-    void RecordAssaultWitness(ResidentState attacked, Vector2 attackAt, Vector2 attackerAt)
+    void RecordResidentAssault(ResidentState resident, Vector2 attackAt, Vector2 attackerAt)
+    {
+        EndResidentCharm(resident);
+        var witness = RecordAssaultWitness(resident, attackAt, attackerAt);
+        ScheduleWestbankReport(WestbankAssault, resident.Site, witness?.Site ?? resident.Site);
+        RecordFateDeed("assault", resident.Site);
+        resident.Assaulted = true;
+        resident.Trust = Math.Min(resident.Trust, -3);
+        Changed();
+    }
+
+    ResidentState RecordAssaultWitness(ResidentState attacked, Vector2 attackAt, Vector2 attackerAt)
     {
         var witness = FindViolenceWitness(attacked, attackAt, attackerAt);
-        if (witness == null || witness.WitnessedAssault) return;
+        if (witness == null || witness.WitnessedAssault) return witness;
         witness.WitnessedAssault = true;
         witness.Trust = Math.Clamp(witness.Trust - 2, -4, -2);
         Dirty = true;
+        return witness;
     }
 
     ResidentState FindViolenceWitness(ResidentState attacked, Vector2 attackAt, Vector2 attackerAt)
@@ -356,7 +387,12 @@ public sealed partial class Journey
         resident.Assaulted = true;
         resident.Trust = Math.Min(resident.Trust, -4);
         resident.Dead = killed;
-        if (killed) resident.VerifyClaimAt = 0;
+        if (killed)
+        {
+            resident.VerifyClaimAt = 0;
+            KeepOutstandingComplaints(site);
+            RecordFateDeed("killing", site);
+        }
         resident.RecoverAt = killed ? 0 : ResidentTimeHours + NextResidentDie(4);
         var witness = FindViolenceWitness(resident, ResidentPosition(site), Player);
         if (witness != null && (killed || witness.WitnessedOutcome == null))
@@ -364,6 +400,7 @@ public sealed partial class Journey
             witness.WitnessedAssault = true;
             witness.WitnessedOutcome = killed ? KillingWitnessed : KnockoutWitnessed;
             witness.Trust = Math.Min(witness.Trust, killed ? -4 : -3);
+            if (killed) ScheduleWestbankReport(WestbankKilling, site, witness.Site);
         }
         Dirty = true;
     }
@@ -375,7 +412,8 @@ public sealed partial class Journey
         socialResidents.Select(resident => new SavedResidentSocial(
             resident.Site, resident.Trust, resident.CharmUntil, resident.KnowsCharmed, resident.HasProperty, resident.Apologized,
             resident.Assaulted, resident.RecoverAt, resident.Dead, resident.FlirtOutcome, resident.Rolls.Values.ToArray(),
-            resident.VerifyClaimAt, resident.ClaimExposed, resident.WitnessedAssault, resident.WitnessedOutcome ?? "none")).ToArray());
+            resident.VerifyClaimAt, resident.ClaimExposed, resident.WitnessedAssault, resident.WitnessedOutcome ?? "none")).ToArray(),
+        westbankReports.ToArray(), CaptureGrapple());
 
     void LoadResidents(SavedResidents saved)
     {
@@ -415,6 +453,8 @@ public sealed partial class Journey
                     roll.OtherRoll is null or (>= 1 and <= 20) && roll.OpposedRoll is null or (>= 1 and <= 20))
                     resident.Rolls.TryAdd(roll.Action, roll);
         }
+        LoadWestbankReports(saved.Reports);
         AdvanceResidentSocial();
+        LoadGrapple(saved.Grapple);
     }
 }

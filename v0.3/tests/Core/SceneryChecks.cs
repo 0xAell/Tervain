@@ -58,6 +58,26 @@ static class SceneryChecks
         }
         check(true, "scenery crowns and props have a clear margin from one another and resource pads");
 
+        var market = Vale.Sites[Journey.LivingMarketSite];
+        var bench = Vale.Sites[2];
+        var bell = Vale.Sites[4];
+        check(!Vale.CanStand(market.At + new Vector2(.80f, .38f), false)
+            && !Vale.CanStand(bench.At + new Vector2(1.24f, 0), false)
+            && !Vale.CanStand(bell.At + new Vector2(0, .91f), true)
+            && !Vale.CanStand(new(-9.57f, -6.8f), false),
+            "people cannot walk through the stall supports, bench edge, bell base, or cottage foundation");
+        check(Vale.CanStand(market.Approach, false)
+            && Vale.InReach(market.Approach, market.At, market.Reach, false)
+            && new Navigator().Route(Vale.Arrival, market.Approach, false).Count > 0,
+            "a clear route from arrival still reaches the market from beside its counter");
+        check(ValeScenery.PaddockPosts.Zip(ValeScenery.PaddockPosts.Skip(1), (a, b) => (a + b) / 2)
+                .All(joint => !Vale.CanStand(joint, false)),
+            "every fence span has collision along the same line as its posts");
+        check(Vale.Segment(new(-2.85f, 0), new(6.25f, 0), true)
+            && !Vale.Segment(new(2, 0), new(2, 1), true)
+            && !Vale.Segment(new(2, 0), new(2, -1), true),
+            "both bridge entrances stay open while its side rails stop movement");
+
         var nodes = Snapshot(new Journey()).Nodes.OrderBy(node => node.Id).ToArray();
         var homeHexes = nodes.Select(n => HexCoordinates.FromPosition(new(n.X, n.Z))).ToArray();
         var expectedHexes = LegacyNodes.ToArray();

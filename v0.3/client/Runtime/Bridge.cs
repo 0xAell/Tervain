@@ -11,7 +11,7 @@ public static partial class Bridge
 {
     static Journey game = new();
     public static void Main() { }
-    [JSExport] public static string Version() => "0.3.17";
+    [JSExport] public static string Version() => "0.3.28";
     [JSExport] public static double RiverCenter(double z) => Vale.RiverX((float)z);
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
@@ -22,16 +22,33 @@ public static partial class Bridge
     [JSExport] public static void Attack() => game.Attack();
     [JSExport] public static void Dodge() => game.Dodge();
     [JSExport] public static bool CombatAction(string action) => game.CombatCommand(action);
+    [JSExport] public static string EnemySupport(string target) => game.EnemySupport(target);
+    [JSExport] public static bool TryEnemyInsight(string target) => game.TryEnemyInsight(target);
+    [JSExport] public static bool TryRallyHelper(string target, string id) => game.TryRallyHelper(target, id);
+    [JSExport] public static bool SignalHelper(string target) => game.SignalHelper(target);
     [JSExport] public static string Encounter() => game.ReadCombat();
     [JSExport] public static string RollDialogue(int site) => game.RollResidentCheck(site);
     [JSExport] public static string ReadResidentSocial(int site) => game.ReadResidentSocial(site);
     [JSExport] public static string ChooseResidentAction(int site, string action) => game.ChooseResidentAction(site, action);
+    [JSExport] public static bool ReleaseResidentHold() => game.ReleaseResidentHold();
+    [JSExport] public static bool SetPaddedCoat(bool equipped) => game.SetPaddedCoat(equipped);
     [JSExport] public static double[] Residents() => game.ResidentSnapshot();
     [JSExport] public static string ResidentActivity(int site) => game.ResidentActivity(site);
     [JSExport] public static string ResidentClock() => game.ResidentClockLabel();
     [JSExport] public static void TalkTime(double dt, int site) => game.TickConversation((float)dt, site);
     [JSExport] public static bool CanLongRest() => game.CanLongRest();
     [JSExport] public static bool LongRest() => game.LongRest();
+    [JSExport] public static bool CanShortRest() => game.CanShortRest();
+    [JSExport] public static bool ShortRest() => game.ShortRest();
+    [JSExport] public static int RestHitDice() => game.RestHitDice;
+    [JSExport] public static string Doors() => Journey.ReadDoors();
+    [JSExport] public static int NearDoor() => game.NearDoor();
+    [JSExport] public static int NearRoomAction() => game.NearRoomAction();
+    [JSExport] public static bool VisitDoor(int id) => game.VisitDoor(id);
+    [JSExport] public static bool UseRoomAction(int action) => game.UseRoomAction(action);
+    [JSExport] public static string Loot() => game.ReadLoot();
+    [JSExport] public static int NearLoot() => game.NearLoot();
+    [JSExport] public static bool VisitLoot(int id) => game.VisitLoot(id);
     [JSExport] public static string Save() => game.SaveGame();
     [JSExport] public static string Notice() => game.ReadNotice();
     [JSExport] public static string Objective() => game.Objective;
@@ -48,10 +65,29 @@ public static partial class Bridge
     [JSExport] public static double WaterDepth(double x, double z, bool built) =>
         Vale.WaterDepth(new((float)x, (float)z), built);
     [JSExport] public static string World() => game.ReadWorld();
+    [JSExport] public static string BenchRestriction() => game.BenchRestriction;
+    [JSExport] public static string LivingVale() => game.ReadLivingVale();
+    [JSExport] public static double LivingSurface(double x, double z) => game.LivingSurface(new((float)x, (float)z));
+    [JSExport] public static double LivingStep(double x, double z, double toX, double toZ) =>
+        game.LivingStep(new((float)x, (float)z), new((float)toX, (float)toZ));
+    [JSExport] public static double[] LivingDetour(double x, double z, double toX, double toZ) =>
+        game.LivingDetour(new((float)x, (float)z), new((float)toX, (float)toZ));
+    [JSExport] public static bool Barter(string good) => game.BarterLivingVale(good);
+    [JSExport] public static bool UseProvision(string item) => game.UseProvision(item);
+    [JSExport] public static bool WaitAtMarket() => game.WaitAtLivingMarket();
     [JSExport] public static string Scenery() => ValeScenery.Read();
+    [JSExport]
+    public static double[] PaddockFence()
+    {
+        var points = new List<double>();
+        foreach (var post in ValeScenery.PaddockPosts)
+            points.AddRange([post.X, post.Y]);
+        return points.ToArray();
+    }
     [JSExport] public static void VisitNode(int id) => game.VisitNode(id);
     [JSExport] public static void HarvestNode(int id) => game.HarvestNode(id);
     [JSExport] public static void VisitPlacement(int id) => game.VisitPlacement(id);
+    [JSExport] public static void ManagePlacement(int id) => game.VisitPlacement(id, manage: true);
     [JSExport] public static bool CanUsePlacement(int id) => game.CanUsePlacement(id);
     [JSExport] public static void Craft(string id) => game.Craft(id);
     [JSExport] public static void CraftBatch(string id, int quantity) => game.CraftBatch(id, quantity);
@@ -97,6 +133,7 @@ public static partial class Bridge
         game.Timber,game.Rush,game.Rope?1:0,game.Built?1:0,game.Bell?1:0,game.Hp,
         game.Guard.X,game.Guard.Y,game.GuardHp,game.GuardPhase,game.Strike,game.Roll,
         game.Work,game.WorkFraction,game.Nearest(),game.ObjectiveSite,game.Dirty?1:0,game.Planned,
-        Vale.Surface(game.Player,game.Built),game.WorldRevision,game.NearNode(),game.NearPlacement(),
-        game.WaterDepth,game.Destination.X,game.Destination.Y,Vale.Surface(game.Destination,game.Built),game.CombatRevision];
+        game.PlayerSurface,game.WorldRevision,game.IsIndoors?-1:game.NearNode(),game.IsIndoors?-1:game.NearPlacement(),
+        game.WaterDepth,game.Destination.X,game.Destination.Y,game.DestinationSurface,game.CombatRevision,
+        game.GatherTool,game.CurrentRoom,game.HeldResidentSite,game.OwnsPaddedCoat?1:0,game.PaddedCoatEquipped?1:0];
 }

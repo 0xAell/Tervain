@@ -5,12 +5,16 @@ using System.Numerics;
 namespace Tervain;
 
 public sealed record SavedResidentLocation(int Site, float X, float Z, float Facing);
-public sealed record SavedResidentClock(double Hours, double LastLongRest, SavedResidentLocation[] Locations);
+public sealed record SavedResidentClock(double Hours, double LastLongRest, SavedResidentLocation[] Locations, int? HitDice = null);
 
 public sealed partial class Journey
 {
     const double OpeningHour = 7.55;
     const double HoursPerSecond = 1d / 60d;
+    const double LongRestHours = 8;
+    const int MaxRestHitDice = 1;
+    const int RestDieSides = 8;
+    const int RestConstitution = DndEncounter.PlayerMaxHp - RestDieSides;
     record ResidentStop(double Hour, Vector2 Position, string Activity, bool Working = false, Vector2? AfterBell = null);
 
     sealed class ResidentRoute(int site, float facing)
@@ -23,6 +27,8 @@ public sealed partial class Journey
         public int Plan { get; set; }
         public bool AfterBell { get; set; }
         public double RetryAt { get; set; }
+        public double FlightUntil { get; set; }
+        public Vector2 FlightDestination { get; set; }
         public Queue<Vector2> Path { get; } = new();
     }
 
@@ -51,6 +57,7 @@ public sealed partial class Journey
     readonly Navigator residentNavigator = new();
     double lastLongRest = -100;
     double nextResidentUpdate;
+    public int RestHitDice { get; private set; } = MaxRestHitDice;
     internal double ResidentTimeHours { get; private set; } = OpeningHour;
 
     static bool IsResident(int site) => site is 5 or 6;
@@ -66,6 +73,7 @@ public sealed partial class Journey
     {
         var social = SocialResident(site);
         if (social == null) return 0;
+        if (ResidentWillReport(site)) return ReportToWestbankPlan;
         if (social.Hostile) return 1;
         if (site == 5 && social.VerifyClaimAt > ResidentTimeHours) return 2;
         if (site == 5 && hour is >= 7 and < 11 && social.Rolls.TryGetValue("persuade", out var help) && help.Success)
@@ -88,6 +96,7 @@ public sealed partial class Journey
         3 => new(-4.8f, -.7f),
         5 => Vale.Sites[LampSite].Approach,
         6 => Vale.Sites[WagonSite].Approach,
+        ReportToWestbankPlan => Vale.Sites[NoticeSite].Approach,
         _ => ordinary,
     };
 
@@ -125,7 +134,9 @@ public sealed partial class Journey
             values[offset + 1] = resident.Position.X;
             values[offset + 2] = resident.Position.Y;
             values[offset + 3] = resident.Facing;
-            values[offset + 4] = resident.Moving ? 1 : resident.Plan is 2 or 3 or 5 or 6 || resident.Plan == 0 && stops[active].Working ? 2 : 0;
+            values[offset + 4] = resident.Moving ? resident.FlightUntil > ResidentTimeHours ? 3 : 1
+                : resident.Site == HeldResidentSite || resident.Site == 5 && supporter?.Id == "torren" ? 0
+                : resident.Plan is 2 or 3 or 5 or 6 || resident.Plan == 0 && stops[active].Working ? 2 : 0;
             values[offset + 5] = condition == "dead" ? 2 : condition == "unconscious" ? 1 : 0;
             values[offset + 6] = Vale.Surface(resident.Position, Built);
         }
@@ -139,6 +150,11 @@ public sealed partial class Journey
         var condition = ResidentCondition(site);
         if (condition == "dead") return "Dead";
         if (condition == "unconscious") return "Unconscious";
+        if (site == HeldResidentSite) return "Held by the traveler";
+        if (site == 5 && supporter?.Id == "torren") return "Watching the crossing with you";
+        if (resident.FlightUntil > ResidentTimeHours) return resident.Moving ? "Running for shelter" : "Keeping clear of you";
+        if (resident.Plan == ReportToWestbankPlan && ResidentWillReport(site))
+            return resident.Moving ? "Carrying a complaint to the notice board" : "Putting a complaint in writing";
         if (SocialResident(site).ViolenceMemory != null)
             return resident.Moving ? "Getting to shelter" : "Keeping away from you";
         var stops = Schedule(site);
@@ -189,45 +205,139 @@ public sealed partial class Journey
         Tick(dt, 0, 0, false, site);
     }
 
-    void TickResidents(float dt, int heldSite = -1, bool onlyRetreat = false)
+    void TickResidents(float dt, int heldSite = -1, bool onlyRetreat = false, bool notifyReports = true)
     {
         if (!onlyRetreat) UpdateResidentClock(dt * HoursPerSecond);
         double hour = ResidentTimeHours % 24;
         foreach (var resident in residents)
         {
+            if (resident.Site == 5 && supporter?.Id == "torren") continue;
+            if (resident.Site == HeldResidentSite)
+            {
+                resident.Moving = Speed > .12f;
+                continue;
+            }
+            if (!onlyRetreat) FileWestbankReports(resident.Site, notifyReports && heldSite < 0);
             resident.Moving = false;
             bool retreating = SocialResident(resident.Site).ViolenceMemory != null;
-            if (resident.Site == heldSite && (!retreating || onlyRetreat) ||
-                arrivalAction is WorkTarget { Kind: ActionKind.Site } target && target.Id == resident.Site
-                || ResidentCondition(resident.Site) != "well" || onlyRetreat && !retreating) continue;
-            var stops = Schedule(resident.Site);
-            int stop = ScheduledStop(stops, hour);
-            int plan = ResidentPlan(resident.Site, hour);
-            bool afterBell = Bell && stops[stop].AfterBell.HasValue;
-            Vector2 goal = afterBell ? stops[stop].AfterBell.Value : stops[stop].Position;
-            goal = PlanPosition(plan, resident.Site, goal);
-            if (resident.Stop != stop || resident.Plan != plan || resident.AfterBell != afterBell || ResidentTimeHours >= resident.RetryAt)
+            if (ResidentCondition(resident.Site) != "well" || onlyRetreat && (!retreating || resident.Site == heldSite)) continue;
+            bool fleeing = ResolveFlight(resident);
+            if (resident.Site == heldSite && (!retreating && !ResidentWillReport(resident.Site) || onlyRetreat) ||
+                !fleeing && arrivalAction is WorkTarget { Kind: ActionKind.Site or ActionKind.ResidentGrapple } target && target.Id == resident.Site) continue;
+            if (!fleeing)
             {
-                resident.Stop = stop;
-                resident.Plan = plan;
-                resident.AfterBell = afterBell;
-                resident.Path.Clear();
-                var at = Vale.NearestStandable(goal, Built, Blocks);
-                if (Vector2.DistanceSquared(at, resident.Position) > .06f && Vale.WaterDepth(at, Built) <= .05f)
-                    foreach (var waypoint in residentNavigator.Route(resident.Position, at, Built, Blocks)) resident.Path.Enqueue(waypoint);
-                resident.RetryAt = ResidentTimeHours + .15d;
+                var stops = Schedule(resident.Site);
+                int stop = ScheduledStop(stops, hour);
+                int plan = ResidentPlan(resident.Site, hour);
+                bool afterBell = Bell && stops[stop].AfterBell.HasValue;
+                Vector2 goal = afterBell ? stops[stop].AfterBell.Value : stops[stop].Position;
+                goal = PlanPosition(plan, resident.Site, goal);
+                if (resident.Stop != stop || resident.Plan != plan || resident.AfterBell != afterBell || ResidentTimeHours >= resident.RetryAt)
+                {
+                    resident.Stop = stop;
+                    resident.Plan = plan;
+                    resident.AfterBell = afterBell;
+                    resident.Path.Clear();
+                    var at = Vale.NearestStandable(goal, Built, Blocks);
+                    if (Vector2.DistanceSquared(at, resident.Position) > .06f && Vale.WaterDepth(at, Built) <= .05f)
+                        foreach (var waypoint in residentNavigator.Route(resident.Position, at, Built, Blocks)) resident.Path.Enqueue(waypoint);
+                    resident.RetryAt = ResidentTimeHours + .15d;
+                }
             }
-            if (!resident.Path.TryPeek(out var point)) continue;
+            float pace = fleeing ? ResidentFlightPace(resident.Site) : retreating ? 2.6f : 1.6f;
+            WalkResidentRoute(resident, pace * dt, urgent: fleeing || retreating);
+        }
+    }
+
+    const float ResidentBodySpacing = .88f;
+    const float ResidentPlayerSpacing = .72f;
+
+    bool TryResidentBlocker(ResidentRoute mover, Vector2 current, Vector2 candidate, bool urgent, out Vector2 blocker)
+    {
+        blocker = default;
+        if (urgent || battle != null || (Built && (Vale.Deck(current) || Vale.Deck(candidate)))) return false;
+        foreach (var other in residents)
+        {
+            if (other == mover || ResidentCondition(other.Site) != "well") continue;
+            float beforeSq = Vector2.DistanceSquared(current, other.Position);
+            float afterSq = Vector2.DistanceSquared(candidate, other.Position);
+            if (afterSq < ResidentBodySpacing * ResidentBodySpacing && afterSq < beforeSq - 1e-5f)
+            {
+                blocker = other.Position;
+                return true;
+            }
+        }
+        if (!IsIndoors)
+        {
+            float beforeSq = Vector2.DistanceSquared(current, Player);
+            float afterSq = Vector2.DistanceSquared(candidate, Player);
+            if (afterSq < ResidentPlayerSpacing * ResidentPlayerSpacing && afterSq < beforeSq - 1e-5f)
+            {
+                blocker = Player;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool ResidentPointOccupied(ResidentRoute mover, Vector2 point, bool urgent)
+    {
+        if (urgent || battle != null || (Built && Vale.Deck(point))) return false;
+        foreach (var other in residents)
+            if (other != mover && ResidentCondition(other.Site) == "well"
+                && Vector2.DistanceSquared(point, other.Position) < ResidentBodySpacing * ResidentBodySpacing)
+                return true;
+        return !IsIndoors && Vector2.DistanceSquared(point, Player) < ResidentPlayerSpacing * ResidentPlayerSpacing;
+    }
+
+    void WalkResidentRoute(ResidentRoute resident, float availableDistance, bool urgent = false)
+    {
+        while (availableDistance > 0 && resident.Path.TryPeek(out var point))
+        {
+            if (resident.Path.Count > 1 && ResidentPointOccupied(resident, point, urgent))
+            {
+                resident.Path.Dequeue();
+                continue;
+            }
             Vector2 offset = point - resident.Position;
             float distance = offset.Length();
-            float step = (retreating ? 2.6f : 1.6f) * dt;
+            float step = Math.Min(distance, availableDistance);
             Vector2 next = distance <= step ? point : resident.Position + offset * (step / distance);
             if (!Vale.Segment(resident.Position, next, Built, Blocks))
             {
                 resident.Path.Clear();
                 resident.RetryAt = ResidentTimeHours + .045d;
-                continue;
+                return;
             }
+            if (TryResidentBlocker(resident, resident.Position, next, urgent, out var blocker))
+            {
+                // Curve cleanly away from a standing neighbor or the traveler instead of clipping through them.
+                Vector2 dir = distance > .001f ? offset / distance : Vector2.UnitX;
+                Vector2 perp = new(-dir.Y, dir.X);
+                float awaySign = Vector2.Dot(blocker - resident.Position, perp) > 0 ? -1f : 1f;
+                bool stepped = false;
+                foreach (float sign in new[] { awaySign, -awaySign })
+                {
+                    foreach (var (fwd, lat) in new[] { (.70f, .71f), (.26f, .96f), (-.20f, .98f) })
+                    {
+                        Vector2 shifted = resident.Position + Vector2.Normalize(dir * fwd + perp * (lat * sign)) * step;
+                        if (!Vale.Segment(resident.Position, shifted, Built, Blocks)
+                            || TryResidentBlocker(resident, resident.Position, shifted, urgent, out _)) continue;
+                        next = shifted;
+                        offset = shifted - resident.Position;
+                        stepped = true;
+                        break;
+                    }
+                    if (stepped) break;
+                }
+                if (!stepped) return;
+                availableDistance -= step;
+                resident.Position = next;
+                if (offset.LengthSquared() > 1e-6f) resident.Facing = MathF.Atan2(offset.X, offset.Y);
+                resident.Moving = true;
+                return;
+            }
+            availableDistance -= step;
             if (distance <= step) resident.Path.Dequeue();
             if (distance < .001f) continue;
             resident.Position = next;
@@ -236,30 +346,66 @@ public sealed partial class Journey
         }
     }
 
-    public bool CanLongRest() => battle == null && Hp > 0 && ResidentTimeHours - lastLongRest >= 24 &&
-        structures.Exists(s => s is { Project: false } && s.Recipe.Id == "campfire" && CanUse(s));
+    void AdvanceWorldTime(double hours)
+    {
+        // Residents still have to reach their destinations during the skipped hours.
+        double until = ResidentTimeHours + hours;
+        while (until - ResidentTimeHours > 1e-6)
+        {
+            float seconds = (float)Math.Min(1, (until - ResidentTimeHours) / HoursPerSecond);
+            TickWorld(seconds);
+            TickResidents(seconds, notifyReports: false);
+        }
+        ResidentTimeHours = until;
+    }
+
+    bool CanRestInShelter() => battle == null && HeldResidentSite < 0 && Hp > 0 && (IsIndoors ||
+        structures.Exists(s => !s.Project && s.Recipe.Id == "campfire" && CanUse(s)));
+
+    public bool CanShortRest() => RestHitDice > 0 && Hp < FateRestHealth() && CanRestInShelter();
+
+    public bool ShortRest()
+    {
+        if (!CanShortRest()) return false;
+        Cancel();
+        // The level-one traveler spends one d8 Hit Die at the end of a short rest.
+        int rolled = NextResidentDie(RestDieSides);
+        int recovered = Math.Min(FateRestHealth() - Hp, rolled + RestConstitution);
+        RestHitDice--;
+        Hp += recovered;
+        AdvanceWorldTime(1);
+        Say("rest", $"Short rest · 1 hour. Hit Die {rolled} + {RestConstitution}. Recovered {recovered} HP.");
+        Changed();
+        return true;
+    }
+
+    public bool CanLongRest() => ResidentTimeHours + LongRestHours - lastLongRest >= 24 && CanRestInShelter();
 
     public bool LongRest()
     {
         if (!CanLongRest()) return false;
         Cancel();
-        UpdateResidentClock(8);
+        AdvanceWorldTime(LongRestHours);
         lastLongRest = ResidentTimeHours;
+        RestHitDice = MaxRestHitDice;
         SharedSpellSlots = DndEncounter.MaxSpellSlots;
-        Hp = DndEncounter.PlayerMaxHp;
-        Dirty = true;
+        Hp = FateRestHealth();
+        Say("rest", FateRestInterrupted ? "Long rest · 8 hours. The old hurt still weighs on you."
+            : "Long rest · 8 hours. Health, your Hit Die, and spells restored.");
+        Changed();
         return true;
     }
 
     SavedResidentClock CaptureResidentClock() => new(ResidentTimeHours, lastLongRest,
         Array.ConvertAll(residents, resident => new SavedResidentLocation(resident.Site,
-            resident.Position.X, resident.Position.Y, resident.Facing)));
+            resident.Position.X, resident.Position.Y, resident.Facing)), RestHitDice);
 
     void LoadResidentClock(SavedResidentClock clock)
     {
         if (clock == null) return;
         if (double.IsFinite(clock.Hours)) ResidentTimeHours = Math.Clamp(clock.Hours, OpeningHour, 20000);
         if (double.IsFinite(clock.LastLongRest)) lastLongRest = Math.Clamp(clock.LastLongRest, -100, ResidentTimeHours);
+        RestHitDice = Math.Clamp(clock.HitDice ?? MaxRestHitDice, 0, MaxRestHitDice);
         foreach (var saved in clock.Locations ?? [])
         {
             if (saved == null || !IsResident(saved.Site)) continue;

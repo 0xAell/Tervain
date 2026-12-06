@@ -1,0 +1,150 @@
+const tau = Math.PI * 2;
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+const pitch = (note) => 440 * 2 ** ((note - 69) / 12);
+
+// Original phrases in D Dorian. The night leaves more space than the market.
+const phrases = {
+  dawn: { tempo: 70, chords: [[50, 57, 62, 65], [48, 55, 60, 64], [47, 55, 59, 62], [50, 57, 62, 64]],
+    melody: [[69, 72, 74], [67, 69], [65, 67, 64], [62]] },
+  day: { tempo: 83, chords: [[50, 57, 62, 65], [55, 62, 67, 71], [48, 55, 60, 64], [50, 57, 62, 69]],
+    melody: [[69, 74, 72], [71, 74, 76], [72, 69, 67], [65, 64, 62]] },
+  dusk: { tempo: 66, chords: [[53, 60, 65, 69], [48, 55, 60, 67], [55, 62, 67, 71], [50, 57, 62, 65]],
+    melody: [[69, 65, 64], [67, 64], [71, 69, 67], [65, 62]] },
+  night: { tempo: 56, chords: [[50, 57, 62, 65], [53, 60, 65, 72], [48, 55, 60, 64], [50, 57, 62, 69]],
+    melody: [[69], [], [67, 64], [62]] },
+};
+
+export function valeMusicMode(hour) {
+  const daylight = ((hour % 24) + 24) % 24;
+  return daylight < 5.5 || daylight >= 20.5 ? 'night' : daylight < 8 ? 'dawn' : daylight < 17.5 ? 'day' : 'dusk';
+}
+
+export class ValeMusic {
+  constructor(ctx, master) {
+    this.ctx = ctx;
+    this.score = ctx.createGain();
+    this.score.gain.value = 0;
+    this.score.connect(master);
+    this.nature = ctx.createGain();
+    this.nature.gain.value = 1;
+    const soften = ctx.createBiquadFilter();
+    soften.type = 'lowpass';
+    soften.frequency.value = 2200;
+    soften.Q.value = 0.35;
+    this.nature.connect(soften).connect(master);
+    this.wave = ctx.createPeriodicWave(Float32Array.of(0, 0, 0, 0, 0), Float32Array.of(0, 1, .27, .14, .055));
+    this.sources = new Set();
+    this.beds = ['forest-day', 'forest-night'].map((id) => {
+      const media = new Audio();
+      media.preload = 'none';
+      media.loop = true;
+      media.src = new URL(`audio/living/${id}.m4a`, document.baseURI).href;
+      const level = ctx.createGain();
+      level.gain.value = 0;
+      ctx.createMediaElementSource(media).connect(level).connect(this.nature);
+      return { media, level };
+    });
+    this.bars = 0;
+    this.notes = 0;
+    this.mode = 'dawn';
+  }
+
+  start() {
+    clearTimeout(this.bedPause);
+    if (this.playing) return;
+    this.playing = true;
+    this.mix = null;
+    this.next = this.ctx.currentTime + .065;
+    for (const { media } of this.beds) void media.play().catch(() => {});
+  }
+
+  stop() {
+    if (!this.playing) return;
+    this.playing = false;
+    const t = this.ctx.currentTime;
+    this.score.gain.setTargetAtTime(0, t, .04);
+    for (const note of this.sources) note.stop(t + .15);
+    this.bedPause = setTimeout(() => {
+      if (!this.playing) for (const { media } of this.beds) media.pause();
+    }, 165);
+  }
+
+  note(midi, at, length, velocity, soft = false) {
+    const osc = this.ctx.createOscillator(), env = this.ctx.createGain();
+    if (soft) osc.type = 'sine';
+    else osc.setPeriodicWave(this.wave);
+    osc.frequency.value = pitch(midi);
+    env.gain.setValueAtTime(.0001, at);
+    env.gain.exponentialRampToValueAtTime(velocity, at + (soft ? .10 : .017));
+    env.gain.exponentialRampToValueAtTime(Math.max(.0003, velocity * (soft ? .46 : .16)), at + length * .55);
+    env.gain.exponentialRampToValueAtTime(.0001, at + length);
+    osc.connect(env).connect(this.score);
+    this.sources.add(osc);
+    osc.onended = () => {
+      this.sources.delete(osc);
+      osc.disconnect();
+      env.disconnect();
+    };
+    osc.start(at);
+    osc.stop(at + length + .03);
+    this.notes++;
+  }
+
+  update({ hour, activity = 0, encounter = false }) {
+    if (!this.playing || !Number.isFinite(hour)) return;
+    const now = this.ctx.currentTime;
+    const phase = valeMusicMode(hour);
+    const busy = clamp(Number.isFinite(activity) ? activity : 0, 0, 1);
+    const mix = `${phase}|${Math.round(busy * 4)}|${encounter}`;
+    if (mix !== this.mix) {
+      this.mix = mix;
+      this.score.gain.setTargetAtTime(encounter ? .22 : .44 + busy * .10, now, .62);
+      this.beds[0].level.gain.setTargetAtTime(phase === 'night' ? 0 : .63 - busy * .22, now, .86);
+      this.beds[1].level.gain.setTargetAtTime(phase === 'night' ? .62 : 0, now, .86);
+    }
+    if (this.next < now) this.next = now + .035;
+    if (this.next > now + .48) return;
+    const { tempo, chords, melody } = phrases[phase];
+    const beat = 60 / tempo, bar = this.bars++ % chords.length, chord = chords[bar];
+    const at = this.next;
+    this.mode = phase;
+    this.note(chord[0] - 12, at, beat * 3.9, .071, true);
+    const arpeggio = phase === 'night' ? [[1, .75], [2, 2.55]] : [[1, .1], [2, .65], [3, 1.32], [2, 2.2], [1, 3.18]];
+    for (const [interval, time] of arpeggio)
+      this.note(chord[interval], at + beat * time, beat * 1.8, .073 - interval * .007);
+    if (!encounter) for (const [i, note] of melody[bar].entries())
+      this.note(note, at + beat * (.51 + i * 1.12), beat * (phase === 'night' ? 2.8 : 1.44), .052);
+    this.next += beat * 4;
+  }
+
+  get state() { return { mode: this.mode, notes: this.notes, playing: !!this.playing }; }
+}
+
+export const livingRecordings = Object.freeze({
+  cat: 'cat', dog: 'dog', frog: 'frog', bird: 'songbird', songbird: 'songbird', smallbird: 'smallbird', owl: 'owl',
+});
+export const livingFoley = Object.freeze({
+  'step-earth': 'step-earth', 'step-wood': 'step-wood', 'step-grass': 'step-grass', 'step-stone': 'step-stone',
+  step: 'step-earth', trade: 'store', purchase: 'store', basket: 'pickup-wood', goods: 'store', harvest: 'pickup-reed',
+  load: 'pickup-wood', cart: 'build', door: 'place', work: 'craft', hunt: 'store',
+});
+
+// Small nearby rustles give tiny creatures a scale without an exaggerated call.
+export function livingRustle(kind, rate) {
+  const profiles = { mouse: [.18, 0.18, 1320], rat: [.26, .26, 980], squirrel: [.32, .25, 1650],
+    turtle: [.29, .16, 490], worm: [.15, .07, 410], rabbit: [.28, .20, 730], birds: [.23, .19, 1480] };
+  const profile = profiles[kind];
+  if (!profile) return null;
+  const [duration, level, cutoff] = profile;
+  const result = new Float32Array(Math.ceil(duration * rate));
+  const lowPass = 1 - Math.exp(-tau * cutoff / rate);
+  let seed = 21191, filtered = 0;
+  for (let i = 0; i < result.length; i++) {
+    const t = i / rate;
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    filtered += (seed / 2147483648 - 1 - filtered) * lowPass;
+    const pulse = .48 + .52 * Math.sin(tau * t * 13) ** 2;
+    result[i] = filtered * pulse * level * Math.min(1, t / .028, (duration - t) / .06) * Math.exp(-5 * t);
+  }
+  return result;
+}

@@ -1,4 +1,6 @@
 import './action-colors.css';
+import { version } from '../package.json';
+import { actionIcon } from './action-icons.js';
 import { unpackState } from './state.js';
 import { Models } from './models.js';
 import { ValeScene } from './scene.js';
@@ -9,9 +11,14 @@ import { createStoryReader } from './story-reader.js';
 import { fieldPack } from './field-pack.js';
 import { describeTarget, nearbyChoice, showHover, showNearby, showTarget, targetKey } from './target-ui.js';
 import { createCombatUI } from './combat-ui.js';
+import { createEnemyAssessment } from './enemy-assessment.js';
 import { createDialoguePanel } from './dialogue-panel.js';
 import { createGuidance } from './guidance.js';
 import { showTownJournal, trackedObjective } from './town-journal.js';
+import { createMarketPanel } from './market-panel.js';
+import { livingLine } from './living-voices.js';
+import { villagerReply, neighborExchange } from './living-dialogue.js';
+import { createLivingBubbles } from './living-bubbles.js';
 
 const el = (id) => document.getElementById(id);
 const saveKey = 'tervain:0.3:reed-crossing:1';
@@ -32,9 +39,12 @@ let core,
   town,
   guidance,
   combatUI,
+  enemyAssessment,
   dialoguePanel,
   campaignPanel,
   storyReader,
+  marketPanel,
+  livingBubbles,
   encounter = null,
   combatStamp,
   playing = false,
@@ -57,23 +67,55 @@ const travelKeys = new Set([
 const sprintKeys = new Set(['ShiftLeft', 'ShiftRight']);
 const legacyCombatCues = new Set(['swing', 'hit', 'hurt', 'defeat']);
 const combatManeuvers = new Set(['dash', 'dodge', 'disengage', 'stand']);
-let lastHud = '';
+let lastHud = '', lastObjective = '', lastWork = -1;
 let packOpened = false;
-let townContext, trackedJob;
+let townContext, trackedJob, benchRestriction = '';
 let nearby, nearbySignature = '', nextNearby = 0;
+let life, lifePollAt = 0, heardLivingAt = 0, nextLivingStep = 0, nextWildlifeCue = 0;
+let lastLivingId, lastLivingClip, pendingListener;
+let nextNeighborChatAt = 0, lastExchangePair = '', pendingExchangeReply = null;
+const seenLivingEvents = new Set();
 let storyCaptionUntil = 0;
 let storyLead = null;
 let pointer;
 // BitCraftPublic 2b54b028, PlayerActionController_Internals.cs. See licenses/README.md.
 const primaryHoldMs = 300;
-function showStatus(text, duration = 0) {
-  el('status').textContent = text;
+const workCues = {
+  0: ['Gathering timber', 'gather'],
+  1: ['Cutting rushes', 'gather'],
+  2: ['Braiding rope', 'craft'],
+  3: ['Repairing the crossing', 'build'],
+  4: ['Ringing the bell', 'record'],
+  7: ['Gathering', 'gather'],
+  8: ['Crafting', 'craft'],
+  10: ['Building', 'build'],
+  11: ['Uprooting the stump', 'gather'],
+};
+const noticeCues = {
+  grapple: ['control', 'grapple'],
+  wood: ['gather', 'timber'], rush: ['gather', 'reeds'], herb: ['gather', 'reeds'],
+  stone: ['gather', 'stone'], copper: ['gather', 'ore'], 'tree-fall': ['gather', 'timber'],
+  'stump-pull': ['gather', 'timber'], craft: ['craft', 'craft'], build: ['build', 'build'],
+  place: ['build', 'build'], store: ['storage', 'inventory'], rest: ['recovery', 'hit-points'],
+  hint: ['insight', 'inspect'], fate: ['record', 'camp'], recover: ['recovery', 'hit-points'],
+};
+function showStatus(text, duration = 0, type) {
+  const status = el('status');
+  const cue = text && noticeCues[type];
+  status.dataset.actionTone = cue?.[0] ?? 'neutral';
+  status.replaceChildren();
+  if (text) {
+    if (cue) status.append(actionIcon(cue[1]));
+    const label = document.createElement('span');
+    label.textContent = text;
+    status.append(label);
+  }
   hideAt = duration ? performance.now() + duration : 0;
 }
-function message(text) {
+function message(text, type) {
   if (!text) return;
   finishConversation();
-  showStatus(text, 3700);
+  showStatus(text, 3200, type);
 }
 function finishConversation() {
   if (!conversation) return;
@@ -215,6 +257,8 @@ function showTitle() {
   el('new').hidden = !has;
 }
 function start(fresh = false) {
+  enemyAssessment.forget();
+  marketPanel.close();
   campaignPanel.close();
   storyReader.close();
   clearStoryCaption();
@@ -229,6 +273,14 @@ function start(fresh = false) {
   combatStamp = undefined;
   clearTarget();
   state = unpackState(core.State());
+  seenLivingEvents.clear();
+  lastLivingId = lastLivingClip = pendingListener = undefined;
+  pendingExchangeReply = null;
+  lastExchangePair = '';
+  livingBubbles?.clear();
+  heardLivingAt = performance.now() + 4200;
+  nextNeighborChatAt = performance.now() + 9500;
+  refreshLiving(true, true);
   view.syncResidents(core.Residents());
   refreshWorld(true);
   refreshTown(true);
@@ -243,10 +295,177 @@ function start(fresh = false) {
   refreshHud();
   refreshCombat({ restored: true });
 }
+function worldSoundAt(point) {
+  const dx = point.x - state.x, dz = point.z - state.z;
+  return {
+    distance: Math.hypot(dx, dz),
+    pan: Math.max(-1, Math.min(1, (dx * Math.cos(view.cameraBearing) - dz * Math.sin(view.cameraBearing)) / 7)),
+  };
+}
+
+function sayLiving(person, now, subtitle = false, event) {
+  if (subtitle) view.livingCast.greet(person.actor.id, state, 3.6);
+  const line = livingLine(person.actor, event, lastLivingClip, life);
+  const reply = subtitle ? villagerReply(person.actor, life, state) : '';
+  const spoken = line?.text || reply;
+  const detail = [person.actor.activity, person.actor.condition].filter(Boolean).join(' · ');
+  if (spoken && state.room < 0) {
+    const ms = Math.min(5400, Math.max(3400, (line?.durationSeconds ?? 4.2) * 1000));
+    livingBubbles?.show(person.actor.id, person.actor.name, spoken, ms);
+  }
+  if (subtitle) showStatus(`${person.actor.name} · ${spoken || detail || person.actor.background}`, 5200);
+  if (!line) {
+    if (subtitle) person.barkTime = Math.max(person.barkTime ?? 0, 2.5);
+    return;
+  }
+  lastLivingId = person.actor.id;
+  lastLivingClip = line.clip;
+  heardLivingAt = now + (subtitle ? 12500 : 15000);
+  person.barkTime = Math.min(3.2, line.durationSeconds);
+  void sound.worldBark(line.clip, worldSoundAt(person.group.position));
+}
+
+function refreshLiving(force = false, fresh = false) {
+  const now = performance.now();
+  if (!force && now < lifePollAt) return;
+  lifePollAt = now + 290;
+  life = JSON.parse(core.LivingVale());
+  view.livingCast.update(life, fresh || state.room >= 0);
+  view.equipSupporter(life.supporter?.id);
+  view.townSites.get(34)?.setStock(life.goods, life.commonLoafReserved);
+  view.syncOvenFire(life.fuel);
+  marketPanel?.update(life);
+  const occurrences = new Map();
+  for (const event of life.events) {
+    const fields = [event.hour, event.kind, event.actor, event.good, event.text].join('|');
+    const count = (occurrences.get(fields) ?? 0) + 1;
+    occurrences.set(fields, count);
+    const key = `${fields}|${count}`;
+    if (seenLivingEvents.has(key)) continue;
+    seenLivingEvents.add(key);
+    if (fresh || life.hours - event.hour > .048) continue;
+    view.livingCast.moveWare(event, life, state, view.river.reduced.matches);
+    const speaker = view.livingCast.people.get(event.kind === 'purchase' || event.kind === 'barter' ? 'trader' : event.actor);
+    if (event.good && ['delivery', 'purchase', 'barter'].includes(event.kind) && life.marketOpen && state.room < 0 &&
+        !dialoguePanel.active && !campaignPanel.active) {
+      const location = { x: life.marketX, z: life.marketZ };
+      sound.playWorldCue('trade', { ...worldSoundAt(location), gain: .72 });
+      const dist = worldSoundAt(location).distance;
+      if (speaker?.group.visible && dist < 9.5) {
+        if (now >= heardLivingAt && livingLine(speaker.actor, event, '', life))
+          sayLiving(speaker, now, false, event);
+        else if (!marketPanel.active && livingBubbles && livingBubbles.count < 2) {
+          const shout = villagerReply(speaker.actor, life, state);
+          if (shout) livingBubbles.show(speaker.actor.id, speaker.actor.name, shout, 3800);
+        }
+      }
+    }
+  }
+  while (seenLivingEvents.size > 96) seenLivingEvents.delete(seenLivingEvents.values().next().value);
+}
+
+function updateLifeAudio(now) {
+  if (!life) return;
+  if (state.room >= 0) {
+    sound.updateLivingAudio({ hour: life.hour, activity: 0, encounter: false });
+    view.wildlife.drainCues();
+    return;
+  }
+  const neighbors = view.livingCast.visibleEntries().map((person) => ({
+    person, distance: worldSoundAt(person.group.position).distance,
+  })).filter(({ distance }) => distance < 10).sort((a, b) => a.distance - b.distance);
+  sound.updateLivingAudio({ hour: life.hour, activity: Math.min(.8, neighbors.length / 7), encounter: !!encounter });
+  const wildlife = view.wildlife.drainCues();
+  if (!canInteractNearby()) return;
+  for (const animal of wildlife) if (now >= nextWildlifeCue) {
+    const pos = worldSoundAt(animal);
+    if (pos.distance < 10) {
+      sound.playWorldCue(animal.kind, { ...pos, gain: .84 });
+      nextWildlifeCue = now + 3100;
+    }
+  }
+  let footfall;
+  for (const { person, distance } of neighbors) {
+    const step = Math.floor(person.strideDistance / (.58 * person.rig.scale.x));
+    if (!footfall && person.walking && step > person.lastAudibleStep && distance < 5.3) footfall = person;
+    person.lastAudibleStep = step;
+  }
+  if (footfall && now >= nextLivingStep) {
+    sound.playWorldCue('step-earth', { ...worldSoundAt(footfall.position), gain: .46 });
+    nextLivingStep = now + 230;
+  }
+  if (pendingListener) {
+    const person = view.livingCast.people.get(pendingListener);
+    if (!person?.group.visible || targetKey(selected) !== 'person:' + pendingListener) pendingListener = undefined;
+    else if (worldSoundAt(person.group.position).distance <= 2.2) {
+      pendingListener = undefined;
+      core.ReleaseMovement();
+      sayLiving(person, now, true);
+    } else if (state.planned === 0) pendingListener = undefined;
+  }
+  if (pendingExchangeReply && now >= pendingExchangeReply.at) {
+    const { id, name, text } = pendingExchangeReply;
+    pendingExchangeReply = null;
+    const replyPerson = view.livingCast.people.get(id);
+    if (replyPerson?.group.visible && worldSoundAt(replyPerson.group.position).distance < 11) {
+      replyPerson.barkTime = Math.max(replyPerson.barkTime ?? 0, 2.2);
+      livingBubbles?.show(id, name, text, 4200);
+    }
+  }
+  if (!pendingExchangeReply && now >= nextNeighborChatAt && livingBubbles && livingBubbles.count === 0) {
+    const awake = neighbors.filter(({ person, distance }) =>
+      distance < 10.5 && !person.walking && !/sleeping|fever|ill in bed/i.test(person.actor.activity));
+    outer: for (let i = 0; i < awake.length; i++) {
+      for (let j = i + 1; j < awake.length; j++) {
+        const a = awake[i].person, b = awake[j].person;
+        if (Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z) > 2.2) continue;
+        const pairKey = [a.actor.id, b.actor.id].sort().join('+');
+        if (pairKey === lastExchangePair) continue;
+        const lines = neighborExchange(a.actor, b.actor, life, state);
+        if (!lines) continue;
+        const [[first, firstText], [second, secondText]] = lines;
+        const firstEntry = view.livingCast.people.get(first.id);
+        if (firstEntry) firstEntry.barkTime = Math.max(firstEntry.barkTime ?? 0, 2.2);
+        livingBubbles.show(first.id, first.name, firstText, 4000);
+        pendingExchangeReply = { id: second.id, name: second.name, text: secondText, at: now + 2300 };
+        lastExchangePair = pairKey;
+        nextNeighborChatAt = now + 22000;
+        break outer;
+      }
+    }
+  }
+  if (sound.muted || sound.speaking || now < heardLivingAt || keys.has('ShiftLeft') || keys.has('ShiftRight')) return;
+  const near = neighbors.find(({ person, distance }) => distance < 8 && person.actor.id !== lastLivingId &&
+    livingLine(person.actor, undefined, '', life));
+  if (near) sayLiving(near.person, now);
+}
+
+function openMarket() {
+  closeDialogue();
+  campaignPanel.close();
+  storyReader.close();
+  clearStoryCaption();
+  livingBubbles?.clear();
+  pendingExchangeReply = null;
+  clearTarget();
+  field.close();
+  keys.clear();
+  pointer = undefined;
+  core.ReleaseMovement();
+  refreshLiving(true);
+  marketPanel.open(life);
+}
+
 function refreshHud() {
   const objective = trackedObjective(town, trackedJob);
   const site = objective?.site ?? state.objective;
   const title = objective?.title ?? core.Objective();
+  const objectiveKey = `${site}|${title}`;
+  if (objectiveKey !== lastObjective) {
+    if (lastObjective && site >= 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      el('objective').animate([{ filter: 'brightness(1.45)' }, { filter: 'brightness(1)' }], { duration: 550 });
+    lastObjective = objectiveKey;
+  }
   const sig = [
     state.health,
     site,
@@ -260,7 +479,16 @@ function refreshHud() {
     el('hearts').textContent = `${state.health} / 12 HP`;
     lastHud = sig;
   }
-  el('work').hidden = state.work < 0;
+  if (state.work !== lastWork) {
+    lastWork = state.work;
+    const card = el('work-card');
+    card.hidden = state.work < 0;
+    if (!card.hidden) {
+      const [label, tone] = workCues[state.work] ?? ['Working', 'neutral'];
+      el('work-label').textContent = label;
+      card.dataset.actionTone = tone;
+    }
+  }
   if (state.work >= 0) el('work').value = state.workFraction;
 }
 function refreshCombat({ restored = false } = {}) {
@@ -283,7 +511,10 @@ function refreshCombat({ restored = false } = {}) {
       view.playCombatEffect(effect, state, encounter);
       const audibleAt = effect.hit ? effect.target : effect.actor;
       const near = audibleAt === 'player';
-      sound.combatEffect(effect.kind, effect.hit, effect.critical, near ? 0 : pan, near ? 1 : gain);
+      if (Number.isFinite(effect.originX) && Number.isFinite(effect.originZ)) {
+        const shot = worldSoundAt({ x: effect.originX, z: effect.originZ });
+        sound.combatEffect(effect.kind, effect.hit, effect.critical, shot.pan, 1 / (1 + shot.distance / 15));
+      } else sound.combatEffect(effect.kind, effect.hit, effect.critical, near ? 0 : pan, near ? 1 : gain);
       if (effect.hit && effect.target === 'enemy') lastHit = effect.kind;
     }
     if (encounter.enemy.hp <= 0 && (previous?.enemy.hp > 0 || (!previous && lastHit))) {
@@ -299,13 +530,26 @@ function refreshCombat({ restored = false } = {}) {
     clearStoryCaption();
     closeDialogue();
     clearTarget();
+    const foe = currentOpponent();
+    if (foe && enemyAssessment.hasCover(foe)) selectTarget(foe);
     keys.clear();
     showStatus('');
   }
-  combatUI.update(encounter);
+  combatUI.update(encounter, !!victoryLoot());
+}
+function victoryLoot() {
+  if (encounter?.phase !== 'victory') return null;
+  return view.loot.get(encounter.residentSite >= 0 ? encounter.residentSite : 4);
+}
+let lootStamp;
+function refreshLoot(force = false) {
+  const stamp = `${state.worldRevision}:${state.room}`;
+  if (!force && stamp === lootStamp) return;
+  lootStamp = stamp;
+  view.syncLoot(JSON.parse(core.Loot()));
 }
 function refreshTown(force = false) {
-  const signature = [state.worldRevision, state.objective, state.guardHealth > 0].join(',');
+  const signature = [state.worldRevision, state.objective, state.guardHealth > 0, state.health, state.combatRevision].join(',');
   if (!force && signature === townContext) return;
   townContext = signature;
   town = JSON.parse(core.Town());
@@ -313,21 +557,67 @@ function refreshTown(force = false) {
 }
 let worldContext;
 function refreshWorld(force = false) {
-  const context = [state.worldRevision, state.near, state.nearPlacement].join(',');
+  refreshLoot(force);
+  const context = [state.worldRevision, state.near, state.nearPlacement, state.heldResident, state.health, state.combatRevision].join(',');
   if (!force && context === worldContext) return;
   worldContext = context;
   world = JSON.parse(core.World());
-  view.syncWorld(world);
+  benchRestriction = core.BenchRestriction();
+  view.syncWorld(world, force);
   field.update(world, state);
 }
+const roomActions = [
+  { roomAction: 'leave', name: 'Door', action: 'Leave', tone: 'movement', icon: 'exit', x: 0, z: 2.13, radius: .63, lift: .74 },
+  { roomAction: 'short-rest', name: 'Bench', action: 'Short rest', tone: 'recovery', icon: 'camp', x: -1.9, z: -1.65, radius: .63, lift: .45 },
+  { roomAction: 'long-rest', name: 'Bed', action: 'Long rest', tone: 'recovery', icon: 'camp', x: 1.9, z: -1.65, radius: .63, lift: .40 },
+];
 function targetInfo(hit) {
+  if (hit?.doorId !== undefined) {
+    const door = view.doors[hit.doorId];
+    return door && state.room < 0 && (door.id === 0 || state.built)
+      ? { name: door.name, action: 'Enter', tone: 'movement', icon: 'enter' } : null;
+  }
+  if (hit?.lootId !== undefined) {
+    const loot = view.loot.get(hit.lootId);
+    return loot && { name: loot.name, detail: loot.items.map(item => `${item.count} ${item.name}`).join(' · '),
+      action: 'Loot', tone: 'storage', icon: 'inventory' };
+  }
+  if (hit?.roomAction) {
+    if (state.room < 0) return null;
+    const action = roomActions.find(entry => entry.roomAction === hit.roomAction);
+    if (hit.roomAction === 'short-rest') {
+      const ready = core.CanShortRest();
+      const dice = core.RestHitDice();
+      return { ...action, disabled: !ready, detail: ready ? '1 hour · Spend a Hit Die' : dice ? 'No healing needed' : 'No Hit Dice left' };
+    }
+    if (hit.roomAction === 'long-rest') {
+      const ready = core.CanLongRest();
+      return { ...action, disabled: !ready, detail: ready ? '8 hours · Restore health and spells' : 'One long rest per day' };
+    }
+    return action;
+  }
+  if (hit?.livingId) {
+    const entry = view.livingCast.people.get(hit.livingId);
+    if (!entry?.group.visible) return null;
+    const actor = entry.actor;
+    if (actor.id === 'trader' && life?.marketOpen) {
+      return { name: actor.name, detail: `${actor.role} · ${actor.activity}`, action: 'Trade', tone: 'storage', icon: 'inventory' };
+    }
+    return { name: actor.name, detail: `${actor.role} · ${actor.activity}`, action: 'Talk', tone: 'conversation', icon: 'talk' };
+  }
   if (hit?.guard && town?.campaign?.sentinelReleased) return null;
-  return describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site), town?.sites);
+  return describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site), town?.sites, benchRestriction);
+}
+function currentOpponent() {
+  return view.focusAnchor(encounter.residentSite >= 0 ? { site: encounter.residentSite } : { guard: true });
 }
 function combatTarget(hit) {
   return encounter?.residentSite >= 0 ? hit?.site === encounter.residentSite : hit?.guard;
 }
 function clearTarget() {
+  enemyAssessment?.hide();
+  combatUI?.markInspected(false);
+  pendingListener = undefined;
   selected = hovered = mouse = undefined;
   view?.setFocus(null);
   view?.setFocus(null, { selected: true });
@@ -347,13 +637,32 @@ function selectTarget(hit) {
   refreshTarget();
 }
 function canInteractNearby() {
-  return playing && !paused && !encounter && !dialoguePanel?.active && !campaignPanel?.active && !storyReader?.active && !field.opened && !field.placing && state.work < 0;
+  return playing && !paused && !encounter && !dialoguePanel?.active && !campaignPanel?.active && !storyReader?.active && !marketPanel?.active && !field.opened && !field.placing &&
+    state.work < 0;
 }
 function currentNearbyChoice() {
+  if (state.heldResident >= 0) {
+    const hit = { site: state.heldResident };
+    return { hit, key: targetKey(hit), info: { name: core.SiteName(hit.site), action: 'Release hold', tone: 'control', icon: 'grapple' } };
+  }
+  let local;
+  if (state.room >= 0) {
+    const action = roomActions[core.NearRoomAction()];
+    if (action) local = { ...action, kind: 'room-action', id: 'room:' + state.room + ':' + action.roomAction };
+  } else {
+    const body = core.NearLoot();
+    const door = core.NearDoor();
+    if (body >= 0) local = { lootId: body };
+    else if (door >= 0) local = { doorId: door };
+  }
+  if (local) {
+    const info = targetInfo(local);
+    if (info?.action && !info.disabled) return { hit: local, info, key: targetKey(local) };
+  }
+  if (state.room >= 0) return null;
   return nearbyChoice(core.Nearby(), targetInfo, selected, hovered, trackedObjective(town, trackedJob)?.site);
 }
 function refreshNearby(now, force = false) {
-  const before = nearby?.key;
   if (!canInteractNearby()) {
     nearby = undefined;
     nextNearby = 0;
@@ -361,11 +670,12 @@ function refreshNearby(now, force = false) {
     nearby = currentNearbyChoice();
     nextNearby = now + 85;
   }
-  if (before !== nearby?.key) view.setNearby(nearby?.hit ?? null);
-  const shown = selected ? null : nearby?.info;
+  const info = nearby && targetInfo(selected);
+  const shown = state.heldResident < 0 && info?.action && !info.disabled ? null : nearby?.info;
   const signature = shown ? `${nearby.key}|${shown.action}|${shown.name}` : '';
   if (signature !== nearbySignature) {
     nearbySignature = signature;
+    view.setNearby(shown ? nearby.hit : null);
     showNearby(shown);
   }
 }
@@ -375,8 +685,11 @@ function refreshTarget() {
     selected = undefined;
     view.setFocus(null, { selected: true });
   }
-  const shown = encounter || dialoguePanel?.active || campaignPanel?.active || storyReader?.active || field.opened || field.placing ? null : info;
-  const shortcut = !!shown && targetKey(selected) === nearby?.key;
+  const shown = canInteractNearby() && state.heldResident < 0 ? info : null;
+  const fighting = encounter?.phase === 'active';
+  enemyAssessment?.update(selected, fighting, fighting ? combatUI.inspectionHost : shown ? el('target') : null);
+  combatUI?.markInspected(fighting && enemyAssessment.visible && combatTarget(selected));
+  const shortcut = !!shown?.action && !shown.disabled;
   const signature = shown ? `${JSON.stringify(shown)}|${shortcut}` : '';
   if (signature !== lastTarget) {
     lastTarget = signature;
@@ -385,6 +698,7 @@ function refreshTarget() {
 }
 function interactNearby() {
   if (!canInteractNearby()) return false;
+  if (state.heldResident >= 0) return core.ReleaseResidentHold();
   const choice = currentNearbyChoice();
   if (!choice) return false;
   useTarget(choice.hit, choice.info);
@@ -396,35 +710,52 @@ function interact() {
     if (combatTarget(selected)) core.CombatAction('attack');
     return;
   }
-  if (field.placing) return;
+  if (!canInteractNearby()) return;
+  if (state.heldResident >= 0) { core.ReleaseResidentHold(); return; }
   if (!selected) {
     if (!interactNearby()) core.Act();
     return;
   }
   const info = targetInfo(selected);
-  if (!info || info.disabled) return;
-  useTarget(selected, info);
+  if (info?.action && !info.disabled) useTarget(selected, info);
+  else interactNearby();
 }
 function useTarget(hit, info) {
   if (pointer) {
     pointer.checkHold = false;
     pointer.steering = false;
   }
-  if (hit.guard) {
+  if (hit.doorId !== undefined) core.VisitDoor(hit.doorId);
+  else if (hit.lootId !== undefined) core.VisitLoot(hit.lootId);
+  else if (hit.roomAction) core.UseRoomAction(roomActions.findIndex(entry => entry.roomAction === hit.roomAction));
+  else if (hit.livingId) {
+    if (hit.livingId === 'trader' && life?.marketOpen) {
+      core.Visit(34);
+      return;
+    }
+    const person = view.livingCast.people.get(hit.livingId);
+    if (!person?.group.visible) return;
+    const { x, z } = person.group.position;
+    const distance = Math.hypot(state.x - x, state.z - z);
+    if (distance <= 2.2) sayLiving(person, performance.now(), true);
+    else if (core.Go(x + (state.x - x) / distance, z + (state.z - z) / distance)) pendingListener = hit.livingId;
+  } else if (hit.guard) {
     if (info.action === 'Strike') core.Attack();
     else core.Go(state.guardX, state.guardZ);
-  } else if (hit.site === 2 && state.objective !== 2) {
-    field.open('craft');
   } else if (hit.site !== undefined) {
     core.Visit(hit.site);
   } else if (hit.nodeId !== undefined) {
     core.HarvestNode(hit.nodeId);
   } else if (hit.placementId !== undefined) {
-    const id = hit.placementId;
-    core.VisitPlacement(id);
-    if (info.action !== 'Rest' && !world.placements.find((placement) => placement.id === id)?.project)
-      field.openStructure(id);
+    core.VisitPlacement(hit.placementId);
   }
+}
+function openWorkplace(id) {
+  clearTarget();
+  keys.clear();
+  core.ReleaseMovement();
+  if (id === undefined) field.open('craft');
+  else field.openStructure(id);
 }
 function syncSound() {
   el('sound-label').textContent = sound.muted ? 'Enable sound' : 'Mute sound';
@@ -438,6 +769,7 @@ function toggleSound() {
 }
 function pause() {
   if (!playing || paused) return;
+  marketPanel.close();
   paused = true;
   keys.clear();
   pointer = undefined;
@@ -454,6 +786,7 @@ function pause() {
   el('journal-time').textContent = core.ResidentClock();
   showTownJournal(town, trackedJob, trackTownJob, openWriting);
   el('long-rest').hidden = !core.CanLongRest();
+  el('short-rest').hidden = !core.CanShortRest();
   el('menu').showModal();
   el('resume').focus();
 }
@@ -479,15 +812,13 @@ el('confirm').onclick = () => {
 el('keep').onclick = () => el('restart').close();
 el('pause').onclick = pause;
 el('resume').onclick = resume;
-el('long-rest').onclick = () => {
-  if (!core.LongRest()) return;
-  el('journal-time').textContent = core.ResidentClock();
-  el('long-rest').hidden = true;
+function finishRest(rest) {
+  if (!rest()) return;
   save();
   resume();
-  sound.cue('rest');
-  showStatus('You rest for eight hours and recover your spell slots.', 3700);
-};
+}
+el('short-rest').onclick = () => finishRest(() => core.ShortRest());
+el('long-rest').onclick = () => finishRest(() => core.LongRest());
 el('menu').addEventListener('cancel', (e) => {
   e.preventDefault();
   resume();
@@ -515,6 +846,12 @@ el('pack-toggle').addEventListener('click', () => {
 }, { capture: true });
 addEventListener('keydown', (e) => {
   if (!playing || paused || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target instanceof HTMLSelectElement && e.target.closest('#enemy-assessment')) return;
+  if (marketPanel?.active) {
+    if (e.code === 'Escape') { e.preventDefault(); marketPanel.close(); }
+    else if (e.code === 'KeyM' && !e.repeat) toggleSound();
+    return;
+  }
   if (storyReader?.active) {
     if (e.code === 'Escape') {
       e.preventDefault();
@@ -552,8 +889,18 @@ addEventListener('keydown', (e) => {
       el('world').focus({ preventScroll: true });
     } else if (!sprintKeys.has(e.code)) return;
   }
+  const zoomKey = { Minus: 1.2, NumpadSubtract: 1.2, Equal: 1 / 1.2, NumpadAdd: 1 / 1.2 }[e.code];
+  if (zoomKey || e.code === 'Digit0' || e.code === 'Numpad0') {
+    e.preventDefault();
+    view.setZoom(zoomKey ? view.zoom * zoomKey : 1);
+    return;
+  }
   if (encounter) {
-    if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); pause(); }
+    if (e.code === 'Escape' && !e.repeat) {
+      e.preventDefault();
+      if (enemyAssessment.visible) { clearTarget(); el('world').focus({ preventScroll: true }); }
+      else pause();
+    }
     else if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); toggleSound(); }
     else combatUI.handleKey(e);
     return;
@@ -571,6 +918,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     e.preventDefault();
     if (field.escape()) return;
+    if (state.heldResident >= 0 && core.ReleaseResidentHold()) return;
     if (core.CancelAction()) { clearTarget(); return; }
     if (selected) clearTarget();
     else pause();
@@ -579,7 +927,7 @@ addEventListener('keydown', (e) => {
   if (e.target.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space')) return;
   const act = {
     KeyE: interact,
-    KeyF: interactNearby,
+    KeyF: interact,
     KeyQ: () => {
       if (!mouse || field.placing) return;
       const hit = view.pick(mouse.x, mouse.y);
@@ -587,7 +935,7 @@ addEventListener('keydown', (e) => {
       else clearTarget();
     },
     KeyI: () => field.toggle('craft'),
-    KeyB: () => field.toggle('place'),
+    KeyB: () => { if (state.room < 0 && state.heldResident < 0) field.toggle('place'); },
     KeyG: () => field.toggleGrid(),
     KeyR: () => field.turn(),
     Space: () => core.Dodge(),
@@ -620,11 +968,11 @@ function clearHover() {
   showHover(null);
   canvas.style.cursor = '';
 }
-function refreshHover(now) {
-  if (!mouse || pointer || field.placing || now - lastHover < 90) return;
+function refreshHover(now, force = false) {
+  if (!mouse || pointer || field.placing || (!force && now - lastHover < 90)) return;
   lastHover = now;
   const hit = view.pick(mouse.x, mouse.y);
-  const canSelect = encounter ? combatTarget(hit) : !!targetKey(hit);
+  const canSelect = encounter ? combatTarget(hit) || (encounter.phase === 'active' && enemyAssessment.canSelectHelper(hit)) : !!targetKey(hit);
   const next = canSelect && targetKey(hit) !== targetKey(selected) ? hit : null;
   if (targetKey(next) !== targetKey(hovered)) {
     hovered = next;
@@ -636,7 +984,17 @@ function refreshHover(now) {
   combatUI.previewMove(move || null);
   showHover(encounter ? null : targetInfo(hovered), mouse);
 }
-function footSurface({ x, z, built }) {
+function pointHover(event, force = false) {
+  if (event.pointerType === 'touch' || field.placing) return;
+  mouse = { x: event.clientX, y: event.clientY };
+  refreshHover(performance.now(), force);
+}
+function canSteerPointer() {
+  return !encounter && !dialoguePanel.active && !campaignPanel.active && !storyReader.active &&
+    !marketPanel.active && !field.opened && !field.placing;
+}
+function footSurface({ x, z, built, room }) {
+  if (room >= 0) return 'wood';
   if (built && x >= -2.9 && x <= 6.3 && Math.abs(z) <= 1.03) return 'wood';
   const bank = core.Bank(x, z);
   const track = Math.abs(z - (0.45 * Math.sin(x * 0.57) + 0.55));
@@ -645,17 +1003,38 @@ function footSurface({ x, z, built }) {
   return bank < 1.42 || track < 0.74 ? 'earth' : 'grass';
 }
 el('world').addEventListener('pointerdown', (e) => {
-  if (!playing || paused || pointer || (e.button !== 0 && e.button !== 1)) return;
+  if (!playing || paused || (e.button !== 0 && e.button !== 1)) return;
+  if (pointer) {
+    if (e.pointerType === 'touch' && pointer.touch && (!pointer.pinch || pointer.pinch.size === 1)) {
+      pointer.pinch ??= new Map([[pointer.id, { x: pointer.clientX, y: pointer.clientY }]]);
+      pointer.pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      pointer.consumed = true;
+      pointer.checkHold = false;
+      canvas.setPointerCapture(e.pointerId);
+      clearHover();
+    }
+    return;
+  }
   const cameraOnly = e.button === 1;
   if (cameraOnly) e.preventDefault();
+  const mousePress = !cameraOnly && e.pointerType === 'mouse';
+  // Capture what the player touched before camera easing can move it out from under a held pointer.
+  const press = !cameraOnly && !field.placing ? view.pick(e.clientX, e.clientY) : undefined;
+  const checkHold = mousePress && canSteerPointer() && !travelInput().some(Boolean);
+  // BitCraft starts an open-ground click on the press. An active job or water click
+  // still waits for release because primary drag can mean camera orbit here.
+  const groundPress = checkHold && state.planned === 0 && state.work < 0 && press?.kind === 'ground' && !press.water;
   pointer = {
     id: e.pointerId,
+    touch: e.pointerType === 'touch',
     x: e.clientX,
     y: e.clientY,
     clientX: e.clientX,
     clientY: e.clientY,
     pressedAt: performance.now(),
-    checkHold: !cameraOnly && e.pointerType === 'mouse' && !travelInput().some(Boolean),
+    press,
+    groundPress,
+    checkHold,
     steering: false,
     consumed: cameraOnly,
     cameraOnly,
@@ -664,55 +1043,99 @@ el('world').addEventListener('pointerdown', (e) => {
     drag: false,
   };
   el('world').setPointerCapture(e.pointerId);
+  if (groundPress) {
+    clearTarget();
+    core.Go(press.x, press.z);
+  }
 });
 el('world').addEventListener('pointermove', (e) => {
   if (playing && !paused && !pointer && e.pointerType !== 'touch') {
     field.hover(e.clientX, e.clientY);
-    if (!field.placing) {
-      mouse = { x: e.clientX, y: e.clientY };
-      refreshHover(performance.now());
+    pointHover(e);
+  }
+  if (pointer?.pinch) {
+    const finger = pointer.pinch.get(e.pointerId);
+    if (finger && pointer.pinch.size === 2) {
+      const [a, b] = pointer.pinch.values();
+      const before = Math.hypot(a.x - b.x, a.y - b.y);
+      finger.x = e.clientX;
+      finger.y = e.clientY;
+      const after = Math.hypot(a.x - b.x, a.y - b.y);
+      if (before > 8 && after > 8) view.setZoom(view.zoom * before / after);
+    } else if (finger) {
+      finger.x = e.clientX;
+      finger.y = e.clientY;
     }
+    return;
   }
   if (!pointer || pointer.id !== e.pointerId) return;
   pointer.clientX = e.clientX;
   pointer.clientY = e.clientY;
   if (pointer.consumed && !pointer.cameraOnly) return;
   const dx = e.clientX - pointer.x;
-  if (Math.hypot(dx, e.clientY - pointer.y) > 7) {
+  if (!pointer.drag && Math.hypot(dx, e.clientY - pointer.y) > 7) {
     pointer.drag = true;
     pointer.checkHold = false;
+    if (pointer.groundPress) core.CancelAction();
+    clearHover();
   }
   if (pointer.drag) {
-    clearHover();
     view.bearing = pointer.bearing - dx * 0.007;
     view.tilt = Math.max(0.34, Math.min(1.18, pointer.tilt + (e.clientY - pointer.y) * 0.0037));
   }
 });
+function releasePinch(id) {
+  if (!pointer?.pinch) return false;
+  pointer.pinch.delete(id);
+  if (!pointer.pinch.size) pointer = undefined;
+  return true;
+}
 el('world').addEventListener('pointerup', (e) => {
+  if (releasePinch(e.pointerId)) return;
   if (!pointer || pointer.id !== e.pointerId) return;
-  const click = !pointer.drag && !pointer.consumed;
+  const gesture = pointer;
   pointer = undefined;
-  if (!click || !playing || paused) return;
-  if (field.pick(e.clientX, e.clientY)) return;
-  usePointer(e, false);
+  if (!playing || paused) return;
+  const click = !gesture.drag && !gesture.consumed;
+  if (document.elementFromPoint(e.clientX, e.clientY) !== canvas) {
+    if (click && gesture.groundPress) core.CancelAction();
+    clearHover();
+    return;
+  }
+  if (click && !gesture.groundPress && !field.pick(e.clientX, e.clientY)) usePointer(e, false, gesture.press);
+  pointHover(e, true);
 });
-function usePointer(event, act) {
+function usePointer(event, act, press) {
+  if (marketPanel.active) marketPanel.close();
   if (dialoguePanel?.active) closeDialogue();
   if (campaignPanel.active) campaignPanel.close();
   field.close();
-  const hit = view.pick(event.clientX, event.clientY);
+  const hit = press === undefined ? view.pick(event.clientX, event.clientY) : press;
+  if (hit?.lootId !== undefined && encounter?.phase === 'victory') {
+    core.VisitLoot(hit.lootId);
+    return;
+  }
   if (encounter) {
-    if (combatTarget(hit)) {
+    if (encounter.phase === 'active' && (combatTarget(hit) || enemyAssessment.canSelectHelper(hit))) {
       selectTarget(hit);
-      if (act) core.CombatAction('attack');
+      if (act && combatTarget(hit)) core.CombatAction('attack');
     } else if (hit && !targetKey(hit) && encounter.phase === 'active') core.Go(hit.x, hit.z);
     return;
   }
   // BitCraft's WASD controls downgrade peaceful quick actions to selection while moving.
   const manual = travelInput().some(Boolean);
+  if (state.heldResident >= 0) {
+    if (!manual && hit?.kind === 'ground') { clearTarget(); core.Go(hit.x, hit.z); }
+    else if (!manual && act && hit?.site === state.heldResident) core.ReleaseResidentHold();
+    return;
+  }
   if (targetKey(hit)) {
     selectTarget(hit);
-    if (act && (!manual || hit.guard)) interact();
+    const immediate = hit.doorId !== undefined || hit.lootId !== undefined || hit.roomAction;
+    if ((act || immediate) && (!manual || hit.guard)) {
+      const info = targetInfo(hit);
+      if (info?.action && !info.disabled) useTarget(hit, info);
+    }
     return;
   }
   if (manual) return;
@@ -722,11 +1145,17 @@ function usePointer(event, act) {
 canvas.addEventListener('contextmenu', (e) => {
   if (!playing || paused) return;
   e.preventDefault();
-  if (!field.placing) usePointer(e, true);
+  if (!field.placing && !pointer?.pinch && !pointer?.drag && !pointer?.cameraOnly) {
+    usePointer(e, true);
+    pointHover(e, true);
+  }
 });
 canvas.addEventListener('pointerleave', clearHover);
 function releasePointer(event) {
-  if (pointer?.id === event.pointerId) pointer = undefined;
+  if (releasePinch(event.pointerId)) return;
+  if (pointer?.id !== event.pointerId) return;
+  if (pointer.groundPress && !pointer.consumed && !pointer.drag) core.CancelAction();
+  pointer = undefined;
 }
 canvas.addEventListener('pointercancel', releasePointer);
 canvas.addEventListener('lostpointercapture', releasePointer);
@@ -735,16 +1164,16 @@ el('world').addEventListener(
   (e) => {
     if (!playing || paused) return;
     e.preventDefault();
-    view.zoom = Math.max(0.7, Math.min(1.55, view.zoom * Math.exp(e.deltaY * 0.001)));
+    const units = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
+    view.setZoom(view.zoom * Math.exp(e.deltaY * units * (e.ctrlKey ? .009 : .0016)));
   },
   { passive: false },
 );
 function steerPointer(now) {
-  if (!pointer || encounter || dialoguePanel.active || campaignPanel.active || storyReader.active || field.opened || field.placing) return null;
+  if (!pointer || !canSteerPointer()) return null;
   if (pointer.checkHold && now - pointer.pressedAt >= primaryHoldMs) {
     pointer.checkHold = false;
-    const hit = view.pick(pointer.x, pointer.y);
-    if (hit && !targetKey(hit)) {
+    if (pointer.press?.kind === 'ground') {
       pointer.steering = pointer.consumed = true;
       core.CancelAction();
       clearTarget();
@@ -763,18 +1192,29 @@ function frame(now) {
     if (dialoguePanel.active) {
       core.TalkTime(dt, dialogueSite);
       dialoguePanel.sync(now);
-    } else if (campaignPanel.active || storyReader.active) core.Tick(dt, 0, 0, false);
+    } else if (campaignPanel.active || storyReader.active || marketPanel.active) core.Tick(dt, 0, 0, false);
     else core.Tick(
       dt,
       steering?.[0] ?? x * Math.cos(a) + z * Math.sin(a),
       steering?.[1] ?? -x * Math.sin(a) + z * Math.cos(a),
       keys.has('ShiftLeft') || keys.has('ShiftRight'),
     );
+    const room = state.room;
     state = unpackState(core.State());
+    if (room !== state.room) {
+      clearTarget();
+      livingBubbles?.clear();
+      pendingExchangeReply = null;
+      field.reset();
+      keys.clear();
+      view.syncRoom(state, true);
+    }
     view.syncResidents(core.Residents());
+    refreshLoot();
     refreshCombat();
     refreshWorld();
     refreshTown();
+    refreshLiving();
     field.checkReach();
     if (field.opened && !packOpened) sound.cue('ui');
     packOpened = field.opened;
@@ -785,7 +1225,7 @@ function frame(now) {
     refreshNearby(now);
     refreshTarget();
     if (now - (view.lastWaterMix ?? -500) > 200) {
-      sound.riverDistance(core.Bank(state.x, state.z));
+      sound.riverDistance(state.room >= 0 ? 12 : core.Bank(state.x, state.z));
       view.lastWaterMix = now;
     }
     for (let s = core.Notice(); s; s = core.Notice()) {
@@ -796,6 +1236,9 @@ function frame(now) {
       else if (type === 'reading') openWriting(text, true);
       else if (type === 'life-bell-echo') sound.cue('bell', { delay: 0.68 });
       else if (type === 'council') openCampaign(Number(text));
+      else if (type === 'market') openMarket();
+      else if (type === 'recipes') openWorkplace();
+      else if (type === 'structure') openWorkplace(Number(text));
       else if (type === 'warn' && encounter?.residentSite < 0) {
         sound.cue(type);
         combatUI.setVoiceCaption(`${sentinelVoice.speaker}: “${sentinelVoice.text}”`);
@@ -803,9 +1246,10 @@ function frame(now) {
       }
       else {
         if (!encounter || !legacyCombatCues.has(type)) sound.cue(type);
-        message(text);
+        message(text, type);
       }
     }
+    el('world-interaction').hidden = !!encounter || dialoguePanel.active || campaignPanel.active || storyReader.active || marketPanel.active || field.placing;
     updateConversation(now);
     if (storyCaptionUntil && now >= storyCaptionUntil) clearStoryCaption();
     if (hideAt && now > hideAt) {
@@ -819,7 +1263,8 @@ function frame(now) {
   const objective = trackedObjective(town, trackedJob);
   if (!paused) {
     const visibleState = objective && objective.site !== state.objective ? { ...state, objective: objective.site } : state;
-    const landed = view.frame(visibleState, dt, playing, encounter);
+    const landed = view.frame(visibleState, dt, playing, encounter, life?.hours);
+    if (playing) updateLifeAudio(now);
     if (playing && landed) {
       const dx = view.river.landed.x - state.x,
         dz = view.river.landed.y - state.z;
@@ -832,16 +1277,26 @@ function frame(now) {
     }
     if (playing) sound.footfall(state, view.hero.userData, view.wading.wet || !!view.wadingEvent, footSurface);
   }
+  livingBubbles?.update(now, {
+    visible: playing && !paused && state.room < 0 && !encounter && !dialoguePanel.active &&
+      !campaignPanel.active && !storyReader.active && !marketPanel.active && !field.opened,
+    view,
+    positions: (id) => {
+      const entry = view.livingCast.people.get(id);
+      return entry?.group.visible ? entry.position : null;
+    },
+  });
   guidance.update(state, {
-    enabled: playing,
-    busy: !!encounter || paused || dialoguePanel.active || campaignPanel.active || storyReader.active || field.opened || field.placing,
+    enabled: playing && state.room < 0,
+    busy: !!encounter || paused || dialoguePanel.active || campaignPanel.active || storyReader.active || marketPanel.active || field.opened || field.placing,
     objective: objective?.site >= 0 ? { site: objective.site, label: objective.title } : null,
     landmarks: town?.sites,
+    hours: life?.hours,
   });
   requestAnimationFrame(frame);
 }
 async function open() {
-  const runtimeUrl = new URL('runtime/dotnet.js', document.baseURI).href;
+  const runtimeUrl = new URL(`runtime/dotnet.js?v=${version}`, document.baseURI).href;
   const [{ dotnet }, response] = await Promise.all([
     import(/* @vite-ignore */ runtimeUrl),
     fetch(new URL('models.json', document.baseURI)),
@@ -855,8 +1310,24 @@ async function open() {
   state = unpackState(core.State());
   view = new ValeScene(el('world'), core, models);
   guidance = createGuidance(el('hud'), { core, view });
+  livingBubbles = createLivingBubbles(el('hud'));
   field = fieldPack(core, view, () => el('world').focus({ preventScroll: true }));
-  combatUI = createCombatUI(el('hud'), { act: (action) => {
+  enemyAssessment = createEnemyAssessment(core, (action) => {
+    if (action !== 'signal') sound.cue('dice');
+    save();
+  });
+  combatUI = createCombatUI(el('hud'), { onInspectEnemy() {
+    if (encounter?.phase !== 'active') return;
+    if (enemyAssessment.visible && combatTarget(selected)) { clearTarget(); return; }
+    const hit = currentOpponent();
+    if (!hit) return;
+    selectTarget(hit);
+  }, act: (action) => {
+    if (action === 'loot') {
+      const body = victoryLoot();
+      if (body) core.VisitLoot(body.id);
+      return;
+    }
     if (!core.CombatAction(action)) return;
     if (combatManeuvers.has(action)) sound.cue(action);
     el('world').focus({ preventScroll: true });
@@ -893,6 +1364,21 @@ async function open() {
       el('world').focus({ preventScroll: true });
     },
   });
+  marketPanel = createMarketPanel(el('hud'), {
+    barter(good) {
+      core.Barter(good);
+      state = unpackState(core.State());
+      refreshLiving(true);
+      save();
+    },
+    wait() {
+      if (!core.WaitAtMarket()) return;
+      state = unpackState(core.State());
+      refreshLiving(true);
+      save();
+    },
+    onClose() { if (!paused) el('world').focus({ preventScroll: true }); },
+  });
   storyReader = createStoryReader(el('hud'), {
     onClose() {
       view.bellNight = false;
@@ -910,10 +1396,23 @@ async function open() {
         return { ...state };
       },
       get world() { return world; },
+      get living() { return life; },
+      get livingPositions() {
+        return view.livingCast.visibleEntries().map(({ actor, group, radius }) => ({
+          id: actor.id, x: group.position.x, z: group.position.z, radius,
+        }));
+      },
+      get doors() { return view.doors.map(({ marker, ...door }) => door); },
+      get loot() { return JSON.parse(core.Loot()); },
+      get rest() { return { short: core.CanShortRest(), long: core.CanLongRest(), hitDice: core.RestHitDice() }; },
+      get wildlife() { return view.wildlife.snapshot; },
+      get worldAudio() { return sound.worldAudio; },
+      get nightBlend() { return view.water.material.uniforms.dusk.value; },
       get town() { return town; },
       get nearby() { return nearby?.key ?? null; },
       get guide() { return trackedObjective(town, trackedJob); },
       get encounter() { return encounter; },
+      get enemySupport() { return enemyAssessment.current; },
       get residents() { return Array.from(core.Residents()); },
       residentSocial(site) { return JSON.parse(core.ReadResidentSocial(site)); },
       get clock() { return core.ResidentClock(); },
@@ -961,6 +1460,7 @@ async function open() {
       get draws() {
         return view.renderer.info.render.calls;
       },
+      get zoom() { return view.zoom; },
       get cameraTilt() {
         return view.cameraTilt;
       },

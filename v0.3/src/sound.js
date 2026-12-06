@@ -2,6 +2,7 @@ import { voiceLines } from './voice-lines.js';
 import { combatRecording, renderCombatEffect, renderFootfall } from './combat-sound.js';
 import { fieldSfx } from './sfx-manifest.js';
 import { woodcutSound } from './woodcut-effects.js';
+import { ValeMusic, livingFoley, livingRecordings, livingRustle } from './living-audio.js';
 
 const sfxAliases = {
   wood: 'pickup-wood', rush: 'pickup-reed', herb: 'pickup-reed', stone: 'pickup-stone', copper: 'pickup-stone',
@@ -114,6 +115,11 @@ export class Soundscape {
     this.oneShots = new Set();
     this.voiceBuffers = new Map();
     this.voiceStarts = 0;
+    this.localRecordings = new Map();
+    this.localRustles = new Map();
+    this.localCueTimes = new Map();
+    this.localCues = 0;
+    this.localVoiceStarts = 0;
     let muted = false;
     try {
       muted = localStorage.getItem('tervain:0.3:muted') === '1';
@@ -131,14 +137,14 @@ export class Soundscape {
       this.gain.connect(this.master);
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 1850;
+      filter.frequency.value = 1650;
       filter.Q.value = 0.55;
       const shelf = ctx.createBiquadFilter();
       shelf.type = 'highshelf';
       shelf.frequency.value = 1350;
-      shelf.gain.value = -5.5;
+      shelf.gain.value = -6;
       this.waterGain = ctx.createGain();
-      this.waterGain.gain.value = 0.48;
+      this.waterGain.gain.value = 0.41;
       this.waterGain.connect(filter).connect(shelf).connect(this.master);
       this.shore = ctx.createGain();
       this.shore.gain.value = 0.65;
@@ -147,6 +153,14 @@ export class Soundscape {
       this.dialogue = ctx.createGain();
       this.dialogue.gain.value = 0.46;
       this.dialogue.connect(this.master);
+      this.worldGain = ctx.createGain();
+      this.worldGain.gain.value = .58;
+      const softenWorld = ctx.createBiquadFilter();
+      softenWorld.type = 'lowpass';
+      softenWorld.frequency.value = 3800;
+      softenWorld.Q.value = .42;
+      this.worldGain.connect(softenWorld).connect(this.master);
+      this.music = new ValeMusic(ctx, this.master);
       this.loops = ['audio/ferry-current.m4a', 'audio/water.mp3'].map((url, i) => {
         const media = new Audio();
         media.preload = 'none';
@@ -191,7 +205,10 @@ export class Soundscape {
       void this.ctx.resume().catch(() => {});
       for (const m of this.loops) void m.play().catch(() => {});
       this.warmEffects(recordingPriority);
+      this.music.start();
     } else {
+      this.music.stop();
+      this.stopWorldBark();
       this.foot = null;
       for (const source of this.oneShots) source.stop(this.ctx.currentTime + 0.03);
       this.oneShots.clear();
@@ -230,6 +247,7 @@ export class Soundscape {
     if (!this.ctx || !this.playing || this.muted) return false;
     if (this.voiceRequest?.clip === clip || this.voice?.clip === clip) return false;
     this.stopVoice();
+    this.stopWorldBark();
     const request = { clip, speaker, text };
     this.voiceRequest = request;
     try {
@@ -314,7 +332,7 @@ export class Soundscape {
         });
     }
   }
-  playSample(buffer, { gain = 1, pan = 0, rate = 1, delay = 0 } = {}) {
+  playSample(buffer, { gain = 1, pan = 0, rate = 1, delay = 0, bus = this.gain } = {}) {
     const ctx = this.ctx;
     const source = ctx.createBufferSource(), level = ctx.createGain();
     source.buffer = buffer;
@@ -324,8 +342,8 @@ export class Soundscape {
     const stereo = pan ? ctx.createStereoPanner() : null;
     if (stereo) {
       stereo.pan.value = clamp(pan, -0.65, 0.65);
-      level.connect(stereo).connect(this.gain);
-    } else level.connect(this.gain);
+      level.connect(stereo).connect(bus);
+    } else level.connect(bus);
     this.oneShots.add(source);
     source.onended = () => {
       this.oneShots.delete(source);
@@ -334,6 +352,7 @@ export class Soundscape {
       stereo?.disconnect();
     };
     source.start(ctx.currentTime + delay);
+    return { source, level };
   }
   playRecording(key, options = {}) {
     const buffer = this.recordings.get(key);
@@ -345,6 +364,103 @@ export class Soundscape {
     this.recordedEffects++;
     this.lastEffect = key;
     return true;
+  }
+  updateLivingAudio(environment) {
+    this.music?.update({ ...environment, encounter: environment.encounter || !!this.voice });
+  }
+  get worldAudio() {
+    return { ...this.music?.state, cues: this.localCues, barks: this.localVoiceStarts };
+  }
+  worldAudible(distance, range) {
+    return this.ctx && this.playing && !this.muted && Number.isFinite(distance) && distance < range;
+  }
+  // Market and wildlife playback is independent of quest voice and player action QA counters.
+  playWorldCue(kind, { distance = 0, pan = 0, gain = 1 } = {}) {
+    if (!this.worldAudible(distance, 15) || gain <= 0) return false;
+    const now = this.ctx.currentTime;
+    const foley = Object.hasOwn(livingFoley, kind) ? livingFoley[kind] : null;
+    const recording = Object.hasOwn(livingRecordings, kind) ? livingRecordings[kind] : null;
+    const cooldown = foley?.startsWith('step-') ? .23 : foley ? .85 : 3;
+    if (now < (this.nextWorldCue ?? 0) || now < (this.localCueTimes.get(kind) ?? 0)) return false;
+    const mix = {
+      gain: clamp(gain, 0, 1) * (1 - clamp(distance, 0, 15) / 15) ** 2 * (foley ? .31 : .88),
+      pan: Number.isFinite(pan) ? pan : 0,
+      bus: this.worldGain,
+    };
+    const play = (buffer) => {
+      if (!buffer || !this.worldAudible(distance, 15)) return false;
+      this.playSample(buffer, { ...mix, gain: this.voice ? mix.gain * .55 : mix.gain });
+      this.localCues++;
+      return true;
+    };
+    if (foley) {
+      const buffer = this.recordings.get(foley);
+      if (buffer) play(buffer);
+      else this.warmEffects([foley]);
+    } else if (recording) {
+      if (!this.localRecordings.has(recording)) {
+        const url = new URL(`audio/living/${recording}.m4a`, document.baseURI);
+        this.localRecordings.set(recording, fetch(url)
+          .then((response) => response.ok ? response.arrayBuffer() : null)
+          .then((bytes) => bytes ? this.ctx.decodeAudioData(bytes) : null)
+          .catch(() => null));
+      }
+      void this.localRecordings.get(recording).then((buffer) => {
+        if (this.ctx.currentTime - now < .72) play(buffer);
+      });
+    } else {
+      if (!this.localRustles.has(kind)) {
+        const samples = livingRustle(kind, this.ctx.sampleRate);
+        if (!samples) return false;
+        const buffer = this.ctx.createBuffer(1, samples.length, this.ctx.sampleRate);
+        buffer.copyToChannel(samples, 0);
+        this.localRustles.set(kind, buffer);
+      }
+      play(this.localRustles.get(kind));
+    }
+    this.localCueTimes.set(kind, now + cooldown);
+    this.nextWorldCue = now + .18;
+    return true;
+  }
+  stopWorldBark() {
+    this.localVoiceRequest = null;
+    if (!this.localVoice) return;
+    const { source, level } = this.localVoice;
+    const now = this.ctx.currentTime;
+    level.gain.setTargetAtTime(0, now, .035);
+    source.stop(now + .15);
+    this.localVoice = null;
+  }
+  async worldBark(clip, { distance = 0, pan = 0, gain = 1 } = {}) {
+    if (!this.worldAudible(distance, 13) || typeof clip !== 'string' || !/^[a-z0-9][a-z0-9-]{0,69}$/.test(clip) ||
+        this.voice || this.voiceRequest || this.localVoiceRequest || gain <= 0) return false;
+    const now = this.ctx.currentTime;
+    if (now < (this.nextWorldBark ?? 0)) return false;
+    const request = { clip };
+    this.localVoiceRequest = request;
+    this.nextWorldBark = now + 2.3;
+    try {
+      const buffer = await this.loadVoice(clip);
+      if (this.localVoiceRequest !== request || this.ctx.currentTime - now > 1.5 ||
+          !this.worldAudible(distance, 13) || this.voice || this.voiceRequest) return false;
+      this.localVoiceRequest = null;
+      this.stopWorldBark();
+      this.localVoice = this.playSample(buffer, {
+        bus: this.worldGain, pan: Number.isFinite(pan) ? pan : 0,
+        gain: .69 * clamp(gain, 0, 1) * (1 - clamp(distance, 0, 13) / 13) ** 2,
+      });
+      this.localVoiceStarts++;
+      this.nextWorldBark = this.ctx.currentTime + Math.max(3.6, buffer.duration + 1.15);
+      const selection = this.localVoice;
+      selection.source.addEventListener('ended', () => {
+        if (this.localVoice === selection) this.localVoice = null;
+      }, { once: true });
+      return true;
+    } catch {
+      return false;
+    } finally {
+      if (this.localVoiceRequest === request) this.localVoiceRequest = null;
+    }
   }
   footfall(state, gait, wet, surfaceAt) {
     if (!this.ctx || this.muted || !this.playing || wet || state.speed < 0.30 ||
@@ -468,6 +584,7 @@ export class Soundscape {
       place: [141, 95, 186],
       store: [171, 134],
       rest: [206, 256, 309],
+      fate: [146.83, 196, 293.66],
       bell: [196, 392, 492, 588, 820],
       hit: [124, 60],
       hurt: [86, 55],
@@ -487,7 +604,7 @@ export class Soundscape {
     if (!notes) return;
     this.synthesizedEffects++;
     this.lastEffect = sfxAliases[type] ?? type;
-    const priority = type === 'ui' ? 0.35 : type === 'dice' || type === 'pickpocket' ? 0.55 : 1;
+    const priority = type === 'ui' || type === 'fate' ? 0.35 : type === 'dice' || type === 'pickpocket' ? 0.55 : 1;
     const peak = priority * (type === 'charm' ? 0.22 : 0.46);
     notes.forEach((freq, i) => {
       const ctx = this.ctx,

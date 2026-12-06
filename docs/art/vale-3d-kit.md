@@ -13,7 +13,7 @@ The gallery renders the exported models. Its daylight uses the playable crossing
 - **Geometry.** Each model has one mesh with one primitive per material. The GLB stores positions, normals and a normalized vertex color. A subtle cooler gradient grounds each piece.
 - **Materials.** The [Vale art palette](../../v0.3/art/vale.json) supplies the pigment, roughness, metallic response and emission. The exporter retains names such as `Vale_Wood` and `Vale_Thatch`. Each material also carries its lit and shaded colors in `extras.cel` for engines that use a cel shader.
 - **Chunky and low.** Thick trunks, deep roofs, outsized caps and heads of tools, a few hundred to a few thousand
-  triangles each: 48,220 for all 73. A test holds each category to a triangle budget.
+  triangles each: 48,308 for all 73. A test holds each category to a triangle budget.
 - **Original and reproducible.** `node tools/vale-kit/build.mjs` writes every file from the code; `--check` writes nothing
   and fails if a file on disk differs, and `tests/tools/valeKit.test.ts` makes the same comparison in CI. Each file is
   valid glTF 2.0 (checked with the Khronos glTF validator: no errors, no warnings).
@@ -107,7 +107,7 @@ kit has Tervain's single-player counterpart:
 
 | Model | What it is for | Blocks | Triangles |
 | --- | --- | --- | --: |
-| `cottage-rillford` Rillford cottage | A home of the Vale: oak frame, daub, thatch, a stone footing and chimney. | 13 tiles | 1,520 |
+| `cottage-rillford` Rillford cottage | A home of the Vale: oak frame, daub, thatch, a stone footing and chimney. | 13 tiles | 1,608 |
 | `watermill` Watermill | The mill on the race: grain ground for the village, the wheel turned by the allocated stream. | 27 tiles | 1,856 |
 | `well-accord` Accord well | Shared water under the Accord of the Wells. | 1 tile | 780 |
 | `bell-frame-dry` The Dry Bell | The drought bell in its frame; rung when the water fails. | 3 tiles | 800 |

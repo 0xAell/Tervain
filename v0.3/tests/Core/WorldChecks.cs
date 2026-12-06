@@ -61,12 +61,29 @@ static class WorldChecks
     public static void Run(Action<bool, string> check)
     {
         var game = new Journey();
+        game.Visit(2);
+        check(game.Planned > 0 && game.ReadNotice() == "", "a distant workshop selection queues travel before showing recipes");
+        game.Tick(.16f, -1, 0, false);
+        check(game.Planned == 0 && game.ReadNotice() == "", "taking over travel cancels the queued workplace interaction");
+        game.Visit(2);
+        WaitForWork(game);
+        check(game.CanReachSite(2) && game.ReadNotice() == "recipes|", "the public workbench opens its recipes when reached");
+
+        game = new Journey();
         var nodes = Snapshot(game).Nodes;
         check(nodes.Length == 16 && nodes.All(n => n.Remaining == n.Capacity), "the authored resource stands are on valid hexes");
         var wood = nodes.First(n => n.Slot == "pine");
         var stone = nodes.First(n => n.Slot == "stone");
         var reeds = nodes.First(n => n.Slot == "rush");
         var copper = nodes.First(n => n.Slot == "copper");
+
+        var guest = Journey.Load("""{"Version":9,"X":-12.02,"Z":-4.29,"Hp":12}""");
+        check(guest.VisitDoor(0), "the test traveler enters the cottage");
+        var inside = guest.Player;
+        guest.HarvestNode(wood.Id);
+        guest.VisitNode(reeds.Id);
+        check(guest.IsIndoors && guest.Player == inside && guest.Planned == 0 && guest.Work < 0 &&
+            !guest.CheckPlacement("crate", 0, 0, 0).Ok, "outdoor resource and construction actions cannot use a room’s local coordinates");
 
         game.VisitNode(copper.Id);
         WaitForWork(game);

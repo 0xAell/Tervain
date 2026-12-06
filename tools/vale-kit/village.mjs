@@ -72,14 +72,53 @@ function cottage() {
     m.box('WoodDark', [s * W / 2, top + rise / 2 - 0.15, 0], [0.16, rise - 0.3, 0.15]);
     m.box('WoodDark', [s * W / 2, top + 0.06, 0], [0.16, 0.13, D]);
   }
-  // A deep thatch with an overhang, a ridge roll and eaves.
-  m.gable('Thatch', [0, top - 0.12, 0], D + 1.0, W + 0.7, rise + 0.38, 0.34);
-  m.beam('Thatch', [-(W + 0.7) / 2, top + rise + 0.22, 0], [(W + 0.7) / 2, top + rise + 0.22, 0], 0.2, 0.2, 6, { shade: 40 });
+  // Vertical cuts in the thick thatch leave a fitted opening for the masonry chimney.
+  const halfLength = (W + 0.7) / 2, halfSpan = (D + 1.0) / 2;
+  const roofRise = rise + 0.38, pitch = Math.atan2(roofRise, halfSpan), thickness = 0.34;
+  const horizontalLip = thickness * Math.sin(pitch) / 2, verticalLip = thickness * Math.cos(pitch) / 2;
+  const eaveCenter = top - 0.12 + thickness / 2;
+  const eaveTop = [-halfSpan - horizontalLip, eaveCenter + verticalLip];
+  const eaveBottom = [-halfSpan + horizontalLip, eaveCenter - verticalLip];
+  const ridgeTop = [-horizontalLip, eaveCenter + roofRise + verticalLip];
+  const ridgeBottom = [horizontalLip, eaveCenter + roofRise - verticalLip];
+  const roofTop = (z) => ridgeTop[1] + (z - ridgeTop[0]) * Math.tan(pitch);
+  const roofBottom = (z) => roofTop(z) - thickness / Math.cos(pitch);
+  const roofPiece = (material, x0, x1, profile) => {
+    m.extrude(material, profile.map(([z, y]) => [-z, y]),
+      x1 - x0, { at: [(x0 + x1) / 2, 0, 0], rot: [0, 90, 0] });
+  };
+  const thatch = (x0, x1, profile) => roofPiece('Thatch', x0, x1, profile);
+  const backSlope = [eaveTop, ridgeTop, ridgeBottom, eaveBottom];
+  const ridgeRollRadius = 0.20;
+  const flueX = W / 2 - 0.55, flueZ = -0.63, flueHalf = 0.38, opening = flueHalf + 0.026;
+  const cutLow = flueZ - opening, cutHigh = flueZ + opening;
+  thatch(-halfLength, halfLength, backSlope.map(([z, y]) => [-z, y]));
+  thatch(-halfLength, flueX - opening, backSlope);
+  thatch(flueX + opening, halfLength, backSlope);
+  thatch(flueX - opening, flueX + opening,
+    [eaveTop, [cutLow, roofTop(cutLow)], [cutLow, roofBottom(cutLow)], eaveBottom]);
+  thatch(flueX - opening, flueX + opening,
+    [[cutHigh, roofTop(cutHigh)], ridgeTop, ridgeBottom, [cutHigh, roofBottom(cutHigh)]]);
+  // Four pieces of flashing lap the cut thatch and tuck against the masonry.
+  const apron = opening + 0.075, joint = flueHalf - 0.008;
+  const flashingHigh = Math.min(flueZ + apron, -ridgeRollRadius - 0.003);
+  const flashing = (x0, x1, z0, z1) => roofPiece('StoneDark', x0, x1,
+    [[z0, roofTop(z0) + 0.026], [z1, roofTop(z1) + 0.026],
+      [z1, roofTop(z1) - 0.023], [z0, roofTop(z0) - 0.023]]);
+  flashing(flueX - apron, flueX - joint, flueZ - apron, flashingHigh);
+  flashing(flueX + joint, flueX + apron, flueZ - apron, flashingHigh);
+  flashing(flueX - joint, flueX + joint, flueZ - apron, flueZ - joint);
+  flashing(flueX - joint, flueX + joint, flueZ + joint, flashingHigh);
+  m.beam('Thatch', [-(W + 0.7) / 2, top + rise + 0.22, 0], [(W + 0.7) / 2, top + rise + 0.22, 0], ridgeRollRadius, ridgeRollRadius, 6, { shade: 40 });
   m.beam('WoodDark', [-(W + 0.75) / 2, top + rise + 0.36, 0], [(W + 0.75) / 2, top + rise + 0.36, 0], 0.05, 0.05, 4);
-  // The chimney stack at the east gable.
-  m.chamfer('Cobble', [W / 2 - 0.55, (top + rise + 0.9) / 2, -0.55], [0.72, top + rise + 0.9, 0.72], 0.04);
-  m.chamfer('StoneDark', [W / 2 - 0.55, top + rise + 0.92, -0.55], [0.84, 0.12, 0.84], 0.03);
-  m.box('Coal', [W / 2 - 0.55, top + rise + 0.98, -0.55], [0.4, 0.02, 0.4]);
+  // The masonry hearth supports a stack with a recessed, open-looking flue.
+  const flueTop = top + rise + 0.99, capY = flueTop - 0.09;
+  m.chamfer('Cobble', [flueX, capY / 2, flueZ], [2 * flueHalf, capY, 2 * flueHalf], 0.025);
+  for (const side of [-1, 1]) {
+    m.box('StoneDark', [flueX + side * 0.33, capY, flueZ], [0.20, 0.18, 0.86]);
+    m.box('StoneDark', [flueX, capY, flueZ + side * 0.33], [0.46, 0.18, 0.20]);
+  }
+  m.box('Coal', [flueX, capY + 0.005, flueZ], [0.48, 0.016, 0.48]);
   // A planked door up a step, iron hinges and a latch.
   const dx = -1.25, dz = D / 2;
   m.box('WoodLight', [dx, base + 0.93, dz + 0.04], [0.95, 1.86, 0.08]);

@@ -34,13 +34,12 @@ export const residents = {
       steal: 'Palm Torren’s ferry tally token.',
       'return-property': 'Give Torren back his tally token.',
       apologize: 'I owe you an apology.',
-      grapple: 'Take hold of Torren’s arm.',
+      grapple: 'Grab Torren.',
       fight: 'Draw on Torren.',
     },
     confirm: {
       charm: 'Cast Charm Person on Torren? It costs a first-level slot. He will know you used magic when it ends.',
-      grapple: 'Take hold of Torren’s arm? He braces against the rail. This starts initiative.',
-      fight: 'Draw on Torren? He steps back from the wet boards. This starts a fight and he can die.',
+      fight: 'Draw on Torren? He reaches for his ferry hook. He can put you down, and anyone who sees the attack can report it.',
     },
     responses: {
       'persuasion-succeeded': 'Walk the inside rail. The river has eaten the mud under the outside posts. I’ll chalk the sound boards for the carters.',
@@ -99,13 +98,12 @@ export const residents = {
       steal: 'Slip the brass clasp off Mara’s ledger.',
       'return-property': 'Give Mara back her ledger clasp.',
       apologize: 'I’m sorry I put you in that position.',
-      grapple: 'Seize Mara by the wrist.',
+      grapple: 'Grab Mara.',
       fight: 'Draw on Mara.',
     },
     confirm: {
       charm: 'Cast Charm Person on Mara? It costs a first-level slot. She will know you used magic when it ends.',
-      grapple: 'Seize Mara’s wrist? She closes the ledger and sets her feet. This starts initiative.',
-      fight: 'Draw on Mara? She sets the ledger aside and reaches for her staff. This starts a fight and she can die.',
+      fight: 'Draw on Mara? She reaches for her staff. The fight can turn lethal, and witnesses can report it.',
     },
     responses: {
       'persuasion-succeeded': 'I can do that. Oats first, flour last. I’ll put the miller’s boy by the bell where he can see the whole span.',

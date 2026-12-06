@@ -35,6 +35,8 @@ test('the interactive cast has distinct speech for reactive lines and spoken pla
 test('each authored voice and effect ships as local audio with matching provenance', async () => {
   const root = new URL('../public/audio/', import.meta.url);
   const ledger = JSON.parse(await readFile(new URL('reed-crossing-provenance.json', root), 'utf8'));
+  const ambient = JSON.parse(await readFile(new URL('living-voices.json', root), 'utf8')).recordings;
+  const wildlife = JSON.parse(await readFile(new URL('living/provenance.json', root), 'utf8')).recordings;
   const expected = [
     ...voiceCatalog.map(({ clip, text }) => [`voices/${clip}.m4a`, text, 'dialogue']),
     ...Object.values(fieldSfx).map(({ file, prompt }) => [`sfx/${file}`, prompt, 'effect']),
@@ -44,7 +46,7 @@ test('each authored voice and effect ships as local audio with matching provenan
   assert.deepEqual(ledger.recordings.map(({ file }) => file).sort(), [...authored.keys()].sort());
   const supplied = (await Promise.all(['sfx', 'voices'].map(async (directory) =>
     (await readdir(new URL(directory + '/', root))).map((name) => directory + '/' + name)))).flat().sort();
-  assert.deepEqual(supplied, [...authored.keys()].sort());
+  assert.deepEqual(supplied, [...authored.keys(), ...ambient.map(({ file }) => file)].sort());
 
   for (const recording of ledger.recordings) {
     const { file, kind, text, prompt, durationSeconds, releaseSha256, sourceSha256 } = recording;
@@ -54,5 +56,21 @@ test('each authored voice and effect ships as local audio with matching provenan
     const bytes = await readFile(new URL(file, root));
     assert.equal(bytes.toString('ascii', 4, 8), 'ftyp', file);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), releaseSha256, file);
+  }
+  assert.deepEqual((await readdir(new URL('living/', root))).filter(file => file.endsWith('.m4a')).sort(),
+    wildlife.map(({ file }) => file).sort());
+  assert.ok(ambient.length >= 19);
+  assert.equal(new Set(ambient.map(({ clip }) => clip)).size, ambient.length);
+  for (const recording of ambient) {
+    assert.equal(recording.file, `voices/${recording.clip}.m4a`);
+    assert.ok(recording.text.trim() && recording.durationSeconds > 0.2 && recording.durationSeconds < 10);
+  }
+  for (const [entries, prefix] of [[ambient, ''], [wildlife, 'living/']]) {
+    for (const { file, releaseSha256, sourceSha256 } of entries) {
+      assert.match(sourceSha256, /^[a-f0-9]{64}$/);
+      const bytes = await readFile(new URL(prefix + file, root));
+      assert.equal(bytes.toString('ascii', 4, 8), 'ftyp', file);
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), releaseSha256, file);
+    }
   }
 });

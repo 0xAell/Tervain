@@ -150,8 +150,22 @@ function cottage(p, variant) {
     for (const z of [-1.88, 1.88]) beam(p, wood, [x, 4.24, 0], [x, 2.61, z], 0.12, 0.16);
   }
   box(p, 'WoodDark', 0, 4.24, 0, 4.7, 0.17, 0.21);
-  box(p, stone, -1.25, 3.75, -0.45, 0.48, 1.65, 0.52);
-  box(p, 'Wood', -1.25, 4.55, -0.45, 0.6, 0.21, 0.63);
+  if (variant !== 2) {
+    // Each masonry course steps toward a flue outside the gable verge and clear of the window.
+    const flueX = -2.64, flueZ = -0.96;
+    const chimney = new T.Group();
+    chimney.name = 'Cottage chimney';
+    p.add(chimney);
+    box(chimney, 'Cobble', -2.19, 0.83, flueZ, 0.64, 1.66, 0.74);
+    box(chimney, stone, -2.30, 1.75, flueZ, 0.64, 0.22, 0.68);
+    box(chimney, 'Cobble', -2.42, 1.94, flueZ, 0.60, 0.22, 0.63);
+    box(chimney, stone, flueX, 3.25, flueZ, 0.43, 2.47, 0.55);
+    for (const side of [-1, 1]) {
+      box(chimney, 'StoneDark', flueX + side * 0.225, 4.56, flueZ, 0.14, 0.19, 0.69);
+      box(chimney, 'StoneDark', flueX, 4.56, flueZ + side * 0.275, 0.31, 0.19, 0.14);
+    }
+    box(chimney, 'Coal', flueX, 4.49, flueZ, 0.34, 0.022, 0.46);
+  }
   beam(p, beamDark, [1.42, 2.15, 1.62], [1.42, 2.15, 1.99], 0.07);
   lantern(p, 1.42, 1.94, 1.98, 0.82);
   if (variant === 1) {
@@ -579,9 +593,17 @@ export class Models {
         const clip = T.AnimationClip.findByName(gltf.animations, clipName);
         if (clip) actions[name] = mixer.clipAction(clip);
       }
-      const cast = key === 'traveler' ? castGesture(model) : null;
-      if (cast) actions.cast = mixer.clipAction(cast);
-      outer.userData.animate = (name, dt) => {
+      if (key === 'ferryman' && !actions.walk) {
+        const walk = this.templates.get('reeve')?.animations.find(clip => clip.name === 'Walk');
+        // These two Vale rigs share bone axes. Keep Torren’s own proportions and bind positions.
+        const rotations = walk?.tracks.filter(track => track.name.endsWith('.quaternion'));
+        if (rotations?.length) actions.walk = mixer.clipAction(new T.AnimationClip('Torren walk', walk.duration, rotations));
+      }
+      if (key === 'traveler' || ['campaign-oren', 'ferryman', 'guard'].includes(key)) {
+        const gesture = castGesture(model);
+        if (gesture) actions[key === 'traveler' ? 'cast' : 'release-shot'] = mixer.clipAction(gesture);
+      }
+      outer.userData.animate = (name, dt, workPhase, gaitRate = 1) => {
         const next = actions[name] ?? actions.idle;
         if (next && outer.userData.action !== next) {
           const previous = outer.userData.action;
@@ -591,13 +613,18 @@ export class Models {
           const phase = stride ? previous.time / previous.getClip().duration : 0;
           previous?.fadeOut(0.12);
           next.reset();
-          const once = ['down', 'roll', 'strike', 'brace', 'talk', 'cast'].includes(name);
+          const once = ['down', 'roll', 'strike', 'brace', 'talk', 'cast', 'release-shot'].includes(name);
           next.setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity);
           next.clampWhenFinished = once;
           next.time = (phase % 1) * next.getClip().duration;
           next.fadeIn(0.12).play();
           outer.userData.action = next;
           outer.userData.pose = name;
+        }
+        if (next && next === actions.walk) next.timeScale = gaitRate;
+        if (next && next === actions.work) {
+          next.paused = workPhase !== undefined;
+          if (next.paused) next.time = workPhase * next.getClip().duration;
         }
         mixer.update(dt);
       };

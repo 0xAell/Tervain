@@ -12,7 +12,7 @@ const colors = {
   shadow: '#1b3331', lowGrass: '#586a4c', grass: '#62764e', highGrass: '#6d7b53',
   track: '#9e8a61', shore: '#898d65', shallows: '#46786e', channel: '#305d61',
   bridge: '#c2a374', roof: '#745c45', tree: '#475b44', paper: '#e7dcc0',
-  objective: '#f4ca74', player: '#d8fff0', ink: '#1a3131',
+  objective: '#f4ca74', player: '#d8fff0', route: '#acd8e1', ink: '#1a3131',
 };
 
 function tileColor({ kind, y }, built) {
@@ -106,6 +106,19 @@ function drawPin(ctx, x, y, main) {
   ctx.restore();
 }
 
+function drawDestination(ctx, x, y) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, 5.65, 0, Math.PI * 2);
+  ctx.strokeStyle = colors.ink;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.strokeStyle = colors.route;
+  ctx.lineWidth = 1.35;
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawPlayer(ctx, state, { at }) {
   ctx.save();
   ctx.translate(...at(state.x, state.z));
@@ -155,6 +168,20 @@ function compassPosition(point, camera, viewport, panel, clip, cameraPoint) {
   return { x, y, angle: Math.atan2(dy, dx) };
 }
 
+function formatClock(hours) {
+  if (!Number.isFinite(hours)) return '';
+  const totalMinutes = Math.floor((((hours % 24) + 24) % 24) * 60);
+  const hh = Math.floor(totalMinutes / 60);
+  const mm = totalMinutes % 60;
+  const phase = hh >= 5 && hh < 7 ? 'Dawn'
+    : hh >= 7 && hh < 11 ? 'Morning'
+    : hh >= 11 && hh < 14 ? 'Midday'
+    : hh >= 14 && hh < 17 ? 'Afternoon'
+    : hh >= 17 && hh < 20 ? 'Dusk'
+    : 'Night';
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${phase}`;
+}
+
 export function createGuidance(root, { core, view }) {
   const panel = document.createElement('aside');
   panel.id = 'vale-minimap';
@@ -163,7 +190,7 @@ export function createGuidance(root, { core, view }) {
   toggle.type = 'button';
   toggle.className = 'vale-map-toggle';
   toggle.setAttribute('aria-controls', 'vale-map-sheet');
-  toggle.append('Minimap');
+  toggle.append('Map');
   const arrowIcon = document.createElement('span');
   arrowIcon.setAttribute('aria-hidden', 'true');
   toggle.append(arrowIcon);
@@ -172,7 +199,10 @@ export function createGuidance(root, { core, view }) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', 'Map of Bellwether Vale');
-  sheet.append(canvas);
+  const clock = document.createElement('div');
+  clock.className = 'vale-map-clock';
+  clock.setAttribute('aria-hidden', 'true');
+  sheet.append(canvas, clock);
   panel.append(toggle, sheet);
   const arrow = document.createElement('div');
   arrow.id = 'vale-route-arrow';
@@ -191,7 +221,7 @@ export function createGuidance(root, { core, view }) {
   const point = new Vector3(), clip = new Vector3(), cameraPoint = new Vector3();
 
   let expanded = true;
-  let paneBounds, size, map, paintedBuilt, metric, activeLabelKey;
+  let paneBounds, size, map, paintedBuilt, metric, activeLabelKey, activeRoute, activeClock = '';
   let viewport = { width: innerWidth, height: innerHeight };
   let lastUpdate = -Infinity;
 
@@ -202,7 +232,7 @@ export function createGuidance(root, { core, view }) {
     toggle.setAttribute('aria-label', expanded ? 'Hide minimap' : 'Show minimap');
   }
 
-  setExpanded(true);
+  setExpanded(!matchMedia('(pointer: coarse), (max-width: 620px)').matches);
   toggle.addEventListener('click', () => setExpanded(!expanded));
 
   const observe = new ResizeObserver((entries) => {
@@ -225,12 +255,18 @@ export function createGuidance(root, { core, view }) {
   });
   for (const element of [root, panel, canvas]) observe.observe(element);
 
-  function update(state, { enabled = true, busy = false, objective, landmarks = [] } = {}) {
+  function update(state, { enabled = true, busy = false, objective, landmarks = [], hours } = {}) {
     panel.hidden = !enabled || busy || !mapCtx;
     if (!enabled || busy) {
       arrow.hidden = true;
       lastUpdate = -Infinity;
       return;
+    }
+    const clockText = formatClock(hours);
+    if (clockText !== activeClock) {
+      activeClock = clockText;
+      clock.textContent = clockText;
+      clock.hidden = !clockText;
     }
     const now = performance.now();
     if (now - lastUpdate < 42) return;
@@ -240,6 +276,8 @@ export function createGuidance(root, { core, view }) {
       : objective;
     const guard = target?.site === 4 && state.guardHealth > 0 && !view.guard?.userData.released;
     const position = resolvePoint(view, guard ? { guard: true } : target);
+    const { destinationX, destinationZ } = state;
+    const enRoute = state.planned > 0 && Number.isFinite(destinationX) && Number.isFinite(destinationZ);
 
     if (expanded && map && mapCtx && paperCtx) {
       if (state.built !== paintedBuilt) {
@@ -252,15 +290,19 @@ export function createGuidance(root, { core, view }) {
         const pin = resolvePoint(view, landmark);
         if (pin) drawPin(mapCtx, ...map.at(pin.x, pin.z), false);
       }
+      if (enRoute) drawDestination(mapCtx, ...map.at(destinationX, destinationZ));
       if (position) drawPin(mapCtx, ...map.at(position.x, position.z), true);
       drawPlayer(mapCtx, state, map);
     }
 
     const labelKey = position ? (target?.label ?? target?.site) : null;
-    if (activeLabelKey !== labelKey) {
+    if (activeLabelKey !== labelKey || activeRoute !== enRoute) {
       activeLabelKey = labelKey;
-      const label = typeof labelKey === 'number' ? core.SiteName(labelKey) : labelKey;
-      canvas.setAttribute('aria-label', label ? `Map of Bellwether Vale. Current objective: ${label}.` : 'Map of Bellwether Vale');
+      activeRoute = enRoute;
+      const objectiveName = typeof labelKey === 'number' ? core.SiteName(labelKey) : labelKey;
+      const label = ['Map of Bellwether Vale.', objectiveName ? `Current objective: ${objectiveName}.` : '',
+        enRoute ? 'Travel destination marked.' : ''].filter(Boolean).join(' ');
+      canvas.setAttribute('aria-label', label);
     }
 
     if (!position) {
