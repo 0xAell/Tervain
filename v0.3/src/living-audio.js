@@ -33,7 +33,8 @@ export class ValeMusic {
     soften.type = 'lowpass';
     soften.frequency.value = 2200;
     soften.Q.value = 0.35;
-    this.nature.connect(soften).connect(master);
+    this.natureFocus = ctx.createGain();
+    this.nature.connect(soften).connect(this.natureFocus).connect(master);
     this.wave = ctx.createPeriodicWave(Float32Array.of(0, 0, 0, 0, 0), Float32Array.of(0, 1, .27, .14, .055));
     this.sources = new Set();
     this.beds = ['forest-day', 'forest-night'].map((id) => {
@@ -96,6 +97,11 @@ export class ValeMusic {
     this.nature.gain.setTargetAtTime(sheltered ? .12 : 1, this.ctx.currentTime, .28);
   }
 
+  setFocus(focus) {
+    this.natureFocus.gain.setTargetAtTime(focus === 'speech' ? .34 : focus === 'combat' ? .42 : 1,
+      this.ctx.currentTime, focus === 'exploration' ? .28 : .085);
+  }
+
   resolveEncounter() {
     if (!this.playing) return;
     const now = this.ctx.currentTime;
@@ -155,6 +161,7 @@ export const livingFoley = Object.freeze({
   'step-earth': 'step-earth', 'step-wood': 'step-wood', 'step-grass': 'step-grass', 'step-stone': 'step-stone',
   step: 'step-earth', trade: 'store', purchase: 'store', basket: 'pickup-wood', goods: 'store', harvest: 'pickup-reed',
   load: 'pickup-wood', cart: 'build', door: 'place', work: 'craft', hunt: 'store',
+  'trade-stone': 'pickup-stone', 'trade-herbs': 'pickup-reed',
 });
 
 // Small nearby rustles give tiny creatures a scale without an exaggerated call.

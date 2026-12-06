@@ -364,13 +364,15 @@ function refreshLiving(force = false, fresh = false) {
     if (seenLivingEvents.has(key)) continue;
     seenLivingEvents.add(key);
     if (fresh || life.hours - event.hour > .048) continue;
-    view.livingCast.moveWare(event, life, state, view.river.reduced.matches);
+    const transferTime = view.livingCast.moveWare(event, life, state, view.river.reduced.matches);
     const speaker = view.livingCast.people.get(event.kind === 'purchase' || event.kind === 'barter' ? 'trader' : event.actor);
     if (event.good && ['delivery', 'purchase', 'barter'].includes(event.kind) && life.marketOpen && state.room < 0 &&
         !dialoguePanel.active && !campaignPanel.active) {
       const location = { x: life.marketX, z: life.marketZ };
-      sound.playWorldCue('trade', { ...worldSoundAt(location), gain: .72 });
-      const dist = worldSoundAt(location).distance;
+      const cue = event.good === 'stone' ? 'trade-stone' : event.good === 'herbs' ? 'trade-herbs' : 'trade';
+      const mix = worldSoundAt(location);
+      sound.playWorldCue(cue, { ...mix, gain: .72, delay: transferTime ?? 0 });
+      const dist = mix.distance;
       if (speaker?.group.visible && dist < 9.5) {
         if (now >= heardLivingAt && livingLine(speaker.actor, event, '', life))
           sayLiving(speaker, now, false, event);

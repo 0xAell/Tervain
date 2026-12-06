@@ -184,6 +184,7 @@ export class Soundscape {
       void Promise.allSettled(Object.keys(voiceLines).map((clip) => this.loadVoice(clip)));
     }
     this.playing = true;
+    this.updateFocusMix();
     this.sync();
   }
   setExteriorAcoustics(distance, sheltered) {
@@ -277,11 +278,11 @@ export class Soundscape {
         envelope.disconnect();
         if (this.voice !== voice) return;
         this.voice = null;
-        this.ambience.gain.setTargetAtTime(1, ctx.currentTime, 0.18);
+        this.updateFocusMix();
       };
       source.start(start);
       this.voice = voice;
-      this.ambience.gain.setTargetAtTime(0.76, now, 0.085);
+      this.updateFocusMix();
       this.voiceStarts++;
       return true;
     } catch {
@@ -299,7 +300,7 @@ export class Soundscape {
     source.stop(now + 0.04);
     this.voiceReadyAt = now + 0.045;
     this.voice = null;
-    this.ambience.gain.setTargetAtTime(1, now, 0.18);
+    this.updateFocusMix();
   }
   get speaking() { return !!this.voice; }
   get voiceState() {
@@ -378,18 +379,31 @@ export class Soundscape {
   resolveEncounter() {
     this.music?.resolveEncounter();
   }
+  updateFocusMix() {
+    if (!this.ctx) return;
+    const focus = this.voice ? 'speech' : this.inEncounter ? 'combat' : 'exploration';
+    if (focus === this.audioFocus) return;
+    this.audioFocus = focus;
+    const now = this.ctx.currentTime;
+    const attack = focus === 'exploration' ? .28 : .085;
+    this.worldGain.gain.setTargetAtTime(focus === 'speech' ? .22 : focus === 'combat' ? .24 : .58, now, attack);
+    this.ambience.gain.setTargetAtTime(focus === 'speech' ? .62 : focus === 'combat' ? .76 : 1, now, attack);
+    this.music.setFocus(focus);
+  }
   updateLivingAudio(environment) {
+    this.inEncounter = !!environment.encounter;
+    this.updateFocusMix();
     this.music?.update({ ...environment, dialogue: !!this.voice });
   }
   get worldAudio() {
     return { ...this.music?.state, cues: this.localCues, barks: this.localVoiceStarts,
-      sheltered: this.sheltered, shoreLevel: this.shoreLevel, footsteps: this.localFootsteps };
+      sheltered: this.sheltered, shoreLevel: this.shoreLevel, footsteps: this.localFootsteps, focus: this.audioFocus };
   }
   worldAudible(distance, range) {
     return this.ctx && this.playing && !this.muted && !this.sheltered && Number.isFinite(distance) && distance < range;
   }
   // Market and wildlife playback is independent of quest voice and player action QA counters.
-  playWorldCue(kind, { distance = 0, pan = 0, gain = 1 } = {}) {
+  playWorldCue(kind, { distance = 0, pan = 0, gain = 1, delay = 0 } = {}) {
     if (!this.worldAudible(distance, 15) || gain <= 0) return false;
     const now = this.ctx.currentTime;
     const foley = Object.hasOwn(livingFoley, kind) ? livingFoley[kind] : null;
@@ -401,11 +415,12 @@ export class Soundscape {
       gain: clamp(gain, 0, 1) * (1 - clamp(distance, 0, 15) / 15) ** 2 * (foley ? .31 : .88),
       pan: Number.isFinite(pan) ? pan : 0,
       bus: this.worldGain,
+      delay,
       rate: footstep ? .95 + (this.localCues * 7 % 11) * .01 : 1,
     };
     const play = (buffer) => {
       if (!buffer || !this.worldAudible(distance, 15)) return false;
-      this.playSample(buffer, { ...mix, gain: this.voice ? mix.gain * .55 : mix.gain });
+      this.playSample(buffer, mix);
       this.localCues++;
       if (footstep) this.localFootsteps++;
       return true;

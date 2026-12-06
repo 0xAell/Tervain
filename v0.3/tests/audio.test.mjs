@@ -110,7 +110,7 @@ test('spoken dialogue ducks the score while combat and victory schedule separate
   assert.equal(notes.length, 6);
 });
 
-test('village footsteps vary the recording and leave room for spoken dialogue', async () => {
+test('village footsteps vary their recordings and keep their place in the stereo field', async () => {
   const { Soundscape } = await import('../src/sound.js');
   const hits = [];
   const earth = {}, wood = {};
@@ -122,11 +122,45 @@ test('village footsteps vary the recording and leave room for spoken dialogue', 
   assert.equal(audio.playWorldCue('step-earth', { distance: 3, pan: -.3 }), true);
   assert.equal(audio.playWorldCue('step-wood', { distance: 3, pan: .3 }), false);
   audio.ctx.currentTime += .3;
-  audio.voice = {};
   assert.equal(audio.playWorldCue('step-wood', { distance: 3, pan: .3 }), true);
   assert.deepEqual(hits.map(hit => hit.buffer), [earth, wood]);
   assert.deepEqual(hits.map(hit => hit.pan), [-.3, .3]);
   assert.equal(audio.worldAudio.footsteps, 2);
   assert.notEqual(hits[0].rate, hits[1].rate);
-  assert.ok(hits[1].gain < hits[0].gain);
+});
+
+test('foreground speech ducks existing ambience and returns to combat before exploration', async () => {
+  const { Soundscape } = await import('../src/sound.js');
+  const changes = [];
+  const gain = bus => ({ gain: { setTargetAtTime: (level, time, ramp) => changes.push([bus, level, time, ramp]) } });
+  const audio = Object.assign(Object.create(Soundscape.prototype), {
+    ctx: { currentTime: 10 }, worldGain: gain('world'), ambience: gain('river'),
+    music: { setFocus: focus => changes.push(['nature', focus]), update() {} },
+  });
+  audio.updateLivingAudio({ encounter: true });
+  audio.voice = {};
+  audio.updateFocusMix();
+  audio.updateFocusMix();
+  audio.voice = null;
+  audio.updateFocusMix();
+  audio.updateLivingAudio({ encounter: false });
+  assert.deepEqual(changes.filter(([bus]) => bus === 'nature').map(([, focus]) => focus),
+    ['combat', 'speech', 'combat', 'exploration']);
+  assert.deepEqual(changes.filter(([bus]) => bus === 'world').map(([, level]) => level), [.24, .22, .24, .58]);
+  assert.deepEqual(changes.filter(([bus]) => bus === 'river').map(([, level]) => level), [.76, .62, .76, 1]);
+});
+
+test('quarry and herb trades use distinct contact foley on the world bus', async () => {
+  const { Soundscape } = await import('../src/sound.js');
+  const hits = [];
+  const stone = {}, herbs = {}, worldGain = {};
+  const audio = Object.assign(Object.create(Soundscape.prototype), {
+    ctx: { currentTime: 1 }, playing: true, muted: false, localCues: 0, worldGain,
+    localCueTimes: new Map(), recordings: new Map([['pickup-stone', stone], ['pickup-reed', herbs]]),
+    playSample: (buffer, options) => hits.push({ buffer, ...options }),
+  });
+  assert.ok(audio.playWorldCue('trade-stone', { distance: 2, delay: .62 }));
+  audio.ctx.currentTime += 1;
+  assert.ok(audio.playWorldCue('trade-herbs', { distance: 2 }));
+  assert.deepEqual(hits.map(hit => [hit.buffer, hit.bus, hit.delay]), [[stone, worldGain, .62], [herbs, worldGain, 0]]);
 });

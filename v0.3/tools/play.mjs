@@ -762,7 +762,7 @@ try {
         const voice = tervainQA.audio.voice;
         const panel = document.querySelector('#dialogue-panel');
         const caption = document.querySelector('#dialogue-line').textContent;
-        return voice.active && voice.starts === starts && voice.speaker === speaker &&
+        return voice.active && tervainQA.worldAudio.focus === 'speech' && voice.starts === starts && voice.speaker === speaker &&
           voice.clip === clip && voice.text && panel.open &&
           document.querySelector('#dialogue-speaker').textContent === speaker && caption.includes(voice.text);
       },
@@ -778,7 +778,7 @@ try {
   const waitForGuidance = (page, starts, guidance) => page.waitForFunction(
     ({ starts, guidance }) => {
       const voice = tervainQA.audio.voice;
-      return !voice.active && voice.starts === starts &&
+      return !voice.active && tervainQA.worldAudio.focus === 'exploration' && voice.starts === starts &&
         document.querySelector('#dialogue-panel').open &&
         document.querySelector('#dialogue-line').textContent.includes(guidance);
     },

@@ -32,6 +32,7 @@ const wareDisplays = {
   stone: { x: 0, z: -.25, scale: .57, spacing: .115, trayWidth: .30 },
 };
 const commonLoaf = { x: 0, z: .32 };
+const transferSeconds = .62;
 
 function ware(kind) {
   const object = new T.Group();
@@ -739,7 +740,7 @@ export class LivingCast {
     for (let i = this.transfers.length - 1; i >= 0; i--) {
       const transfer = this.transfers[i];
       transfer.age += dt;
-      const phase = Math.min(1, transfer.age / .62);
+      const phase = Math.min(1, transfer.age / transferSeconds);
       transfer.path.getPointAt(phase, transfer.mesh.position);
       transfer.mesh.rotation.y += dt * 2.5;
       if (phase === 1) {
@@ -783,5 +784,6 @@ export class LivingCast {
     mesh.position.copy(points[0]);
     this.scene.add(mesh);
     this.transfers.push({ mesh, path, age: 0, good: event.good });
+    return transferSeconds;
   }
 }
