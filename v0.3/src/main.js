@@ -884,8 +884,10 @@ function pause() {
     control.disabled = !!block;
     el(id + '-detail').textContent = block || label;
   }
-  el('menu').showModal();
-  el('resume').focus();
+  const menu = el('menu');
+  menu.showModal();
+  menu.scrollTop = 0;
+  el('journal-heading').focus({ preventScroll: true });
 }
 function trackTownJob(id) {
   trackedJob = trackedJob === id ? undefined : id;

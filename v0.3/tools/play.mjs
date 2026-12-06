@@ -619,6 +619,8 @@ async function checkExpeditionGuidance() {
     await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
     await page.waitForFunction(() => tervainQA.playing && tervainQA.guide.site === 26);
     await page.locator('#pause').click();
+    assert.equal(await page.locator('#menu').evaluate(menu => menu.scrollTop), 0);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'journal-heading');
     const routes = page.locator('#journal-expeditions');
     await routes.getByText('Alder Basin', { exact: true }).waitFor();
     await routes.getByText('Rimeward Heights', { exact: true }).waitFor();
