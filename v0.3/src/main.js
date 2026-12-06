@@ -1491,8 +1491,8 @@ async function open() {
       refreshLiving(true);
       save();
     },
-    wait() {
-      if (!core.WaitAtMarket()) return;
+    wait(untilOpen) {
+      if (!core.WaitAtMarket(untilOpen)) return;
       state = unpackState(core.State());
       refreshLiving(true);
       save();

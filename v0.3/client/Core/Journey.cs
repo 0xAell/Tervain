@@ -491,11 +491,19 @@ public sealed partial class Journey
         float pace = float.Lerp(sprint && !holding ? SprintPace : RunPace, WadePace, wet * wet * (3 - 2 * wet));
         return pace * Vale.SpeedFactor(Player, heading, Built) * TravelerMovementScale * (holding ? .5f : 1);
     }
-    public bool WaitAtLivingMarket()
+    public bool WaitAtLivingMarket(bool untilOpen = false)
     {
         if (!NearLivingMarket || CombatLocked || HeldResidentSite >= 0) return false;
+        double hours = 1;
+        if (untilOpen)
+        {
+            int minute = LivingMinute % MinutesPerDay;
+            if (StallIsOpen(minute)) return false;
+            double opening = MarketOpening / 60d + (minute >= MarketClosing ? 24 : 0);
+            hours = opening - ResidentTimeHours % 24 + .00001;
+        }
         Cancel();
-        AdvanceWorldTime(1);
+        AdvanceWorldTime(hours);
         Changed();
         return true;
     }

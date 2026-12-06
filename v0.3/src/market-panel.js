@@ -21,6 +21,8 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
   const trades = panel.querySelector('#market-trade');
   const clock = panel.querySelector('#market-clock');
   const wallet = panel.querySelector('#market-wallet');
+  const waitButton = panel.querySelector('#market-wait');
+  let untilOpen = false;
   const restriction = panel.querySelector('#market-restriction');
   const rows = new Map();
   let previous = '';
@@ -34,6 +36,9 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
       `Closed · Opens ${minute >= town.closesAt ? 'tomorrow ' : 'at '}${opens}`;
     const clockText = `Day ${town.day} · ${marketTime(minute)} · ${closing}`;
     if (clock.textContent !== clockText) clock.textContent = clockText;
+    untilOpen = !town.marketOpen;
+    const waitLabel = untilOpen ? `Wait until ${opens}` : 'Wait one hour';
+    if (waitButton.textContent !== waitLabel) waitButton.textContent = waitLabel;
     const balance = `In your pack · ${timber} timber`;
     if (wallet.textContent !== balance) wallet.textContent = balance;
     const notice = town.tradeRestriction || '';
@@ -83,7 +88,7 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
     onClose();
   }
   dismiss.onclick = close;
-  panel.querySelector('#market-wait').onclick = wait;
+  waitButton.onclick = () => wait(untilOpen);
   panel.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
   return {
     get active() { return panel.open; },

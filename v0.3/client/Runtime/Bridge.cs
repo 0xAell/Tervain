@@ -77,7 +77,7 @@ public static partial class Bridge
         game.LivingDetour(new((float)x, (float)z), new((float)toX, (float)toZ));
     [JSExport] public static bool Barter(string good) => game.BarterLivingVale(good);
     [JSExport] public static bool UseProvision(string item) => game.UseProvision(item);
-    [JSExport] public static bool WaitAtMarket() => game.WaitAtLivingMarket();
+    [JSExport] public static bool WaitAtMarket(bool untilOpen) => game.WaitAtLivingMarket(untilOpen);
     [JSExport] public static string Scenery() => ValeScenery.Read();
     [JSExport]
     public static double[] PaddockFence()

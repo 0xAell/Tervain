@@ -463,15 +463,18 @@ async function checkOutdoorLightCycle() {
       await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
       await page.waitForFunction(() => tervainQA.playing && tervainQA.lighting.water.length &&
         tervainQA.lighting.fixtures.some(item => item.kind === 'lantern' && item.active > .1));
+      await snap(page, label);
+      const reflection = await page.evaluate(() => Math.max(...tervainQA.lighting.water.map(lamp => lamp.strength)));
       if (hour === 22) {
         await page.locator('#nearby-action').filter({ hasText: 'Check opening hours' }).waitFor({ timeout: routeTimeout });
         await page.keyboard.press('f');
         const market = page.getByRole('dialog', { name: 'Westbank market' });
         await market.locator('#market-clock').filter({ hasText: 'Opens tomorrow 07:25' }).waitFor();
+        await market.getByRole('button', { name: 'Wait until 07:25' }).click();
+        await market.locator('#market-clock').filter({ hasText: 'Day 2 · 07:25 · Closes at 17:25' }).waitFor();
         await market.getByRole('button', { name: 'Close market' }).click();
       }
-      await snap(page, label);
-      return await page.evaluate(() => Math.max(...tervainQA.lighting.water.map(lamp => lamp.strength)));
+      return reflection;
     } finally {
       await context.close();
     }

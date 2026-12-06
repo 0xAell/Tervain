@@ -97,6 +97,12 @@ internal static class LivingValeChecks
         check(waiting.WaitAtLivingMarket() && Math.Abs(Read(waiting).Hour - 18.1) < .001 && !Read(waiting).MarketOpen &&
             !new Journey().WaitAtLivingMarket(), "waiting at a reachable stall advances the common clock and crosses closing time");
 
+        var overnight = At(22, market: true);
+        check(overnight.WaitAtLivingMarket(true) && Read(overnight) is { MarketOpen: true, Day: 2 } atOpen &&
+            Math.Abs(atOpen.Hour - (7 + 25d / 60)) < .001 &&
+            atOpen.Events.Any(e => e.Kind == "bake" && e.Hour >= 24) && !overnight.WaitAtLivingMarket(true),
+            "waiting for opening stops at the next morning’s market bell and simulates the oven’s overnight work");
+
         const int bakeDay = 48;
         var beforeBake = At(bakeDay + 7.40);
         var onTheWay = Advance(beforeBake, bakeDay + 7.50);
