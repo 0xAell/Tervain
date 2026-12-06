@@ -671,6 +671,9 @@ async function checkAssemblyCoda() {
     const coda = page.getByRole('dialog', { name: 'Bell Night' });
     await coda.getByText(/two strokes beside the quarry/).waitFor({ timeout: routeTimeout });
     await page.waitForFunction(() => tervainQA.nightBlend > .8 && tervainQA.living.hour >= 20.5 && !tervainQA.living.marketOpen);
+    await page.waitForFunction(() => ['trader', 'baker', 'child'].every(id =>
+      tervainQA.living.actors.some(actor => actor.id === id && actor.visible && !actor.moving && actor.activity.includes('Bell Night')) &&
+      tervainQA.livingPositions.some(actor => actor.id === id && Math.hypot(actor.x - 12, actor.z + 3.8) < 4)));
     await snap(page, 'bell-night-coda');
     await coda.getByRole('button', { name: 'Close' }).click();
     assert.ok(await page.evaluate(() => tervainQA.nightBlend > .8));

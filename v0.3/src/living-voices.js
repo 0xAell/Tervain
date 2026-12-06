@@ -9,7 +9,7 @@ for (const line of journal.recordings) {
 export function livingLine(actor, event, last = '', life) {
   if (life?.supporter?.id === actor.id || actor.condition === 'In mourning') return null;
   const lines = voices.get(actor.id === 'runner' ? 'laborer' : actor.id);
-  if (!lines?.length || !actor.visible || /sleeping|resting beside the garden/i.test(actor.activity)) return null;
+  if (!lines?.length || !actor.visible || /sleeping|resting beside the garden|Bell Night/i.test(actor.activity)) return null;
   const take = cue => lines.find(line => line.cue === cue) ?? null;
   if (event) {
     if (actor.id === 'trader' && event.good && ['purchase', 'barter'].includes(event.kind)) return take('sale');

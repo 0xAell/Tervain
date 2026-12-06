@@ -533,7 +533,6 @@ public sealed partial class Journey
             game.LoadOpeningTown(s.Town);
             game.LoadCombatTraining(s.Training);
             game.LoadCampaign(s.Campaign);
-            game.LoadValeLife(s.ValeLife);
             if (s.World != null) game.LoadWorld(s.World);
             else
             {
@@ -552,6 +551,7 @@ public sealed partial class Journey
                 if (check != null && check.Site is (5 or 6) && check.Roll is >= 1 and <= 20)
                     game.talkChecks.TryAdd(check.Site, check.Roll);
             game.LoadResidentClock(s.ResidentClock);
+            game.LoadValeLife(s.ValeLife);
             game.LoadLivingVale(s.LivingVale);
             game.LoadResidents(s.Residents);
             game.LoadValeFate(s.Fate);

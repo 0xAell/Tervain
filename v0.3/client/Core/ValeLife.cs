@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Tervain;
 
-public sealed record SavedValeLife(string[] Writings = null, string Coda = "");
+public sealed record SavedValeLife(string[] Writings = null, string Coda = "", int BellNightDay = -1);
 
 public sealed partial class Journey
 {
@@ -21,8 +21,9 @@ public sealed partial class Journey
     ];
     readonly HashSet<string> writings = new(StringComparer.Ordinal);
     string coda = "";
+    int bellNightDay = -1;
 
-    SavedValeLife CaptureValeLife() => new(WritingIds.Where(writings.Contains).ToArray(), coda);
+    SavedValeLife CaptureValeLife() => new(WritingIds.Where(writings.Contains).ToArray(), coda, bellNightDay);
 
     void LoadValeLife(SavedValeLife saved)
     {
@@ -30,6 +31,8 @@ public sealed partial class Journey
         foreach (string id in saved.Writings ?? [])
             if (Array.IndexOf(WritingIds, id) >= 0) writings.Add(id);
         if (campaign.Ending != "" && saved.Coda is (BellNight or NorthCamp)) coda = saved.Coda;
+        if (coda is BellNight or NorthCamp)
+            bellNightDay = Math.Clamp(saved.BellNightDay, -1, (int)(ResidentTimeHours / 24));
     }
 
     void RememberWriting(string id)
@@ -148,6 +151,7 @@ public sealed partial class Journey
             if (hour is >= BellNightClosing and < BellNightOpening)
                 AdvanceWorldTime(BellNightOpening - hour);
             coda = BellNight;
+            bellNightDay = LivingMinute / MinutesPerDay;
             string page = "coda-bell-" + campaign.Allocation;
             RememberWriting(page);
             Say("bell", "");
@@ -157,6 +161,8 @@ public sealed partial class Journey
         else
         {
             coda = NorthCamp;
+            if (LivingMinute % MinutesPerDay >= FirstBellNightDeparture)
+                bellNightDay = LivingMinute / MinutesPerDay;
             RememberWriting("memory-pine-tea");
             RememberWriting("coda-corvin");
             Say("reading", "coda-corvin");

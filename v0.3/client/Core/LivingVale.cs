@@ -139,6 +139,28 @@ public sealed partial class Journey
          At(16,46,-20.2f,4.4f,"On the west road",false)]),
     ];
 
+    static Stop[] BellNightRoute(Local local, int leave, int arrive, int returnAt, Vector2 spot, string duty)
+    {
+        var ordinary = LivingPeople[(int)local].Stops;
+        Stop home = ordinary[^1];
+        return
+        [
+            .. ordinary,
+            new(leave, home.At, "Walking to the belfry for Bell Night"),
+            new(arrive, spot, duty, FaceSite: FerryBell),
+            new(returnAt, spot, "Heading home from Bell Night"),
+            home with { Minute = returnAt + arrive - leave },
+        ];
+    }
+
+    const int FirstBellNightDeparture = 19 * 60 + 13;
+    static readonly Stop[] BellNightNella = BellNightRoute(Local.Trader, FirstBellNightDeparture, 20 * 60 + 21,
+        21 * 60 + 2, new(10.0f, -4.85f), "Listening for the household names on Bell Night");
+    static readonly Stop[] BellNightMerrit = BellNightRoute(Local.Baker, 19 * 60 + 21, 20 * 60 + 25,
+        21 * 60 + 9, new(10.25f, -3.8f), "Keeping the oven household’s place on Bell Night");
+    static readonly Stop[] BellNightPip = BellNightRoute(Local.Child, 19 * 60 + 26, 20 * 60 + 27,
+        21 * 60 + 7, new(11.0f, -4.9f), "Calling the household names on Bell Night");
+
     const int QuarryDelivery = 8 * 60 + 23;
     static readonly Stop[] QuarryCourier =
     [
@@ -556,6 +578,9 @@ public sealed partial class Journey
         var person = LivingPeople[(int)local];
         var stops = local switch
         {
+            Local.Trader when AwaitingCoda || day == bellNightDay => BellNightNella,
+            Local.Baker when AwaitingCoda || day == bellNightDay => BellNightMerrit,
+            Local.Child when AwaitingCoda || day == bellNightDay => BellNightPip,
             Local.Pilgrim when Bell && day > livingCrossingDay => EastPilgrim,
             Local.Guard when GuardsWatchViolence(day) => GuardAfterViolence,
             Local.Guard when GuardsInvestigate(day) => GuardAfterTheft,

@@ -27,12 +27,12 @@ internal static class ValeLifeChecks
 
     static TownView Town(Journey game) => JsonSerializer.Deserialize(game.ReadTown(), TownDisplayContext.Default.TownView);
 
-    static Journey PostCrossing(SavedCampaign campaign = null, SavedValeLife life = null)
+    static Journey PostCrossing(SavedCampaign campaign = null, SavedValeLife life = null, double hour = 7.5)
     {
         var save = new Save(9, 14.75f, 4.8f, 0, 0, false, true, true, true,
             DndEncounter.PlayerMaxHp,
             Town: new SavedOpeningTown(Briefed: true, WaystationReached: true),
-            Campaign: campaign, ValeLife: life);
+            ResidentClock: new SavedResidentClock(hour, -100, []), Campaign: campaign, ValeLife: life);
         return Journey.Load(JsonSerializer.Serialize(save, SaveContext.Default.Save));
     }
 
@@ -70,7 +70,7 @@ internal static class ValeLifeChecks
         foreach (string allocation in new[] { "rillford", "quarry", "rotation" })
         {
             var campaign = Finished(allocation, allocation == "rotation" ? "still-water" : "open-ledger");
-            var home = PostCrossing(campaign);
+            var home = PostCrossing(campaign, hour: 24 + 7.5);
             check(home.ObjectiveSite == 4 && Town(home).Jobs.Any(job => job.Id == "north-camp" && job.Site == 27),
                 $"a previous completed save gains Bell Night and the Spire farewell after {allocation}");
             Visit(home, 4);
@@ -79,16 +79,33 @@ internal static class ValeLifeChecks
             check(endingNotices.Contains("reading|" + page) && endingNotices.Contains("bell|") &&
                 endingNotices.Contains("life-bell-echo|") == (allocation == "rotation") &&
                 Town(home).Life.Coda == "bell-night" && home.ObjectiveSite < 0 &&
-                home.ResidentTimeHours is >= 20.5 and < 21,
+                home.ResidentTimeHours is >= 44.5 and < 45,
                 $"Bell Night records the {allocation} epilogue and rings at the scheduled night hour with the correct number of strokes");
             double night = home.ResidentTimeHours;
             home = Journey.Load(home.SaveGame());
             check(Math.Abs(home.ResidentTimeHours - night) < .001, "Bell Night saves the advanced world clock");
+            var gathering = JsonSerializer.Deserialize(home.ReadLivingVale(), LivingValeDisplayContext.Default.ValeLivingView).Actors
+                .Where(actor => actor.Id is "trader" or "baker" or "child").ToArray();
+            check(gathering.Length == 3 && gathering.All(actor => actor.Visible && !actor.Moving && actor.Activity.Contains("Bell Night")) &&
+                gathering.Select(actor => (actor.X, actor.Z)).Distinct().Count() == 3,
+                "three Bell Night participants keep separate places at the belfry after reload");
             Visit(home, 4);
             check(Town(home).Life.Writings.Contains(page) && !Notices(home).Contains("bell|") &&
                 !Town(home).Jobs.Any(job => job.Id == "north-camp" && job.Status == "available"),
                 $"the {allocation} farewell and its journal page persist without repeating the final bell");
         }
+
+        var attended = new SavedValeLife(Coda: "bell-night", BellNightDay: 1);
+        ValeLivingActor PipAt(double hour) => JsonSerializer.Deserialize(
+            PostCrossing(Finished("rotation", "still-water"), attended, hour).ReadLivingVale(),
+            LivingValeDisplayContext.Default.ValeLivingView).Actors.Single(actor => actor.Id == "child");
+        var evening = Finished("rotation", "still-water");
+        var walkingToBell = JsonSerializer.Deserialize(PostCrossing(evening, hour: 24 + 19.75).ReadLivingVale(),
+            LivingValeDisplayContext.Default.ValeLivingView).Actors.Single(actor => actor.Id == "child");
+        check(walkingToBell is { Visible: true, Moving: true } && walkingToBell.Activity.Contains("Bell Night"),
+            "Pip walks from home before the belfry gathering");
+        check(PipAt(24 + 21.4) is { Visible: true, Moving: true } && !PipAt(24 + 22.5).Visible &&
+            !PipAt(48 + 20.5).Visible, "the Bell Night route goes home and does not repeat the next evening");
 
         var north = PostCrossing(Finished("rotation", "still-water"));
         Visit(north, 27);
