@@ -1,4 +1,5 @@
 import { voiceLines } from './voice-lines.js';
+import { storagePrefix } from './storage.js';
 import { combatRecording, renderCombatEffect, renderFootfall } from './combat-sound.js';
 import { fieldSfx } from './sfx-manifest.js';
 import { woodcutSound } from './woodcut-effects.js';
@@ -123,7 +124,7 @@ export class Soundscape {
     this.localVoiceStarts = 0;
     let muted = false;
     try {
-      muted = localStorage.getItem('tervain:0.3:muted') === '1';
+      muted = localStorage.getItem(storagePrefix + 'muted') === '1';
     } catch {}
     this.muted = muted || new URLSearchParams(location.search).get('mute') === '1';
   }
@@ -232,7 +233,7 @@ export class Soundscape {
   toggle() {
     this.muted = !this.muted;
     try {
-      localStorage.setItem('tervain:0.3:muted', this.muted ? '1' : '0');
+      localStorage.setItem(storagePrefix + 'muted', this.muted ? '1' : '0');
     } catch {}
     this.sync();
   }

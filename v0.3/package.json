@@ -7,6 +7,7 @@
     "prepare:game": "node tools/prepare.mjs",
     "dev": "npm run prepare:game && vite --host 127.0.0.1",
     "build": "npm run prepare:game && vite build",
+    "build:preview": "npm run prepare:game && vite build --mode preview",
     "preview": "vite preview --host 127.0.0.1",
     "test": "dotnet run --project tests/Core -c Release && node --test tests/*.test.mjs",
     "test:browser": "node tools/play.mjs"

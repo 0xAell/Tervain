@@ -21,9 +21,10 @@ import { villagerReply, neighborExchange } from './living-dialogue.js';
 import { createLivingBubbles } from './living-bubbles.js';
 import { createCombatNumbers } from './combat-feedback.js';
 import { createPickupFeed } from './pickup-feed.js';
+import { storagePrefix } from './storage.js';
 
 const el = (id) => document.getElementById(id);
-const saveKey = 'tervain:0.3:reed-crossing:1';
+const saveKey = storagePrefix + 'reed-crossing:1';
 const readSave = () => {
   try {
     return localStorage.getItem(saveKey) ?? '';

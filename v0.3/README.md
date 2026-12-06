@@ -96,6 +96,8 @@ npm run dev
 
 For a release build, run `npm run build` and `npm run preview`. Serve the contents of `dist/` over HTTP or HTTPS. Relative asset URLs support both a site root and `/Tervain/v0.3/`. The **Tervain 0.3 desktop and touch playthrough** job builds and uploads the playable `tervain-0.3-web` artifact.
 
+The public preview uses the same build with a separate storage namespace. Run `TERVAIN_SOURCE_REVISION=$(git rev-parse HEAD) npm run build:preview` to produce its site files and embed the exact source revision in the HTML.
+
 With a local preview running, use `npm run test:browser -- http://127.0.0.1:4173/`. Set `CHROME` to a Chromium or Chrome executable, or run `npx playwright install chromium` first. The headless test mutes hardware output while exercising dialogue and sound effects. It plays the expedition through the bell, reloads a save, checks the trout and its wake, tilts the camera, tries touch input, and exercises an unavailable model. Set `SHOTS` to a directory to capture the journey.
 
 ## Replace a model
