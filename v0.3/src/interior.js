@@ -129,7 +129,8 @@ function shell(group, style, roomId) {
 }
 
 function bed(group, style, roomId) {
-  const x = 1.95, z = -2.02;
+  const side = roomId === 1 ? -1 : 1;
+  const x = side * 1.95, z = -2.02;
   box(group, style.trim, x, .25, z, .99, .17, 1.47);
   for (const dx of [-.40, .40]) {
     for (const dz of [-.56, .56]) box(group, style.trim, x + dx, .13, z + dz, .11, .28, .12);
@@ -139,18 +140,19 @@ function bed(group, style, roomId) {
   box(group, 'WoodLight', x, .78, z - .67, 1.03, .07, .14);
   box(group, 'Canvas', x, .50, z - .45, .70, .13, .31);
   box(group, style.cloth, x, .48, z + .18, .94, .065, .95);
-  box(group, style.cloth, x + .466, .409, z + .19, .045, .17, .90);
+  box(group, style.cloth, x + side * .466, .409, z + .19, .045, .17, .90);
   box(group, style.accent, x, .519, z + .49, .94, .024, .108);
   if (roomId !== 1) {
     box(group, style.braid, x, .528, z + .52, .94, .018, .025);
   }
-  const stool = box(group, 'WoodLight', 2.89, .16, -2.19, .42, .32, .48);
-  stool.rotation.y = -.09;
-  crock(group, 2.89, .32, -2.19, .65, roomId === 1 ? 'Verdigris' : 'Clay');
+  const stool = box(group, 'WoodLight', side * 2.89, .16, -2.19, .42, .32, .48);
+  stool.rotation.y = side * -.09;
+  crock(group, side * 2.89, .32, -2.19, .65, roomId === 1 ? 'Verdigris' : 'Clay');
 }
 
 function seat(group, style, roomId) {
-  const x = -1.90, z = -1.84;
+  const side = roomId === 1 ? -1 : 1;
+  const x = side * -1.90, z = -1.84;
   box(group, style.trim, x, .41, z, 1.06, .13, .68);
   for (const dx of [-.43, .43]) {
     for (const dz of [-.24, .24]) box(group, style.trim, x + dx, .19, z + dz, .10, .38, .12);
@@ -158,8 +160,8 @@ function seat(group, style, roomId) {
   box(group, style.cloth, x, .51, z + .07, .91, .10, .39);
   box(group, style.accent, x, .56, z + .22, .91, .021, .068);
   box(group, style.trim, x, .66, z - .30, .98, .29, .11);
-  lantern(group, -2.83, .96, -1.94, .64);
-  lamp(group, -2.78, -1.82, style.light, 7.5, 3.5, 1.1);
+  lantern(group, side * -2.83, .96, -1.94, .64);
+  lamp(group, side * -2.78, -1.82, style.light, 7.5, 3.5, 1.1);
   if (roomId === 2) book(group, -2.11, .565, -1.87, 'Wine', .10);
 }
 
@@ -220,6 +222,12 @@ function station(group, style) {
   book(group, -.46, .78, -2.51, 'Wine', -.13);
   book(group, -.12, .78, -2.48, 'Navy', .16);
   book(group, .52, .78, -2.50, 'Leather', -.22);
+  box(group, 'WoodLight', 0, .73, -.14, 1.4, .12, .68);
+  for (const x of [-.57, .57])
+    for (const z of [-.40, .12]) box(group, 'WoodDark', x, .35, z, .12, .70, .12);
+  book(group, -.34, .80, -.15, 'Wine', -.19);
+  book(group, .21, .80, -.18, 'Navy', .10);
+  crock(group, .52, .80, -.30, .62, 'Clay');
   box(group, 'Linen', 0, 1.43, -2.463, .89, .68, .043);
   beam(group, 'WoodDark', [-.50, 1.80, -2.44], [.50, 1.80, -2.44], .070);
   for (const [x, y, width] of [[-.04,1.62,.52],[.03,1.46,.47],[-.07,1.31,.46]]) {
@@ -279,8 +287,8 @@ export class InteriorView {
     this.point = new T.Vector3();
     this.proxies = [
       ['leave', 0, 2.13, 1.35, .87, .66],
-      ['short-rest', -1.90, -1.65, 1.08, .81, .72],
-      ['long-rest', 1.90, -1.65, 1.05, 1.06, .73],
+      ['short-rest', roomId === 1 ? 1.90 : -1.90, -1.65, 1.08, .81, .72],
+      ['long-rest', roomId === 1 ? -1.90 : 1.90, -1.65, 1.05, 1.06, .73],
     ].map(([roomAction, x, z, width, depth, lift]) => {
       const proxy = new T.Mesh(new T.BoxGeometry(width, lift + .16, depth));
       proxy.position.set(x, (lift + .16) / 2, z);

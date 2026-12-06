@@ -24,6 +24,12 @@ public sealed partial class Journey
         new(2, "Rillford waystation", 15.62f, 3.32f, 15.62f, 3.94f),
     ];
     static readonly Vector2[] RoomStands = [new(0, 1.75f), new(-1.48f, -.92f), new(1.55f, -.92f)];
+    Vector2 RoomStand(int action)
+    {
+        var stand = RoomStands[action];
+        return CurrentRoom == 1 ? new(-stand.X, stand.Y) : stand;
+    }
+
     const float DoorReach = .68f;
     const float RoomReach = .66f;
     public int CurrentRoom { get; private set; } = -1;
@@ -73,7 +79,7 @@ public sealed partial class Journey
     {
         if (!IsIndoors) return -1;
         for (int i = 0; i < RoomStands.Length; i++)
-            if (Vector2.DistanceSquared(Player, RoomStands[i]) <= RoomReach * RoomReach) return i;
+            if (Vector2.DistanceSquared(Player, RoomStand(i)) <= RoomReach * RoomReach) return i;
         return -1;
     }
 
@@ -85,16 +91,16 @@ public sealed partial class Journey
 
     bool ApproachRoomAction(int action, int stand)
     {
-        if (Vector2.DistanceSquared(Player, RoomStands[stand]) <= RoomReach * RoomReach)
+        if (Vector2.DistanceSquared(Player, RoomStand(stand)) <= RoomReach * RoomReach)
         { DoRoomAction(action); return true; }
-        return RouteTo(new(ActionKind.Room, action), InteriorRoute(RoomStands[stand]));
+        return RouteTo(new(ActionKind.Room, action), InteriorRoute(RoomStand(stand)));
     }
 
     void DoRoomAction(int action)
     {
         if (!IsIndoors) return;
         int stand = action >= RoomStands.Length ? 0 : action;
-        if (stand < 0 || Vector2.DistanceSquared(Player, RoomStands[stand]) > RoomReach * RoomReach) return;
+        if (stand < 0 || Vector2.DistanceSquared(Player, RoomStand(stand)) > RoomReach * RoomReach) return;
         if (stand == 1)
         {
             if (!ShortRest()) Say("hint", ShortRestBlock());
@@ -115,16 +121,19 @@ public sealed partial class Journey
         if (action >= RoomStands.Length) Visit(action - RoomStands.Length);
     }
 
-    static bool RoomStandable(Vector2 p)
+    bool RoomStandable(Vector2 p)
     {
         if (!(MathF.Abs(p.X) <= 2.65f && MathF.Abs(p.Y) <= 2.10f)) return false;
         const float body = .16f;
-        bool table = p.X > -2.44f - body && p.X < -1.36f + body && p.Y < -1.39f + body;
-        bool bed = p.X > 1.43f - body && p.X < 2.47f + body && p.Y < -1.31f + body;
-        return !table && !bed;
+        float x = CurrentRoom == 1 ? -p.X : p.X;
+        bool seat = x > -2.44f - body && x < -1.36f + body && p.Y < -1.39f + body;
+        bool bed = x > 1.43f - body && x < 2.47f + body && p.Y < -1.31f + body;
+        bool recordsTable = CurrentRoom == 2 && MathF.Abs(x) < .70f + body &&
+            p.Y > -.48f - body && p.Y < .20f + body;
+        return !seat && !bed && !recordsTable;
     }
 
-    static bool RoomSegment(Vector2 from, Vector2 to)
+    bool RoomSegment(Vector2 from, Vector2 to)
     {
         if (!RoomStandable(to)) return false;
         int steps = Math.Max(1, (int)MathF.Ceiling(Vector2.Distance(from, to) / .12f));
@@ -137,10 +146,29 @@ public sealed partial class Journey
     {
         if (RoomSegment(Player, to)) return [to];
         if (!RoomStandable(to)) return [];
-        // Both pieces of furniture are against the back wall. Route around their front edge.
-        var first = new Vector2(Player.X, -.74f);
-        var last = new Vector2(to.X, -.74f);
-        return [first, last, to];
+        // Cross in front of the rear furniture, or take a side aisle around the waystation table.
+        Vector2[][] detours = [
+            [new(Player.X, -.79f), new(to.X, -.79f), to],
+            [new(-1.02f, Player.Y), new(-1.02f, to.Y), to],
+            [new(1.02f, Player.Y), new(1.02f, to.Y), to],
+        ];
+        List<Vector2> best = [];
+        float shortest = float.PositiveInfinity;
+        foreach (var route in detours)
+        {
+            var from = Player;
+            float length = 0;
+            foreach (var step in route)
+            {
+                if (!RoomSegment(from, step)) { length = float.PositiveInfinity; break; }
+                length += Vector2.Distance(from, step);
+                from = step;
+            }
+            if (length >= shortest) continue;
+            shortest = length;
+            best = [.. route];
+        }
+        return best;
     }
 
     SavedRoom CaptureRoom() => IsIndoors ? new(CurrentRoom, Player.X, Player.Y, Facing) : null;

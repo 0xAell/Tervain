@@ -95,6 +95,25 @@ internal static class ResidentRoutineChecks
             pending.VisitDoor(2) && pending.CanLongRest() && paid.VisitDoor(2) && paid.CanLongRest(),
             "waykeepers only withhold beds after a violence complaint is filed and reopen lodging after restitution");
 
+        var reedhouse = Journey.Load("""
+            {"Version":9,"X":9.02,"Z":-6.66,"Hp":3,"Built":true,"Room":{"Id":1,"X":0,"Z":1.75}}
+            """);
+        check(reedhouse.IsIndoors && reedhouse.UseRoomAction(1), "the Reedhouse can route to its mirrored bench");
+        TravelTime(reedhouse, 4);
+        check(reedhouse.Player.X > 0 && reedhouse.Hp > 3,
+            "the Reedhouse bench is usable on the right side of the room");
+        var waystation = Waystation(false, false);
+        check(waystation.VisitDoor(2) && !waystation.Go(0, -.14f) && waystation.Go(0, -1.35f),
+            "the waystation table blocks clicks on its footprint and accepts a route around it");
+        bool usedAisle = false;
+        for (int frame = 0; frame < 480 && waystation.Planned > 0; frame++)
+        {
+            waystation.Tick(1f / 60, 0, 0, false);
+            usedAisle |= Math.Abs(waystation.Player.X) > .86f;
+        }
+        check(usedAisle && Vector2.Distance(waystation.Player, new(0, -1.35f)) < .08f,
+            "the traveler follows a side aisle around the table and reaches the back of the waystation");
+
         var lodged = Journey.Load("""
             {"Version":9,"X":-12.02,"Z":-4.29,"Hp":3,"SharedSpellSlots":0,"Residents":{"RandomState":1},
              "World":{"Harvest":[{"Id":3,"Remaining":0,"RecoverIn":35}]}}

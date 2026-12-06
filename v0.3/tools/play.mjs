@@ -485,7 +485,52 @@ async function checkOutdoorLightCycle() {
   console.log('Outdoor practical light and river reflections adapt from noon to night.');
 }
 
+async function checkInteriorLayouts() {
+  for (const site of [{ id: 1, x: 9.02, z: -6.66, name: 'Reedhouse' },
+    { id: 2, x: 15.62, z: 3.94, name: 'Rillford waystation' }]) {
+    const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+    try {
+      const page = await context.newPage();
+      monitor(page);
+      await page.addInitScript(({ x, z }) => {
+        localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+          Version: 9, X: x, Z: z, Hp: 3, Built: true, GuardDown: true, Bell: true, Town: { Briefed: true },
+        }));
+      }, site);
+      await page.goto(base.href);
+      await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+      await page.locator('#nearby-action').filter({ hasText: site.name }).waitFor();
+      await page.keyboard.press('f');
+      await page.waitForFunction(id => tervainQA.state.room === id, site.id);
+      await snap(page, site.id === 1 ? 'reedhouse-layout' : 'waystation-layout');
+      const screen = await page.waitForFunction((id) => {
+        const aim = id === 1 ? [1.9, -1.65, .45] : [0, -1.35, 0];
+        const at = tervainQA.projectWorld(...aim);
+        const prior = window.interiorTestPoint;
+        window.interiorTestPoint = at;
+        if (!prior || Math.hypot(at[0] - prior[0], at[1] - prior[1]) > .05) return false;
+        if (document.elementFromPoint(...at)?.id !== 'world') return false;
+        const hit = tervainQA.pick(...at);
+        if (id === 1 ? hit?.roomAction === 'short-rest' : hit?.kind === 'ground' && Math.hypot(hit.x, hit.z + 1.35) < .12)
+          return at;
+        return false;
+      }, site.id, { timeout: routeTimeout });
+      await page.mouse.click(...await screen.jsonValue());
+      if (site.id === 1) {
+        await page.waitForFunction(() => tervainQA.state.health > 3 && tervainQA.state.x > 1, null, { timeout: routeTimeout });
+      } else {
+        await page.waitForFunction(() => Math.abs(tervainQA.state.x) > .86, null, { timeout: routeTimeout });
+        await page.waitForFunction(() => Math.hypot(tervainQA.state.x, tervainQA.state.z + 1.35) < .26, null, { timeout: routeTimeout });
+      }
+    } finally {
+      await context.close();
+    }
+  }
+  console.log('Reedhouse bench and the waystation side aisle work through normal movement and interaction.');
+}
+
 try {
+  await checkInteriorLayouts();
   await checkOutdoorLightCycle();
   await checkShrineVigil();
   await checkPartialCombatLoot();
