@@ -16,6 +16,7 @@ public sealed partial class Journey
         "wickmere-ledger", "water-clock-docket", "sandstone-accord", "assembly-ledger",
         "memory-first-knot", "memory-pine-tea", "memory-bowline",
         "coda-bell-rillford", "coda-bell-quarry", "coda-bell-rotation", "coda-corvin",
+        "rillford-noticeboard", "wenna-margin", "caleb-drawing", "wish-pebbles",
     ];
     readonly HashSet<string> writings = new(StringComparer.Ordinal);
     string coda = "";
@@ -58,6 +59,11 @@ public sealed partial class Journey
             QasWaterClock when ExpeditionStopCompleted(QasWaterClock) => "water-clock-docket",
             MarahCistern when ExpeditionStopCompleted(MarahCistern) => "sandstone-accord",
             Vespergate when campaign.Ending != "" => "assembly-ledger",
+            // Bellwether's quieter papers wait until the site's own work is done, so they never add a step to it.
+            NoticeSite when town.WaystationReached && !DispatchDue && !HasWestbankJusticeNotice => "rillford-noticeboard",
+            SluiceSite when campaign.Allocation != "" => "wenna-margin",
+            PermitSite when campaign.Allocation != "" => "caleb-drawing",
+            IntakeSite when campaign.Allocation != "" && writings.Contains("edda-unsent-letter") => "wish-pebbles",
             _ => null,
         };
         return id != null && !writings.Contains(id) ? id : null;
@@ -84,11 +90,15 @@ public sealed partial class Journey
                 Action = site switch
                 {
                     WaystationSite => "Read Mara’s ledger margin",
+                    IntakeSite when writings.Contains("edda-unsent-letter") => "Look into the wish pool",
                     IntakeSite => "Read Edda’s unsent letter",
                     MillhavenWharf => "Read the salvage ledger",
                     FrostSpire => "Read the letters to Bowline",
                     QasWaterClock => "Read the water-clock docket",
                     MarahCistern => "Read the Accord rubbing",
+                    NoticeSite => "Read the newer notices",
+                    SluiceSite => "Read the old keeper’s note",
+                    PermitSite => "Look at the drawing by the bunk",
                     _ => "Read the Assembly ledger",
                 },
                 Detail = "Read here. Your journal will keep a copy.",

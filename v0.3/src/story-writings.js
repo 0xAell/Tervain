@@ -1,5 +1,39 @@
 // Adapted from Letters, Notes and Found Things and Keeping the Story Human.
 export const writings = {
+  'rillford-noticeboard': {
+    title: 'The Westbank notice board',
+    paragraphs: [
+      'LEAVE A TURN FOR THE BAKER. SHE HAS EIGHT MOUTHS TO FEED BEFORE SHE SELLS A LOAF. M.V., Reeve',
+      'LOST: one ginger cat, answers to Cinder-Loaf, or does not. If found, he is not hungry, whatever he tells you. H. Lowe',
+      'To whoever keeps taking the shrine crusts: you are welcome to them. Please stop leaving the plate in the pool. Sr. E. Sorn',
+      'CROSSING OPEN. Carts by the bell. Children by the hand. Nobody by the east post after dark, whatever they tell you.',
+    ],
+  },
+  'wenna-margin': {
+    title: 'A keeper’s note on the sluice plan',
+    paragraphs: [
+      'Pinned under a stone at the sluice, copied in Sister Edda’s hand from the Year 94 hydrology scroll:',
+      'The spring wants to go left at the third stone. Let it. Do not straighten the lower channel, whatever the next keeper thinks. It will look untidy. It will hold.\nWenna Strand, keeper.',
+      'Below, in fresher ink: Eighty years of keepers who thought they knew better than Wenna. I was one of them. E.',
+    ],
+  },
+  'caleb-drawing': {
+    title: 'Caleb’s drawing',
+    paragraphs: [
+      'A charcoal drawing pinned above the bunk by the quarry tally. Every worker on the yard is in it, labelled in a boy’s big letters.',
+      'DARIN, very large. PELL, holding a flask. A woman on a ledge with a boar underneath her.',
+      'At the edge, a tall thin man in a hat, one sleeve drawn noticeably shorter than the other: THE SALVE MAN.',
+    ],
+  },
+  'wish-pebbles': {
+    title: 'The wish pool under the spring',
+    paragraphs: [
+      'Thousands of pebbles in the shallow pool below the intake. With the water clear again, a few scratches can be read.',
+      'RAIN PLEASE\nFOR MAM’S COUGH\nLET THE MILL TURN',
+      'I’M SORRY ABOUT THE APPLES · T',
+      'BRAN COME HOME, in square, careful letters. A grown hand.',
+    ],
+  },
   'mara-ledger-margin': {
     title: 'Mara’s ledger margin',
     paragraphs: [

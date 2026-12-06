@@ -87,6 +87,22 @@ internal static class ValeLifeChecks
                 $"the {allocation} farewell and its journal page persist without repeating the final bell");
         }
 
+        var settled = PostCrossing(Finished("rotation", "open-ledger"));
+        foreach (var (site, page) in new[] { (15, "wenna-margin"), (16, "caleb-drawing") })
+        {
+            Visit(settled, site);
+            check(Notices(settled).Contains("reading|" + page) && Town(settled).Life.Writings.Contains(page),
+                $"after the Dry Bell is settled, site {site} offers {page} once");
+            Visit(settled, site);
+            check(!Notices(settled).Contains("reading|" + page), $"{page} does not repeat");
+        }
+        var unsettled = PostCrossing(new SavedCampaign(Evidence: 7, SluiceRoll: 12));
+        Visit(unsettled, 15);
+        check(!Notices(unsettled).Any(n => n.StartsWith("reading|wenna")),
+            "the keeper's note never interrupts the sluice work before the allocation");
+        settled = Journey.Load(settled.SaveGame());
+        check(Town(settled).Life.Writings.Contains("caleb-drawing"), "the new Bellwether pages survive a reload");
+
         var north = PostCrossing(Finished("rotation", "still-water"));
         Visit(north, 27);
         check(Notices(north).Contains("reading|bowline-letters") &&
