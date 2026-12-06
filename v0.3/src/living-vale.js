@@ -675,10 +675,7 @@ export class LivingCast {
     const seen = new Set();
     const timeJump = this.lastHours !== undefined && Math.abs(visit.hours - this.lastHours) > .20;
     if (reset || timeJump) {
-      for (const transfer of this.transfers) {
-        this.scene.remove(transfer.mesh);
-        this.transferPool.get(transfer.good).push(transfer.mesh);
-      }
+      for (const transfer of this.transfers) this.finishTransfer(transfer);
       this.transfers.length = 0;
     }
     this.lastHours = visit.hours;
@@ -873,11 +870,16 @@ export class LivingCast {
       transfer.path.getPointAt(phase, transfer.mesh.position);
       transfer.mesh.rotation.y += dt * 2.5;
       if (phase === 1) {
-        this.scene.remove(transfer.mesh);
-        this.transferPool.get(transfer.good).push(transfer.mesh);
+        this.finishTransfer(transfer);
         this.transfers.splice(i, 1);
       }
     }
+  }
+
+  finishTransfer({ mesh, good, receivedWare }) {
+    if (receivedWare) receivedWare.visible = true;
+    this.scene.remove(mesh);
+    this.transferPool.get(good).push(mesh);
   }
 
   marketArrivals() {
@@ -923,7 +925,11 @@ export class LivingCast {
     mesh.scale.setScalar(wareDisplays[event.good].scale);
     mesh.position.copy(points[0]);
     this.scene.add(mesh);
-    this.transfers.push({ mesh, path, age: 0, good: event.good });
+    // The carried model takes over when the moving prop reaches their hand.
+    const receivedWare = event.kind !== 'delivery' && person?.carry === event.good && person.ware?.visible
+      ? person.ware : null;
+    if (receivedWare) receivedWare.visible = false;
+    this.transfers.push({ mesh, path, age: 0, good: event.good, receivedWare });
     return transferSeconds;
   }
 }

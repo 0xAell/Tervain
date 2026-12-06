@@ -196,3 +196,28 @@ test('greeting a villager pauses their walk and turns them toward the speaker', 
   assert.equal(baker.walking, false, 'greeted villager pauses instead of walking off');
   assert.ok(Math.abs(baker.group.rotation.y - Math.PI / 2) < .15, 'greeted villager turns to face speaker');
 });
+
+test('a market pickup shows a single loaf until the handoff lands or the scene resets', () => {
+  const crowd = cast({ ...flat, Height: () => 0 });
+  const market = { marketX: 0, marketZ: 0, hours: 13.4,
+    actors: [{ ...villager('wayfarer', 0, 1.17, false), carry: 'bread', carryCount: 1 }] };
+  crowd.update(market);
+  crowd.frame(1 / 60, player);
+  const heldLoaf = crowd.people.get('wayfarer').ware;
+  const pickup = { actor: 'wayfarer', kind: 'gift', good: 'bread' };
+  assert.ok(crowd.moveWare(pickup, market, player, false) > 0);
+  assert.equal(heldLoaf.visible, false);
+  assert.equal(crowd.transfers.length, 1);
+  for (let frame = 0; frame < 40; frame++) crowd.frame(1 / 60, player);
+  assert.equal(crowd.transfers.length, 0);
+  assert.equal(heldLoaf.visible, true);
+
+  crowd.moveWare(pickup, market, player, false);
+  crowd.update({ ...market, hours: 14.4 });
+  assert.equal(crowd.transfers.length, 0);
+  assert.equal(heldLoaf.visible, true);
+
+  crowd.moveWare(pickup, market, player, true);
+  assert.equal(heldLoaf.visible, true);
+  assert.equal(crowd.transfers.length, 0);
+});
