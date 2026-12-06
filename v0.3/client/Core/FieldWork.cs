@@ -14,6 +14,22 @@ public sealed partial class Journey
     int requestedCrafts;
     readonly Dictionary<int, ProgressiveCraft> crafts = [];
 
+    // The browser uses the tool accepted by the work action to dress the active pose.
+    internal int GatherTool
+    {
+        get
+        {
+            if (activeWork is not { Kind: ActionKind.Gather or ActionKind.Uproot } work) return -1;
+            return GetNode(work.Id)?.Tool switch
+            {
+                Item.Hatchet when Count(Item.Hatchet) > 0 => 1,
+                Item.Pickaxe when Count(Item.Pickaxe) > 0 => 2,
+                Item.Sickle when Count(Item.Sickle) > 0 => 3,
+                _ => 0
+            };
+        }
+    }
+
     public void HarvestNode(int id)
     {
         if (CombatLocked || GetNode(id) is not Gathering { StumpCleared: false } node) return;

@@ -13,6 +13,7 @@ import { Wading, rippleCount, wadingUniforms } from './wading.js';
 import { CombatEffects } from './combat-effects.js';
 import { LivingCast } from './living-vale.js';
 import { ValeWildlife } from './vale-wildlife.js';
+import { GatherTool } from './gather-tool.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
@@ -580,7 +581,7 @@ export class ValeScene {
     this.zoom = 1;
     this.bearing = 0.48;
     this.cameraBearing = this.bearing;
-    this.tilt = 0.78;
+    this.tilt = 0.65;
     this.cameraTilt = 0.51;
     this.sites = [];
     this.residents = new Map();
@@ -775,6 +776,7 @@ export class ValeScene {
     this.wildlife = new ValeWildlife(scene, core, { clearings, reduced: this.river.reduced });
     this.livingCast = new LivingCast(scene, core, models);
     this.hero = models.make('traveler', { animated: true });
+    this.gatherTool = new GatherTool(this.hero, models);
     this.wading = new Wading(scene, core, this.hero, water, this.river.reduced);
     this.guard = models.make('guard', { animated: true });
     this.guard.scale.multiplyScalar(1.06);
@@ -810,7 +812,7 @@ export class ValeScene {
     );
     this.warning.rotation.x = -Math.PI / 2;
     scene.add(this.warning);
-    this.camera = new T.PerspectiveCamera(38, 1, 0.12, 150);
+    this.camera = new T.PerspectiveCamera(46, 1, 0.12, 150);
     this.target = V(-0.25, 1.1, 1.45);
     this.ray = new T.Raycaster();
     this.waterPlane = new T.Plane(V(0, 1, 0));
@@ -852,13 +854,13 @@ export class ValeScene {
     const fighting = playing && encounter?.phase === 'active';
     const opponent = this.combatOpponent(encounter);
     const separation = fighting ? opponent.position.distanceTo(this.hero.position) : 0;
-    let range = playing ? 14.8 : 20.8;
-    if (speaking) range = 10.9;
-    if (fighting) range = Math.max(range, separation * (this.camera.aspect < 1 ? 3 : 2.25));
+    let range = playing ? 14.4 : 18.8;
+    if (speaking) range = 9.4;
+    if (fighting) range = Math.max(12.6, separation * (this.camera.aspect < 1 ? 2.55 : 2));
     const distance = range * this.zoom * widthAdjust;
     this.cameraRadius ??= distance;
     this.cameraRadius += (distance - this.cameraRadius) * (1 - Math.exp(-10 * dt));
-    const desiredTilt = playing ? this.tilt : 0.51;
+    const desiredTilt = fighting ? Math.max(this.tilt, .78) : playing ? this.tilt : .51;
     this.cameraTilt += (desiredTilt - this.cameraTilt) * (1 - Math.exp(-14 * dt));
     const rotation = this.bearing - this.cameraBearing;
     this.cameraBearing +=
@@ -868,7 +870,11 @@ export class ValeScene {
       : V(-0.25, 1.1, 1.45);
     if (speaking) goal.lerp(this.dialogueFocus.position.clone().add(V(0, 1.04, 0)), 0.55);
     else if (fighting) goal.lerp(opponent.position.clone().add(V(0, 0.85, 0)), this.camera.aspect < 1 ? .5 : .35);
-    this.target.lerp(goal, 1 - Math.exp(-6 * dt));
+    const follow = 1 - Math.exp(-5 * dt);
+    // Let the travel camera glide across hex elevation seams without slowing horizontal tracking.
+    this.target.x += (goal.x - this.target.x) * follow;
+    this.target.z += (goal.z - this.target.z) * follow;
+    this.target.y += (goal.y - this.target.y) * (1 - Math.exp(-(speaking || fighting ? 5 : 3.8) * dt));
     const radius = this.cameraRadius;
     this.camera.position
       .copy(this.target)
@@ -1043,8 +1049,8 @@ export class ValeScene {
   clearPreview() {
     this.world.clearPreview();
   }
-  syncWorld(snapshot) {
-    this.world.sync(snapshot);
+  syncWorld(snapshot, immediate) {
+    this.world.sync(snapshot, immediate);
     this.lighting.setPlaced(this.world.entries.values());
   }
   syncTown(town) {
@@ -1140,10 +1146,13 @@ export class ValeScene {
         const wet = this.core.WaterDepth(x, z, !!state.built) > 0;
         const floor = wet ? 0 : surface > ground + 0.02 ? surface : undefined;
         this.destination = { x, z, floor, radius: 0.34 };
+        this.destinationAge = 0;
         this.destinationMark.set(this.destination);
       }
       this.destinationFade = 1;
-      this.destinationMark.setOpacity(0.72);
+      this.destinationAge += dt;
+      const pulse = this.river.reduced.matches ? 0 : Math.max(0, 1 - this.destinationAge * 4);
+      this.destinationMark.setOpacity(0.72 + 0.25 * pulse);
       return;
     }
     if (!this.destination) return;
@@ -1210,6 +1219,7 @@ export class ValeScene {
       if (actor) actor.userData.animate?.(this.t < actor.userData.talkUntil ? 'talk' : 'idle', dt);
     }
     this.hero.position.set(s.x, s.ground, s.z);
+    this.gatherTool.show(playing ? s.gatherTool : -1);
     const prone = encounter?.player.prone || s.health <= 0;
     this.hero.rotation.z += ((prone ? -Math.PI * 0.5 : 0) - this.hero.rotation.z) * (1 - Math.exp(-10 * dt));
     this.hero.position.y += Math.abs(Math.sin(this.hero.rotation.z)) * 0.19;
@@ -1219,11 +1229,16 @@ export class ValeScene {
     );
     this.hero.rotation.y += turn * (1 - Math.exp(-17 * dt));
     const wet = s.waterDepth > 0.027;
+    const running = !wet && s.speed > (this.hero.userData.pose === 'run' ? 3.65 : 4);
     const pose = prone ? 'idle' : s.roll > 0 ? 'roll' : s.strike > 0 ? 'strike'
       : this.t < this.castUntil ? 'cast' : s.work >= 0 ? 'work'
-      : s.speed > 4 && !wet ? 'run' : s.speed > 0.12 ? 'walk' : 'idle';
-    const pace = wet && pose === 'walk' ? T.MathUtils.clamp(s.speed / 2.75, 0.43, 1) : 1;
-    this.hero.userData.animate?.(pose, dt * pace);
+      : running ? 'run' : s.speed > 0.12 ? 'walk' : 'idle';
+    let pace = 1;
+    if (pose === 'run') pace = T.MathUtils.clamp(s.speed / 4.65, .84, 1.2);
+    if (pose === 'walk') pace = T.MathUtils.clamp(s.speed / (wet ? 2.75 : 3.25), .43, 1.1);
+    // The Work clip lowers the hands halfway through. End each gather cycle at contact.
+    const workPhase = pose === 'work' && s.gatherTool >= 0 ? (s.workFraction + .5) % 1 : undefined;
+    this.hero.userData.animate?.(pose, dt * pace, workPhase);
     this.wadingEvent = this.wading.frame(s, dt, playing);
     const guardTravel = Math.hypot(
       this.guard.position.x - s.guardX,

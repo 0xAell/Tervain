@@ -11,6 +11,18 @@
       "work": "Work"
     }
   },
+  "field-hatchet": {
+    "source": "assets/models/vale-kit/tools/axe.glb",
+    "height": 0.94
+  },
+  "field-pickaxe": {
+    "source": "assets/models/vale-kit/tools/pickaxe.glb",
+    "height": 0.90
+  },
+  "field-sickle": {
+    "source": "assets/models/vale-kit/tools/sickle.glb",
+    "height": 0.55
+  },
   "guard": {
     "source": "v0.3/public/models/sentinel.glb",
     "height": 2.14,

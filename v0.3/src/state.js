@@ -32,6 +32,7 @@ export function unpackState(values) {
     destinationZ,
     destinationGround,
     combatRevision,
+    gatherTool = -1,
   ] = values;
   return {
     x,
@@ -65,5 +66,6 @@ export function unpackState(values) {
     destinationZ,
     destinationGround,
     combatRevision,
+    gatherTool,
   };
 }

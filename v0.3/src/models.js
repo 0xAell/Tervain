@@ -595,7 +595,7 @@ export class Models {
       }
       const cast = key === 'traveler' ? castGesture(model) : null;
       if (cast) actions.cast = mixer.clipAction(cast);
-      outer.userData.animate = (name, dt) => {
+      outer.userData.animate = (name, dt, workPhase) => {
         const next = actions[name] ?? actions.idle;
         if (next && outer.userData.action !== next) {
           const previous = outer.userData.action;
@@ -612,6 +612,10 @@ export class Models {
           next.fadeIn(0.12).play();
           outer.userData.action = next;
           outer.userData.pose = name;
+        }
+        if (next && next === actions.work) {
+          next.paused = workPhase !== undefined;
+          if (next.paused) next.time = workPhase * next.getClip().duration;
         }
         mixer.update(dt);
       };

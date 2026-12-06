@@ -11,7 +11,7 @@ public static partial class Bridge
 {
     static Journey game = new();
     public static void Main() { }
-    [JSExport] public static string Version() => "0.3.21";
+    [JSExport] public static string Version() => "0.3.22";
     [JSExport] public static double RiverCenter(double z) => Vale.RiverX((float)z);
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
@@ -112,5 +112,6 @@ public static partial class Bridge
         game.Guard.X,game.Guard.Y,game.GuardHp,game.GuardPhase,game.Strike,game.Roll,
         game.Work,game.WorkFraction,game.Nearest(),game.ObjectiveSite,game.Dirty?1:0,game.Planned,
         Vale.Surface(game.Player,game.Built),game.WorldRevision,game.NearNode(),game.NearPlacement(),
-        game.WaterDepth,game.Destination.X,game.Destination.Y,Vale.Surface(game.Destination,game.Built),game.CombatRevision];
+        game.WaterDepth,game.Destination.X,game.Destination.Y,Vale.Surface(game.Destination,game.Built),game.CombatRevision,
+        game.GatherTool];
 }

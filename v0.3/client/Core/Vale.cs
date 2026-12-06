@@ -131,7 +131,8 @@ public static class Vale
         var slope = MathF.Max(grade, -grade * .44f);
         var shore = 1 - Smooth(.34f, 1.46f, Bank(point.X, point.Y));
         var drag = .46f * Smooth(.04f, MaxWadeDepth, WaterDepth(point, built));
-        return (1 - MathF.Min(.20f, slope * .19f + shore * .10f)) * (1 - drag);
+        var road = (1 - Smooth(.35f, .86f, Track(point.X, point.Y))) * (1 - shore);
+        return (1 - MathF.Min(.20f, slope * .19f + shore * .10f)) * (1 - drag) * (1 + .085f * road);
     }
 
     const float BodyRadius = .18f;

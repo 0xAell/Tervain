@@ -27,6 +27,9 @@ public sealed partial class Journey
     double simulationTime;
     float strike, roll, rollLock, enemyFlash;
     const float ShinDepth = .22f;
+    const float WadePace = 3.35f;
+    const float RunPace = 4.6f;
+    const float SprintPace = 5.2f;
     Vector2 rollDirection;
     readonly Queue<string> notices = new();
 
@@ -382,8 +385,8 @@ public sealed partial class Journey
             float strength = direction.Length();
             var heading = strength > .001f ? direction / strength : Vector2.Zero;
             if (heading != Vector2.Zero) Facing = MathF.Atan2(heading.X, heading.Y);
-            float pace = 3.35f + (sprint ? 1.85f * SprintRoom(depth) : 0);
-            Move((direction * (pace * Vale.SpeedFactor(Player, heading, Built)) + current) * dt);
+            float speed = TravelSpeed(heading, depth, sprint);
+            Move((direction * speed + current) * dt);
         }
         else if (activeWork is WorkTarget work)
         {
@@ -398,8 +401,7 @@ public sealed partial class Journey
                 var d = delta / len;
                 Facing = MathF.Atan2(d.X, d.Y);
                 // Keep the chosen route, leaning against sideways flow and gaining pace downstream.
-                float pace = 3.35f + .85f * SprintRoom(depth);
-                float speed = pace * Vale.SpeedFactor(Player, d, Built) + Vector2.Dot(current, d);
+                float speed = TravelSpeed(d, depth, sprint) + Vector2.Dot(current, d);
                 Move(d * Math.Min(speed * dt, len));
             }
             if (Vector2.DistanceSquared(Player, route[next]) < .000004f) next++;
@@ -421,10 +423,11 @@ public sealed partial class Journey
         TickResidents(dt, speakingTo);
         StartEncounter();
     }
-    static float SprintRoom(float depth)
+    float TravelSpeed(Vector2 heading, float depth, bool sprint)
     {
         var wet = Math.Clamp((depth - .05f) / (ShinDepth - .05f), 0, 1);
-        return 1 - wet * wet * (3 - 2 * wet);
+        float pace = float.Lerp(sprint ? SprintPace : RunPace, WadePace, wet * wet * (3 - 2 * wet));
+        return pace * Vale.SpeedFactor(Player, heading, Built);
     }
     public bool WaitAtLivingMarket()
     {

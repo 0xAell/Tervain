@@ -359,7 +359,7 @@ function updateLifeAudio(now) {
       sayLiving(person, now, true);
     } else if (state.planned === 0) pendingListener = undefined;
   }
-  if (sound.muted || sound.speaking || now < heardLivingAt || state.speed > 3.6) return;
+  if (sound.muted || sound.speaking || now < heardLivingAt || keys.has('ShiftLeft') || keys.has('ShiftRight')) return;
   const near = neighbors.find(({ person, distance }) => distance < 8 && person.actor.id !== lastLivingId && livingLine(person.actor));
   if (near) sayLiving(near.person, now);
 }
@@ -467,7 +467,7 @@ function refreshWorld(force = false) {
   if (!force && context === worldContext) return;
   worldContext = context;
   world = JSON.parse(core.World());
-  view.syncWorld(world);
+  view.syncWorld(world, force);
   field.update(world, state);
 }
 function targetInfo(hit) {
@@ -796,8 +796,8 @@ function clearHover() {
   showHover(null);
   canvas.style.cursor = '';
 }
-function refreshHover(now) {
-  if (!mouse || pointer || field.placing || now - lastHover < 90) return;
+function refreshHover(now, force = false) {
+  if (!mouse || pointer || field.placing || (!force && now - lastHover < 90)) return;
   lastHover = now;
   const hit = view.pick(mouse.x, mouse.y);
   const canSelect = encounter ? combatTarget(hit) : !!targetKey(hit);
@@ -812,6 +812,15 @@ function refreshHover(now) {
   combatUI.previewMove(move || null);
   showHover(encounter ? null : targetInfo(hovered), mouse);
 }
+function pointHover(event, force = false) {
+  if (event.pointerType === 'touch' || field.placing) return;
+  mouse = { x: event.clientX, y: event.clientY };
+  refreshHover(performance.now(), force);
+}
+function canSteerPointer() {
+  return !encounter && !dialoguePanel.active && !campaignPanel.active && !storyReader.active &&
+    !marketPanel.active && !field.opened && !field.placing;
+}
 function footSurface({ x, z, built }) {
   if (built && x >= -2.9 && x <= 6.3 && Math.abs(z) <= 1.03) return 'wood';
   const bank = core.Bank(x, z);
@@ -824,6 +833,12 @@ el('world').addEventListener('pointerdown', (e) => {
   if (!playing || paused || pointer || (e.button !== 0 && e.button !== 1)) return;
   const cameraOnly = e.button === 1;
   if (cameraOnly) e.preventDefault();
+  const mousePress = !cameraOnly && e.pointerType === 'mouse';
+  const press = mousePress && canSteerPointer() ? view.pick(e.clientX, e.clientY) : undefined;
+  const checkHold = mousePress && !travelInput().some(Boolean);
+  // BitCraft starts an open-ground click on the press. An active job or water click
+  // still waits for release because primary drag can mean camera orbit here.
+  const groundPress = checkHold && state.planned === 0 && state.work < 0 && press?.kind === 'ground' && !press.water;
   pointer = {
     id: e.pointerId,
     x: e.clientX,
@@ -831,7 +846,9 @@ el('world').addEventListener('pointerdown', (e) => {
     clientX: e.clientX,
     clientY: e.clientY,
     pressedAt: performance.now(),
-    checkHold: !cameraOnly && e.pointerType === 'mouse' && !travelInput().some(Boolean),
+    press,
+    groundPress,
+    checkHold,
     steering: false,
     consumed: cameraOnly,
     cameraOnly,
@@ -840,44 +857,52 @@ el('world').addEventListener('pointerdown', (e) => {
     drag: false,
   };
   el('world').setPointerCapture(e.pointerId);
+  if (groundPress) {
+    clearTarget();
+    core.Go(press.x, press.z);
+  }
 });
 el('world').addEventListener('pointermove', (e) => {
   if (playing && !paused && !pointer && e.pointerType !== 'touch') {
     field.hover(e.clientX, e.clientY);
-    if (!field.placing) {
-      mouse = { x: e.clientX, y: e.clientY };
-      refreshHover(performance.now());
-    }
+    pointHover(e);
   }
   if (!pointer || pointer.id !== e.pointerId) return;
   pointer.clientX = e.clientX;
   pointer.clientY = e.clientY;
   if (pointer.consumed && !pointer.cameraOnly) return;
   const dx = e.clientX - pointer.x;
-  if (Math.hypot(dx, e.clientY - pointer.y) > 7) {
+  if (!pointer.drag && Math.hypot(dx, e.clientY - pointer.y) > 7) {
     pointer.drag = true;
     pointer.checkHold = false;
+    if (pointer.groundPress) core.CancelAction();
+    clearHover();
   }
   if (pointer.drag) {
-    clearHover();
     view.bearing = pointer.bearing - dx * 0.007;
     view.tilt = Math.max(0.34, Math.min(1.18, pointer.tilt + (e.clientY - pointer.y) * 0.0037));
   }
 });
 el('world').addEventListener('pointerup', (e) => {
   if (!pointer || pointer.id !== e.pointerId) return;
-  const click = !pointer.drag && !pointer.consumed;
+  const gesture = pointer;
   pointer = undefined;
-  if (!click || !playing || paused) return;
-  if (field.pick(e.clientX, e.clientY)) return;
-  usePointer(e, false);
+  if (!playing || paused) return;
+  const click = !gesture.drag && !gesture.consumed;
+  if (document.elementFromPoint(e.clientX, e.clientY) !== canvas) {
+    if (click && gesture.groundPress) core.CancelAction();
+    clearHover();
+    return;
+  }
+  if (click && !gesture.groundPress && !field.pick(e.clientX, e.clientY)) usePointer(e, false, gesture.press);
+  pointHover(e, true);
 });
-function usePointer(event, act) {
+function usePointer(event, act, press) {
   if (marketPanel.active) marketPanel.close();
   if (dialoguePanel?.active) closeDialogue();
   if (campaignPanel.active) campaignPanel.close();
   field.close();
-  const hit = view.pick(event.clientX, event.clientY);
+  const hit = press === undefined ? view.pick(event.clientX, event.clientY) : press;
   if (encounter) {
     if (combatTarget(hit)) {
       selectTarget(hit);
@@ -899,11 +924,16 @@ function usePointer(event, act) {
 canvas.addEventListener('contextmenu', (e) => {
   if (!playing || paused) return;
   e.preventDefault();
-  if (!field.placing) usePointer(e, true);
+  if (!field.placing && !pointer?.drag && !pointer?.cameraOnly) {
+    usePointer(e, true);
+    pointHover(e, true);
+  }
 });
 canvas.addEventListener('pointerleave', clearHover);
 function releasePointer(event) {
-  if (pointer?.id === event.pointerId) pointer = undefined;
+  if (pointer?.id !== event.pointerId) return;
+  if (pointer.groundPress && !pointer.consumed && !pointer.drag) core.CancelAction();
+  pointer = undefined;
 }
 canvas.addEventListener('pointercancel', releasePointer);
 canvas.addEventListener('lostpointercapture', releasePointer);
@@ -917,11 +947,10 @@ el('world').addEventListener(
   { passive: false },
 );
 function steerPointer(now) {
-  if (!pointer || encounter || dialoguePanel.active || campaignPanel.active || storyReader.active || marketPanel.active || field.opened || field.placing) return null;
+  if (!pointer || !canSteerPointer()) return null;
   if (pointer.checkHold && now - pointer.pressedAt >= primaryHoldMs) {
     pointer.checkHold = false;
-    const hit = view.pick(pointer.x, pointer.y);
-    if (hit && !targetKey(hit)) {
+    if (pointer.press?.kind === 'ground') {
       pointer.steering = pointer.consumed = true;
       core.CancelAction();
       clearTarget();

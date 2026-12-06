@@ -12,7 +12,7 @@ const colors = {
   shadow: '#1b3331', lowGrass: '#586a4c', grass: '#62764e', highGrass: '#6d7b53',
   track: '#9e8a61', shore: '#898d65', shallows: '#46786e', channel: '#305d61',
   bridge: '#c2a374', roof: '#745c45', tree: '#475b44', paper: '#e7dcc0',
-  objective: '#f4ca74', player: '#d8fff0', ink: '#1a3131',
+  objective: '#f4ca74', player: '#d8fff0', route: '#acd8e1', ink: '#1a3131',
 };
 
 function tileColor({ kind, y }, built) {
@@ -106,6 +106,19 @@ function drawPin(ctx, x, y, main) {
   ctx.restore();
 }
 
+function drawDestination(ctx, x, y) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, 5.65, 0, Math.PI * 2);
+  ctx.strokeStyle = colors.ink;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.strokeStyle = colors.route;
+  ctx.lineWidth = 1.35;
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawPlayer(ctx, state, { at }) {
   ctx.save();
   ctx.translate(...at(state.x, state.z));
@@ -191,7 +204,7 @@ export function createGuidance(root, { core, view }) {
   const point = new Vector3(), clip = new Vector3(), cameraPoint = new Vector3();
 
   let expanded = true;
-  let paneBounds, size, map, paintedBuilt, metric, activeLabelKey;
+  let paneBounds, size, map, paintedBuilt, metric, activeLabelKey, activeRoute;
   let viewport = { width: innerWidth, height: innerHeight };
   let lastUpdate = -Infinity;
 
@@ -240,6 +253,8 @@ export function createGuidance(root, { core, view }) {
       : objective;
     const guard = target?.site === 4 && state.guardHealth > 0 && !view.guard?.userData.released;
     const position = resolvePoint(view, guard ? { guard: true } : target);
+    const { destinationX, destinationZ } = state;
+    const enRoute = state.planned > 0 && Number.isFinite(destinationX) && Number.isFinite(destinationZ);
 
     if (expanded && map && mapCtx && paperCtx) {
       if (state.built !== paintedBuilt) {
@@ -252,15 +267,19 @@ export function createGuidance(root, { core, view }) {
         const pin = resolvePoint(view, landmark);
         if (pin) drawPin(mapCtx, ...map.at(pin.x, pin.z), false);
       }
+      if (enRoute) drawDestination(mapCtx, ...map.at(destinationX, destinationZ));
       if (position) drawPin(mapCtx, ...map.at(position.x, position.z), true);
       drawPlayer(mapCtx, state, map);
     }
 
     const labelKey = position ? (target?.label ?? target?.site) : null;
-    if (activeLabelKey !== labelKey) {
+    if (activeLabelKey !== labelKey || activeRoute !== enRoute) {
       activeLabelKey = labelKey;
-      const label = typeof labelKey === 'number' ? core.SiteName(labelKey) : labelKey;
-      canvas.setAttribute('aria-label', label ? `Map of Bellwether Vale. Current objective: ${label}.` : 'Map of Bellwether Vale');
+      activeRoute = enRoute;
+      const objectiveName = typeof labelKey === 'number' ? core.SiteName(labelKey) : labelKey;
+      const label = ['Map of Bellwether Vale.', objectiveName ? `Current objective: ${objectiveName}.` : '',
+        enRoute ? 'Travel destination marked.' : ''].filter(Boolean).join(' ');
+      canvas.setAttribute('aria-label', label);
     }
 
     if (!position) {
