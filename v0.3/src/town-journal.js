@@ -1,4 +1,5 @@
 import { writings } from './story-writings.js';
+import { portraitSvg } from './portraits.js';
 
 function canTrack(job) {
   return job.id !== 'grain-road' && job.site >= 0 && (job.status === 'available' || job.status === 'active');
@@ -71,10 +72,38 @@ function showFate(fate) {
   }));
 }
 
-export function showTownJournal(town, pin, track, read) {
+function showPeople(actors) {
+  const section = document.getElementById('journal-people');
+  const list = document.getElementById('journal-people-list');
+  if (!section || !list) return;
+  const folks = (actors ?? []).filter((a) => a.name && a.role);
+  section.hidden = folks.length === 0;
+  if (!folks.length) return;
+  list.replaceChildren(...folks.map((actor) => {
+    const item = document.createElement('li');
+    item.className = 'journal-person';
+    const face = document.createElement('span');
+    face.className = 'journal-person-portrait';
+    face.setAttribute('aria-hidden', 'true');
+    face.innerHTML = portraitSvg(actor.name, /troubled|hungry|nervous|fever/i.test(actor.condition || '') ? 'worried' : 'neutral');
+    const body = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = `${actor.name} · ${actor.role}`;
+    const status = document.createElement('small');
+    status.textContent = [actor.people, actor.activity, actor.condition].filter(Boolean).join(' · ');
+    const bio = document.createElement('p');
+    bio.textContent = actor.background || '';
+    body.append(title, status, bio);
+    item.append(face, body);
+    return item;
+  }));
+}
+
+export function showTownJournal(town, pin, track, read, actors) {
   showCampaign(town?.campaign);
   showFate(town?.fate);
   showWritings(town?.life?.writings, read);
+  showPeople(actors);
   const objective = town?.objective;
   const detail = document.getElementById('journal-detail');
   detail.textContent = objective?.detail ?? '';

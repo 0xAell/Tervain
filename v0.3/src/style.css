@@ -967,3 +967,56 @@ dialog .text {
 #hud[data-low-health='true']::before {
   box-shadow: inset 0 0 46px color-mix(in srgb, var(--danger) 28%, transparent);
 }
+
+#journal-people-list {
+  list-style: none;
+  margin: .45rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: .5rem;
+}
+
+.journal-person {
+  display: flex;
+  align-items: flex-start;
+  gap: .55rem;
+  padding-top: .45rem;
+  border-top: 1px solid var(--vale-glass-line);
+}
+
+.journal-person:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.journal-person-portrait {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.journal-person-portrait svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.journal-person strong {
+  display: block;
+  color: var(--gold);
+  font-size: .92rem;
+}
+
+.journal-person small {
+  display: block;
+  color: var(--linen);
+  font: 500 .76rem/1.3 system-ui, sans-serif;
+}
+
+.journal-person p {
+  margin: .2rem 0 0;
+  font-size: .84rem;
+  line-height: 1.35;
+}
