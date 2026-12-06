@@ -28,7 +28,8 @@ const counterY = .74;
 const trayY = counterY + .034;
 const wareDisplays = {
   bread: { x: -.38, z: .18, scale: .57 }, rabbit: { x: .38, z: .18, scale: .34 },
-  herbs: { x: -.38, z: -.25, scale: .58 }, cloth: { x: .38, z: -.25, scale: .51 },
+  herbs: { x: -.48, z: -.25, scale: .58 }, cloth: { x: .48, z: -.25, scale: .51 },
+  stone: { x: 0, z: -.25, scale: .57, spacing: .115, trayWidth: .30 },
 };
 const commonLoaf = { x: 0, z: .32 };
 
@@ -53,6 +54,9 @@ function ware(kind) {
   } else if (kind === 'grain') {
     part(object, lowPoly, 'Canvas', 0, 0, 0, .18, .21, .14);
     beam(object, 'Rope', [-.075, .17, 0], [.075, .17, 0], .024, .024);
+  } else if (kind === 'stone') {
+    part(object, lowPoly, 'Slate', 0, .055, 0, .15, .11, .13).rotation.y = .39;
+    part(object, lowPoly, 'Cobble', -.043, .14, .016, .084, .06, .07).rotation.z = -.12;
   } else if (kind === 'cloth') {
     part(object, splitRoll, 'ClothRed', 0, .02, 0, .145, .33, .145).rotation.z = Math.PI / 2;
     part(object, splitRoll, 'Linen', 0, .02, 0, .16, .032, .16).rotation.z = Math.PI / 2;
@@ -85,14 +89,14 @@ export function makeValeMarket() {
     box(tables, 'Driftwood', x * .67, .145, -.18, .28, .29, .29);
   }
   const shelf = new Map();
-  for (const [kind, { x, z, scale }] of Object.entries(wareDisplays)) {
-    box(tables, 'WoodLight', x, counterY + .017, z, .62, .034, .40);
+  for (const [kind, { x, z, scale, spacing = .19, trayWidth = .62 }] of Object.entries(wareDisplays)) {
+    box(tables, 'WoodLight', x, counterY + .017, z, trayWidth, .034, .40);
     const items = Array.from({ length: 6 }, (_, index) => {
       const item = ware(kind);
       item.scale.setScalar(scale);
       item.rotation.y = Math.PI + (index % 2 ? -.10 : .10);
       const base = new T.Box3().setFromObject(item).min.y;
-      item.position.set(x + (index % 3 - 1) * .19, trayY - base, z + (index < 3 ? .095 : -.095));
+      item.position.set(x + (index % 3 - 1) * spacing, trayY - base, z + (index < 3 ? .095 : -.095));
       item.visible = false;
       object.add(item);
       return item;

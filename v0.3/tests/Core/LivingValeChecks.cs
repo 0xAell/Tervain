@@ -226,6 +226,16 @@ internal static class LivingValeChecks
             Good(millFirst, "bread").Stock > Good(shared, "bread").Stock && Good(shared, "bread").Stock > 0 &&
             Good(quarryFirst, "bread").Stock == 0 && quarryFirst.WaterSupply.Contains("quarry"),
             "the council allocation changes physical grain deliveries and the loaves actually available for barter");
+        var quarryWithStone = Advance(AfterWaterChoice("quarry"), 24 + 8.5);
+        var quarryMarket = Read(quarryWithStone);
+        var sharedMarket = Read(Advance(AfterWaterChoice("rotation"), 24 + 8.5));
+        var millMarket = Read(Advance(AfterWaterChoice("rillford"), 24 + 8.5));
+        check(Actor(Read(AfterWaterChoice("quarry")), "runner") is { Visible: true, Carry: "stone", CarryCount: 4 } &&
+            Good(quarryMarket, "stone").Stock > Good(sharedMarket, "stone").Stock &&
+            Good(sharedMarket, "stone").Stock > 0 && Good(millMarket, "stone").Stock == 0 &&
+            quarryMarket.Events.Any(e => e is { Actor: "runner", Good: "stone", Kind: "delivery" }) &&
+            Good(Read(Restore(Snapshot(quarryWithStone))), "stone").Stock == Good(quarryMarket, "stone").Stock,
+            "the quarry sends a visible courier whose stone joins market stock and persists through saves");
         var afterBell = At(7.6, bell: true);
         var beyond = Read(Advance(afterBell, 24 + 14.8));
         check(Actor(beyond, "pilgrim") is { Visible: true, X: > 9 } &&

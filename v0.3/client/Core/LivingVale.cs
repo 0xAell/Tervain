@@ -33,9 +33,9 @@ public sealed partial class Journey
     const int BakeMinute = 7 * 60 + 25, BreadDeliveryMinute = 7 * 60 + 42;
     const int CommonLoafReserveMinute = 13 * 60 + 13, CommonLoafCollectMinute = 13 * 60 + 23;
 
-    enum MarketGood { Rabbit, Bread, Herbs, Cloth }
+    enum MarketGood { Rabbit, Bread, Herbs, Cloth, Stone }
     enum Local { Trader, Hunter, Baker, Pilgrim, Guard, Child, Herbalist, Wayfarer, Hawker, Weaver, Landlord, Runner, Prowler, Priest, Bandit, Doomsayer }
-    enum MarketTask { Wages, Rent, Cart, Bake, Oven, Hunter, Pilgrim, Herbs, Child, Hawker, SetAsideLoaf, CollectLoaf, Weaver, Cloth, Prowler, RoadRaid, Rumor, Vigil }
+    enum MarketTask { Wages, Rent, Cart, Bake, Oven, Hunter, Pilgrim, Herbs, Child, Hawker, SetAsideLoaf, CollectLoaf, Weaver, Cloth, Prowler, RoadRaid, Rumor, Vigil, Quarry }
 
     sealed record Good(string Id, string Name, int OrdinaryPrice, Item PackItem, int Timber, string Use);
     sealed record Stop(int Minute, Vector2 At, string Activity, bool Visible = true, string Carry = "", int Count = 0, int FaceSite = -1, Vector2? FacePoint = null);
@@ -50,6 +50,7 @@ public sealed partial class Journey
         new("bread", "Oat loaves", 2, Item.Bread, 1, "Eat from your pack for +2 HP"),
         new("herbs", "River herbs", 3, Item.Herb, 2, "Gathered locally for dressings and offerings"),
         new("cloth", "Woven cloth", 5, Item.Cloth, 3, "Combine with river herbs to make a dressing"),
+        new("stone", "Quarry stone", 4, Item.Stone, 2, "Use in construction"),
     ];
 
     // Walking legs sit between a departure and an arrival. Adjacent equal positions are deliberate pauses or work.
@@ -138,6 +139,16 @@ public sealed partial class Journey
          At(16,46,-20.2f,4.4f,"On the west road",false)]),
     ];
 
+    const int QuarryDelivery = 8 * 60 + 23;
+    static readonly Stop[] QuarryCourier =
+    [
+        At(0,0,11.7f,4.4f,"Waiting at Rillford waystation",false),
+        At(7,28,11.7f,4.4f,"Taking the quarry shipment to Westbank",carry:"stone"),
+        At(8,23,-12.05f,2.25f,"Unloading quarry stone",facePoint:LivingMarket),
+        At(8,35,-12.05f,2.25f,"Heading back to the south road"),
+        .. LivingPeople[(int)Local.Runner].Stops.Skip(1),
+    ];
+
     static readonly Stop[] EastPilgrim =
     [
         .. LivingPeople[(int)Local.Pilgrim].Stops.TakeWhile(stop => stop.Minute < 12 * 60 + 11),
@@ -180,7 +191,7 @@ public sealed partial class Journey
     static readonly (int Minute, MarketTask Task)[] DayMarket =
     [
         (390, MarketTask.Wages), (415, MarketTask.Rent), (443, MarketTask.Cart), (BakeMinute, MarketTask.Bake), (BreadDeliveryMinute, MarketTask.Oven),
-        (484, MarketTask.Hunter), (514, MarketTask.Pilgrim), (560, MarketTask.Herbs), (672, MarketTask.Child),
+        (484, MarketTask.Hunter), (QuarryDelivery, MarketTask.Quarry), (514, MarketTask.Pilgrim), (560, MarketTask.Herbs), (672, MarketTask.Child),
         (697, MarketTask.Vigil), (700, MarketTask.Hawker), (CommonLoafReserveMinute, MarketTask.SetAsideLoaf),
         (CommonLoafCollectMinute, MarketTask.CollectLoaf), (823, MarketTask.Cloth), (833, MarketTask.Weaver),
         (915, MarketTask.Rumor), (1063, MarketTask.RoadRaid), (1215, MarketTask.Prowler),
@@ -225,12 +236,12 @@ public sealed partial class Journey
 
     void LoadLivingVale(SavedLivingVale saved)
     {
-        if (saved == null || saved.ThroughMinute < -1 || saved.Stock?.Length != livingStock.Length || saved.Purses?.Length != livingPurses.Length) return;
+        if (saved == null || saved.ThroughMinute < -1 || (saved.Stock == null || saved.Stock.Length < (int)MarketGood.Stone || saved.Stock.Length > livingStock.Length) || saved.Purses?.Length != livingPurses.Length) return;
         livingThrough = Math.Clamp(saved.ThroughMinute, 0, LivingMinute);
         livingGrain = Math.Clamp(saved.Grain, 0, StockLimit);
         livingFuel = Math.Clamp(saved.Fuel, 0, StockLimit);
         livingCrossingDay = Math.Clamp(saved.CrossingDay, -1, LivingMinute / MinutesPerDay);
-        for (int i = 0; i < livingStock.Length; i++) livingStock[i] = Math.Clamp(saved.Stock[i], 0, StockLimit);
+        for (int i = 0; i < saved.Stock.Length; i++) livingStock[i] = Math.Clamp(saved.Stock[i], 0, StockLimit);
         for (int i = 0; i < livingPurses.Length; i++) livingPurses[i] = Math.Clamp(saved.Purses[i], 0, 999);
         livingEvents.AddRange((saved.Events ?? []).Where(action => action is { Minute: >= 0, Quantity: > 0, Text.Length: <= 200 }
             && action.Minute <= livingThrough && (action.Actor == "player" || LivingPeople.Any(person => person.Id == action.Actor))
@@ -305,8 +316,8 @@ public sealed partial class Journey
     string OvenWaterSupply => campaign.Allocation switch
     {
         "rillford" => "The mill has first draw. The baker receives a full grain delivery.",
-        "quarry" => "The quarry has first draw. The baker is using the grain already on hand.",
-        "rotation" => "The shared draw gives the mill a smaller daily grain delivery.",
+        "quarry" => "The quarry has first draw. Westbank receives quarry stone. The baker uses grain already on hand.",
+        "rotation" => "The shared draw brings smaller shipments of grain and quarry stone.",
         _ => "",
     };
 
@@ -317,6 +328,8 @@ public sealed partial class Journey
         "rotation" => 2,
         _ => Bell ? 3 : day % 2,
     };
+
+    int QuarryShipment => campaign.Allocation switch { "quarry" => 4, "rotation" => 2, _ => 0 };
 
     void ProcessMarketTask(int day, int minute, MarketTask task)
     {
@@ -357,6 +370,9 @@ public sealed partial class Journey
                 break;
             case MarketTask.Hunter when supporter?.Id != "hunter":
                 Deliver(minute, MarketGood.Rabbit, HunterCatch(day), Local.Hunter, "Sorel hands the morning’s rabbits over to Nella.");
+                break;
+            case MarketTask.Quarry:
+                Deliver(minute, MarketGood.Stone, QuarryShipment, Local.Runner, "Rilo unloads quarried stone at Nella’s stall.");
                 break;
             case MarketTask.Pilgrim:
                 Purchase(minute, MarketGood.Bread, Local.Pilgrim, "Tavian buys a loaf to take to the shrine.");
@@ -545,6 +561,7 @@ public sealed partial class Journey
             Local.Guard when GuardsInvestigate(day) => GuardAfterTheft,
             Local.Priest when RememberedLoss(day) != null => PriestAfterLoss,
             Local.Herbalist when HerbalistHasFever(day) => HerbalistSick,
+            Local.Runner when QuarryShipment > 0 => QuarryCourier,
             _ => person.Stops,
         };
         int index = Array.FindLastIndex(stops, stop => stop.Minute <= minute);
@@ -579,6 +596,7 @@ public sealed partial class Journey
             Local.Weaver when stop.Carry == "rabbit" => LastCarry(local, "rabbit", "purchase", day),
             Local.Prowler when stop.Carry == "bread" => LastCarry(local, "bread", "theft", day),
             Local.Bandit when stop.Carry == "grain" => LastCarry(local, "grain", "raid", day),
+            Local.Runner when stop.Carry == "stone" => QuarryShipment,
             _ => stop.Count,
         };
         string condition = local switch
@@ -602,6 +620,7 @@ public sealed partial class Journey
             Local.Baker when stop.Minute == CommonLoafReserveMinute && !CommonLoafReserved(day) => "Checking a nearly empty bread shelf",
             Local.Wayfarer when stop.Minute == CommonLoafCollectMinute && count == 0 => "Waiting by an empty shelf",
             Local.Wayfarer when stop.Minute == 13 * 60 + 36 && count == 0 => "Heading back without a loaf",
+            Local.Runner when stop.Minute == QuarryDelivery && LastCarry(local, "stone", "delivery", day) == 0 => "Checking whether Nella can take another shipment",
             _ => stop.Activity,
         };
         return new(person.Id, person.Name, person.People, person.Role, person.Home, person.Background, condition,
@@ -627,7 +646,7 @@ public sealed partial class Journey
         return JsonSerializer.Serialize(new ValeLivingView(ResidentTimeHours, day + 1, minute / 60,
             StallIsOpen((int)minute), LivingMarket.X, LivingMarket.Y,
             Enumerable.Range(0, LivingPeople.Length).Select(i => DisplaySupporter(LivingActor((Local)i, day, minute))).ToArray(),
-            Enumerable.Range(0, LivingGoods.Length).Select(i =>
+            Enumerable.Range(0, campaign.Allocation.Length == 0 ? (int)MarketGood.Stone : LivingGoods.Length).Select(i =>
             {
                 var good = LivingGoods[i];
                 int cost = BarterTimber(i);
