@@ -538,7 +538,8 @@ public sealed partial class Journey
     }
 
     Vector2 freightCenter, freightForward;
-    bool freightPresent;
+    bool freightPresent, freightRouteNotice;
+    double freightRouteRetryAt;
 
     internal void SetFreightFootprint(Vector2 center, float yaw, bool present)
     {
@@ -561,6 +562,39 @@ public sealed partial class Journey
 
     bool TravelBlocks(Vector2 point) => Blocks(point) ||
         FreightAt(point) && FreightClearance(point) < FreightClearance(Player) - .0001f;
+
+    void WaitForFreightRoute()
+    {
+        if (freightRouteRetryAt == 0) freightRouteRetryAt = simulationTime + .30;
+        if (simulationTime < freightRouteRetryAt) return;
+        freightRouteRetryAt = simulationTime + .85;
+
+        // The raised deck has no passing lane. Elsewhere, prefer a short detour to waiting.
+        if (!Built || !Vale.Deck(freightCenter) || !Vale.Deck(Player))
+        {
+            var detour = nav.Route(Player, route[^1], Built, TravelBlocks);
+            if (detour.Count > 0 && RouteDistance(Player, detour, 0) <= RouteDistance(Player, route, next) + 2.5f)
+            {
+                route = detour;
+                next = 0;
+                return;
+            }
+        }
+        if (freightRouteNotice) return;
+        freightRouteNotice = true;
+        Say("hint", "Waiting for the cart to clear the way.");
+    }
+
+    static float RouteDistance(Vector2 from, List<Vector2> path, int first)
+    {
+        float distance = 0;
+        for (int i = first; i < path.Count; i++)
+        {
+            distance += Vector2.Distance(from, path[i]);
+            from = path[i];
+        }
+        return distance;
+    }
 
     internal float LivingSurface(Vector2 point) => Vale.Surface(point, Built);
 

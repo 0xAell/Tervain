@@ -265,6 +265,28 @@ internal static class LivingValeChecks
         cartTest.SetFreightFootprint(Vector2.Zero, 0, false);
         for (int i = 0; i < 48; i++) cartTest.Tick(1f / 60, 1, 0, false);
         check(cartTest.Player.X > 1.6f, "walking continues when the cart moves on");
+        var crossingRoute = Restore(bridgeStart with { X = 0, Z = 0 });
+        check(crossingRoute.Go(2.6f, 0), "a walking route can be set before the cart enters the crossing");
+        crossingRoute.SetFreightFootprint(new(1.35f, 0), MathF.PI / 2, true);
+        for (int i = 0; i < 85; i++) crossingRoute.Tick(1f / 60, 0, 0, false);
+        check(crossingRoute.Player.X is > .4f and < .75f && crossingRoute.Destination.X == 2.6f &&
+            crossingRoute.ReadNotice().Contains("Waiting for the cart") && crossingRoute.ReadNotice() == "",
+            "a cart blocking the bridge pauses the walking route, explains the wait once and keeps its destination");
+        crossingRoute.SetFreightFootprint(Vector2.Zero, 0, false);
+        for (int i = 0; i < 100; i++) crossingRoute.Tick(1f / 60, 0, 0, false);
+        check(crossingRoute.Player.X > 2.55f && crossingRoute.Planned == 0,
+            "the queued crossing resumes on its own when the handcart clears");
+        var roadside = Restore(bridgeStart with { X = -9.3f, Z = .42f });
+        check(roadside.Go(-5.2f, .42f), "a roadside route can be set before the cart arrives");
+        roadside.SetFreightFootprint(new(-7.25f, .42f), MathF.PI / 2, true);
+        bool detoured = false;
+        for (int i = 0; i < 150; i++)
+        {
+            roadside.Tick(1f / 60, 0, 0, false);
+            detoured |= MathF.Abs(roadside.Player.Y - .42f) > .45f;
+        }
+        check(detoured && roadside.Player.X > -5.3f && roadside.Planned == 0,
+            "a walking route bends around a cart on open ground and keeps its destination");
         var afterBell = At(7.6, bell: true);
         var beyond = Read(Advance(afterBell, 24 + 14.8));
         check(Actor(beyond, "pilgrim") is { Visible: true, X: > 9 } &&

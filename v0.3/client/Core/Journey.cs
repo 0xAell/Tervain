@@ -105,7 +105,14 @@ public sealed partial class Journey
         Timber == 0 ? 0 : Rope ? 3 :
         Rush > 0 || FerryRopeJobExists ? 2 :
         WagonCanSupplyRope ? WagonSite : 1;
-    void CancelRoute() { route.Clear(); next = 0; arrivalAction = null; }
+    void CancelRoute()
+    {
+        route.Clear();
+        next = 0;
+        arrivalAction = null;
+        freightRouteRetryAt = 0;
+        freightRouteNotice = false;
+    }
     public void Cancel()
     {
         CancelRoute();
@@ -471,11 +478,14 @@ public sealed partial class Journey
                 Facing = MathF.Atan2(d.X, d.Y);
                 // Keep the chosen route, leaning against sideways flow and gaining pace downstream.
                 float speed = TravelSpeed(d, depth, sprint) + Vector2.Dot(current, d);
-                if (!Move(d * Math.Min(speed * dt, len)) && HeldResidentSite >= 0)
+                var step = d * Math.Min(speed * dt, len);
+                if (Move(step)) freightRouteRetryAt = 0;
+                else if (HeldResidentSite >= 0)
                 {
                     CancelRoute();
                     Say("hint", "There isn’t room for both of you. Choose open ground or release your hold.");
                 }
+                else if (FreightAt(Player + step)) WaitForFreightRoute();
             }
             if (next < route.Count && Vector2.DistanceSquared(Player, route[next]) < .000004f) next++;
             if (next >= route.Count)
