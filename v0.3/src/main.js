@@ -821,7 +821,7 @@ function pause() {
   sound.pause();
   el('journal').textContent = core.Objective();
   el('journal-time').textContent = core.ResidentClock();
-  showTownJournal(town, trackedJob, trackTownJob, openWriting);
+  showTownJournal(town, trackedJob, trackTownJob, openWriting, life?.actors);
   el('long-rest').hidden = !core.CanLongRest();
   el('short-rest').hidden = !core.CanShortRest();
   el('menu').showModal();
@@ -829,7 +829,7 @@ function pause() {
 }
 function trackTownJob(id) {
   trackedJob = trackedJob === id ? undefined : id;
-  showTownJournal(town, trackedJob, trackTownJob, openWriting);
+  showTownJournal(town, trackedJob, trackTownJob, openWriting, life?.actors);
   refreshHud();
 }
 function resume() {
