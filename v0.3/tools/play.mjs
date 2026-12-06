@@ -356,11 +356,21 @@ async function checkMarketRestitution() {
     await follow('Westbank market');
     await stall.waitFor({ timeout: routeTimeout });
     assert.equal(await restriction.isHidden(), true);
-    await bread.click();
+    await bread.focus();
+    await page.keyboard.press('Enter');
     await page.waitForFunction(() => tervainQA.state.timber === 8 && tervainQA.world.inventory.some(row => row.id === 'bread'));
     const receipt = stall.locator('#market-receipt');
     assert.equal(await receipt.getAttribute('data-outcome'), 'trade');
     assert.match(await receipt.textContent(), /oat loaf.*1 timber/i);
+    assert.ok(await bread.evaluate(button => button === document.activeElement));
+    const stock = await page.evaluate(() => tervainQA.living.goods.find(good => good.id === 'bread').stock);
+    for (let remaining = stock; remaining > 0; remaining--) {
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(expected => tervainQA.living.goods.find(good => good.id === 'bread').stock === expected,
+        remaining - 1, { timeout: 5000 });
+    }
+    assert.equal(await bread.isDisabled(), true);
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset.barter), 'herbs');
     console.log('Nella resumes trading after public restitution and confirms the price in the market receipt.');
   } finally {
     await context.close();

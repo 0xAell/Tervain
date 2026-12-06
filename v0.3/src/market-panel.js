@@ -54,7 +54,7 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
     previous = signature;
     panel.querySelector('#market-oven').textContent = [`The shared oven has ${town.grain} grain and ${town.fuel} fuel.`,
       town.waterSupply].filter(Boolean).join(' ');
-    const focus = document.activeElement?.dataset.barter;
+    const focusedTrade = stock.contains(document.activeElement) ? document.activeElement : null;
     for (const good of town.goods) {
       if (!rows.has(good.id)) {
         const row = document.createElement('li');
@@ -83,7 +83,13 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
       button.textContent = good.stock ? `1 for ${good.barter}` : 'Unavailable';
       button.setAttribute('aria-label', `Trade for ${good.name} · ${good.barter}`);
     }
-    if (focus) (stock.querySelector(`[data-barter="${CSS.escape(focus)}"]:enabled`) ?? dismiss).focus({ preventScroll: true });
+    if (focusedTrade?.disabled) {
+      const controls = [...stock.querySelectorAll('button[data-barter]')];
+      const index = controls.indexOf(focusedTrade);
+      const next = controls.slice(index + 1).find(button => !button.disabled);
+      const earlier = controls.slice(0, index).findLast(button => !button.disabled);
+      (next ?? earlier ?? waitButton).focus();
+    }
     trades.replaceChildren(...recent.map(event => {
       const item = document.createElement('li');
       item.textContent = event.text;
