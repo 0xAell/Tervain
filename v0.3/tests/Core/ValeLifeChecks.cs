@@ -78,9 +78,12 @@ internal static class ValeLifeChecks
             string page = "coda-bell-" + allocation;
             check(endingNotices.Contains("reading|" + page) && endingNotices.Contains("bell|") &&
                 endingNotices.Contains("life-bell-echo|") == (allocation == "rotation") &&
-                Town(home).Life.Coda == "bell-night" && home.ObjectiveSite < 0,
-                $"Bell Night records the {allocation} epilogue and rings the correct number of strokes");
+                Town(home).Life.Coda == "bell-night" && home.ObjectiveSite < 0 &&
+                home.ResidentTimeHours is >= 20.5 and < 21,
+                $"Bell Night records the {allocation} epilogue and rings at the scheduled night hour with the correct number of strokes");
+            double night = home.ResidentTimeHours;
             home = Journey.Load(home.SaveGame());
+            check(Math.Abs(home.ResidentTimeHours - night) < .001, "Bell Night saves the advanced world clock");
             Visit(home, 4);
             check(Town(home).Life.Writings.Contains(page) && !Notices(home).Contains("bell|") &&
                 !Town(home).Jobs.Any(job => job.Id == "north-camp" && job.Status == "available"),

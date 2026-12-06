@@ -686,8 +686,6 @@ export class ValeScene {
     scene.background = new T.Color(environment.sky);
     scene.fog = new T.Fog(environment.mist, 0, 126);
     this.atmosphere = daylight(scene, r);
-    this.bellNight = false;
-    this.bellNightBlend = 0;
     this.lastSolarKey = '';
     this.pennants = [];
     this.stationFires = [];
@@ -1572,15 +1570,10 @@ export class ValeScene {
     const uniforms = this.water.material.uniforms;
     uniforms.t.value = this.t;
     const hour = ((hours % 24) + 24) % 24;
-    const targetNight = this.bellNight ? 1 : 0;
-    if (this.bellNightBlend !== targetNight) {
-      const blended = T.MathUtils.damp(this.bellNightBlend, targetNight, 4.4, dt);
-      this.bellNightBlend = this.river.reduced.matches || Math.abs(blended - targetNight) < 0.002 ? targetNight : blended;
-    }
-    const solarKey = `${Math.round(hour * 120)}|${Math.round(this.bellNightBlend * 200)}`;
+    const solarKey = Math.round(hour * 120);
     if (solarKey !== this.lastSolarKey) {
       this.lastSolarKey = solarKey;
-      uniforms.dusk.value = this.atmosphere.setSolarTime(hour, this.bellNightBlend);
+      uniforms.dusk.value = this.atmosphere.setSolarTime(hour);
     }
     const landed = this.river.frame(this.t, dt);
     this.wildlife.frame(this.t, hours, s, playing);

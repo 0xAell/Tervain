@@ -219,13 +219,12 @@ export function daylight(scene, renderer) {
       skyDome.uniforms.sunDir.value.copy(sun.position).normalize();
       skyDome.uniforms.night.value = amount;
     },
-    setSolarTime(hours, bellNight = 0) {
+    setSolarTime(hours) {
       const hour = ((hours % 24) + 24) % 24;
-      const override = T.MathUtils.clamp(Number(bellNight) || 0, 0, 1);
       const daylightBand = T.MathUtils.smoothstep(hour, 4.9, 7.2) * (1 - T.MathUtils.smoothstep(hour, 18.0, 20.4));
-      const night = Math.max(1 - daylightBand, override);
-      const dawn = (1 - override) * T.MathUtils.smoothstep(hour, 4.7, 6.2) * (1 - T.MathUtils.smoothstep(hour, 6.5, 8.2));
-      const golden = (1 - override) * T.MathUtils.smoothstep(hour, 15.6, 17.55) * (1 - T.MathUtils.smoothstep(hour, 18.1, 20.1));
+      const night = 1 - daylightBand;
+      const dawn = T.MathUtils.smoothstep(hour, 4.7, 6.2) * (1 - T.MathUtils.smoothstep(hour, 6.5, 8.2));
+      const golden = T.MathUtils.smoothstep(hour, 15.6, 17.55) * (1 - T.MathUtils.smoothstep(hour, 18.1, 20.1));
       const warm = Math.min(1, dawn + golden);
 
       scene.background.copy(daySky).lerp(dawnSky, dawn).lerp(goldSky, golden).lerp(duskSky, night);

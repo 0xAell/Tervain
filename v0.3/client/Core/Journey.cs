@@ -84,7 +84,7 @@ public sealed partial class Journey
         2 => "Braid a rope at the workbench",
         3 => "Repair the crossing",
         WagonSite => "Trade work for the carters’ rope",
-        4 when AwaitingCoda => "Return to Rillford for Bell Night",
+        4 when AwaitingCoda => "Attend Bell Night",
         4 => "Ring the Rillford bell",
         WaystationSite => "Report to Rillford waystation",
         _ => town.WaystationReached ? CampaignObjectiveTitle(ObjectiveSite) : "The grain road is open",

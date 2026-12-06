@@ -670,14 +670,15 @@ async function checkAssemblyCoda() {
     await page.locator('#objective').click();
     const coda = page.getByRole('dialog', { name: 'Bell Night' });
     await coda.getByText(/two strokes beside the quarry/).waitFor({ timeout: routeTimeout });
-    await page.waitForFunction(() => tervainQA.nightBlend > .8);
+    await page.waitForFunction(() => tervainQA.nightBlend > .8 && tervainQA.living.hour >= 20.5 && !tervainQA.living.marketOpen);
     await snap(page, 'bell-night-coda');
     await coda.getByRole('button', { name: 'Close' }).click();
+    assert.ok(await page.evaluate(() => tervainQA.nightBlend > .8));
     await page.locator('#pause').click();
     await page.reload();
     await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
     await page.waitForFunction(() => tervainQA.playing && tervainQA.town.campaign.ending === 'still-water' &&
-      tervainQA.town.life.coda === 'bell-night');
+      tervainQA.town.life.coda === 'bell-night' && tervainQA.living.hour >= 20.5 && tervainQA.nightBlend > .8);
     await page.locator('#pause').click();
     await page.locator('#journal-writings summary').click();
     await page.locator('#journal-writing-list').getByRole('button', { name: 'The last page of the ledger', exact: true }).click();

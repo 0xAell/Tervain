@@ -200,9 +200,8 @@ function advanceStoryCaption(now) {
     showStoryLine(next);
   }
 }
-function openWriting(id, inWorld = false) {
+function openWriting(id) {
   if (!storyReader.open(id, town?.campaign.ending)) return;
-  view.bellNight = inWorld && id.startsWith('coda-bell-');
   campaignPanel.close();
   closeDialogue();
   clearStoryCaption();
@@ -1364,7 +1363,10 @@ function frame(now) {
       const type = s.slice(0, i), text = s.slice(i + 1);
       if (type === 'talk') dialogue(text);
       else if (type === 'story') showStoryCue(text);
-      else if (type === 'reading') openWriting(text, true);
+      else if (type === 'reading') {
+        if (text.startsWith('coda-bell-')) refreshLiving(true, true);
+        openWriting(text);
+      }
       else if (type === 'life-bell-echo') sound.cue('bell', { delay: 0.68 });
       else if (type === 'council') openCampaign(Number(text));
       else if (type === 'market') openMarket();
@@ -1527,7 +1529,6 @@ async function open() {
   });
   storyReader = createStoryReader(el('hud'), {
     onClose() {
-      view.bellNight = false;
       if (!paused) el('world').focus({ preventScroll: true });
     },
   });
