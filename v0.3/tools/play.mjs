@@ -273,7 +273,8 @@ async function checkShelterRest(hostile = false) {
       console.log('Torren refuses lodging after an assault and the traveler can still leave the cottage.');
       return;
     }
-    assert.match(await page.locator('#short-rest-detail').textContent(), /1 hour · Spend a Hit Die/);
+    assert.match(await page.locator('#short-rest-detail').textContent(), /1 hour · Spend a Hit Die · Recover 5–9 HP/);
+    assert.match(await page.locator('#long-rest-detail').textContent(), /8 hours · Wake at 12 HP/);
     await short.click();
     await page.waitForFunction(() => tervainQA.rest.hitDice === 0 && tervainQA.state.health > 3);
     await page.locator('#pause').click();

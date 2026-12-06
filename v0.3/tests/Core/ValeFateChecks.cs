@@ -65,7 +65,8 @@ internal static class ValeFateChecks
 
         traveler = Injured();
         traveler.RecordFateDeed("assault", 5);
-        check(traveler.FateRestInterrupted && traveler.FateRestHealth() == DndEncounter.PlayerMaxHp - 3,
+        check(traveler.FateRestInterrupted && traveler.FateRestHealth() == DndEncounter.PlayerMaxHp - 3 &&
+            traveler.RestPreview(true).Contains("Wake at 9 HP") && traveler.RestPreview(true).Contains("Troubled rest"),
             "an assault has a concrete rest cost before a vigil");
         check(VisitShrine(traveler) && ItemCount(traveler, "herb") == 0 && !traveler.FateRestInterrupted,
             "a real herb offering and vigil repair the rest penalty");

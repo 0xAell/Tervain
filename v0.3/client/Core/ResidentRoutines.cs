@@ -383,6 +383,21 @@ public sealed partial class Journey
         return "";
     }
 
+    public string RestPreview(bool longRest)
+    {
+        int health = FateRestHealth();
+        if (longRest)
+        {
+            string note = FateRestInterrupted ? " · Troubled rest" : "";
+            return $"8 hours · Wake at {health} HP · Restore Hit Die and spell slots{note}";
+        }
+        int missing = health - Hp;
+        int minimum = Math.Min(missing, 1 + RestConstitution);
+        int maximum = Math.Min(missing, RestDieSides + RestConstitution);
+        string healing = minimum == maximum ? minimum.ToString() : $"{minimum}–{maximum}";
+        return $"1 hour · Spend a Hit Die · Recover {healing} HP";
+    }
+
     public string ShortRestBlock()
     {
         var shelter = ShelterRestBlock();

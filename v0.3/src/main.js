@@ -664,13 +664,10 @@ function targetInfo(hit) {
       const report = town?.sites.find(site => site.site === 10);
       return { ...action, action: report?.enabled ? 'Record the crossing' : 'Read ledger', detail: report?.detail };
     }
-    if (hit.roomAction === 'short-rest') {
-      const block = core.ShortRestBlock();
-      return { ...action, disabled: !!block, detail: block || '1 hour · Spend a Hit Die' };
-    }
-    if (hit.roomAction === 'long-rest') {
-      const block = core.LongRestBlock();
-      return { ...action, disabled: !!block, detail: block || '8 hours · Restore health, Hit Die and spells' };
+    if (hit.roomAction === 'short-rest' || hit.roomAction === 'long-rest') {
+      const longRest = hit.roomAction === 'long-rest';
+      const block = longRest ? core.LongRestBlock() : core.ShortRestBlock();
+      return { ...action, disabled: !!block, detail: block || core.RestPreview(longRest) };
     }
     return action;
   }
@@ -877,14 +874,14 @@ function pause() {
   el('journal-time').textContent = core.ResidentClock();
   showTownJournal(town, trackedJob, trackTownJob, openWriting, life?.actors);
   const shelter = core.HasRestShelter();
-  for (const [id, block, label] of [
-    ['short-rest', core.ShortRestBlock(), '1 hour · Spend a Hit Die'],
-    ['long-rest', core.LongRestBlock(), '8 hours · Restore health, Hit Die and spells'],
+  for (const [id, block, longRest] of [
+    ['short-rest', core.ShortRestBlock(), false],
+    ['long-rest', core.LongRestBlock(), true],
   ]) {
     const control = el(id);
     control.hidden = !shelter;
     control.disabled = !!block;
-    el(id + '-detail').textContent = block || label;
+    el(id + '-detail').textContent = block || core.RestPreview(longRest);
   }
   const menu = el('menu');
   menu.showModal();
