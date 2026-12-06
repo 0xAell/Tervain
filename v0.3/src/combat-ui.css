@@ -105,6 +105,23 @@
   transition: transform .22s ease-out;
 }
 
+.combat-actor-portrait {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 6px #08121066;
+}
+
+.combat-actor-portrait svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 .combat-actor-initiative {
   flex: none;
   color: var(--gold);
@@ -340,7 +357,24 @@
   }
 
   .combat-actor { gap: 5px; padding-inline: 6px; }
-  .combat-actor-initiative { font-size: 15px; }
+  .combat-actor-portrait {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 6px #08121066;
+}
+
+.combat-actor-portrait svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.combat-actor-initiative { font-size: 15px; }
   .combat-actor-name { font-size: 12px; }
   .combat-turn-state { gap: 3px 8px; }
   .combat-command { gap: 3px; padding-inline: 4px; font-size: 12px; }

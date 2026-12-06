@@ -137,7 +137,7 @@ export class Soundscape {
       this.gain.connect(this.master);
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 1650;
+      filter.frequency.value = 1380;
       filter.Q.value = 0.55;
       const shelf = ctx.createBiquadFilter();
       shelf.type = 'highshelf';
@@ -369,6 +369,9 @@ export class Soundscape {
   }
   updateLivingAudio(environment) {
     this.music?.update({ ...environment, encounter: environment.encounter || !!this.voice });
+  }
+  victorySting() {
+    if (!this.muted) this.music?.playVictory();
   }
   get worldAudio() {
     return { ...this.music?.state, cues: this.localCues, barks: this.localVoiceStarts };

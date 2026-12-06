@@ -377,7 +377,7 @@ function refreshLiving(force = false, fresh = false) {
 function updateLifeAudio(now) {
   if (!life) return;
   if (state.room >= 0) {
-    sound.updateLivingAudio({ hour: life.hour, activity: 0, encounter: false });
+    sound.updateLivingAudio({ hour: life.hour, activity: 0, encounter: false, indoors: true });
     view.wildlife.drainCues();
     return;
   }
@@ -548,6 +548,7 @@ function refreshCombat({ restored = false } = {}) {
     if (encounter.enemy.hp <= 0 && (previous?.enemy.hp > 0 || (!previous && lastHit))) {
       const delay = { 'sacred-flame': 0.42, 'guiding-bolt': 0.48 }[lastHit] ?? 0.22;
       sound.cue('defeat', { pan, delay });
+      sound.victorySting();
     }
   }
   if (encounter?.phase === 'active' && (restored || previous?.phase !== 'active')) sound.warmCombat();

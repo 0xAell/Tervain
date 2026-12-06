@@ -126,6 +126,27 @@ function shell(group, style, roomId) {
   box(group, 'WoodDark', 0, .024, 2.26, 1.36, .04, .06);
   lantern(group, -.87, 1.15, 2.70, .82);
   lamp(group, -.81, 2.50, style.light, 6.5, 3.5, 1.25);
+  if (roomId === 0) {
+    // Ferryman's cottage hearth stone & warm glowing embers on the north-west wall.
+    box(group, 'Schist', -2.75, .14, -2.18, 1.15, .28, .72);
+    box(group, 'Coal', -2.75, .30, -2.18, .66, .06, .38);
+    box(group, 'Flame', -2.75, .42, -2.18, .24, .22, .20);
+    box(group, 'Ember', -2.62, .38, -2.14, .16, .16, .14);
+    lamp(group, -2.65, -1.95, '#ffaa62', 5.2, 4.2, .72);
+  } else if (roomId === 1) {
+    // Reedhouse hanging river-herb bundles & rolled woven linen.
+    beam(group, 'Wood', [-2.85, 1.85, -1.4], [-2.85, 1.85, .6], .045);
+    for (let i = 0; i < 4; i++) {
+      part(group, sack, i % 2 ? 'Herb' : 'Moss', -2.85, 1.62, -1.1 + i * .48, .12, .18, .10);
+    }
+    box(group, 'ClothRed', -2.55, .18, 1.55, .42, .16, .28);
+    box(group, 'Linen', -2.55, .34, 1.55, .36, .14, .24);
+  } else if (roomId === 2) {
+    // Rillford waystation charter desk ledger & warm brass lantern.
+    book(group, -2.45, .82, -1.75, 'Wine', .18);
+    lantern(group, -2.10, 1.05, -1.85, .68);
+    lamp(group, -2.10, -1.75, '#ffd08a', 4.6, 3.8, 1.12);
+  }
 }
 
 function bed(group, style, roomId) {
