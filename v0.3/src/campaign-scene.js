@@ -206,20 +206,25 @@ function grainWharf(g) {
 }
 
 function grainRamp(g) {
+  const low = -.453, high = .41, start = .084, rise = .306;
+  const slope = rise / (high - low), angle = -Math.atan(slope);
+  const railDepth = .128, treadDepth = .075;
+  const railAt = (z) => start + (z - low) * slope;
+  const treadAt = (z) => railAt(z) + (railDepth + treadDepth) / (2 * Math.cos(angle)) - .004;
   for (const x of [-.334, .334]) {
     box(g, 'Cobble', x, .065, -.275, .26, .13, .288);
-    beam(g, 'WoodDark', [x, .084, -.453], [x, .39, .41], .094, .128);
+    const legHeight = railAt(.31) - railDepth / 2;
+    box(g, 'WoodDark', x, legHeight / 2, .31, .115, legHeight, .122);
+    beam(g, 'WoodDark', [x, start, low], [x, start + rise, high], .094, railDepth);
   }
   for (const z of [-.391, -.22, .126, .295])
-    box(g, 'Driftwood', 0, .094 + (.45 + z) * .36, z, .833, .075, .143).rotation.x = -.346;
+    box(g, 'Driftwood', 0, treadAt(z), z, .833, treadDepth, .143).rotation.x = angle;
   const missing = new T.Group();
-  const loose = box(missing, 'WoodLight', 0, .24, -.044, .835, .077, .153);
+  const plankZ = -.044;
+  const loose = box(missing, 'WoodLight', 0, treadAt(plankZ), plankZ, .835, treadDepth, .153);
   function setFixed(fixed) {
-    loose.position.x = fixed ? 0 : .198;
-    loose.position.y = fixed ? .24 : .127;
-    loose.rotation.x = fixed ? -.346 : .063;
-    loose.rotation.y = fixed ? 0 : -.52;
-    loose.rotation.z = fixed ? 0 : -.157;
+    loose.position.set(fixed ? 0 : .64, fixed ? treadAt(plankZ) : treadDepth / 2, fixed ? plankZ : .04);
+    loose.rotation.set(fixed ? angle : 0, fixed ? 0 : 1.4, 0);
   }
   setFixed(false);
   return { extra: [missing], update: (town) => setFixed(passed(town, 'alder', 22)) };
@@ -316,7 +321,11 @@ function redstepCustoms(g) {
   openLedger(g, .259, .632, .012);
   box(g, 'WoodDark', .405, .656, -.251, .089, 1.312, .105);
   fabric(g, 'Cinnabar', .405, 1.069, -.19, .345, .37, 'Sandstone');
-  const lamp = lantern(g, .421, .933, -.009, .49);
+  const lampX = .63, lampY = .94, lampZ = .08, lampSize = .49, armY = 1.17;
+  beam(g, 'IronDark', [.42, armY, -.26], [lampX, armY, -.26], .029);
+  beam(g, 'IronDark', [lampX, armY, -.26], [lampX, armY, lampZ], .029);
+  beam(g, 'IronDark', [lampX, armY, lampZ], [lampX, lampY + .24 * lampSize, lampZ], .024);
+  const lamp = lantern(g, lampX, lampY, lampZ, lampSize);
   return { lamp };
 }
 
@@ -419,13 +428,13 @@ const landmarks = [
   [roadsJunction, .53, 1.74, [1.21, 1.51, .51]],
   [underSpring, .55, .73, [1.05, .53, .80]],
   [grainWharf, .63, 2.18, [1.19, 1.03, 1.08]],
-  [grainRamp, .64, .76, [1.08, .57, 1.11]],
+  [grainRamp, .78, .76, [1.58, .57, 1.11]],
   [brambleHearing, .69, 1.76, [1.32, 1.51, .68]],
   [windrow, .59, .88, [1.14, .67, 1.10]],
   [ancestorCairn, .56, 1.04, [1.12, .83, 1.04]],
   [smeltGallery, .63, .98, [1.23, .71, .83]],
   [frostSpire, .72, 1.62, [1.31, 1.48, 1.00]],
-  [redstepCustoms, .63, 2.27, [1.17, 1.42, .95]],
+  [redstepCustoms, .74, 2.27, [1.47, 1.42, .95]],
   [waterClock, .43, 1.36, [.70, 1.13, .56]],
   [sunkenCistern, .55, .67, [1.13, .44, 1.07]],
   [waterCourt, .59, 1.39, [1.12, 1.17, .83]],
@@ -433,12 +442,12 @@ const landmarks = [
 ];
 
 const cast = {
-  14: ['campaign-edda', -.47, -.51, .28],
-  15: ['campaign-ila', .49, -.52, -.25],
-  16: ['campaign-darin', .46, -.51, -.30],
-  21: ['campaign-sel', .46, -.51, -.22],
-  28: ['campaign-joss', -.43, -.48, .24],
-  32: ['campaign-oren', .65, -.37, -.21],
+  14: ['campaign-edda', -.78, -.63, .28],
+  15: ['campaign-ila', .74, -.61, -.25],
+  16: ['campaign-darin', .56, -.60, -.30],
+  21: ['campaign-sel', .72, -.63, -.22],
+  28: ['campaign-joss', -.65, -.63, .24],
+  32: ['campaign-oren', .88, -.59, -.21],
 };
 
 export function makeCampaignSite(id, models) {

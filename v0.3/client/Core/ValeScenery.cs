@@ -45,16 +45,30 @@ public static class ValeScenery
         new(new(-3.35f, -1.6f), .72f), new(new(6.34f, 1.56f), .72f),
         new(new(1.6f, 5.6f), 1.95f),
     ];
-    static readonly SceneryReservation[] Fence = Enumerable.Range(0, 13)
-        .Select(i => new SceneryReservation(new(-19 + i * .49f, -3.3f + .19f * MathF.Sin(i * .5f)), .25f)).ToArray();
-    static readonly SceneryReservation[] Ledges =
-    [
-        new(new(-7.5f, -17), 3.45f), new(new(-12, -21), 5.45f), new(new(-4, -23), 4.5f),
-        new(new(6, -19), 4.55f), new(new(10, -24), 5.9f), new(new(14, -20), 4.25f), new(new(22, -17), 5.75f),
-    ];
+    internal static readonly Vector2[] PaddockPosts = Enumerable.Range(0, 7)
+        .Select(i => new Vector2(-19 + i * .98f, -3.3f + .19f * MathF.Sin(i))).ToArray();
+    static readonly SceneryReservation[] Fence = PaddockPosts.Select(post => new SceneryReservation(post, .25f))
+        .Concat(PaddockPosts.Skip(1).Select((post, i) => new SceneryReservation((PaddockPosts[i] + post) / 2, .25f)))
+        .ToArray();
+
+    // Each rock formation has three offset slabs. Reserve the full visible lip of each.
+    static readonly SceneryReservation[] Ledges = new (float X, float Z, float Size)[]
+    {
+        (-7.5f, -17, 2.2f), (-12, -21, 3.1f), (-4, -23, 2.6f),
+        (6, -19, 2.6f), (10, -24, 3.4f), (14, -20, 2.45f), (22, -17, 3.3f),
+    }.SelectMany(ledge => new SceneryReservation[]
+    {
+        new(new(ledge.X, ledge.Z), 1.85f * ledge.Size),
+        new(new(ledge.X - .61f * ledge.Size, ledge.Z - .16f * ledge.Size), 1.09f * ledge.Size),
+        new(new(ledge.X + 1.06f * ledge.Size, ledge.Z + .20f * ledge.Size), .98f * ledge.Size),
+    }).ToArray();
     static readonly SceneryReservation[] LandmarkPads = Vale.Sites
         .Select((site, i) => new SceneryReservation(site.At,
-            i switch { 0 => 1.18f, 2 => 1.39f, 4 => 1.37f, 7 => .73f, 11 => 1.3f, >= 12 => .85f, _ => .55f })).ToArray();
+            i switch
+            {
+                0 => 1.18f, 2 => 1.41f, 4 => 1.37f, 7 => .75f, 9 => .72f, 10 => .64f,
+                11 => 1.50f, 33 => .90f, 34 => 1.23f, >= 12 => .85f, _ => .55f,
+            })).ToArray();
     static readonly SceneryReservation[] Fixtures = Landing.Concat(Fence).Concat(LandmarkPads).ToArray();
 
     static readonly SceneryPiece[] Layout = Design().ToArray();
@@ -97,8 +111,8 @@ public static class ValeScenery
             var (full, baseRadius) = slot switch
             {
                 "pine" => (1.90f, .31f), "oak" => (2.89f, .49f), "birch" => (1.70f, .34f),
-                "stone" => (.62f, .43f), "crate" => (.62f, .49f), "barrel" => (.39f, .36f),
-                "sign" => (.65f, .15f), "shrub" => (.63f, .24f), "nettle" => (.29f, 0),
+                "stone" => (.62f, .50f), "crate" => (.62f, .61f), "barrel" => (.39f, .39f),
+                "sign" => (.65f, .15f), "shrub" => (.63f, .24f), "nettle" => (.38f, 0),
                 "rush" => (.45f, 0), "relief-canopy" => (1.3f, .72f), "shoring-rack" => (.94f, .52f),
                 _ => throw new ArgumentOutOfRangeException(nameof(slot)),
             };
@@ -151,7 +165,7 @@ public static class ValeScenery
 
         foreach (var (slot, x, z, scale, yaw) in new (string, float, float, float, float)[]
         {
-            ("crate", -15.9f, -7.1f, .79f, .35f), ("barrel", -10.7f, -3.35f, .86f, .2f),
+            ("crate", -15.9f, -7.1f, .79f, .35f), ("barrel", -9.25f, -2.80f, .86f, .2f),
             ("crate", 13.7f, -8.3f, .82f, .65f), ("barrel", 15.8f, 5.3f, .88f, .35f),
             ("sign", -5.15f, -3.65f, .94f, .47f),
             ("shrub", -15.2f, 3.5f, .86f, .4f), ("nettle", -13, 7.8f, .87f, 1f),

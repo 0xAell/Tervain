@@ -21,11 +21,11 @@
       "category": "buildings",
       "footprint": "7-hex",
       "description": "Rillford timber-framed cottage with masonry foundation skirt, hearth chimney, and porch lantern.",
-      "triangles": 2856,
-      "vertices": 1586,
+      "triangles": 2988,
+      "vertices": 1658,
       "materials": 13,
       "bounds_m": {
-        "width_x": 7.198,
+        "width_x": 7.234,
         "depth_y": 6.44,
         "height_z": 6.76,
         "min_z": -0.35,
@@ -33,13 +33,13 @@
       },
       "glb": {
         "path": "glb/buildings/tervain_cottage_rillford.glb",
-        "bytes": 270040,
-        "sha256": "9c972a9805e6ea607275517ebfc29704b1606d9ea87d1e74e6aac2f56aa05129"
+        "bytes": 280000,
+        "sha256": "4240d207e1c76b4dd3aa6a272d30559d7bdd4a45aefaf64c2c236b3d7b99fa48"
       },
       "fbx": {
         "path": "fbx/buildings/tervain_cottage_rillford.fbx",
-        "bytes": 83020,
-        "sha256": "ce8c70c0d23102acbf1501517d5d4492bdf094c24ffd3b161d4563f6ea2157ff"
+        "bytes": 85260,
+        "sha256": "aa504ea3208fa6da2f0e6e883cb2d67c86ddfd0e9bb54cb6556a5af1f889d0e6"
       }
     },
     {

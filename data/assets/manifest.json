@@ -43,7 +43,7 @@
   "totals": {
     "all": {
       "files": 2043,
-      "bytes": 503215306
+      "bytes": 503223226
     },
     "shipped": {
       "files": 1027,
@@ -60,7 +60,7 @@
       },
       "keep": {
         "files": 1036,
-        "bytes": 172093842
+        "bytes": 172101762
       },
       "rework": {
         "files": 0,
@@ -1422,7 +1422,7 @@
       "replaceWith": null,
       "replaceBeforeShip": null,
       "files": 73,
-      "bytes": 4145208
+      "bytes": 4153128
     },
     {
       "id": "vale-3d-kit-catalogue",
@@ -9887,7 +9887,7 @@
       "group": "vale-3d-kit-catalogue",
       "kind": "data",
       "bytes": 113874,
-      "sha256": "bbf404cdd8bca909e2d3c7ddd0eec83567c6740dde7f55c26d9e6a315a685000",
+      "sha256": "ec29ca1b07afc327221f7cc1e615965a03ce2133ecd38d02c958c8b13c4643be",
       "shipped": false,
       "licence": {
         "id": "LicenseRef-Tervain-Original",
@@ -10736,8 +10736,8 @@
       "path": "assets/models/vale-kit/village/cottage-rillford.glb",
       "group": "vale-3d-kit",
       "kind": "model",
-      "bytes": 150564,
-      "sha256": "c711852dda5231efbf09dd0924d737d82fc6181447b12ee6362e23a6489b81fc",
+      "bytes": 158484,
+      "sha256": "72fb607b099a785a85c419d9768019de7df80bfe96b6060dd5a74e2774238e19",
       "shipped": false,
       "licence": {
         "id": "LicenseRef-Tervain-Original",

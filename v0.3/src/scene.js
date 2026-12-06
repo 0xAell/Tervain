@@ -35,6 +35,44 @@ function settleScenery(object, core, radius) {
   object.position.y -= Math.min(0.12, Math.max(0, y - low) * 0.6);
 }
 
+function fitMasonryFooting(object, core) {
+  // Keep the sill, steps and roof at their authored heights. Extend only the
+  // buried bottom course of the plinth where the hex grade falls away.
+  object.updateWorldMatrix(true, true);
+  const courseTop = object.position.y + .065 * object.scale.y;
+  const world = new T.Vector3();
+  const bounds = new T.Box3();
+  object.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    const geometry = mesh.geometry;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    if (bounds.copy(geometry.boundingBox).applyMatrix4(mesh.matrixWorld).min.y > courseTop) return;
+
+    const vertices = geometry.getAttribute('position');
+    const bottomCourse = [];
+    let extension = 0;
+    for (let i = 0; i < vertices.count; i++) {
+      world.fromBufferAttribute(vertices, i).applyMatrix4(mesh.matrixWorld);
+      if (world.y > courseTop) continue;
+      bottomCourse.push(i);
+      extension = Math.max(extension, world.y - (core.Height(world.x, world.z) - .018));
+    }
+    if (extension <= .001) return;
+
+    mesh.geometry = geometry.clone();
+    const fitted = mesh.geometry.getAttribute('position');
+    const inverse = mesh.matrixWorld.clone().invert();
+    for (const i of bottomCourse) {
+      world.fromBufferAttribute(vertices, i).applyMatrix4(mesh.matrixWorld);
+      world.y -= extension;
+      world.applyMatrix4(inverse);
+      fitted.setXYZ(i, world.x, world.y, world.z);
+    }
+    mesh.geometry.computeBoundingBox();
+    mesh.geometry.computeBoundingSphere();
+  });
+}
+
 function visibleMeshes(object, target, meshes, targets) {
   if (!object.visible) return;
   if (object.isMesh) {
@@ -609,6 +647,7 @@ export class ValeScene {
       const footprint = groundRadius || clearance * 0.85;
       reserve(x, z, footprint);
       settleScenery(object, core, footprint);
+      if (building) fitMasonryFooting(object, core);
       if (building || slot === 'sign') this.lighting.add(object);
     }
     for (const { slot, x, z } of JSON.parse(core.World()).nodes) {
@@ -618,20 +657,18 @@ export class ValeScene {
     this.skiff = set('skiff', skiffMooring.x, skiffMooring.z, 1.1, skiffMooring.yaw, scene);
     this.lighting.add(this.skiff, 'skiff');
     if (this.skiff.userData.source === 'placeholder') batch(this.skiff);
-    for (let i = 0; i < 7; i++) {
-      const x = -19 + i * 0.98,
-        z = -3.3 + 0.19 * Math.sin(i),
-        y = core.Height(x, z);
+    const paddock = core.PaddockFence();
+    let previousPost;
+    for (let i = 0; i < paddock.length; i += 2) {
+      const x = paddock[i], z = paddock[i + 1], y = core.Height(x, z);
       reserve(x, z, 0.24);
       box(decor, 'Wood', x, y + 0.43, z, 0.13, 0.86, 0.14);
-      if (i)
-        beam(
-          decor,
-          'WoodLight',
-          [x - 0.98, core.Height(x - 0.98, z) + 0.59, z],
-          [x, y + 0.58, z],
-          0.085,
-        );
+      const joint = [x, y + 0.59, z];
+      if (previousPost) {
+        beam(decor, 'WoodLight', previousPost, joint, 0.085);
+        reserve((previousPost[0] + x) / 2, (previousPost[2] + z) / 2, 0.24);
+      }
+      previousPost = joint;
     }
     // The ferry flag and mooring bollards make the landing visible from both banks.
     for (const [x, z] of [
@@ -673,6 +710,10 @@ export class ValeScene {
         if (town) {
           obj = town.object;
           obj.position.copy(this.siteWorld[i]);
+          if (town.actor) {
+            const at = town.actor.position;
+            at.y = core.Height(x + at.x, z + at.z) - elevation;
+          }
           if (town.floor !== undefined) obj.visible = false;
           scene.add(obj);
           for (const group of town.batches) batch(group);
@@ -685,7 +726,10 @@ export class ValeScene {
           if (key === 'ferryman') obj.scale.multiplyScalar(1.1);
           scene.add(obj);
           this.residents.set(i, obj);
-        } else obj = set(key, x, z, 1, 0, scene);
+        } else {
+          obj = set(key, x, z, 1, 0, scene);
+          if (key === 'bell') fitMasonryFooting(obj, core);
+        }
         const bounds = town?.bounds ?? (i === 4 ? [2, 3.7, 2.1] : [2.3, 1.9, 2.1]);
         const proxy = new T.Mesh(new T.BoxGeometry(...bounds));
         proxy.position.set(x, elevation + (town ? bounds[1] * .5 : i === 4 ? 1.75 : .77), z);

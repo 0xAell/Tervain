@@ -42,28 +42,29 @@ public sealed partial class Journey
         new("herbs", "River herbs", 3), new("cloth", "Woven cloth", 5)];
 
     // Walking legs sit between a departure and an arrival. Adjacent equal positions are deliberate pauses or work.
+    // Market visitors stop outside the posts and counter, leaving the east entrance free for the player.
     static readonly Person[] LivingPeople =
     [
         new("trader", "Nella Flint", "Gnome", "Stall keeper", "Westbank leasehold", "Nella co-owns the stall with the baker’s household. She records credit as flour, not interest.", "Lively",
         [At(0,0,-15.1f,-2.2f,"At home",false), At(6,53,-15.1f,-2.2f,"Carrying the stock cloth",carry:"cloth",count:1),
-         At(7,23,-13.32f,1.49f,"Opening the stall"), At(12,10,-13.32f,1.49f,"Weighing the morning sales"),
-         At(17,25,-13.32f,1.49f,"Taking stock back to the shed",carry:"cloth",count:1), At(18,2,-15.1f,-2.2f,"At home",false)]),
+         At(7,23,-13.32f,1.19f,"Opening the stall"), At(12,10,-13.32f,1.19f,"Weighing the morning sales"),
+         At(17,25,-13.32f,1.19f,"Taking stock back to the shed",carry:"cloth",count:1), At(18,2,-15.1f,-2.2f,"At home",false)]),
         new("hunter", "Sorel Ash", "Elf", "Hunter", "Alder commonwood", "Sorel shares a managed commonwood. The households take turns resting the warrens, so some days the hooks are empty.", "Alert",
         [At(0,0,-19.8f,4.5f,"Out on the common",false), At(7,35,-19.8f,4.5f,"Walking in with the morning catch",carry:"rabbit"),
-         At(8,4,-13.65f,2.76f,"Handing over the catch"), At(8,12,-13.65f,2.76f,"Heading back to the alder edge"),
+         At(8,4,-13.80f,2.86f,"Handing over the catch"), At(8,12,-13.80f,2.86f,"Heading back to the alder edge"),
          At(8,55,-19.8f,4.5f,"Out on the common",false), At(16,50,-18.45f,2.6f,"Checking the woodland boundary"),
          At(17,35,-16.6f,2.48f,"Resting at the wagon"), At(19,10,-16.6f,2.48f,"Going home"), At(20,0,-19.8f,4.5f,"At home",false)]),
         new("baker", "Merrit of the Ash Oven", "Human", "Baker", "Rented common oven", "Merrit pays to use the oven and puts aside one loaf for a traveler when there is enough.", "Steady",
         [At(0,0,-14.45f,-2.9f,"Sheltering by the oven",false), At(6,42,-14.45f,-2.9f,"Tending the oven fire"),
-         At(7,14,-14.45f,-2.9f,"Taking fresh bread to market",carry:"bread",count:2), At(7,42,-12.76f,2.83f,"Setting bread on the stall"),
-         At(7,50,-12.76f,2.83f,"Returning to the oven"), At(8,35,-14.45f,-2.9f,"Mixing the next dough"), At(12,48,-14.45f,-2.9f,"Heading back with the spare loaf",carry:"bread",count:1),
+         At(7,14,-14.45f,-2.9f,"Taking fresh bread to market",carry:"bread",count:2), At(7,42,-12.72f,2.93f,"Setting bread on the stall"),
+         At(7,50,-12.72f,2.93f,"Returning to the oven"), At(8,35,-14.45f,-2.9f,"Mixing the next dough"), At(12,48,-14.45f,-2.9f,"Heading back with the spare loaf",carry:"bread",count:1),
          At(13,17,-12.65f,1.21f,"Leaving food by the road"), At(13,22,-12.65f,1.21f,"Going back to the oven"),
          At(14,2,-14.45f,-2.9f,"Cleaning the oven"), At(18,25,-14.45f,-2.9f,"At home",false)]),
         new("pilgrim", "Tavian", "Orc", "Pilgrim", "Saltward caravan route", "A witness to the Open Wells oath, Tavian walks to the Threefold shrine with a list of wells lost to tolls.", "Blessed",
         [At(0,0,-20.8f,2.2f,"On the west road",false), At(7,47,-20.8f,2.2f,"Coming down the west road"),
-         At(8,34,-14.1f,2.42f,"Buying bread for the road"), At(8,42,-14.1f,2.42f,"Taking bread to the shrine",carry:"bread"),
-         At(9,5,-13.19f,4.6f,"Keeping vigil at the shrine"), At(10,44,-13.19f,4.6f,"Going back to the market for news"),
-         At(11,32,-14.01f,2.46f,"Asking how the ferry road is kept"), At(11,47,-14.01f,2.46f,"Following the ferry road"),
+         At(8,34,-14.45f,2.56f,"Buying bread for the road"), At(8,42,-14.45f,2.56f,"Taking bread to the shrine",carry:"bread"),
+         At(9,5,-12.86f,4.58f,"Keeping vigil at the shrine"), At(10,44,-12.86f,4.58f,"Going back to the market for news"),
+         At(11,32,-14.43f,2.57f,"Asking how the ferry road is kept"), At(11,47,-14.43f,2.57f,"Following the ferry road"),
          At(12,55,-5.5f,1.98f,"Reading the old flood signs"), At(13,28,-5.5f,1.98f,"Following the bank back west"),
          At(15,3,-20.8f,2.2f,"On the west road",false)]),
         new("guard", "Ossa Fen", "Human", "Watch patrol", "Westbank households", "The households rotate paid watches. Ossa’s rule is to ask twice before laying hands on anyone.", "Watchful",
@@ -75,14 +76,14 @@ public sealed partial class Journey
          At(16,30,-7.03f,-.27f,"Heading back to the board"), At(17,29,-10.95f,2.74f,"Taking over the night watch")]),
         new("child", "Pip", "Goblin", "Oven helper", "Westbank leasehold", "Pip lives with an aunt and wants an oven of their own. They are paid in pennies for sweeping and carrying notes.", "Energetic",
         [At(0,0,-14.88f,-2.36f,"At home",false), At(7,38,-14.88f,-2.36f,"Going to check the market"),
-         At(8,13,-12.17f,2.97f,"Watching the stall open"), At(8,52,-12.17f,2.97f,"Running along the track"),
+         At(8,13,-12.11f,3.13f,"Watching the stall open"), At(8,52,-12.11f,3.13f,"Running along the track"),
          At(9,38,-8.51f,1.94f,"Skipping from stone to stone"), At(10,20,-8.51f,1.94f,"Taking the baker’s change to the stall"),
-         At(11,12,-12.6f,2.96f,"Buying the household loaf"), At(11,20,-12.6f,2.96f,"Taking bread home",carry:"bread"),
+         At(11,12,-12.43f,3.08f,"Buying the household loaf"), At(11,20,-12.43f,3.08f,"Taking bread home",carry:"bread"),
          At(12,0,-14.88f,-2.36f,"Sweeping oven ash"), At(16,5,-14.88f,-2.36f,"At home",false)]),
         new("herbalist", "Anwen Reed", "Elf", "Herbalist", "Bank garden", "Anwen keeps part of every harvest for people who cannot pay. The riverside plots pass by use and care.", "Low on sleep",
         [At(0,0,-7.55f,5.35f,"Resting beside the garden",false), At(6,34,-7.55f,5.35f,"Sorting river herbs"),
-         At(8,30,-7.55f,5.35f,"Carrying a bundle to market",carry:"herbs",count:2), At(9,20,-13.01f,3.12f,"Selling the morning herbs"),
-         At(9,27,-13.01f,3.12f,"Walking back to the bank plots"), At(10,22,-7.55f,5.35f,"Harvesting spare leaves"),
+         At(8,30,-7.55f,5.35f,"Carrying a bundle to market",carry:"herbs",count:2), At(9,20,-12.76f,2.87f,"Selling the morning herbs"),
+         At(9,27,-12.76f,2.87f,"Walking back to the bank plots"), At(10,22,-7.55f,5.35f,"Harvesting spare leaves"),
          At(18,30,-7.55f,5.35f,"Resting beside the garden",false)]),
         new("wayfarer", "Ruth Vale", "Human", "Day laborer", "No fixed home", "The flood took Ruth’s room and work. She offers to mend baskets but sometimes has to eat at the common oven.", "Tired",
         [At(0,0,-16.05f,3.08f,"Sleeping in the wagon shelter"), At(7,35,-16.05f,3.08f,"Looking for day work"),
@@ -92,12 +93,12 @@ public sealed partial class Journey
          At(14,16,-16.05f,3.08f,"Mending a spare basket"), At(20,0,-16.05f,3.08f,"Sleeping in the wagon shelter")]),
         new("hawker", "Kes Tallow", "Gnome", "Road hawker", "East-road rooming house", "Kes walks ahead of caravans selling weather gossip. Ossa has already caught them pretending to collect a road fee once.", "Restless",
         [At(0,0,-19.8f,1.45f,"Out on the road",false), At(10,19,-19.8f,1.45f,"Coming in ahead of the carts"),
-         At(11,22,-14.4f,2.32f,"Calling out a road warning"), At(12,25,-14.4f,2.32f,"Going back before the evening watch"),
+         At(11,22,-14.62f,1.72f,"Calling out a road warning"), At(12,25,-14.62f,1.72f,"Going back before the evening watch"),
          At(13,15,-19.8f,1.45f,"Out on the road",false)]),
         new("weaver", "Siva Knot", "Goblin", "Weaver", "Rented loom room", "Siva rents the loom by the week. Their cousin left bonded service in the old salt towns. The household refuses to sell labor by the bond.", "Focused",
         [At(0,0,-16.02f,-2.52f,"At home",false), At(7,37,-16.02f,-2.52f,"Weaving on the rented loom"),
-         At(12,50,-16.02f,-2.52f,"Taking a folded bolt to the exchange",carry:"cloth",count:1), At(13,43,-13.8f,2.64f,"Trading cloth for food"),
-         At(13,53,-13.8f,2.64f,"Taking the household provisions home",carry:"rabbit"), At(14,44,-16.02f,-2.52f,"Dressing the loom"),
+         At(12,50,-16.02f,-2.52f,"Taking a folded bolt to the exchange",carry:"cloth",count:1), At(13,43,-14.25f,2.78f,"Trading cloth for food"),
+         At(13,53,-14.25f,2.78f,"Taking the household provisions home",carry:"rabbit"), At(14,44,-16.02f,-2.52f,"Dressing the loom"),
          At(18,15,-16.02f,-2.52f,"At home",false)]),
         new("landlord", "Idris Kettle", "Orc", "House steward", "Cottage freehold", "Idris holds the kiln shed and three rooms in trust for their family. The oven’s lease is posted where anyone can read it.", "Businesslike",
         [At(0,0,-15.27f,-3.2f,"At home",false), At(6,5,-15.27f,-3.2f,"Walking to inspect the shared oven"),
@@ -107,12 +108,12 @@ public sealed partial class Journey
         [At(0,0,-20.7f,6.1f,"On the south road",false), At(9,17,-20.7f,6.1f,"Running in with road letters"), At(10,26,-11.92f,2.47f,"Leaving a copy at the board"),
          At(11,8,-11.92f,2.47f,"Heading out toward the next hold"), At(12,38,-20.7f,6.1f,"On the south road",false)]),
         new("prowler", "Jori Pike", "Human", "Prowler", "Old river sheds", "Jori slept in the abandoned sheds after the toll road closed. The baker’s free loaf and Ossa’s watch both change how much trouble reaches the stall.", "Nervous",
-        [At(0,0,-18.28f,3.78f,"Out of sight",false), At(19,33,-18.28f,3.78f,"Skirting the west road"), At(20,7,-13.73f,2.36f,"Looking through the closing stock"),
-         At(20,19,-13.73f,2.36f,"Leaving the market lane",carry:"bread"), At(21,5,-18.28f,3.78f,"Out of sight",false)]),
+        [At(0,0,-18.28f,3.78f,"Out of sight",false), At(19,33,-18.28f,3.78f,"Skirting the west road"), At(20,7,-14.38f,2.31f,"Looking through the closing stock"),
+         At(20,19,-14.38f,2.31f,"Leaving the market lane",carry:"bread"), At(21,5,-18.28f,3.78f,"Out of sight",false)]),
         new("priest", "Mira Lowstep", "Goblin", "Shrine caretaker", "Threefold shelter", "Mira takes vows for the Threefold shrine. The offering basin feeds people before the priests eat.", "Calm",
-        [At(0,0,-13.01f,4.7f,"Keeping a night lantern"), At(6,19,-13.01f,4.7f,"Sweeping the shrine steps"), At(10,44,-13.01f,4.7f,"Going to visit the stall"),
-         At(11,22,-12.38f,2.47f,"Asking after sick households"), At(12,6,-12.38f,2.47f,"Returning to the shrine"), At(12,48,-13.01f,4.7f,"Hearing the afternoon vows"),
-         At(19,0,-13.01f,4.7f,"Keeping a night lantern")]),
+        [At(0,0,-13.82f,4.46f,"Keeping a night lantern"), At(6,19,-13.82f,4.46f,"Sweeping the shrine steps"), At(10,44,-13.82f,4.46f,"Going to visit the stall"),
+         At(11,22,-11.86f,3.28f,"Asking after sick households"), At(12,6,-11.86f,3.28f,"Returning to the shrine"), At(12,48,-13.82f,4.46f,"Hearing the afternoon vows"),
+         At(19,0,-13.82f,4.46f,"Keeping a night lantern")]),
         new("bandit", "Tarn Splitrail", "Human", "Road brigand", "The disused toll post", "Tarn’s crew sells stolen grain two villages away. They watch the pass for times a carter is alone.", "Guarded",
         [At(0,0,-19.8f,6.2f,"Waiting out of sight",false), At(16,40,-19.8f,6.2f,"Coming down the old toll track"),
          At(17,32,-18.25f,2.2f,"Watching the goods road"), At(17,48,-18.25f,2.2f,"Leaving by the toll track",carry:"grain"),
@@ -367,6 +368,11 @@ public sealed partial class Journey
         return true;
     }
 
+    internal float LivingSurface(Vector2 point) => Vale.Surface(point, Built);
+
+    internal float LivingStep(Vector2 from, Vector2 to) => Vale.Segment(from, to, Built, Blocks)
+        ? Vale.Surface(to, Built) : float.NaN;
+
     Walk LivingRoute(Vector2 from, Vector2 to)
     {
         var key = (from, to);
@@ -401,6 +407,9 @@ public sealed partial class Journey
         var at = Vale.NearestStandable(stop.At, Built, Blocks);
         float yaw = 0;
         bool moving = false;
+        var marker = at - LivingMarket;
+        if (marker.LengthSquared() < 1.65f * 1.65f)
+            yaw = MathF.Atan2(LivingMarket.X - at.X, LivingMarket.Y - at.Y);
         if (stop.Visible && stop.At != next.At)
         {
             var route = LivingRoute(stop.At, next.At);

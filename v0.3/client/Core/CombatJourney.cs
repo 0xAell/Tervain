@@ -49,6 +49,7 @@ public sealed partial class Journey
     int combatResidentSite = -1;
     bool residentResolutionReported;
     bool openingGrapple;
+    const float SentinelPatrolStart = 5.25f;
     static readonly Vector2 SentinelHome = new(9.4f, -2);
 
     public bool CombatLocked => battle != null && (battle.Outcome != DndOutcome.Victory || combatResidentSite >= 0);
@@ -89,11 +90,14 @@ public sealed partial class Journey
 
     bool StartEncounter()
     {
-        if (battle != null || !Built || !SentinelBlocksPassage || Player.X <= 5.25f || Vector2.Distance(Player, Guard) >= 5.1f)
-            return false;
+        if (battle != null || !Built || !SentinelBlocksPassage || Player.X <= SentinelPatrolStart
+            || Vector2.Distance(Player, Guard) >= 5.1f) return false;
+        // The player has crossed into the patrol only once the chosen combat hex has crossed too.
+        var playerCenter = CombatCenter(Player, Guard);
+        if (playerCenter.X <= SentinelPatrolStart) return false;
         Cancel();
         roll = 0;
-        Player = CombatCenter(Player, Guard);
+        Player = playerCenter;
         Guard = CombatCenter(Guard, Player);
         if (combatSeed == 0) combatSeed = (uint)Random.Shared.NextInt64(1, uint.MaxValue);
         battle = new DndEncounter(combatSeed, Hp, spellSlots: SharedSpellSlots, readiness: TravelerReadiness);
@@ -231,7 +235,7 @@ public sealed partial class Journey
 
     bool CanWithdraw() => battle is { LegacyRules: false, Outcome: DndOutcome.Ongoing,
         Turn: DndSide.Player, PlayerHp: > 0, OpponentHolding: false, PlayerHolding: false } && !CombatMoving &&
-        (combatResidentSite < 0 ? Player.X <= 5.25f
+        (combatResidentSite < 0 ? Player.X <= SentinelPatrolStart
             : HexCoordinates.FromPosition(Player).DistanceTo(HexCoordinates.FromPosition(CombatOpponentPosition)) >= 4);
 
     void ResetSentinelWatch()

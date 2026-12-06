@@ -18,7 +18,7 @@ function paper(board, x, y, width, height, stamp) {
 
 function noticeBoard() {
   const object = root(), board = root(), dispatch = root(), report = root();
-  for (const x of [-.49, .49]) box(board, 'WoodDark', x, .75, 0, .105, 1.5, .14);
+  for (const x of [-.49, .49]) box(board, 'WoodDark', x, .80, 0, .105, 1.60, .14);
   for (let row = 0; row < 3; row++)
     box(board, 'Wood', 0, .97 + row * .21, .013, 1.2, .204, .17);
   beam(board, 'WoodDark', [-.69, 1.54, .01], [0, 1.72, .01], .105, .42);
@@ -157,7 +157,8 @@ function grainWagon() {
 
 function threefoldShrine() {
   const object = root(), stone = root(), offerings = root();
-  box(stone, 'Schist', 0, .10, .04, 1.49, .20, .88);
+  const ledge = .20;
+  box(stone, 'Schist', 0, ledge / 2, .04, 1.49, ledge, .88);
   box(stone, 'Stone', 0, .34, -.17, 1.22, .31, .62);
   for (const [x, height] of [[-.42, .69], [0, .98], [.42, .80]]) {
     box(stone, 'Schist', x, .49 + height / 2, -.17, .26, height, .31).rotation.z = x * -.12;
@@ -169,9 +170,14 @@ function threefoldShrine() {
   beam(stone, 'Copper', [0, 1.39, 0], [.09, 1.24, 0], .035, .025);
   box(stone, 'Bronze', .42, 1.04, 0, .12, .12, .022).rotation.z = Math.PI / 4;
   for (const [x, z, size] of [[-.44, .22, .13], [-.32, .26, .08], [.36, .22, .14]]) {
-    part(offerings, grain, 'Driftwood', x, .32, z, size, size * .45, size * .8);
+    part(offerings, grain, 'Driftwood', x, ledge + size * .45, z, size, size * .45, size * .8);
   }
-  const light = lantern(object, 0, .74, .30, .55);
+  const lampZ = .30, lampY = .74, lampSize = .55;
+  const armY = lampY + .25 * lampSize + .08;
+  box(stone, 'IronDark', 0, armY, -.012, .09, .17, .04);
+  beam(stone, 'IronDark', [0, armY, -.015], [0, armY, lampZ], .034);
+  beam(stone, 'IronDark', [0, armY, lampZ], [0, lampY + .24 * lampSize, lampZ], .023);
+  const light = lantern(object, 0, lampY, lampZ, lampSize);
   object.add(stone, offerings);
   return { object, lamp: light, batches: [stone, offerings], radius: .78, height: 1.65, bounds: [1.55, 1.56, .92] };
 }

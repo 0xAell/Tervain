@@ -48,7 +48,7 @@ Measured directly against `clockworklabs/BitCraftPublic` (`BitCraftServer/packag
 
 | Category | Model ID | Footprint | Tris | Dimensions (W × D × H) | Single-Player RPG Role |
 | --- | --- | --- | ---: | --- | --- |
-| `buildings` | `tervain_cottage_rillford` | `7-hex` | 2,856 | 7.2 × 6.4 × 6.8 m | Rillford timber-framed village cottage with masonry skirt, hearth chimney, and porch lantern |
+| `buildings` | `tervain_cottage_rillford` | `7-hex` | 2,988 | 7.2 × 6.4 × 6.8 m | Rillford timber-framed village cottage with masonry skirt, hearth chimney, and porch lantern |
 | `buildings` | `tervain_watermill` | `7-hex` | 2,740 | 7.2 × 7.6 × 7.2 m | Rillford communal grain mill with 12-spoked overshot waterwheel, sluice launder, and attic hoist |
 | `buildings` | `tervain_spring_shrine` | `3-hex` | 1,464 | 5.8 × 6.0 × 6.8 m | Hexagonal Templar spring sanctuary with glowing catchment basin and tiered slate pagoda roof |
 | `buildings` | `tervain_hegemony_watchtower` | `3-hex` | 1,636 | 5.0 × 5.0 × 10.9 m | Marcher/Hegemony road checkpoint watchtower with timber hoarding, brazier, and plum-and-gold banner |

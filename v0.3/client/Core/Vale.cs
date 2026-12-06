@@ -37,7 +37,7 @@ public static class Vale
         new("hill-road", "Three Roads junction", 18.05f, 1.0f, 1.55f, .65f, -.5f),
         .. ExpeditionLandmarks(NeonExpeditions.Regions.SelectMany(region => region.Stops).Append(NeonExpeditions.Finale)),
         new("threefold-shrine", "Threefold shrine", -13.55f, 3.5f, 1.55f, 0, .85f),
-        new("westbank-market", "Westbank market", -13.2f, 2.08f, 1.72f, .95f, .42f),
+        new("westbank-market", "Westbank market", -13.2f, 2.08f, 1.72f, 1.22f, .42f),
     ];
 
     internal static Landmark[] ExpeditionLandmarks(IEnumerable<ExpeditionStop> stops)
@@ -48,7 +48,7 @@ public static class Vale
         [
             (20, "alder-seep", -16.8f, -5.8f), (21, "millhaven-wharf", -18.2f, -8.7f),
             (22, "grain-ramp", -15.9f, -11.0f), (23, "bramblekeep", -10.45f, -10.7f),
-            (24, "windrow", 7.7f, -7.5f), (25, "ancestor-cairn", 15.15f, -7.9f),
+            (24, "windrow", 7.13f, -7.5f), (25, "ancestor-cairn", 15.15f, -7.9f),
             (26, "kragholt", 17.6f, -9.85f), (27, "frost-spire", 12.7f, -11.1f),
             (28, "redstep", -9.9f, 7.2f), (29, "qas-clock", -13.6f, 8.4f),
             (30, "old-marah", -17.8f, 11), (31, "qas-court", -9.55f, 11.7f),
@@ -138,42 +138,93 @@ public static class Vale
     const float MaximumSlope = .82f;
     const float BridgeStep = .40f;
 
-    static readonly (float X, float Z, float HalfX, float HalfZ)[] Structures =
+    readonly record struct Footprint(Vector2 Center, Vector2 Half, float Yaw = 0)
+    {
+        Vector2 Local(Vector2 delta)
+        {
+            if (Yaw == 0) return delta;
+            var (sin, cos) = MathF.SinCos(Yaw);
+            return new(delta.X * cos - delta.Y * sin, delta.X * sin + delta.Y * cos);
+        }
+
+        public bool Contains(Vector2 point, float clearance)
+        {
+            var at = Local(point - Center);
+            var outside = Vector2.Max(Vector2.Abs(at) - Half, Vector2.Zero);
+            return outside.LengthSquared() < clearance * clearance;
+        }
+
+        public float ReachInset(Vector2 target, Vector2 direction)
+        {
+            var at = Local(target - Center);
+            var ray = Local(direction);
+            var side = (Half.X + BodyRadius - MathF.CopySign(1, ray.X) * at.X) / MathF.Abs(ray.X);
+            var end = (Half.Y + BodyRadius - MathF.CopySign(1, ray.Y) * at.Y) / MathF.Abs(ray.Y);
+            return MathF.Max(.72f, MathF.Min(side, end) + .035f);
+        }
+    }
+
+    // Low walls, foundations and steps determine collision. Roof overhangs remain above the walkable edge.
+    static readonly Footprint[] Buildings =
     [
-        (-12, -6.8f, 2, 1.55f), (10, -8.9f, 1.9f, 1.5f), (15, 2.1f, 2.05f, 1.65f),
-        (-13, -1, 1.30f, .56f), (-8, -5, .94f, .44f), (12, -3.8f, .78f, .45f),
-        (-15.7f, .55f, .88f, .51f),
+        new(new(-12, -6.71f), new(2.48f, 2.13f)),
+        new(new(10, -8.74f), new(1.84f, 1.79f), .03f),
+        new(new(14.74f, 2.08f), new(1.96f, 1.51f), -.06f),
     ];
+
+    static Footprint Fixture(int site, float halfX, float halfZ, float offsetX = 0, float offsetZ = 0) =>
+        new(Sites[site].At + new Vector2(offsetX, offsetZ), new(halfX, halfZ));
+
+    static readonly Dictionary<int, Footprint> TownFixtures = new()
+    {
+        [0] = Fixture(0, 1.12f, .37f),
+        [2] = Fixture(2, 1.28f, .575f),
+        [4] = Fixture(4, .86f, .98f, offsetZ: .03f),
+        [7] = Fixture(7, .71f, .20f),
+        [8] = Fixture(8, .405f, .31f),
+        [9] = Fixture(9, .265f, .25f),
+        [10] = Fixture(10, .58f, .25f, offsetZ: .015f),
+        [11] = Fixture(11, 1.13f, .76f, offsetX: .31f),
+        [33] = Fixture(33, .75f, .44f, offsetZ: .04f),
+        [Journey.LivingMarketSite] = Fixture(Journey.LivingMarketSite, .84f, .50f, offsetZ: -.07f),
+    };
     static bool Near(Vector2 p, float x, float z, float distance) =>
         Vector2.DistanceSquared(p, new(x, z)) < distance * distance;
 
     static bool Collides(Vector2 p, float clearance = BodyRadius)
     {
-        foreach (var (x, z, halfX, halfZ) in Structures)
-        {
-            var side = MathF.Max(0, MathF.Abs(p.X - x) - halfX);
-            var end = MathF.Max(0, MathF.Abs(p.Y - z) - halfZ);
-            if (side * side + end * end < clearance * clearance) return true;
-        }
-        // Landmarks reserve space for the props and their nearby interaction lanes.
+        foreach (var shape in Buildings)
+            if (shape.Contains(p, clearance)) return true;
+        foreach (var shape in TownFixtures.Values)
+            if (shape.Contains(p, clearance)) return true;
         for (int i = 12; i < Sites.Length; i++)
-            if (i != 13 && Near(p, Sites[i].X, Sites[i].Z, CampaignFootprint(i) + clearance)) return true;
+            if (i is not (13 or 33 or Journey.LivingMarketSite)
+                && Near(p, Sites[i].X, Sites[i].Z, CampaignFootprint(i) + clearance)) return true;
         foreach (var prop in ValeScenery.SolidProps)
             if (Near(p, prop.X, prop.Z, prop.GroundRadius + clearance)) return true;
         if (Near(p, -3.35f, -1.6f, .12f + clearance) || Near(p, 6.34f, 1.56f, .12f + clearance))
             return true;
-        // A thin rail runs between its posts along the west paddock.
-        if (p.X >= -19 - clearance && p.X <= -13.12f + clearance &&
-            MathF.Abs(p.Y - (-3.3f + .19f * MathF.Sin((p.X + 19) / .98f))) < .09f + clearance)
-            return true;
+        var posts = ValeScenery.PaddockPosts;
+        var fenceClearance = .10f + clearance;
+        if (p.X < posts[0].X - fenceClearance || p.X > posts[^1].X + fenceClearance
+            || MathF.Abs(p.Y - posts[0].Y) > .19f + fenceClearance) return false;
+        for (int i = 0; i < posts.Length; i++)
+        {
+            var post = posts[i];
+            if (Near(p, post.X, post.Y, fenceClearance)) return true;
+            if (i == 0) continue;
+            var span = posts[i - 1] - post;
+            var fraction = Math.Clamp(Vector2.Dot(p - post, span) / span.LengthSquared(), 0, 1);
+            var railClearance = .043f + clearance;
+            if (Vector2.DistanceSquared(p, post + span * fraction) < railClearance * railClearance) return true;
+        }
         return false;
     }
 
     internal static float CampaignFootprint(int site) => site switch
     {
         12 or 18 or 19 => .23f,
-        15 or 17 or 32 or 33 => .53f,
-        34 => .57f,
+        15 or 17 or 32 => .53f,
         _ => .40f,
     };
 
@@ -186,9 +237,18 @@ public static class Vale
         return false;
     }
 
+    static bool HitsBridgeRail(Vector2 point, bool built)
+    {
+        // The banks stay open at both ends. The broken deck only retains its two outer spans.
+        var along = MathF.Abs(point.X - 1.7f);
+        const float railReach = .08f + BodyRadius;
+        if (along > 4.13f + railReach || (!built && along < 2.15f - railReach)) return false;
+        return MathF.Abs(MathF.Abs(point.Y) - .962f) < railReach;
+    }
+
     public static bool CanStand(Vector2 p, bool built, Func<Vector2, bool> occupied = null)
     {
-        if (!HexWorld.InPlayArea(p) || occupied?.Invoke(p) == true) return false;
+        if (!HexWorld.InPlayArea(p) || occupied?.Invoke(p) == true || HitsBridgeRail(p, built)) return false;
         if (built && Deck(p)) return true;
         return WaterDepth(p, built) <= MaxWadeDepth && !Collides(p);
     }
@@ -252,14 +312,8 @@ public static class Vale
     static float InteractionInset(Vector2 target, Vector2 direction)
     {
         // Stop visibility checks at the object face, outside its player-radius margin.
-        if (Near(target, Sites[Journey.LivingMarketSite].X, Sites[Journey.LivingMarketSite].Z, .01f)) return .8f;
-        foreach (var (x, z, halfX, halfZ) in Structures)
-        {
-            if (!Near(target, x, z, .01f)) continue;
-            var side = (halfX + BodyRadius) / MathF.Abs(direction.X);
-            var end = (halfZ + BodyRadius) / MathF.Abs(direction.Y);
-            return MathF.Max(.72f, MathF.Min(side, end) + .035f);
-        }
+        foreach (var (site, shape) in TownFixtures)
+            if (Near(target, Sites[site].X, Sites[site].Z, .01f)) return shape.ReachInset(target, direction);
         return .72f;
     }
 
