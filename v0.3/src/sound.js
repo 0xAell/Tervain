@@ -112,7 +112,6 @@ export class Soundscape {
     this.recordedEffects = 0;
     this.synthesizedEffects = 0;
     this.footsteps = 0;
-    this.foot = null;
     this.oneShots = new Set();
     this.voiceBuffers = new Map();
     this.voiceStarts = 0;
@@ -218,7 +217,6 @@ export class Soundscape {
     } else {
       this.music.stop();
       this.stopWorldBark();
-      this.foot = null;
       for (const source of this.oneShots) source.stop(this.ctx.currentTime + 0.03);
       this.oneShots.clear();
       this.stopVoice();
@@ -498,16 +496,8 @@ export class Soundscape {
     }
   }
   footfall(state, gait, wet, surfaceAt) {
-    if (!this.ctx || this.muted || !this.playing || wet || state.speed < 0.30 ||
-      (gait.pose !== 'walk' && gait.pose !== 'run') || !gait.action) {
-      this.foot = null;
-      return;
-    }
-    // Walk and Run both plant at the middle and wrap of their authored clip cycle.
-    const planted = Math.floor(2 * gait.action.time / gait.action.getClip().duration) % 2;
-    const crossedContact = this.foot !== null && this.foot !== planted;
-    this.foot = planted;
-    if (!crossedContact) return;
+    const planted = gait.footContact;
+    if (!this.ctx || this.muted || !this.playing || wet || state.speed < 0.30 || planted == null) return;
     const material = surfaceAt(state);
     const key = 'step-' + material;
     const variation = [1, 0.94, 1.035, 0.977, 1.06][this.footsteps++ % 5];

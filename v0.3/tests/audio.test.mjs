@@ -164,3 +164,22 @@ test('quarry and herb trades use distinct contact foley on the world bus', async
   assert.ok(audio.playWorldCue('trade-herbs', { distance: 2 }));
   assert.deepEqual(hits.map(hit => [hit.buffer, hit.bus, hit.delay]), [[stone, worldGain, .62], [herbs, worldGain, 0]]);
 });
+
+test('footstep cues follow authored plants through midpoint, wrap and idle', async () => {
+  const { sampleFootContact } = await import('../src/models.js');
+  const gait = { action: { time: .43, getClip: () => ({ duration: 1 }) } };
+  sampleFootContact(gait, true);
+  assert.equal(gait.footContact, null);
+  gait.action.time = .51;
+  sampleFootContact(gait, true);
+  assert.equal(gait.footContact, 1);
+  sampleFootContact(gait, true);
+  assert.equal(gait.footContact, null);
+  gait.action.time = .01;
+  sampleFootContact(gait, true);
+  assert.equal(gait.footContact, 0);
+  sampleFootContact(gait, false);
+  assert.equal(gait.footContact, null);
+  sampleFootContact(gait, true);
+  assert.equal(gait.footContact, null);
+});

@@ -414,13 +414,8 @@ function updateLifeAudio(now) {
   })).filter(({ distance }) => distance < 10).sort((a, b) => a.distance - b.distance);
   sound.updateLivingAudio({ hour: life.hour, activity: Math.min(.8, neighbors.length / 7), encounter: encounter?.phase === 'active' });
   const wildlife = view.wildlife.drainCues();
-  let footfall;
-  for (const { person, distance } of neighbors) {
-    const step = Math.floor(person.strideDistance / (.58 * person.rig.scale.x));
-    if (!footfall && person.walking && step > (person.lastAudibleStep ?? step) && distance < 5.3)
-      footfall = person;
-    person.lastAudibleStep = step;
-  }
+  const footfall = neighbors.find(({ person, distance }) =>
+    person.walking && person.rig.userData.footContact != null && distance < 5.3)?.person;
   if (footfall && !encounter && now >= nextLivingStep) {
     const { x, z } = footfall.position;
     const surface = footSurface({ x, z, built: state.built, room: -1 });

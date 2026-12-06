@@ -517,6 +517,13 @@ export function placeholder(key, variant = 0) {
   return p;
 }
 
+// Walk and Run plant at the midpoint and wrap of their authored clips.
+export function sampleFootContact(gait, locomotion) {
+  const planted = locomotion ? Math.floor(2 * gait.action.time / gait.action.getClip().duration) % 2 : null;
+  gait.footContact = gait.plantedFoot != null && planted !== gait.plantedFoot ? planted : null;
+  gait.plantedFoot = planted;
+}
+
 export class Models {
   constructor(slots) {
     this.slots = slots;
@@ -627,6 +634,7 @@ export class Models {
           if (next.paused) next.time = workPhase * next.getClip().duration;
         }
         mixer.update(dt);
+        sampleFootContact(outer.userData, !!next && (next === actions.walk || next === actions.run));
       };
     }
     if (tracked) this.objects.push(outer);
