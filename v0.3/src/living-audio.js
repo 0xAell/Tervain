@@ -12,6 +12,8 @@ const phrases = {
     melody: [[69, 65, 64], [67, 64], [71, 69, 67], [65, 62]] },
   night: { tempo: 56, chords: [[50, 57, 62, 65], [53, 60, 65, 72], [48, 55, 60, 64], [50, 57, 62, 69]],
     melody: [[69], [], [67, 64], [62]] },
+  combat: { tempo: 108, chords: [[50, 57, 62, 65], [50, 57, 62, 67], [48, 55, 60, 65], [50, 57, 62, 69]],
+    melody: [[62, 65, 69], [67, 65, 62], [60, 64, 67], [69, 65]] },
 };
 
 export function valeMusicMode(hour) {
@@ -98,17 +100,16 @@ export class ValeMusic {
     if (!this.playing) return;
     const now = this.ctx.currentTime;
     const root = phrases[this.mode].chords[0][0];
-    this.note(root, now + .025, .62, .075);
-    this.note(root + 7, now + .23, .7, .065);
-    this.note(root + 12, now + .46, 1.18, .055, true);
+    for (const [index, interval] of [0, 7, 12, 16].entries())
+      this.note(root + 12 + interval, now + .08 + index * .11, 1.35 - index * .12, .078, index === 0);
   }
 
-  update({ hour, activity = 0, encounter = false, dialogue = false }) {
+  update({ hour, activity = 0, encounter = false, dialogue = false, indoors = false }) {
     if (!this.playing || !Number.isFinite(hour)) return;
     const now = this.ctx.currentTime;
-    const phase = valeMusicMode(hour);
+    const phase = encounter ? 'combat' : valeMusicMode(hour);
     const busy = clamp(Number.isFinite(activity) ? activity : 0, 0, 1);
-    const mix = `${phase}|${Math.round(busy * 4)}|${encounter}|${dialogue}`;
+    const mix = `${phase}|${Math.round(busy * 4)}|${encounter}|${dialogue}|${indoors}`;
     if (encounter !== this.encounter) {
       const entering = encounter && this.encounter === false;
       this.encounter = encounter;
@@ -120,7 +121,7 @@ export class ValeMusic {
     }
     if (mix !== this.mix) {
       this.mix = mix;
-      this.score.gain.setTargetAtTime((encounter ? .29 : .44 + busy * .10) * (dialogue ? .47 : 1), now, dialogue || encounter ? .16 : .62);
+      this.score.gain.setTargetAtTime((encounter ? .34 : indoors ? .36 : .44 + busy * .10) * (dialogue ? .47 : 1), now, dialogue || encounter ? .16 : .62);
       this.beds[0].level.gain.setTargetAtTime(phase === 'night' ? 0 : .63 - busy * .22, now, .86);
       this.beds[1].level.gain.setTargetAtTime(phase === 'night' ? .62 : 0, now, .86);
     }
@@ -130,10 +131,15 @@ export class ValeMusic {
     const beat = 60 / tempo, bar = this.bars++ % chords.length, chord = chords[bar];
     const at = this.next;
     this.mode = phase;
-    this.note(chord[0] - 12, at, beat * 3.9, .071, true);
-    const arpeggio = phase === 'night' ? [[1, .75], [2, 2.55]] : [[1, .1], [2, .65], [3, 1.32], [2, 2.2], [1, 3.18]];
+    this.note(chord[0] - 12, at, beat * (encounter ? 1.85 : 3.9), encounter ? .085 : .071, true);
+    if (encounter) this.note(chord[0] - 12, at + beat * 2, beat * 1.85, .072, true);
+    const arpeggio = phase === 'night'
+      ? [[1, .75], [2, 2.55]]
+      : encounter
+        ? [[1, .5], [2, 1.5], [1, 2.5], [3, 3.5]]
+        : [[1, .1], [2, .65], [3, 1.32], [2, 2.2], [1, 3.18]];
     for (const [interval, time] of arpeggio)
-      this.note(chord[interval], at + beat * time, beat * 1.8, .073 - interval * .007);
+      this.note(chord[interval], at + beat * time, beat * (encounter ? .95 : 1.8), .073 - interval * .007);
     if (!encounter) for (const [i, note] of melody[bar].entries())
       this.note(note, at + beat * (.51 + i * 1.12), beat * (phase === 'night' ? 2.8 : 1.44), .052);
     this.next += beat * 4;

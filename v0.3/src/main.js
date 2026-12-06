@@ -387,7 +387,7 @@ function refreshLiving(force = false, fresh = false) {
 function updateLifeAudio(now) {
   if (!life) return;
   if (state.room >= 0) {
-    sound.updateLivingAudio({ hour: life.hour, activity: 0, encounter: false });
+    sound.updateLivingAudio({ hour: life.hour, activity: 0, encounter: false, indoors: true });
     view.wildlife.drainCues();
     return;
   }
@@ -856,7 +856,7 @@ function pause() {
   closeDialogue();
   sound.pause();
   el('journal-time').textContent = core.ResidentClock();
-  showTownJournal(town, trackedJob, trackTownJob, openWriting);
+  showTownJournal(town, trackedJob, trackTownJob, openWriting, life?.actors);
   const shelter = core.HasRestShelter();
   for (const [id, block, label] of [
     ['short-rest', core.ShortRestBlock(), '1 hour · Spend a Hit Die'],
@@ -879,7 +879,7 @@ function trackTownJob(id) {
   } catch {
     // Tracking still works for the current session.
   }
-  showTownJournal(town, trackedJob, trackTownJob, openWriting);
+  showTownJournal(town, trackedJob, trackTownJob, openWriting, life?.actors);
   refreshHud();
 }
 function resume() {

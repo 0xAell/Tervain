@@ -101,11 +101,13 @@ test('spoken dialogue ducks the score while combat and victory schedule separate
   assert.ok(notes.every(([, start]) => start < 8.2));
 
   music.resolveEncounter();
-  assert.equal(notes.length, 5);
-  assert.ok(notes[4][0] > notes[3][0] && notes[3][0] > notes[2][0]);
+  assert.equal(notes.length, 6);
+  const cadence = notes.slice(2);
+  assert.ok(cadence.every(([pitch, start], i) => i === 0 ||
+    (pitch > cadence[i - 1][0] && start > cadence[i - 1][1])));
   music.playing = false;
   music.resolveEncounter();
-  assert.equal(notes.length, 5);
+  assert.equal(notes.length, 6);
 });
 
 test('village footsteps vary the recording and leave room for spoken dialogue', async () => {

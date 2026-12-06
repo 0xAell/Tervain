@@ -139,7 +139,7 @@ export class Soundscape {
       this.gain.connect(this.master);
       const filter = this.riverFilter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 1650;
+      filter.frequency.value = 1380;
       filter.Q.value = 0.55;
       const shelf = ctx.createBiquadFilter();
       shelf.type = 'highshelf';
