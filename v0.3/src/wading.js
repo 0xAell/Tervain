@@ -64,10 +64,10 @@ export class Wading {
     };
   }
 
-  impact(kind, state, depth, fallbackX, fallbackZ) {
-    const left = this.foot === 0;
-    const bone = this.feet[this.foot];
-    this.foot = 1 - this.foot;
+  impact(kind, state, depth, fallbackX, fallbackZ, foot = this.foot) {
+    const left = foot === 0;
+    const bone = this.feet[foot];
+    this.foot = 1 - foot;
     const facing = state.facing;
     const spread = left ? -0.14 : 0.14;
     const point = this.anchor.set(
@@ -91,7 +91,7 @@ export class Wading {
     return event;
   }
 
-  frame(state, dt, playing) {
+  frame(state, dt, playing, gait) {
     if (!playing) {
       this.reset();
       return null;
@@ -109,11 +109,18 @@ export class Wading {
       else if (speed > 0.15) event = this.impact('exit', state, this.depth, lastX, lastZ);
       this.stride = 0;
     } else if (wet && speed > 0.15 && distance < 2) {
-      this.stride += distance;
-      const strideLength = 0.51 - depth * 0.26;
-      if (this.stride >= strideLength) {
-        this.stride -= strideLength;
-        event = this.impact('step', state, depth, x, z);
+      if (gait?.plantedFoot != null) {
+        this.stride = 0;
+        if (gait.footContact != null)
+          event = this.impact('step', state, depth, x, z, 1 - gait.footContact);
+      } else if (!gait?.animate) {
+        // The fallback model has no animated feet.
+        this.stride += distance;
+        const strideLength = 0.51 - depth * 0.26;
+        if (this.stride >= strideLength) {
+          this.stride -= strideLength;
+          event = this.impact('step', state, depth, x, z);
+        }
       }
     }
     this.previousX = x;

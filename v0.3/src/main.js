@@ -1402,8 +1402,8 @@ function frame(now) {
       sound.splash(Math.hypot(dx, dz), right / 7);
     }
     if (playing && view.wadingEvent) {
-      const { kind, energy } = view.wadingEvent;
-      sound.wade(kind, energy);
+      const { kind, energy, x, z } = view.wadingEvent;
+      sound.wade(kind, energy, worldSoundAt({ x, z }).pan * 2);
     }
     if (playing) sound.footfall(state, view.hero.userData, view.wading.wet || !!view.wadingEvent, footSurface);
   }

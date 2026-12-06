@@ -1731,7 +1731,7 @@ export class ValeScene {
     // The Work clip lowers the hands halfway through. End each gather cycle at contact.
     const workPhase = pose === 'work' && s.gatherTool >= 0 ? (s.workFraction + .5) % 1 : undefined;
     this.hero.userData.animate?.(pose, dt * pace, workPhase);
-    this.wadingEvent = this.wading.frame(s, dt, playing);
+    this.wadingEvent = this.wading.frame(s, dt, playing, this.hero.userData);
     const guardTravel = Math.hypot(
       this.guard.position.x - s.guardX,
       this.guard.position.z - s.guardZ,

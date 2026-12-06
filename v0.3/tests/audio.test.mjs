@@ -183,3 +183,29 @@ test('footstep cues follow authored plants through midpoint, wrap and idle', asy
   sampleFootContact(gait, true);
   assert.equal(gait.footContact, null);
 });
+
+test('wading steps put the ripple on the planted boot and leave idle water quiet', async () => {
+  const { Group, Scene } = await import('three');
+  const { Wading, wadingUniforms } = await import('../src/wading.js');
+  const hero = new Group();
+  for (const [side, x] of [['L', -.16], ['R', .16]]) {
+    const foot = new Group();
+    foot.name = 'Foot' + side;
+    foot.position.x = x;
+    hero.add(foot);
+  }
+  const wading = new Wading(new Scene(), { WaterDepth: () => .3 }, hero,
+    { material: { uniforms: wadingUniforms() } }, { matches: true });
+  const state = { x: 0, z: 0, speed: 2, facing: 0, waterDepth: .3 };
+  assert.equal(wading.frame(state, 1 / 60, true)?.kind, 'enter');
+  const gait = { animate() {}, plantedFoot: 1, footContact: null };
+  assert.equal(wading.frame({ ...state, z: .45 }, 1 / 60, true, gait), null);
+  gait.footContact = 1;
+  const left = wading.frame({ ...state, z: .48 }, 1 / 60, true, gait);
+  assert.equal(left.kind, 'step');
+  assert.equal(left.x, -.16);
+  gait.plantedFoot = gait.footContact = 0;
+  assert.equal(wading.frame({ ...state, z: .51 }, 1 / 60, true, gait).x, .16);
+  assert.equal(wading.frame({ ...state, z: .51, speed: 0 }, 1 / 60, true, gait), null);
+  assert.equal(wading.snapshot.steps, 2);
+});

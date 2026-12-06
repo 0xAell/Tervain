@@ -501,7 +501,7 @@ export class Soundscape {
     const material = surfaceAt(state);
     const key = 'step-' + material;
     const variation = [1, 0.94, 1.035, 0.977, 1.06][this.footsteps++ % 5];
-    const options = { gain: clamp(state.speed / 4.55, 0.54, 1), rate: variation, pan: planted ? 0.075 : -0.075 };
+    const options = { gain: clamp(state.speed / 4.55, 0.54, 1), rate: variation, pan: planted ? -0.075 : 0.075 };
     if (this.playRecording(key, options)) return;
     let buffer = this.combatBuffers.get(key);
     if (!buffer) {
@@ -531,21 +531,24 @@ export class Soundscape {
     source.start();
     this.splashCount++;
   }
-  wade(kind, energy = 1) {
+  wade(kind, energy = 1, pan = 0) {
     if (!this.ctx || this.muted || !this.playing) return;
     const effect = this.wadeBuffers.get(kind);
     if (!effect || !Number.isFinite(energy)) return;
     const force = Math.max(0, Math.min(1, energy));
     const source = this.ctx.createBufferSource(),
-      level = this.ctx.createGain();
+      level = this.ctx.createGain(),
+      stereo = this.ctx.createStereoPanner();
     const variation = [0.97, 1.035, 0.945, 1.07][this.wadeCount % 4];
     source.buffer = effect.buffer;
     source.playbackRate.value = variation * (1.02 - 0.07 * force);
     level.gain.value = effect.gain * (0.46 + 0.54 * force);
-    source.connect(level).connect(this.waterGain);
+    stereo.pan.value = clamp(pan, -.12, .12);
+    source.connect(level).connect(stereo).connect(this.waterGain);
     source.onended = () => {
       source.disconnect();
       level.disconnect();
+      stereo.disconnect();
     };
     source.start();
     this.wadeCount++;
