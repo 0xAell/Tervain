@@ -100,7 +100,7 @@ function initiativeEntry(side) {
 }
 
 function updateActor(entry, actor, active) {
-  const values = [actor.name, actor.initiative, actor.hp, actor.maxHp, actor.ac, actor.equipment, actor.athletics, active].join('|');
+  const values = [actor.name, actor.initiative, actor.hp, actor.maxHp, actor.ac, actor.equipment, actor.athletics, actor.initiativeRoll, actor.initiativeModifier, active].join('|');
   if (entry.values === values) return;
   entry.values = values;
   const side = entry.item.dataset.combatant;
@@ -112,7 +112,12 @@ function updateActor(entry, actor, active) {
   }
   write(entry.name, actor.name);
   write(entry.initiative, String(actor.initiative));
-  entry.initiative.setAttribute('aria-label', `Initiative ${actor.initiative}`);
+  const modifier = actor.initiativeModifier;
+  const initiative = Number.isInteger(actor.initiativeRoll) && Number.isInteger(modifier)
+    ? `Initiative · d20 ${actor.initiativeRoll} ${modifier < 0 ? '−' : '+'} ${Math.abs(modifier)} = ${actor.initiative}`
+    : `Initiative ${actor.initiative}`;
+  entry.initiative.title = initiative;
+  entry.initiative.setAttribute('aria-label', initiative);
   write(entry.stats, `${actor.hp}/${actor.maxHp} HP · ${actor.ac} AC`);
   entry.stats.setAttribute('aria-label', `${actor.hp} of ${actor.maxHp} hit points, armor class ${actor.ac}`);
   write(entry.equipment, actor.equipment || '');
@@ -232,7 +237,7 @@ function contextFor(encounter, playerTurn, move) {
     if (player.stable) return 'Stable at 0 HP.';
     return `Death saves · ${player.deathSuccesses ?? 0} succeeded, ${player.deathFailures ?? 0} failed.`;
   }
-  if (!playerTurn) return '';
+  if (!playerTurn) return enemy.name + ' is taking a turn.';
   if (moving) return 'Moving…';
   if (move) return `Move ${move.hexes} ${move.hexes === 1 ? 'hex' : 'hexes'} · ${player.remainingHexes - move.hexes} left` +
     (move.provokes ? ' · Provokes a reaction attack' : '');
@@ -393,7 +398,7 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
     if (result) resolutionTimer = setTimeout(() => showResolution(null), 2600);
   }
 
-  function update(encounter, loot = null) {
+  function update(encounter, loot = null, restored = false) {
     availableLoot = loot;
     const previous = displayed;
     displayed = encounter;
@@ -482,7 +487,10 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
     write(actions.retry.label, encounter.recoverLabel || 'Get back up');
     updateContext();
 
-    if (previous?.phase === 'active') {
+    if (active && !restored && previous?.phase !== 'active') {
+      const first = encounter.order[0] === 'player' ? 'You act first.' : enemy.name + ' acts first.';
+      showResolution({ text: 'Initiative · ' + first, tone: 'neutral' });
+    } else if (previous?.phase === 'active') {
       const lastId = previous.effects?.at(-1)?.id ?? 0;
       const fresh = (encounter.effects ?? []).filter(({ id }) => id > lastId);
       const effect = fresh.at(-1);

@@ -13,7 +13,8 @@ public sealed record SavedTalkCheck(int Site, int Roll);
 internal sealed record TalkRoll(int Roll, int Modifier, int Dc, int Total, bool Success);
 internal sealed record CombatActorView(string Name, int Hp, int MaxHp, int Ac, int Initiative, bool Action,
     bool Reaction, int RemainingHexes, bool Prone = false, bool Stable = false, bool Dead = false,
-    int DeathSuccesses = 0, int DeathFailures = 0, bool Grappled = false, string Equipment = "", int Athletics = 0)
+    int DeathSuccesses = 0, int DeathFailures = 0, bool Grappled = false, string Equipment = "", int Athletics = 0,
+    int? InitiativeRoll = null, int? InitiativeModifier = null)
 {
     public int RemainingFeet => RemainingHexes * DndEncounter.HexFeet;
 }
@@ -604,17 +605,21 @@ public sealed partial class Journey
             return new CombatSpellView(spell.Id, spell.Name, spell.Level, spell.RangeHexes,
                 spell.TargetsSelf ? "self" : "enemy", spell.Summary, reason == null, reason);
         }).ToArray();
+        int playerInitiativeBonus = battle.InitiativeBonus(DndSide.Player);
+        int enemyInitiativeBonus = battle.InitiativeBonus(DndSide.Sentinel);
         var view = new CombatView(phase,
             playerTurn ? "player" : "enemy", battle.Round,
-            battle.PlayerInitiative >= battle.SentinelInitiative ? ["player", "enemy"] : ["enemy", "player"],
+            battle.First == DndSide.Player ? ["player", "enemy"] : ["enemy", "player"],
             new("Traveler", Hp, DndEncounter.PlayerMaxHp, battle.TravelerArmor, battle.PlayerInitiative,
                 playerTurn && battle.ActionAvailable && Hp > 0, battle.PlayerReaction, playerTurn ? battle.TravelHexes(DndSide.Player) : 0,
                 battle.PlayerProne, battle.PlayerStable, battle.PlayerDead, battle.DeathSuccesses, battle.DeathFailures,
-                battle.OpponentHolding, battle.TravelerEquipment, battle.TravelerAthletics),
+                battle.OpponentHolding, battle.TravelerEquipment, battle.TravelerAthletics,
+                battle.PlayerInitiative - playerInitiativeBonus, playerInitiativeBonus),
             new(battle.OpponentName, battle.OpponentHp, battle.OpponentMaxHp, battle.OpponentArmor, battle.SentinelInitiative,
                 !playerTurn && battle.ActionAvailable, battle.SentinelReaction, playerTurn ? 0 : battle.TravelHexes(DndSide.Sentinel),
                 Prone: battle.OpponentSubdued, Stable: battle.OpponentSubdued, Dead: battle.OpponentHp == 0 && !battle.OpponentSubdued,
-                Grappled: battle.PlayerHolding, Equipment: battle.OpponentEquipment, Athletics: battle.OpponentAthletics),
+                Grappled: battle.PlayerHolding, Equipment: battle.OpponentEquipment, Athletics: battle.OpponentAthletics,
+                InitiativeRoll: battle.SentinelInitiative - enemyInitiativeBonus, InitiativeModifier: enemyInitiativeBonus),
             melee, CombatMoving,
             battle.Events.Select(e => e.Message).ToArray(), combatHint, ReachableCombatCells(),
             battle.SpellSlots, DndEncounter.MaxSpellSlots,

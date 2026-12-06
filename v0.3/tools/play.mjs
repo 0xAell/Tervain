@@ -1559,6 +1559,10 @@ try {
   await continueSpells();
   await spellPage.locator('#combat-latest').filter({ hasText: 'No cart crosses until the flood bell.' })
     .waitFor({ timeout: routeTimeout });
+  await spellPage.locator('#combat-latest').filter({ hasText: 'Initiative · You act first.' }).waitFor();
+  const initiatives = await spellPage.evaluate(() => [...document.querySelectorAll('.combat-actor-initiative')]
+    .map(node => node.title));
+  assert.ok(initiatives.every(label => /^Initiative · d20 \d+ [−+] \d+ = \d+$/.test(label)));
   // The warning is the only speech when this saved traveler enters initiative.
   // Check the durable play count separately from the short-lived caption.
   await spellPage.waitForFunction(() => tervainQA.audio.voice.starts === 1, null, { timeout: routeTimeout });
@@ -1630,6 +1634,7 @@ try {
   await continueSpells();
   await spellPage.waitForFunction(() => tervainQA.encounter?.spellSlots === 1);
   assert.equal(await spellPage.evaluate(() => tervainQA.audio.voice.starts), 0, 'A restored encounter does not replay the warning');
+  assert.ok(await spellPage.locator('#combat-latest').isHidden(), 'Resume does not announce initiative again');
   assert.equal(await spellPage.evaluate(() => tervainQA.combatEffects.started), 0, 'Reload restores the spent slot without replaying its effect');
   assert.equal(await spellPage.evaluate(() => tervainQA.encounter.player.action), false);
   await spellPage.locator('#world').focus();

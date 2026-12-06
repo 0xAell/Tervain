@@ -593,7 +593,7 @@ function refreshCombat({ restored = false } = {}) {
     keys.clear();
     showStatus('');
   }
-  combatUI.update(encounter, victoryLoot());
+  combatUI.update(encounter, victoryLoot(), restored);
 }
 function victoryLoot() {
   if (encounter?.phase !== 'victory') return null;

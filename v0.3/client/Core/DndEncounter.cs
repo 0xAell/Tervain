@@ -143,6 +143,7 @@ public sealed class DndEncounter
     public int Round { get; private set; } = 1;
     public int PlayerInitiative { get; private set; }
     public int SentinelInitiative { get; private set; }
+    internal int InitiativeBonus(DndSide actor) => actor == DndSide.Player ? PlayerDexterity : stats.Dexterity;
     public DndSide First => PlayerInitiative >= SentinelInitiative ? DndSide.Player : DndSide.Sentinel;
     public int PlayerHp { get; private set; }
     public int SentinelHp { get; private set; }
@@ -214,8 +215,8 @@ public sealed class DndEncounter
         PlayerHp = Math.Clamp(playerHp, 0, PlayerMaxHp);
         PlayerProne = PlayerHp == 0;
         PlayerReaction = PlayerHp > 0;
-        PlayerInitiative = Initiative(DndSide.Player, PlayerDexterity);
-        SentinelInitiative = Initiative(DndSide.Sentinel, stats.Dexterity);
+        PlayerInitiative = Initiative(DndSide.Player);
+        SentinelInitiative = Initiative(DndSide.Sentinel);
         StartTurn(First);
     }
 
@@ -521,8 +522,9 @@ public sealed class DndEncounter
         ActionAvailable = awake;
     }
 
-    int Initiative(DndSide actor, int dexterity)
+    int Initiative(DndSide actor)
     {
+        int dexterity = InitiativeBonus(actor);
         int roll = Roll(20), total = roll + dexterity;
         Record("initiative", actor, $"{Name(actor)} rolls initiative. {roll} + {dexterity} = {total}.",
             roll: roll, bonus: dexterity, total: total);
