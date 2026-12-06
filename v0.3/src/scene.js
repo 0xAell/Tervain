@@ -927,7 +927,7 @@ export class ValeScene {
     this.objectHighlight = makeObjectHighlight(focusTones);
     this.destinationMark = makeTargetMark(scene, groundAt, environment.paper, false);
     this.combatArea = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({
-      color: '#bbddd1', transparent: true, opacity: 0.34, depthWrite: false,
+      color: pigment('Foam'), transparent: true, opacity: 0.36, depthWrite: false,
     }));
     this.combatArea.visible = false;
     this.combatArea.renderOrder = 2;
@@ -1598,6 +1598,12 @@ export class ValeScene {
     this.warning.visible = !!sentinelFighting && this.guard.visible && s.guardHealth > 0 && s.guardPhase === 1;
     this.warning.position.copy(this.guard.position);
     this.warning.position.y += 0.09;
+    if (this.warning.visible) {
+      this.warning.material.opacity = this.river.reduced.matches ? 0.78 : 0.66 + 0.16 * Math.sin(this.t * 5.2);
+    }
+    if (this.combatArea.visible) {
+      this.combatArea.material.opacity = this.river.reduced.matches ? 0.36 : 0.32 + 0.08 * Math.sin(this.t * 2.4);
+    }
     this.fixed.visible = !!s.built;
     this.broken.visible = !s.built;
     this.updateDestination(s, dt, playing);

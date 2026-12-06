@@ -26,7 +26,9 @@ dialog.vale-dialogue {
   align-items: baseline;
   justify-content: space-between;
   gap: .25rem .75rem;
-  margin-bottom: .4rem;
+  margin-bottom: .45rem;
+  padding-bottom: .35rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--vale-glass-line) 75%, transparent);
 }
 
 .vale-dialogue h2 {
@@ -77,10 +79,10 @@ dialog.vale-dialogue {
 .vale-dialogue #dialogue-check {
   color: var(--gold);
   margin: .5rem 0 0;
-  padding: .28rem .45rem;
-  border: 1px solid color-mix(in srgb, currentColor 42%, transparent);
+  padding: .28rem .5rem;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
   border-radius: var(--vale-control-radius);
-  background: color-mix(in srgb, currentColor 12%, transparent);
+  background: color-mix(in srgb, var(--vale-depth) 64%, transparent);
   font: 650 .78rem/1.35 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }

@@ -65,6 +65,11 @@ const surfacePatterns = {
     float fade=1.-smoothstep(.12,.46,fwidth(fiber));
     float seam=(1.-smoothstep(.0,.12+fwidth(row),fract(row)))*(1.-smoothstep(.15,.5,fwidth(row)));
     diffuseColor.rgb*=1.+.038*cos(fiber*6.283)*fade-.085*seam;`,
+  plaster: `
+    float sweep=p.y*3.4+sin(p.x*2.9-p.z*2.7)*.35;
+    float stipple=sin(p.x*13.7+p.z*11.3)*cos(p.y*12.1-p.x*5.4);
+    float nearView=1.-smoothstep(.14,.48,length(fwidth(p.xz)));
+    diffuseColor.rgb*=1.+(.022*sin(sweep*4.2)+.014*stipple)*nearView;`,
 };
 
 export function dressSurface(material, roofed = false) {
@@ -93,8 +98,15 @@ export function dressSurface(material, roofed = false) {
   let pattern;
   if (roofed && (s === 'Shingle' || s === 'Slate')) pattern = 'shingle';
   else if (roofed && s === 'Thatch') pattern = 'thatch';
-  else if (['Wood', 'WoodLight', 'WoodDark', 'Driftwood'].includes(s)) pattern = 'timber';
-  else if (['Schist', 'Stone', 'Cobble', 'Sandstone'].includes(s)) pattern = 'mineral';
+  else if (['Wood', 'WoodLight', 'WoodDark', 'Driftwood', 'Bark', 'BarkPine'].includes(s))
+    pattern = 'timber';
+  else if (
+    ['Schist', 'Stone', 'StoneDark', 'Cobble', 'Sandstone', 'SandstoneDeep', 'Slate', 'SlateLight', 'CaveStone'].includes(
+      s,
+    )
+  )
+    pattern = 'mineral';
+  else if (['Plaster', 'PlasterWarm'].includes(s)) pattern = 'plaster';
   if (!pattern) return material;
   material.customProgramCacheKey = () => 'vale-' + pattern;
   material.onBeforeCompile = (shader) => {
