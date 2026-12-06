@@ -90,6 +90,15 @@ export class ValeMusic {
     this.notes++;
   }
 
+  resolveEncounter() {
+    if (!this.playing) return;
+    const now = this.ctx.currentTime;
+    const root = phrases[this.mode].chords[0][0];
+    this.note(root, now + .025, .62, .075);
+    this.note(root + 7, now + .23, .7, .065);
+    this.note(root + 12, now + .46, 1.18, .055, true);
+  }
+
   update({ hour, activity = 0, encounter = false, dialogue = false }) {
     if (!this.playing || !Number.isFinite(hour)) return;
     const now = this.ctx.currentTime;

@@ -367,6 +367,9 @@ export class Soundscape {
     this.lastEffect = key;
     return true;
   }
+  resolveEncounter() {
+    this.music?.resolveEncounter();
+  }
   updateLivingAudio(environment) {
     this.music?.update({ ...environment, dialogue: !!this.voice });
   }

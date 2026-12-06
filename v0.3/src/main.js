@@ -511,6 +511,8 @@ function refreshCombat({ restored = false } = {}) {
   const previous = encounter;
   encounter = JSON.parse(core.Encounter());
   view.setCombatArea(encounter?.cells ?? []);
+  if (!restored && previous?.phase === 'active' && encounter?.phase === 'victory')
+    sound.resolveEncounter();
   if (!restored && encounter) {
     const lastEffect = previous?.effects?.at(-1)?.id ?? 0;
     const point = encounter.residentSite >= 0
