@@ -188,6 +188,14 @@ internal static class DndEncounterChecks
             Vale.RangedCoverBonus(deepCoverCaster, deepCoverTarget, true, null) == 5,
             "Vale terrain provides half and three-quarters cover while keeping a clear line to the target");
 
+        var railCaster = new System.Numerics.Vector2(6, 2);
+        var railTarget = new System.Numerics.Vector2(5.5f, 0);
+        check(Vale.CanStand(railCaster, true) && Vale.CombatLineOfSight(railCaster, railTarget, true) &&
+            Vale.RangedCoverBonus(railCaster, railTarget, true, null) == 2,
+            "the visible bridge handrail grants partial cover without blocking the shot");
+        check(Vale.RangedCoverBonus(new(1.7f, 0), railTarget, true, null) == 0,
+            "shooting along the open bridge deck does not grant handrail cover");
+
         var bolt = DndEncounter.Spells.Single(spell => spell.Spell == GuidingBolt);
         foreach (int cover in new[] { 2, 5 })
         {

@@ -299,9 +299,32 @@ public static class Vale
 
     // Compare chest and waist sight lines only after the ordinary attack ray is clear.
     internal static int RangedCoverBonus(Vector2 from, Vector2 target, bool built, Func<Vector2, bool> occupied,
-        float eyeHeight = .90f) =>
-        !CombatLineOfSight(from, target, built, occupied, eyeHeight, targetHeight: .66f) ? 5 :
-        !CombatLineOfSight(from, target, built, occupied, eyeHeight, targetHeight: .43f) ? 2 : 0;
+        float eyeHeight = .90f)
+    {
+        if (!CombatLineOfSight(from, target, built, occupied, eyeHeight, targetHeight: .66f)) return 5;
+        return !CombatLineOfSight(from, target, built, occupied, eyeHeight, targetHeight: .43f) ||
+            BridgeRailScreens(from, target, built, eyeHeight) ? 2 : 0;
+    }
+
+    static bool BridgeRailScreens(Vector2 from, Vector2 target, bool built, float eyeHeight)
+    {
+        float across = target.Y - from.Y;
+        if (MathF.Abs(across) < .001f) return false;
+        float origin = Surface(from, built) + eyeHeight;
+        float targetGround = Surface(target, built);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float fraction = (side * .962f - from.Y) / across;
+            if (fraction <= 0 || fraction >= 1) continue;
+            float along = MathF.Abs(float.Lerp(from.X, target.X, fraction) - 1.7f);
+            if (along > 4.13f || (!built && along < 2.15f)) continue;
+            // The authored handrail sits above the deck and rises toward the two outer posts.
+            float rail = 1.20f + .14f * Math.Clamp((along - 2.15f) / 1.98f, 0, 1);
+            if (float.Lerp(origin, targetGround + .90f, fraction) >= rail - .045f &&
+                float.Lerp(origin, targetGround + .43f, fraction) <= rail + .045f) return true;
+        }
+        return false;
+    }
 
     public static bool InReach(Vector2 from, Vector2 target, float reach, bool built, Func<Vector2, bool> occupied = null)
     {
