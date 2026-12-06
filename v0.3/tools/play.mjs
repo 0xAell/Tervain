@@ -758,10 +758,21 @@ async function checkFreightCart() {
     });
     await page.goto(base.href);
     await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
-    await page.waitForFunction(() => tervainQA.playing && tervainQA.freightCart?.sacks === 2 &&
-      Math.abs(tervainQA.freightCart.wheelTurn) > 1, null, { timeout: routeTimeout });
+    await page.waitForFunction(() => {
+      const freight = tervainQA.freightCart;
+      const axle = freight?.axle;
+      const carter = tervainQA.livingPositions.find(actor => actor.id === 'freighter');
+      return tervainQA.playing && freight?.sacks === 2 && axle && carter &&
+        Math.abs(freight.wheelTurn) > 1 && Math.hypot(axle.x - carter.x, axle.z - carter.z) > .8 &&
+        Math.abs(axle.z - carter.z) < .15 && Math.abs(axle.crossSlope) < .05;
+    }, null, { timeout: routeTimeout });
     await snap(page, 'assembly-freight-handcart');
-    console.log('Two sacks ride on the moving Assembly handcart and its wheels roll along the road.');
+    await page.waitForFunction(() => {
+      const carter = tervainQA.livingPositions.find(actor => actor.id === 'freighter');
+      const axle = tervainQA.freightCart?.axle;
+      return carter && axle && carter.x < -1.7 && axle.x - carter.x > .65 && Math.abs(axle.z - carter.z) < .2;
+    }, null, { timeout: routeTimeout });
+    console.log('Two sacks ride on the Assembly handcart as it rolls behind Brin across the bridge.');
   } finally {
     await context.close();
   }

@@ -558,17 +558,19 @@ function movePerson(core, entry, state, bodies, targetX, targetZ, dt) {
 
 const freightWheel = new T.CylinderGeometry(1, 1, 1, 10);
 const freightWheelRadius = .25;
+const freightDrawbarLength = .98;
+const freightAxleWidth = .82;
 
 function freightHandcart(parent) {
   const cart = new T.Group();
-  cart.position.z = -.98;
+  cart.position.z = -freightDrawbarLength;
   box(cart, 'Wood', 0, .31, 0, .65, .10, .82);
   for (const x of [-.30, .30]) {
     box(cart, 'WoodDark', x, .44, 0, .055, .18, .80);
     beam(cart, 'WoodDark', [x, .27, -.03], [x * .55, .56, .88], .045);
   }
   box(cart, 'WoodDark', 0, .23, 0, .87, .055, .055);
-  const wheels = [-.41, .41].map(x => {
+  const wheels = [-freightAxleWidth / 2, freightAxleWidth / 2].map(x => {
     const hub = new T.Group();
     hub.position.set(x, freightWheelRadius, 0);
     hub.rotation.z = Math.PI / 2;
@@ -592,7 +594,42 @@ function freightHandcart(parent) {
   });
   paintLivingParts(cart);
   parent.add(cart);
-  return { wheels, sacks };
+  return { cart, wheels, sacks, trail: [], axle: null };
+}
+
+function updateFreightCart(freight, position, carrierYaw, core) {
+  const { cart, wheels, trail } = freight;
+  if (!trail.length) {
+    trail.push({ x: position.x - Math.sin(carrierYaw) * freightDrawbarLength,
+      z: position.z - Math.cos(carrierYaw) * freightDrawbarLength, distance: 0 });
+    trail.push({ x: position.x, z: position.z, distance: freightDrawbarLength });
+  }
+  const last = trail.at(-1);
+  const step = Math.hypot(position.x - last.x, position.z - last.z);
+  if (step >= .02) trail.push({ x: position.x, z: position.z, distance: last.distance + step });
+  const rearDistance = last.distance + step - freightDrawbarLength;
+  while (trail.length > 2 && trail[1].distance <= rearDistance) trail.shift();
+  const [a, b] = trail;
+  const fraction = T.MathUtils.clamp((rearDistance - a.distance) / (b.distance - a.distance), 0, 1);
+  const x = T.MathUtils.lerp(a.x, b.x, fraction);
+  const z = T.MathUtils.lerp(a.z, b.z, fraction);
+  const dx = x - position.x, dz = z - position.z;
+  const yaw = Math.hypot(dx, dz) > .04 ? Math.atan2(-dx, -dz) : freight.axle?.yaw ?? carrierYaw;
+  const sideX = Math.cos(yaw) * freightAxleWidth / 2;
+  const sideZ = -Math.sin(yaw) * freightAxleWidth / 2;
+  const left = core.LivingSurface(x - sideX, z - sideZ);
+  const right = core.LivingSurface(x + sideX, z + sideZ);
+  const height = (left + right) / 2;
+  const crossSlope = Math.atan2(right - left, freightAxleWidth);
+  const cos = Math.cos(carrierYaw), sin = Math.sin(carrierYaw);
+  cart.position.set(cos * dx - sin * dz, height - position.y, sin * dx + cos * dz);
+  cart.rotation.set(0, yaw - carrierYaw, crossSlope, 'YXZ');
+  if (freight.axle) {
+    const rotation = Math.hypot(x - freight.axle.x, z - freight.axle.z) / freightWheelRadius;
+    for (const wheel of wheels) wheel.rotation.y -= rotation;
+  }
+  freight.axle = { x, z, yaw, height, crossSlope };
+
 }
 
 export class LivingCast {
@@ -690,6 +727,10 @@ export class LivingCast {
         entry.strideDistance = entry.barkTime = entry.talkHold = entry.passHold = entry.sepCooldown = entry.stallTime = 0;
         entry.replan = 0;
         entry.needsPlacement = true;
+        if (entry.freight) {
+          entry.freight.trail.length = 0;
+          entry.freight.axle = null;
+        }
         entry.built = undefined;
         entry.position.set(actor.x, this.core.LivingSurface(actor.x, actor.z), actor.z);
         entry.group.rotation.y = actor.yaw;
@@ -757,8 +798,6 @@ export class LivingCast {
       const direction = (shooting || pausingToChat) ? null : movePerson(this.core, entry, state, bodies, targetX, targetZ, dt);
       const displacement = Math.hypot(pos.x - oldX, pos.z - oldZ);
       entry.strideDistance += displacement;
-      if (entry.freight)
-        for (const wheel of entry.freight.wheels) wheel.rotation.y -= displacement / freightWheelRadius;
       const speed = dt > 0 ? displacement / dt : 0;
       const traveling = entry.walking = direction !== null && speed > .02;
       const { resting, working } = entry;
@@ -787,6 +826,7 @@ export class LivingCast {
         }
       }
       group.rotation.y += Math.atan2(Math.sin(yaw - group.rotation.y), Math.cos(yaw - group.rotation.y)) * smoothing;
+      if (entry.freight) updateFreightCart(entry.freight, pos, group.rotation.y, this.core);
       proxy.position.set(pos.x, pos.y + proxy.scale.y * .69, pos.z);
       rig.rotation.z = T.MathUtils.lerp(rig.rotation.z, resting ? -Math.PI * .46 : 0, smoothing);
       rig.position.y = Math.abs(Math.sin(rig.rotation.z)) * .24;

@@ -1557,6 +1557,7 @@ async function open() {
         return entry?.group.visible && entry.freight ? {
           sacks: entry.freight.sacks.filter(sack => sack.visible).length,
           wheelTurn: entry.freight.wheels[0].rotation.y,
+          axle: entry.freight.axle,
         } : null;
       },
       get doors() { return view.doors.map(({ marker, ...door }) => door); },
