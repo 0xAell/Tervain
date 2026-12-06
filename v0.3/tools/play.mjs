@@ -325,17 +325,22 @@ async function checkMarketRestitution() {
     await follow('Westbank market');
     await stall.waitFor({ timeout: routeTimeout });
     assert.equal(await bread.isDisabled(), true);
-    assert.match(await stall.getByRole('status').textContent(), /violence complaint/);
+    const restriction = stall.locator('#market-restriction');
+    assert.equal(await restriction.isVisible(), true);
+    assert.match(await restriction.textContent(), /violence complaint/);
     await stall.getByRole('button', { name: 'Close market' }).click();
     await follow('The Westbank record');
     await page.waitForFunction(() => tervainQA.town.jobs.find(job => job.id === 'westbank-justice')?.status === 'complete',
       null, { timeout: routeTimeout });
     await follow('Westbank market');
     await stall.waitFor({ timeout: routeTimeout });
-    assert.equal(await stall.getByRole('status').count(), 0);
+    assert.equal(await restriction.isHidden(), true);
     await bread.click();
     await page.waitForFunction(() => tervainQA.state.timber === 8 && tervainQA.world.inventory.some(row => row.id === 'bread'));
-    console.log('Nella resumes trading after public restitution through the notice board.');
+    const receipt = stall.locator('#market-receipt');
+    assert.equal(await receipt.getAttribute('data-outcome'), 'trade');
+    assert.match(await receipt.textContent(), /oat loaf.*1 timber/i);
+    console.log('Nella resumes trading after public restitution and confirms the price in the market receipt.');
   } finally {
     await context.close();
   }
