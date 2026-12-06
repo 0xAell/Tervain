@@ -351,6 +351,7 @@ function refreshLiving(force = false, fresh = false) {
   view.livingCast.update(life, fresh || state.room >= 0);
   view.equipSupporter(life.supporter?.id);
   view.townSites.get(34)?.setStock(life.goods, life.commonLoafReserved);
+  view.townSites.get(33)?.setVigil(life.actors.some(actor => actor.id === 'priest' && actor.condition === 'In mourning'));
   view.syncOvenFire(life.fuel);
   marketPanel?.update(life, state.timber);
   const occurrences = new Map();
@@ -1510,6 +1511,7 @@ async function open() {
       },
       get world() { return world; },
       get living() { return life; },
+      get vigilLit() { return !!view.townSites.get(33)?.vigilLit; },
       get livingPositions() {
         return view.livingCast.visibleEntries().map(({ actor, group, radius }) => ({
           id: actor.id, x: group.position.x, z: group.position.z, radius,

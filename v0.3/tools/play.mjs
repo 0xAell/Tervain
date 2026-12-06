@@ -411,7 +411,44 @@ async function checkPartialCombatLoot() {
   }
 }
 
+async function checkShrineVigil() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => {
+      const key = 'tervain:0.3:reed-crossing:1';
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+        Version: 9, X: -13.55, Z: 5.9, Hp: 12, Town: { Briefed: true },
+        ResidentClock: { Hours: 36, LastLongRest: -100, Locations: [] },
+        Residents: { Entries: [{ Site: 5, Dead: true }],
+          Reports: [{ Victim: 5, Reporter: 6, Crime: 'killing', ReportAt: 17, Filed: true }] },
+      }));
+    });
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.waitForFunction(() => tervainQA.vigilLit && tervainQA.livingPositions.some(actor => actor.id === 'priest'));
+    const mira = await page.evaluate(() => {
+      const person = tervainQA.livingPositions.find(actor => actor.id === 'priest');
+      for (const height of [.85, .53, 1.05, .25]) {
+        const at = tervainQA.projectWorld(person.x, person.z, height);
+        if (document.elementFromPoint(...at)?.id === 'world' && tervainQA.pick(...at)?.livingId === 'priest') return at;
+      }
+      return null;
+    });
+    assert.ok(mira, 'Mira is selectable beside the candle');
+    await page.mouse.click(...mira, { button: 'right' });
+    await page.locator('#status').filter({ hasText: 'I read the name on the board this morning.' }).waitFor();
+    assert.equal(await page.evaluate(() => tervainQA.living.events.filter(event => event.kind === 'vigil').length), 1);
+    await snap(page, 'westbank-shrine-vigil');
+    console.log('Mira is present at the lit shrine and speaks about the public death notice.');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await checkShrineVigil();
   await checkPartialCombatLoot();
   await checkTouchReactionPreview();
   await checkMarketRestitution();

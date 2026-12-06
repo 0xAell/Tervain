@@ -187,8 +187,20 @@ function threefoldShrine() {
   beam(stone, 'IronDark', [0, armY, -.015], [0, armY, lampZ], .034);
   beam(stone, 'IronDark', [0, armY, lampZ], [0, lampY + .24 * lampSize, lampZ], .023);
   const light = lantern(object, 0, lampY, lampZ, lampSize);
-  object.add(stone, offerings);
-  return { object, lamp: light, batches: [stone, offerings], radius: .78, height: 1.65, bounds: [1.55, 1.56, .92] };
+  const candle = root();
+  box(candle, 'Bronze', .16, .215, .32, .135, .03, .13);
+  box(candle, 'WoodLight', .16, .29, .32, .07, .13, .07);
+  const flame = box(candle, 'Bronze', .16, .389, .32, .035, .071, .035);
+  flame.material = new T.MeshStandardMaterial({ color: '#ffe9bb', emissive: '#ff9e49', emissiveIntensity: .85 });
+  const candlelight = new T.PointLight('#ffb366', .65, 1.08, 2);
+  candlelight.position.set(.16, .41, .32);
+  candle.add(candlelight);
+  candle.visible = false;
+  object.add(stone, offerings, candle);
+  return { object, lamp: light, batches: [stone, offerings], radius: .78, height: 1.65, bounds: [1.55, 1.56, .92],
+    setVigil(active) { candle.visible = active; },
+    get vigilLit() { return candle.visible; },
+  };
 }
 
 const townSites = { 7: noticeBoard, 8: dispatchSatchel, 9: markerLamp, 10: waystationCradle, 11: grainWagon, 33: threefoldShrine, 34: makeValeMarket };
