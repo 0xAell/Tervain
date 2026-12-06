@@ -16,6 +16,13 @@ export function practicalStrength(kind, darkness) {
   const daytime = kind === 'fire' ? .45 : kind === 'window' ? .05 : .14;
   return T.MathUtils.lerp(daytime, 1, night);
 }
+function glowKind(material) {
+  const swatch = material.userData.swatch;
+  if (swatch === 'Window' || ['M_Tervain_window_warm', 'Vale_Glass'].includes(material.name)) return 'window';
+  if (swatch === 'Flame' || material.name === 'M_Tervain_glow_amber') return 'lantern';
+  return null;
+}
+
 const forwards = new T.Vector3(0, 0, 1);
 
 export class PracticalLights {
@@ -23,6 +30,7 @@ export class PracticalLights {
     this.fixed = [];
     this.placed = [];
     this.placements = new WeakMap();
+    this.glowMaterials = new Map();
     this.river = [];
     this.waterGlow = Array.from({ length: waterLampCount }, () => new T.Vector4());
     this.frustum = new T.Frustum();
@@ -54,8 +62,28 @@ export class PracticalLights {
     });
   }
 
+  dressGlow(root, fixtures) {
+    const kinds = new Set(fixtures.map(({ kind }) => kind));
+    const exteriorGlow = (material) => {
+      const kind = glowKind(material);
+      if (!kinds.has(kind) || !(material.emissiveIntensity > 0)) return material;
+      if (!this.glowMaterials.has(material)) {
+        const instance = material.clone();
+        instance.onBeforeCompile = material.onBeforeCompile;
+        instance.customProgramCacheKey = material.customProgramCacheKey;
+        this.glowMaterials.set(material, { instance, kind, intensity: material.emissiveIntensity });
+      }
+      return this.glowMaterials.get(material).instance;
+    };
+    root.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(exteriorGlow) : exteriorGlow(mesh.material);
+    });
+  }
+
   add(root, shore) {
     const fixtures = this.sources(root, shore);
+    if (fixtures.some(({ kind }) => kind === 'window' || kind === 'lantern')) this.dressGlow(root, fixtures);
     for (const fixture of fixtures) this.pose(fixture);
     this.fixed.push(...fixtures);
     if (shore && this.river.length < waterLampCount) {
@@ -146,6 +174,8 @@ export class PracticalLights {
     camera.updateMatrixWorld();
     this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.projection);
+    for (const { instance, kind, intensity } of this.glowMaterials.values())
+      instance.emissiveIntensity = intensity * practicalStrength(kind, darkness);
     const fixtures = [...this.fixed, ...this.placed];
     for (const fixture of fixtures) if (fixture.dynamic) this.pose(fixture);
     this.updatePool(this.points, this.rank(this.points, fixtures, focus, false), time, dt, reduced, darkness);
@@ -164,6 +194,9 @@ export class PracticalLights {
       })),
       water: this.waterGlow.filter((lamp) => lamp.w > 0).map(({ x, y, z, w }) => ({
         position: [x, y, z], strength: w,
+      })),
+      glow: Array.from(this.glowMaterials.values(), ({ instance, kind }) => ({
+        kind, intensity: instance.emissiveIntensity,
       })),
       budget: { points: this.points.length, windows: this.windows.length },
     };

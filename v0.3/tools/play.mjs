@@ -487,7 +487,14 @@ async function checkOutdoorLightCycle() {
       await page.waitForFunction(() => tervainQA.playing && tervainQA.lighting.water.length &&
         tervainQA.lighting.fixtures.some(item => item.kind === 'lantern' && item.active > .1));
       await snap(page, label);
-      const reflection = await page.evaluate(() => Math.max(...tervainQA.lighting.water.map(lamp => lamp.strength)));
+      const light = await page.evaluate(() => {
+        const { water, glow } = tervainQA.lighting;
+        return {
+          reflection: Math.max(...water.map(lamp => lamp.strength)),
+          windows: Math.max(0, ...glow.filter(pane => pane.kind === 'window').map(pane => pane.intensity)),
+          lanterns: Math.max(0, ...glow.filter(pane => pane.kind === 'lantern').map(pane => pane.intensity)),
+        };
+      });
       if (hour === 22) {
         await page.locator('#nearby-action').filter({ hasText: 'Check opening hours' }).waitFor({ timeout: routeTimeout });
         await page.keyboard.press('f');
@@ -497,14 +504,16 @@ async function checkOutdoorLightCycle() {
         await market.locator('#market-clock').filter({ hasText: 'Day 2 · 07:25 · Closes at 17:25' }).waitFor();
         await market.getByRole('button', { name: 'Close market' }).click();
       }
-      return reflection;
+      return light;
     } finally {
       await context.close();
     }
   };
   const noon = await backdrop(12, 'westbank-high-sun');
   const night = await backdrop(22, 'westbank-lit-at-night');
-  assert.ok(night > noon * 5, 'River reflections strengthen with the same solar cycle as the lantern light');
+  assert.ok(night.reflection > noon.reflection * 5, 'River reflections strengthen with the solar cycle');
+  assert.ok(noon.windows > 0 && night.windows > noon.windows * 8, 'The panes themselves glow after dark');
+  assert.ok(noon.lanterns > 0 && night.lanterns > noon.lanterns * 5, 'Lantern glass follows the same change as the light it casts');
   console.log('Outdoor practical light and river reflections adapt from noon to night.');
 }
 
