@@ -365,7 +365,24 @@ public sealed partial class Journey
     string ShelterRestBlock() => battle != null ? "End the encounter before resting." :
         HeldResidentSite >= 0 ? "Release your hold before resting." :
         Hp <= 0 ? "You are unable to rest." :
-        !HasRestShelter() ? "Find shelter or a campfire before resting." : "";
+        !HasRestShelter() ? "Find shelter or a campfire before resting." : LodgingRestBlock();
+
+    string LodgingRestBlock()
+    {
+        int ownerSite = CurrentRoom switch { 0 => 5, 1 => 6, _ => -1 };
+        if (ownerSite >= 0)
+        {
+            var owner = SocialResident(ownerSite);
+            if (owner.Hostile && owner.Condition == "well")
+                return $"{ResidentShortName(ownerSite)} will not offer you a place to rest.";
+            if (owner.Condition != "well")
+                return $"Nobody here can give you permission to rest in {ResidentShortName(ownerSite)}’s home.";
+        }
+        if (CurrentRoom == 2 && westbankReports.Exists(report => OpenWestbankReport(report) &&
+            (report.Crime == WestbankAssault || IsFatalReport(report))))
+            return "The waykeepers are withholding lodging while the violence complaint is open.";
+        return "";
+    }
 
     public string ShortRestBlock()
     {

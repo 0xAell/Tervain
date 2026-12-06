@@ -72,6 +72,17 @@ internal static class ResidentRoutineChecks
         check(rested.ShortRestBlock().Contains("no health to recover") && rested.LongRestBlock().Contains("16 h"),
             "a rested traveler is told why short rest is unavailable and when a long rest can begin");
 
+        var unwelcome = Journey.Load("""
+            {"Version":9,"X":-12.02,"Z":-4.29,"Hp":3,
+             "Residents":{"Entries":[{"Site":5,"Assaulted":true}]}}
+            """);
+        check(unwelcome.VisitDoor(0) && unwelcome.HasRestShelter() &&
+            unwelcome.ShortRestBlock().Contains("Torren will not offer") &&
+            !unwelcome.ShortRest() && !unwelcome.LongRest() && unwelcome.Hp == 3,
+            "an assaulted host refuses a bed without preventing the traveler from leaving");
+        check(Journey.Load(unwelcome.SaveGame()).LongRestBlock() == unwelcome.LongRestBlock(),
+            "a hostile host's refusal persists across reload");
+
         var lodged = Journey.Load("""
             {"Version":9,"X":-12.02,"Z":-4.29,"Hp":3,"SharedSpellSlots":0,"Residents":{"RandomState":1},
              "World":{"Harvest":[{"Id":3,"Remaining":0,"RecoverIn":35}]}}
