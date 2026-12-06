@@ -351,7 +351,7 @@ function refreshLiving(force = false, fresh = false) {
   view.equipSupporter(life.supporter?.id);
   view.townSites.get(34)?.setStock(life.goods, life.commonLoafReserved);
   view.syncOvenFire(life.fuel);
-  marketPanel?.update(life);
+  marketPanel?.update(life, state.timber);
   const occurrences = new Map();
   for (const event of life.events) {
     const fields = [event.hour, event.kind, event.actor, event.good, event.text].join('|');
@@ -463,10 +463,6 @@ function openMarket() {
   storyReader.close();
   clearStoryCaption();
   livingBubbles?.clear();
-  combatNumbers?.clear();
-  pickupFeed?.clear();
-  lastInventoryCounts.clear();
-  hitFlashUntil = 0;
   pendingExchangeReply = null;
   clearTarget();
   field.close();
@@ -474,7 +470,7 @@ function openMarket() {
   pointer = undefined;
   core.ReleaseMovement();
   refreshLiving(true);
-  marketPanel.open(life);
+  marketPanel.open(life, state.timber);
 }
 
 function refreshHud() {
