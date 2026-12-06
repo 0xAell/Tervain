@@ -90,6 +90,10 @@ export class ValeMusic {
     this.notes++;
   }
 
+  setShelter(sheltered) {
+    this.nature.gain.setTargetAtTime(sheltered ? .12 : 1, this.ctx.currentTime, .28);
+  }
+
   resolveEncounter() {
     if (!this.playing) return;
     const now = this.ctx.currentTime;

@@ -232,7 +232,8 @@ async function checkShelterRest(hostile = false) {
     await page.locator('#resume').click();
     await page.locator('#nearby-action').filter({ hasText: 'cottage' }).waitFor({ timeout: routeTimeout });
     await page.keyboard.press('f');
-    await page.waitForFunction(() => tervainQA.state.room === 0, null, { timeout: routeTimeout });
+    await page.waitForFunction(() => tervainQA.state.room === 0 && tervainQA.worldAudio.sheltered &&
+      tervainQA.worldAudio.shoreLevel < .1, null, { timeout: routeTimeout });
 
     await page.locator('#pause').click();
     if (hostile) {
@@ -241,7 +242,7 @@ async function checkShelterRest(hostile = false) {
       assert.match(await page.locator('#long-rest-detail').textContent(), /Torren will not offer/);
       await page.locator('#resume').click();
       await page.keyboard.press('f');
-      await page.waitForFunction(() => tervainQA.state.room === -1 && tervainQA.state.health === 3,
+      await page.waitForFunction(() => tervainQA.state.room === -1 && !tervainQA.worldAudio.sheltered && tervainQA.state.health === 3,
         null, { timeout: routeTimeout });
       console.log('Torren refuses lodging after an assault and the traveler can still leave the cottage.');
       return;

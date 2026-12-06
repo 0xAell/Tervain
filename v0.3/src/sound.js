@@ -135,7 +135,7 @@ export class Soundscape {
       this.gain = ctx.createGain();
       this.gain.gain.value = 0.22;
       this.gain.connect(this.master);
-      const filter = ctx.createBiquadFilter();
+      const filter = this.riverFilter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.value = 1650;
       filter.Q.value = 0.55;
@@ -184,13 +184,19 @@ export class Soundscape {
     this.playing = true;
     this.sync();
   }
-  riverDistance(distance) {
-    if (this.ctx)
-      this.shore.gain.setTargetAtTime(
-        0.28 + 0.72 * Math.exp(-Math.max(0, distance) / 7),
-        this.ctx.currentTime,
-        0.36,
-      );
+  setExteriorAcoustics(distance, sheltered) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (sheltered !== this.sheltered) {
+      this.sheltered = sheltered;
+      this.riverFilter.frequency.setTargetAtTime(sheltered ? 520 : 1650, now, .20);
+      this.music.setShelter(sheltered);
+      if (sheltered) this.stopWorldBark();
+    }
+    const shoreLevel = sheltered ? .095 : .06 + .94 * Math.exp(-Math.max(0, distance) / 7);
+    if (Math.abs((this.shoreLevel ?? -1) - shoreLevel) < .012) return;
+    this.shoreLevel = shoreLevel;
+    this.shore.gain.setTargetAtTime(shoreLevel, now, .26);
   }
   sync() {
     if (!this.ctx) return;
@@ -374,10 +380,11 @@ export class Soundscape {
     this.music?.update({ ...environment, dialogue: !!this.voice });
   }
   get worldAudio() {
-    return { ...this.music?.state, cues: this.localCues, barks: this.localVoiceStarts };
+    return { ...this.music?.state, cues: this.localCues, barks: this.localVoiceStarts,
+      sheltered: this.sheltered, shoreLevel: this.shoreLevel };
   }
   worldAudible(distance, range) {
-    return this.ctx && this.playing && !this.muted && Number.isFinite(distance) && distance < range;
+    return this.ctx && this.playing && !this.muted && !this.sheltered && Number.isFinite(distance) && distance < range;
   }
   // Market and wildlife playback is independent of quest voice and player action QA counters.
   playWorldCue(kind, { distance = 0, pan = 0, gain = 1 } = {}) {

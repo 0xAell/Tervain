@@ -1282,8 +1282,9 @@ function frame(now) {
     } else refreshHover(now);
     refreshNearby(now);
     refreshTarget();
-    if (now - (view.lastWaterMix ?? -500) > 200) {
-      sound.riverDistance(state.room >= 0 ? 12 : core.Bank(state.x, state.z));
+    if (room !== state.room || now - (view.lastWaterMix ?? -500) > 200) {
+      const sheltered = state.room >= 0;
+      sound.setExteriorAcoustics(sheltered ? 0 : core.Bank(state.x, state.z), sheltered);
       view.lastWaterMix = now;
     }
     for (let s = core.Notice(); s; s = core.Notice()) {
