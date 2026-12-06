@@ -39,6 +39,8 @@ public sealed partial class Journey
         Changed();
     }
 
+    bool WagonCanSupplyRope => !town.WagonFreed && TownWorkBlock(WagonSite) == null;
+
     bool DispatchDue => town.DispatchRecovered && !town.DispatchReturned;
 
     internal bool CanUseTownSite(int site) => site is (FateShrineSite or LivingMarketSite) || CanUseCombatTrainingSite(site) || CanUseLifeSite(site) || site switch
@@ -123,6 +125,7 @@ public sealed partial class Journey
             0 => "Recover the sound wood behind the cottage. Work the wagon if you want to earn a rope from the carters.",
             1 => "Follow the south bank to the rushes, or free the stalled wagon for a spare rope.",
             2 => "Take the cut rushes to the ferryman’s bench and braid them into rope.",
+            WagonSite => "Use two stone to chock the grain wagon. The carters’ spare rope can repair the span.",
             3 => "Bring the timber and rope to the broken crossing on the west bank.",
             4 when AwaitingCoda => BellNightView().Detail,
             FloodPostSite => "Aldric is a trained guard in mail. Read the flood post on this bank to learn how to release him from his oath.",
@@ -186,6 +189,7 @@ public sealed partial class Journey
         switch (site)
         {
             case NoticeSite when DispatchDue:
+                MarkTownBriefed();
                 town = town with { DispatchReturned = true };
                 RecordFateDeed("dispatch-returned");
                 Add(Item.Stone, 1);

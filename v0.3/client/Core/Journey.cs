@@ -83,6 +83,7 @@ public sealed partial class Journey
         1 => "Cut rushes from the riverbank",
         2 => "Braid a rope at the workbench",
         3 => "Repair the crossing",
+        WagonSite => "Trade work for the carters’ rope",
         4 when AwaitingCoda => "Return to Rillford for Bell Night",
         4 => "Ring the Rillford bell",
         WaystationSite => "Report to Rillford waystation",
@@ -90,7 +91,9 @@ public sealed partial class Journey
     };
     public int ObjectiveSite => Bell ? (town.WaystationReached ? CampaignObjectiveSite : WaystationSite) : Built ? FordObjectiveSite :
         !town.Briefed && Timber == 0 && Rush == 0 && !Rope ? NoticeSite :
-        Timber == 0 ? 0 : !Rope && Rush == 0 && !FerryRopeJobExists ? 1 : !Rope ? 2 : 3;
+        Timber == 0 ? 0 : Rope ? 3 :
+        Rush > 0 || FerryRopeJobExists ? 2 :
+        WagonCanSupplyRope ? WagonSite : 1;
     void CancelRoute() { route.Clear(); next = 0; arrivalAction = null; }
     public void Cancel()
     {
