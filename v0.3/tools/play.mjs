@@ -1031,8 +1031,44 @@ async function checkCampfireRestPreview() {
   console.log('A distant campfire previews recovery, the traveler rests once, and the spent die blocks another rest.');
 }
 
+async function checkDryFootContacts() {
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const context = await browser.newContext({ viewport: { width: 1120, height: 700 }, reducedMotion });
+    try {
+      const page = await context.newPage();
+      monitor(page);
+      await page.addInitScript(() => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+        Version: 9, X: -9.3, Z: .42, Hp: 12, Town: { Briefed: true },
+      })));
+      await page.goto(base.href);
+      await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+      await page.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
+      const startX = await page.evaluate(() => tervainQA.state.x);
+      const target = await page.evaluate(() => {
+        for (const [x, z] of [[-5.2, .42], [-6, .5], [-12.3, .4]]) {
+          const p = tervainQA.projectWorld(x, z, 0);
+          const hit = tervainQA.pick(...p);
+          if (document.elementFromPoint(...p)?.id === 'world' && hit?.kind === 'ground' && !hit.water) return p;
+        }
+        return null;
+      });
+      assert.ok(target);
+      await page.mouse.click(...target);
+      await page.waitForFunction((x) => tervainQA.state.planned === 0 && Math.abs(tervainQA.state.x - x) > 2,
+        startX, { timeout: routeTimeout });
+      const steps = await page.evaluate(() => tervainQA.dustSteps);
+      if (reducedMotion === 'reduce') assert.equal(steps, 0);
+      else assert.ok(steps > 0);
+    } finally {
+      await context.close();
+    }
+  }
+  console.log('Running on the dry road marks boot contacts, and reduced motion skips the dust.');
+}
+
 try {
   await checkFreightCart();
+  await checkDryFootContacts();
   await checkCrossingRepairSupplies();
   await checkConversationPreload();
   await checkBridgeGroundPick();

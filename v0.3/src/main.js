@@ -1,3 +1,4 @@
+import { footSurface } from './foot-surface.js';
 import './action-colors.css';
 import { version } from '../package.json';
 import { actionIcon } from './action-icons.js';
@@ -329,6 +330,8 @@ function start(fresh = false) {
   refreshHud();
   refreshCombat({ restored: true });
 }
+function surfaceAt(point) { return footSurface(core, point); }
+
 function worldSoundAt(point) {
   const dx = point.x - state.x, dz = point.z - state.z;
   return {
@@ -421,7 +424,7 @@ function updateLifeAudio(now) {
     person.walking && person.rig.userData.footContact != null && distance < 5.3)?.person;
   if (footfall && !encounter && now >= nextLivingStep) {
     const { x, z } = footfall.position;
-    const surface = footSurface({ x, z, built: state.built, room: -1 });
+    const surface = surfaceAt({ x, z, built: state.built, room: -1 });
     if (sound.playWorldCue('step-' + surface, { ...worldSoundAt(footfall.position), gain: .46 }))
       nextLivingStep = now + 230;
   }
@@ -1112,15 +1115,6 @@ function canSteerPointer() {
   return !encounter && !dialoguePanel.active && !campaignPanel.active && !storyReader.active &&
     !marketPanel.active && !field.opened && !field.placing;
 }
-function footSurface({ x, z, built, room }) {
-  if (room >= 0) return 'wood';
-  if (built && x >= -2.9 && x <= 6.3 && Math.abs(z) <= 1.03) return 'wood';
-  const bank = core.Bank(x, z);
-  const track = Math.abs(z - (0.45 * Math.sin(x * 0.57) + 0.55));
-  const pavedApproach = (x >= -16 && x <= -3.05) || (x >= 6.55 && x <= 13.3);
-  if (pavedApproach && bank > 1.05 && track <= 0.52) return 'stone';
-  return bank < 1.42 || track < 0.74 ? 'earth' : 'grass';
-}
 el('world').addEventListener('pointerdown', (e) => {
   if (!playing || paused || (e.button !== 0 && e.button !== 1)) return;
   if (pointer) {
@@ -1427,7 +1421,7 @@ function frame(now) {
       const { kind, energy, x, z } = view.wadingEvent;
       sound.wade(kind, energy, worldSoundAt({ x, z }).pan * 2);
     }
-    if (playing) sound.footfall(state, view.hero.userData, view.wading.wet || !!view.wadingEvent, footSurface);
+    if (playing) sound.footfall(state, view.hero.userData, view.wading.wet || !!view.wadingEvent, surfaceAt);
   }
   livingBubbles?.update(now, {
     visible: playing && !paused && state.room < 0 && !encounter && !dialoguePanel.active &&
@@ -1614,6 +1608,7 @@ async function open() {
       waterAt(x, z) { return core.WaterDepth(x, z, !!state.built); },
       riverCenter(z) { return core.RiverCenter(z); },
       get wading() { return view.wading.snapshot; },
+      get dustSteps() { return view.dustSteps; },
       get destination() { return view.destination; },
       get lighting() { return view.lighting.snapshot; },
       pick(x, y) { return view.pick(x, y); },

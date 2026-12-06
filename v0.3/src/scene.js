@@ -17,6 +17,7 @@ import { InteriorView } from './interior.js';
 import { GatherTool } from './gather-tool.js';
 import { gatherFollowThrough, gatherWorkPhase } from './gather-motion.js';
 import { followCamera } from './camera-follow.js';
+import { footSurface } from './foot-surface.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
@@ -696,8 +697,8 @@ export class ValeScene {
     this.ovenFire = null;
     this.shake = 0;
     this.hitPause = 0;
-    this.footStride = 0;
-    this.lastHeroPos = null;
+    this.dustAnchor = V();
+    this.dustSteps = 0;
     const { sun } = this.atmosphere;
     sun.castShadow = true;
     const shadowSize = this.softwareRenderer ? 512 : 2048;
@@ -1025,6 +1026,8 @@ export class ValeScene {
     this.clearCombatEffects();
     this.hero.position.set(state.x, state.ground, state.z);
     this.wading.reset(state);
+    this.dustSteps = 0;
+    for (const puff of this.footDust) { puff.age = puff.duration; puff.mesh.visible = false; }
     this.gatherRecovery = null;
     this.hero.rotation.y = state.facing;
     this.hero.rotation.z = 0;
@@ -1567,6 +1570,46 @@ export class ValeScene {
     this.marker.quaternion.copy(this.camera.quaternion);
   }
 
+  updateFootDust(state, dt, playing) {
+    if (this.river.reduced.matches) {
+      for (const puff of this.footDust) { puff.age = puff.duration; puff.mesh.visible = false; }
+      return;
+    }
+    const contact = this.hero.userData.footContact;
+    if (playing && contact != null && state.speed > 2.6 && !this.wading.wet && !this.wadingEvent) {
+      const surface = footSurface(this.core, state);
+      if (surface === 'earth' || surface === 'stone') {
+        const boot = this.wading.feet[1 - contact];
+        const spot = this.dustAnchor.set(state.x, state.ground, state.z);
+        if (boot) boot.getWorldPosition(spot);
+        const puff = this.footDust[this.dustCursor++ % this.footDust.length];
+        const backX = -Math.sin(state.facing), backZ = -Math.cos(state.facing);
+        puff.age = 0;
+        puff.mesh.position.set(spot.x, this.core.Height(spot.x, spot.z) + .035, spot.z);
+        puff.mesh.material.color.set(pigment(surface === 'stone' ? 'Sandstone' : 'Trail'));
+        puff.vx = backX * .45 + Math.sin(this.t * 17) * .12;
+        puff.vy = .38;
+        puff.vz = backZ * .45 + Math.cos(this.t * 13) * .12;
+        puff.mesh.visible = true;
+        this.dustSteps++;
+      }
+    }
+    for (const puff of this.footDust) {
+      if (puff.age >= puff.duration) {
+        puff.mesh.visible = false;
+        continue;
+      }
+      puff.age += dt;
+      const phase = Math.min(1, puff.age / puff.duration);
+      puff.mesh.position.x += puff.vx * dt;
+      puff.mesh.position.y += puff.vy * dt * (1 - phase * .7);
+      puff.mesh.position.z += puff.vz * dt;
+      const scale = .043 + phase * .090;
+      puff.mesh.scale.set(scale, scale * .7, scale);
+      puff.mesh.material.opacity = .32 * (1 - phase);
+    }
+  }
+
   syncOvenFire(fuel) {
     const lit = (fuel ?? 0) > 0;
     if (!this.ovenFire) return;
@@ -1697,42 +1740,6 @@ export class ValeScene {
       }
     }
     this.hero.position.set(s.x, s.ground, s.z);
-    if (!this.river.reduced.matches) {
-      if (this.lastHeroPos) {
-        const moved = Math.hypot(s.x - this.lastHeroPos.x, s.z - this.lastHeroPos.z);
-        if (s.speed > 2.6 && s.waterDepth < 0.02 && moved < 1.5) {
-          this.footStride += moved;
-          if (this.footStride >= 0.68) {
-            this.footStride = 0;
-            const puff = this.footDust[this.dustCursor++ % this.footDust.length];
-            const backX = -Math.sin(s.facing), backZ = -Math.cos(s.facing);
-            puff.age = 0;
-            puff.mesh.position.set(s.x + backX * 0.14, s.ground + 0.06, s.z + backZ * 0.14);
-            puff.vx = backX * 0.45 + (Math.sin(this.t * 17) * 0.16);
-            puff.vy = 0.42;
-            puff.vz = backZ * 0.45 + (Math.cos(this.t * 13) * 0.16);
-            puff.mesh.visible = true;
-          }
-        }
-      }
-      this.lastHeroPos = { x: s.x, z: s.z };
-      for (const puff of this.footDust) {
-        if (puff.age >= puff.duration) {
-          puff.mesh.visible = false;
-          continue;
-        }
-        puff.age += dt;
-        const p = Math.min(1, puff.age / puff.duration);
-        puff.mesh.position.x += puff.vx * dt;
-        puff.mesh.position.y += puff.vy * dt * (1 - p * 0.7);
-        puff.mesh.position.z += puff.vz * dt;
-        const scale = 0.055 + p * 0.11;
-        puff.mesh.scale.set(scale, scale * 0.7, scale);
-        puff.mesh.material.opacity = 0.36 * (1 - p);
-      }
-    } else {
-      for (const puff of this.footDust) puff.mesh.visible = false;
-    }
     const prone = encounter?.player.prone || s.health <= 0;
     this.hero.rotation.z += ((prone ? -Math.PI * 0.5 : 0) - this.hero.rotation.z) * (1 - Math.exp(-10 * dt));
     this.hero.position.y += Math.abs(Math.sin(this.hero.rotation.z)) * 0.19;
@@ -1760,6 +1767,7 @@ export class ValeScene {
     this.hero.userData.animate?.(pose, dt * pace, workPhase);
     if (this.gatherRecovery) this.gatherRecovery.remaining -= dt;
     this.wadingEvent = this.wading.frame(s, dt, playing, this.hero.userData);
+    this.updateFootDust(s, dt, playing);
     const guardTravel = Math.hypot(
       this.guard.position.x - s.guardX,
       this.guard.position.z - s.guardZ,
