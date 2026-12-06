@@ -360,7 +360,9 @@ export class Soundscape {
       this.warmEffects([key]);
       return false;
     }
-    this.playSample(buffer, { ...options, gain: fieldSfx[key].gain * (options.gain ?? 1) });
+    const vary = key.startsWith('step-') || key.startsWith('pickup-');
+    const rate = options.rate ?? (vary ? 0.94 + ((this.recordedEffects * 37) % 13) * 0.01 : 1);
+    this.playSample(buffer, { ...options, rate, gain: fieldSfx[key].gain * (options.gain ?? 1) });
     this.recordedEffects++;
     this.lastEffect = key;
     return true;

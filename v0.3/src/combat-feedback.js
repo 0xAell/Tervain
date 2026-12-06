@@ -1,0 +1,85 @@
+// World-projected floating combat readouts (damage, crits, misses, healing, saves)
+// inspired by Alabaster Dawn's Damage Study 2: separate, legible over the target,
+// fading smoothly as the impact burst recedes. Non-interactive (pointer-events: none).
+
+const MAX_NUMBERS = 6;
+
+export function createCombatNumbers(host) {
+  const layer = document.createElement('div');
+  layer.id = 'combat-numbers';
+  layer.setAttribute('aria-hidden', 'true');
+  host.append(layer);
+
+  const items = [];
+
+  function remove(entry) {
+    entry.el.remove();
+    const idx = items.indexOf(entry);
+    if (idx >= 0) items.splice(idx, 1);
+  }
+
+  function clear() {
+    for (const entry of [...items]) remove(entry);
+  }
+
+  function spawn({ x, z, lift = 1.65, text, tone = 'damage', critical = false, durationMs = 1150 }) {
+    if (!text || !Number.isFinite(x) || !Number.isFinite(z)) return;
+    if (items.length >= MAX_NUMBERS) remove(items[0]);
+    const el = document.createElement('div');
+    el.className = 'combat-float';
+    el.dataset.tone = tone;
+    if (critical) el.dataset.critical = 'true';
+    el.textContent = text;
+    layer.append(el);
+    const now = performance.now();
+    // Stagger simultaneous numbers slightly so consecutive hits never stack on the exact same pixel.
+    const sameSpot = items.filter((it) => Math.hypot(it.x - x, it.z - z) < 0.8).length;
+    items.push({
+      el,
+      x,
+      z,
+      lift: lift + sameSpot * 0.24,
+      offsetX: (sameSpot % 2 === 0 ? 1 : -1) * Math.min(26, sameSpot * 14),
+      startedAt: now,
+      durationMs: critical ? Math.max(durationMs, 1350) : durationMs,
+    });
+  }
+
+  function update(now, { visible = true, view, reduced = false }) {
+    layer.hidden = !visible || items.length === 0;
+    if (!visible) return;
+    const width = window.innerWidth || 1024;
+    const height = window.innerHeight || 700;
+    for (let i = items.length - 1; i >= 0; i--) {
+      const entry = items[i];
+      const t = (now - entry.startedAt) / entry.durationMs;
+      if (t >= 1) {
+        remove(entry);
+        continue;
+      }
+      const projected = view.visibleScreenPoint
+        ? view.visibleScreenPoint(entry.x, entry.z, entry.lift)
+        : view.worldToScreen(entry.x, entry.z, entry.lift);
+      if (!projected) {
+        entry.el.hidden = true;
+        continue;
+      }
+      const [sx, sy] = projected;
+      if (!Number.isFinite(sx) || !Number.isFinite(sy)) {
+        entry.el.hidden = true;
+        continue;
+      }
+      entry.el.hidden = false;
+      const rise = reduced ? 0 : (1 - (1 - t) ** 2) * 34;
+      const x = Math.max(24, Math.min(width - 24, sx + entry.offsetX));
+      const y = Math.max(48, Math.min(height - 72, sy - rise));
+      const opacity = t > 0.72 ? Math.max(0, 1 - (t - 0.72) / 0.28) : 1;
+      const pop = !reduced && t < 0.14 ? 0.85 + (t / 0.14) * 0.25 : 1;
+      entry.el.style.opacity = opacity.toFixed(3);
+      entry.el.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) translate(-50%, -50%) scale(${pop.toFixed(3)})`;
+    }
+    if (items.length === 0) layer.hidden = true;
+  }
+
+  return { spawn, clear, update, get count() { return items.length; } };
+}

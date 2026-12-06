@@ -1,4 +1,4 @@
-# The Witness Roads · Tervain 0.3.28
+# The Witness Roads · Tervain 0.3.29
 
 Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
 
@@ -22,7 +22,7 @@ Cats, dogs, mice, rats, squirrels, frogs, turtles, birds, and an occasional worm
 
 ## Play
 
-Play the [0.3.28 preview](https://0xaell.github.io/tervain-preview/?v=0.3.28) or the [main release](https://0xaell.github.io/Tervain/v0.3/). Select **New Journey** or **Continue**. The preview keeps its own browser save. Point at an object to see its name. Select it and press F or tap its action to walk over and use it. Right-click acts in one step. When you have no selection, F uses the nearby prompt. Gathering shows what you are doing and what you collect in the same area. The minimap and arrows follow the main lead or a job you track from the journal. A pale ring marks your current travel destination on the map. Tap **Map** to open it on touch screens. Click ground to set a route, or hold the mouse down on ground to steer and release to stop. Routed travel and WASD share the same running pace. Roads speed you up slightly, and Shift gives you an extra push on dry ground. Select the objective to approach it. The journal saves your position, supplies and progress in this browser.
+Play the [0.3.29 preview](https://0xaell.github.io/tervain-preview/?v=0.3.29) or the [main release](https://0xaell.github.io/Tervain/v0.3/). Select **New Journey** or **Continue**. The preview keeps its own browser save. Point at an object to see its name. Select it and press F or tap its action to walk over and use it. Right-click acts in one step. When you have no selection, F uses the nearby prompt. Gathering shows what you are doing and what you collect in the same area. The minimap and arrows follow the main lead or a job you track from the journal. A pale ring marks your current travel destination on the map. Tap **Map** to open it on touch screens. Click ground to set a route, or hold the mouse down on ground to steer and release to stop. Routed travel and WASD share the same running pace. Roads speed you up slightly, and Shift gives you an extra push on dry ground. Select the objective to approach it. The journal saves your position, supplies and progress in this browser.
 
 Walk or click into the shallows along either bank. Deeper water drags on your stride and the current pulls gently downstream. Footsteps send out ripples and soft splashes. The deep channel still requires the bridge.
 

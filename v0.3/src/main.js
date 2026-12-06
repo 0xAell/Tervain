@@ -19,6 +19,8 @@ import { createMarketPanel } from './market-panel.js';
 import { livingLine } from './living-voices.js';
 import { villagerReply, neighborExchange } from './living-dialogue.js';
 import { createLivingBubbles } from './living-bubbles.js';
+import { createCombatNumbers } from './combat-feedback.js';
+import { createPickupFeed } from './pickup-feed.js';
 
 const el = (id) => document.getElementById(id);
 const saveKey = 'tervain:0.3:reed-crossing:1';
@@ -45,6 +47,8 @@ let core,
   storyReader,
   marketPanel,
   livingBubbles,
+  combatNumbers,
+  pickupFeed,
   encounter = null,
   combatStamp,
   playing = false,
@@ -74,6 +78,8 @@ let nearby, nearbySignature = '', nextNearby = 0;
 let life, lifePollAt = 0, heardLivingAt = 0, nextLivingStep = 0, nextWildlifeCue = 0;
 let lastLivingId, lastLivingClip, pendingListener;
 let nextNeighborChatAt = 0, lastExchangePair = '', pendingExchangeReply = null;
+let hitFlashUntil = 0;
+const lastInventoryCounts = new Map();
 const seenLivingEvents = new Set();
 let storyCaptionUntil = 0;
 let storyLead = null;
@@ -278,6 +284,10 @@ function start(fresh = false) {
   pendingExchangeReply = null;
   lastExchangePair = '';
   livingBubbles?.clear();
+  combatNumbers?.clear();
+  pickupFeed?.clear();
+  lastInventoryCounts.clear();
+  hitFlashUntil = 0;
   heardLivingAt = performance.now() + 4200;
   nextNeighborChatAt = performance.now() + 9500;
   refreshLiving(true, true);
@@ -446,6 +456,10 @@ function openMarket() {
   storyReader.close();
   clearStoryCaption();
   livingBubbles?.clear();
+  combatNumbers?.clear();
+  pickupFeed?.clear();
+  lastInventoryCounts.clear();
+  hitFlashUntil = 0;
   pendingExchangeReply = null;
   clearTarget();
   field.close();
@@ -509,6 +523,20 @@ function refreshCombat({ restored = false } = {}) {
     for (const effect of encounter.effects) {
       if (effect.id <= lastEffect) continue;
       view.playCombatEffect(effect, state, encounter);
+      const targetPos = effect.target === 'player'
+        ? { x: state.x, z: state.z }
+        : { x: point?.x ?? state.guardX, z: point?.z ?? state.guardZ };
+      if (effect.kind === 'cure-wounds') {
+        combatNumbers?.spawn({ ...targetPos, text: effect.amount ? `+${effect.amount} HP` : '+HP', tone: 'heal' });
+      } else if (!effect.hit) {
+        combatNumbers?.spawn({ ...targetPos, text: 'MISS', tone: 'miss', durationMs: 900 });
+      } else {
+        const label = effect.critical
+          ? (effect.amount ? `CRIT -${effect.amount}!` : 'CRIT!')
+          : (effect.amount ? `-${effect.amount}` : 'HIT');
+        combatNumbers?.spawn({ ...targetPos, text: label, tone: effect.critical ? 'crit' : 'damage', critical: !!effect.critical });
+        if (effect.target === 'player') hitFlashUntil = performance.now() + 340;
+      }
       const audibleAt = effect.hit ? effect.target : effect.actor;
       const near = audibleAt === 'player';
       if (Number.isFinite(effect.originX) && Number.isFinite(effect.originZ)) {
@@ -562,6 +590,14 @@ function refreshWorld(force = false) {
   if (!force && context === worldContext) return;
   worldContext = context;
   world = JSON.parse(core.World());
+  if (!force && playing && pickupFeed) {
+    for (const item of world.inventory ?? []) {
+      const prev = lastInventoryCounts.get(item.id) ?? 0;
+      if (item.count > prev) pickupFeed.push({ id: item.id, name: item.name, delta: item.count - prev });
+    }
+  }
+  lastInventoryCounts.clear();
+  for (const item of world.inventory ?? []) lastInventoryCounts.set(item.id, item.count);
   benchRestriction = core.BenchRestriction();
   view.syncWorld(world, force);
   field.update(world, state);
@@ -1204,6 +1240,10 @@ function frame(now) {
     if (room !== state.room) {
       clearTarget();
       livingBubbles?.clear();
+  combatNumbers?.clear();
+  pickupFeed?.clear();
+  lastInventoryCounts.clear();
+  hitFlashUntil = 0;
       pendingExchangeReply = null;
       field.reset();
       keys.clear();
@@ -1286,6 +1326,17 @@ function frame(now) {
       return entry?.group.visible ? entry.position : null;
     },
   });
+  combatNumbers?.update(now, {
+    visible: playing && !paused && state.room < 0,
+    view,
+    reduced: view.river.reduced.matches,
+  });
+  pickupFeed?.update(now);
+  const hud = el('hud');
+  if (hud) {
+    hud.dataset.hitFlash = String(playing && now < hitFlashUntil && !view.river.reduced.matches);
+    hud.dataset.lowHealth = String(playing && state.health > 0 && state.health <= 4);
+  }
   guidance.update(state, {
     enabled: playing && state.room < 0,
     busy: !!encounter || paused || dialoguePanel.active || campaignPanel.active || storyReader.active || marketPanel.active || field.opened || field.placing,
@@ -1311,6 +1362,8 @@ async function open() {
   view = new ValeScene(el('world'), core, models);
   guidance = createGuidance(el('hud'), { core, view });
   livingBubbles = createLivingBubbles(el('hud'));
+  combatNumbers = createCombatNumbers(el('hud'));
+  pickupFeed = createPickupFeed(el('hud'));
   field = fieldPack(core, view, () => el('world').focus({ preventScroll: true }));
   enemyAssessment = createEnemyAssessment(core, (action) => {
     if (action !== 'signal') sound.cue('dice');
