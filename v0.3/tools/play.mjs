@@ -322,7 +322,12 @@ async function checkMarketRestitution() {
     };
     const stall = page.getByRole('dialog', { name: 'Westbank market' });
     const bread = stall.getByRole('button', { name: /Trade for Oat loaves/ });
-    await follow('Westbank market');
+    await page.waitForFunction(() => tervainQA.living?.tradeRestriction);
+    const market = await findTarget(page, { site: 34 });
+    assert.ok(market);
+    await page.mouse.click(...market);
+    await page.locator('#target-detail').filter({ hasText: /violence complaint.*Westbank notice board/ }).waitFor();
+    await page.locator('#target-action').click();
     await stall.waitFor({ timeout: routeTimeout });
     assert.equal(await bread.isDisabled(), true);
     const restriction = stall.locator('#market-restriction');

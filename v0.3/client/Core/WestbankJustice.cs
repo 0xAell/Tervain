@@ -51,6 +51,12 @@ public sealed partial class Journey
     string WestbankJusticeAction => DueRestitution is { } due && Count(Item.Stone) >= RestitutionStone(due)
         ? "Make restitution · " + RestitutionStone(due) + " stone" : "Read the Westbank record";
 
+    string DescribeRestitution(SavedWestbankReport due)
+    {
+        int missing = RestitutionStone(due) - Count(Item.Stone);
+        return DescribeWestbankCrime(due) + (missing > 0 ? $" Bring {missing} more stone." : "");
+    }
+
     string WestbankJusticeDetail
     {
         get
@@ -59,8 +65,8 @@ public sealed partial class Journey
             if (open.Length == 0) return "The record keeps the original complaint and the restitution paid.";
             var death = open.FirstOrDefault(IsFatalReport);
             if (death != null && DueRestitution is { } otherComplaint)
-                return DescribeWestbankCrime(death) + " A separate complaint can be settled here. " + DescribeWestbankCrime(otherComplaint);
-            return DescribeWestbankCrime(death ?? open[0]);
+                return DescribeWestbankCrime(death) + " A separate complaint can be settled here. " + DescribeRestitution(otherComplaint);
+            return death != null ? DescribeWestbankCrime(death) : DueRestitution is { } due ? DescribeRestitution(due) : DescribeWestbankCrime(open[0]);
         }
     }
 
@@ -81,17 +87,20 @@ public sealed partial class Journey
         }
         if (Count(Item.Stone) < RestitutionStone(due))
         {
-            Say("hint", DescribeWestbankCrime(due));
+            Say("hint", DescribeRestitution(due));
             return true;
         }
+        bool marketWithheld = HasOpenViolenceComplaint;
         Add(Item.Stone, -RestitutionStone(due));
         int index = westbankReports.IndexOf(due);
         westbankReports[index] = due with { Settled = true };
         if (due.Crime == WestbankAssault) RecordFateDeed("restitution", due.Victim);
         if (due.Crime == WestbankTheft) RepairTrustAfterTheft(SocialResident(due.Victim));
-        Say("hint", PublicBenchOpen
-            ? "Restitution entered. The ferrymen have reopened their bench."
-            : "Restitution entered. The other restrictions still stand.");
+        var changes = new List<string> { "Restitution entered." };
+        if (PublicBenchOpen) changes.Add("The ferrymen have reopened their bench.");
+        if (marketWithheld && !HasOpenViolenceComplaint) changes.Add("Nella will trade with you again.");
+        if (HasWestbankJusticeNotice) changes.Add("Other complaints remain on the board.");
+        Say("hint", string.Join(" ", changes));
         Changed();
         return true;
     }

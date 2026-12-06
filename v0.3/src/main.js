@@ -680,6 +680,10 @@ function targetInfo(hit) {
       detail: `Stall closed · Opens ${nextDay ? 'tomorrow ' : 'at '}${marketTime(life.opensAt)}`,
       tone: 'record', icon: 'inspect' };
   }
+  if (life?.marketOpen && life.tradeRestriction && (hit?.site === 34 || hit?.livingId === 'trader')) {
+    return { name: 'Westbank market', action: 'Browse the stall',
+      detail: `${life.tradeRestriction} See the Westbank notice board.`, tone: 'record', icon: 'inspect' };
+  }
   if (hit?.livingId) {
     const entry = view.livingCast.people.get(hit.livingId);
     if (!entry?.group.visible) return null;
