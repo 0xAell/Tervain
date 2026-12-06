@@ -33,7 +33,7 @@ const actionCues = {
 
 const approachLabel = {
   persuade: 'Persuasion', deceive: 'Deception', flirt: 'Flirt', charm: 'Charm Person',
-  steal: 'Sleight of Hand', grapple: 'Grapple', fight: 'Fight',
+  steal: 'Sleight of Hand', grapple: 'Athletics', fight: 'Fight',
 };
 
 function signed(value) {

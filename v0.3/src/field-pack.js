@@ -34,7 +34,7 @@ export function fieldPack(core, view, focusWorld) {
       return;
     }
     find('field-title').textContent = tab === 'craft' ? 'Pack' : 'Build';
-    bag.hidden = tab === 'place' || !data.inventory.some(({ count }) => count > 0);
+    bag.hidden = tab === 'place' || (!context.ownsPaddedCoat && !data.inventory.some(({ count }) => count > 0));
     bag.replaceChildren(...data.inventory.filter(({ count }) => count > 0).map((item) => {
       const row = document.createElement('li');
       const count = document.createElement('strong');
@@ -42,6 +42,18 @@ export function fieldPack(core, view, focusWorld) {
       row.append(actionIcon(supplyIcons[item.id] ?? 'craft'), item.name, count);
       return row;
     }));
+    if (tab === 'craft' && context.ownsPaddedCoat) {
+      const row = document.createElement('li');
+      const equipped = context.paddedCoatEquipped;
+      const toggle = packButton(equipped ? 'Remove' : 'Wear', 'defense', 'armor-class');
+      toggle.id = 'padded-coat';
+      toggle.disabled = context.heldResident >= 0;
+      toggle.setAttribute('aria-label', equipped ? 'Remove padded coat' : 'Wear padded coat');
+      toggle.title = 'Padded coat gives +1 Armor Class and slows movement.';
+      toggle.onclick = () => core.SetPaddedCoat(!equipped);
+      row.append(actionIcon('armor-class'), 'Padded coat', toggle);
+      bag.append(row);
+    }
     find('skill-list').replaceChildren(...(data.skills || []).map((skill) => {
       const row = document.createElement('li');
       const label = document.createElement('label');
@@ -392,7 +404,7 @@ export function fieldPack(core, view, focusWorld) {
     update(world, nearby) {
       data = world;
       context = nearby;
-      tabs.place.hidden = nearby.room >= 0;
+      tabs.place.hidden = nearby.room >= 0 || nearby.heldResident >= 0;
       draw();
     },
     openStructure,

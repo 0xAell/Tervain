@@ -665,15 +665,15 @@ try {
   await residentPage.waitForFunction(() => !tervainQA.world.inventory.some(({ id }) => id === 'brass-ledger-clasp'));
   await riskActions();
   assert.ok(await residentChoice('steal').isHidden(), 'Reload keeps the successful theft resolved');
-  await residentChoice('grapple').click();
-  await residentLine('This starts initiative.');
+  await residentChoice('fight').click();
+  await residentLine('The fight can turn lethal');
   await actionCues(residentPage, [
-    ['[data-dialogue-choice="confirm-action"]', 'control', 'grapple'],
+    ['[data-dialogue-choice="confirm-action"]', 'offense', 'attack'],
     ['[data-dialogue-choice="back"]', 'neutral', 'back'],
   ]);
   await residentChoice('back').click();
   assert.equal(await residentPage.evaluate(() => tervainQA.encounter), null);
-  await residentChoice('grapple').click();
+  await residentChoice('fight').click();
   await residentChoice('confirm-action').click();
   await residentPage.locator('#dialogue-panel').waitFor({ state: 'hidden' });
   await residentPage.waitForFunction(() => tervainQA.encounter?.residentSite === 6);

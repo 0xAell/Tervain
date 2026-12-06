@@ -155,6 +155,10 @@ public sealed class DndEncounter
     public int TravelerArmor => LegacyRules ? 15 : PlayerArmor + (Padded ? 1 : 0);
     public int TravelerAthletics => LegacyRules ? 5 : Drilled ? 2 : 0;
     public int OpponentAthletics => stats.Athletics;
+    // Equipment is a local pace tradeoff for these outfits. The normal 30 ft budget remains the baseline.
+    internal int BaseMovement(DndSide actor) => !LegacyRules &&
+        (actor == DndSide.Player ? Padded : Opponent == DndOpponent.Sentinel) ? SpeedHexes - 1 : SpeedHexes;
+    public int TravelerStandHexes => (BaseMovement(DndSide.Player) + 1) / 2;
     public string TravelerEquipment => LegacyRules ? "Sword and armor"
         : (Hatchet ? "Stone hatchet" : "Improvised blade") + (Padded ? " · padded coat" : " · no armor");
     public string OpponentEquipment => stats.Equipment;
@@ -242,7 +246,7 @@ public sealed class DndEncounter
         }
         bool canAct = Outcome == DndOutcome.Ongoing && IsConscious(Turn);
         // Active journeys through 0.7.1 saved this budget in feet. Keep that wire unit.
-        Movement = canAct && !IsGrappled(Turn) ? Math.Clamp(save.Movement / HexFeet, 0, SpeedHexes * 2) : 0;
+        Movement = canAct && !IsGrappled(Turn) ? Math.Clamp(save.Movement / HexFeet, 0, BaseMovement(Turn) * 2) : 0;
         ActionAvailable = canAct && save.ActionAvailable;
         disengaging = canAct && save.Disengaging;
         PlayerReaction = PlayerHp > 0 && save.PlayerReaction;
@@ -267,17 +271,21 @@ public sealed class DndEncounter
     public bool IsHolding(DndSide actor) => actor == DndSide.Player ? PlayerHolding : OpponentHolding;
     public bool IsGrappled(DndSide actor) => IsHolding(Other(actor));
 
-    public bool TryStep(DndSide actor, bool fromMeleeReach, bool toMeleeReach)
+    public int StepCost(DndSide actor) => IsHolding(actor) ? 2 : 1;
+    public int TravelHexes(DndSide actor) => Movement / StepCost(actor);
+
+    public bool TryStep(DndSide actor, bool fromMeleeReach, bool toMeleeReach, bool takeOpportunity = true)
     {
-        if (!CanTakeTurn(actor) || IsGrappled(actor) || Movement == 0) return false;
+        int cost = StepCost(actor);
+        if (!CanTakeTurn(actor) || IsGrappled(actor) || Movement < cost) return false;
         var opponent = Other(actor);
-        if (!disengaging && !IsHolding(actor) && fromMeleeReach && !toMeleeReach && CanReact(opponent))
+        if (takeOpportunity && !disengaging && !IsHolding(actor) && fromMeleeReach && !toMeleeReach && CanReact(opponent))
         {
             SetReaction(opponent, false);
             Attack(opponent, opportunity: true);
             if (!CanTakeTurn(actor)) return false;
         }
-        Movement--;
+        Movement -= cost;
         return true;
     }
 
@@ -286,10 +294,10 @@ public sealed class DndEncounter
         if (!CanTakeTurn(actor)) return false;
         if (action == DndAction.Stand)
         {
-            if (actor != DndSide.Player || !PlayerProne || Movement < StandHexes) return false;
-            Movement -= StandHexes;
+            if (actor != DndSide.Player || !PlayerProne || Movement < TravelerStandHexes) return false;
+            Movement -= TravelerStandHexes;
             PlayerProne = false;
-            Record("stand", actor, $"Traveler spends {StandHexes} movement to stand up.");
+            Record("stand", actor, $"Traveler spends {TravelerStandHexes} movement to stand up.");
             return true;
         }
         if (!ActionAvailable || ((action is DndAction.Attack or DndAction.Subdue) && !inMeleeReach) ||
@@ -303,8 +311,9 @@ public sealed class DndEncounter
                 Attack(actor, opportunity: false, subdue: action == DndAction.Subdue);
                 return true;
             case DndAction.Dash:
-                Movement += SpeedHexes;
-                Record("dash", actor, $"{Name(actor)} dashes and gains {SpeedHexes} movement.");
+                int extra = BaseMovement(actor);
+                Movement += extra;
+                Record("dash", actor, $"{Name(actor)} dashes and gains {extra} movement.");
                 break;
             case DndAction.Disengage:
                 disengaging = true;
@@ -382,12 +391,17 @@ public sealed class DndEncounter
 
     int Athletics(DndSide actor) => actor == DndSide.Player ? TravelerAthletics : stats.Athletics;
 
-    (int Bonus, string Name) BestWrestlingSkill(DndSide actor)
+    (int Bonus, string Name) BestWrestlingSkill(DndSide actor) => BestWrestlingSkill(Athletics(actor),
+        actor == DndSide.Player ? PlayerDexterity : stats.Acrobatics);
+
+    internal static (int Bonus, string Name) ResidentGrappleDefense(DndOpponent opponent)
     {
-        int athletics = Athletics(actor);
-        int acrobatics = actor == DndSide.Player ? PlayerDexterity : stats.Acrobatics;
-        return acrobatics > athletics ? (acrobatics, "Acrobatics") : (athletics, "Athletics");
+        var resident = StatsFor(opponent, legacy: false);
+        return BestWrestlingSkill(resident.Athletics, resident.Acrobatics);
     }
+
+    static (int Bonus, string Name) BestWrestlingSkill(int athletics, int acrobatics) =>
+        acrobatics > athletics ? (acrobatics, "Acrobatics") : (athletics, "Athletics");
 
     void SetHolding(DndSide actor, bool holding)
     {
@@ -397,7 +411,7 @@ public sealed class DndEncounter
         else OpponentHolding = holding;
         if (holding) SetDodge(target, false);
         if (Turn == target && IsConscious(target) && wasGrappled != holding)
-            Movement = holding ? 0 : SpeedHexes;
+            Movement = holding ? 0 : BaseMovement(target);
     }
 
     internal string SpellBlock(DndSpellDefinition spell, int distanceHexes, bool hasLineOfSight)
@@ -500,7 +514,7 @@ public sealed class DndEncounter
         if (actor == DndSide.Player && PlayerHp == 0) DeathSave();
         bool awake = Outcome == DndOutcome.Ongoing && IsConscious(actor);
         SetReaction(actor, awake);
-        Movement = awake && !IsGrappled(actor) ? SpeedHexes : 0;
+        Movement = awake && !IsGrappled(actor) ? BaseMovement(actor) : 0;
         ActionAvailable = awake;
     }
 

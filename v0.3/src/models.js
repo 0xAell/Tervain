@@ -593,6 +593,12 @@ export class Models {
         const clip = T.AnimationClip.findByName(gltf.animations, clipName);
         if (clip) actions[name] = mixer.clipAction(clip);
       }
+      if (key === 'ferryman' && !actions.walk) {
+        const walk = this.templates.get('reeve')?.animations.find(clip => clip.name === 'Walk');
+        // These two Vale rigs share bone axes. Keep Torren’s own proportions and bind positions.
+        const rotations = walk?.tracks.filter(track => track.name.endsWith('.quaternion'));
+        if (rotations?.length) actions.walk = mixer.clipAction(new T.AnimationClip('Torren walk', walk.duration, rotations));
+      }
       const cast = key === 'traveler' ? castGesture(model) : null;
       if (cast) actions.cast = mixer.clipAction(cast);
       outer.userData.animate = (name, dt, workPhase) => {

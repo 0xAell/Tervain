@@ -34,12 +34,11 @@ export const residents = {
       steal: 'Palm Torren’s ferry tally token.',
       'return-property': 'Give Torren back his tally token.',
       apologize: 'I owe you an apology.',
-      grapple: 'Take hold of Torren’s arm.',
+      grapple: 'Grab Torren.',
       fight: 'Draw on Torren.',
     },
     confirm: {
       charm: 'Cast Charm Person on Torren? It costs a first-level slot. He will know you used magic when it ends.',
-      grapple: 'Take hold of Torren’s arm? Years hauling ropes have made him strong. This starts initiative.',
       fight: 'Draw on Torren? He reaches for his ferry hook. He can put you down, and anyone who sees the attack can report it.',
     },
     responses: {
@@ -99,12 +98,11 @@ export const residents = {
       steal: 'Slip the brass clasp off Mara’s ledger.',
       'return-property': 'Give Mara back her ledger clasp.',
       apologize: 'I’m sorry I put you in that position.',
-      grapple: 'Seize Mara by the wrist.',
+      grapple: 'Grab Mara.',
       fight: 'Draw on Mara.',
     },
     confirm: {
       charm: 'Cast Charm Person on Mara? It costs a first-level slot. She will know you used magic when it ends.',
-      grapple: 'Seize Mara’s wrist? She slips back from your hand. This starts initiative.',
       fight: 'Draw on Mara? She reaches for her staff. The fight can turn lethal, and witnesses can report it.',
     },
     responses: {

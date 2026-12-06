@@ -165,6 +165,11 @@ public sealed partial class Journey
     }
     void Approach(WorkTarget target, Vector2 at, float reach)
     {
+        if (HeldResidentSite >= 0)
+        {
+            Say("hint", "Release your hold first.");
+            return;
+        }
         Cancel();
         if (Vale.InReach(Player, at, reach, Built, Blocks)) { Begin(target); return; }
         if (!RouteTo(target, nav.Approach(Player, at, reach, Built, Blocks)))
@@ -202,6 +207,7 @@ public sealed partial class Journey
     {
         switch (target.Kind)
         {
+            case ActionKind.ResidentGrapple: CompleteResidentGrapple(target.Id); break;
             case ActionKind.Door: EnterDoor(target.Id); break;
             case ActionKind.Room: DoRoomAction(target.Id); break;
             case ActionKind.Site:
@@ -343,21 +349,23 @@ public sealed partial class Journey
     public void Dodge()
     {
         if (CombatLocked) { CombatCommand("dodge"); return; }
-        if (IsIndoors || rollLock > 0 || activeWork != null) return;
+        if (IsIndoors || HeldResidentSite >= 0 || rollLock > 0 || activeWork != null) return;
         if (WaterDepth >= ShinDepth) return;
         CancelRoute(); roll = .29f; rollLock = .95f; rollDirection = new(MathF.Sin(Facing), MathF.Cos(Facing)); Say("roll", "");
     }
-    void Move(Vector2 delta)
+    bool Move(Vector2 delta)
     {
-        var p = Player + delta;
-        if (Walkable(p)) Player = p;
-        else
-        {
-            var x = Player + new Vector2(delta.X, 0);
-            if (Walkable(x)) Player = x;
-            var z = Player + new Vector2(0, delta.Y);
-            if (Walkable(z)) Player = z;
-        }
+        if (TryMove(Player + delta)) return true;
+        bool moved = delta.X != 0 && TryMove(Player + new Vector2(delta.X, 0));
+        if (delta.Y != 0 && TryMove(Player + new Vector2(0, delta.Y))) moved = true;
+        return moved;
+    }
+    bool TryMove(Vector2 destination)
+    {
+        if (!Walkable(destination) || !CanMoveWithHold(destination)) return false;
+        MoveHeldResident(destination - Player);
+        Player = destination;
+        return true;
     }
     bool Walkable(Vector2 p) => IsIndoors ? RoomSegment(Player, p) : Vale.Segment(Player, p, Built, Blocks);
     public void ReleaseMovement() => wasd.Reset();
@@ -394,7 +402,7 @@ public sealed partial class Journey
         if (roll > 0)
         {
             roll = Math.Max(0, roll - dt);
-            var velocity = rollDirection * (7.1f * Vale.SpeedFactor(Player, rollDirection, Built));
+            var velocity = rollDirection * (7.1f * Vale.SpeedFactor(Player, rollDirection, Built) * TravelerMovementScale);
             Move((velocity + current) * dt);
         }
         else if (manualIntent)
@@ -422,9 +430,13 @@ public sealed partial class Journey
                 Facing = MathF.Atan2(d.X, d.Y);
                 // Keep the chosen route, leaning against sideways flow and gaining pace downstream.
                 float speed = TravelSpeed(d, depth, sprint) + Vector2.Dot(current, d);
-                Move(d * Math.Min(speed * dt, len));
+                if (!Move(d * Math.Min(speed * dt, len)) && HeldResidentSite >= 0)
+                {
+                    CancelRoute();
+                    Say("hint", "There isn’t room for both of you. Choose open ground or release your hold.");
+                }
             }
-            if (Vector2.DistanceSquared(Player, route[next]) < .000004f) next++;
+            if (next < route.Count && Vector2.DistanceSquared(Player, route[next]) < .000004f) next++;
             if (next >= route.Count)
             {
                 var target = arrivalAction; CancelRoute();
@@ -442,18 +454,20 @@ public sealed partial class Journey
         if (distance > .01f * dt) Dirty = true;
         TickWorld(dt);
         TickResidents(dt, speakingTo);
+        TickResidentHold();
         if (!IsIndoors) StartEncounter();
     }
     float TravelSpeed(Vector2 heading, float depth, bool sprint)
     {
-        if (IsIndoors) return 2.8f;
+        if (IsIndoors) return 2.8f * TravelerMovementScale;
         var wet = Math.Clamp((depth - .05f) / (ShinDepth - .05f), 0, 1);
-        float pace = float.Lerp(sprint ? SprintPace : RunPace, WadePace, wet * wet * (3 - 2 * wet));
-        return pace * Vale.SpeedFactor(Player, heading, Built);
+        bool holding = HeldResidentSite >= 0;
+        float pace = float.Lerp(sprint && !holding ? SprintPace : RunPace, WadePace, wet * wet * (3 - 2 * wet));
+        return pace * Vale.SpeedFactor(Player, heading, Built) * TravelerMovementScale * (holding ? .5f : 1);
     }
     public bool WaitAtLivingMarket()
     {
-        if (!NearLivingMarket || CombatLocked) return false;
+        if (!NearLivingMarket || CombatLocked || HeldResidentSite >= 0) return false;
         Cancel();
         UpdateResidentClock(1);
         Changed();

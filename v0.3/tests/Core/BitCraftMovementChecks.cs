@@ -54,9 +54,25 @@ internal static class BitCraftMovementChecks
         check(routed && pointer.Planned > 0 && keyboard.Speed >= 4.5f
             && MathF.Abs(pointer.Speed - keyboard.Speed) < .13f && quick.Speed > keyboard.Speed + .35f,
             "point routes and held directions share a running pace, with a faster stride on Shift");
+        var armoredKeyboard = RestoreWithCoat(saved);
+        var armoredPointer = RestoreWithCoat(saved);
+        bool armoredRoute = armoredPointer.Go(-5.2f, startingPoint.Y);
+        for (int i = 0; i < 35; i++)
+        {
+            armoredKeyboard.Tick(Frame, 1, 0, true);
+            armoredPointer.Tick(Frame, 0, 0, false);
+        }
+        check(armoredRoute && armoredPointer.Planned > 0 &&
+            armoredPointer.Speed < pointer.Speed * .85f && armoredKeyboard.Speed < quick.Speed * .85f &&
+            armoredKeyboard.Speed < Journey.ResidentFlightPace(5) && armoredKeyboard.Speed < Journey.ResidentFlightPace(6),
+            "the coat slows both steering and click-to-walk, and villagers can outrun an armored sprint");
+
         float trackZ = .55f + .45f * MathF.Sin(-6 * .57f);
         check(Vale.SpeedFactor(new(-6, trackZ), Vector2.Zero, false) >
             Vale.SpeedFactor(new(-6, trackZ - 1.2f), Vector2.Zero, false) + .06f,
             "the center of a dry road carries a modest speed advantage over open meadow");
     }
+
+    static Journey RestoreWithCoat(Save save) => Journey.Load(JsonSerializer.Serialize(
+        save with { Training = new SavedCombatTraining(PaddedCoat: true) }, SaveContext.Default.Save));
 }

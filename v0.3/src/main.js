@@ -85,6 +85,7 @@ const workCues = {
   11: ['Uprooting the stump', 'gather'],
 };
 const noticeCues = {
+  grapple: ['control', 'grapple'],
   wood: ['gather', 'timber'], rush: ['gather', 'reeds'], herb: ['gather', 'reeds'],
   stone: ['gather', 'stone'], copper: ['gather', 'ore'], 'tree-fall': ['gather', 'timber'],
   'stump-pull': ['gather', 'timber'], craft: ['craft', 'craft'], build: ['build', 'build'],
@@ -480,7 +481,7 @@ function refreshTown(force = false) {
 let worldContext;
 function refreshWorld(force = false) {
   refreshLoot(force);
-  const context = [state.worldRevision, state.near, state.nearPlacement].join(',');
+  const context = [state.worldRevision, state.near, state.nearPlacement, state.heldResident].join(',');
   if (!force && context === worldContext) return;
   worldContext = context;
   world = JSON.parse(core.World());
@@ -554,6 +555,10 @@ function canInteractNearby() {
     state.work < 0;
 }
 function currentNearbyChoice() {
+  if (state.heldResident >= 0) {
+    const hit = { site: state.heldResident };
+    return { hit, key: targetKey(hit), info: { name: core.SiteName(hit.site), action: 'Release hold', tone: 'control', icon: 'grapple' } };
+  }
   let local;
   if (state.room >= 0) {
     const action = roomActions[core.NearRoomAction()];
@@ -580,7 +585,7 @@ function refreshNearby(now, force = false) {
     nextNearby = now + 85;
   }
   const info = nearby && targetInfo(selected);
-  const shown = info?.action && !info.disabled ? null : nearby?.info;
+  const shown = state.heldResident < 0 && info?.action && !info.disabled ? null : nearby?.info;
   const signature = shown ? `${nearby.key}|${shown.action}|${shown.name}` : '';
   if (signature !== nearbySignature) {
     nearbySignature = signature;
@@ -594,7 +599,7 @@ function refreshTarget() {
     selected = undefined;
     view.setFocus(null, { selected: true });
   }
-  const shown = canInteractNearby() ? info : null;
+  const shown = canInteractNearby() && state.heldResident < 0 ? info : null;
   const shortcut = !!shown?.action && !shown.disabled;
   const signature = shown ? `${JSON.stringify(shown)}|${shortcut}` : '';
   if (signature !== lastTarget) {
@@ -604,6 +609,7 @@ function refreshTarget() {
 }
 function interactNearby() {
   if (!canInteractNearby()) return false;
+  if (state.heldResident >= 0) return core.ReleaseResidentHold();
   const choice = currentNearbyChoice();
   if (!choice) return false;
   useTarget(choice.hit, choice.info);
@@ -616,6 +622,7 @@ function interact() {
     return;
   }
   if (field.placing) return;
+  if (state.heldResident >= 0) { core.ReleaseResidentHold(); return; }
   if (!selected) {
     if (!interactNearby()) core.Act();
     return;
@@ -805,6 +812,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     e.preventDefault();
     if (field.escape()) return;
+    if (state.heldResident >= 0 && core.ReleaseResidentHold()) return;
     if (core.CancelAction()) { clearTarget(); return; }
     if (selected) clearTarget();
     else pause();
@@ -815,6 +823,7 @@ addEventListener('keydown', (e) => {
     KeyE: interact,
     KeyF: () => {
       if (!canInteractNearby()) return;
+      if (state.heldResident >= 0) { core.ReleaseResidentHold(); return; }
       const info = targetInfo(selected);
       if (info?.action && !info.disabled) interact();
       else interactNearby();
@@ -826,7 +835,7 @@ addEventListener('keydown', (e) => {
       else clearTarget();
     },
     KeyI: () => field.toggle('craft'),
-    KeyB: () => { if (state.room < 0) field.toggle('place'); },
+    KeyB: () => { if (state.room < 0 && state.heldResident < 0) field.toggle('place'); },
     KeyG: () => field.toggleGrid(),
     KeyR: () => field.turn(),
     Space: () => core.Dodge(),
@@ -980,6 +989,11 @@ function usePointer(event, act, press) {
   }
   // BitCraft's WASD controls downgrade peaceful quick actions to selection while moving.
   const manual = travelInput().some(Boolean);
+  if (state.heldResident >= 0) {
+    if (!manual && hit?.kind === 'ground') { clearTarget(); core.Go(hit.x, hit.z); }
+    else if (!manual && act && hit?.site === state.heldResident) core.ReleaseResidentHold();
+    return;
+  }
   if (targetKey(hit)) {
     selectTarget(hit);
     const immediate = hit.doorId !== undefined || hit.lootId !== undefined || hit.roomAction;

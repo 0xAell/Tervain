@@ -11,7 +11,7 @@ public static partial class Bridge
 {
     static Journey game = new();
     public static void Main() { }
-    [JSExport] public static string Version() => "0.3.23";
+    [JSExport] public static string Version() => "0.3.24";
     [JSExport] public static double RiverCenter(double z) => Vale.RiverX((float)z);
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
@@ -26,6 +26,8 @@ public static partial class Bridge
     [JSExport] public static string RollDialogue(int site) => game.RollResidentCheck(site);
     [JSExport] public static string ReadResidentSocial(int site) => game.ReadResidentSocial(site);
     [JSExport] public static string ChooseResidentAction(int site, string action) => game.ChooseResidentAction(site, action);
+    [JSExport] public static bool ReleaseResidentHold() => game.ReleaseResidentHold();
+    [JSExport] public static bool SetPaddedCoat(bool equipped) => game.SetPaddedCoat(equipped);
     [JSExport] public static double[] Residents() => game.ResidentSnapshot();
     [JSExport] public static string ResidentActivity(int site) => game.ResidentActivity(site);
     [JSExport] public static string ResidentClock() => game.ResidentClockLabel();
@@ -124,5 +126,5 @@ public static partial class Bridge
         game.Work,game.WorkFraction,game.Nearest(),game.ObjectiveSite,game.Dirty?1:0,game.Planned,
         game.PlayerSurface,game.WorldRevision,game.IsIndoors?-1:game.NearNode(),game.IsIndoors?-1:game.NearPlacement(),
         game.WaterDepth,game.Destination.X,game.Destination.Y,game.DestinationSurface,game.CombatRevision,
-        game.GatherTool,game.CurrentRoom];
+        game.GatherTool,game.CurrentRoom,game.HeldResidentSite,game.OwnsPaddedCoat?1:0,game.PaddedCoatEquipped?1:0];
 }

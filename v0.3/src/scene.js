@@ -1294,12 +1294,12 @@ export class ValeScene {
       resident.position.y = this.siteWorld[site].y + Math.abs(Math.sin(resident.rotation.z)) * .16;
       let pose = 'idle';
       if (!down) {
-        if (data.activity === 1 || fighting && data.travel) pose = 'walk';
+        if (data.activity === 1 || data.activity === 3 || fighting && data.travel) pose = 'walk';
         else if (this.t < data.strikeUntil) pose = 'work';
         else if (this.t < data.talkUntil) pose = 'talk';
         else if (!fighting && this.dialogueFocus !== resident && data.activity === 2) pose = 'work';
       }
-      resident.userData.animate?.(pose, dt);
+      resident.userData.animate?.(pose, dt * (data.activity === 3 ? 1.65 : 1));
     }
     for (const { object, floor, actor } of this.townSites.values()) {
       if (floor !== undefined) object.visible = !!s.built;

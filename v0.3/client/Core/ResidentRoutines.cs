@@ -27,6 +27,8 @@ public sealed partial class Journey
         public int Plan { get; set; }
         public bool AfterBell { get; set; }
         public double RetryAt { get; set; }
+        public double FlightUntil { get; set; }
+        public Vector2 FlightDestination { get; set; }
         public Queue<Vector2> Path { get; } = new();
     }
 
@@ -132,7 +134,9 @@ public sealed partial class Journey
             values[offset + 1] = resident.Position.X;
             values[offset + 2] = resident.Position.Y;
             values[offset + 3] = resident.Facing;
-            values[offset + 4] = resident.Moving ? 1 : resident.Plan is 2 or 3 or 5 or 6 || resident.Plan == 0 && stops[active].Working ? 2 : 0;
+            values[offset + 4] = resident.Moving ? resident.FlightUntil > ResidentTimeHours ? 3 : 1
+                : resident.Site == HeldResidentSite ? 0
+                : resident.Plan is 2 or 3 or 5 or 6 || resident.Plan == 0 && stops[active].Working ? 2 : 0;
             values[offset + 5] = condition == "dead" ? 2 : condition == "unconscious" ? 1 : 0;
             values[offset + 6] = Vale.Surface(resident.Position, Built);
         }
@@ -146,6 +150,8 @@ public sealed partial class Journey
         var condition = ResidentCondition(site);
         if (condition == "dead") return "Dead";
         if (condition == "unconscious") return "Unconscious";
+        if (site == HeldResidentSite) return "Held by the traveler";
+        if (resident.FlightUntil > ResidentTimeHours) return resident.Moving ? "Running for shelter" : "Keeping clear of you";
         if (resident.Plan == ReportToWestbankPlan && ResidentWillReport(site))
             return resident.Moving ? "Carrying a complaint to the notice board" : "Putting a complaint in writing";
         if (SocialResident(site).ViolenceMemory != null)
@@ -204,33 +210,43 @@ public sealed partial class Journey
         double hour = ResidentTimeHours % 24;
         foreach (var resident in residents)
         {
+            if (resident.Site == HeldResidentSite)
+            {
+                resident.Moving = Speed > .12f;
+                continue;
+            }
             if (!onlyRetreat) FileWestbankReports(resident.Site, heldSite < 0);
             resident.Moving = false;
             bool retreating = SocialResident(resident.Site).ViolenceMemory != null;
+            if (ResidentCondition(resident.Site) != "well" || onlyRetreat && (!retreating || resident.Site == heldSite)) continue;
+            bool fleeing = ResolveFlight(resident);
             if (resident.Site == heldSite && (!retreating && !ResidentWillReport(resident.Site) || onlyRetreat) ||
-                arrivalAction is WorkTarget { Kind: ActionKind.Site } target && target.Id == resident.Site
-                || ResidentCondition(resident.Site) != "well" || onlyRetreat && !retreating) continue;
-            var stops = Schedule(resident.Site);
-            int stop = ScheduledStop(stops, hour);
-            int plan = ResidentPlan(resident.Site, hour);
-            bool afterBell = Bell && stops[stop].AfterBell.HasValue;
-            Vector2 goal = afterBell ? stops[stop].AfterBell.Value : stops[stop].Position;
-            goal = PlanPosition(plan, resident.Site, goal);
-            if (resident.Stop != stop || resident.Plan != plan || resident.AfterBell != afterBell || ResidentTimeHours >= resident.RetryAt)
+                !fleeing && arrivalAction is WorkTarget { Kind: ActionKind.Site or ActionKind.ResidentGrapple } target && target.Id == resident.Site) continue;
+            if (!fleeing)
             {
-                resident.Stop = stop;
-                resident.Plan = plan;
-                resident.AfterBell = afterBell;
-                resident.Path.Clear();
-                var at = Vale.NearestStandable(goal, Built, Blocks);
-                if (Vector2.DistanceSquared(at, resident.Position) > .06f && Vale.WaterDepth(at, Built) <= .05f)
-                    foreach (var waypoint in residentNavigator.Route(resident.Position, at, Built, Blocks)) resident.Path.Enqueue(waypoint);
-                resident.RetryAt = ResidentTimeHours + .15d;
+                var stops = Schedule(resident.Site);
+                int stop = ScheduledStop(stops, hour);
+                int plan = ResidentPlan(resident.Site, hour);
+                bool afterBell = Bell && stops[stop].AfterBell.HasValue;
+                Vector2 goal = afterBell ? stops[stop].AfterBell.Value : stops[stop].Position;
+                goal = PlanPosition(plan, resident.Site, goal);
+                if (resident.Stop != stop || resident.Plan != plan || resident.AfterBell != afterBell || ResidentTimeHours >= resident.RetryAt)
+                {
+                    resident.Stop = stop;
+                    resident.Plan = plan;
+                    resident.AfterBell = afterBell;
+                    resident.Path.Clear();
+                    var at = Vale.NearestStandable(goal, Built, Blocks);
+                    if (Vector2.DistanceSquared(at, resident.Position) > .06f && Vale.WaterDepth(at, Built) <= .05f)
+                        foreach (var waypoint in residentNavigator.Route(resident.Position, at, Built, Blocks)) resident.Path.Enqueue(waypoint);
+                    resident.RetryAt = ResidentTimeHours + .15d;
+                }
             }
             if (!resident.Path.TryPeek(out var point)) continue;
             Vector2 offset = point - resident.Position;
             float distance = offset.Length();
-            float step = (retreating ? 2.6f : 1.6f) * dt;
+            float pace = fleeing ? ResidentFlightPace(resident.Site) : retreating ? 2.6f : 1.6f;
+            float step = pace * dt;
             Vector2 next = distance <= step ? point : resident.Position + offset * (step / distance);
             if (!Vale.Segment(resident.Position, next, Built, Blocks))
             {
@@ -246,7 +262,7 @@ public sealed partial class Journey
         }
     }
 
-    bool CanRestInShelter() => battle == null && Hp > 0 && (IsIndoors ||
+    bool CanRestInShelter() => battle == null && HeldResidentSite < 0 && Hp > 0 && (IsIndoors ||
         structures.Exists(s => !s.Project && s.Recipe.Id == "campfire" && CanUse(s)));
 
     public bool CanShortRest() => RestHitDice > 0 && Hp < FateRestHealth() && CanRestInShelter();

@@ -8,7 +8,7 @@ using System.Text.Json.Serialization;
 namespace Tervain;
 
 public sealed record SavedEncounter(DndBattleSave Battle, float PlayerX, float PlayerZ, float GuardX, float GuardZ,
-    int ResidentSite = -1, bool ResidentResolutionReported = false, bool OpeningGrapple = false);
+    int ResidentSite = -1, bool ResidentResolutionReported = false, bool OpeningGrapple = false, bool OpponentFleeing = false);
 public sealed record SavedTalkCheck(int Site, int Roll);
 internal sealed record TalkRoll(int Roll, int Modifier, int Dc, int Total, bool Success);
 internal sealed record CombatActorView(string Name, int Hp, int MaxHp, int Ac, int Initiative, bool Action,
@@ -49,6 +49,7 @@ public sealed partial class Journey
     int combatResidentSite = -1;
     bool residentResolutionReported;
     bool openingGrapple;
+    bool opponentFleeing;
     const float SentinelPatrolStart = 5.25f;
     static readonly Vector2 SentinelHome = new(9.4f, -2);
 
@@ -95,6 +96,7 @@ public sealed partial class Journey
         // The player has crossed into the patrol only once the chosen combat hex has crossed too.
         var playerCenter = CombatCenter(Player, Guard);
         if (playerCenter.X <= SentinelPatrolStart) return false;
+        ReleaseResidentHold();
         Cancel();
         roll = 0;
         Player = playerCenter;
@@ -117,6 +119,7 @@ public sealed partial class Journey
         if (HexCoordinates.FromPosition(traveler) == HexCoordinates.FromPosition(resident) ||
             !Vale.CanStand(traveler, Built, Blocks) || !Vale.CanStand(resident, Built, Blocks)) return false;
 
+        ReleaseResidentHold();
         Cancel();
         roll = 0;
         Player = traveler;
@@ -153,18 +156,20 @@ public sealed partial class Journey
     public bool CombatCommand(string command)
     {
         if (command == "attack" && battle == null && !StartEncounter()) return false;
-        if (battle == null || CombatMoving) return false;
+        if (battle == null) return false;
         if (command == "release" && battle.TryRelease(DndSide.Player))
         {
             combatPath.Clear();
             RefreshBattle();
             return true;
         }
+        if (CombatMoving) return false;
         if (command == "continue" && battle.Outcome == DndOutcome.Victory)
         {
             battle = null;
             combatResidentSite = -1;
             residentResolutionReported = false;
+            opponentFleeing = false;
             combatRevision++;
             return true;
         }
@@ -252,6 +257,7 @@ public sealed partial class Journey
         combatResidentSite = -1;
         residentResolutionReported = false;
         openingGrapple = false;
+        opponentFleeing = false;
         enemyFlash = 0;
         strike = 0;
         RefreshBattle();
@@ -362,6 +368,8 @@ public sealed partial class Journey
     (Dictionary<HexCoordinates, int> Costs, Dictionary<HexCoordinates, HexCoordinates> Edges) CombatReach(
         HexCoordinates start, HexCoordinates occupied)
     {
+        bool dragging = battle.IsHolding(battle.Turn);
+        int stepCost = battle.StepCost(battle.Turn);
         combatSearch.Reset();
         var nodes = PathFinder<HexCoordinates>.Walk(start, _ => 0, Edges, _ => true, -1, combatSearch);
         return (nodes.ToDictionary(pair => pair.Key, pair => (int)pair.Value.GScore),
@@ -369,12 +377,13 @@ public sealed partial class Journey
 
         IEnumerable<PathFinder<HexCoordinates>.Edge> Edges(HexCoordinates cell)
         {
-            if (combatSearch.ClosedDict[cell].GScore >= battle.Movement) yield break;
+            if (combatSearch.ClosedDict[cell].GScore + stepCost > battle.Movement) yield break;
             foreach (var nextCell in cell.ImmediateNeighbors())
             {
-                if (nextCell == occupied) continue;
+                // Once the target has been dragged away from their original hex, that hex is open.
+                if (nextCell == occupied && (!dragging || cell == start)) continue;
                 if (!Vale.Segment(cell.Center(), nextCell.Center(), Built, Blocks)) continue;
-                yield return new() { Value = nextCell, Distance = 1 };
+                yield return new() { Value = nextCell, Distance = stepCost };
             }
         }
     }
@@ -409,7 +418,8 @@ public sealed partial class Journey
             var to = nextCell.Center();
             var delta = to - from;
             float distance = delta.Length();
-            float pace = Vale.WaterDepth(to, Built) > .027f ? 2.6f : 4.6f;
+            float pace = (Vale.WaterDepth(to, Built) > .027f ? 2.6f : 4.6f) *
+                battle.BaseMovement(actor) / DndEncounter.SpeedHexes;
             if (actor == DndSide.Player && battle.PlayerProne) pace = 1.8f;
             if (combatDragStep.HasValue) pace *= .5f;
             float fraction = distance <= pace * dt ? 1 : pace * dt / distance;
@@ -443,7 +453,8 @@ public sealed partial class Journey
             bool dragging = battle.IsHolding(actor);
             bool inReach = InMelee(from, enemy);
             int previousHealth = battle.OpponentHp;
-            if ((!dragging || inReach) && battle.TryStep(actor, inReach, InMelee(step, enemy)))
+            bool defensiveFlight = actor == DndSide.Sentinel && opponentFleeing;
+            if (step != enemy && (!dragging || inReach) && battle.TryStep(actor, inReach, InMelee(step, enemy), !defensiveFlight))
             {
                 if (actor == DndSide.Player)
                 {
@@ -472,8 +483,16 @@ public sealed partial class Journey
         var enemy = HexCoordinates.FromPosition(Player);
         if (battle.TryEscape(DndSide.Sentinel))
         {
+            bool escaped = !battle.IsGrappled(DndSide.Sentinel);
+            if (escaped && combatResidentSite == 6) opponentFleeing = true;
             enemyDelay = .42f;
             RefreshBattle();
+            if (escaped && combatResidentSite == 5) SetCombatHint("Torren breaks free and holds his ground.");
+            return;
+        }
+        if (opponentFleeing)
+        {
+            OpponentFlight(start, enemy);
             return;
         }
         if (InMelee(start, enemy))
@@ -506,6 +525,27 @@ public sealed partial class Journey
         else EndCombatTurn(DndSide.Sentinel);
     }
 
+    void OpponentFlight(HexCoordinates start, HexCoordinates enemy)
+    {
+        int gap = start.DistanceTo(enemy);
+        if (gap >= 4 && !battle.IsGrappled(DndSide.Sentinel))
+        {
+            int site = combatResidentSite;
+            EndCombatAtCurrentPosition();
+            Say("grapple", BeginGrappleFlight(site) ? "Mara runs for shelter."
+                : "Mara breaks clear and keeps her distance.");
+            return;
+        }
+
+        var (costs, edges) = CombatReach(start, enemy);
+        var destination = costs.Keys.Where(cell => cell.DistanceTo(enemy) > gap)
+            .OrderByDescending(cell => cell.DistanceTo(enemy)).ThenBy(cell => costs[cell])
+            .Select(cell => (HexCoordinates?)cell).FirstOrDefault();
+        if (destination is HexCoordinates away) QueueCombatPath(start, away, edges);
+        else if (battle.TryAction(DndSide.Sentinel, DndAction.Dash, false)) RefreshBattle();
+        else EndCombatTurn(DndSide.Sentinel);
+    }
+
     public string ReadCombat()
     {
         if (battle == null) return "null";
@@ -524,11 +564,11 @@ public sealed partial class Journey
             playerTurn ? "player" : "enemy", battle.Round,
             battle.PlayerInitiative >= battle.SentinelInitiative ? ["player", "enemy"] : ["enemy", "player"],
             new("Traveler", Hp, DndEncounter.PlayerMaxHp, battle.TravelerArmor, battle.PlayerInitiative,
-                playerTurn && battle.ActionAvailable && Hp > 0, battle.PlayerReaction, playerTurn ? battle.Movement : 0,
+                playerTurn && battle.ActionAvailable && Hp > 0, battle.PlayerReaction, playerTurn ? battle.TravelHexes(DndSide.Player) : 0,
                 battle.PlayerProne, battle.PlayerStable, battle.PlayerDead, battle.DeathSuccesses, battle.DeathFailures,
                 battle.OpponentHolding, battle.TravelerEquipment, battle.TravelerAthletics),
             new(battle.OpponentName, battle.OpponentHp, battle.OpponentMaxHp, battle.OpponentArmor, battle.SentinelInitiative,
-                !playerTurn && battle.ActionAvailable, battle.SentinelReaction, playerTurn ? 0 : battle.Movement,
+                !playerTurn && battle.ActionAvailable, battle.SentinelReaction, playerTurn ? 0 : battle.TravelHexes(DndSide.Sentinel),
                 Prone: battle.OpponentSubdued, Stable: battle.OpponentSubdued, Dead: battle.OpponentHp == 0 && !battle.OpponentSubdued,
                 Grappled: battle.PlayerHolding, Equipment: battle.OpponentEquipment, Athletics: battle.OpponentAthletics),
             melee, CombatMoving,
@@ -541,7 +581,7 @@ public sealed partial class Journey
                 .Select(e => new CombatEffectView(e.Id, e.Kind, SideName(e.Actor), SideName(e.Target.Value), e.Hit.Value, e.Critical))
                 .ToArray(), combatResidentSite, canAct && battle.CanGrapple(DndSide.Player, melee),
             battle.PlayerHolding, battle.OpponentHolding, canAct && battle.CanEscape(DndSide.Player), melee,
-            DndEncounter.StandHexes, targetRangeHexes, spells, battle.StrikeChance, CanWithdraw(),
+            battle.TravelerStandHexes, targetRangeHexes, spells, battle.StrikeChance, CanWithdraw(),
             battle.LegacyRules ? "Retry encounter" : battle.PlayerDead ? "Return with the tide" : "Wake at the landing");
         return JsonSerializer.Serialize(view, CombatDisplayContext.Default.CombatView);
     }
@@ -560,7 +600,8 @@ public sealed partial class Journey
         {
             var at = entry.Key.Center();
             var surface = Math.Max(0, Vale.Surface(at, Built));
-            return new CombatCellView(entry.Key.X, entry.Key.Z, at.X, at.Y, surface, entry.Value, InMelee(entry.Key, enemy));
+            return new CombatCellView(entry.Key.X, entry.Key.Z, at.X, at.Y, surface,
+                entry.Value / battle.StepCost(DndSide.Player), InMelee(entry.Key, enemy));
         }).ToArray();
     }
 
@@ -572,7 +613,7 @@ public sealed partial class Journey
         var player = (playerMoving ? combatStep : combatDragStep)?.Center() ?? Player;
         var opponent = (playerMoving ? combatDragStep : combatStep)?.Center() ?? CombatOpponentPosition;
         return new(battle.Capture(), player.X, player.Y, opponent.X, opponent.Y, combatResidentSite,
-            residentResolutionReported, openingGrapple);
+            residentResolutionReported, openingGrapple, opponentFleeing);
     }
 
     void LoadEncounter(SavedEncounter saved, int version)
@@ -596,6 +637,7 @@ public sealed partial class Journey
         SetCombatOpponentPosition(guard);
         residentResolutionReported = site >= 0 && saved.ResidentResolutionReported;
         openingGrapple = site >= 0 && saved.OpeningGrapple;
+        opponentFleeing = site == 6 && saved.OpponentFleeing && battle.Outcome == DndOutcome.Ongoing;
         enemyDelay = .5f;
         TryOpeningGrapple();
         RefreshBattle();

@@ -28,6 +28,7 @@ static class ResidentSocialChecks
 
     public static void Run(Action<bool, string> check)
     {
+        CheckGrapple(check);
         var distant = new Journey();
         var outsideSpellRange = Restore(Capture(distant) with { X = -18, Z = 8 });
         check(Choose(distant, "steal").Code == "out-of-reach" && State(distant, 0) == null &&
@@ -211,6 +212,62 @@ static class ResidentSocialChecks
             "the person attacked can recover physically without agreeing to resume friendly conversation");
         downed.ResidentCombatResolved(Mara, true, true);
         check(State(Journey.Load(downed.SaveGame())) is { Status: "dead", RecoveryInHours: 0 }, "lethal resident defeat is permanent");
+    }
+
+    static void CheckGrapple(Action<bool, string> check)
+    {
+        var held = Fixture(2);
+        var grip = Choose(held, "grapple");
+        check(grip is { Code: "grapple-held", Close: true, Roll: { Roll: 18, OpposedRoll: 10, OpposedModifier: 4, Total: 18, Dc: 14 } } &&
+            held.HeldResidentSite == Mara && !held.CombatLocked && held.Hp == DndEncounter.PlayerMaxHp && held.ResidentCondition(Mara) == "well",
+            "a higher Athletics check restrains Mara without dealing damage or starting combat");
+
+        var start = held.Player;
+        var residentStart = held.ResidentPosition(Mara);
+        held.Tick(.18f, 0, 1, false);
+        var delta = held.Player - start;
+        check(delta.Length() > .07f && delta.Length() < .43f && held.HeldResidentSite == Mara &&
+            Vector2.Distance(delta, held.ResidentPosition(Mara) - residentStart) < .01f,
+            "an outdoor grapple moves both actors together at half pace without pulling them out of reach");
+
+        var reloaded = Journey.Load(held.SaveGame());
+        check(reloaded.HeldResidentSite == Mara && Vector2.Distance(reloaded.ResidentPosition(Mara), held.ResidentPosition(Mara)) < .01f &&
+            Choose(reloaded, "grapple").Code == "not-available",
+            "an active grapple and the next escape opportunity survive save without rerolling the opening contest");
+        for (int i = 0; i < 43; i++) reloaded.Tick(.15f, 0, 0, false);
+        check(reloaded.HeldResidentSite < 0 && !reloaded.CombatLocked && reloaded.ResidentCondition(Mara) == "well" &&
+            reloaded.ResidentActivity(Mara).Contains("shelter"),
+            "a successful later escape frees Mara and sends her running instead of forcing combat");
+
+        var tied = Fixture(14);
+        check(Choose(tied, "grapple") is { Code: "grapple-tied", Roll: { Roll: 6, OpposedRoll: 2, Total: 6, Dc: 6, Success: false } } &&
+            tied.HeldResidentSite < 0 && !tied.CombatLocked,
+            "an opening grapple tie preserves the unrestrained state");
+
+        var fled = Fixture(1);
+        var from = fled.ResidentPosition(Mara);
+        check(Choose(fled, "grapple") is { Code: "grapple-resisted", Close: true } && !fled.CombatLocked &&
+            State(fled).Assaulted && Capture(fled).Residents.Grapple.Flights.Any(flight => flight.Site == Mara),
+            "a failed grab leaves an assault memory and Mara chooses a reachable route to safety");
+        fled.Tick(.18f, 0, 0, false);
+        check(Vector2.Distance(from, fled.ResidentPosition(Mara)) > .8f && fled.ResidentSnapshot()[11] == 3,
+            "a fleeing villager runs rather than walking through the daily schedule");
+
+        var flight = Capture(fled).Residents.Grapple.Flights.Single();
+        var shelter = new Vector2(flight.X, flight.Z);
+        for (int i = 0; i < 48 && Vector2.DistanceSquared(fled.ResidentPosition(Mara), shelter) > .01f; i++)
+            fled.Tick(.15f, 0, 0, false);
+        var pursuer = Restore(Capture(fled) with { X = shelter.X + .32f, Z = shelter.Y - 1.3f });
+        for (int i = 0; i < 8; i++) pursuer.Tick(.15f, 0, 0, false);
+        var reroute = Capture(pursuer).Residents.Grapple.Flights.SingleOrDefault();
+        check(reroute != null && new Vector2(reroute.X, reroute.Z) != shelter && Math.Abs(reroute.Until - flight.Until) < .001 &&
+            Vector2.DistanceSquared(pursuer.ResidentPosition(Mara), shelter) > .4f,
+            "a pursued villager changes to another reachable shelter without resetting the flight window");
+
+        var againstTorren = Restore(Capture(Fixture(1)) with { X = -5.22f, Z = -2.24f });
+        check(Choose(againstTorren, "grapple", Torren) is { Code: "grapple-resisted", Roll.OpposedModifier: 5 } &&
+            againstTorren.CombatLocked && againstTorren.CombatResidentSite == Torren && againstTorren.Hp == DndEncounter.PlayerMaxHp,
+            "Torren resists with Athletics and rolls initiative to defend himself without a free hit");
     }
 
     static Save FinalBlow(Journey game)

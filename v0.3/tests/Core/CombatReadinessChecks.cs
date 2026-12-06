@@ -48,6 +48,16 @@ internal static class CombatReadinessChecks
             { LegacyRules: true, OpponentArmor: 13, OpponentHp: 9, OpponentMaxHp: 9, TravelerArmor: 15 },
             "a saved fight from before the combat overhaul keeps the old stats until it resolves");
 
+        var armoredPace = Script(DndReadiness.PaddedCoat, DndOpponent.Mara, 20, 1);
+        check(armoredPace is { Movement: 5, TravelerStandHexes: 3 } &&
+            armoredPace.TryAction(Player, Dash, false) && armoredPace.Movement == 10 &&
+            DndEncounter.Restore(armoredPace.Capture()).Movement == 10 &&
+            armoredPace.EndTurn(Player) && armoredPace is { Turn: Sentinel, Movement: 6 },
+            "the padded coat costs one combat hex and a lightly dressed villager has a longer turn");
+        var mailPace = Script(DndReadiness.Untrained, DndOpponent.Sentinel, 1, 20);
+        check(mailPace is { Turn: Sentinel, Movement: 5 } && mailPace.EndTurn(Sentinel) && mailPace.Movement == 6,
+            "the warden’s mail costs one combat hex while the unarmored traveler keeps the usual six");
+
         var torren = Script(DndReadiness.Untrained, DndOpponent.Torren, 1, 20, 11, 12);
         check(torren.OpponentMaxHp == 17 && torren.TryGrapple(Sentinel, true) &&
             torren.LastEvent is { Bonus: 5, Total: 16, OpposedTotal: 14, Hit: true },
@@ -69,6 +79,15 @@ internal static class CombatReadinessChecks
             voluntary.ResidentTimeHours >= saved.ResidentClock.Hours + 1 &&
             Snapshot(Restore(learned)).Training == learned.Training,
             "the carters' drill and earned padded coat use the physical wagon action and persist after reload");
+
+        var oldCoat = Restore(saved with { Training = new(Drilled: true, PaddedCoat: true) });
+        check(oldCoat.OwnsPaddedCoat && oldCoat.PaddedCoatEquipped && oldCoat.TravelerMovementScale == .80f &&
+            !new Journey().SetPaddedCoat(true) && oldCoat.SetPaddedCoat(false),
+            "an owned coat from an older save starts equipped and can be taken off");
+        var packedCoat = Restore(Snapshot(oldCoat));
+        check(packedCoat.OwnsPaddedCoat && !packedCoat.PaddedCoatEquipped && packedCoat.TravelerMovementScale == 1f &&
+            packedCoat.SetPaddedCoat(true) && Restore(Snapshot(packedCoat)).PaddedCoatEquipped,
+            "the coat stays owned while packed and remembers both equipment choices across reload");
 
         var start = new HexCoordinates(-4, 6);
         var far = new HexCoordinates(-10, 6);

@@ -558,6 +558,7 @@ dialog .text {
   inset-inline: 0;
   bottom: max(.75rem, env(safe-area-inset-bottom));
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: .38rem;
   width: min(28rem, calc(100vw - 1.2rem));
@@ -651,7 +652,8 @@ dialog .text {
   font: 600 .85rem/1.3 system-ui, sans-serif;
 }
 #status:empty { display: none; }
-#status .action-icon { width: 1.3rem; height: 1.3rem; }
+#status .action-icon { width: 1.3rem; height: 1.3rem; flex: none; }
+#status > span { min-width: 0; overflow-wrap: anywhere; }
 #status:not([data-action-tone='insight']) > span { color: var(--action-color); }
 @media (prefers-reduced-motion: no-preference) {
   #status:not([data-action-tone='insight']) > span { animation: reward-in .2s ease-out; }

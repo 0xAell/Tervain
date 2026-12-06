@@ -34,7 +34,7 @@ public sealed partial class Journey
 
     public static string ReadDoors() => JsonSerializer.Serialize(Doorways, InteriorJsonContext.Default.DoorwayArray);
 
-    bool CanUseDoor(int id) => !IsIndoors && !CombatLocked && id >= 0 && id < Doorways.Length && (id == 0 || Built);
+    bool CanUseDoor(int id) => !IsIndoors && !CombatLocked && HeldResidentSite < 0 && id >= 0 && id < Doorways.Length && (id == 0 || Built);
 
     public int NearDoor()
     {
