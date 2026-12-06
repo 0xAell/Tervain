@@ -908,8 +908,9 @@ el('world').addEventListener('pointerdown', (e) => {
   const cameraOnly = e.button === 1;
   if (cameraOnly) e.preventDefault();
   const mousePress = !cameraOnly && e.pointerType === 'mouse';
-  const press = mousePress && canSteerPointer() ? view.pick(e.clientX, e.clientY) : undefined;
-  const checkHold = mousePress && !travelInput().some(Boolean);
+  // Capture what the player touched before camera easing can move it out from under a held pointer.
+  const press = !cameraOnly && !field.placing ? view.pick(e.clientX, e.clientY) : undefined;
+  const checkHold = mousePress && canSteerPointer() && !travelInput().some(Boolean);
   // BitCraft starts an open-ground click on the press. An active job or water click
   // still waits for release because primary drag can mean camera orbit here.
   const groundPress = checkHold && state.planned === 0 && state.work < 0 && press?.kind === 'ground' && !press.water;

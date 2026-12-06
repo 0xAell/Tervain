@@ -60,7 +60,7 @@ function findTarget(page, { site, node, placement }) {
         ? tervainQA.project(site, lift)
         : tervainQA.projectWorld((node ?? placement).x, (node ?? placement).z, lift);
       for (const [dx, dy] of [[0, 0], [-8, 0], [8, 0], [0, -12], [0, 12], [15, 0], [-15, 0]]) {
-        const x = cx + dx, y = cy + dy;
+        const x = Math.round(cx + dx), y = Math.round(cy + dy);
         if (document.elementFromPoint(x, y)?.id !== 'world') continue;
         const hit = tervainQA.pick(x, y);
         if (hit && (site !== undefined ? hit.site === site
@@ -940,6 +940,13 @@ try {
   await chooseDialogue(phone, 'history').tap();
   await waitForGuidance(phone, 0, 'Each cart belongs to a different household.');
   await leaveDialogue(phone, true);
+  await phone.waitForFunction(async () => {
+    const [x, y] = tervainQA.project(0, 0.5);
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    const [nextX, nextY] = tervainQA.project(0, 0.5);
+    return Math.hypot(nextX - x, nextY - y) < 0.35;
+  }, null, { timeout: routeTimeout });
   const mobileTimber = await findMobileSite(0);
   assert.ok(mobileTimber, 'A tap can select the timber pile');
   await phone.touchscreen.tap(...mobileTimber);
