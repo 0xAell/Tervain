@@ -392,12 +392,14 @@ export class Soundscape {
     const now = this.ctx.currentTime;
     const foley = Object.hasOwn(livingFoley, kind) ? livingFoley[kind] : null;
     const recording = Object.hasOwn(livingRecordings, kind) ? livingRecordings[kind] : null;
-    const cooldown = foley?.startsWith('step-') ? .23 : foley ? .85 : 3;
+    const footstep = foley?.startsWith('step-');
+    const cooldown = footstep ? .23 : foley ? .85 : 3;
     if (now < (this.nextWorldCue ?? 0) || now < (this.localCueTimes.get(kind) ?? 0)) return false;
     const mix = {
       gain: clamp(gain, 0, 1) * (1 - clamp(distance, 0, 15) / 15) ** 2 * (foley ? .31 : .88),
       pan: Number.isFinite(pan) ? pan : 0,
       bus: this.worldGain,
+      rate: footstep ? .95 + (this.localCues * 7 % 11) * .01 : 1,
     };
     const play = (buffer) => {
       if (!buffer || !this.worldAudible(distance, 15)) return false;
@@ -407,8 +409,11 @@ export class Soundscape {
     };
     if (foley) {
       const buffer = this.recordings.get(foley);
-      if (buffer) play(buffer);
-      else this.warmEffects([foley]);
+      if (!buffer) {
+        this.warmEffects([foley]);
+        return false;
+      }
+      if (!play(buffer)) return false;
     } else if (recording) {
       if (!this.localRecordings.has(recording)) {
         const url = new URL(`audio/living/${recording}.m4a`, document.baseURI);

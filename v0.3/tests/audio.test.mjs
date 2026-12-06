@@ -107,3 +107,23 @@ test('spoken dialogue ducks the score while combat and victory schedule separate
   music.resolveEncounter();
   assert.equal(notes.length, 5);
 });
+
+test('village footsteps vary the recording and leave room for spoken dialogue', async () => {
+  const { Soundscape } = await import('../src/sound.js');
+  const hits = [];
+  const earth = {}, wood = {};
+  const audio = Object.assign(Object.create(Soundscape.prototype), {
+    ctx: { currentTime: 1 }, playing: true, muted: false, localCues: 0,
+    localCueTimes: new Map(), recordings: new Map([['step-earth', earth], ['step-wood', wood]]),
+    playSample: (buffer, options) => hits.push({ buffer, ...options }),
+  });
+  assert.equal(audio.playWorldCue('step-earth', { distance: 3, pan: -.3 }), true);
+  assert.equal(audio.playWorldCue('step-wood', { distance: 3, pan: .3 }), false);
+  audio.ctx.currentTime += .3;
+  audio.voice = {};
+  assert.equal(audio.playWorldCue('step-wood', { distance: 3, pan: .3 }), true);
+  assert.deepEqual(hits.map(hit => hit.buffer), [earth, wood]);
+  assert.deepEqual(hits.map(hit => hit.pan), [-.3, .3]);
+  assert.notEqual(hits[0].rate, hits[1].rate);
+  assert.ok(hits[1].gain < hits[0].gain);
+});
