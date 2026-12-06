@@ -238,6 +238,7 @@ try {
   }
   await page.locator('#pause').click();
   assert.equal(await page.locator('#menu').getByRole('slider').count(), 0);
+  await page.locator('#journal-settings summary').click();
   await page.locator('#sound').click();
   await page.locator('#resume').click();
   await page.waitForFunction(() => {
@@ -400,8 +401,11 @@ try {
   await page.mouse.click(...timber);
   await page.locator('#target-action').filter({ hasText: 'Gather timber' }).waitFor();
   await actionCues(page, [['#target-action', 'gather', 'timber']]);
-  await page.keyboard.press('e');
+  await page.keyboard.press('f');
+  await page.getByRole('progressbar', { name: 'Gathering timber' }).waitFor({ timeout: routeTimeout });
+  await page.locator('#target-action').waitFor({ state: 'hidden' });
   await page.waitForFunction(() => tervainQA.state.timber === 1, null, { timeout: routeTimeout });
+  await page.locator('#status').filter({ hasText: '+1 Timber' }).waitFor();
   const stage = async (test) => {
     await page.locator('#objective').click();
     await page.waitForFunction(test, null, { timeout: routeTimeout });
@@ -959,6 +963,8 @@ try {
   await phone
     .getByRole('button', { name: 'New Journey', exact: true })
     .tap({ timeout: routeTimeout });
+  await phone.getByRole('button', { name: 'Show minimap' }).waitFor();
+  await phone.locator('#vale-map-sheet').waitFor({ state: 'hidden' });
   const findMobileSite = async (site) => {
     for (let i = 0; i < 15; i++) {
       const target = await findTarget(phone, { site });

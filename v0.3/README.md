@@ -1,4 +1,4 @@
-# The Witness Roads · Tervain 0.3.17
+# The Witness Roads · Tervain 0.3.18
 
 Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
 
@@ -8,7 +8,7 @@ Follow the Hill Road to three independent expeditions for Alder Basin, Rimeward 
 
 The field journal keeps inscriptions, letters, rulings, and fragments of the Traveler’s memory as you find them. Read Mara’s ledger before the water council to put names to the households affected by your choice. The council and Assembly show what each decision will change. After the Assembly, return to Rillford to ring Bell Night or share a quiet farewell with Corvin at the Spire. Both visits use the same Vale map as the campaign. [Letters and found things](../docs/world/letters-and-found-things.md) · [Keeping the story human](../docs/design/narrative-soul.md).
 
-Mara Venn starts the day by the west road with a ledger of stranded grain carts. Torren starts at the landing where he watches the water. They walk between the cottage, workbench, abutment, and river as their work changes. Use the Camp journal to check the time. Reeds, schist and a moored skiff line the water. From the bridge, watch the trout breach and listen for the soft splash on the side where it lands. Press M or use the sound button in the journal to mute or enable all game audio.
+Mara Venn starts the day by the west road with a ledger of stranded grain carts. Torren starts at the landing where he watches the water. They walk between the cottage, workbench, abutment, and river as their work changes. Use the Camp journal to check the time. Reeds, schist and a moored skiff line the water. From the bridge, watch the trout breach and listen for the soft splash on the side where it lands. Press M or open **Controls and settings** in the journal to mute or enable all game audio.
 
 The shipped cast has 158 recorded dialogue lines. Campaign witnesses, the traveler’s spoken choices, Torren and Mara’s reactions, and Aldric’s watch all use local ElevenLabs recordings. Subtitles stay available when audio is muted. The road, bridge, and banks have different footsteps. Gathering, shaping supplies, spells, tactical actions, and the bell each have a sound tied to the action. [Recording credits](public/audio/reed-crossing-provenance.json).
 
@@ -16,7 +16,7 @@ The shipped cast has 158 recorded dialogue lines. Campaign witnesses, the travel
 
 ## Play
 
-Open the [browser game](https://0xaell.github.io/Tervain/v0.3/) and select **New Journey** or **Continue**. Point at an object to identify it. Press F or tap the prompt to use a highlighted object within reach. Click or tap to select an object, then use its action button or press E. Right-click acts in one step. The minimap and arrows follow the main lead or a job you track from the journal. Click open ground to walk. Hold the mouse down on ground to steer, then release to stop. Select the objective to approach it. The journal saves your position, supplies and progress in this browser.
+Open the [browser game](https://0xaell.github.io/Tervain/v0.3/) and select **New Journey** or **Continue**. Point at an object to see its name. Select it and press F or tap its action to walk over and use it. Right-click acts in one step. When you have no selection, F uses the nearby prompt. Gathering shows what you are doing and what you collect in the same area. The minimap and arrows follow the main lead or a job you track from the journal. Tap **Map** to open the minimap on touch screens. Click open ground to walk. Hold the mouse down on ground to steer, then release to stop. Select the objective to approach it. The journal saves your position, supplies and progress in this browser.
 
 Walk or click into the shallows along either bank. Deeper water drags on your stride and the current pulls gently downstream. Footsteps send out ripples and soft splashes. The deep channel still requires the bridge.
 

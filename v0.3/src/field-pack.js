@@ -1,6 +1,8 @@
 import { actionIcon } from './action-icons.js';
 import { projectStatus, resourceCue, structureCue } from './target-ui.js';
 
+const supplyIcons = { wood: 'timber', reeds: 'reeds', rope: 'rope', stone: 'stone', copper: 'ore', herb: 'reeds' };
+
 function packButton(label, tone, icon) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -32,20 +34,15 @@ export function fieldPack(core, view, focusWorld) {
       drawStructure();
       return;
     }
-    find('field-title').textContent = tab === 'craft' ? 'Traveler’s pack' : 'Construction';
-    bag.hidden = tab === 'place';
+    find('field-title').textContent = tab === 'craft' ? 'Pack' : 'Build';
+    bag.hidden = tab === 'place' || !data.inventory.some(({ count }) => count > 0);
     bag.replaceChildren(...data.inventory.filter(({ count }) => count > 0).map((item) => {
       const row = document.createElement('li');
       const count = document.createElement('strong');
       count.textContent = item.count;
-      row.append(item.name, count);
+      row.append(actionIcon(supplyIcons[item.id] ?? 'craft'), item.name, count);
       return row;
     }));
-    if (!bag.children.length) {
-      const empty = document.createElement('li');
-      empty.textContent = 'Your pack is empty.';
-      bag.append(empty);
-    }
     find('skill-list').replaceChildren(...(data.skills || []).map((skill) => {
       const row = document.createElement('li');
       const label = document.createElement('label');
@@ -112,8 +109,8 @@ export function fieldPack(core, view, focusWorld) {
       return row;
     }));
     find('field-note').textContent = tab === 'craft'
-      ? 'Select trees, reeds, or deposits to gather. Stand beside a workbench to make tools.'
-      : 'Stake a plan on a free hex. Deliver materials and build as each stage is funded.';
+      ? ''
+      : 'Stake a plan, then bring materials to build it.';
     if (focused?.recipeBatch) {
       const id = CSS.escape(focused.recipeBatch);
       (recipes.querySelector('[data-recipe-batch="' + id + '"]') ??

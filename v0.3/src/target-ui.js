@@ -120,7 +120,6 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
       const status = projectStatus(structure, world.inventory);
       return {
         name: structure.name + ' plan',
-        project: true,
         detail: status.detail,
         action: status.action, tone: status.tone, icon: status.icon, disabled: status.disabled,
         meter: [structure.workDone, structure.workRequired],
@@ -158,7 +157,6 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
 export function showTarget(info, shortcut = false) {
   const panel = byId('target');
   panel.hidden = !info;
-  panel.classList.toggle('target-project', !!info?.project);
   if (!info) return;
   byId('target-name').textContent = info.name;
   const detail = byId('target-detail');
@@ -166,13 +164,14 @@ export function showTarget(info, shortcut = false) {
   detail.hidden = !info.detail;
   const action = byId('target-action');
   action.dataset.actionTone = info.tone;
+  action.hidden = !info.action;
   action.replaceChildren(actionIcon(info.icon), info.action);
   if (shortcut) {
     const key = document.createElement('kbd');
     key.setAttribute('aria-hidden', 'true');
     key.textContent = 'F';
     action.append(key);
-    action.setAttribute('aria-keyshortcuts', 'F');
+    action.setAttribute('aria-keyshortcuts', 'F E');
   } else action.removeAttribute('aria-keyshortcuts');
   action.disabled = !!info.disabled;
   const meter = byId('target-meter');
@@ -190,7 +189,7 @@ export function nearbyChoice(snapshot, describe, selected, hovered, objectiveSit
   for (let i = 0; i < snapshot.length; i += 2) {
     const hit = { [kinds[snapshot[i]]]: snapshot[i + 1] };
     const info = describe(hit);
-    if (info && !info.disabled) choices.push({ hit, info, key: targetKey(hit) });
+    if (info?.action && !info.disabled && info.action !== 'Inspect') choices.push({ hit, info, key: targetKey(hit) });
   }
   return choices.find(({ key }) => key === targetKey(selected)) ??
     choices.find(({ key }) => key === targetKey(hovered)) ??
@@ -202,16 +201,25 @@ export function showNearby(info) {
   prompt.hidden = !info;
   if (!info) return;
   prompt.dataset.actionTone = info.tone;
+  byId('nearby-icon').replaceChildren(actionIcon(info.icon));
   byId('nearby-verb').textContent = info.action;
   byId('nearby-name').textContent = info.name;
 }
 
+let hoverWidth, hoverHeight, hoverViewport;
+
 export function showHover(info, pointer) {
   const label = byId('target-hover');
-  label.hidden = !info || !pointer;
-  if (label.hidden) return;
-  const text = info.name + (info.detail ? ' · ' + info.detail : '');
-  if (label.textContent !== text) label.textContent = text;
-  label.style.left = Math.min(innerWidth - label.offsetWidth - 8, pointer.x + 13) + 'px';
-  label.style.top = Math.max(8, pointer.y - label.offsetHeight - 8) + 'px';
+  const hidden = !info || !pointer;
+  const measure = !hidden && (label.hidden || label.textContent !== info.name || hoverViewport !== innerWidth);
+  label.hidden = hidden;
+  if (hidden) return;
+  if (measure) {
+    label.textContent = info.name;
+    hoverWidth = label.offsetWidth;
+    hoverHeight = label.offsetHeight;
+    hoverViewport = innerWidth;
+  }
+  label.style.left = Math.min(innerWidth - hoverWidth - 8, pointer.x + 13) + 'px';
+  label.style.top = Math.max(8, pointer.y - hoverHeight - 8) + 'px';
 }

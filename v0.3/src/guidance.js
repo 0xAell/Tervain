@@ -163,7 +163,7 @@ export function createGuidance(root, { core, view }) {
   toggle.type = 'button';
   toggle.className = 'vale-map-toggle';
   toggle.setAttribute('aria-controls', 'vale-map-sheet');
-  toggle.append('Minimap');
+  toggle.append('Map');
   const arrowIcon = document.createElement('span');
   arrowIcon.setAttribute('aria-hidden', 'true');
   toggle.append(arrowIcon);
@@ -202,7 +202,7 @@ export function createGuidance(root, { core, view }) {
     toggle.setAttribute('aria-label', expanded ? 'Hide minimap' : 'Show minimap');
   }
 
-  setExpanded(true);
+  setExpanded(!matchMedia('(pointer: coarse), (max-width: 620px)').matches);
   toggle.addEventListener('click', () => setExpanded(!expanded));
 
   const observe = new ResizeObserver((entries) => {

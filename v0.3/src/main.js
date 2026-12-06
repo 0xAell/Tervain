@@ -1,4 +1,5 @@
 import './action-colors.css';
+import { actionIcon } from './action-icons.js';
 import { unpackState } from './state.js';
 import { Models } from './models.js';
 import { ValeScene } from './scene.js';
@@ -57,7 +58,7 @@ const travelKeys = new Set([
 const sprintKeys = new Set(['ShiftLeft', 'ShiftRight']);
 const legacyCombatCues = new Set(['swing', 'hit', 'hurt', 'defeat']);
 const combatManeuvers = new Set(['dash', 'dodge', 'disengage', 'stand']);
-let lastHud = '';
+let lastHud = '', lastObjective = '', lastWork = -1;
 let packOpened = false;
 let townContext, trackedJob;
 let nearby, nearbySignature = '', nextNearby = 0;
@@ -66,14 +67,41 @@ let storyLead = null;
 let pointer;
 // BitCraftPublic 2b54b028, PlayerActionController_Internals.cs. See licenses/README.md.
 const primaryHoldMs = 300;
-function showStatus(text, duration = 0) {
-  el('status').textContent = text;
+const workCues = {
+  0: ['Gathering timber', 'gather'],
+  1: ['Cutting rushes', 'gather'],
+  2: ['Braiding rope', 'craft'],
+  3: ['Repairing the crossing', 'build'],
+  4: ['Ringing the bell', 'record'],
+  7: ['Gathering', 'gather'],
+  8: ['Crafting', 'craft'],
+  10: ['Building', 'build'],
+  11: ['Uprooting the stump', 'gather'],
+};
+const noticeCues = {
+  wood: ['gather', 'timber'], rush: ['gather', 'reeds'], herb: ['gather', 'reeds'],
+  stone: ['gather', 'stone'], copper: ['gather', 'ore'], 'tree-fall': ['gather', 'timber'],
+  'stump-pull': ['gather', 'timber'], craft: ['craft', 'craft'], build: ['build', 'build'],
+  place: ['build', 'build'], store: ['storage', 'inventory'], rest: ['recovery', 'hit-points'],
+  hint: ['insight', 'inspect'],
+};
+function showStatus(text, duration = 0, type) {
+  const status = el('status');
+  const cue = text && noticeCues[type];
+  status.dataset.actionTone = cue?.[0] ?? 'neutral';
+  status.replaceChildren();
+  if (text) {
+    if (cue) status.append(actionIcon(cue[1]));
+    const label = document.createElement('span');
+    label.textContent = text;
+    status.append(label);
+  }
   hideAt = duration ? performance.now() + duration : 0;
 }
-function message(text) {
+function message(text, type) {
   if (!text) return;
   finishConversation();
-  showStatus(text, 3700);
+  showStatus(text, 3200, type);
 }
 function finishConversation() {
   if (!conversation) return;
@@ -247,6 +275,12 @@ function refreshHud() {
   const objective = trackedObjective(town, trackedJob);
   const site = objective?.site ?? state.objective;
   const title = objective?.title ?? core.Objective();
+  const objectiveKey = `${site}|${title}`;
+  if (objectiveKey !== lastObjective) {
+    if (lastObjective && site >= 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      el('objective').animate([{ filter: 'brightness(1.45)' }, { filter: 'brightness(1)' }], { duration: 550 });
+    lastObjective = objectiveKey;
+  }
   const sig = [
     state.health,
     site,
@@ -260,7 +294,16 @@ function refreshHud() {
     el('hearts').textContent = `${state.health} / 12 HP`;
     lastHud = sig;
   }
-  el('work').hidden = state.work < 0;
+  if (state.work !== lastWork) {
+    lastWork = state.work;
+    const card = el('work-card');
+    card.hidden = state.work < 0;
+    if (!card.hidden) {
+      const [label, tone] = workCues[state.work] ?? ['Working', 'neutral'];
+      el('work-label').textContent = label;
+      card.dataset.actionTone = tone;
+    }
+  }
   if (state.work >= 0) el('work').value = state.workFraction;
 }
 function refreshCombat({ restored = false } = {}) {
@@ -347,13 +390,13 @@ function selectTarget(hit) {
   refreshTarget();
 }
 function canInteractNearby() {
-  return playing && !paused && !encounter && !dialoguePanel?.active && !campaignPanel?.active && !storyReader?.active && !field.opened && !field.placing && state.work < 0;
+  return playing && !paused && !encounter && !dialoguePanel?.active && !campaignPanel?.active && !storyReader?.active && !field.opened && !field.placing &&
+    state.work < 0;
 }
 function currentNearbyChoice() {
   return nearbyChoice(core.Nearby(), targetInfo, selected, hovered, trackedObjective(town, trackedJob)?.site);
 }
 function refreshNearby(now, force = false) {
-  const before = nearby?.key;
   if (!canInteractNearby()) {
     nearby = undefined;
     nextNearby = 0;
@@ -361,11 +404,12 @@ function refreshNearby(now, force = false) {
     nearby = currentNearbyChoice();
     nextNearby = now + 85;
   }
-  if (before !== nearby?.key) view.setNearby(nearby?.hit ?? null);
-  const shown = selected ? null : nearby?.info;
+  const info = nearby && targetInfo(selected);
+  const shown = info?.action && !info.disabled ? null : nearby?.info;
   const signature = shown ? `${nearby.key}|${shown.action}|${shown.name}` : '';
   if (signature !== nearbySignature) {
     nearbySignature = signature;
+    view.setNearby(shown ? nearby.hit : null);
     showNearby(shown);
   }
 }
@@ -375,8 +419,8 @@ function refreshTarget() {
     selected = undefined;
     view.setFocus(null, { selected: true });
   }
-  const shown = encounter || dialoguePanel?.active || campaignPanel?.active || storyReader?.active || field.opened || field.placing ? null : info;
-  const shortcut = !!shown && targetKey(selected) === nearby?.key;
+  const shown = canInteractNearby() ? info : null;
+  const shortcut = !!shown?.action && !shown.disabled;
   const signature = shown ? `${JSON.stringify(shown)}|${shortcut}` : '';
   if (signature !== lastTarget) {
     lastTarget = signature;
@@ -402,7 +446,7 @@ function interact() {
     return;
   }
   const info = targetInfo(selected);
-  if (!info || info.disabled) return;
+  if (!info?.action || info.disabled) return;
   useTarget(selected, info);
 }
 function useTarget(hit, info) {
@@ -579,7 +623,12 @@ addEventListener('keydown', (e) => {
   if (e.target.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space')) return;
   const act = {
     KeyE: interact,
-    KeyF: interactNearby,
+    KeyF: () => {
+      if (!canInteractNearby()) return;
+      const info = targetInfo(selected);
+      if (info?.action && !info.disabled) interact();
+      else interactNearby();
+    },
     KeyQ: () => {
       if (!mouse || field.placing) return;
       const hit = view.pick(mouse.x, mouse.y);
@@ -803,9 +852,10 @@ function frame(now) {
       }
       else {
         if (!encounter || !legacyCombatCues.has(type)) sound.cue(type);
-        message(text);
+        message(text, type);
       }
     }
+    el('world-interaction').hidden = !!encounter || dialoguePanel.active || campaignPanel.active || storyReader.active || field.placing;
     updateConversation(now);
     if (storyCaptionUntil && now >= storyCaptionUntil) clearStoryCaption();
     if (hideAt && now > hideAt) {

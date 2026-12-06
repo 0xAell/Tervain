@@ -288,8 +288,8 @@ public sealed partial class Journey
         MarkTownBriefed();
         switch (target.Id)
         {
-            case 0: Add(Item.Wood, 1); Say("wood", "Gathered stormfall timber." + Award(Item.Wood, 1)); break;
-            case 1: Add(Item.Reeds, 1); Say("rush", "Cut a bundle of river rushes." + Award(Item.Reeds, 1)); break;
+            case 0: Add(Item.Wood, 1); Say("wood", "+1 Timber" + Award(Item.Wood, 1)); break;
+            case 1: Add(Item.Reeds, 1); Say("rush", "+1 Rushes" + Award(Item.Reeds, 1)); break;
             case 3:
                 if (Built || Timber == 0 || !Rope)
                 {

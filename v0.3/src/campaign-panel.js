@@ -15,6 +15,7 @@ export function createCampaignPanel(host, { choose, speak, onClose }) {
   const evidence = element('p', { className: 'campaign-evidence', hidden: true });
   const choices = element('div', { className: 'campaign-choices' });
   const leave = element('button', { type: 'button', textContent: 'Leave' });
+  leave.dataset.actionTone = 'neutral';
   dialog.setAttribute('aria-labelledby', heading.id);
   dialog.append(heading, speaker, line, evidence, choices, leave);
   host.append(dialog);
@@ -44,19 +45,25 @@ export function createCampaignPanel(host, { choose, speak, onClose }) {
       line.textContent = voice?.text ?? '';
       evidence.textContent = scene.evidence ?? '';
       evidence.hidden = !evidence.textContent;
-      choices.replaceChildren(...scene.choices.map((choice) => {
-        const wrapper = element('div');
-        const button = element('button', { type: 'button', textContent: choice.label, disabled: !!choice.requirement });
+      choices.replaceChildren(...scene.choices.map((choice, index) => {
+        const button = element('button', { type: 'button', disabled: !!choice.requirement });
+        const label = element('strong', { id: `campaign-choice-${index}`, textContent: choice.label });
+        const description = element('span', { id: `campaign-choice-detail-${index}` });
+        button.append(label);
+        button.setAttribute('aria-labelledby', label.id);
+        if (choice.consequence || choice.requirement) {
+          if (choice.consequence) description.append(element('small', { textContent: choice.consequence }));
+          if (choice.requirement) description.append(element('small', { className: 'campaign-requirement', textContent: choice.requirement }));
+          button.append(description);
+          button.setAttribute('aria-describedby', description.id);
+        }
         button.dataset.campaignChoice = choice.id;
         button.dataset.actionTone = choice.requirement ? 'neutral' : 'conversation';
         button.addEventListener('click', () => {
           if (activeSite !== scene.site || !choose(scene.site, choice.id, choice.voice)) return;
           close();
         });
-        wrapper.append(button);
-        if (choice.consequence) wrapper.append(element('small', { textContent: choice.consequence }));
-        if (choice.requirement) wrapper.append(element('small', { className: 'campaign-requirement', textContent: choice.requirement }));
-        return wrapper;
+        return button;
       }));
       if (!dialog.open) dialog.show();
       // Focus a neutral control so keyboard confirmation always requires a deliberate choice.
