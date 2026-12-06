@@ -83,6 +83,18 @@ internal static class ResidentRoutineChecks
         check(Journey.Load(unwelcome.SaveGame()).LongRestBlock() == unwelcome.LongRestBlock(),
             "a hostile host's refusal persists across reload");
 
+        Journey Waystation(bool filed, bool settled) => Journey.Load($$"""
+            {"Version":9,"X":15.62,"Z":3.94,"Hp":3,"Built":true,
+             "Residents":{"Reports":[{"Victim":6,"Reporter":6,"Crime":"assault","ReportAt":8,
+             "Filed":{{(filed ? "true" : "false")}},"Settled":{{(settled ? "true" : "false")}}}]} }
+            """);
+        var reported = Waystation(true, false);
+        var pending = Waystation(false, false);
+        var paid = Waystation(true, true);
+        check(reported.VisitDoor(2) && reported.LongRestBlock().Contains("withholding lodging") &&
+            pending.VisitDoor(2) && pending.CanLongRest() && paid.VisitDoor(2) && paid.CanLongRest(),
+            "waykeepers only withhold beds after a violence complaint is filed and reopen lodging after restitution");
+
         var lodged = Journey.Load("""
             {"Version":9,"X":-12.02,"Z":-4.29,"Hp":3,"SharedSpellSlots":0,"Residents":{"RandomState":1},
              "World":{"Harvest":[{"Id":3,"Remaining":0,"RecoverIn":35}]}}

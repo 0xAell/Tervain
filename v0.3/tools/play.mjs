@@ -206,18 +206,19 @@ async function checkOffRouteOpening() {
   }
 }
 
-async function checkShelterRest() {
+async function checkShelterRest(hostile = false) {
   const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
   try {
     const page = await context.newPage();
     monitor(page);
-    await page.addInitScript(() => {
+    await page.addInitScript((hostile) => {
       const key = 'tervain:0.3:reed-crossing:1';
       if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
         Version: 9, X: -12.02, Z: -4.29, Hp: 3, SharedSpellSlots: 0,
-        Residents: { RandomState: 1 }, Town: { Briefed: true },
+        Residents: { RandomState: 1, Entries: hostile ? [{ Site: 5, Assaulted: true }] : [] },
+        Town: { Briefed: true },
       }));
-    });
+    }, hostile);
     const resume = async () => {
       await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
       await page.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
@@ -234,6 +235,17 @@ async function checkShelterRest() {
     await page.waitForFunction(() => tervainQA.state.room === 0, null, { timeout: routeTimeout });
 
     await page.locator('#pause').click();
+    if (hostile) {
+      assert.equal(await short.isDisabled(), true);
+      assert.equal(await long.isDisabled(), true);
+      assert.match(await page.locator('#long-rest-detail').textContent(), /Torren will not offer/);
+      await page.locator('#resume').click();
+      await page.keyboard.press('f');
+      await page.waitForFunction(() => tervainQA.state.room === -1 && tervainQA.state.health === 3,
+        null, { timeout: routeTimeout });
+      console.log('Torren refuses lodging after an assault and the traveler can still leave the cottage.');
+      return;
+    }
     assert.match(await page.locator('#short-rest-detail').textContent(), /1 hour · Spend a Hit Die/);
     await short.click();
     await page.waitForFunction(() => tervainQA.rest.hitDice === 0 && tervainQA.state.health > 3);
@@ -257,6 +269,7 @@ async function checkShelterRest() {
 
 try {
   await checkShelterRest();
+  await checkShelterRest(true);
   await checkOffRouteOpening();
   await checkWorldSteering();
   await checkWorkbenchApproach();
