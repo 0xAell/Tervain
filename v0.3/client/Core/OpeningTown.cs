@@ -8,7 +8,9 @@ public sealed record SavedOpeningTown(bool Briefed = false, bool DispatchRecover
     bool DispatchReturned = false, bool LandingLit = false, bool WagonFreed = false, bool WaystationReached = false);
 
 internal sealed record TownObjectiveView(int Site, string Title, string Detail);
-internal sealed record TownJobView(string Id, string Title, string Detail, int Site, string Status, bool Expedition = false);
+internal sealed record TownSupplyView(string Name, int InPack, int Required);
+internal sealed record TownJobView(string Id, string Title, string Detail, int Site, string Status,
+    bool Expedition = false, TownSupplyView Supply = null);
 internal sealed record TownSiteView(int Site, string Id, string Name, float X, float Z, string Action,
     string Detail, bool Enabled, string Slot);
 internal sealed record TownView(int Revision, TownObjectiveView Objective, TownJobView[] Jobs, TownSiteView[] Sites, CampaignStatus Campaign, SavedValeLife Life, ValeFateView Fate);

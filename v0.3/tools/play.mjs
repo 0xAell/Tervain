@@ -611,16 +611,19 @@ async function checkExpeditionGuidance() {
         Version: 9, X: 17.65, Z: 5.55, Hp: 12, Built: true, GuardDown: true, Bell: true,
         Town: { Briefed: true, WaystationReached: true },
         Campaign: { Evidence: 7, Allocation: 'rotation', RoadOpen: true,
-          Expeditions: [{}, { CompletedStops: 1 }, {}] },
+          Expeditions: [{}, { CompletedStops: 2 }, {}] },
+        World: { Inventory: [{ Id: "wood", Count: 1 }], Harvest: [], Placements: [] },
       }));
     });
     await page.goto(base.href);
     await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
-    await page.waitForFunction(() => tervainQA.playing && tervainQA.guide.site === 25);
+    await page.waitForFunction(() => tervainQA.playing && tervainQA.guide.site === 26);
     await page.locator('#pause').click();
     const routes = page.locator('#journal-expeditions');
     await routes.getByText('Alder Basin', { exact: true }).waitFor();
     await routes.getByText('Rimeward Heights', { exact: true }).waitFor();
+    await routes.getByText('Stone in pack: 0 of 1 needed', { exact: true }).waitFor();
+    await routes.getByText('Timber in pack: 1 of 2 needed', { exact: true }).waitFor();
     await routes.getByRole('button', { name: 'Track Saltward Expanse' }).click();
     assert.equal(await page.evaluate(() => tervainQA.guide.site), 28);
     assert.equal(await page.locator('#town-jobs').getByText('Saltward Expanse', { exact: true }).count(), 0);
@@ -629,7 +632,7 @@ async function checkExpeditionGuidance() {
     await page.waitForFunction(() => tervainQA.playing && tervainQA.guide.site === 28);
     await page.locator('#pause').click();
     await routes.getByRole('button', { name: 'Untrack Saltward Expanse' }).click();
-    assert.equal(await page.evaluate(() => tervainQA.guide.site), 25);
+    assert.equal(await page.evaluate(() => tervainQA.guide.site), 26);
     console.log('The journal separates expedition routes, follows the underway road, and restores a manual route pin.');
   } finally {
     await context.close();

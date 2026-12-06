@@ -133,6 +133,8 @@ internal static class NeonCampaignChecks
 
         if (ending == StillWater)
         {
+            check(Town(game).Jobs.Single(job => job.Id == "alder").Supply is { InPack: 0, Required: 1, Name: "Stone" },
+                "the Alder Basin journal shows the missing stone before travel");
             Visit(game, AlderSeep);
             var seepApproach = game.Player;
             check(Snapshot(game).Campaign.Expeditions[0].CompletedStops == 0 && Town(game).Campaign.Seals == 0,
@@ -144,6 +146,8 @@ internal static class NeonCampaignChecks
             }
             Require(Count(game, "wood") >= 3 && Count(game, "stone") >= 1 && Count(game, "reeds") >= 2,
                 "real west-bank resource approaches supply the three expedition types");
+            check(Town(game).Jobs.Single(job => job.Id == "alder").Supply is { InPack: >= 1, Required: 1 },
+                "harvesting updates the expedition journal’s pack count");
             Require(game.Go(seepApproach.X, seepApproach.Y), "return to the proven seep approach " + seepApproach);
             WaitForIdle(game);
             Require(game.CanReachSite(AlderSeep), "physical return to the seep");

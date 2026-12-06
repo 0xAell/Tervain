@@ -725,6 +725,8 @@ dialog .text {
 .journal-job-list li p { margin: .18rem 0; font-size: .88rem; }
 .journal-job-list li button { padding: .28rem .55rem; min-height: 36px; }
 .journal-job-list button[aria-pressed='true'] { color: var(--gold); border-color: var(--gold); }
+.expedition-supply { color: var(--gold); }
+.expedition-supply[data-supplied='true'] { color: var(--vale-muted); }
 .town-job-status { margin-inline-start: .5rem; font-size: .82rem; }
 .journal-job-list [data-status='complete'] { color: var(--vale-muted); }
 .pack-pages,

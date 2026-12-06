@@ -147,6 +147,14 @@ export function showTownJournal(town, pin, track, read, actors) {
     const note = document.createElement('p');
     note.textContent = job.detail;
     item.append(note);
+    if (job.supply) {
+      const supply = document.createElement('p');
+      const { name, inPack, required } = job.supply;
+      supply.className = 'expedition-supply';
+      supply.dataset.supplied = String(inPack >= required);
+      supply.textContent = `${name} in pack: ${inPack} of ${required} needed`;
+      item.append(supply);
+    }
     if (canTrack(job)) {
       const button = document.createElement('button');
       button.type = 'button';

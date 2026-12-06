@@ -206,9 +206,16 @@ public sealed partial class Journey
             var region = NeonExpeditions.Regions[i];
             var progress = campaign.Expeditions[i];
             var stop = region.Stops[Math.Min(progress.CompletedStops, region.Stops.Length - 1)];
+            TownSupplyView supply = null;
+            if (progress.Decision == "" && stop.Cost > 0)
+            {
+                var packItem = (Item)Array.IndexOf(ItemIds, stop.Supply);
+                supply = new(ItemNames[(int)packItem], Count(packItem), stop.Cost);
+            }
             yield return new(region.Id, region.Name, progress.Decision == "" ? stop.Objective :
                 $"The agreement is recorded at {stop.Name}.", stop.Site,
-                progress.Decision != "" ? "complete" : progress.CompletedStops > 0 ? "active" : "available", Expedition: true);
+                progress.Decision != "" ? "complete" : progress.CompletedStops > 0 ? "active" : "available",
+                Expedition: true, Supply: supply);
         }
         if (AssemblyReady)
             yield return new("assembly", "The Gathering of Witnesses",
