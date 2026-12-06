@@ -17,7 +17,8 @@ internal sealed record CombatActorView(string Name, int Hp, int MaxHp, int Ac, i
 {
     public int RemainingFeet => RemainingHexes * DndEncounter.HexFeet;
 }
-internal sealed record CombatCellView(int Q, int R, float X, float Z, float Surface, int Hexes, bool Melee, bool Provokes)
+internal sealed record CombatRoutePoint(float X, float Z);
+internal sealed record CombatCellView(int Q, int R, float X, float Z, float Surface, int Hexes, bool Melee, bool Provokes, CombatRoutePoint[] Route)
 {
     public int Feet => Hexes * DndEncounter.HexFeet;
 }
@@ -395,11 +396,17 @@ public sealed partial class Journey
         }
     }
 
+    static Stack<HexCoordinates> CombatRoute(HexCoordinates start, HexCoordinates goal,
+        Dictionary<HexCoordinates, HexCoordinates> edges)
+    {
+        var route = new Stack<HexCoordinates>();
+        for (var cell = goal; cell != start; cell = edges[cell]) route.Push(cell);
+        return route;
+    }
+
     void QueueCombatPath(HexCoordinates start, HexCoordinates goal, Dictionary<HexCoordinates, HexCoordinates> edges)
     {
-        var way = new Stack<HexCoordinates>();
-        for (var cell = goal; cell != start; cell = edges[cell]) way.Push(cell);
-        foreach (var cell in way) combatPath.Enqueue(cell);
+        foreach (var cell in CombatRoute(start, goal, edges)) combatPath.Enqueue(cell);
         RefreshBattle();
     }
 
@@ -614,15 +621,21 @@ public sealed partial class Journey
         {
             var at = entry.Key.Center();
             var surface = Math.Max(0, Vale.Surface(at, Built));
+            var route = CombatRoute(start, entry.Key, parents);
             bool provokes = false;
-            for (var cell = entry.Key; cell != start; cell = parents[cell])
+            var points = new CombatRoutePoint[route.Count];
+            var previous = start;
+            int index = 0;
+            foreach (var cell in route)
             {
-                if (!battle.WouldProvoke(DndSide.Player, InMelee(parents[cell], enemy), InMelee(cell, enemy))) continue;
-                provokes = true;
-                break;
+                var point = cell.Center();
+                points[index++] = new(point.X, point.Y);
+                if (!provokes && battle.WouldProvoke(DndSide.Player, InMelee(previous, enemy), InMelee(cell, enemy)))
+                    provokes = true;
+                previous = cell;
             }
             return new CombatCellView(entry.Key.X, entry.Key.Z, at.X, at.Y, surface,
-                entry.Value / battle.StepCost(DndSide.Player), InMelee(entry.Key, enemy), provokes);
+                entry.Value / battle.StepCost(DndSide.Player), InMelee(entry.Key, enemy), provokes, points);
         }).ToArray();
     }
 

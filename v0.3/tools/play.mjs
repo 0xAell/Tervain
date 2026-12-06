@@ -341,10 +341,12 @@ async function checkTouchReactionPreview() {
     await page.touchscreen.tap(...exposed);
     await page.locator('#combat-context').filter({ hasText: 'Tap this hex again to move' }).waitFor();
     assert.deepEqual(await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]), start);
+    assert.ok(await page.evaluate(() => tervainQA.previewedCombatRoute >= 2));
     await page.touchscreen.tap(...exposed);
     await page.waitForFunction(() => tervainQA.encounter.effects.some(effect => effect.kind === 'opportunity'),
       null, { timeout: routeTimeout });
-    console.log('Touch previews a risky hex before the second tap commits the move.');
+    assert.equal(await page.evaluate(() => tervainQA.previewedCombatRoute), 0);
+    console.log('Touch previews a risky route before the second tap commits the move.');
   } finally {
     await context.close();
   }

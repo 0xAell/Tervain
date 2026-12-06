@@ -522,6 +522,7 @@ function refreshCombat({ restored = false } = {}) {
   const previous = encounter;
   encounter = JSON.parse(core.Encounter());
   view.setCombatArea(encounter?.cells ?? []);
+  view.setCombatRoute(null, state);
   if (!restored && previous?.phase === 'active' && encounter?.phase === 'victory')
     sound.resolveEncounter();
   if (!restored && encounter) {
@@ -664,6 +665,7 @@ function combatTarget(hit) {
 }
 function clearTarget() {
   pendingRiskyHex = undefined;
+  view?.setCombatRoute(null, state);
   combatUI?.previewMove(null);
   enemyAssessment?.hide();
   combatUI?.markInspected(false);
@@ -683,6 +685,7 @@ function clearTarget() {
 function selectTarget(hit) {
   if (pendingRiskyHex) {
     pendingRiskyHex = undefined;
+    view.setCombatRoute(null, state);
     combatUI?.previewMove(null);
   }
   selected = hit;
@@ -1032,7 +1035,10 @@ function travelInput() {
 function clearHover() {
   mouse = hovered = undefined;
   view?.setFocus(null);
-  if (!pendingRiskyHex) combatUI?.previewMove(null);
+  if (!pendingRiskyHex) {
+    view?.setCombatRoute(null, state);
+    combatUI?.previewMove(null);
+  }
   showHover(null);
   canvas.style.cursor = '';
 }
@@ -1049,6 +1055,7 @@ function refreshHover(now, force = false) {
   const move = encounter?.phase === 'active' && hit && !targetKey(hit) &&
     encounter.cells.find((cell) => cell.q === hit.q && cell.r === hit.r);
   canvas.style.cursor = canSelect || move ? 'pointer' : '';
+  view.setCombatRoute(move || null, state);
   combatUI.previewMove(move || null);
   showHover(encounter ? null : targetInfo(hovered), mouse);
 }
@@ -1194,10 +1201,12 @@ function usePointer(event, act, press) {
         const cell = encounter.cells.find(({ q, r }) => q === hit.q && r === hit.r);
         if (cell?.provokes && pendingRiskyHex !== cell) {
           pendingRiskyHex = cell;
+          view.setCombatRoute(cell, state);
           combatUI.previewMove(cell, true);
           return;
         }
         pendingRiskyHex = undefined;
+        view.setCombatRoute(null, state);
         combatUI.previewMove(null);
       }
       core.Go(hit.x, hit.z);
@@ -1516,6 +1525,7 @@ async function open() {
       get residents() { return Array.from(core.Residents()); },
       residentSocial(site) { return JSON.parse(core.ReadResidentSocial(site)); },
       get clock() { return core.ResidentClock(); },
+      get previewedCombatRoute() { return view.combatRoute.visible ? view.combatRoute.geometry.attributes.position.count : 0; },
       get combatEffects() { return view.combatEffects.snapshot; },
       get selected() { return targetKey(selected); },
       tilePlacement(recipe, x, z, rotation = 0) {

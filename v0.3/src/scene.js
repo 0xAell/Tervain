@@ -949,6 +949,12 @@ export class ValeScene {
     this.combatArea.visible = false;
     this.combatArea.renderOrder = 2;
     scene.add(this.combatArea);
+    this.combatRoute = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({
+      transparent: true, opacity: .92, depthWrite: false,
+    }));
+    this.combatRoute.visible = false;
+    this.combatRoute.renderOrder = 3;
+    scene.add(this.combatRoute);
     this.marker = makeObjectiveChevron(scene, environment.gold);
     this.warning = new T.Mesh(
       new T.RingGeometry(1.46, 1.61, 48),
@@ -1338,6 +1344,17 @@ export class ValeScene {
     this.combatArea.geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
     this.combatArea.geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     this.combatArea.visible = positions.length > 0;
+  }
+  setCombatRoute(cell, state) {
+    if (cell === this.previewedCombatCell) return;
+    this.previewedCombatCell = cell;
+    this.combatRoute.visible = !!cell?.route?.length;
+    if (!this.combatRoute.visible) return;
+    const path = [{ x: state.x, z: state.z }, ...cell.route];
+    const points = path.map(({ x, z }) => new T.Vector3(x, Math.max(0, this.core.Height(x, z)) + .11, z));
+    this.combatRoute.geometry.dispose();
+    this.combatRoute.geometry = new T.BufferGeometry().setFromPoints(points);
+    this.combatRoute.material.color.set(pigment(cell.provokes ? 'Bronze' : 'Foam'));
   }
   clearCombatEffects() {
     this.combatEffects.clear();
