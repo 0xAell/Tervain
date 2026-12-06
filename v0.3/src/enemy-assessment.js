@@ -47,6 +47,10 @@ export function createEnemyAssessment(core, onCheck) {
   insightRoll.setAttribute('aria-live', 'polite');
   helperRoll.setAttribute('aria-live', 'polite');
   const detail = node('p', 'assessment-reason');
+  const checks = node('details', 'assessment-checks');
+  const checksLabel = node('summary', '');
+  checksLabel.textContent = 'Earlier checks';
+  checks.append(checksLabel);
   const actions = node('div', 'assessment-actions');
   const helpers = node('select', 'assessment-helper');
   helpers.id = 'rally-helper';
@@ -55,7 +59,7 @@ export function createEnemyAssessment(core, onCheck) {
   submit.type = 'button';
   const label = node('span', '');
   actions.append(helpers, submit);
-  panel.append(heading, position, insightRoll, clue, helperRoll, actions, detail);
+  panel.append(heading, position, insightRoll, clue, helperRoll, actions, detail, checks);
   let context, nextRead = 0, lastKey = '', knownEnemy, showing, selectedHelper, sourceKey;
   let optionsKey, buttonKind;
 
@@ -102,6 +106,12 @@ export function createEnemyAssessment(core, onCheck) {
     line(clue, helperId ? '' : view.clue || '');
     const persuasion = view.ally?.id ? options.find(person => person.id === view.ally.id)?.roll : helper?.roll;
     line(helperRoll, persuasion ? rollText({ ...persuasion, skill: 'Persuasion' }) : '');
+    const compact = !!combat && !!view.insight && (!!view.ally || !!view.shotText);
+    checks.hidden = !compact;
+    for (const item of [insightRoll, clue, helperRoll]) {
+      if (compact && item.parentNode !== checks) checks.append(item);
+      else if (!compact && item.parentNode !== panel) panel.insertBefore(item, actions);
+    }
     const cost = combat ? 'Uses your action.' : '';
     if (!view.insight) {
       action('insight', 'Read intent · Insight DC ' + view.insightDc, view.canInsight, 'insight', 'insight');
@@ -156,7 +166,7 @@ export function createEnemyAssessment(core, onCheck) {
     }
     if (!view) { panel.hidden = true; showing = null; return; }
     if (view.insight?.success) knownEnemy = view.target;
-    if (sourceKey !== view.target) { selectedHelper = null; sourceKey = view.target; }
+    if (sourceKey !== view.target) { selectedHelper = null; sourceKey = view.target; checks.open = false; }
     if (panel.parentElement !== host) host.append(panel);
     showing = { view, helperId, combat };
     context = { hit, combat, host };

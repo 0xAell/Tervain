@@ -82,6 +82,20 @@ export async function checkRally(browser, base, monitor, timeout) {
     await position.waitFor({ timeout });
     assert.match(await position.textContent(), /\d+ hex(?:es)? away · (?:Clear line of sight|Line of sight blocked)/);
     await page.locator('#enemy-assessment').getByText(/hex(?:es)? from your volunteer to Aldric.*Keeps your action/).waitFor({ timeout });
+    const checks = page.locator('#enemy-assessment details');
+    assert.equal(await checks.evaluate(details => details.open), false);
+    await checks.locator('summary').click();
+    await checks.getByText(/Persuasion.*Success/).waitFor({ timeout });
+    await checks.locator('summary').click();
+    const panel = await page.locator('#enemy-assessment').boundingBox();
+    const initiative = await page.locator('#combat-initiative').boundingBox();
+    assert.ok(panel.x >= 0 && panel.x + panel.width < initiative.x, 'Wide combat view keeps the assessment to one side');
+    await page.setViewportSize({ width: 390, height: 700 });
+    const compactPanel = await page.locator('#enemy-assessment').boundingBox();
+    const compactDock = await page.locator('.combat-dock').boundingBox();
+    assert.ok(compactPanel.x >= 0 && compactPanel.x + compactPanel.width <= 390 &&
+      compactPanel.y + compactPanel.height < compactDock.y, 'Narrow combat view keeps assessment and controls apart');
+    await page.setViewportSize({ width: 1280, height: 800 });
     await action('signal').click({ timeout });
     await page.waitForFunction(() => tervainQA.combatEffects.last?.kind === 'ally-sling', null, { timeout });
     const shot = await page.evaluate(() => tervainQA.encounter.effects.find(e => e.kind === 'ally-sling'));
