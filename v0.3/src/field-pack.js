@@ -2,6 +2,31 @@ import { actionIcon } from './action-icons.js';
 import { projectStatus, resourceCue, structureCue } from './target-ui.js';
 
 const supplyIcons = { wood: 'timber', reeds: 'reeds', rope: 'rope', stone: 'stone', copper: 'ore', herb: 'reeds' };
+const itemNotes = {
+  wood: 'Timber · Oven fuel & construction',
+  reeds: 'River rushes · Rope & thatch',
+  rope: 'Braided line · Crossing & tackle',
+  stone: 'Cut schist · Footings & hearths',
+  copper: 'Raw ore · Smithing & trade',
+  herb: 'River herbs · Dressings & remedies',
+  bread: 'Warm oat loaf · Field ration',
+  rabbit: 'Fresh catch · Cook at a fire',
+  'roast-rabbit': 'Hot roast · Hearty recovery',
+  dressing: 'Clean linen & herbs · Wound care',
+  cloth: 'Woven linen · Trade & dressings',
+};
+const packCategories = [
+  { id: 'all', label: 'All' },
+  { id: 'provisions', label: 'Provisions' },
+  { id: 'materials', label: 'Materials' },
+  { id: 'gear', label: 'Gear' },
+];
+function matchesCategory(item, category) {
+  if (category === 'all') return true;
+  if (category === 'provisions') return item.recovery > 0 || item.id === 'rabbit';
+  if (category === 'materials') return !(item.recovery > 0) && item.id !== 'rabbit';
+  return false;
+}
 
 function packButton(label, tone, icon) {
   const button = document.createElement('button');
@@ -22,6 +47,12 @@ export function fieldPack(core, view, focusWorld) {
   const tabs = { craft: find('supplies-toggle'), place: find('build-toggle') };
   let data, context, tab, blueprint, tile, rotation, structureId, lastReach;
   let grid = false;
+  let category = 'all';
+  const filterBar = document.createElement('div');
+  filterBar.className = 'pack-filters';
+  filterBar.setAttribute('role', 'group');
+  filterBar.setAttribute('aria-label', 'Filter supplies');
+  bag.before(filterBar);
 
   function draw() {
     if (!tab || !data) return;
@@ -35,12 +66,33 @@ export function fieldPack(core, view, focusWorld) {
       return;
     }
     find('field-title').textContent = tab === 'craft' ? 'Pack' : 'Build';
-    bag.hidden = tab === 'place' || (!context.ownsPaddedCoat && !data.inventory.some(({ count }) => count > 0));
-    bag.replaceChildren(...data.inventory.filter(({ count }) => count > 0).map((item) => {
+    const hasItems = context.ownsPaddedCoat || data.inventory.some(({ count }) => count > 0);
+    filterBar.hidden = tab !== 'craft' || !hasItems;
+    if (!filterBar.hidden) {
+      filterBar.replaceChildren(...packCategories.map(({ id, label }) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = label;
+        btn.setAttribute('aria-pressed', String(category === id));
+        btn.onclick = () => { category = id; draw(); };
+        return btn;
+      }));
+    }
+    bag.hidden = tab === 'place' || !hasItems;
+    const shownItems = data.inventory.filter((item) => item.count > 0 && matchesCategory(item, category));
+    bag.replaceChildren(...shownItems.map((item) => {
       const row = document.createElement('li');
       const count = document.createElement('strong');
       count.textContent = item.count;
-      row.append(actionIcon(supplyIcons[item.id] ?? (item.recovery ? 'hit-points' : 'craft')), item.name, count);
+      const info = document.createElement('span');
+      info.className = 'pack-item-label';
+      info.append(item.name);
+      if (itemNotes[item.id]) {
+        const note = document.createElement('small');
+        note.textContent = itemNotes[item.id];
+        info.append(note);
+      }
+      row.append(actionIcon(supplyIcons[item.id] ?? (item.recovery ? 'hit-points' : 'craft')), info, count);
       if (item.recovery > 0) {
         const verb = item.id === 'dressing' ? 'Apply' : 'Eat';
         const use = packButton(`${verb} · +${item.recovery} HP`, 'recovery', 'hit-points');
@@ -57,7 +109,7 @@ export function fieldPack(core, view, focusWorld) {
       const button = bag.querySelector(`[data-provision="${CSS.escape(focusedProvision)}"]:enabled`);
       (button ?? find('pack-close')).focus({ preventScroll: true });
     }
-    if (tab === 'craft' && context.ownsPaddedCoat) {
+    if (tab === 'craft' && context.ownsPaddedCoat && (category === 'all' || category === 'gear')) {
       const row = document.createElement('li');
       const equipped = context.paddedCoatEquipped;
       const toggle = packButton(equipped ? 'Remove' : 'Wear', 'defense', 'armor-class');
@@ -66,7 +118,12 @@ export function fieldPack(core, view, focusWorld) {
       toggle.setAttribute('aria-label', equipped ? 'Remove padded coat' : 'Wear padded coat');
       toggle.title = 'Padded coat gives +1 Armor Class and slows movement.';
       toggle.onclick = () => core.SetPaddedCoat(!equipped);
-      row.append(actionIcon('armor-class'), 'Padded coat', toggle);
+      const gearInfo = document.createElement('span');
+      gearInfo.className = 'pack-item-label';
+      const gearNote = document.createElement('small');
+      gearNote.textContent = '+1 AC · Light armor';
+      gearInfo.append('Padded coat', gearNote);
+      row.append(actionIcon('armor-class'), gearInfo, toggle);
       bag.append(row);
     }
     find('skill-list').replaceChildren(...(data.skills || []).map((skill) => {

@@ -693,6 +693,10 @@ export class ValeScene {
     this.stationFires = [];
     this.smokeOrigins = [];
     this.ovenFire = null;
+    this.shake = 0;
+    this.hitPause = 0;
+    this.footStride = 0;
+    this.lastHeroPos = null;
     const { sun } = this.atmosphere;
     sun.castShadow = true;
     const shadowSize = this.softwareRenderer ? 512 : 2048;
@@ -904,6 +908,19 @@ export class ValeScene {
         this.smokePuffs.push({ mesh, source: this.smokeOrigins[s], offset: i / 5, sway: s * 2.1 + i * 1.4 });
       }
     }
+    const dustMat = new T.MeshLambertMaterial({
+      color: pigment('Earth'),
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    });
+    this.footDust = Array.from({ length: 8 }, () => {
+      const mesh = new T.Mesh(puffGeo, dustMat.clone());
+      mesh.visible = false;
+      scene.add(mesh);
+      return { mesh, age: 1, duration: 0.42, vx: 0, vy: 0, vz: 0 };
+    });
+    this.dustCursor = 0;
     this.hero = models.make('traveler', { animated: true });
     addContactShadow(this.hero, 0.40);
     this.gatherTool = new GatherTool(this.hero, models);
@@ -1045,6 +1062,14 @@ export class ValeScene {
           Math.cos(this.cameraBearing) * radius,
         ),
       );
+    if (this.shake > 0.002 && !this.river.reduced.matches) {
+      const s = this.shake;
+      this.camera.position.x += Math.sin(this.t * 68) * s;
+      this.camera.position.y += Math.cos(this.t * 53) * s * 0.65;
+      this.shake *= Math.exp(-18 * dt);
+    } else {
+      this.shake = 0;
+    }
     const ordinaryDistance = 14.4 * widthAdjust * Math.hypot(1, baseTilt);
     const pullback = Math.max(0, this.camera.position.distanceTo(this.target) - ordinaryDistance);
     this.scene.fog.near = pullback;
@@ -1361,6 +1386,11 @@ export class ValeScene {
     this.supportActor = id === 'torren' ? rig : this.livingCast.people.get(id).group;
     this.armedHelper = id;
   }
+  impulse(strength = 0.11, pause = 0.038) {
+    if (this.river.reduced.matches) return;
+    this.shake = Math.min(0.24, Math.max(this.shake, strength));
+    this.hitPause = Math.max(this.hitPause, pause);
+  }
   playCombatEffect(effect, state, encounter) {
     const player = V(state.x, state.ground, state.z);
     const opponent = this.combatOpponent(encounter);
@@ -1379,10 +1409,14 @@ export class ValeScene {
         helper.userData.shotTime = .52;
       }
       this.combatEffects.play(effect, origin, foe);
+      if (effect.hit) this.impulse(effect.critical ? 0.18 : 0.09, effect.critical ? 0.06 : 0.032);
       return;
     }
     this.combatEffects.play(effect, effect.actor === 'player' ? player : foe,
       effect.target === 'player' ? player : foe);
+    if (effect.hit && effect.kind !== 'cure-wounds') {
+      this.impulse(effect.critical ? 0.20 : 0.10, effect.critical ? 0.065 : 0.038);
+    }
     if (effect.actor === 'enemy' && opponent !== this.guard) opponent.userData.strikeUntil = this.t + 0.42;
     if (effect.actor === 'player' && ['sacred-flame', 'guiding-bolt', 'cure-wounds'].includes(effect.kind)
       && !this.river.reduced.matches) this.castUntil = this.t + 0.64;
@@ -1552,6 +1586,42 @@ export class ValeScene {
       }
     }
     this.hero.position.set(s.x, s.ground, s.z);
+    if (!this.river.reduced.matches) {
+      if (this.lastHeroPos) {
+        const moved = Math.hypot(s.x - this.lastHeroPos.x, s.z - this.lastHeroPos.z);
+        if (s.speed > 2.6 && s.waterDepth < 0.02 && moved < 1.5) {
+          this.footStride += moved;
+          if (this.footStride >= 0.68) {
+            this.footStride = 0;
+            const puff = this.footDust[this.dustCursor++ % this.footDust.length];
+            const backX = -Math.sin(s.facing), backZ = -Math.cos(s.facing);
+            puff.age = 0;
+            puff.mesh.position.set(s.x + backX * 0.14, s.ground + 0.06, s.z + backZ * 0.14);
+            puff.vx = backX * 0.45 + (Math.sin(this.t * 17) * 0.16);
+            puff.vy = 0.42;
+            puff.vz = backZ * 0.45 + (Math.cos(this.t * 13) * 0.16);
+            puff.mesh.visible = true;
+          }
+        }
+      }
+      this.lastHeroPos = { x: s.x, z: s.z };
+      for (const puff of this.footDust) {
+        if (puff.age >= puff.duration) {
+          puff.mesh.visible = false;
+          continue;
+        }
+        puff.age += dt;
+        const p = Math.min(1, puff.age / puff.duration);
+        puff.mesh.position.x += puff.vx * dt;
+        puff.mesh.position.y += puff.vy * dt * (1 - p * 0.7);
+        puff.mesh.position.z += puff.vz * dt;
+        const scale = 0.055 + p * 0.11;
+        puff.mesh.scale.set(scale, scale * 0.7, scale);
+        puff.mesh.material.opacity = 0.36 * (1 - p);
+      }
+    } else {
+      for (const puff of this.footDust) puff.mesh.visible = false;
+    }
     this.gatherTool.show(playing ? s.gatherTool : -1);
     const prone = encounter?.player.prone || s.health <= 0;
     this.hero.rotation.z += ((prone ? -Math.PI * 0.5 : 0) - this.hero.rotation.z) * (1 - Math.exp(-10 * dt));
@@ -1608,7 +1678,11 @@ export class ValeScene {
     this.broken.visible = !s.built;
     this.updateDestination(s, dt, playing);
     this.updateFocus();
-    this.combatEffects.frame(dt);
+    if (this.hitPause > 0) {
+      this.hitPause = Math.max(0, this.hitPause - dt);
+    } else {
+      this.combatEffects.frame(dt);
+    }
     this.cameraPose(dt, playing, encounter);
     this.updateObjectiveMarker(s, playing, encounter);
     this.lighting.frame(this.camera, this.target, this.t, dt, this.river.reduced.matches);
