@@ -280,6 +280,12 @@ public sealed partial class Journey
         if (CombatLocked || IsIndoors) return;
         if (activeWork == new WorkTarget(ActionKind.Build, id)) return;
         var structure = GetPlacement(id);
+        if (!manage && structure is { Project: false, Recipe.Id: "campfire" } &&
+            CampfireRestBlock(id) is { Length: > 0 } block)
+        {
+            Say("hint", block);
+            return;
+        }
         if (structure != null) Approach(new(manage ? ActionKind.ManagePlacement : ActionKind.Placed, id), structure.At, PlacementReach);
     }
 
@@ -451,7 +457,13 @@ public sealed partial class Journey
         if (!manage)
         {
             if (structure.Project) { UseProject(structure); return; }
-            if (structure.Recipe.Id == "campfire") { StartWork(new(ActionKind.Placed, structure.Id), structure.At); return; }
+            if (structure.Recipe.Id == "campfire")
+            {
+                string block = ShortRestBlock();
+                if (block.Length > 0) Say("hint", block);
+                else StartWork(new(ActionKind.Placed, structure.Id), structure.At);
+                return;
+            }
             if (structure.Recipe.Id == "workbench") { Say("recipes", ""); return; }
         }
         Say("structure", structure.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));

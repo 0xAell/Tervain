@@ -40,6 +40,7 @@ public static partial class Bridge
     [JSExport] public static bool HasRestShelter() => game.HasRestShelter();
     [JSExport] public static string ShortRestBlock() => game.ShortRestBlock();
     [JSExport] public static string LongRestBlock() => game.LongRestBlock();
+    [JSExport] public static string CampfireRestBlock(int id) => game.CampfireRestBlock(id);
     [JSExport] public static string RestPreview(bool longRest) => game.RestPreview(longRest);
     [JSExport] public static bool CanLongRest() => game.CanLongRest();
     [JSExport] public static bool LongRest() => game.LongRest();

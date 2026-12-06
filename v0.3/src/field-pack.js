@@ -327,7 +327,14 @@ export function fieldPack(core, view, focusWorld) {
       const row = document.createElement('li');
       const { tone, icon } = structureCue(structure.slot);
       const use = packButton(structure.slot === 'bench' ? 'Open tool recipes' : 'Rest by the fire', tone, icon);
-      use.disabled = !reachable;
+      const rest = structure.slot === 'campfire';
+      const block = rest ? core.CampfireRestBlock(structure.id) : '';
+      use.disabled = !reachable || !!block;
+      if (rest) {
+        const detail = document.createElement('small');
+        detail.textContent = block || core.RestPreview(false);
+        use.append(detail);
+      }
       use.onclick = () => {
         if (structure.slot === 'bench') toggle('craft');
         else core.VisitPlacement(structure.id);

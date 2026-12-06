@@ -687,7 +687,12 @@ function targetInfo(hit) {
     return { name: actor.name, detail: `${actor.role} · ${actor.activity}`, action: 'Talk', tone: 'conversation', icon: 'talk' };
   }
   if (hit?.guard && town?.campaign?.sentinelReleased) return null;
-  return describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site), town?.sites, benchRestriction);
+  const info = describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site), town?.sites, benchRestriction);
+  if (info?.action === 'Short rest' && hit?.placementId !== undefined) {
+    const block = core.CampfireRestBlock(hit.placementId);
+    return { ...info, disabled: !!block, detail: block || core.RestPreview(false) };
+  }
+  return info;
 }
 function currentOpponent() {
   return view.focusAnchor(encounter.residentSite >= 0 ? { site: encounter.residentSite } : { guard: true });

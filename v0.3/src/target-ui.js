@@ -135,7 +135,7 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
     return {
       name: structure.name,
       detail: structure.slot === 'crate' ? (count ? count + (count === 1 ? ' item stored' : ' items stored') : 'Empty')
-        : structure.slot === 'campfire' ? 'Spend a Hit Die to heal. Long rest is in the journal.' : '',
+        : '',
       ...structureCue(structure.slot),
     };
   }

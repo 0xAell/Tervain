@@ -64,6 +64,9 @@ internal static class ResidentRoutineChecks
         camp = Journey.Load(camp.SaveGame());
         check(!camp.ShortRest() && camp.RestHitDice == 0 && camp.Hp == 8 && camp.ShortRestBlock().Contains("No Hit Dice"),
             "an exhausted Hit Die persists after reload and prevents repeating short-rest healing");
+        camp.VisitPlacement(1);
+        check(camp.Planned == 0 && camp.Work < 0 && camp.CampfireRestBlock(1).Contains("No Hit Dice"),
+            "an unavailable campfire rest does not start travel or work");
         double beforeRest = camp.ResidentTimeHours;
         check(camp.LongRest() && camp.Hp == DndEncounter.PlayerMaxHp && camp.RestHitDice == 1 && camp.SharedSpellSlots == DndEncounter.MaxSpellSlots &&
             Math.Abs(camp.ResidentTimeHours - beforeRest - 8) < .01 && !Journey.Load(camp.SaveGame()).LongRest(),

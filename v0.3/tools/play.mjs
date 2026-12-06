@@ -997,6 +997,40 @@ async function checkPaidCraftResume() {
   console.log('Paid crafting reloads at its saved step and resumes without charging materials again.');
 }
 
+async function checkCampfireRestPreview() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+      Version: 9, X: -5.35, Z: 3.5, Hp: 3, Residents: { RandomState: 1 },
+      World: { Placements: [{ Id: 1, Recipe: 'campfire', Q: -7, R: 4, Rotation: 0 }] },
+    })));
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
+    assert.equal(await page.evaluate(() => tervainQA.rest.short), false, 'The traveler starts out of reach');
+    const fire = await page.evaluate(() => tervainQA.world.placements.find(({ id }) => id === 1));
+    const target = await findTarget(page, { placement: fire });
+    assert.ok(target);
+    await page.mouse.click(...target);
+    const rest = page.locator('#target-action');
+    await rest.waitFor();
+    assert.match(await page.locator('#target-detail').textContent(), /Recover 5–9 HP/);
+    assert.equal(await rest.isEnabled(), true);
+    await rest.click();
+    await page.waitForFunction(() => tervainQA.rest.hitDice === 0 && tervainQA.state.health > 3);
+    await page.locator('#target-detail').filter({ hasText: 'No Hit Dice left' }).waitFor();
+    assert.equal(await rest.isDisabled(), true);
+    await page.keyboard.press('f');
+    assert.equal(await page.evaluate(() => tervainQA.state.planned), 0);
+    assert.equal(await page.evaluate(() => tervainQA.state.work), -1);
+  } finally {
+    await context.close();
+  }
+  console.log('A distant campfire previews recovery, the traveler rests once, and the spent die blocks another rest.');
+}
+
 try {
   await checkFreightCart();
   await checkCrossingRepairSupplies();
@@ -1014,6 +1048,7 @@ try {
   await checkTouchReactionPreview();
   await checkMarketRestitution();
   await checkShelterRest();
+  await checkCampfireRestPreview();
   await checkShelterRest(true);
   await checkOffRouteOpening();
   await checkWorldSteering();

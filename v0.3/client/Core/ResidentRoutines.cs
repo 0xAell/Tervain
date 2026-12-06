@@ -362,10 +362,10 @@ public sealed partial class Journey
     public bool HasRestShelter() => IsIndoors ||
         structures.Exists(s => !s.Project && s.Recipe.Id == "campfire" && CanUse(s));
 
-    string ShelterRestBlock() => battle != null ? "End the encounter before resting." :
+    string ShelterRestBlock(bool shelterAvailable) => battle != null ? "End the encounter before resting." :
         HeldResidentSite >= 0 ? "Release your hold before resting." :
         Hp <= 0 ? "You are unable to rest." :
-        !HasRestShelter() ? "Find shelter or a campfire before resting." : LodgingRestBlock();
+        !shelterAvailable ? "Find shelter or a campfire before resting." : LodgingRestBlock();
 
     string LodgingRestBlock()
     {
@@ -398,9 +398,16 @@ public sealed partial class Journey
         return $"1 hour · Spend a Hit Die · Recover {healing} HP";
     }
 
-    public string ShortRestBlock()
+    public string ShortRestBlock() => ShortRestBlock(HasRestShelter());
+
+    internal string CampfireRestBlock(int id) =>
+        IsIndoors || GetPlacement(id) is not { Project: false, Recipe.Id: "campfire" }
+            ? "Find a finished campfire."
+            : ShortRestBlock(shelterAvailable: true);
+
+    string ShortRestBlock(bool shelterAvailable)
     {
-        var shelter = ShelterRestBlock();
+        var shelter = ShelterRestBlock(shelterAvailable);
         if (shelter != "") return shelter;
         if (Hp >= FateRestHealth()) return "You have no health to recover with a short rest.";
         return RestHitDice > 0 ? "" : "No Hit Dice left. A long rest restores your Hit Die.";
@@ -425,7 +432,7 @@ public sealed partial class Journey
 
     public string LongRestBlock()
     {
-        var shelter = ShelterRestBlock();
+        var shelter = ShelterRestBlock(HasRestShelter());
         if (shelter != "") return shelter;
         double hours = lastLongRest + 24 - LongRestHours - ResidentTimeHours;
         if (hours <= 0) return "";
