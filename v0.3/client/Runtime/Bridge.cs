@@ -76,6 +76,7 @@ public static partial class Bridge
     [JSExport] public static string World() => game.ReadWorld();
     [JSExport] public static string BenchRestriction() => game.BenchRestriction;
     [JSExport] public static string LivingVale() => game.ReadLivingVale();
+    [JSExport] public static void ObserveMarketArrivals(string arrived) => game.ObserveMarketArrivals(arrived);
     [JSExport] public static void FreightFootprint(double x, double z, double yaw, bool present) =>
         game.SetFreightFootprint(new((float)x, (float)z), (float)yaw, present);
     [JSExport] public static bool FreightAt(double x, double z) => game.FreightAt(new((float)x, (float)z));

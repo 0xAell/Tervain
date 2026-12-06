@@ -367,6 +367,7 @@ function refreshLiving(force = false, fresh = false) {
   const now = performance.now();
   if (!force && now < lifePollAt) return;
   lifePollAt = now + 290;
+  core.ObserveMarketArrivals(fresh ? '' : view.livingCast.marketArrivals());
   life = JSON.parse(core.LivingVale());
   view.livingCast.update(life, fresh || state.room >= 0);
   view.equipSupporter(life.supporter?.id);

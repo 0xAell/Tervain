@@ -211,6 +211,15 @@ internal static class LivingValeChecks
             Actor(delivered, "wayfarer") is { Carry: "bread", CarryCount: 1, Condition: "Relieved" } &&
             delivered.Events.Count(e => e.Actor == "wayfarer" && e.Kind == "gift") == 1,
             "Ruth collects the existing reserved loaf once after reload and clearing the counter");
+        var observed = Restore(saved with { X = -9, Z = 3.25f });
+        observed.ObserveMarketArrivals("child");
+        var beforeArrival = Read(observed);
+        check(beforeArrival.CommonLoafReserved && !beforeArrival.Events.Any(e => e.Kind == "gift"),
+            "a clear counter and a different shopper do not complete Ruth’s handoff");
+        observed.ObserveMarketArrivals("wayfarer");
+        check(Read(observed).Events.Count(e => e.Actor == "wayfarer" && e.Kind == "gift") == 1 &&
+            Read(observed).Events.Count(e => e.Actor == "wayfarer" && e.Kind == "gift") == 1,
+            "Ruth’s observed arrival completes the pending handoff once without waiting another market minute");
         var expired = Read(Advance(Restore(saved), 13 + 34d / 60));
         check(!expired.CommonLoafReserved && Good(expired, "bread").Stock == stock + 1 &&
             Actor(expired, "wayfarer").CarryCount == 0 && expired.Events.Count(e => e.Kind == "gift-returned") == 1 &&

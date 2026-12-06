@@ -880,6 +880,17 @@ export class LivingCast {
     }
   }
 
+  marketArrivals() {
+    if (!this.marketAt) return '';
+    const arrived = [];
+    for (const { actor, dormant, seen, position, talkHold } of this.people.values()) {
+      if (!seen || dormant || !actor.visible || actor.moving || talkHold > 0) continue;
+      if (Math.hypot(actor.x - this.marketAt.x, actor.z - this.marketAt.z) > 2.45) continue;
+      if (Math.hypot(position.x - actor.x, position.z - actor.z) <= .24) arrived.push(actor.id);
+    }
+    return arrived.join(',');
+  }
+
   moveWare(event, market, player, reduced) {
     if (reduced || this.transfers.length >= 4 || !Object.hasOwn(wareDisplays, event.good)) return;
     if (!['delivery', 'barter', 'purchase', 'theft', 'gift'].includes(event.kind)) return;

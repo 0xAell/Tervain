@@ -416,6 +416,17 @@ public sealed partial class Journey
 
     bool BerthBlocked(Vector2 berth) => !IsIndoors && Vector2.DistanceSquared(Player, berth) < .85f * .85f;
 
+    // The visible cast can lag behind its schedule while yielding to other people.
+    string[] marketArrivals;
+
+    internal void ObserveMarketArrivals(string arrived) =>
+        marketArrivals = arrived.Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+    bool HandoffMustWait(MarketHandoff handoff) =>
+        BerthBlocked(handoff.Berth) || (marketArrivals != null && !IsIndoors &&
+            Vector2.DistanceSquared(Player, LivingMarket) < 12 * 12 &&
+            !marketArrivals.Contains(LivingPeople[(int)handoff.Person].Id));
+
     void TradeWeaverProvisions(int minute, MarketHandoff handoff)
     {
         int day = minute / MinutesPerDay;
@@ -447,7 +458,7 @@ public sealed partial class Journey
     {
         if (quantity <= 0) return;
         var delivery = HandoffFor(minute % MinutesPerDay);
-        if (LivingMinute < minute + delivery.Departure - delivery.Arrival && BerthBlocked(delivery.Berth))
+        if (LivingMinute < minute + delivery.Departure - delivery.Arrival && HandoffMustWait(delivery))
             pendingHandoffs.Add(new(minute, quantity));
         else BookHandoff(minute, quantity, delivery);
     }
@@ -477,13 +488,13 @@ public sealed partial class Journey
                 else if (delivery.Kind == HandoffKind.Purchase)
                     AddMarketEvent(departure, "purchase-missed", delivery.Person, good, 1,
                         delivery.Person == Local.Weaver && LastCarry(Local.Weaver, "cloth", "delivery", departure / MinutesPerDay) == 0
-                            ? "Siva takes the unsold cloth home when the counter stays blocked."
-                            : $"{name} leaves empty-handed when the counter stays blocked.");
+                            ? "Siva takes the unsold cloth home before reaching the counter."
+                            : $"{name} leaves empty-handed before reaching the counter.");
                 else AddMarketEvent(departure, "delivery-missed", delivery.Person, good, pending.Quantity,
-                    $"{name} takes the shipment away when the delivery space stays blocked.");
+                    $"{name} takes the shipment away before reaching the delivery space.");
                 pendingHandoffs.RemoveAt(i);
             }
-            else if (minute > pending.Minute && !BerthBlocked(delivery.Berth))
+            else if (minute > pending.Minute && !HandoffMustWait(delivery))
             {
                 BookHandoff(minute, pending.Quantity, delivery);
                 pendingHandoffs.RemoveAt(i);
@@ -597,7 +608,12 @@ public sealed partial class Journey
         if (livingThrough < 0) StartLivingVale();
         int now = LivingMinute;
         if (Bell && livingCrossingDay < 0) livingCrossingDay = now / MinutesPerDay;
-        if (now <= livingThrough) return;
+        if (now <= livingThrough)
+        {
+            if (now == livingThrough && marketArrivals != null && pendingHandoffs.Count > 0)
+                CheckPendingHandoffs(now);
+            return;
+        }
         for (int day = Math.Max(0, livingThrough) / MinutesPerDay; day <= now / MinutesPerDay; day++)
             foreach (var (minute, task) in DayMarket)
             {
