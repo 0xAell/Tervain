@@ -1570,6 +1570,11 @@ async function open() {
       get world() { return world; },
       get living() { return life; },
       get vigilLit() { return !!view.townSites.get(33)?.vigilLit; },
+      livingTraffic(id) {
+        const person = view.livingCast.people.get(id);
+        return person ? { visible: person.group.visible, dormant: person.dormant,
+          walking: person.walking, x: person.position.x, z: person.position.z } : null;
+      },
       get livingPositions() {
         return view.livingCast.visibleEntries().map(({ actor, group, radius }) => ({
           id: actor.id, x: group.position.x, z: group.position.z, radius,

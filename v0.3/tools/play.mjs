@@ -1109,6 +1109,39 @@ async function checkCampfireRestPreview() {
   console.log('A distant campfire previews recovery, the traveler rests once, and the spent die blocks another rest.');
 }
 
+async function checkOffscreenCrowd() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+      Version: 9, X: 6.3, Z: 2, Hp: 12, Bell: true, GuardDown: true, Built: true, Town: { Briefed: true },
+      ResidentClock: { Hours: 7 + 55 / 60 },
+    })));
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.waitForFunction(() => {
+      const npc = tervainQA.livingTraffic('hunter');
+      return npc && !npc.visible && !npc.dormant && npc.walking;
+    }, null, { timeout: routeTimeout });
+    const before = await page.evaluate(() => tervainQA.livingTraffic('hunter'));
+    await page.waitForFunction(old => {
+      const npc = tervainQA.livingTraffic('hunter');
+      return !npc.visible && !npc.dormant && Math.hypot(npc.x - old.x, npc.z - old.z) >= .45;
+    }, before, { timeout: routeTimeout });
+    const outside = await page.evaluate(() => tervainQA.livingTraffic('hunter'));
+    await page.mouse.move(550, 330);
+    await page.mouse.wheel(0, 1400);
+    await page.waitForFunction(() => tervainQA.livingTraffic('hunter')?.visible, null, { timeout: routeTimeout });
+    const seen = await page.evaluate(() => tervainQA.livingTraffic('hunter'));
+    assert.ok(Math.hypot(seen.x - outside.x, seen.z - outside.z) < 1.35,
+      'Zooming out reveals Sorel on the same walking route');
+  } finally {
+    await context.close();
+  }
+  console.log('Sorel walks beyond draw range and stays on the same route when the camera zooms out.');
+}
+
 async function checkDryFootContacts() {
   for (const reducedMotion of ['no-preference', 'reduce']) {
     const context = await browser.newContext({ viewport: { width: 1120, height: 700 }, reducedMotion });
@@ -1146,6 +1179,7 @@ async function checkDryFootContacts() {
 
 try {
   await checkFreightCart();
+  await checkOffscreenCrowd();
   await checkDryFootContacts();
   await checkPackProvisionPreview();
   await checkCrossingRepairSupplies();

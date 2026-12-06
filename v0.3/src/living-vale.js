@@ -274,6 +274,7 @@ function addRoleAccessory(actorId, rig) {
 const crowdGap = .075;
 const playerRadius = .40;
 const sightRadius = 19;
+const crowdBuffer = 4;
 const steeringAngles = [0, .42, -.42, .88, -.88, 1.35, -1.35, 1.85, -1.85];
 const escapeAngles = [0, .48, -.48, .96, -.96, 1.48, -1.48, 2.05, -2.05, Math.PI];
 
@@ -734,7 +735,7 @@ export class LivingCast {
         entry.carry = actor.carry;
         entry.carryCount = actor.carryCount;
       }
-      if (!entry.initialized || reset || timeJump || entry.culled || !entry.seen || actor.visible && !entry.actor.visible) {
+      if (!entry.initialized || reset || timeJump || entry.dormant || !entry.seen || actor.visible && !entry.actor.visible) {
         entry.sampleX = actor.x;
         entry.sampleZ = actor.z;
         entry.detour = entry.passing = entry.waitBerth = null;
@@ -775,19 +776,24 @@ export class LivingCast {
     const phase = Math.min(1, this.sampleAge / this.sampleDuration);
     const smoothing = 1 - Math.exp(-9 * dt);
     const present = [];
-    const drawRadiusSq = (sightRadius * Math.max(1, zoom)) ** 2;
+    const drawRadius = sightRadius * Math.max(1, zoom);
+    const drawRadiusSq = drawRadius ** 2;
+    const crowdRadiusSq = (drawRadius + crowdBuffer) ** 2;
     for (const entry of this.people.values()) {
       const { group, actor, position } = entry;
-      entry.culled = (position.x - state.x) ** 2 + (position.z - state.z) ** 2 >= drawRadiusSq;
-      group.visible = entry.seen && actor.visible && !entry.culled;
+      const distanceSq = (position.x - state.x) ** 2 + (position.z - state.z) ** 2;
+      const scheduledDistanceSq = (actor.x - state.x) ** 2 + (actor.z - state.z) ** 2;
+      entry.dormant = !entry.seen || !actor.visible || Math.min(distanceSq, scheduledDistanceSq) >= crowdRadiusSq;
+      group.visible = !entry.dormant && distanceSq < drawRadiusSq;
       entry.walking = false;
-      if (group.visible) present.push(entry);
+      // Keep the crowd moving a few metres beyond the draw radius so appearance never resets a route.
+      if (!entry.dormant) present.push(entry);
     }
     this.playerBody.position = state;
     const bodies = [...this.residentBodies, this.playerBody];
     for (const extra of this.extraBodies) if (!extra.active || extra.active()) bodies.push(extra);
     const freight = this.people.get('freighter');
-    const cartBody = freight?.group.visible && freight.freight.axle ? freight.freight.body : null;
+    const cartBody = freight && !freight.dormant && freight.freight.axle ? freight.freight.body : null;
     if (cartBody) bodies.push(cartBody);
     for (const entry of present) if (!entry.needsPlacement) bodies.push(entry);
     for (const entry of present) if (entry.needsPlacement) {
@@ -846,6 +852,8 @@ export class LivingCast {
       }
       group.rotation.y += Math.atan2(Math.sin(yaw - group.rotation.y), Math.cos(yaw - group.rotation.y)) * smoothing;
       if (entry.freight) updateFreightCart(entry.freight, pos, group.rotation.y, this.core);
+      entry.barkTime = Math.max(0, (entry.barkTime ?? 0) - dt);
+      if (!group.visible) continue;
       proxy.position.set(pos.x, pos.y + proxy.scale.y * .69, pos.z);
       rig.rotation.z = T.MathUtils.lerp(rig.rotation.z, resting ? -Math.PI * .46 : 0, smoothing);
       rig.position.y = Math.abs(Math.sin(rig.rotation.z)) * .24;
@@ -853,9 +861,8 @@ export class LivingCast {
       const pose = shooting ? 'release-shot' : traveling ? 'walk' : (entry.barkTime > 0 || entry.talkHold > 0) ? 'talk' : working ? 'work' : 'idle';
       rig.userData.animate?.(pose, dt, undefined, T.MathUtils.clamp(speed / entry.strideSpeed, .035, 1.6));
       if (entry.ware) carryAnchor(entry, cargo.position);
-      entry.barkTime = Math.max(0, (entry.barkTime ?? 0) - dt);
     }
-    const axle = freight?.group.visible ? freight.freight.axle : null;
+    const axle = freight && !freight.dormant ? freight.freight.axle : null;
     if (axle) this.core.FreightFootprint(axle.x, axle.z, axle.yaw, true);
     else if (this.freightRegistered) this.core.FreightFootprint(0, 0, 0, false);
     this.freightRegistered = !!axle;
