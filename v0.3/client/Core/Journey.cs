@@ -141,7 +141,12 @@ public sealed partial class Journey
     {
         if (CombatLocked || i < 0 || i >= Vale.Sites.Length) return;
         if (HeldResidentSite >= 0) { Say("hint", "Release your hold first."); return; }
-        if (IsIndoors) { ApproachRoomAction(RoomStands.Length + i, 0); return; }
+        if (IsIndoors)
+        {
+            if (CurrentRoom == 2 && i == WaystationSite) UseRoomAction(LedgerRoomAction);
+            else ApproachRoomAction(RoomStands.Length + i, 0);
+            return;
+        }
         var s = Vale.Sites[i];
         var target = new WorkTarget(ActionKind.Site, i);
         if (IsResident(i))

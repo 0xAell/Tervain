@@ -621,6 +621,7 @@ const roomActions = [
   { roomAction: 'leave', name: 'Door', action: 'Leave', tone: 'movement', icon: 'exit', x: 0, z: 2.13, radius: .63, lift: .74 },
   { roomAction: 'short-rest', name: 'Bench', action: 'Short rest', tone: 'recovery', icon: 'camp', x: -1.9, z: -1.65, radius: .63, lift: .45 },
   { roomAction: 'long-rest', name: 'Bed', action: 'Long rest', tone: 'recovery', icon: 'camp', x: 1.9, z: -1.65, radius: .63, lift: .40 },
+  { roomAction: 'ledger', name: 'Waystation ledger', action: 'Read ledger', tone: 'record', icon: 'history' },
 ];
 function targetInfo(hit) {
   if (hit?.doorId !== undefined) {
@@ -640,6 +641,10 @@ function targetInfo(hit) {
   if (hit?.roomAction) {
     if (state.room < 0) return null;
     const action = roomActions.find(entry => entry.roomAction === hit.roomAction);
+    if (hit.roomAction === 'ledger') {
+      const report = town?.sites.find(site => site.site === 10);
+      return { ...action, action: report?.enabled ? 'Record the crossing' : 'Read ledger', detail: report?.detail };
+    }
     if (hit.roomAction === 'short-rest') {
       const block = core.ShortRestBlock();
       return { ...action, disabled: !!block, detail: block || '1 hour · Spend a Hit Die' };
@@ -715,8 +720,7 @@ function currentNearbyChoice() {
   }
   let local;
   if (state.room >= 0) {
-    const action = roomActions[core.NearRoomAction()];
-    if (action) local = { ...action, kind: 'room-action', id: 'room:' + state.room + ':' + action.roomAction };
+    local = view.interior?.proxies[core.NearRoomAction()]?.userData.target;
   } else {
     const body = core.NearLoot();
     const door = core.NearDoor();

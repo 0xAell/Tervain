@@ -504,14 +504,14 @@ async function checkInteriorLayouts() {
       await page.waitForFunction(id => tervainQA.state.room === id, site.id);
       await snap(page, site.id === 1 ? 'reedhouse-layout' : 'waystation-layout');
       const screen = await page.waitForFunction((id) => {
-        const aim = id === 1 ? [1.9, -1.65, .45] : [0, -1.35, 0];
+        const aim = id === 1 ? [1.9, -1.65, .45] : [0, -.14, .65];
         const at = tervainQA.projectWorld(...aim);
         const prior = window.interiorTestPoint;
         window.interiorTestPoint = at;
         if (!prior || Math.hypot(at[0] - prior[0], at[1] - prior[1]) > .05) return false;
         if (document.elementFromPoint(...at)?.id !== 'world') return false;
         const hit = tervainQA.pick(...at);
-        if (id === 1 ? hit?.roomAction === 'short-rest' : hit?.kind === 'ground' && Math.hypot(hit.x, hit.z + 1.35) < .12)
+        if (hit?.roomAction === (id === 1 ? 'short-rest' : 'ledger'))
           return at;
         return false;
       }, site.id, { timeout: routeTimeout });
@@ -519,14 +519,16 @@ async function checkInteriorLayouts() {
       if (site.id === 1) {
         await page.waitForFunction(() => tervainQA.state.health > 3 && tervainQA.state.x > 1, null, { timeout: routeTimeout });
       } else {
-        await page.waitForFunction(() => Math.abs(tervainQA.state.x) > .86, null, { timeout: routeTimeout });
-        await page.waitForFunction(() => Math.hypot(tervainQA.state.x, tervainQA.state.z + 1.35) < .26, null, { timeout: routeTimeout });
+        await page.waitForFunction(() => tervainQA.state.room === 2 && tervainQA.state.objective === 14,
+          null, { timeout: routeTimeout });
+        await page.locator('#story-caption').filter({ hasText: 'The bridge is in the road ledger.' }).waitFor({ timeout: routeTimeout });
+
       }
     } finally {
       await context.close();
     }
   }
-  console.log('Reedhouse bench and the waystation side aisle work through normal movement and interaction.');
+  console.log('The Reedhouse bench works and the waystation ledger files the crossing report indoors.');
 }
 
 try {

@@ -23,7 +23,11 @@ public sealed partial class Journey
         new(1, "Reedhouse", 9.02f, -7.66f, 9.02f, -6.66f),
         new(2, "Rillford waystation", 15.62f, 3.32f, 15.62f, 3.94f),
     ];
-    static readonly Vector2[] RoomStands = [new(0, 1.75f), new(-1.48f, -.92f), new(1.55f, -.92f)];
+    const int LedgerRoomAction = 3;
+    static readonly Vector2[] RoomStands = [new(0, 1.75f), new(-1.48f, -.92f), new(1.55f, -.92f), new(0, .60f)];
+
+    bool RoomOffersAction(int action) => action >= 0 && action < RoomStands.Length &&
+        (action != LedgerRoomAction || CurrentRoom == 2);
     Vector2 RoomStand(int action)
     {
         var stand = RoomStands[action];
@@ -79,13 +83,13 @@ public sealed partial class Journey
     {
         if (!IsIndoors) return -1;
         for (int i = 0; i < RoomStands.Length; i++)
-            if (Vector2.DistanceSquared(Player, RoomStand(i)) <= RoomReach * RoomReach) return i;
+            if (RoomOffersAction(i) && Vector2.DistanceSquared(Player, RoomStand(i)) <= RoomReach * RoomReach) return i;
         return -1;
     }
 
     public bool UseRoomAction(int action)
     {
-        if (!IsIndoors || action < 0 || action >= RoomStands.Length) return false;
+        if (!IsIndoors || !RoomOffersAction(action)) return false;
         return ApproachRoomAction(action, action);
     }
 
@@ -100,7 +104,7 @@ public sealed partial class Journey
     {
         if (!IsIndoors) return;
         int stand = action >= RoomStands.Length ? 0 : action;
-        if (stand < 0 || Vector2.DistanceSquared(Player, RoomStand(stand)) > RoomReach * RoomReach) return;
+        if (!RoomOffersAction(stand) || Vector2.DistanceSquared(Player, RoomStand(stand)) > RoomReach * RoomReach) return;
         if (stand == 1)
         {
             if (!ShortRest()) Say("hint", ShortRestBlock());
@@ -109,6 +113,12 @@ public sealed partial class Journey
         if (stand == 2)
         {
             if (!LongRest()) Say("hint", LongRestBlock());
+            return;
+        }
+        if (stand == LedgerRoomAction)
+        {
+            if (CanUseTownSite(WaystationSite)) CompleteTownSite(WaystationSite);
+            else Say("hint", TownSiteDetail(WaystationSite));
             return;
         }
         var door = Doorways[CurrentRoom];

@@ -289,6 +289,7 @@ export class InteriorView {
       ['leave', 0, 2.13, 1.35, .87, .66],
       ['short-rest', roomId === 1 ? 1.90 : -1.90, -1.65, 1.08, .81, .72],
       ['long-rest', roomId === 1 ? -1.90 : 1.90, -1.65, 1.05, 1.06, .73],
+      ...(roomId === 2 ? [['ledger', 0, -.14, 1.4, .68, .84]] : []),
     ].map(([roomAction, x, z, width, depth, lift]) => {
       const proxy = new T.Mesh(new T.BoxGeometry(width, lift + .16, depth));
       proxy.position.set(x, (lift + .16) / 2, z);

@@ -114,6 +114,17 @@ internal static class ResidentRoutineChecks
         check(usedAisle && Vector2.Distance(waystation.Player, new(0, -1.35f)) < .08f,
             "the traveler follows a side aisle around the table and reaches the back of the waystation");
 
+        var reporting = Journey.Load("""
+            {"Version":9,"X":15.62,"Z":3.94,"Hp":12,"Built":true,"GuardDown":true,"Bell":true,
+             "Town":{"Briefed":true}}
+            """);
+        check(reporting.VisitDoor(2) && reporting.ObjectiveSite == 10, "the crossing report can start from the waystation interior");
+        reporting.Visit(10);
+        TravelTime(reporting, 4);
+        check(reporting.IsIndoors && reporting.ObjectiveSite == 14 && reporting.NearRoomAction() == 3 &&
+            Journey.Load(reporting.SaveGame()).ObjectiveSite == 14,
+            "the records table files the same crossing report and hands off to The Dry Bell without leaving the room");
+
         var lodged = Journey.Load("""
             {"Version":9,"X":-12.02,"Z":-4.29,"Hp":3,"SharedSpellSlots":0,"Residents":{"RandomState":1},
              "World":{"Harvest":[{"Id":3,"Remaining":0,"RecoverIn":35}]}}
