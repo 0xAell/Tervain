@@ -8,7 +8,7 @@ using System.Text.Json.Serialization;
 namespace Tervain;
 
 public sealed record SavedLivingEvent(int Minute, string Kind, string Actor, string Good, int Quantity, string Text);
-public sealed record SavedLivingVale(int ThroughMinute, int Grain, int[] Stock, int[] Purses, SavedLivingEvent[] Events, int CrossingDay = -1, int Fuel = 3);
+public sealed record SavedLivingVale(int ThroughMinute, int Grain, int[] Stock, int[] Purses, SavedLivingEvent[] Events, int CrossingDay = -1, int Fuel = 3, int PendingHunterDelivery = -1);
 
 internal sealed record ValeLivingActor(string Id, string Name, string People, string Role, string Home, string Background,
     string Condition, string Activity, string Carry, int CarryCount, float X, float Z, float Yaw, bool Moving, bool Visible, string SupportStage = null);
@@ -36,6 +36,9 @@ public sealed partial class Journey
 
     enum MarketGood { Rabbit, Bread, Herbs, Cloth, Stone }
     enum Local { Trader, Hunter, Baker, Pilgrim, Guard, Child, Herbalist, Wayfarer, Hawker, Weaver, Landlord, Runner, Prowler, Priest, Bandit, Doomsayer, Freighter }
+    const int HunterDelivery = 8 * 60 + 4, HunterLeavesStall = 8 * 60 + 12;
+    static readonly Vector2 HunterBerth = new(-14.62f, 2.15f);
+
     enum MarketTask { Wages, Rent, Cart, Bake, Oven, Hunter, Pilgrim, Herbs, Child, Hawker, SetAsideLoaf, CollectLoaf, Weaver, Cloth, Prowler, RoadRaid, Rumor, Vigil, Quarry }
 
     sealed record Good(string Id, string Name, int OrdinaryPrice, Item PackItem, int Timber, string Use);
@@ -66,7 +69,7 @@ public sealed partial class Journey
          At(17,25,-13.25f,.98f,"Taking stock back to the shed",carry:"cloth",count:1), At(17,42,-14.1f,-2.5f,"At home",false)]),
         new("hunter", "Sorel Ash", "Elf", "Hunter", "Alder commonwood", "Sorel shares a managed commonwood. The households take turns resting the warrens, so some days the hooks are empty.", "Alert",
         [At(0,0,-19.8f,4.5f,"Out on the common",false), At(7,50,-19.8f,4.5f,"Walking in with the morning catch",carry:"rabbit"),
-         At(8,4,-14.62f,2.15f,"Handing over the catch"), At(8,12,-14.62f,2.15f,"Heading back to the alder edge"),
+         At(8,4,HunterBerth.X,HunterBerth.Y,"Handing over the catch"), At(8,12,HunterBerth.X,HunterBerth.Y,"Heading back to the alder edge"),
          At(8,24,-19.8f,4.5f,"Out on the common",false), At(16,50,-18.45f,3.65f,"Checking the woodland boundary"),
          At(16,56,-16.6f,2.48f,"Resting by the carters’ fire",facePoint:CampHearth), At(19,10,-16.6f,2.48f,"Going home"), At(19,19,-19.8f,4.5f,"At home",false)]),
         new("baker", "Merrit of the Ash Oven", "Human", "Baker", "Rented common oven", "Merrit pays to use the oven and puts aside one loaf for a traveler when there is enough.", "Steady",
@@ -221,7 +224,7 @@ public sealed partial class Journey
     static readonly (int Minute, MarketTask Task)[] DayMarket =
     [
         (390, MarketTask.Wages), (415, MarketTask.Rent), (FreightDelivery, MarketTask.Cart), (BakeMinute, MarketTask.Bake), (BreadDeliveryMinute, MarketTask.Oven),
-        (484, MarketTask.Hunter), (QuarryDelivery, MarketTask.Quarry), (514, MarketTask.Pilgrim), (560, MarketTask.Herbs), (672, MarketTask.Child),
+        (HunterDelivery, MarketTask.Hunter), (QuarryDelivery, MarketTask.Quarry), (514, MarketTask.Pilgrim), (560, MarketTask.Herbs), (672, MarketTask.Child),
         (697, MarketTask.Vigil), (700, MarketTask.Hawker), (CommonLoafReserveMinute, MarketTask.SetAsideLoaf),
         (CommonLoafCollectMinute, MarketTask.CollectLoaf), (823, MarketTask.Cloth), (833, MarketTask.Weaver),
         (915, MarketTask.Rumor), (1063, MarketTask.RoadRaid), (1215, MarketTask.Prowler),
@@ -232,6 +235,7 @@ public sealed partial class Journey
     readonly int[] livingStock = new int[LivingGoods.Length];
     readonly int[] livingPurses = new int[LivingPeople.Length];
     readonly List<SavedLivingEvent> livingEvents = [];
+    int pendingHunterDelivery = -1;
     int livingThrough = -1, livingGrain, livingFuel, livingPathStamp = -1, livingCrossingDay = -1;
     bool livingPathBuilt;
 
@@ -261,13 +265,16 @@ public sealed partial class Journey
     SavedLivingVale CaptureLivingVale()
     {
         AdvanceLivingVale();
-        return new(livingThrough, livingGrain, (int[])livingStock.Clone(), (int[])livingPurses.Clone(), livingEvents.ToArray(), livingCrossingDay, livingFuel);
+        return new(livingThrough, livingGrain, (int[])livingStock.Clone(), (int[])livingPurses.Clone(), livingEvents.ToArray(), livingCrossingDay, livingFuel, pendingHunterDelivery);
     }
 
     void LoadLivingVale(SavedLivingVale saved)
     {
         if (saved == null || saved.ThroughMinute < -1 || (saved.Stock == null || saved.Stock.Length < (int)MarketGood.Stone || saved.Stock.Length > livingStock.Length) || (saved.Purses == null || saved.Purses.Length < (int)Local.Freighter || saved.Purses.Length > livingPurses.Length)) return;
         livingThrough = Math.Clamp(saved.ThroughMinute, 0, LivingMinute);
+        if (saved.PendingHunterDelivery >= 0 &&
+            saved.PendingHunterDelivery % MinutesPerDay == HunterDelivery && saved.PendingHunterDelivery <= livingThrough)
+            pendingHunterDelivery = saved.PendingHunterDelivery;
         livingGrain = Math.Clamp(saved.Grain, 0, StockLimit);
         livingFuel = Math.Clamp(saved.Fuel, 0, StockLimit);
         livingCrossingDay = Math.Clamp(saved.CrossingDay, -1, LivingMinute / MinutesPerDay);
@@ -376,6 +383,35 @@ public sealed partial class Journey
 
     int QuarryShipment => campaign.Allocation switch { "quarry" => 4, "rotation" => 2, _ => 0 };
 
+    bool HunterBerthBlocked => !IsIndoors && Vector2.DistanceSquared(Player, HunterBerth) < .85f * .85f;
+
+    void CompleteHunterDelivery(int minute)
+    {
+        Deliver(minute, MarketGood.Rabbit, HunterCatch(minute / MinutesPerDay), Local.Hunter,
+            "Sorel hands the morning’s rabbits over to Nella.");
+    }
+
+    void CheckPendingHunterDelivery(int minute)
+    {
+        if (pendingHunterDelivery < 0) return;
+        int departure = pendingHunterDelivery + HunterLeavesStall - HunterDelivery;
+        if (supporter?.Id == "hunter")
+        {
+            pendingHunterDelivery = -1;
+            return;
+        }
+        if (minute >= departure)
+        {
+            AddMarketEvent(departure, "delivery-missed", Local.Hunter, "rabbit", HunterCatch(departure / MinutesPerDay),
+                "Sorel takes the catch away when the delivery space stays blocked.");
+            pendingHunterDelivery = -1;
+            return;
+        }
+        if (minute <= pendingHunterDelivery || HunterBerthBlocked) return;
+        pendingHunterDelivery = -1;
+        CompleteHunterDelivery(minute);
+    }
+
     void ProcessMarketTask(int day, int minute, MarketTask task)
     {
         switch (task)
@@ -422,7 +458,9 @@ public sealed partial class Journey
                 Deliver(minute, MarketGood.Bread, batch, Local.Baker, "Merrit sets fresh oat loaves on the counter.");
                 break;
             case MarketTask.Hunter when supporter?.Id != "hunter":
-                Deliver(minute, MarketGood.Rabbit, HunterCatch(day), Local.Hunter, "Sorel hands the morning’s rabbits over to Nella.");
+                if (HunterCatch(day) > 0 && LivingMinute < minute + HunterLeavesStall - HunterDelivery && HunterBerthBlocked)
+                    pendingHunterDelivery = minute;
+                else CompleteHunterDelivery(minute);
                 break;
             case MarketTask.Quarry:
                 Deliver(minute, MarketGood.Stone, QuarryShipment, Local.Runner, "Rilo unloads quarried stone at Nella’s stall.");
@@ -489,8 +527,11 @@ public sealed partial class Journey
             foreach (var (minute, task) in DayMarket)
             {
                 int absolute = day * MinutesPerDay + minute;
-                if (absolute > livingThrough && absolute <= now) ProcessMarketTask(day, absolute, task);
+                if (absolute <= livingThrough || absolute > now) continue;
+                CheckPendingHunterDelivery(absolute);
+                ProcessMarketTask(day, absolute, task);
             }
+        CheckPendingHunterDelivery(now);
         livingThrough = now;
     }
 
@@ -701,9 +742,14 @@ public sealed partial class Journey
         }
         if (!moving && stop.Visible)
             yaw = StationaryFacing(stops, index, at);
+        bool waitingWithCatch = local == Local.Hunter && pendingHunterDelivery >= 0 &&
+            pendingHunterDelivery / MinutesPerDay == day && stop.Minute == HunterDelivery;
+        bool leftWithCatch = local == Local.Hunter && stop.Minute == HunterLeavesStall &&
+            LastCarry(local, "rabbit", "delivery-missed", day) > 0;
+        string carry = waitingWithCatch || leftWithCatch ? "rabbit" : stop.Carry;
         int count = local switch
         {
-            Local.Hunter when stop.Carry == "rabbit" => HunterCatch(day),
+            Local.Hunter when carry == "rabbit" => HunterCatch(day),
             Local.Baker when stop.Carry == "bread" => LastCarry(local, "bread", "bake", day),
             Local.Herbalist when stop.Carry == "herbs" => 1 + DayChoice(day, 13, 3),
             Local.Pilgrim or Local.Child when stop.Carry == "bread" => LastCarry(local, "bread", "purchase", day),
@@ -730,8 +776,9 @@ public sealed partial class Journey
         };
         string activity = local switch
         {
+            Local.Hunter when waitingWithCatch => "Waiting to hand over the morning catch",
             Local.Hunter when stop.Carry == "rabbit" && count == 0 => "Walking in with an empty game hook",
-            Local.Hunter when stop.Minute == 8 * 60 + 4 && LastCarry(local, "rabbit", "delivery", day) == 0 => "Talking with Nella",
+            Local.Hunter when stop.Minute == HunterDelivery && LastCarry(local, "rabbit", "delivery", day) == 0 => "Talking with Nella",
             Local.Baker when stop.Carry == "bread" && count == 0 => "Going to the market empty-handed",
             Local.Baker when stop.Minute == BreadDeliveryMinute && LastCarry(local, "bread", "delivery", day) == 0 => "Checking when the oven can bake again",
             Local.Baker when stop.Minute == CommonLoafReserveMinute && !CommonLoafReserved(day) => "Checking a nearly empty bread shelf",
@@ -741,7 +788,7 @@ public sealed partial class Journey
             _ => stop.Activity,
         };
         return new(person.Id, person.Name, person.People, person.Role, person.Home, person.Background, condition,
-            activity, count > 0 ? stop.Carry : "", count, at.X, at.Y, yaw, moving, stop.Visible && (local != Local.Bandit || Bell));
+            activity, count > 0 ? carry : "", count, at.X, at.Y, yaw, moving, stop.Visible && (local != Local.Bandit || Bell));
     }
 
     void PrepareLivingRoutes()

@@ -73,8 +73,31 @@ internal static class LivingValeChecks
             $"every visible errand on the {crossing} crossing stays on walkable ground without teleporting (longest one-minute step {longestStep:F2} m), and travelers enter by road");
     }
 
+    static void CheckBlockedDelivery(Action<bool, string> check)
+    {
+        var before = Snapshot(At(8));
+        var blocked = Restore(before with { X = -14.62f, Z = 2.15f });
+        blocked = Advance(blocked, 8 + 5d / 60);
+        var atBerth = Read(blocked);
+        check(Good(atBerth, "rabbit").Stock == 0 && Actor(atBerth, "hunter") is { Carry: "rabbit", CarryCount: 3 } &&
+            !atBerth.Events.Any(e => e.Actor == "hunter" && e.Kind == "delivery"),
+            "a blocked stall delivery stays in Sorel’s hands instead of appearing in the inventory");
+        var saved = Snapshot(blocked);
+        var resumed = Restore(saved);
+        check(Good(Read(resumed), "rabbit").Stock == 0, "a pending rabbit delivery survives save and reload");
+        var cleared = Restore(saved with { X = -11.4f, Z = 2.4f });
+        var delivered = Read(Advance(cleared, 8 + 6d / 60));
+        check(Good(delivered, "rabbit").Stock == 3 && delivered.Events.Count(e => e.Actor == "hunter" && e.Kind == "delivery") == 1,
+            "clearing the delivery berth allows exactly one handoff");
+        var missed = Read(Advance(resumed, 8 + 13d / 60));
+        check(Good(missed, "rabbit").Stock == 0 && missed.Events.Any(e => e.Actor == "hunter" && e.Kind == "delivery-missed") &&
+            Actor(missed, "hunter").CarryCount == 3,
+            "Sorel leaves with the catch if the berth remains blocked through his service window");
+    }
+
     internal static void Run(Action<bool, string> check)
     {
+        CheckBlockedDelivery(check);
         CheckMarketTraffic(false, check);
         CheckMarketTraffic(true, check);
         var opening = Read(new Journey());
