@@ -276,6 +276,13 @@ function start(fresh = false) {
   lastHud = '';
   packOpened = false;
   trackedJob = undefined;
+  try {
+    const key = saveKey + ':tracked-job';
+    if (fresh || !readSave()) localStorage.removeItem(key);
+    else trackedJob = localStorage.getItem(key) || undefined;
+  } catch {
+    // The active lead is still available when browser storage is blocked.
+  }
   combatStamp = undefined;
   clearTarget();
   state = unpackState(core.State());
@@ -830,6 +837,13 @@ function pause() {
 }
 function trackTownJob(id) {
   trackedJob = trackedJob === id ? undefined : id;
+  try {
+    const key = saveKey + ':tracked-job';
+    if (trackedJob) localStorage.setItem(key, trackedJob);
+    else localStorage.removeItem(key);
+  } catch {
+    // Tracking still works for the current session.
+  }
   showTownJournal(town, trackedJob, trackTownJob, openWriting);
   refreshHud();
 }

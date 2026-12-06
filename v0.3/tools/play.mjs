@@ -160,7 +160,47 @@ async function checkWorkbenchApproach() {
   }
 }
 
+async function checkOffRouteOpening() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => {
+      const key = 'tervain:0.3:reed-crossing:1';
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+        Version: 9, X: -8.65, Z: 5, Hp: 12, Town: {},
+        World: { Inventory: [{ Id: 'stone', Count: 1 }] },
+      }));
+    });
+    const resume = async () => {
+      await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+      await page.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
+    };
+    await page.goto(base.href);
+    await resume();
+    await page.locator('#pause').click();
+    await page.locator('#town-jobs summary').click();
+    await page.getByRole('button', { name: 'Track Watermarked dispatch', exact: true }).click();
+    await page.locator('#resume').click();
+    await page.locator('#objective').click();
+    await page.waitForFunction(() => tervainQA.guide?.site === 7, null, { timeout: routeTimeout });
+    await page.reload();
+    await resume();
+    assert.equal(await page.evaluate(() => tervainQA.guide?.id), 'lost-dispatch');
+    await page.locator('#objective').click();
+    await page.waitForFunction(() => tervainQA.state.objective === 0 && tervainQA.guide?.site === 0, null, { timeout: routeTimeout });
+    await page.locator('#objective').click();
+    await page.waitForFunction(() => tervainQA.guide?.site === 11, null, { timeout: routeTimeout });
+    await page.locator('#objective').click();
+    await page.waitForFunction(() => tervainQA.guide?.site === 3, null, { timeout: routeTimeout });
+    console.log('The tracked dispatch persists across reload and leads through the wagon to bridge repair.');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await checkOffRouteOpening();
   await checkWorldSteering();
   await checkWorkbenchApproach();
   await checkRally(browser, base, monitor, routeTimeout);
