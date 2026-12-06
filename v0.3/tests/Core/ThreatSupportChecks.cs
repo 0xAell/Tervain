@@ -56,6 +56,22 @@ internal static class ThreatSupportChecks
         } });
         check(!View(tooFar).CanSignal && View(tooFar).SignalReason.Contains("Maximum range is 24") &&
             !tooFar.SignalHelper("sentinel"), "an out-of-range sling names its limit and cannot spend the pledged shot");
+        foreach (var (from, target, cover) in new (Vector2, Vector2, int)[] {
+            (new(-10, -10), new(-2, -8), 2),
+            (new(-10, 4), new(-2, -4), 5),
+        })
+        {
+            var covered = Load(beforeShot with {
+                Combat = beforeShot.Combat with { GuardX = target.X, GuardZ = target.Y },
+                ThreatSupport = beforeShot.ThreatSupport with {
+                    Ally = beforeShot.ThreatSupport.Ally with { X = from.X, Z = from.Y },
+                },
+            });
+            var offer = View(covered);
+            check(offer.CanSignal && offer.ShotPreview.Contains($"+{cover} AC") && covered.SignalHelper("sentinel") &&
+                Snapshot(covered).Combat.Battle.Events.Any(e => e.Kind == "ally-sling" && e.TargetArmor == battle.Enemy.Ac + cover),
+                $"a volunteer fires against the previewed +{cover} cover AC");
+        }
         var result = Battle(actor);
         var shot = Snapshot(actor).Combat.Battle.Events.Single(e => e.Kind == "ally-sling");
         check(preview.ShotPreview.Contains("gives disadvantage") == (shot.RollMode == -1),

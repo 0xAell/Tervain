@@ -540,12 +540,13 @@ public sealed class DndEncounter
         return true;
     }
 
-    internal DndEvent CoveringShot(string id, string name, float x, float z, bool unfavorableRange)
+    internal DndEvent CoveringShot(string id, string name, float x, float z, bool unfavorableRange, int coverBonus = 0)
     {
         if (!CanTakeTurn(DndSide.Player) || Opponent != DndOpponent.Sentinel) return null;
         bool bow = id == "hunter";
         int dexterity = bow ? 2 : 1, bonus = dexterity + 2, faces = bow ? 6 : 4;
-        var hit = RollAttack(SpendGuidingBolt(), unfavorableRange || SentinelDodge, bonus, stats.Armor);
+        int armor = stats.Armor + coverBonus;
+        var hit = RollAttack(SpendGuidingBolt(), unfavorableRange || SentinelDodge, bonus, armor);
         int? die = hit.Hit ? Roll(faces) : null;
         int? extra = hit.Critical ? Roll(faces) : null;
         int? damage = die + (extra ?? 0) + dexterity;
@@ -553,8 +554,8 @@ public sealed class DndEncounter
         string dice = DescribeRoll(hit.Roll, hit.Other, hit.Total - bonus);
         string outcome = hit.Critical ? $"Critical hit for {damage}." : hit.Hit ? $"Hit for {damage}." : "Miss.";
         Record(bow ? "ally-bow" : "ally-sling", DndSide.Player,
-            $"{name} fires a {weapon}. {dice} + {bonus} = {hit.Total} against AC {stats.Armor}. {outcome}",
-            hit.Roll, hit.Other, bonus, hit.Total, DndSide.Sentinel, damage, hit.Critical, hit.Hit, stats.Armor,
+            $"{name} fires a {weapon}. {dice} + {bonus} = {hit.Total} against AC {armor}{(coverBonus > 0 ? " with cover" : "")}. {outcome}",
+            hit.Roll, hit.Other, bonus, hit.Total, DndSide.Sentinel, damage, hit.Critical, hit.Hit, armor,
             die, extra, dexterity, hit.Mode, allyId: id, originX: x, originZ: z);
         var shot = LastEvent;
         if (damage.HasValue) ApplyDamage(DndSide.Sentinel, damage.Value, hit.Critical);

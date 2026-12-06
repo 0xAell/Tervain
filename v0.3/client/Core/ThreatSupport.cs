@@ -219,11 +219,14 @@ public sealed partial class Journey
     int SupportMaxRange => supporter.Id == "hunter" ? 64 : 24;
     bool SupportDisadvantage(int range) => range <= 1 || range > SupportNormalRange;
 
-    string SupportShotPreview(int range)
+    int SupportCoverBonus() => Vale.RangedCoverBonus(supporter.At, Guard, Built, Blocks);
+
+    string SupportShotPreview(int range, int cover)
     {
         string condition = range <= 1 ? " · Close range gives disadvantage"
             : SupportDisadvantage(range) ? " · Long range gives disadvantage" : "";
-        return $"{range} {(range == 1 ? "hex" : "hexes")} from your volunteer to Aldric{condition}. Keeps your action.";
+        string shielding = cover > 0 ? $" · Target has {(cover == 5 ? "three-quarters" : "half")} cover (+{cover} AC)" : "";
+        return $"{range} {(range == 1 ? "hex" : "hexes")} from your volunteer to Aldric{condition}{shielding}. Keeps your action.";
     }
 
     string SignalBlock(string target)
@@ -260,7 +263,7 @@ public sealed partial class Journey
         return JsonSerializer.Serialize(new EnemySupportView(target, name, block == null, block ?? "", dc, insight,
             insight?.Success == true ? InsightClue(target) : "", helpers, target == "sentinel" ? CurrentAllyView() : null,
             signal == null, signal ?? "", target == "sentinel" ? allyShot : "",
-            signal == null ? SupportShotPreview(HexGap(supporter.At, Guard)) : ""), ThreatDisplayContext.Default.EnemySupportView);
+            signal == null ? SupportShotPreview(HexGap(supporter.At, Guard), SupportCoverBonus()) : ""), ThreatDisplayContext.Default.EnemySupportView);
     }
 
     TalkRoll ThreatRoll(string target, string helper, int dc)
@@ -304,7 +307,7 @@ public sealed partial class Journey
         var person = VolunteerById(supporter.Id);
         int range = HexGap(supporter.At, Guard);
         var shot = battle.CoveringShot(person.Id, person.Name, supporter.At.X, supporter.At.Y,
-            SupportDisadvantage(range));
+            SupportDisadvantage(range), SupportCoverBonus());
         if (shot == null) return false;
         supporter.Facing = MathF.Atan2(Guard.X - supporter.At.X, Guard.Y - supporter.At.Y);
         allyShot = shot.Message;
