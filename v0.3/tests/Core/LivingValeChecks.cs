@@ -194,6 +194,16 @@ internal static class LivingValeChecks
             Actor(afterComplaint, "guard").Activity.Contains("complaints") &&
             !afterSettlement.Events.Any(e => e.Kind == "patrol" && e.Text.Contains("complaint")),
             "a filed, unsettled assault complaint brings Ossa onto the notice lane the next morning");
+        var withLoss = Restore(dusk with { Residents = dusk.Residents with
+            { Reports = [new(5, 6, "killing", 17, Filed: true)] } });
+        var vigil = Advance(withLoss, 24 + 12);
+        var mourning = Read(vigil);
+        check(Actor(mourning, "priest").Activity.Contains("vigil") &&
+            mourning.Events.Count(e => e.Kind == "vigil" && e.Text.Contains("Torren")) == 1 &&
+            Read(Restore(Snapshot(vigil))).Events.SequenceEqual(mourning.Events),
+            "a public death notice changes Mira’s route and produces one named shrine vigil across reloads");
+        check(!Read(Advance(withComplaint, 24 + 12)).Events.Any(e => e.Kind == "vigil"),
+            "an assault complaint does not trigger the death vigil");
         var afterBell = At(7.6, bell: true);
         var beyond = Read(Advance(afterBell, 24 + 14.8));
         check(Actor(beyond, "pilgrim") is { Visible: true, X: > 9 } &&

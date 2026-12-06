@@ -35,7 +35,7 @@ public sealed partial class Journey
 
     enum MarketGood { Rabbit, Bread, Herbs, Cloth }
     enum Local { Trader, Hunter, Baker, Pilgrim, Guard, Child, Herbalist, Wayfarer, Hawker, Weaver, Landlord, Runner, Prowler, Priest, Bandit, Doomsayer }
-    enum MarketTask { Wages, Rent, Cart, Bake, Oven, Hunter, Pilgrim, Herbs, Child, Hawker, SetAsideLoaf, CollectLoaf, Weaver, Cloth, Prowler, RoadRaid, Rumor }
+    enum MarketTask { Wages, Rent, Cart, Bake, Oven, Hunter, Pilgrim, Herbs, Child, Hawker, SetAsideLoaf, CollectLoaf, Weaver, Cloth, Prowler, RoadRaid, Rumor, Vigil }
 
     sealed record Good(string Id, string Name, int OrdinaryPrice, Item PackItem, int Timber, string Use);
     sealed record Stop(int Minute, Vector2 At, string Activity, bool Visible = true, string Carry = "", int Count = 0, int FaceSite = -1, Vector2? FacePoint = null);
@@ -164,6 +164,16 @@ public sealed partial class Journey
         .. LivingPeople[(int)Local.Guard].Stops.SkipWhile(stop => stop.Minute < 12 * 60 + 10),
     ];
 
+    static readonly Stop[] PriestAfterLoss =
+    [
+        .. LivingPeople[(int)Local.Priest].Stops.TakeWhile(stop => stop.Minute < 10 * 60 + 35),
+        At(10,35,-13.75f,6.95f,"Going to read the Westbank notice"),
+        At(10,58,-10.95f,2.74f,"Reading the name on the notice",faceSite:7),
+        At(11,14,-10.95f,2.74f,"Returning to light a remembrance candle"),
+        At(11,37,-13.75f,6.95f,"Keeping vigil for a lost neighbor",faceSite:33),
+        At(18,40,-13.75f,6.95f,"Keeping a night lantern",faceSite:33),
+    ];
+
     static readonly Stop[] HerbalistSick = [At(0,0,-6.82f,5.46f,"Resting beside the garden",facePoint:HerbGarden)];
     static bool HerbalistHasFever(int day) => day > 0 && DayChoice(day, 31, 7) == 0;
 
@@ -171,7 +181,7 @@ public sealed partial class Journey
     [
         (390, MarketTask.Wages), (415, MarketTask.Rent), (443, MarketTask.Cart), (BakeMinute, MarketTask.Bake), (BreadDeliveryMinute, MarketTask.Oven),
         (484, MarketTask.Hunter), (514, MarketTask.Pilgrim), (560, MarketTask.Herbs), (672, MarketTask.Child),
-        (700, MarketTask.Hawker), (CommonLoafReserveMinute, MarketTask.SetAsideLoaf),
+        (697, MarketTask.Vigil), (700, MarketTask.Hawker), (CommonLoafReserveMinute, MarketTask.SetAsideLoaf),
         (CommonLoafCollectMinute, MarketTask.CollectLoaf), (823, MarketTask.Cloth), (833, MarketTask.Weaver),
         (915, MarketTask.Rumor), (1063, MarketTask.RoadRaid), (1215, MarketTask.Prowler),
     ];
@@ -348,6 +358,11 @@ public sealed partial class Journey
                 if (CommonLoafReserved(day))
                     AddMarketEvent(minute, "gift", Local.Wayfarer, "bread", 1, "Ruth collects the common loaf from the stall.");
                 break;
+            case MarketTask.Vigil:
+                if (RememberedLoss(day) is { } loss)
+                    AddMarketEvent(minute, "vigil", Local.Priest, "", 1,
+                        $"Mira lights a candle at the Threefold shrine for {ResidentShortName(loss.Victim)}.");
+                break;
             case MarketTask.Cloth:
                 Deliver(minute, MarketGood.Cloth, 1, Local.Weaver, "Siva exchanges a bolt woven on the rented loom.");
                 break;
@@ -493,6 +508,9 @@ public sealed partial class Journey
     bool GuardsWatchViolence(int day) => westbankReports.Any(report => OpenWestbankReport(report) &&
         (report.Crime == WestbankAssault || IsFatalReport(report)) && (int)(report.ReportAt / 24) == day - 1);
 
+    SavedWestbankReport RememberedLoss(int day) => westbankReports.FirstOrDefault(report =>
+        report.Filed && IsFatalReport(report) && (int)(report.ReportAt / 24) == day - 1);
+
     ValeLivingActor LivingActor(Local local, int day, double minute)
     {
         var person = LivingPeople[(int)local];
@@ -501,6 +519,7 @@ public sealed partial class Journey
             Local.Pilgrim when Bell && day > livingCrossingDay => EastPilgrim,
             Local.Guard when GuardsWatchViolence(day) => GuardAfterViolence,
             Local.Guard when GuardsInvestigate(day) => GuardAfterTheft,
+            Local.Priest when RememberedLoss(day) != null => PriestAfterLoss,
             Local.Herbalist when HerbalistHasFever(day) => HerbalistSick,
             _ => person.Stops,
         };
@@ -543,6 +562,7 @@ public sealed partial class Journey
             Local.Wayfarer when LastCarry(local, "bread", "gift", day) > 0 => "Relieved",
             Local.Pilgrim when livingEvents.Any(action => action.Kind == "fraud" && action.Minute / MinutesPerDay == day) => "Troubled",
             Local.Hunter when HunterCatch(day) == 0 => "Empty-handed",
+            Local.Priest when stops == PriestAfterLoss && minute >= 11 * 60 + 37 => "In mourning",
             Local.Weaver when DayChoice(day, 27, 7) == 0 => "Aching hands",
             Local.Herbalist when HerbalistHasFever(day) => "Feverish",
             Local.Baker when livingFuel == 0 => "Out of oven fuel",

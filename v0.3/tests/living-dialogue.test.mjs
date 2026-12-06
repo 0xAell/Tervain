@@ -58,3 +58,8 @@ test('neighbor exchanges return distinct two-beat conversations for shared stati
   }
   assert.equal(neighborExchange({ id: 'bandit', name: 'Bandit' }, { id: 'child', name: 'Pip' }, baseLife, {}), null);
 });
+
+test('Mira speaks about the loss while keeping a public vigil', () => {
+  assert.match(villagerReply({ id: 'priest', condition: 'In mourning', activity: 'Keeping vigil' }, baseLife),
+    /name on the board/);
+});

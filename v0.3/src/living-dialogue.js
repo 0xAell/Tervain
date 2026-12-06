@@ -75,6 +75,8 @@ export function villagerReply(actor, life, state = {}) {
         ? 'The planks hold! Once I finish my vows at the Threefold stone, I’ll take the east road toward Rillford.'
         : 'Walking the Open Wells route. A washed-out span slows the boots, not the vow.';
     case 'priest':
+      if (actor.condition === 'In mourning')
+        return 'I read the name on the board this morning. If you knew them, stay a moment and remember them with me.';
       if (hour >= 19 || hour < 6) return 'Night taper’s lit for anyone still on the bank. Nera watches the ford, Brann minds the hearth, and the Witness keeps the names.';
       if (/sick/i.test(actor.activity)) return 'Checking on Anwen and the riverside houses. The offering basin feeds the living before a priest touches a spoon.';
       return 'Step onto the flagstones if you carry a debt or a wound. The Threefold stone answers deeds sooner than speeches.';
