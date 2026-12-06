@@ -599,8 +599,10 @@ export class Models {
         const rotations = walk?.tracks.filter(track => track.name.endsWith('.quaternion'));
         if (rotations?.length) actions.walk = mixer.clipAction(new T.AnimationClip('Torren walk', walk.duration, rotations));
       }
-      const cast = key === 'traveler' ? castGesture(model) : null;
-      if (cast) actions.cast = mixer.clipAction(cast);
+      if (key === 'traveler' || ['campaign-oren', 'ferryman', 'guard'].includes(key)) {
+        const gesture = castGesture(model);
+        if (gesture) actions[key === 'traveler' ? 'cast' : 'release-shot'] = mixer.clipAction(gesture);
+      }
       outer.userData.animate = (name, dt, workPhase, gaitRate = 1) => {
         const next = actions[name] ?? actions.idle;
         if (next && outer.userData.action !== next) {
@@ -611,7 +613,7 @@ export class Models {
           const phase = stride ? previous.time / previous.getClip().duration : 0;
           previous?.fadeOut(0.12);
           next.reset();
-          const once = ['down', 'roll', 'strike', 'brace', 'talk', 'cast'].includes(name);
+          const once = ['down', 'roll', 'strike', 'brace', 'talk', 'cast', 'release-shot'].includes(name);
           next.setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity);
           next.clampWhenFinished = once;
           next.time = (phase % 1) * next.getClip().duration;

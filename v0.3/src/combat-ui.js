@@ -29,6 +29,8 @@ const shortcuts = {
 const effectNames = {
   attack: 'Attack',
   opportunity: 'Opportunity attack',
+  'ally-bow': 'Ally’s shortbow',
+  'ally-sling': 'Ally’s sling',
   'sacred-flame': 'Sacred Flame',
   'guiding-bolt': 'Guiding Bolt',
   'cure-wounds': 'Cure Wounds',
@@ -235,7 +237,7 @@ function contextFor(encounter, playerTurn, move) {
   return Number.isInteger(encounter.strikeChance) ? `${encounter.strikeChance}% chance to hit with your weapon` : '';
 }
 
-export function createCombatUI(root, { act }) {
+export function createCombatUI(root, { act, onInspectEnemy }) {
   const panel = element('section', 'turn-combat');
   panel.id = 'turn-combat';
   panel.setAttribute('aria-label', 'Turn-based combat');
@@ -247,6 +249,12 @@ export function createCombatUI(root, { act }) {
   const order = element('ol', 'combat-order');
   order.setAttribute('aria-label', 'Initiative order');
   const actors = { player: initiativeEntry('player'), enemy: initiativeEntry('enemy') };
+  const inspectEnemy = element('button', 'combat-inspect-enemy');
+  inspectEnemy.type = 'button';
+  inspectEnemy.setAttribute('aria-controls', 'enemy-assessment');
+  inspectEnemy.append(combatIcon('insight'));
+  inspectEnemy.addEventListener('click', onInspectEnemy);
+  actors.enemy.item.append(inspectEnemy);
   initiative.append(roundLabel, order);
 
   const dock = element('div', 'combat-dock');
@@ -393,6 +401,9 @@ export function createCombatUI(root, { act }) {
     }
     updateActor(actors.player, player, playerTurn);
     updateActor(actors.enemy, enemy, active && turn === 'enemy');
+    inspectEnemy.hidden = !active;
+    inspectEnemy.setAttribute('aria-label', 'Inspect ' + enemy.name);
+    inspectEnemy.title = 'Inspect ' + enemy.name;
     write(roundLabel, `Round ${round}`);
     write(turnLabel, playerTurn ? 'Your turn' : active ? 'Foe’s turn' : phase === 'victory' ? 'Victory' : 'Defeat');
     movement.hidden = actionStatus.hidden = !playerTurn || player.hp === 0;
@@ -484,5 +495,10 @@ export function createCombatUI(root, { act }) {
     return true;
   }
 
-  return { update, handleKey, setVoiceCaption, previewMove };
+  function markInspected(inspected) {
+    const expanded = String(!!inspected);
+    if (inspectEnemy.getAttribute('aria-expanded') !== expanded) inspectEnemy.setAttribute('aria-expanded', expanded);
+  }
+
+  return { update, handleKey, setVoiceCaption, previewMove, inspectionHost: initiative, markInspected };
 }

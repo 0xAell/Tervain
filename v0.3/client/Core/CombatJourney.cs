@@ -21,7 +21,7 @@ internal sealed record CombatCellView(int Q, int R, float X, float Z, float Surf
 {
     public int Feet => Hexes * DndEncounter.HexFeet;
 }
-internal sealed record CombatEffectView(int Id, string Kind, string Actor, string Target, bool Hit, bool Critical);
+internal sealed record CombatEffectView(int Id, string Kind, string Actor, string Target, bool Hit, bool Critical, float? OriginX = null, float? OriginZ = null);
 internal sealed record CombatSpellView(string Id, string Name, int Level, int RangeHexes, string Target, string Summary,
     bool Available, string Reason);
 internal sealed record CombatView(string Phase, string Turn, int Round, string[] Order, CombatActorView Player,
@@ -102,6 +102,11 @@ public sealed partial class Journey
         Player = playerCenter;
         Guard = CombatCenter(Guard, Player);
         if (combatSeed == 0) combatSeed = (uint)Random.Shared.NextInt64(1, uint.MaxValue);
+        if (supporter != null)
+        {
+            supporter.Moving = false;
+            if (supporter.Id == "torren") residents[0].Moving = false;
+        }
         battle = new DndEncounter(combatSeed, Hp, spellSlots: SharedSpellSlots, readiness: TravelerReadiness);
         Facing = MathF.Atan2(Guard.X - Player.X, Guard.Y - Player.Y);
         enemyDelay = .58f;
@@ -123,6 +128,7 @@ public sealed partial class Journey
         Cancel();
         roll = 0;
         Player = traveler;
+        StandDownSupporter();
         combatResidentSite = site;
         SetCombatOpponentPosition(resident);
         uint seed = (uint)Random.Shared.NextInt64(1, uint.MaxValue);
@@ -382,6 +388,7 @@ public sealed partial class Journey
             {
                 // Once the target has been dragged away from their original hex, that hex is open.
                 if (nextCell == occupied && (!dragging || cell == start)) continue;
+                if (supporter is { Returning: false } && nextCell == HexCoordinates.FromPosition(supporter.At)) continue;
                 if (!Vale.Segment(cell.Center(), nextCell.Center(), Built, Blocks)) continue;
                 yield return new() { Value = nextCell, Distance = stepCost };
             }
@@ -578,7 +585,7 @@ public sealed partial class Journey
             spells.First(spell => spell.Id == "guiding-bolt").Available,
             spells.First(spell => spell.Id == "cure-wounds").Available,
             battle.Events.Where(e => e.Target.HasValue && e.Hit.HasValue && IsCombatEffect(e.Kind))
-                .Select(e => new CombatEffectView(e.Id, e.Kind, SideName(e.Actor), SideName(e.Target.Value), e.Hit.Value, e.Critical))
+                .Select(e => new CombatEffectView(e.Id, e.Kind, e.AllyId ?? SideName(e.Actor), SideName(e.Target.Value), e.Hit.Value, e.Critical, e.OriginX, e.OriginZ))
                 .ToArray(), combatResidentSite, canAct && battle.CanGrapple(DndSide.Player, melee),
             battle.PlayerHolding, battle.OpponentHolding, canAct && battle.CanEscape(DndSide.Player), melee,
             battle.TravelerStandHexes, targetRangeHexes, spells, battle.StrikeChance, CanWithdraw(),
@@ -587,7 +594,7 @@ public sealed partial class Journey
     }
 
     static bool IsCombatEffect(string kind) => kind is "attack" or "opportunity" or "sacred-flame" or "guiding-bolt" or "cure-wounds"
-        or "grapple" or "escape" or "release";
+        or "grapple" or "escape" or "release" or "ally-sling" or "ally-bow";
     static string SideName(DndSide side) => side == DndSide.Player ? "player" : "enemy";
 
     CombatCellView[] ReachableCombatCells()

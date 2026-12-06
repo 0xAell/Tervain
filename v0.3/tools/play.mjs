@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { fieldSfx } from '../src/sfx-manifest.js';
+import { checkRally } from './rally-play.mjs';
 import release from '../package.json' with { type: 'json' };
 
 const base = new URL(process.argv[2] ?? 'http://127.0.0.1:4173/');
@@ -119,7 +120,15 @@ async function checkWorldSteering() {
     await page.mouse.up({ button: 'middle' });
     await page.waitForFunction((before) => tervainQA.cameraTilt < before - .1, tilt);
     assert.deepEqual(await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]), stopped);
-    console.log('Verified Q targeting, moving selection, hold-to-steer release, and middle-button camera drag.');
+    await page.mouse.wheel(0, 1000);
+    await page.waitForFunction(() => tervainQA.zoom === 2.5);
+    await page.keyboard.press('Equal');
+    assert.ok(await page.evaluate(() => tervainQA.zoom < 2.5 && tervainQA.zoom > 1.55));
+    await page.keyboard.press('Minus');
+    await page.keyboard.press('Digit0');
+    assert.equal(await page.evaluate(() => tervainQA.zoom), 1);
+    assert.deepEqual(await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]), stopped);
+    console.log('Verified targeting, hold-to-steer, camera orbit and keyboard and wheel zoom.');
   } finally {
     await context.close();
   }
@@ -154,6 +163,7 @@ async function checkWorkbenchApproach() {
 try {
   await checkWorldSteering();
   await checkWorkbenchApproach();
+  await checkRally(browser, base, monitor, routeTimeout);
   const ctx = await browser.newContext({ viewport: { width: 1120, height: 700 } });
   const page = await ctx.newPage();
   monitor(page);
@@ -919,6 +929,20 @@ try {
     .tap({ timeout: routeTimeout });
   await phone.getByRole('button', { name: 'Show minimap' }).waitFor();
   await phone.locator('#vale-map-sheet').waitFor({ state: 'hidden' });
+  const touchSession = await mobile.newCDPSession(phone);
+  const pinch = async (start, end) => {
+    const contacts = span => [{ x: 195 - span, y: 420, id: 1 }, { x: 195 + span, y: 420, id: 2 }];
+    await touchSession.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: contacts(start) });
+    await touchSession.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: contacts(end) });
+    await touchSession.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const beforePinch = await phone.evaluate(() => [tervainQA.state.x, tervainQA.state.z, tervainQA.state.planned, tervainQA.selected]);
+  await pinch(110, 54);
+  await phone.waitForFunction(() => tervainQA.zoom > 1.9);
+  await pinch(54, 110);
+  await phone.waitForFunction(() => Math.abs(tervainQA.zoom - 1) < .01);
+  assert.deepEqual(await phone.evaluate(() => [tervainQA.state.x, tervainQA.state.z, tervainQA.state.planned, tervainQA.selected]), beforePinch);
+  await touchSession.detach();
   const findMobileSite = async (site) => {
     for (let i = 0; i < 15; i++) {
       const target = await findTarget(phone, { site });

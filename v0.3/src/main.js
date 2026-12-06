@@ -11,6 +11,7 @@ import { createStoryReader } from './story-reader.js';
 import { fieldPack } from './field-pack.js';
 import { describeTarget, nearbyChoice, showHover, showNearby, showTarget, targetKey } from './target-ui.js';
 import { createCombatUI } from './combat-ui.js';
+import { createEnemyAssessment } from './enemy-assessment.js';
 import { createDialoguePanel } from './dialogue-panel.js';
 import { createGuidance } from './guidance.js';
 import { showTownJournal, trackedObjective } from './town-journal.js';
@@ -36,6 +37,7 @@ let core,
   town,
   guidance,
   combatUI,
+  enemyAssessment,
   dialoguePanel,
   campaignPanel,
   storyReader,
@@ -251,6 +253,7 @@ function showTitle() {
   el('new').hidden = !has;
 }
 function start(fresh = false) {
+  enemyAssessment.forget();
   marketPanel.close();
   campaignPanel.close();
   storyReader.close();
@@ -310,6 +313,7 @@ function refreshLiving(force = false, fresh = false) {
   lifePollAt = now + 290;
   life = JSON.parse(core.LivingVale());
   view.livingCast.update(life, fresh || state.room >= 0);
+  view.equipSupporter(life.supporter?.id);
   view.townSites.get(34)?.setStock(life.goods, life.commonLoafReserved);
   marketPanel?.update(life);
   const occurrences = new Map();
@@ -449,7 +453,10 @@ function refreshCombat({ restored = false } = {}) {
       view.playCombatEffect(effect, state, encounter);
       const audibleAt = effect.hit ? effect.target : effect.actor;
       const near = audibleAt === 'player';
-      sound.combatEffect(effect.kind, effect.hit, effect.critical, near ? 0 : pan, near ? 1 : gain);
+      if (Number.isFinite(effect.originX) && Number.isFinite(effect.originZ)) {
+        const shot = worldSoundAt({ x: effect.originX, z: effect.originZ });
+        sound.combatEffect(effect.kind, effect.hit, effect.critical, shot.pan, 1 / (1 + shot.distance / 15));
+      } else sound.combatEffect(effect.kind, effect.hit, effect.critical, near ? 0 : pan, near ? 1 : gain);
       if (effect.hit && effect.target === 'enemy') lastHit = effect.kind;
     }
     if (encounter.enemy.hp <= 0 && (previous?.enemy.hp > 0 || (!previous && lastHit))) {
@@ -465,6 +472,8 @@ function refreshCombat({ restored = false } = {}) {
     clearStoryCaption();
     closeDialogue();
     clearTarget();
+    const foe = currentOpponent();
+    if (foe && enemyAssessment.hasCover(foe)) selectTarget(foe);
     keys.clear();
     showStatus('');
   }
@@ -538,10 +547,15 @@ function targetInfo(hit) {
   if (hit?.guard && town?.campaign?.sentinelReleased) return null;
   return describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site), town?.sites, benchRestriction);
 }
+function currentOpponent() {
+  return view.focusAnchor(encounter.residentSite >= 0 ? { site: encounter.residentSite } : { guard: true });
+}
 function combatTarget(hit) {
   return encounter?.residentSite >= 0 ? hit?.site === encounter.residentSite : hit?.guard;
 }
 function clearTarget() {
+  enemyAssessment?.hide();
+  combatUI?.markInspected(false);
   pendingListener = undefined;
   selected = hovered = mouse = undefined;
   view?.setFocus(null);
@@ -611,6 +625,9 @@ function refreshTarget() {
     view.setFocus(null, { selected: true });
   }
   const shown = canInteractNearby() && state.heldResident < 0 ? info : null;
+  const fighting = encounter?.phase === 'active';
+  enemyAssessment?.update(selected, fighting, fighting ? combatUI.inspectionHost : shown ? el('target') : null);
+  combatUI?.markInspected(fighting && enemyAssessment.visible && combatTarget(selected));
   const shortcut = !!shown?.action && !shown.disabled;
   const signature = shown ? `${JSON.stringify(shown)}|${shortcut}` : '';
   if (signature !== lastTarget) {
@@ -764,6 +781,7 @@ el('pack-toggle').addEventListener('click', () => {
 }, { capture: true });
 addEventListener('keydown', (e) => {
   if (!playing || paused || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target instanceof HTMLSelectElement && e.target.closest('#enemy-assessment')) return;
   if (marketPanel?.active) {
     if (e.code === 'Escape') { e.preventDefault(); marketPanel.close(); }
     else if (e.code === 'KeyM' && !e.repeat) toggleSound();
@@ -806,8 +824,18 @@ addEventListener('keydown', (e) => {
       el('world').focus({ preventScroll: true });
     } else if (!sprintKeys.has(e.code)) return;
   }
+  const zoomKey = { Minus: 1.2, NumpadSubtract: 1.2, Equal: 1 / 1.2, NumpadAdd: 1 / 1.2 }[e.code];
+  if (zoomKey || e.code === 'Digit0' || e.code === 'Numpad0') {
+    e.preventDefault();
+    view.setZoom(zoomKey ? view.zoom * zoomKey : 1);
+    return;
+  }
   if (encounter) {
-    if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); pause(); }
+    if (e.code === 'Escape' && !e.repeat) {
+      e.preventDefault();
+      if (enemyAssessment.visible) { clearTarget(); el('world').focus({ preventScroll: true }); }
+      else pause();
+    }
     else if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); toggleSound(); }
     else combatUI.handleKey(e);
     return;
@@ -879,7 +907,7 @@ function refreshHover(now, force = false) {
   if (!mouse || pointer || field.placing || (!force && now - lastHover < 90)) return;
   lastHover = now;
   const hit = view.pick(mouse.x, mouse.y);
-  const canSelect = encounter ? combatTarget(hit) : !!targetKey(hit);
+  const canSelect = encounter ? combatTarget(hit) || (encounter.phase === 'active' && enemyAssessment.canSelectHelper(hit)) : !!targetKey(hit);
   const next = canSelect && targetKey(hit) !== targetKey(selected) ? hit : null;
   if (targetKey(next) !== targetKey(hovered)) {
     hovered = next;
@@ -910,7 +938,18 @@ function footSurface({ x, z, built, room }) {
   return bank < 1.42 || track < 0.74 ? 'earth' : 'grass';
 }
 el('world').addEventListener('pointerdown', (e) => {
-  if (!playing || paused || pointer || (e.button !== 0 && e.button !== 1)) return;
+  if (!playing || paused || (e.button !== 0 && e.button !== 1)) return;
+  if (pointer) {
+    if (e.pointerType === 'touch' && pointer.touch && (!pointer.pinch || pointer.pinch.size === 1)) {
+      pointer.pinch ??= new Map([[pointer.id, { x: pointer.clientX, y: pointer.clientY }]]);
+      pointer.pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      pointer.consumed = true;
+      pointer.checkHold = false;
+      canvas.setPointerCapture(e.pointerId);
+      clearHover();
+    }
+    return;
+  }
   const cameraOnly = e.button === 1;
   if (cameraOnly) e.preventDefault();
   const mousePress = !cameraOnly && e.pointerType === 'mouse';
@@ -922,6 +961,7 @@ el('world').addEventListener('pointerdown', (e) => {
   const groundPress = checkHold && state.planned === 0 && state.work < 0 && press?.kind === 'ground' && !press.water;
   pointer = {
     id: e.pointerId,
+    touch: e.pointerType === 'touch',
     x: e.clientX,
     y: e.clientY,
     clientX: e.clientX,
@@ -948,6 +988,21 @@ el('world').addEventListener('pointermove', (e) => {
     field.hover(e.clientX, e.clientY);
     pointHover(e);
   }
+  if (pointer?.pinch) {
+    const finger = pointer.pinch.get(e.pointerId);
+    if (finger && pointer.pinch.size === 2) {
+      const [a, b] = pointer.pinch.values();
+      const before = Math.hypot(a.x - b.x, a.y - b.y);
+      finger.x = e.clientX;
+      finger.y = e.clientY;
+      const after = Math.hypot(a.x - b.x, a.y - b.y);
+      if (before > 8 && after > 8) view.setZoom(view.zoom * before / after);
+    } else if (finger) {
+      finger.x = e.clientX;
+      finger.y = e.clientY;
+    }
+    return;
+  }
   if (!pointer || pointer.id !== e.pointerId) return;
   pointer.clientX = e.clientX;
   pointer.clientY = e.clientY;
@@ -964,7 +1019,14 @@ el('world').addEventListener('pointermove', (e) => {
     view.tilt = Math.max(0.34, Math.min(1.18, pointer.tilt + (e.clientY - pointer.y) * 0.0037));
   }
 });
+function releasePinch(id) {
+  if (!pointer?.pinch) return false;
+  pointer.pinch.delete(id);
+  if (!pointer.pinch.size) pointer = undefined;
+  return true;
+}
 el('world').addEventListener('pointerup', (e) => {
+  if (releasePinch(e.pointerId)) return;
   if (!pointer || pointer.id !== e.pointerId) return;
   const gesture = pointer;
   pointer = undefined;
@@ -989,9 +1051,9 @@ function usePointer(event, act, press) {
     return;
   }
   if (encounter) {
-    if (combatTarget(hit)) {
+    if (encounter.phase === 'active' && (combatTarget(hit) || enemyAssessment.canSelectHelper(hit))) {
       selectTarget(hit);
-      if (act) core.CombatAction('attack');
+      if (act && combatTarget(hit)) core.CombatAction('attack');
     } else if (hit && !targetKey(hit) && encounter.phase === 'active') core.Go(hit.x, hit.z);
     return;
   }
@@ -1018,13 +1080,14 @@ function usePointer(event, act, press) {
 canvas.addEventListener('contextmenu', (e) => {
   if (!playing || paused) return;
   e.preventDefault();
-  if (!field.placing && !pointer?.drag && !pointer?.cameraOnly) {
+  if (!field.placing && !pointer?.pinch && !pointer?.drag && !pointer?.cameraOnly) {
     usePointer(e, true);
     pointHover(e, true);
   }
 });
 canvas.addEventListener('pointerleave', clearHover);
 function releasePointer(event) {
+  if (releasePinch(event.pointerId)) return;
   if (pointer?.id !== event.pointerId) return;
   if (pointer.groundPress && !pointer.consumed && !pointer.drag) core.CancelAction();
   pointer = undefined;
@@ -1036,7 +1099,8 @@ el('world').addEventListener(
   (e) => {
     if (!playing || paused) return;
     e.preventDefault();
-    view.zoom = Math.max(0.7, Math.min(1.55, view.zoom * Math.exp(e.deltaY * 0.001)));
+    const units = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
+    view.setZoom(view.zoom * Math.exp(e.deltaY * units * (e.ctrlKey ? .009 : .0016)));
   },
   { passive: false },
 );
@@ -1170,7 +1234,17 @@ async function open() {
   view = new ValeScene(el('world'), core, models);
   guidance = createGuidance(el('hud'), { core, view });
   field = fieldPack(core, view, () => el('world').focus({ preventScroll: true }));
-  combatUI = createCombatUI(el('hud'), { act: (action) => {
+  enemyAssessment = createEnemyAssessment(core, (action) => {
+    if (action !== 'signal') sound.cue('dice');
+    save();
+  });
+  combatUI = createCombatUI(el('hud'), { onInspectEnemy() {
+    if (encounter?.phase !== 'active') return;
+    if (enemyAssessment.visible && combatTarget(selected)) { clearTarget(); return; }
+    const hit = currentOpponent();
+    if (!hit) return;
+    selectTarget(hit);
+  }, act: (action) => {
     if (action === 'loot') {
       const body = victoryLoot();
       if (body) core.VisitLoot(body.id);
@@ -1260,6 +1334,7 @@ async function open() {
       get nearby() { return nearby?.key ?? null; },
       get guide() { return trackedObjective(town, trackedJob); },
       get encounter() { return encounter; },
+      get enemySupport() { return enemyAssessment.current; },
       get residents() { return Array.from(core.Residents()); },
       residentSocial(site) { return JSON.parse(core.ReadResidentSocial(site)); },
       get clock() { return core.ResidentClock(); },
@@ -1307,6 +1382,7 @@ async function open() {
       get draws() {
         return view.renderer.info.render.calls;
       },
+      get zoom() { return view.zoom; },
       get cameraTilt() {
         return view.cameraTilt;
       },

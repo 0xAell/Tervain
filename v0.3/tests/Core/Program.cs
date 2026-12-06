@@ -145,6 +145,7 @@ BitCraftPocketChecks.Run(Check);
 BitCraftProjectChecks.Run(Check);
 DndEncounterChecks.Run(Check);
 CombatReadinessChecks.Run(Check);
+ThreatSupportChecks.Run(Check);
 NpcCombatChecks.Run(Check);
 ResidentSocialChecks.Run(Check);
 ResidentRoutineChecks.Run(Check);

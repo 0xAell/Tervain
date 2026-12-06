@@ -40,7 +40,7 @@ public sealed record DndEvent(
     int? SaveDc = null,
     int[] Dice = null,
     int? Healing = null,
-    int? OpposedTotal = null);
+    int? OpposedTotal = null, string AllyId = null, float? OriginX = null, float? OriginZ = null);
 
 public sealed record DndBattleSave(
     uint RandomState,
@@ -526,6 +526,35 @@ public sealed class DndEncounter
         return total;
     }
 
+    internal bool SpendSocialAction(string message)
+    {
+        if (!CanTakeTurn(DndSide.Player) || !ActionAvailable) return false;
+        ActionAvailable = false;
+        Record("social", DndSide.Player, message);
+        return true;
+    }
+
+    internal DndEvent CoveringShot(string id, string name, float x, float z, bool unfavorableRange)
+    {
+        if (!CanTakeTurn(DndSide.Player) || Opponent != DndOpponent.Sentinel) return null;
+        bool bow = id == "hunter";
+        int dexterity = bow ? 2 : 1, bonus = dexterity + 2, faces = bow ? 6 : 4;
+        var hit = RollAttack(SpendGuidingBolt(), unfavorableRange || SentinelDodge, bonus, stats.Armor);
+        int? die = hit.Hit ? Roll(faces) : null;
+        int? extra = hit.Critical ? Roll(faces) : null;
+        int? damage = die + (extra ?? 0) + dexterity;
+        string weapon = bow ? "shortbow" : "sling";
+        string dice = DescribeRoll(hit.Roll, hit.Other, hit.Total - bonus);
+        string outcome = hit.Critical ? $"Critical hit for {damage}." : hit.Hit ? $"Hit for {damage}." : "Miss.";
+        Record(bow ? "ally-bow" : "ally-sling", DndSide.Player,
+            $"{name} fires a {weapon}. {dice} + {bonus} = {hit.Total} against AC {stats.Armor}. {outcome}",
+            hit.Roll, hit.Other, bonus, hit.Total, DndSide.Sentinel, damage, hit.Critical, hit.Hit, stats.Armor,
+            die, extra, dexterity, hit.Mode, allyId: id, originX: x, originZ: z);
+        var shot = LastEvent;
+        if (damage.HasValue) ApplyDamage(DndSide.Sentinel, damage.Value, hit.Critical);
+        return shot;
+    }
+
     void Attack(DndSide actor, bool opportunity, bool subdue = false)
     {
         var target = Other(actor);
@@ -693,12 +722,13 @@ public sealed class DndEncounter
     void Record(string kind, DndSide actor, string message, int? roll = null, int? other = null,
         int? bonus = null, int? total = null, DndSide? target = null, int? damage = null, bool critical = false,
         bool? hit = null, int? armor = null, int? damageDie = null, int? extraDie = null, int? damageBonus = null,
-        int rollMode = 0, int? saveDc = null, int[] dice = null, int? healing = null, int? opposedTotal = null)
+        int rollMode = 0, int? saveDc = null, int[] dice = null, int? healing = null, int? opposedTotal = null,
+        string allyId = null, float? originX = null, float? originZ = null)
     {
         if (events.Count == EventLimit) events.RemoveAt(0);
         if (eventSequence < int.MaxValue) eventSequence++;
         events.Add(new(eventSequence, kind, actor, message, roll, other, bonus, total, target, damage, critical, hit,
-            armor, damageDie, extraDie, damageBonus, rollMode, saveDc, dice, healing, opposedTotal));
+            armor, damageDie, extraDie, damageBonus, rollMode, saveDc, dice, healing, opposedTotal, allyId, originX, originZ));
     }
 
     bool CanTakeTurn(DndSide actor) => Outcome == DndOutcome.Ongoing && Turn == actor && IsConscious(actor);

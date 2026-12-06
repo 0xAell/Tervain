@@ -231,7 +231,8 @@ function movePerson(core, entry, state, bodies, targetX, targetZ, dt) {
   }
 
   let yaw = Math.atan2(dx, dz);
-  let step = Math.min(distance * (1 - Math.exp(-10 * dt)), 2.5 * dt);
+  const pace = entry.actor.supportStage ? 5.5 : 2.5;
+  let step = Math.min(distance * (1 - Math.exp(-10 * dt)), pace * dt);
   if (closest) {
     const awayX = pos.x - closest.position.x, awayZ = pos.z - closest.position.z;
     yaw = Math.hypot(awayX, awayZ) > .00001 ? Math.atan2(awayX, awayZ)
@@ -374,14 +375,15 @@ export class LivingCast {
     return Array.from(this.people.values()).filter(({ group }) => group.visible);
   }
 
-  frame(dt, state, reduced) {
+  frame(dt, state, reduced, zoom = 1) {
     this.sampleAge += dt;
     const phase = Math.min(1, this.sampleAge / this.sampleDuration);
     const smoothing = 1 - Math.exp(-9 * dt);
     const present = [];
+    const drawRadius = sightRadius * Math.max(1, zoom);
     for (const entry of this.people.values()) {
       const { group, actor, position } = entry;
-      entry.culled = Math.hypot(position.x - state.x, position.z - state.z) >= sightRadius;
+      entry.culled = Math.hypot(position.x - state.x, position.z - state.z) >= drawRadius;
       group.visible = entry.seen && actor.visible && !entry.culled;
       entry.walking = false;
       if (group.visible) present.push(entry);
@@ -404,19 +406,21 @@ export class LivingCast {
       const targetX = T.MathUtils.lerp(entry.sampleX, actor.x, phase);
       const targetZ = T.MathUtils.lerp(entry.sampleZ, actor.z, phase);
       const oldX = pos.x, oldZ = pos.z;
-      const direction = movePerson(this.core, entry, state, bodies, targetX, targetZ, dt);
+      const shooting = group.userData.shotTime > 0;
+      if (shooting) group.userData.shotTime = Math.max(0, group.userData.shotTime - dt);
+      const direction = shooting ? null : movePerson(this.core, entry, state, bodies, targetX, targetZ, dt);
       const displacement = Math.hypot(pos.x - oldX, pos.z - oldZ);
       entry.strideDistance += displacement;
       const speed = dt > 0 ? displacement / dt : 0;
       const traveling = entry.walking = direction !== null && speed > .018;
-      const yaw = traveling ? direction : actor.yaw;
+      const yaw = shooting ? group.userData.shotYaw : traveling ? direction : actor.yaw;
       group.rotation.y += Math.atan2(Math.sin(yaw - group.rotation.y), Math.cos(yaw - group.rotation.y)) * smoothing;
       proxy.position.set(pos.x, pos.y + proxy.scale.y * .69, pos.z);
       const working = /bak|weav|unload|trad|sell|mend|pract|hang|sort|putting a loaf aside|collecting the common loaf/i.test(actor.activity);
       const resting = /sleeping|fever|ill in bed/i.test(actor.activity);
       rig.rotation.z = T.MathUtils.lerp(rig.rotation.z, resting ? -Math.PI * .46 : 0, smoothing);
       rig.position.y = Math.abs(Math.sin(rig.rotation.z)) * .24;
-      const pose = traveling ? 'walk' : entry.barkTime > 0 ? 'talk' : working ? 'work' : 'idle';
+      const pose = shooting ? 'release-shot' : traveling ? 'walk' : entry.barkTime > 0 ? 'talk' : working ? 'work' : 'idle';
       rig.userData.animate?.(pose, dt, undefined, T.MathUtils.clamp(speed / entry.strideSpeed, .035, 1.6));
       if (entry.ware) carryAnchor(entry, cargo.position);
       entry.barkTime = Math.max(0, (entry.barkTime ?? 0) - dt);

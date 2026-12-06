@@ -60,7 +60,7 @@ function readRoll(value) {
   return { ...value, roll, modifier, dc, total, success };
 }
 
-function rollText(result) {
+export function rollText(result) {
   const { roll, modifier, total, dc, success, skill, otherRoll, opposedRoll, opposedModifier, targetRoll } = result;
   const dice = Number.isInteger(otherRoll) ? `${roll} / ${otherRoll}` : roll;
   const target = Number.isInteger(opposedRoll) ? `vs d20 ${opposedRoll} ${signed(opposedModifier ?? 0)} = ${dc}` : `DC ${dc}`;

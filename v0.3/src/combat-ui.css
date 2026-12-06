@@ -61,6 +61,24 @@
 .combat-actor[data-combatant='enemy'] { --health-color: var(--vale-hostile); }
 .combat-actor.is-active { border-color: var(--gold); }
 
+.combat-actor:has(.combat-inspect-enemy:not([hidden])) { padding-right: 24px; }
+.combat-inspect-enemy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 4px;
+  background: transparent;
+  border: 0;
+  pointer-events: auto;
+}
+.combat-inspect-enemy .combat-icon { width: 15px; height: 15px; opacity: .8; }
+.combat-inspect-enemy:hover,
+.combat-inspect-enemy[aria-expanded="true"] { background: color-mix(in srgb, var(--gold) 10%, transparent); }
+.combat-inspect-enemy:focus-visible { outline: 2px solid var(--gold); outline-offset: -3px; }
+
+
 .combat-actor::after {
   position: absolute;
   inset: auto 0 0;

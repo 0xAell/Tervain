@@ -11,11 +11,11 @@ public sealed record SavedLivingEvent(int Minute, string Kind, string Actor, str
 public sealed record SavedLivingVale(int ThroughMinute, int Grain, int[] Stock, int[] Purses, SavedLivingEvent[] Events, int CrossingDay = -1, int Fuel = 3);
 
 internal sealed record ValeLivingActor(string Id, string Name, string People, string Role, string Home, string Background,
-    string Condition, string Activity, string Carry, int CarryCount, float X, float Z, float Yaw, bool Moving, bool Visible);
+    string Condition, string Activity, string Carry, int CarryCount, float X, float Z, float Yaw, bool Moving, bool Visible, string SupportStage = null);
 internal sealed record ValeLivingGood(string Id, string Name, int Stock, bool CanBarter, string Barter, string Block, string Use);
 internal sealed record ValeLivingEvent(double Hour, string Kind, string Actor, string Good, int Quantity, string Text);
 internal sealed record ValeLivingView(double Hours, int Day, double Hour, bool MarketOpen, float MarketX, float MarketZ,
-    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved);
+    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ValeLivingView))]
@@ -316,7 +316,7 @@ public sealed partial class Journey
                 int batch = LastCarry(Local.Baker, "bread", "bake", day);
                 Deliver(minute, MarketGood.Bread, batch, Local.Baker, "Merrit sets fresh oat loaves on the counter.");
                 break;
-            case MarketTask.Hunter:
+            case MarketTask.Hunter when supporter?.Id != "hunter":
                 Deliver(minute, MarketGood.Rabbit, HunterCatch(day), Local.Hunter, "Sorel hands the morning’s rabbits over to Nella.");
                 break;
             case MarketTask.Pilgrim:
@@ -554,9 +554,8 @@ public sealed partial class Journey
             activity, count > 0 ? stop.Carry : "", count, at.X, at.Y, yaw, moving, stop.Visible && (local != Local.Bandit || Bell));
     }
 
-    public string ReadLivingVale()
+    void PrepareLivingRoutes()
     {
-        AdvanceLivingVale();
         // A new build changes ferry paths. Player construction can also close a walking lane.
         if (livingPathBuilt != Built || livingPathStamp != WorldRevision)
         {
@@ -564,11 +563,16 @@ public sealed partial class Journey
             livingPathStamp = WorldRevision;
             livingWalks.Clear();
         }
+    }
+    public string ReadLivingVale()
+    {
+        AdvanceLivingVale();
+        PrepareLivingRoutes();
         int day = LivingMinute / MinutesPerDay;
         double minute = ResidentTimeHours * 60 % MinutesPerDay;
         return JsonSerializer.Serialize(new ValeLivingView(ResidentTimeHours, day + 1, minute / 60,
             StallIsOpen((int)minute), LivingMarket.X, LivingMarket.Y,
-            Enumerable.Range(0, LivingPeople.Length).Select(i => LivingActor((Local)i, day, minute)).ToArray(),
+            Enumerable.Range(0, LivingPeople.Length).Select(i => DisplaySupporter(LivingActor((Local)i, day, minute))).ToArray(),
             Enumerable.Range(0, LivingGoods.Length).Select(i =>
             {
                 var good = LivingGoods[i];
@@ -577,7 +581,7 @@ public sealed partial class Journey
                 return new ValeLivingGood(good.Id, good.Name, livingStock[i], block.Length == 0, $"{cost} timber", block, good.Use);
             }).ToArray(),
             livingEvents.Select(action => new ValeLivingEvent(action.Minute / 60d, action.Kind, action.Actor, action.Good, action.Quantity, action.Text)).ToArray(),
-            livingFuel, livingGrain, CommonLoafReserved(day)),
+            livingFuel, livingGrain, CommonLoafReserved(day), CurrentAllyView()),
             LivingValeDisplayContext.Default.ValeLivingView);
     }
 }

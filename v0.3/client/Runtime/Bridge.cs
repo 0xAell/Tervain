@@ -11,7 +11,7 @@ public static partial class Bridge
 {
     static Journey game = new();
     public static void Main() { }
-    [JSExport] public static string Version() => "0.3.26";
+    [JSExport] public static string Version() => "0.3.27";
     [JSExport] public static double RiverCenter(double z) => Vale.RiverX((float)z);
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
@@ -22,6 +22,10 @@ public static partial class Bridge
     [JSExport] public static void Attack() => game.Attack();
     [JSExport] public static void Dodge() => game.Dodge();
     [JSExport] public static bool CombatAction(string action) => game.CombatCommand(action);
+    [JSExport] public static string EnemySupport(string target) => game.EnemySupport(target);
+    [JSExport] public static bool TryEnemyInsight(string target) => game.TryEnemyInsight(target);
+    [JSExport] public static bool TryRallyHelper(string target, string id) => game.TryRallyHelper(target, id);
+    [JSExport] public static bool SignalHelper(string target) => game.SignalHelper(target);
     [JSExport] public static string Encounter() => game.ReadCombat();
     [JSExport] public static string RollDialogue(int site) => game.RollResidentCheck(site);
     [JSExport] public static string ReadResidentSocial(int site) => game.ReadResidentSocial(site);

@@ -1,4 +1,4 @@
-# The Witness Roads · Tervain 0.3.26
+# The Witness Roads · Tervain 0.3.27
 
 Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
 
@@ -22,7 +22,7 @@ Cats, dogs, mice, rats, squirrels, frogs, turtles, birds, and an occasional worm
 
 ## Play
 
-Play the [0.3.26 preview](https://0xaell.github.io/tervain-preview/?v=0.3.26) or the [main release](https://0xaell.github.io/Tervain/v0.3/). Select **New Journey** or **Continue**. The preview keeps its own browser save. Point at an object to see its name. Select it and press F or tap its action to walk over and use it. Right-click acts in one step. When you have no selection, F uses the nearby prompt. Gathering shows what you are doing and what you collect in the same area. The minimap and arrows follow the main lead or a job you track from the journal. A pale ring marks your current travel destination on the map. Tap **Map** to open it on touch screens. Click ground to set a route, or hold the mouse down on ground to steer and release to stop. Routed travel and WASD share the same running pace. Roads speed you up slightly, and Shift gives you an extra push on dry ground. Select the objective to approach it. The journal saves your position, supplies and progress in this browser.
+Play the [0.3.27 preview](https://0xaell.github.io/tervain-preview/?v=0.3.27) or the [main release](https://0xaell.github.io/Tervain/v0.3/). Select **New Journey** or **Continue**. The preview keeps its own browser save. Point at an object to see its name. Select it and press F or tap its action to walk over and use it. Right-click acts in one step. When you have no selection, F uses the nearby prompt. Gathering shows what you are doing and what you collect in the same area. The minimap and arrows follow the main lead or a job you track from the journal. A pale ring marks your current travel destination on the map. Tap **Map** to open it on touch screens. Click ground to set a route, or hold the mouse down on ground to steer and release to stop. Routed travel and WASD share the same running pace. Roads speed you up slightly, and Shift gives you an extra push on dry ground. Select the objective to approach it. The journal saves your position, supplies and progress in this browser.
 
 Walk or click into the shallows along either bank. Deeper water drags on your stride and the current pulls gently downstream. Footsteps send out ripples and soft splashes. The deep channel still requires the bridge.
 
@@ -46,14 +46,17 @@ Trees, rocks, and props leave room around their full silhouettes. The same scene
 | F, E, Q, Space | Use a nearby object, use the selected object, target under the cursor, roll while exploring |
 | F, 2, 3, 4, 5, Enter | Attack, Dash, Disengage, Dodge, Stand, End turn in combat |
 | I, B, G, R | Pack, construction, hex grid, rotate a selected plan |
-| Drag the view or middle mouse, mouse wheel | Turn and tilt the camera, change distance |
+| Drag the view or middle mouse | Turn and tilt the camera |
+| Mouse wheel, pinch, or + / − | Zoom in and out, including during combat |
 | Escape, M | Cancel active travel or work, open the journal, toggle sound |
 | Click or tap / right-click | Select an object / approach and perform its action. While steering with keys, right-click selects peaceful objects. |
 | Touch | Tap ground or a landmark, drag to turn or tilt, use the on-screen combat controls |
 
 ## The sentinel encounter
 
-Cross the repaired bridge to enter initiative. Each turn starts with six movement points and each traversable hex costs one. Hover over a highlighted hex to see its route cost, then click or tap to move. The shallows cost one point per hex and still slow the wading animation. The deep channel needs the bridge. The traveler has 12 HP, AC 15, and a blade with a +5 attack bonus and 1d8 + 3 damage. The sentinel has 9 HP, AC 13, and a +3 attack with 1d6 + 1 damage. Open **Tactics** to Dash for six more points, Disengage, Dodge, or Stand for three points when prone. Leaving melee reach can trigger an opportunity attack. Critical hits double the damage dice. A traveler at zero HP rolls death saves, and a lost encounter can be retried from the ferry road. Combat rolls and turn state persist in saves. [Fifth-edition rules attribution](licenses/SRD-5.1.md).
+To scout the crossing, zoom out and select Aldric while he is in clear view. **Read intent** rolls Wisdom (Insight). On a success you can approach Ossa Fen, Sorel Ash, or Torren and ask for cover with Charisma (Persuasion). A volunteer who agrees walks with you. In combat, select the enemy or their initiative portrait and **Signal** for one covering shot. Range, sight lines and armor class matter. A refusal stands for the day, and the villagers refuse to help attack a neighbor.
+
+Cross the repaired bridge to enter initiative. Each turn starts with six movement points and each traversable hex costs one. Hover over a highlighted hex to see its route cost, then click or tap to move. The shallows cost one point per hex and still slow the wading animation. The deep channel needs the bridge. A new traveler has 12 HP and AC 12. Aldric has 18 HP and AC 16. Equipment and training change the odds shown for your attack. Open **Tactics** to Dash for six more points, Disengage, Dodge, or Stand for three points when prone. Leaving melee reach can trigger an opportunity attack. Critical hits double the damage dice. A traveler at zero HP rolls death saves, and a lost encounter can be retried from the ferry road. Combat rolls and turn state persist in saves. [Fifth-edition rules attribution](licenses/SRD-5.1.md).
 
 ### People on the west bank
 

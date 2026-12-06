@@ -135,7 +135,7 @@ public sealed partial class Journey
             values[offset + 2] = resident.Position.Y;
             values[offset + 3] = resident.Facing;
             values[offset + 4] = resident.Moving ? resident.FlightUntil > ResidentTimeHours ? 3 : 1
-                : resident.Site == HeldResidentSite ? 0
+                : resident.Site == HeldResidentSite || resident.Site == 5 && supporter?.Id == "torren" ? 0
                 : resident.Plan is 2 or 3 or 5 or 6 || resident.Plan == 0 && stops[active].Working ? 2 : 0;
             values[offset + 5] = condition == "dead" ? 2 : condition == "unconscious" ? 1 : 0;
             values[offset + 6] = Vale.Surface(resident.Position, Built);
@@ -151,6 +151,7 @@ public sealed partial class Journey
         if (condition == "dead") return "Dead";
         if (condition == "unconscious") return "Unconscious";
         if (site == HeldResidentSite) return "Held by the traveler";
+        if (site == 5 && supporter?.Id == "torren") return "Watching the crossing with you";
         if (resident.FlightUntil > ResidentTimeHours) return resident.Moving ? "Running for shelter" : "Keeping clear of you";
         if (resident.Plan == ReportToWestbankPlan && ResidentWillReport(site))
             return resident.Moving ? "Carrying a complaint to the notice board" : "Putting a complaint in writing";
@@ -210,6 +211,7 @@ public sealed partial class Journey
         double hour = ResidentTimeHours % 24;
         foreach (var resident in residents)
         {
+            if (resident.Site == 5 && supporter?.Id == "torren") continue;
             if (resident.Site == HeldResidentSite)
             {
                 resident.Moving = Speed > .12f;

@@ -12,7 +12,7 @@ public sealed record Save(int Version, float X, float Z, int Timber, int Rush, b
     SavedResidents Residents = null, SavedResidentClock ResidentClock = null, int SharedSpellSlots = DndEncounter.MaxSpellSlots,
     SavedCraftJob[] CraftJobs = null, SavedOpeningTown Town = null, SavedSentinelParley Aldric = null, SavedCampaign Campaign = null,
     SavedValeLife ValeLife = null, SavedValeFate Fate = null, SavedCombatTraining Training = null, SavedLivingVale LivingVale = null,
-    SavedRoom Room = null);
+    SavedRoom Room = null, SavedThreatSupport ThreatSupport = null);
 [JsonSerializable(typeof(Save))]
 internal partial class SaveContext : JsonSerializerContext { }
 
@@ -478,6 +478,7 @@ public sealed partial class Journey
         TickWorld(dt);
         TickResidents(dt, speakingTo);
         TickResidentHold();
+        TickSupporter(dt);
         if (!IsIndoors) StartEncounter();
     }
     float TravelSpeed(Vector2 heading, float depth, bool sprint)
@@ -503,7 +504,7 @@ public sealed partial class Journey
         var outdoor = SavePosition;
         return JsonSerializer.Serialize(new Save(9, outdoor.X, outdoor.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
             SaveEncounter(), combatSeed, talkChecks.Select(pair => new SavedTalkCheck(pair.Key, pair.Value)).ToArray(),
-            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots, SaveCrafts(), town, aldric, campaign, CaptureValeLife(), CaptureValeFate(), CaptureCombatTraining(), CaptureLivingVale(), CaptureRoom()), SaveContext.Default.Save);
+            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots, SaveCrafts(), town, aldric, campaign, CaptureValeLife(), CaptureValeFate(), CaptureCombatTraining(), CaptureLivingVale(), CaptureRoom(), CaptureThreatSupport()), SaveContext.Default.Save);
     }
     public static Journey Load(string json)
     {
@@ -543,6 +544,7 @@ public sealed partial class Journey
             game.LoadCrafts(s.CraftJobs);
             if (s.Combat == null) game.LoadRoom(s.Room);
             game.LoadEncounter(s.Combat, s.Version);
+            game.LoadThreatSupport(s.ThreatSupport);
             game.LoadLoot(s.World?.Loot);
         }
         catch (JsonException) { }

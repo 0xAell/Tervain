@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { environment } from './art.js';
+import { environment, pigment } from './art.js';
 
 const palette = {
   blade: environment.paper,
@@ -21,6 +21,8 @@ const progress = (age, duration) => Math.min(1, Math.max(0, age / duration));
 const styles = {
   attack: { length: 0.49, impact: 0.12, color: palette.impact },
   opportunity: { length: 0.49, impact: 0.12, color: palette.impact },
+  'ally-bow': { length: .67, impact: .40, color: pigment('WoodLight'), projectile: 'arrow' },
+  'ally-sling': { length: .67, impact: .40, color: pigment('Cobble'), projectile: 'stone' },
   'sacred-flame': { length: 0.90, impact: 0.29, color: palette.radiant },
   'guiding-bolt': { length: 0.82, impact: 0.35, color: palette.radiant },
   'cure-wounds': { length: 0.96, impact: 0.04, color: palette.healing },
@@ -46,8 +48,10 @@ function slot(geometry) {
   particles.frustumCulled = false;
   particles.renderOrder = 4;
   particles.count = 0;
-  group.add(ring, arc, flare, particles);
-  return { group, ring, arc, flare, particles, age: 0, style: null, from: new T.Vector3(), to: new T.Vector3(), end: new T.Vector3() };
+  const projectile = new T.Mesh(geometry.stone, new T.MeshLambertMaterial({ flatShading: true }));
+  projectile.visible = false;
+  group.add(ring, arc, flare, particles, projectile);
+  return { group, ring, arc, flare, particles, projectile, age: 0, style: null, from: new T.Vector3(), to: new T.Vector3(), end: new T.Vector3() };
 }
 
 export class CombatEffects {
@@ -57,7 +61,13 @@ export class CombatEffects {
       arc: new T.RingGeometry(0.79, 1, 20, 1, 0, Math.PI * 1.13),
       flare: new T.OctahedronGeometry(1, 0),
       shard: new T.OctahedronGeometry(1, 0),
+      arrow: new T.LatheGeometry([
+        new T.Vector2(0, -.31), new T.Vector2(.052, -.30), new T.Vector2(.021, -.18),
+        new T.Vector2(.021, .19), new T.Vector2(.062, .19), new T.Vector2(0, .33),
+      ], 5),
+      stone: new T.IcosahedronGeometry(.095, 0),
     };
+    this.geometry = geometry;
     this.reducedMotion = reducedMotion;
     this.slots = Array.from({ length: 4 }, () => slot(geometry));
     for (const { group } of this.slots) scene.add(group);
@@ -89,7 +99,12 @@ export class CombatEffects {
     fx.from.copy(from);
     fx.to.copy(to);
     fx.end.copy(to);
-    if (!event.hit && (fx.kind === 'guiding-bolt' || fx.kind === 'sacred-flame')) {
+    fx.projectile.visible = false;
+    if (style.projectile) {
+      fx.projectile.geometry = this.geometry[style.projectile];
+      fx.projectile.material.color.set(style.color);
+    }
+    if (!event.hit && (style.projectile || fx.kind === 'guiding-bolt' || fx.kind === 'sacred-flame')) {
       fx.end.x += Math.cos(fx.angle + 0.83) * 0.62;
       fx.end.z += Math.sin(fx.angle + 0.83) * 0.62;
     }
@@ -129,6 +144,26 @@ export class CombatEffects {
     const spread = healing ? 0.72 : critical ? 0.85 : 0.56;
     ring.scale.setScalar(reduced ? 0.56 : 0.26 + easeOut(impact) * spread);
     ring.material.opacity = (hit ? 0.78 : 0.42) * (1 - t);
+
+    if (style.projectile) {
+      const release = .12;
+      const p = progress(age - release, style.impact - release);
+      const shaft = fx.projectile;
+      shaft.visible = !reduced && age >= release && !arrived;
+      if (shaft.visible) {
+        const lift = style.projectile === 'stone' ? .66 : .26;
+        shaft.position.copy(fx.from).lerp(fx.end, p);
+        shaft.position.y += 1.13 + 4 * lift * p * (1 - p);
+        const tangent = this.dummy.position.subVectors(fx.end, fx.from);
+        tangent.y += 4 * lift * (1 - 2 * p);
+        shaft.quaternion.setFromUnitVectors(unitY, tangent.normalize());
+      }
+      ring.visible = arrived;
+      arc.visible = flare.visible = false;
+      if (!reduced && arrived && hit) this.burst(fx, impact, critical ? 6 : 3, false);
+      else particles.count = 0;
+      return;
+    }
 
     arc.visible = !reduced && melee && t < 0.65;
     arc.position.copy(fx.from).lerp(fx.to, 0.41).y += 0.99;

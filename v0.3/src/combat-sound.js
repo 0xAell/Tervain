@@ -22,6 +22,14 @@ const effects = new Map([
     impact: bladeImpact(0.108),
     criticalAt: 0.166,
   }],
+  ['ally-bow', {
+    launch: [cloth(0, .21), tone(.12, .11, 225, 103, .24, .005, .12), texture(.126, .12, 450, 1250, .18, .012)],
+    impact: [tone(.40, .085, 150, 76, .30, .008), texture(.40, .08, 180, 820, .27, .009)],
+  }],
+  ['ally-sling', {
+    launch: [cloth(.045, .42), texture(.12, .12, 265, 1150, .29, .013)],
+    impact: [tone(.40, .10, 137, 65, .35, .009), texture(.40, .09, 160, 800, .32, .009)],
+  }],
   ['opportunity', {
     launch: [
       texture(0, 0.12, 370, 1390, 0.57, 0.028),
