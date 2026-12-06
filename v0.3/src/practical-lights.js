@@ -11,6 +11,11 @@ const styles = {
 };
 
 export const waterLampCount = 3;
+export function practicalStrength(kind, darkness) {
+  const night = T.MathUtils.smoothstep(darkness, .04, .86);
+  const daytime = kind === 'fire' ? .45 : kind === 'window' ? .05 : .14;
+  return T.MathUtils.lerp(daytime, 1, night);
+}
 const forwards = new T.Vector3(0, 0, 1);
 
 export class PracticalLights {
@@ -112,7 +117,7 @@ export class PracticalLights {
     return 1 + pulse * (0.58 * Math.sin(phase * 6.1) + 0.42 * Math.sin(phase * 11.7));
   }
 
-  updatePool(pool, selected, time, dt, reduced) {
+  updatePool(pool, selected, time, dt, reduced, darkness) {
     const assigned = new Set(pool.map(({ fixture }) => fixture));
     const blend = dt > 0 ? 1 - Math.exp(-14 * dt) : 1;
     for (const slot of pool) {
@@ -133,21 +138,21 @@ export class PracticalLights {
       if (fixture.direction) lamp.target.position.copy(fixture.position).add(fixture.direction);
       lamp.color.set(fixture.style.color);
       lamp.distance = fixture.style.range;
-      fixture.active = lamp.intensity = fixture.style.intensity * slot.fade * this.pulse(fixture, time, reduced);
+      fixture.active = lamp.intensity = fixture.style.intensity * slot.fade * this.pulse(fixture, time, reduced) * practicalStrength(fixture.kind, darkness);
     }
   }
 
-  frame(camera, focus, time, dt, reduced) {
+  frame(camera, focus, time, dt, reduced, darkness) {
     camera.updateMatrixWorld();
     this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.projection);
     const fixtures = [...this.fixed, ...this.placed];
     for (const fixture of fixtures) if (fixture.dynamic) this.pose(fixture);
-    this.updatePool(this.points, this.rank(this.points, fixtures, focus, false), time, dt, reduced);
-    this.updatePool(this.windows, this.rank(this.windows, fixtures, focus, true), time, dt, reduced);
+    this.updatePool(this.points, this.rank(this.points, fixtures, focus, false), time, dt, reduced, darkness);
+    this.updatePool(this.windows, this.rank(this.windows, fixtures, focus, true), time, dt, reduced, darkness);
     for (let i = 0; i < this.river.length; i++) {
       const fixture = this.river[i], { x, y, z } = fixture.position;
-      this.waterGlow[i].set(x, y, z, 0.14 * this.pulse(fixture, time, reduced));
+      this.waterGlow[i].set(x, y, z, 0.14 * this.pulse(fixture, time, reduced) * practicalStrength(fixture.kind, darkness));
     }
   }
 

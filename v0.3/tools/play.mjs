@@ -447,7 +447,36 @@ async function checkShrineVigil() {
   }
 }
 
+async function checkOutdoorLightCycle() {
+  const backdrop = async (hour, label) => {
+    const context = await browser.newContext({ viewport: { width: 1120, height: 700 }, reducedMotion: 'reduce' });
+    try {
+      const page = await context.newPage();
+      monitor(page);
+      await page.addInitScript((hour) => {
+        localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+          Version: 9, X: -12.25, Z: 2.5, Hp: 12, Town: { Briefed: true },
+          ResidentClock: { Hours: hour, LastLongRest: -100, Locations: [] },
+        }));
+      }, hour);
+      await page.goto(base.href);
+      await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+      await page.waitForFunction(() => tervainQA.playing && tervainQA.lighting.water.length &&
+        tervainQA.lighting.fixtures.some(item => item.kind === 'lantern' && item.active > .1));
+      await snap(page, label);
+      return await page.evaluate(() => Math.max(...tervainQA.lighting.water.map(lamp => lamp.strength)));
+    } finally {
+      await context.close();
+    }
+  };
+  const noon = await backdrop(12, 'westbank-high-sun');
+  const night = await backdrop(22, 'westbank-lit-at-night');
+  assert.ok(night > noon * 5, 'River reflections strengthen with the same solar cycle as the lantern light');
+  console.log('Outdoor practical light and river reflections adapt from noon to night.');
+}
+
 try {
+  await checkOutdoorLightCycle();
   await checkShrineVigil();
   await checkPartialCombatLoot();
   await checkTouchReactionPreview();

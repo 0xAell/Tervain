@@ -1738,7 +1738,7 @@ export class ValeScene {
     }
     this.cameraPose(dt, playing, encounter);
     this.updateObjectiveMarker(s, playing, encounter);
-    this.lighting.frame(this.camera, this.target, this.t, dt, this.river.reduced.matches);
+    this.lighting.frame(this.camera, this.target, this.t, dt, this.river.reduced.matches, uniforms.dusk.value);
     if (this.softwareRenderer && this.shadowFrame++ % 4 === 0)
       this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);

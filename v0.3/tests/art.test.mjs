@@ -102,3 +102,14 @@ test('every procedural replacement has finite bounds and painted geometry', () =
     });
   }
 });
+
+test('lanterns and windows recede in sunlight while fires stay readable', async () => {
+  const { practicalStrength } = await import('../src/practical-lights.js');
+  assert.ok(practicalStrength('window', 0) < practicalStrength('lantern', 0));
+  assert.ok(practicalStrength('lantern', 0) < practicalStrength('fire', 0));
+  for (const kind of ['window', 'lantern', 'fire']) {
+    assert.ok(practicalStrength(kind, 0) < practicalStrength(kind, .5));
+    assert.ok(practicalStrength(kind, .5) < practicalStrength(kind, 1));
+    assert.equal(practicalStrength(kind, 1), 1);
+  }
+});
