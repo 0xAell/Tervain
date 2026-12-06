@@ -685,11 +685,15 @@ function targetInfo(hit) {
     return { name: 'Westbank market', action: 'Browse the stall',
       detail: `${life.tradeRestriction} See the Westbank notice board.`, tone: 'record', icon: 'inspect' };
   }
+  if (hit?.site === 34 && life?.marketOpen && !life.vendorAtCounter) {
+    return { name: 'Westbank market', action: 'Browse the stall',
+      detail: 'Nella is on her way to the counter.', tone: 'record', icon: 'inspect' };
+  }
   if (hit?.livingId) {
     const entry = view.livingCast.people.get(hit.livingId);
     if (!entry?.group.visible) return null;
     const actor = entry.actor;
-    if (actor.id === 'trader' && life?.marketOpen) {
+    if (actor.id === 'trader' && life?.marketOpen && life.vendorAtCounter) {
       return { name: actor.name, detail: `${actor.role} · ${actor.activity}`, action: 'Trade', tone: 'storage', icon: 'inventory' };
     }
     return { name: actor.name, detail: `${actor.role} · ${actor.activity}`, action: 'Talk', tone: 'conversation', icon: 'talk' };
@@ -831,7 +835,7 @@ function useTarget(hit, info) {
   else if (hit.lootId !== undefined) core.VisitLoot(hit.lootId);
   else if (hit.roomAction) core.UseRoomAction(roomActions.findIndex(entry => entry.roomAction === hit.roomAction));
   else if (hit.livingId) {
-    if (hit.livingId === 'trader' && life?.marketOpen) {
+    if (hit.livingId === 'trader' && life?.marketOpen && life.vendorAtCounter) {
       core.Visit(34);
       return;
     }

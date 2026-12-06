@@ -34,6 +34,7 @@ export function villagerReply(actor, life, state = {}) {
         : 'The sacks are down. I’ll check the bridge pins on my way back to Rillford.';
     case 'trader':
       if (!open) return 'Tally’s shut for the evening. Bring dry timber at first light and I’ll hold an oat loaf for you.';
+      if (life?.vendorAtCounter === false) return 'Meet me at the counter. I need a moment to open the stall.';
       if (bell) return bread > 0
         ? 'That bell brought half the west road back to life. Fresh loaves on the front tray—timber keeps Merrit’s oven hot.'
         : 'With the crossing open, the grain carts will reach us by morning. Herbs and cloth are still on the counter.';

@@ -16,7 +16,7 @@ internal sealed record ValeLivingActor(string Id, string Name, string People, st
 internal sealed record ValeLivingGood(string Id, string Name, int Stock, bool CanBarter, string Barter, string Block, string Use);
 internal sealed record ValeLivingEvent(double Hour, string Kind, string Actor, string Good, int Quantity, string Text);
 internal sealed record ValeLivingView(double Hours, int Day, double Hour, bool MarketOpen, float MarketX, float MarketZ,
-    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "");
+    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "", bool VendorAtCounter = true);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ValeLivingView))]
@@ -422,10 +422,14 @@ public sealed partial class Journey
     internal void ObserveMarketArrivals(string arrived) =>
         marketArrivals = arrived.Split(',', StringSplitOptions.RemoveEmptyEntries);
 
+    bool ObservingMarket => marketArrivals != null && !IsIndoors &&
+        Vector2.DistanceSquared(Player, LivingMarket) < 12 * 12;
+
+    bool AtMarketCounter(Local person) =>
+        !ObservingMarket || marketArrivals.Contains(LivingPeople[(int)person].Id);
+
     bool HandoffMustWait(MarketHandoff handoff) =>
-        BerthBlocked(handoff.Berth) || (marketArrivals != null && !IsIndoors &&
-            Vector2.DistanceSquared(Player, LivingMarket) < 12 * 12 &&
-            !marketArrivals.Contains(LivingPeople[(int)handoff.Person].Id));
+        BerthBlocked(handoff.Berth) || !AtMarketCounter(Local.Trader) || !AtMarketCounter(handoff.Person);
 
     void TradeWeaverProvisions(int minute, MarketHandoff handoff)
     {
@@ -639,6 +643,7 @@ public sealed partial class Journey
         if (!NearLivingMarket) return "Move closer to the stall";
         if (CombatLocked || HeldResidentSite >= 0) return "Finish the confrontation before trading";
         if (HasOpenViolenceComplaint) return MarketTradeRestriction;
+        if (!AtMarketCounter(Local.Trader)) return "Wait for Nella to reach the counter";
         if (livingStock[index] == 0) return "Sold out";
         if (livingFuel + cost > StockLimit) return "The oven’s fuel bin is full";
         if (Timber < cost) return $"Bring {cost - Timber} more timber";
@@ -922,7 +927,7 @@ public sealed partial class Journey
                 return new ValeLivingGood(good.Id, good.Name, livingStock[i], block.Length == 0, $"{cost} timber", block, good.Use);
             }).ToArray(),
             livingEvents.Select(action => new ValeLivingEvent(action.Minute / 60d, action.Kind, action.Actor, action.Good, action.Quantity, action.Text)).ToArray(),
-            livingFuel, livingGrain, CommonLoafReserved(day), CurrentAllyView(), MarketTradeRestriction, MarketOpening, MarketClosing, OvenWaterSupply),
+            livingFuel, livingGrain, CommonLoafReserved(day), CurrentAllyView(), MarketTradeRestriction, MarketOpening, MarketClosing, OvenWaterSupply, AtMarketCounter(Local.Trader)),
             LivingValeDisplayContext.Default.ValeLivingView);
     }
 }

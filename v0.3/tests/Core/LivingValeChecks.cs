@@ -212,11 +212,15 @@ internal static class LivingValeChecks
             delivered.Events.Count(e => e.Actor == "wayfarer" && e.Kind == "gift") == 1,
             "Ruth collects the existing reserved loaf once after reload and clearing the counter");
         var observed = Restore(saved with { X = -9, Z = 3.25f });
-        observed.ObserveMarketArrivals("child");
+        observed.ObserveMarketArrivals("trader,child");
         var beforeArrival = Read(observed);
         check(beforeArrival.CommonLoafReserved && !beforeArrival.Events.Any(e => e.Kind == "gift"),
             "a clear counter and a different shopper do not complete Ruth’s handoff");
         observed.ObserveMarketArrivals("wayfarer");
+        var unattended = Read(observed);
+        check(unattended.CommonLoafReserved && !unattended.VendorAtCounter && !unattended.Events.Any(e => e.Kind == "gift"),
+            "an arrived shopper keeps waiting if Nella is away from the counter");
+        observed.ObserveMarketArrivals("wayfarer,trader");
         check(Read(observed).Events.Count(e => e.Actor == "wayfarer" && e.Kind == "gift") == 1 &&
             Read(observed).Events.Count(e => e.Actor == "wayfarer" && e.Kind == "gift") == 1,
             "Ruth’s observed arrival completes the pending handoff once without waiting another market minute");
@@ -324,6 +328,15 @@ internal static class LivingValeChecks
             Snapshot(afterPurchases).World.Inventory.Single(item => item.Id == "herb").Count == 1,
             "barter fuels the next bake, adds a real herb and takes the same bundle out of the stall");
         var regularTrade = Snapshot(At(7.85, market: true));
+        var unattendedTrade = Restore(regularTrade);
+        unattendedTrade.ObserveMarketArrivals("");
+        var unattendedGoods = Good(Read(unattendedTrade), "herbs");
+        check(!unattendedGoods.CanBarter && unattendedGoods.Block == "Wait for Nella to reach the counter" &&
+            !unattendedTrade.BarterLivingVale("herbs") && unattendedTrade.Timber == 9,
+            "an unattended stall explains the delay and cannot take firewood for barter");
+        unattendedTrade.ObserveMarketArrivals("trader");
+        check(Good(Read(unattendedTrade), "herbs").CanBarter && unattendedTrade.BarterLivingVale("herbs"),
+            "player barter becomes available when Nella reaches the counter");
         var pendingReport = new SavedWestbankReport(6, 6, "assault", 8);
         Journey WithReport(SavedWestbankReport report) => Restore(regularTrade with
         {

@@ -45,7 +45,7 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
     if (waitButton.textContent !== waitLabel) waitButton.textContent = waitLabel;
     const balance = `In your pack · ${timber} timber`;
     if (wallet.textContent !== balance) wallet.textContent = balance;
-    const notice = town.tradeRestriction || '';
+    const notice = town.tradeRestriction || (town.marketOpen && !town.vendorAtCounter ? 'Nella is on her way to the counter.' : '');
     if (restriction.textContent !== notice) restriction.textContent = notice;
     restriction.hidden = !notice;
     const recent = town.events.filter(event => Math.floor(event.hour / 24) === Math.floor(town.hours / 24)).slice(-4).reverse();
