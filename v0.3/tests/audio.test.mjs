@@ -74,3 +74,36 @@ test('each authored voice and effect ships as local audio with matching provenan
     }
   }
 });
+
+test('spoken dialogue ducks the score while combat and victory schedule separate cues', async () => {
+  const { ValeMusic } = await import('../src/living-audio.js');
+  const levels = [];
+  const notes = [];
+  const gain = { setTargetAtTime: level => levels.push(level) };
+  const music = Object.assign(Object.create(ValeMusic.prototype), {
+    playing: true,
+    mode: 'dawn',
+    ctx: { currentTime: 8 },
+    next: 12,
+    score: { gain },
+    beds: [{ level: { gain } }, { level: { gain } }],
+    note: (...note) => notes.push(note),
+  });
+
+  music.update({ hour: 8 });
+  music.update({ hour: 8, dialogue: true });
+  assert.ok(levels[3] < levels[0]);
+  assert.equal(notes.length, 0);
+
+  music.update({ hour: 8, encounter: true });
+  music.update({ hour: 8, encounter: true, dialogue: true });
+  assert.equal(notes.length, 2);
+  assert.ok(notes.every(([, start]) => start < 8.2));
+
+  music.resolveEncounter();
+  assert.equal(notes.length, 5);
+  assert.ok(notes[4][0] > notes[3][0] && notes[3][0] > notes[2][0]);
+  music.playing = false;
+  music.resolveEncounter();
+  assert.equal(notes.length, 5);
+});

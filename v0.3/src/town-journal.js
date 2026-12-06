@@ -75,7 +75,10 @@ export function showTownJournal(town, pin, track, read) {
   showCampaign(town?.campaign);
   showFate(town?.fate);
   showWritings(town?.life?.writings, read);
-  const objective = town?.objective;
+  const objective = trackedObjective(town, pin);
+  const lead = document.getElementById('journal');
+  lead.textContent = objective?.id === pin && pin ? 'Tracking · ' + objective.title : objective?.title ?? '';
+  lead.hidden = !lead.textContent;
   const detail = document.getElementById('journal-detail');
   detail.textContent = objective?.detail ?? '';
   detail.hidden = !detail.textContent;
@@ -91,6 +94,12 @@ export function showTownJournal(town, pin, track, read) {
     const title = document.createElement('strong');
     title.textContent = job.title;
     item.append(title);
+    if (job.status === 'complete') {
+      const state = document.createElement('span');
+      state.className = 'town-job-status';
+      state.textContent = 'Complete';
+      item.append(state);
+    }
     const note = document.createElement('p');
     note.textContent = job.detail;
     item.append(note);

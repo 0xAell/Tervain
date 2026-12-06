@@ -43,6 +43,20 @@ internal static class OpeningTownChecks
             Job(game, "threefold-shrine").Status == "available", "Westbank opens with town jobs and a trackable shrine");
         check(game.NearbyInteractions().Take(2).SequenceEqual(new double[] { 0, Notice }) && !NearbySite(game, Waystation),
             "the fresh arrival offers the nearby notice rather than a distant waystation interaction");
+        var offRoute = new Journey();
+        Visit(offRoute, Dispatch);
+        Visit(offRoute, Notice);
+        check(Snapshot(offRoute).ObjectiveSite == 0 && !NearbySite(offRoute, Notice),
+            "returning the dispatch on a first visit also advances the lead to ferry repair");
+
+        var carterRoute = Snapshot(new Save(8, Vale.Arrival.X, Vale.Arrival.Y, 0, 0, false, false, false, false, 12,
+            new SavedWorld([new("wood", 1), new("stone", 2)], [], [])));
+        check(Town(carterRoute).Objective is { Site: Wagon, Title: "Trade work for the carters’ rope" },
+            "the repair lead directs a traveler with chocks to the ready wagon instead of requiring rushes");
+        Visit(carterRoute, Wagon);
+        check(carterRoute.ObjectiveSite == 3 && carterRoute.Rope,
+            "the ready wagon route hands off immediately to the crossing");
+
         Visit(game, Notice);
         check(game.ObjectiveSite == 0 && Town(game).Revision > opening.Revision && !NearbySite(game, Notice),
             "reading the notice hands off to the existing ferry repair without requiring any side jobs");

@@ -367,8 +367,11 @@ export class Soundscape {
     this.lastEffect = key;
     return true;
   }
+  resolveEncounter() {
+    this.music?.resolveEncounter();
+  }
   updateLivingAudio(environment) {
-    this.music?.update({ ...environment, encounter: environment.encounter || !!this.voice });
+    this.music?.update({ ...environment, dialogue: !!this.voice });
   }
   get worldAudio() {
     return { ...this.music?.state, cues: this.localCues, barks: this.localVoiceStarts };

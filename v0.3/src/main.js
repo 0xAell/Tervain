@@ -276,6 +276,13 @@ function start(fresh = false) {
   lastHud = '';
   packOpened = false;
   trackedJob = undefined;
+  try {
+    const key = saveKey + ':tracked-job';
+    if (fresh || !readSave()) localStorage.removeItem(key);
+    else trackedJob = localStorage.getItem(key) || undefined;
+  } catch {
+    // The active lead is still available when browser storage is blocked.
+  }
   combatStamp = undefined;
   clearTarget();
   state = unpackState(core.State());
@@ -344,7 +351,7 @@ function refreshLiving(force = false, fresh = false) {
   view.equipSupporter(life.supporter?.id);
   view.townSites.get(34)?.setStock(life.goods, life.commonLoafReserved);
   view.syncOvenFire(life.fuel);
-  marketPanel?.update(life);
+  marketPanel?.update(life, state.timber);
   const occurrences = new Map();
   for (const event of life.events) {
     const fields = [event.hour, event.kind, event.actor, event.good, event.text].join('|');
@@ -384,7 +391,7 @@ function updateLifeAudio(now) {
   const neighbors = view.livingCast.visibleEntries().map((person) => ({
     person, distance: worldSoundAt(person.group.position).distance,
   })).filter(({ distance }) => distance < 10).sort((a, b) => a.distance - b.distance);
-  sound.updateLivingAudio({ hour: life.hour, activity: Math.min(.8, neighbors.length / 7), encounter: !!encounter });
+  sound.updateLivingAudio({ hour: life.hour, activity: Math.min(.8, neighbors.length / 7), encounter: encounter?.phase === 'active' });
   const wildlife = view.wildlife.drainCues();
   if (!canInteractNearby()) return;
   for (const animal of wildlife) if (now >= nextWildlifeCue) {
@@ -456,10 +463,6 @@ function openMarket() {
   storyReader.close();
   clearStoryCaption();
   livingBubbles?.clear();
-  combatNumbers?.clear();
-  pickupFeed?.clear();
-  lastInventoryCounts.clear();
-  hitFlashUntil = 0;
   pendingExchangeReply = null;
   clearTarget();
   field.close();
@@ -467,7 +470,7 @@ function openMarket() {
   pointer = undefined;
   core.ReleaseMovement();
   refreshLiving(true);
-  marketPanel.open(life);
+  marketPanel.open(life, state.timber);
 }
 
 function refreshHud() {
@@ -511,6 +514,8 @@ function refreshCombat({ restored = false } = {}) {
   const previous = encounter;
   encounter = JSON.parse(core.Encounter());
   view.setCombatArea(encounter?.cells ?? []);
+  if (!restored && previous?.phase === 'active' && encounter?.phase === 'victory')
+    sound.resolveEncounter();
   if (!restored && encounter) {
     const lastEffect = previous?.effects?.at(-1)?.id ?? 0;
     const point = encounter.residentSite >= 0
@@ -622,13 +627,12 @@ function targetInfo(hit) {
     if (state.room < 0) return null;
     const action = roomActions.find(entry => entry.roomAction === hit.roomAction);
     if (hit.roomAction === 'short-rest') {
-      const ready = core.CanShortRest();
-      const dice = core.RestHitDice();
-      return { ...action, disabled: !ready, detail: ready ? '1 hour · Spend a Hit Die' : dice ? 'No healing needed' : 'No Hit Dice left' };
+      const block = core.ShortRestBlock();
+      return { ...action, disabled: !!block, detail: block || '1 hour · Spend a Hit Die' };
     }
     if (hit.roomAction === 'long-rest') {
-      const ready = core.CanLongRest();
-      return { ...action, disabled: !ready, detail: ready ? '8 hours · Restore health and spells' : 'One long rest per day' };
+      const block = core.LongRestBlock();
+      return { ...action, disabled: !!block, detail: block || '8 hours · Restore health, Hit Die and spells' };
     }
     return action;
   }
@@ -818,16 +822,30 @@ function pause() {
   clearStoryCaption();
   closeDialogue();
   sound.pause();
-  el('journal').textContent = core.Objective();
   el('journal-time').textContent = core.ResidentClock();
   showTownJournal(town, trackedJob, trackTownJob, openWriting);
-  el('long-rest').hidden = !core.CanLongRest();
-  el('short-rest').hidden = !core.CanShortRest();
+  const shelter = core.HasRestShelter();
+  for (const [id, block, label] of [
+    ['short-rest', core.ShortRestBlock(), '1 hour · Spend a Hit Die'],
+    ['long-rest', core.LongRestBlock(), '8 hours · Restore health, Hit Die and spells'],
+  ]) {
+    const control = el(id);
+    control.hidden = !shelter;
+    control.disabled = !!block;
+    el(id + '-detail').textContent = block || label;
+  }
   el('menu').showModal();
   el('resume').focus();
 }
 function trackTownJob(id) {
   trackedJob = trackedJob === id ? undefined : id;
+  try {
+    const key = saveKey + ':tracked-job';
+    if (trackedJob) localStorage.setItem(key, trackedJob);
+    else localStorage.removeItem(key);
+  } catch {
+    // Tracking still works for the current session.
+  }
   showTownJournal(town, trackedJob, trackTownJob, openWriting);
   refreshHud();
 }

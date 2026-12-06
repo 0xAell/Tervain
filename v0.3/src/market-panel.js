@@ -6,7 +6,7 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
   panel.setAttribute('aria-labelledby', 'market-title');
   panel.innerHTML = `<header><h2 id="market-title">Westbank market</h2><button type="button" data-market-close aria-label="Close market">Close</button></header>
     <p id="market-clock"></p><div class="market-content">
-      <ul id="market-stock" aria-label="Market stock"></ul>
+      <p id="market-wallet"></p><p id="market-restriction" role="status" hidden></p><ul id="market-stock" aria-label="Market stock"></ul>
       <details><summary>Today’s trade</summary><p id="market-oven"></p><ul id="market-trade"></ul></details>
     </div><div class="market-controls"><button type="button" id="market-wait" data-action-tone="turn">Wait one hour</button></div>`;
   host.append(panel);
@@ -14,39 +14,52 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
   const stock = panel.querySelector('#market-stock');
   const trades = panel.querySelector('#market-trade');
   const clock = panel.querySelector('#market-clock');
+  const wallet = panel.querySelector('#market-wallet');
+  const restriction = panel.querySelector('#market-restriction');
+  const rows = new Map();
   let previous = '';
 
-  function update(town) {
+  function update(town, timber) {
     if (!panel.open || !town) return;
     const hour = Math.floor(town.hour);
     const closing = town.marketOpen ? 'Stall open' : 'Stall closed';
     const clockText = `Day ${town.day} · ${String(hour).padStart(2, '0')}:00 · ${closing}`;
     if (clock.textContent !== clockText) clock.textContent = clockText;
+    const balance = `In your pack · ${timber} timber`;
+    if (wallet.textContent !== balance) wallet.textContent = balance;
+    const notice = town.tradeRestriction || '';
+    if (restriction.textContent !== notice) restriction.textContent = notice;
+    restriction.hidden = !notice;
     const recent = town.events.filter(event => Math.floor(event.hour / 24) === Math.floor(town.hours / 24)).slice(-4).reverse();
     const signature = JSON.stringify([town.goods, recent, town.fuel, town.grain]);
     if (signature === previous) return;
     previous = signature;
     panel.querySelector('#market-oven').textContent = `The shared oven has ${town.grain} grain and ${town.fuel} fuel.`;
     const focus = document.activeElement?.dataset.barter;
-    stock.replaceChildren(...town.goods.map((good) => {
-      const row = document.createElement('li');
-      const name = document.createElement('strong');
-      name.textContent = good.name;
-      const detail = document.createElement('span');
-      detail.id = `market-${good.id}-detail`;
-      detail.textContent = !good.stock ? 'Sold out' : `${good.stock} on the stall · ${good.use}`;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.dataset.barter = good.id;
-      button.dataset.actionTone = 'storage';
+    for (const good of town.goods) {
+      if (!rows.has(good.id)) {
+        const row = document.createElement('li');
+        const name = document.createElement('strong');
+        name.textContent = good.name;
+        const detail = document.createElement('span');
+        detail.id = `market-${good.id}-detail`;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.barter = good.id;
+        button.dataset.actionTone = 'storage';
+        button.setAttribute('aria-describedby', detail.id);
+        button.onclick = () => barter(good.id);
+        row.append(name, detail, button);
+        stock.append(row);
+        rows.set(good.id, { detail, button });
+      }
+      const { detail, button } = rows.get(good.id);
+      detail.textContent = good.stock ? `${good.stock} on the stall · ${good.use}` : 'Sold out';
+      if (good.block && good.block !== notice && good.stock) detail.textContent += ' · ' + good.block;
       button.disabled = !good.canBarter;
-      button.textContent = good.block || `Trade · ${good.barter}`;
-      button.setAttribute('aria-label', `Trade for ${good.name} · ${good.block || good.barter}`);
-      button.setAttribute('aria-describedby', detail.id);
-      button.onclick = () => barter(good.id);
-      row.append(name, detail, button);
-      return row;
-    }));
+      button.textContent = good.stock ? `Trade · ${good.barter}` : 'Unavailable';
+      button.setAttribute('aria-label', `Trade for ${good.name} · ${good.barter}`);
+    }
     if (focus) (stock.querySelector(`[data-barter="${CSS.escape(focus)}"]:enabled`) ?? dismiss).focus({ preventScroll: true });
     trades.replaceChildren(...recent.map(event => {
       const item = document.createElement('li');
@@ -65,11 +78,11 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
   panel.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
   return {
     get active() { return panel.open; },
-    open(town) {
+    open(town, timber) {
       if (panel.open) return;
       previous = '';
       panel.show();
-      update(town);
+      update(town, timber);
       dismiss.focus({ preventScroll: true });
     },
     close,

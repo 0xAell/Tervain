@@ -19,6 +19,8 @@ public sealed partial class Journey
     static bool OpenWestbankReport(SavedWestbankReport report) => report.Filed && !report.Settled;
     static bool IsFatalReport(SavedWestbankReport report) => report.Crime is WestbankKilling or WestbankDeathInquiry;
     bool PublicBenchOpen => !westbankReports.Any(OpenWestbankReport) && !SocialResident(5).Dead;
+    bool HasOpenViolenceComplaint => westbankReports.Exists(report => OpenWestbankReport(report) &&
+        (report.Crime == WestbankAssault || IsFatalReport(report)));
     bool HasWestbankJusticeNotice => westbankReports.Any(OpenWestbankReport);
 
     string WestbankBenchClosedReason => SocialResident(5).Dead

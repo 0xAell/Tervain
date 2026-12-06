@@ -120,8 +120,7 @@ public sealed partial class Journey
             if (resident.Hostile || resident.KnowsCharmed || resident.Charmed || resident.ClaimExposed)
                 return "Torren will not put his life in your hands.";
         }
-        if (westbankReports.Any(report => report.Filed && OpenWestbankReport(report) &&
-            (IsFatalReport(report) || report.Crime == WestbankAssault)))
+        if (HasOpenViolenceComplaint)
             return "The watch has an open violence complaint against you.";
         return null;
     }

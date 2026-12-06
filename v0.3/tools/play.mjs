@@ -160,7 +160,164 @@ async function checkWorkbenchApproach() {
   }
 }
 
+async function checkOffRouteOpening() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => {
+      const key = 'tervain:0.3:reed-crossing:1';
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+        Version: 9, X: -8.65, Z: 5, Hp: 12, Town: {},
+        World: { Inventory: [{ Id: 'stone', Count: 1 }] },
+      }));
+    });
+    const resume = async () => {
+      await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+      await page.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
+    };
+    await page.goto(base.href);
+    await resume();
+    await page.locator('#pause').click();
+    await page.locator('#town-jobs summary').click();
+    await page.getByRole('button', { name: 'Track Watermarked dispatch', exact: true }).click();
+    assert.match(await page.locator('#journal').textContent(), /Tracking · Watermarked dispatch/);
+    await page.locator('#resume').click();
+    await page.locator('#objective').click();
+    await page.waitForFunction(() => tervainQA.guide?.site === 7, null, { timeout: routeTimeout });
+    await page.reload();
+    await resume();
+    assert.equal(await page.evaluate(() => tervainQA.guide?.id), 'lost-dispatch');
+    await page.locator('#objective').click();
+    await page.waitForFunction(() => tervainQA.state.objective === 0 && tervainQA.guide?.site === 0, null, { timeout: routeTimeout });
+    await page.locator('#pause').click();
+    assert.equal(await page.locator('#journal').textContent(), 'Gather stormfall timber');
+    await page.locator('#town-jobs summary').click();
+    await page.locator('#town-job-list [data-status="complete"]').filter({ hasText: 'Watermarked dispatch' })
+      .getByText('Complete', { exact: true }).waitFor();
+    await page.locator('#resume').click();
+    await page.locator('#objective').click();
+    await page.waitForFunction(() => tervainQA.guide?.site === 11, null, { timeout: routeTimeout });
+    await page.locator('#objective').click();
+    await page.waitForFunction(() => tervainQA.guide?.site === 3, null, { timeout: routeTimeout });
+    console.log('The tracked dispatch persists across reload and leads through the wagon to bridge repair.');
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkShelterRest(hostile = false) {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript((hostile) => {
+      const key = 'tervain:0.3:reed-crossing:1';
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+        Version: 9, X: -12.02, Z: -4.29, Hp: 3, SharedSpellSlots: 0,
+        Residents: { RandomState: 1, Entries: hostile ? [{ Site: 5, Assaulted: true }] : [] },
+        Town: { Briefed: true },
+      }));
+    }, hostile);
+    const resume = async () => {
+      await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+      await page.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
+    };
+    const short = page.getByRole('button', { name: 'Take a short rest', exact: true });
+    const long = page.getByRole('button', { name: 'Take a long rest', exact: true });
+    await page.goto(base.href);
+    await resume();
+    await page.locator('#pause').click();
+    assert.equal(await short.count(), 0);
+    await page.locator('#resume').click();
+    await page.locator('#nearby-action').filter({ hasText: 'cottage' }).waitFor({ timeout: routeTimeout });
+    await page.keyboard.press('f');
+    await page.waitForFunction(() => tervainQA.state.room === 0, null, { timeout: routeTimeout });
+
+    await page.locator('#pause').click();
+    if (hostile) {
+      assert.equal(await short.isDisabled(), true);
+      assert.equal(await long.isDisabled(), true);
+      assert.match(await page.locator('#long-rest-detail').textContent(), /Torren will not offer/);
+      await page.locator('#resume').click();
+      await page.keyboard.press('f');
+      await page.waitForFunction(() => tervainQA.state.room === -1 && tervainQA.state.health === 3,
+        null, { timeout: routeTimeout });
+      console.log('Torren refuses lodging after an assault and the traveler can still leave the cottage.');
+      return;
+    }
+    assert.match(await page.locator('#short-rest-detail').textContent(), /1 hour · Spend a Hit Die/);
+    await short.click();
+    await page.waitForFunction(() => tervainQA.rest.hitDice === 0 && tervainQA.state.health > 3);
+    await page.locator('#pause').click();
+    assert.equal(await short.isDisabled(), true);
+    assert.match(await page.locator('#short-rest-detail').textContent(), /No Hit Dice left/);
+    await long.click();
+    await page.waitForFunction(() => tervainQA.state.health === 12 && tervainQA.rest.hitDice === 1);
+    await page.reload();
+    await resume();
+    await page.locator('#pause').click();
+    assert.equal(await page.evaluate(() => tervainQA.state.room), 0);
+    assert.equal(await long.isDisabled(), true);
+    assert.match(await page.locator('#long-rest-detail').textContent(), /begin another long rest in 16 h/);
+    assert.match(await page.locator('#short-rest-detail').textContent(), /no health to recover/);
+    console.log('Entered a cottage, used both rests, and kept health, shelter and the rest timer after reload.');
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkMarketRestitution() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => {
+      const key = 'tervain:0.3:reed-crossing:1';
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+        Version: 9, X: -12.25, Z: 2.5, Hp: 8, Town: { Briefed: true },
+        ResidentClock: { Hours: 7.85, LastLongRest: -100, Locations: [] },
+        World: { Inventory: [{ Id: 'wood', Count: 9 }, { Id: 'stone', Count: 2 }] },
+        Residents: { Reports: [{ Victim: 6, Reporter: 6, Crime: 'assault', ReportAt: 7, Filed: true }] },
+      }));
+    });
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
+    const follow = async (job) => {
+      await page.locator('#pause').click();
+      const jobs = page.locator('#town-jobs');
+      if (!await jobs.evaluate(details => details.open)) await jobs.locator('summary').click();
+      await jobs.getByRole('button', { name: 'Track ' + job, exact: true }).click();
+      await page.locator('#resume').click();
+      await page.locator('#objective').click();
+    };
+    const stall = page.getByRole('dialog', { name: 'Westbank market' });
+    const bread = stall.getByRole('button', { name: /Trade for Oat loaves/ });
+    await follow('Westbank market');
+    await stall.waitFor({ timeout: routeTimeout });
+    assert.equal(await bread.isDisabled(), true);
+    assert.match(await stall.getByRole('status').textContent(), /violence complaint/);
+    await stall.getByRole('button', { name: 'Close market' }).click();
+    await follow('The Westbank record');
+    await page.waitForFunction(() => tervainQA.town.jobs.find(job => job.id === 'westbank-justice')?.status === 'complete',
+      null, { timeout: routeTimeout });
+    await follow('Westbank market');
+    await stall.waitFor({ timeout: routeTimeout });
+    assert.equal(await stall.getByRole('status').count(), 0);
+    await bread.click();
+    await page.waitForFunction(() => tervainQA.state.timber === 8 && tervainQA.world.inventory.some(row => row.id === 'bread'));
+    console.log('Nella resumes trading after public restitution through the notice board.');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await checkMarketRestitution();
+  await checkShelterRest();
+  await checkShelterRest(true);
+  await checkOffRouteOpening();
   await checkWorldSteering();
   await checkWorkbenchApproach();
   await checkRally(browser, base, monitor, routeTimeout);
@@ -1001,11 +1158,16 @@ try {
   await market.locator('#resume').tap();
   await market.locator('#objective').tap();
   const stall = market.getByRole('dialog', { name: 'Westbank market' });
+  await stall.waitFor({ timeout: routeTimeout });
+  assert.match(await stall.locator('#market-wallet').textContent(), /9 timber/);
+  const breadControl = await stall.getByRole('button', { name: /Trade for Oat loaves/ }).elementHandle();
   const beforeTrade = await market.evaluate(() => [tervainQA.living.fuel, tervainQA.living.goods.find(row => row.id === 'bread').stock]);
   await stall.getByRole('button', { name: /Trade for Oat loaves/ }).tap();
   await market.waitForFunction(([fuel, bread]) => tervainQA.state.health === 8 && tervainQA.living.fuel === fuel + 1 &&
     tervainQA.living.goods.find(row => row.id === 'bread').stock === bread - 1 &&
     tervainQA.world.inventory.some(row => row.id === 'bread' && row.count === 1), beforeTrade);
+  assert.match(await stall.locator('#market-wallet').textContent(), /8 timber/);
+  assert.equal(await breadControl.evaluate(button => button.isConnected), true);
   await stall.getByRole('button', { name: 'Wait one hour' }).tap();
   await market.waitForFunction(() => tervainQA.living.goods.find(row => row.id === 'rabbit').stock === 3);
   // Keep the player beside the stall through the morning deliveries and the midday rush.

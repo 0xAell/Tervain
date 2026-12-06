@@ -15,7 +15,7 @@ internal sealed record ValeLivingActor(string Id, string Name, string People, st
 internal sealed record ValeLivingGood(string Id, string Name, int Stock, bool CanBarter, string Barter, string Block, string Use);
 internal sealed record ValeLivingEvent(double Hour, string Kind, string Actor, string Good, int Quantity, string Text);
 internal sealed record ValeLivingView(double Hours, int Day, double Hour, bool MarketOpen, float MarketX, float MarketZ,
-    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null);
+    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "");
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ValeLivingView))]
@@ -390,11 +390,15 @@ public sealed partial class Journey
 
     int BarterTimber(int index) => LivingGoods[index].Timber + (livingStock[index] == 1 ? 1 : 0);
 
+    string MarketTradeRestriction => HasOpenViolenceComplaint
+        ? "Nella is withholding trade while the violence complaint is open." : "";
+
     string BarterBlock(int index, int cost)
     {
         if (!StallIsOpen(LivingMinute % MinutesPerDay)) return "Stall closed";
         if (!NearLivingMarket) return "Move closer to the stall";
         if (CombatLocked || HeldResidentSite >= 0) return "Finish the confrontation before trading";
+        if (HasOpenViolenceComplaint) return MarketTradeRestriction;
         if (livingStock[index] == 0) return "Sold out";
         if (livingFuel + cost > StockLimit) return "The oven’s fuel bin is full";
         if (Timber < cost) return $"Bring {cost - Timber} more timber";
@@ -410,7 +414,7 @@ public sealed partial class Journey
         string block = BarterBlock(index, cost);
         if (block.Length > 0)
         {
-            Say("hint", block + ".");
+            Say("hint", block.TrimEnd('.') + ".");
             return false;
         }
         Item packItem = LivingGoods[index].PackItem;
@@ -587,7 +591,7 @@ public sealed partial class Journey
                 return new ValeLivingGood(good.Id, good.Name, livingStock[i], block.Length == 0, $"{cost} timber", block, good.Use);
             }).ToArray(),
             livingEvents.Select(action => new ValeLivingEvent(action.Minute / 60d, action.Kind, action.Actor, action.Good, action.Quantity, action.Text)).ToArray(),
-            livingFuel, livingGrain, CommonLoafReserved(day), CurrentAllyView()),
+            livingFuel, livingGrain, CommonLoafReserved(day), CurrentAllyView(), MarketTradeRestriction),
             LivingValeDisplayContext.Default.ValeLivingView);
     }
 }

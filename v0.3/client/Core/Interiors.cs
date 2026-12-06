@@ -97,12 +97,12 @@ public sealed partial class Journey
         if (stand < 0 || Vector2.DistanceSquared(Player, RoomStands[stand]) > RoomReach * RoomReach) return;
         if (stand == 1)
         {
-            if (!ShortRest()) Say("hint", "A short rest needs missing health and an available Hit Die.");
+            if (!ShortRest()) Say("hint", ShortRestBlock());
             return;
         }
         if (stand == 2)
         {
-            if (!LongRest()) Say("hint", "You can finish one long rest every 24 hours.");
+            if (!LongRest()) Say("hint", LongRestBlock());
             return;
         }
         var door = Doorways[CurrentRoom];
