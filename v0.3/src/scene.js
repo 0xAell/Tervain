@@ -909,7 +909,7 @@ export class ValeScene {
       }
     }
     const dustMat = new T.MeshLambertMaterial({
-      color: pigment('Earth'),
+      color: pigment('Soil'),
       transparent: true,
       opacity: 0.42,
       depthWrite: false,
