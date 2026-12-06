@@ -42,6 +42,21 @@ internal static class LivingValeChecks
         check(waiting.WaitAtLivingMarket() && Math.Abs(Read(waiting).Hour - 18.1) < .001 && !Read(waiting).MarketOpen &&
             !new Journey().WaitAtLivingMarket(), "waiting at a reachable stall advances the common clock and crosses closing time");
 
+        const int bakeDay = 48;
+        var beforeBake = At(bakeDay + 7.40);
+        var onTheWay = Advance(beforeBake, bakeDay + 7.50);
+        var baker = Actor(Read(onTheWay), "baker");
+        var oven = Read(Advance(onTheWay, bakeDay + 7.75));
+        check(baker is { Carry: "bread", CarryCount: 6, Moving: true } && Good(Read(onTheWay), "bread").Stock == 0 &&
+            Read(onTheWay).Grain == Read(beforeBake).Grain - 3 && Read(onTheWay).Fuel == Read(beforeBake).Fuel - 2 &&
+            Good(oven, "bread").Stock == baker.CarryCount && oven.Grain == Read(onTheWay).Grain && oven.Fuel == Read(onTheWay).Fuel,
+            "Merrit bakes, carries and sells the same batch while the oven pays for it once");
+        var legacyBake = Snapshot(beforeBake);
+        var restoredBake = Read(Restore(legacyBake with { ResidentClock = legacyBake.ResidentClock with { Hours = bakeDay + 7.50 },
+            LivingVale = legacyBake.LivingVale with { ThroughMinute = bakeDay * 60 + 450 } }));
+        check(Actor(restoredBake, "baker").CarryCount == 6 && restoredBake.Grain == Read(onTheWay).Grain,
+            "baking and carrying also line up when upgrading in the middle of the baker’s morning walk");
+
         var morning = At(7.85, market: true);
         var bringing = Read(morning);
         var hunter = Actor(bringing, "hunter");
@@ -60,6 +75,21 @@ internal static class LivingValeChecks
             Good(afternoon, "bread").Stock == Good(atStall, "bread").Stock - 3 && Good(afternoon, "rabbit").Stock == 2 &&
             Actor(afternoon, "wayfarer").Condition == "Relieved",
             "three separate households deplete real goods and the common loaf changes Ruth’s condition");
+        var beforeLoaf = Advance(delivered, 13 + 12d / 60);
+        var afterReserve = Advance(beforeLoaf, 13 + 14d / 60);
+        var afterCollection = Advance(afterReserve, 13 + 24d / 60);
+        check(!Read(beforeLoaf).CommonLoafReserved && Read(afterReserve).CommonLoafReserved && !Read(afterCollection).CommonLoafReserved &&
+            Good(Read(afterReserve), "bread").Stock == Good(Read(beforeLoaf), "bread").Stock - 1 &&
+            Good(Read(afterCollection), "bread").Stock == Good(Read(afterReserve), "bread").Stock &&
+            Actor(Read(afterCollection), "wayfarer") is { Carry: "bread", CarryCount: 1 } &&
+            Read(afterCollection).Events.Count(e => e.Kind == "gift") == 1,
+            "Merrit reserves one loaf from the counter and Ruth collects the same loaf without reducing stock again");
+        var oldPickup = Restore(Snapshot(beforeLoaf) with { ResidentClock = Snapshot(beforeLoaf).ResidentClock with { Hours = 13.30 },
+            LivingVale = Snapshot(beforeLoaf).LivingVale with { ThroughMinute = 798 } });
+        var migratedLoaf = Read(Advance(oldPickup, 13.40));
+        check(migratedLoaf.Events.Count(e => e.Kind == "gift") == 1 &&
+            Good(migratedLoaf, "bread").Stock == Good(Read(beforeLoaf), "bread").Stock - 1,
+            "a save made during the common loaf errand still gives Ruth one loaf after upgrading");
         check(afternoon.Events.Any(e => e.Kind == "rent" && e.Actor == "landlord") &&
             Snapshot(afterPurchases).LivingVale.Purses.Sum() == Snapshot(delivered).LivingVale.Purses.Sum(),
             "rent, purchases and delivery pay move existing pennies between the day's households");
@@ -85,6 +115,15 @@ internal static class LivingValeChecks
             watch.Events.Any(e => e.Kind == "patrol" && e.Actor == "guard") &&
             Actor(watch, "guard").Activity.Contains("missing loaf"),
             "a stolen loaf removes stock and changes the next morning’s actual patrol schedule");
+        var dusk = Snapshot(At(18, market: true));
+        var withComplaint = Restore(dusk with { Residents = dusk.Residents with { Reports = [new(6, 5, "assault", 17, Filed: true)] } });
+        var afterComplaint = Read(Advance(withComplaint, 24 + 7.60));
+        var withSettlement = Restore(dusk with { Residents = dusk.Residents with { Reports = [new(6, 5, "assault", 17, Filed: true, Settled: true)] } });
+        var afterSettlement = Read(Advance(withSettlement, 24 + 7.60));
+        check(afterComplaint.Events.Any(e => e.Kind == "patrol" && e.Text.Contains("complaint")) &&
+            Actor(afterComplaint, "guard").Activity.Contains("complaints") &&
+            !afterSettlement.Events.Any(e => e.Kind == "patrol" && e.Text.Contains("complaint")),
+            "a filed, unsettled assault complaint brings Ossa onto the notice lane the next morning");
         var afterBell = At(7.6, bell: true);
         var beyond = Read(Advance(afterBell, 24 + 14.8));
         check(Actor(beyond, "pilgrim") is { Visible: true, X: > 9 } &&

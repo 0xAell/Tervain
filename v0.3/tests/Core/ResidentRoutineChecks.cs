@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using System.Text.Json;
 
 namespace Tervain;
 
@@ -68,11 +69,14 @@ internal static class ResidentRoutineChecks
             "a long campfire rest restores health, the Hit Die and spells and persists its daily limit");
 
         var lodged = Journey.Load("""
-            {"Version":9,"X":-12.02,"Z":-4.29,"Hp":3,"SharedSpellSlots":0,"Residents":{"RandomState":1}}
+            {"Version":9,"X":-12.02,"Z":-4.29,"Hp":3,"SharedSpellSlots":0,"Residents":{"RandomState":1},
+             "World":{"Harvest":[{"Id":3,"Remaining":0,"RecoverIn":35}]}}
             """);
         check(!lodged.CanShortRest() && lodged.VisitDoor(0) && lodged.IsIndoors && lodged.CanShortRest() &&
             lodged.UseRoomAction(1), "the same rest rules recognize an entered cottage and route to its bench");
         TravelTime(lodged, 4);
+        var replenished = JsonSerializer.Deserialize(lodged.ReadWorld(), WorldDisplayContext.Default.WorldView).Nodes.Single(node => node.Id == 3);
+        check(replenished.Remaining == replenished.Capacity, "the skipped hour restores a depleted stand as the world keeps running during rest");
         lodged = Journey.Load(lodged.SaveGame());
         check(lodged.IsIndoors && lodged.Hp == 8 && lodged.RestHitDice == 0 && lodged.UseRoomAction(2),
             "the bench's short rest and spent die persist inside the cottage");

@@ -125,8 +125,35 @@ async function checkWorldSteering() {
   }
 }
 
+async function checkWorkbenchApproach() {
+  const context = await browser.newContext({ viewport: { width: 1120, height: 700 } });
+  try {
+    const page = await context.newPage();
+    monitor(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({ Version: 9, X: -8, Z: -1, Hp: 12 }));
+    });
+    await page.goto(base.href);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
+    const bench = await findTarget(page, { site: 2 });
+    assert.ok(bench, 'The ferryman’s bench can be selected from the road');
+    await page.mouse.click(...bench);
+    const recipes = page.getByRole('button', { name: 'Open recipes', exact: true });
+    await recipes.click();
+    await page.waitForFunction(() => tervainQA.state.planned > 0 && document.querySelector('#field-pack').hidden);
+    await page.locator('#field-pack').waitFor({ timeout: routeTimeout });
+    assert.equal(await page.evaluate(() => tervainQA.state.planned), 0);
+    assert.ok(await page.evaluate(() => Math.hypot(tervainQA.state.x + 8, tervainQA.state.z + 5) <= 2.13));
+    console.log('A selected workbench opens recipes after the traveler reaches it.');
+  } finally {
+    await context.close();
+  }
+}
+
 try {
   await checkWorldSteering();
+  await checkWorkbenchApproach();
   const ctx = await browser.newContext({ viewport: { width: 1120, height: 700 } });
   const page = await ctx.newPage();
   monitor(page);
@@ -945,13 +972,17 @@ try {
   const stall = market.getByRole('dialog', { name: 'Westbank market' });
   const beforeTrade = await market.evaluate(() => [tervainQA.living.fuel, tervainQA.living.goods.find(row => row.id === 'bread').stock]);
   await stall.getByRole('button', { name: /Trade for Oat loaves/ }).tap();
-  await market.waitForFunction(([fuel, bread]) => tervainQA.state.health === 10 && tervainQA.living.fuel === fuel + 1 &&
-    tervainQA.living.goods.find(row => row.id === 'bread').stock === bread - 1, beforeTrade);
+  await market.waitForFunction(([fuel, bread]) => tervainQA.state.health === 8 && tervainQA.living.fuel === fuel + 1 &&
+    tervainQA.living.goods.find(row => row.id === 'bread').stock === bread - 1 &&
+    tervainQA.world.inventory.some(row => row.id === 'bread' && row.count === 1), beforeTrade);
   await stall.getByRole('button', { name: 'Wait one hour' }).tap();
   await market.waitForFunction(() => tervainQA.living.goods.find(row => row.id === 'rabbit').stock === 3);
   await stall.getByRole('button', { name: 'Close market' }).tap();
+  await market.getByRole('button', { name: 'Pack', exact: true }).tap();
+  await market.getByRole('button', { name: 'Eat Oat loaf', exact: true }).tap();
+  await market.waitForFunction(() => tervainQA.state.health === 10 && !tervainQA.world.inventory.some(row => row.id === 'bread'));
   await marketContext.close();
-  console.log('Bartered on touch, fueled the oven and waited for a real hunter delivery.');
+  console.log('Bartered on touch, fueled the oven, waited for a real hunter delivery and used the purchased loaf from the Pack.');
   const fallback = await browser.newPage({ viewport: { width: 640, height: 480 } });
   const missing = ['guard', 'cottage'].filter((slot) => supplied.includes(slot));
   for (const slot of missing)

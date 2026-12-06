@@ -52,7 +52,9 @@ public sealed partial class Journey
         var door = Doorways[id];
         var target = new WorkTarget(ActionKind.Door, id);
         if (DoorInReach(door)) { EnterDoor(id); return IsIndoors; }
-        return RouteTo(target, nav.Route(Player, door.Approach, Built, Blocks));
+        if (RouteTo(target, nav.Route(Player, door.Approach, Built, Blocks))) return true;
+        Say("hint", "There is no clear route to this doorway.");
+        return false;
     }
 
     void EnterDoor(int id)

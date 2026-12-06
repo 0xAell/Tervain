@@ -128,6 +128,12 @@ public sealed partial class Journey
         Dirty = true;
     }
 
+    void RepairTrustAfterTheft(ResidentState resident)
+    {
+        if (resident.Apologized && resident.ViolenceMemory == null && TheftComplaint(resident.Site) is { Settled: true })
+            ChangeResidentTrust(resident, 1);
+    }
+
     static bool IsResidentRoll(string action) => action is "check" or "persuade" or "deceive" or "flirt" or "charm" or "steal";
 
     IEnumerable<string> ResidentOptions(ResidentState resident)
@@ -263,7 +269,7 @@ public sealed partial class Journey
                 EndResidentCharm(resident);
                 if (!steal.Success)
                 {
-                    ChangeResidentTrust(resident, -2);
+                    resident.Trust = Math.Max(-4, Math.Min(-2, resident.Trust - 2));
                     ScheduleWestbankReport(WestbankTheft, site, site);
                     return Reply("theft-caught", steal);
                 }
@@ -280,7 +286,9 @@ public sealed partial class Journey
                 return Reply(underThreat ? "property-returned-under-threat" : "property-returned");
             case "apologize":
                 resident.Apologized = true;
-                ChangeResidentTrust(resident, 2);
+                if (TheftComplaint(site) != null) RepairTrustAfterTheft(resident);
+                else ChangeResidentTrust(resident, 1);
+                Dirty = true;
                 return Reply("apology-accepted");
             case "grapple":
                 return AttemptResidentGrapple(resident);
@@ -288,17 +296,22 @@ public sealed partial class Journey
                 Vector2 assaultAt = ResidentPosition(site);
                 Vector2 attackerAt = Player;
                 if (!BeginResidentCombat(site)) return Reply("not-available");
-                EndResidentCharm(resident);
-                var witness = RecordAssaultWitness(resident, assaultAt, attackerAt);
-                ScheduleWestbankReport(WestbankAssault, site, witness?.Site ?? site);
-                RecordFateDeed("assault", site);
-                resident.Assaulted = true;
-                resident.Trust = Math.Min(resident.Trust, -3);
-                Dirty = true;
+                RecordResidentAssault(resident, assaultAt, attackerAt);
                 return Reply("combat-started", close: true);
             default:
                 return Reply("not-available");
         }
+    }
+
+    void RecordResidentAssault(ResidentState resident, Vector2 attackAt, Vector2 attackerAt)
+    {
+        EndResidentCharm(resident);
+        var witness = RecordAssaultWitness(resident, attackAt, attackerAt);
+        ScheduleWestbankReport(WestbankAssault, resident.Site, witness?.Site ?? resident.Site);
+        RecordFateDeed("assault", resident.Site);
+        resident.Assaulted = true;
+        resident.Trust = Math.Min(resident.Trust, -3);
+        Changed();
     }
 
     ResidentState RecordAssaultWitness(ResidentState attacked, Vector2 attackAt, Vector2 attackerAt)
@@ -377,6 +390,7 @@ public sealed partial class Journey
         if (killed)
         {
             resident.VerifyClaimAt = 0;
+            KeepOutstandingComplaints(site);
             RecordFateDeed("killing", site);
         }
         resident.RecoverAt = killed ? 0 : ResidentTimeHours + NextResidentDie(4);

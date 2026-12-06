@@ -8,7 +8,7 @@ using BitCraft;
 
 namespace Tervain;
 
-internal sealed record ItemAmount(string Id, string Name, int Count, bool Bound = false);
+internal sealed record ItemAmount(string Id, string Name, int Count, bool Bound = false, int Recovery = 0, bool CanUse = false);
 internal sealed record RecipeView(string Id, string Name, string Kind, string Station, string Slot, ItemAmount[] Cost,
     bool CanMake, string Description, int MaxBatch, int Batch = 0, int Progress = 0, int WorkRequired = 0);
 internal sealed record GatherView(int Id, string Slot, string Name, float X, float Z, int Remaining, int Capacity, float Reach, string Stage);
@@ -40,12 +40,13 @@ public sealed partial class Journey
     const float PlacementReach = 1.65f;
     const float RecoveryTime = 95f;
 
-    enum Item { Wood, Reeds, Rope, Stone, Copper, Herb, Hatchet, Pickaxe, Sickle }
+    enum Item { Wood, Reeds, Rope, Stone, Copper, Herb, Hatchet, Pickaxe, Sickle, Bread, Rabbit, Cloth, RoastRabbit, Dressing }
+    enum CraftStation { Hand, Bench, Fire }
     enum Skill { Woodcutting, Harvesting, Mining }
-    enum ActionKind { Site, Gather, Craft, Placed, Build, Uproot, Loot, Door, Room, ResidentGrapple }
+    enum ActionKind { Site, Gather, Craft, Placed, Build, Uproot, Loot, Door, Room, ResidentGrapple, ManagePlacement }
     readonly record struct WorkTarget(ActionKind Kind, int Id);
     readonly record struct Cost(Item Item, int Quantity);
-    sealed record Recipe(string Id, string Name, string Slot, bool Bench, float Radius, Cost[] Cost, string Description, Item? Output = null, int ConstructionActions = 0)
+    sealed record Recipe(string Id, string Name, string Slot, CraftStation Station, float Radius, Cost[] Cost, string Description, Item? Output = null, int ConstructionActions = 0)
     {
         public bool Places => Output is null;
         public int MaterialCount { get; } = Cost.Sum(material => material.Quantity);
@@ -73,20 +74,24 @@ public sealed partial class Journey
             Recipe.MaterialCount, Recipe.ConstructionActions);
     }
 
-    static readonly string[] ItemIds = ["wood", "reeds", "rope", "stone", "copper", "herb", "hatchet", "pickaxe", "sickle"];
-    static readonly string[] ItemNames = ["Timber", "Rushes", "Rope", "Stone", "Copper ore", "River herbs", "Stone hatchet", "Stone pickaxe", "Copper sickle"];
+    static readonly string[] ItemIds = ["wood", "reeds", "rope", "stone", "copper", "herb", "hatchet", "pickaxe", "sickle",
+        "bread", "rabbit", "cloth", "roast-rabbit", "dressing"];
+    static readonly string[] ItemNames = ["Timber", "Rushes", "Rope", "Stone", "Copper ore", "River herbs", "Stone hatchet", "Stone pickaxe", "Copper sickle",
+        "Oat loaf", "Raw rabbit", "Woven cloth", "Roast rabbit", "Herbal dressing"];
     static readonly string[] SkillIds = ["woodcutting", "harvesting", "mining"];
     static readonly string[] SkillNames = ["Woodcutting", "Harvesting", "Mining"];
     static readonly Recipe[] Recipes =
     [
-        new("rope", "Braid rope", "", false, 0, [new(Item.Reeds, 1)], "Bind a bundle of river rushes into rope.", Item.Rope),
-        new("hatchet", "Stone hatchet", "", true, 0, [new(Item.Wood, 2), new(Item.Stone, 2), new(Item.Rope, 1)], "Gather two timber per cut.", Item.Hatchet),
-        new("pickaxe", "Stone pickaxe", "", true, 0, [new(Item.Wood, 2), new(Item.Stone, 3), new(Item.Rope, 1)], "Gather more stone and work copper seams.", Item.Pickaxe),
-        new("sickle", "Copper sickle", "", true, 0, [new(Item.Wood, 1), new(Item.Copper, 2), new(Item.Rope, 1)], "Gather two bundles of rushes or herbs per cut.", Item.Sickle),
-        new("campfire", "Campfire", "campfire", false, .44f, [new(Item.Wood, 2), new(Item.Stone, 3)], "Rest here to recover health.", ConstructionActions: 4),
-        new("crate", "Supply crate", "crate", false, .44f, [new(Item.Wood, 3), new(Item.Rope, 1)], "Store supplies at your camp.", ConstructionActions: 4),
-        new("fence", "Split-rail fence", "fence", false, .42f, [new(Item.Wood, 2)], "Mark a boundary with a solid fence.", ConstructionActions: 3),
-        new("workbench", "Workbench", "bench", false, .48f, [new(Item.Wood, 4), new(Item.Stone, 2), new(Item.Rope, 1)], "Make tools from your own camp.", ConstructionActions: 5),
+        new("rope", "Braid rope", "", CraftStation.Hand, 0, [new(Item.Reeds, 1)], "Bind a bundle of river rushes into rope.", Item.Rope),
+        new("hatchet", "Stone hatchet", "", CraftStation.Bench, 0, [new(Item.Wood, 2), new(Item.Stone, 2), new(Item.Rope, 1)], "Gather two timber per cut.", Item.Hatchet),
+        new("pickaxe", "Stone pickaxe", "", CraftStation.Bench, 0, [new(Item.Wood, 2), new(Item.Stone, 3), new(Item.Rope, 1)], "Gather more stone and work copper seams.", Item.Pickaxe),
+        new("sickle", "Copper sickle", "", CraftStation.Bench, 0, [new(Item.Wood, 1), new(Item.Copper, 2), new(Item.Rope, 1)], "Gather two bundles of rushes or herbs per cut.", Item.Sickle),
+        new("campfire", "Campfire", "campfire", CraftStation.Hand, .44f, [new(Item.Wood, 2), new(Item.Stone, 3)], "Rest or cook provisions over the fire.", ConstructionActions: 4),
+        new("crate", "Supply crate", "crate", CraftStation.Hand, .44f, [new(Item.Wood, 3), new(Item.Rope, 1)], "Store supplies at your camp.", ConstructionActions: 4),
+        new("fence", "Split-rail fence", "fence", CraftStation.Hand, .42f, [new(Item.Wood, 2)], "Mark a boundary with a solid fence.", ConstructionActions: 3),
+        new("workbench", "Workbench", "bench", CraftStation.Hand, .48f, [new(Item.Wood, 4), new(Item.Stone, 2), new(Item.Rope, 1)], "Make tools from your own camp.", ConstructionActions: 5),
+        new("roast-rabbit", "Roast rabbit", "", CraftStation.Fire, 0, [new(Item.Rabbit, 1)], "Cook a rabbit over a finished campfire.", Item.RoastRabbit),
+        new("dressing", "Herbal dressing", "", CraftStation.Hand, 0, [new(Item.Cloth, 1), new(Item.Herb, 1)], "Bind crushed river herbs in a strip of cloth.", Item.Dressing),
     ];
 
     static readonly (string Slot, string Name, Item Output, int Capacity, float Radius, Item? Tool, bool NeedsTool)[] NodeSeeds =
@@ -114,7 +119,12 @@ public sealed partial class Journey
             seed.Capacity, seed.Radius, seed.Tool, seed.NeedsTool)).ToArray();
 
     static readonly int[] PocketItems = Enumerable.Range(0, ItemIds.Length).ToArray();
-    static readonly int[] PocketLimits = PocketItems.Select(i => i < (int)Item.Hatchet ? StackLimit : 1).ToArray();
+    static readonly int[] PocketLimits = PocketItems.Select(i => (Item)i switch
+    {
+        Item.Hatchet or Item.Pickaxe or Item.Sickle => 1,
+        Item.Bread or Item.Rabbit or Item.Cloth or Item.RoastRabbit or Item.Dressing => 12,
+        _ => StackLimit,
+    }).ToArray();
     static ItemPockets NewPockets() => new(ItemIds.Length, PocketLimits, PocketItems);
     readonly ItemPockets inventory = NewPockets();
     readonly int[] experience = new int[SkillNames.Length];
@@ -188,11 +198,16 @@ public sealed partial class Journey
             s.Project ? s.Recipe.Cost.Select(cost => Amount(cost.Item, cost.Quantity)).ToArray() : [],
             s.Project ? Amounts(s.Delivered) : [], s.WorkDone, s.Recipe.ConstructionActions,
             s.Project ? s.WorkFunded : s.Recipe.ConstructionActions)).ToArray(),
-        Amounts(inventory).Concat(ResidentPropertyInventory()).ToArray(),
+        Amounts(inventory).Select(amount =>
+        {
+            int recovery = RecoveryFrom((Item)Array.IndexOf(ItemIds, amount.Id));
+            return amount with { Recovery = recovery, CanUse = recovery > 0 && CanUseProvision };
+        }).Concat(ResidentPropertyInventory()).ToArray(),
         Recipes.Select((r, index) =>
         {
             var job = CraftJobFor(index);
-            return new RecipeView(r.Id, r.Name, r.Places ? "place" : "craft", r.Bench ? "bench" : "hand",
+            string station = r.Station switch { CraftStation.Bench => "bench", CraftStation.Fire => "fire", _ => "hand" };
+            return new RecipeView(r.Id, r.Name, r.Places ? "place" : "craft", station,
                 r.Slot, r.Cost.Select(c => Amount(c.Item, c.Quantity)).ToArray(),
                 r.Places ? structures.Count < PlacementLimit : job != null || CanCraft(r),
                 r.Description, job == null ? CraftLimit(r) : 0, job?.Count ?? 0, job?.Progress ?? 0,
@@ -255,22 +270,23 @@ public sealed partial class Journey
 
     public void VisitNode(int id)
     {
-        if (CombatLocked || GetNode(id) is not Gathering { StumpCleared: false } node) return;
+        if (CombatLocked || IsIndoors || GetNode(id) is not Gathering { StumpCleared: false } node) return;
         var work = node.Work;
         if (activeWork != work && arrivalAction != work) Approach(work, node.At, node.Reach);
     }
 
-    public void VisitPlacement(int id)
+    public void VisitPlacement(int id, bool manage = false)
     {
-        if (CombatLocked) return;
+        if (CombatLocked || IsIndoors) return;
         if (activeWork == new WorkTarget(ActionKind.Build, id)) return;
         var structure = GetPlacement(id);
-        if (structure != null) Approach(new(ActionKind.Placed, id), structure.At, PlacementReach);
+        if (structure != null) Approach(new(manage ? ActionKind.ManagePlacement : ActionKind.Placed, id), structure.At, PlacementReach);
     }
 
     public PlacementCheck CheckPlacement(string id, float x, float z, int rotation)
     {
         if (CombatLocked) return new(false, "Finish the encounter before building.", 0, 0, 0, 0, 0, "");
+        if (IsIndoors) return new(false, "Go outside to stake a plan.", 0, 0, 0, 0, 0, "");
         int index = RecipeId(id);
         if (index < 0 || !Recipes[index].Places || !float.IsFinite(x) || !float.IsFinite(z)
             || MathF.Abs(x) > 23 || MathF.Abs(z) > 16)
@@ -315,7 +331,7 @@ public sealed partial class Journey
     }
 
     bool CanUse(Structure structure, float reach = PlacementReach) =>
-        structure != null && Vale.InReach(Player, structure.At, reach + .02f, Built, Blocks);
+        !IsIndoors && structure != null && Vale.InReach(Player, structure.At, reach + .02f, Built, Blocks);
 
     public bool CanUsePlacement(int id) => CanUse(GetPlacement(id));
 
@@ -379,7 +395,7 @@ public sealed partial class Journey
     {
         // Reserve the authored pad for regrowth, and wait out movement that accepted the open ground.
         float clearance = node.Radius + .25f;
-        return !CombatLocked && Planned == 0 && !Touches(Player, node.At, clearance)
+        return !CombatLocked && Planned == 0 && (IsIndoors || !Touches(Player, node.At, clearance))
             && !residents.Any(resident => Touches(resident.Position, node.At, clearance));
     }
 
@@ -429,16 +445,15 @@ public sealed partial class Journey
         Changed();
     }
 
-    void UseStructure(Structure structure)
+    void UseStructure(Structure structure, bool manage)
     {
-        if (structure.Project) { UseProject(structure); return; }
-        if (structure.Recipe.Id == "campfire") { StartWork(new(ActionKind.Placed, structure.Id), structure.At); return; }
-        Say("hint", structure.Recipe.Id switch
+        if (!manage)
         {
-            "workbench" => "Open your pack to select a tool recipe.",
-            "crate" => "Open your pack beside the crate to move supplies.",
-            _ => "A split-rail fence marks the edge of your camp."
-        });
+            if (structure.Project) { UseProject(structure); return; }
+            if (structure.Recipe.Id == "campfire") { StartWork(new(ActionKind.Placed, structure.Id), structure.At); return; }
+            if (structure.Recipe.Id == "workbench") { Say("recipes", ""); return; }
+        }
+        Say("structure", structure.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     void UseProject(Structure structure)

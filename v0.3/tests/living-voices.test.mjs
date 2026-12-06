@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { livingLine } from '../src/living-voices.js';
+
+const trader = { id: 'trader', visible: true, activity: 'Watching the stall' };
+const stall = (stock, grain, marketOpen = true, events = []) =>
+  ({ day: 1, marketOpen, grain, events, goods: [{ id: 'bread', stock }] });
+
+test('the trader only offers fresh bread while the stall is open and has loaves', () => {
+  assert.equal(livingLine(trader, undefined, '', stall(2, 1)).cue, 'open');
+  assert.equal(livingLine(trader, undefined, '', stall(2, 1, false)), null);
+  assert.equal(livingLine(trader, undefined, '', stall(0, 1)), null);
+  assert.equal(livingLine(trader, undefined, '', stall(0, 0)), null);
+  assert.equal(livingLine(trader, undefined, '', stall(0, 0, true, [{ kind: 'bake-skipped', hour: 7.42 }])).cue, 'shortage');
+});
+
+test('market voices follow the actor, transaction, and delivered quantity', () => {
+  const hunter = { id: 'hunter', visible: true, activity: 'Handing over the catch' };
+  const delivery = { kind: 'delivery', actor: 'hunter', good: 'rabbit', quantity: 3 };
+  assert.equal(livingLine(hunter, delivery).cue, 'return');
+  assert.equal(livingLine(hunter, { ...delivery, quantity: 4 }).cue, 'delivery');
+  assert.equal(livingLine(trader, delivery), null);
+  assert.equal(livingLine(trader, { kind: 'barter', actor: 'player', good: 'bread' }).cue, 'sale');
+  assert.equal(livingLine(trader, { kind: 'gift', actor: 'wayfarer', good: 'bread' }), null);
+});
+
+test('sleepers and pilgrims already at the shrine stay quiet', () => {
+  assert.equal(livingLine({ id: 'wayfarer', visible: true, activity: 'Sleeping in the wagon shelter' }), null);
+  assert.equal(livingLine({ id: 'pilgrim', visible: true, activity: 'Keeping vigil at the shrine' }), null);
+  assert.equal(livingLine({ id: 'pilgrim', visible: true, activity: 'Coming down the west road' }).cue, 'arrival');
+});

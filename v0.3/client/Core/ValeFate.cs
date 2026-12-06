@@ -78,7 +78,7 @@ public sealed partial class Journey
                         // A fresh assault reopens a vow that had been fulfilled.
                         reopened = fateActs.Remove(new("assault-vigil", site));
                         reopened |= fateActs.Remove(new("restitution", site));
-                        sign = "The Last Witness has heard the blow. Your rest will be troubled until you make vigil.";
+                        sign = "The Last Witness remembers the harm. Your rest will be troubled until you make vigil.";
                         break;
                     case "restitution" when FateHas("assault", site):
                         sign = "The Last Witness has heard the settlement. There is still a vigil to keep.";
@@ -114,7 +114,7 @@ public sealed partial class Journey
         {
             if (FateHas("restitution", assault))
                 return new("Keep vigil", $"Name the harm you did to {RiteSubject(assault)}. Their settlement is already on the ledger.", "assault-vigil", assault);
-            return ShrineOffering("Leave a healing herb", $"Leave 1 river herb for those tending {RiteSubject(assault)}. The vigil can settle your rest. The village keeps its own memory.",
+            return ShrineOffering("Leave a healing herb", $"Leave 1 river herb for those caring for {RiteSubject(assault)}. The vigil can settle your rest. The village keeps its own memory.",
                 "assault-vigil", assault, Item.Herb);
         }
         if (!LifeTaken && HearthEarned && !FateHas("hearth-grace") && Hp < DndEncounter.PlayerMaxHp)

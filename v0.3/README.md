@@ -1,4 +1,4 @@
-# The Witness Roads · Tervain 0.3.24
+# The Witness Roads · Tervain 0.3.25
 
 Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
 
@@ -16,7 +16,7 @@ The shipped cast has 158 recorded dialogue lines. Campaign witnesses, the travel
 
 ## The living Vale
 
-Browse the Westbank market or watch a day pass one hour at a time from the stall. The hunter, baker, weaver, and herbalist bring goods that people spend their own pennies to buy. Trade timber for bread or herbs and leave fuel for the oven. The market ledger shows deliveries, purchases, rent, and disruptions. Travelers follow the road and use the shrine, and the bridge changes traffic once it opens.
+Browse the Westbank market or watch a day pass one hour at a time from the stall. The hunter, baker, weaver, and herbalist bring goods that locals pay for with their own pennies. Trade timber for bread, rabbit, cloth, or herbs and fuel the oven with that trade. Supplies go into your pack. Eat a loaf when you need it, roast rabbit over a finished campfire, or make a dressing from cloth and river herbs. The market ledger shows deliveries, purchases, rent, and disruptions. Travelers follow the road and use the shrine, and the bridge changes traffic once it opens.
 
 Cats, dogs, mice, rats, squirrels, frogs, turtles, birds, and an occasional worm follow local terrain. Day turns to night on the same saved clock as the residents, and the score, voices, footsteps, and wildlife change with the company nearby. [Actors, households, and regional economy plan](../docs/world/living-vale.md).
 
@@ -32,7 +32,7 @@ After a lethal victory, **Loot** or F takes what fits in your pack. You can also
 
 Lanterns and campfires cast light onto nearby ground and objects. Cottage windows spill warm light outward, and the landing lamps and skiff light catch on the moving water.
 
-Gather fir, driftwood, rushes, schist and herbs. One interaction keeps working the stand until it runs out. Move or press Escape to stop. Use a workbench to make a stone hatchet and pickaxe. The pickaxe opens copper seams. Copper makes a sickle for cutting more rushes or herbs per harvest. Woodcutting, harvesting, and mining improve as you work. A crafting batch reserves supplies when work begins. Walk away to suspend it, then use **Resume** in the pack. Cancelling returns whole unworked inputs and collects finished items. Materials already worked into a partial item are spent.
+Gather fir, driftwood, rushes, schist and herbs. One interaction keeps working the stand until it runs out. Move or press Escape to stop. Use the action on a workbench or supply crate to walk over and open it on arrival. A stone pickaxe opens copper seams. Copper makes a sickle for cutting more rushes or herbs per harvest. Woodcutting, harvesting, and mining improve as you work. A crafting batch reserves supplies when work begins. Walk away to suspend it, then use **Resume** in the pack. Cancelling returns whole unworked inputs and collects finished items. Materials already worked into a partial item are spent.
 
 A felled fir leaves a stump. Select it and choose **Uproot stump** to collect one more timber and clear the spot. The journal saves both stages. Fir can regrow after the clearing has had time to recover.
 
@@ -75,7 +75,7 @@ Open **Spells** during a fight to see each spell’s target, range, action cost,
 
 The Traveler arrives in everyday clothes with an improvised blade. Aldric has mail, a sword, and years on the road. Help the carters to earn a drill and a padded coat, and craft a stone hatchet at a workbench. The padded coat gives +1 Armor Class, reduces outdoor pace by 20%, and costs one hex of movement per combat turn. Wear or remove it in the pack between fights. Lightly dressed villagers can outrun the Traveler in the coat. You can withdraw once you reach safety. Losing costs time and leaves you wounded, with the encounter’s consequences intact.
 
-A surviving witness or victim has to carry a complaint to the Westbank board. A filed complaint closes the public tool bench. The rope needed for the crossing stays available. Restitution can settle a theft or an assault for the town while residents still remember it. A recorded killing stays in the ledger.
+A surviving witness or victim has to carry a complaint to the Westbank board. A filed complaint closes the public tool bench. The rope needed for the crossing stays available. A witness who discovers a body after an earlier assault can request an inquiry. Residents keep moving and filing reports while the traveler rests. Restitution can settle a theft or an assault for the town. After a theft, it takes settling the complaint and apologizing to regain a little trust.
 
 At the Threefold shrine, Nera keeps river oaths, Brann watches over shared work, and the Last Witness remembers the dead. A favor can heal a wound or restore a spent spell slot. Blood debt leaves you with less health after resting until you keep vigil. A vigil cannot undo a killing. Look under **Oaths and omens** in the journal.
 

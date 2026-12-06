@@ -59,7 +59,7 @@ public sealed partial class Journey
         if (!CanUseCombatTrainingSite(site)) return false;
         bool drills = !training.Drilled;
         bool coat = !training.PaddedCoat && EarnedCartersCoat;
-        if (drills) UpdateResidentClock(1);
+        if (drills) AdvanceWorldTime(1);
         training = training with { Drilled = true, PaddedCoat = training.PaddedCoat || coat,
             CoatEquipped = coat ? true : training.CoatEquipped };
         Changed();

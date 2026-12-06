@@ -32,20 +32,19 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
       const row = document.createElement('li');
       const name = document.createElement('strong');
       name.textContent = good.name;
-      const count = document.createElement('span');
-      count.textContent = good.stock ? `${good.stock} on the stall · ${good.price}p each` : 'Sold out';
-      row.append(name, count);
-      if (good.id === 'bread' || good.id === 'herbs') {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.dataset.barter = good.id;
-        button.dataset.actionTone = 'storage';
-        button.disabled = !good.canBarter;
-        button.textContent = good.barter;
-        button.setAttribute('aria-label', `Trade for ${good.name} · ${good.barter}`);
-        button.onclick = () => barter(good.id);
-        row.append(button);
-      }
+      const detail = document.createElement('span');
+      detail.id = `market-${good.id}-detail`;
+      detail.textContent = !good.stock ? 'Sold out' : `${good.stock} on the stall · ${good.use}`;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.barter = good.id;
+      button.dataset.actionTone = 'storage';
+      button.disabled = !good.canBarter;
+      button.textContent = good.block || `Trade · ${good.barter}`;
+      button.setAttribute('aria-label', `Trade for ${good.name} · ${good.block || good.barter}`);
+      button.setAttribute('aria-describedby', detail.id);
+      button.onclick = () => barter(good.id);
+      row.append(name, detail, button);
       return row;
     }));
     if (focus) (stock.querySelector(`[data-barter="${CSS.escape(focus)}"]:enabled`) ?? dismiss).focus({ preventScroll: true });

@@ -32,7 +32,7 @@ public sealed partial class Journey
 
     public void HarvestNode(int id)
     {
-        if (CombatLocked || GetNode(id) is not Gathering { StumpCleared: false } node) return;
+        if (CombatLocked || IsIndoors || GetNode(id) is not Gathering { StumpCleared: false } node) return;
         var work = node.Work;
         if (activeWork != work && arrivalAction != work) Approach(work, node.At, node.Reach);
         repeatHarvest = work.Kind == ActionKind.Gather && (activeWork == work || arrivalAction == work);
@@ -62,16 +62,55 @@ public sealed partial class Journey
         return Math.Max(0, limit);
     }
 
-    static int CraftSteps(Recipe recipe) => recipe.Bench ? 2 : 1;
+    static int CraftSteps(Recipe recipe) => recipe.Station == CraftStation.Hand ? 1 : 2;
+    bool AtCraftStation(CraftStation station, bool includeClosedPublic = false) => station switch
+    {
+        CraftStation.Bench => !IsIndoors && NearBench(includeClosedPublic),
+        CraftStation.Fire => !IsIndoors && Campfires().Any(s => CanUse(s)),
+        _ => true,
+    };
+
+    IEnumerable<Structure> Campfires() => structures.Where(s => !s.Project && s.Recipe.Id == "campfire");
     ProgressiveCraft? CraftJobFor(int recipe) => crafts.TryGetValue(recipe, out var job) ? job : null;
     bool FerryRopeJobExists => crafts.ContainsKey(RecipeId("rope"));
+
+    static int RecoveryFrom(Item item) => item switch
+    {
+        Item.Bread => 2,
+        Item.RoastRabbit => 4,
+        Item.Dressing => 3,
+        _ => 0,
+    };
+
+    bool CanUseProvision => !CombatLocked && HeldResidentSite < 0 && Hp > 0 && Hp < DndEncounter.PlayerMaxHp;
+
+    public bool UseProvision(string item)
+    {
+        int index = Array.IndexOf(ItemIds, item);
+        var provision = (Item)index;
+        int recovery = RecoveryFrom(provision);
+        if (recovery == 0 || Count(provision) <= 0) return false;
+        if (!CanUseProvision)
+        {
+            Say("hint", "Use provisions while injured, outside combat and with your hands free.");
+            return false;
+        }
+        Cancel();
+        int recovered = Math.Min(recovery, DndEncounter.PlayerMaxHp - Hp);
+        Add(provision, -1);
+        Hp += recovered;
+        Changed();
+        string action = provision == Item.Dressing ? "You apply an herbal dressing." : $"You eat the {ItemNames[index].ToLowerInvariant()}.";
+        Say("store", $"{action} +{recovered} HP");
+        return true;
+    }
 
     public void Craft(string id) => CraftBatch(id, 1);
 
     public void CraftBatch(string id, int quantity)
     {
         int index = RecipeId(id);
-        if (CombatLocked || index < 0 || Recipes[index].Places || quantity <= 0) return;
+        if (CombatLocked || HeldResidentSite >= 0 || index < 0 || Recipes[index].Places || quantity <= 0) return;
         var work = new WorkTarget(ActionKind.Craft, index);
         if (activeWork == work || arrivalAction == work) return;
         var recipe = Recipes[index];
@@ -80,30 +119,36 @@ public sealed partial class Journey
             Say("hint", Has(recipe.Cost) ? "You already carry that tool or a full stack." : "Gather the materials listed in the recipe.");
             return;
         }
-        if (!recipe.Bench || NearBench())
+        if (AtCraftStation(recipe.Station))
         {
             Cancel();
             BeginCraft(work, quantity);
             return;
         }
 
-        var workshop = Vale.Sites[2];
-        var benches = structures.Where(s => !s.Project && s.Recipe.Id == "workbench")
-            .Select(s => (s.At, Reach: PlacementReach));
-        if (PublicBenchOpen) benches = benches.Append((workshop.At, workshop.Reach));
-        foreach (var bench in benches.OrderBy(s => Vector2.DistanceSquared(Player, s.At)))
+        if (IsIndoors)
         {
-            if (!RouteTo(work, nav.Approach(Player, bench.At, bench.Reach, Built, Blocks))) continue;
+            Say("hint", recipe.Station == CraftStation.Fire ? "Step outside to cook over a campfire." : "Step outside to reach a workbench.");
+            return;
+        }
+        var stations = recipe.Station == CraftStation.Fire
+            ? Campfires().Select(s => (s.At, Reach: PlacementReach))
+            : structures.Where(s => !s.Project && s.Recipe.Id == "workbench").Select(s => (s.At, Reach: PlacementReach));
+        if (recipe.Station == CraftStation.Bench && PublicBenchOpen) stations = stations.Append((Vale.Sites[2].At, Vale.Sites[2].Reach));
+        foreach (var station in stations.OrderBy(s => Vector2.DistanceSquared(Player, s.At)))
+        {
+            if (!RouteTo(work, nav.Approach(Player, station.At, station.Reach, Built, Blocks))) continue;
             requestedCrafts = quantity;
             return;
         }
-        Say("hint", PublicBenchOpen ? "You need a reachable workbench to make this tool." : WestbankBenchClosedReason);
+        Say("hint", recipe.Station == CraftStation.Fire ? "Build or reach a campfire to cook the rabbit." :
+            PublicBenchOpen ? "You need a reachable workbench to make this tool." : WestbankBenchClosedReason);
     }
 
     void BeginCraft(WorkTarget work, int quantity)
     {
         var recipe = Recipes[work.Id];
-        if (recipe.Bench && !NearBench()) return;
+        if (!AtCraftStation(recipe.Station)) return;
         if (!crafts.TryGetValue(work.Id, out var job))
         {
             int count = Math.Min(quantity, CraftLimit(recipe));
@@ -121,7 +166,7 @@ public sealed partial class Journey
     void CompleteCraft(WorkTarget work, double scheduledEnd)
     {
         var recipe = Recipes[work.Id];
-        if (!crafts.TryGetValue(work.Id, out var job) || (recipe.Bench && !NearBench())) return;
+        if (!crafts.TryGetValue(work.Id, out var job) || !AtCraftStation(recipe.Station)) return;
         var next = job.Advance(CraftSteps(recipe), 1);
         crafts[work.Id] = next;
         Changed();
@@ -147,11 +192,11 @@ public sealed partial class Journey
     public bool CancelCraft(string id)
     {
         int index = RecipeId(id);
-        if (CombatLocked || !crafts.TryGetValue(index, out var job)) return false;
+        if (CombatLocked || HeldResidentSite >= 0 || !crafts.TryGetValue(index, out var job)) return false;
         var recipe = Recipes[index];
-        if (recipe.Bench && !NearBench(includeClosedPublic: true))
+        if (!AtCraftStation(recipe.Station, includeClosedPublic: true))
         {
-            Say("hint", "Return to a workbench to cancel this batch.");
+            Say("hint", recipe.Station == CraftStation.Fire ? "Return to a campfire to cancel this batch." : "Return to a workbench to cancel this batch.");
             return false;
         }
         int steps = CraftSteps(recipe);
@@ -184,7 +229,7 @@ public sealed partial class Journey
         {
             if (item == null || item.Count <= 0 || item.Count > StackLimit) continue;
             int index = RecipeId(item.Recipe);
-            if (index < 0 || Recipes[index].Output is not Item output || output >= Item.Hatchet && item.Count > 1) continue;
+            if (index < 0 || Recipes[index].Output is not Item output || item.Count > PocketLimits[(int)output]) continue;
             int progress = Math.Clamp(item.Progress, 0, CraftSteps(Recipes[index]) * item.Count);
             crafts.TryAdd(index, new(item.Count, progress));
         }

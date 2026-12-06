@@ -61,13 +61,7 @@ public sealed partial class Journey
         ReleaseMovement();
         rollLock = strike = this.roll = 0;
 
-        EndResidentCharm(resident);
-        var witness = RecordAssaultWitness(resident, position, Player);
-        ScheduleWestbankReport(WestbankAssault, site, witness?.Site ?? site);
-        RecordFateDeed("assault", site);
-        resident.Assaulted = true;
-        resident.Trust = Math.Min(resident.Trust, -3);
-        Changed();
+        RecordResidentAssault(resident, position, Player);
 
         string name = ResidentShortName(site);
         string check = $"Athletics {attack} + {attackBonus} = {total} · {name}’s {defense.Name} {oppose} + {defense.Bonus} = {opposedTotal}.";

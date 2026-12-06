@@ -25,9 +25,10 @@ export function fieldPack(core, view, focusWorld) {
 
   function draw() {
     if (!tab || !data) return;
+    const focusedProvision = document.activeElement?.dataset.provision;
     pack.querySelector('.pack-pages').hidden = tab === 'structure';
     find('field-skills').hidden = tab !== 'craft';
-    find('field-resources').hidden = tab !== 'craft';
+    find('field-resources').hidden = tab !== 'craft' || context.room >= 0;
     find('field-structures').hidden = tab !== 'place' || data.placements.length === 0;
     if (tab === 'structure') {
       drawStructure();
@@ -39,9 +40,23 @@ export function fieldPack(core, view, focusWorld) {
       const row = document.createElement('li');
       const count = document.createElement('strong');
       count.textContent = item.count;
-      row.append(actionIcon(supplyIcons[item.id] ?? 'craft'), item.name, count);
+      row.append(actionIcon(supplyIcons[item.id] ?? (item.recovery ? 'hit-points' : 'craft')), item.name, count);
+      if (item.recovery > 0) {
+        const verb = item.id === 'dressing' ? 'Apply' : 'Eat';
+        const use = packButton(`${verb} · +${item.recovery} HP`, 'recovery', 'hit-points');
+        use.dataset.provision = item.id;
+        use.setAttribute('aria-label', `${verb} ${item.name}`);
+        use.disabled = !item.canUse;
+        use.title = item.canUse ? `Recover up to ${item.recovery} HP.` : 'Use outside combat when injured and with your hands free.';
+        use.onclick = () => core.UseProvision(item.id);
+        row.append(use);
+      }
       return row;
     }));
+    if (focusedProvision) {
+      const button = bag.querySelector(`[data-provision="${CSS.escape(focusedProvision)}"]:enabled`);
+      (button ?? find('pack-close')).focus({ preventScroll: true });
+    }
     if (tab === 'craft' && context.ownsPaddedCoat) {
       const row = document.createElement('li');
       const equipped = context.paddedCoatEquipped;
@@ -66,11 +81,16 @@ export function fieldPack(core, view, focusWorld) {
       return row;
     }));
     const focused = document.activeElement?.dataset;
-    recipes.replaceChildren(...data.recipes.filter(({ kind }) => kind === tab).map((recipe) => {
+    const availableRecipes = data.recipes.filter((recipe) => {
+      if (recipe.kind !== tab) return false;
+      const supply = recipe.id === 'roast-rabbit' ? 'rabbit' : recipe.id === 'dressing' ? 'cloth' : '';
+      return !supply || recipe.batch > 0 || data.inventory.some((item) => item.id === supply && item.count > 0);
+    });
+    recipes.replaceChildren(...availableRecipes.map((recipe) => {
       const row = document.createElement('li');
       const plan = tab === 'place';
       const product = recipe.id === 'rope' ? 'rope' : recipe.name;
-      let label = plan ? 'Plan ' + recipe.name : recipe.id === 'rope' ? recipe.name : 'Make ' + product;
+      let label = plan ? 'Plan ' + recipe.name : recipe.id === 'rope' || recipe.station === 'fire' ? recipe.name : 'Make ' + product;
       if (recipe.batch > 0) label = (recipe.progress >= recipe.workRequired ? 'Collect ' : 'Resume making ') + product;
       const button = packButton(label, plan ? 'build' : 'craft', plan ? 'build' : recipe.id === 'rope' ? 'rope' : 'craft');
       const cost = document.createElement('small');
@@ -112,9 +132,9 @@ export function fieldPack(core, view, focusWorld) {
         actions.append(button, batch);
         row.append(actions);
       } else row.append(button);
-      if (recipe.station === 'bench') {
+      if (recipe.station === 'bench' || recipe.station === 'fire') {
         const label = document.createElement('small');
-        label.textContent = 'At a workbench';
+        label.textContent = recipe.station === 'bench' ? 'At a workbench' : 'At a campfire';
         row.append(label);
       }
       return row;
@@ -139,12 +159,16 @@ export function fieldPack(core, view, focusWorld) {
     const rows = data.placements.map((structure) => {
       const row = document.createElement('li');
       const { tone, icon } = structure.project ? { tone: 'build', icon: 'build' } : structureCue(structure.slot);
-      const label = (structure.project ? 'Review ' + structure.name + ' plan' : 'Visit ' + structure.name)
+      const review = structure.project || structure.slot !== 'crate';
+      const label = (review ? `Review ${structure.name}${structure.project ? ' plan' : ''}` : `Visit ${structure.name}`)
         + ' · Hex ' + structure.q + ', ' + structure.r;
       const button = packButton(label, tone, icon);
       button.onclick = () => {
-        if (!structure.project) core.VisitPlacement(structure.id);
-        openStructure(structure.id);
+        if (review) openStructure(structure.id);
+        else {
+          close();
+          core.VisitPlacement(structure.id);
+        }
         focusWorld();
       };
       row.append(button);
@@ -256,6 +280,13 @@ export function fieldPack(core, view, focusWorld) {
     remove.onclick = () => core.Remove(structure.id);
     row.append(remove);
     recipes.append(row);
+    if (!reachable) {
+      const visit = packButton('Walk over', 'movement', 'movement');
+      visit.onclick = () => { close(); focusWorld(); core.ManagePlacement(structure.id); };
+      const row = document.createElement('li');
+      row.append(visit);
+      recipes.prepend(row);
+    }
     find('field-note').textContent = reachable
       ? structure.slot === 'crate' ? 'Move one item or as much of the stack as space allows.' : 'Dismantling returns the construction materials.'
       : 'Move closer to use this structure.';

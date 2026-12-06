@@ -69,6 +69,32 @@ static class WestbankJusticeChecks
         caught.Craft("hatchet");
         Tick(caught, 180);
         check(Count(caught, "hatchet") == 1, "the original bench reopens for tool-making after restitution");
+        var reconciled = At(caught, caught.ResidentPosition(Mara));
+        check(Choose(reconciled, "apologize") is { Code: "apology-accepted", State: { Disposition: "wary", Trust: -1 } } &&
+            State(Restore(Capture(reconciled)), Mara).Trust == -1,
+            "paying restitution and acknowledging the theft can reopen wary conversation, and repair survives a reload");
+
+        var sheltered = Restore(Capture(Fixture(1)) with { Hp = 7 });
+        Choose(sheltered, "steal");
+        Choose(sheltered, "apologize");
+        var oldApology = Capture(sheltered);
+        oldApology = oldApology with
+        {
+            Residents = oldApology.Residents with
+            {
+                Entries = oldApology.Residents.Entries.Select(entry =>
+                    entry.Site == Mara ? entry with { Trust = 0 } : entry).ToArray(),
+            },
+        };
+        sheltered = At(Restore(oldApology), Journey.Doorways[0].Approach);
+        check(State(sheltered, Mara) is { Disposition: "hostile", Trust: -2 } && !Reports(sheltered).Single().Filed,
+            "loading a pending dispute preserves its practical consequence even if an older apology had reset trust");
+        check(sheltered.VisitDoor(0) && sheltered.ShortRest() && sheltered.IsIndoors && Reports(sheltered).Single().Filed,
+            "a resident walks to report an offense while the traveler rests in a room");
+        sheltered = At(Restore(Capture(sheltered) with { Room = null }), Vale.Sites[Notice].Approach);
+        sheltered.Visit(Notice);
+        check(Reports(sheltered).Single().Settled && State(sheltered, Mara).Trust == -1,
+            "acknowledgment before restitution has the same result as restitution before acknowledgment");
 
         var lethal = Fixture(2);
         var witness = new Vector2(-8.3f, 1.6f);
@@ -91,5 +117,44 @@ static class WestbankJusticeChecks
         unwitnessed.ResidentCombatResolved(Mara, true, true);
         check(Reports(unwitnessed).Length == 0 && !State(unwitnessed, Torren).WitnessedKilling,
             "a distant surviving resident cannot claim to have seen a killing");
+
+        var discovered = Capture(unwitnessed);
+        var linkedDeath = Restore(discovered with
+        {
+            Residents = discovered.Residents with
+            {
+                Entries = discovered.Residents.Entries.Select(entry =>
+                    entry.Site == Torren ? entry with { WitnessedAssault = true, WitnessedOutcome = "none" } : entry).ToArray(),
+                Reports = [new(Mara, Torren, "assault", unwitnessed.ResidentTimeHours, Filed: true)],
+            },
+        });
+        linkedDeath.SetResidentCombatPosition(Torren, witness);
+        linkedDeath.AdvanceResidentSocial();
+        check(State(linkedDeath, Torren) is { ViolenceMemory: "killing-suspected", WitnessedKilling: false } &&
+            Reports(linkedDeath).Any(report => report is { Crime: "death-inquiry", Filed: false }),
+            "a resident who saw the assault and later discovers the body reports an inquiry rather than claiming eyewitness evidence");
+        linkedDeath = Restore(Capture(linkedDeath));
+        Tick(linkedDeath, 1860);
+        linkedDeath = At(linkedDeath, Vale.Sites[Notice].Approach);
+        unspent = Count(linkedDeath, "stone");
+        linkedDeath.Visit(Notice);
+        check(Reports(linkedDeath).Any(report => report is { Crime: "death-inquiry", Filed: true, Settled: false }) &&
+            Count(linkedDeath, "stone") == unspent && Town(linkedDeath).Jobs.Any(job =>
+                job.Id == "westbank-justice" && job.Detail.Contains("calls for an inquiry")),
+            "a filed inquiry keeps the death on the record without taking stone for its related assault");
+
+        var pending = Fixture(2);
+        var pendingSave = Capture(pending);
+        pending = Restore(pendingSave with
+        {
+            Residents = pendingSave.Residents with
+            {
+                Reports = [new(Mara, Torren, "assault", pending.ResidentTimeHours)],
+            },
+        });
+        pending.ResidentCombatResolved(Torren, true, true);
+        check(Reports(Restore(Capture(pending))).Any(report => report is
+            { Crime: "assault", Victim: Mara, Reporter: Mara, Filed: false }),
+            "a living victim can still deliver their own complaint if the assigned witness dies first");
     }
 }

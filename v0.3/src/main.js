@@ -63,7 +63,7 @@ const legacyCombatCues = new Set(['swing', 'hit', 'hurt', 'defeat']);
 const combatManeuvers = new Set(['dash', 'dodge', 'disengage', 'stand']);
 let lastHud = '', lastObjective = '', lastWork = -1;
 let packOpened = false;
-let townContext, trackedJob;
+let townContext, trackedJob, benchRestriction = '';
 let nearby, nearbySignature = '', nextNearby = 0;
 let life, lifePollAt = 0, heardLivingAt = 0, nextLivingStep = 0, nextWildlifeCue = 0;
 let lastLivingId, lastLivingClip, pendingListener;
@@ -292,8 +292,9 @@ function worldSoundAt(point) {
 }
 
 function sayLiving(person, now, subtitle = false, event) {
-  const line = livingLine(person.actor, event, lastLivingClip);
-  if (subtitle) showStatus(`${person.actor.name} · ${line?.text ?? person.actor.background}`, 5000);
+  const line = livingLine(person.actor, event, lastLivingClip, life);
+  const detail = [person.actor.activity, person.actor.condition].filter(Boolean).join(' · ');
+  if (subtitle) showStatus(`${person.actor.name} · ${line?.text ?? (detail || person.actor.background)}`, 5000);
   if (!line) return;
   lastLivingId = person.actor.id;
   lastLivingClip = line.clip;
@@ -308,7 +309,7 @@ function refreshLiving(force = false, fresh = false) {
   lifePollAt = now + 290;
   life = JSON.parse(core.LivingVale());
   view.livingCast.update(life);
-  view.townSites.get(34)?.setStock(life.goods);
+  view.townSites.get(34)?.setStock(life.goods, life.commonLoafReserved);
   marketPanel?.update(life);
   const occurrences = new Map();
   for (const event of life.events) {
@@ -320,12 +321,14 @@ function refreshLiving(force = false, fresh = false) {
     seenLivingEvents.add(key);
     if (fresh || life.hours - event.hour > .048) continue;
     view.livingCast.moveWare(event, life, state, view.river.reduced.matches);
-    const trader = view.livingCast.people.get(event.actor);
-    if (event.good && life.marketOpen && state.room < 0 && !dialoguePanel.active && !campaignPanel.active) {
+    const speaker = view.livingCast.people.get(event.kind === 'purchase' || event.kind === 'barter' ? 'trader' : event.actor);
+    if (event.good && ['delivery', 'purchase', 'barter'].includes(event.kind) && life.marketOpen && state.room < 0 &&
+        !dialoguePanel.active && !campaignPanel.active) {
       const location = { x: life.marketX, z: life.marketZ };
       sound.playWorldCue('trade', { ...worldSoundAt(location), gain: .72 });
-      if (trader?.actor.visible && now >= heardLivingAt && worldSoundAt(location).distance < 9)
-        sayLiving(trader, now, false, event);
+      if (speaker?.actor.visible && now >= heardLivingAt && worldSoundAt(location).distance < 9 &&
+          livingLine(speaker.actor, event, '', life))
+        sayLiving(speaker, now, false, event);
     }
   }
   while (seenLivingEvents.size > 96) seenLivingEvents.delete(seenLivingEvents.values().next().value);
@@ -366,7 +369,8 @@ function updateLifeAudio(now) {
     } else if (state.planned === 0) pendingListener = undefined;
   }
   if (sound.muted || sound.speaking || now < heardLivingAt || keys.has('ShiftLeft') || keys.has('ShiftRight')) return;
-  const near = neighbors.find(({ person, distance }) => distance < 8 && person.actor.id !== lastLivingId && livingLine(person.actor));
+  const near = neighbors.find(({ person, distance }) => distance < 8 && person.actor.id !== lastLivingId &&
+    livingLine(person.actor, undefined, '', life));
   if (near) sayLiving(near.person, now);
 }
 
@@ -481,10 +485,11 @@ function refreshTown(force = false) {
 let worldContext;
 function refreshWorld(force = false) {
   refreshLoot(force);
-  const context = [state.worldRevision, state.near, state.nearPlacement, state.heldResident].join(',');
+  const context = [state.worldRevision, state.near, state.nearPlacement, state.heldResident, state.health, state.combatRevision].join(',');
   if (!force && context === worldContext) return;
   worldContext = context;
   world = JSON.parse(core.World());
+  benchRestriction = core.BenchRestriction();
   view.syncWorld(world, force);
   field.update(world, state);
 }
@@ -525,7 +530,7 @@ function targetInfo(hit) {
     return { name: actor.name, detail: `${actor.role} · ${actor.activity}`, action: 'Listen', tone: 'conversation', icon: 'talk' };
   }
   if (hit?.guard && town?.campaign?.sentinelReleased) return null;
-  return describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site), town?.sites);
+  return describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site), town?.sites, benchRestriction);
 }
 function combatTarget(hit) {
   return encounter?.residentSite >= 0 ? hit?.site === encounter.residentSite : hit?.guard;
@@ -621,15 +626,15 @@ function interact() {
     if (combatTarget(selected)) core.CombatAction('attack');
     return;
   }
-  if (field.placing) return;
+  if (!canInteractNearby()) return;
   if (state.heldResident >= 0) { core.ReleaseResidentHold(); return; }
   if (!selected) {
     if (!interactNearby()) core.Act();
     return;
   }
   const info = targetInfo(selected);
-  if (!info?.action || info.disabled) return;
-  useTarget(selected, info);
+  if (info?.action && !info.disabled) useTarget(selected, info);
+  else interactNearby();
 }
 function useTarget(hit, info) {
   if (pointer) {
@@ -649,18 +654,20 @@ function useTarget(hit, info) {
   } else if (hit.guard) {
     if (info.action === 'Strike') core.Attack();
     else core.Go(state.guardX, state.guardZ);
-  } else if (hit.site === 2 && state.objective !== 2) {
-    field.open('craft');
   } else if (hit.site !== undefined) {
     core.Visit(hit.site);
   } else if (hit.nodeId !== undefined) {
     core.HarvestNode(hit.nodeId);
   } else if (hit.placementId !== undefined) {
-    const id = hit.placementId;
-    core.VisitPlacement(id);
-    if (info.action !== 'Rest' && !world.placements.find((placement) => placement.id === id)?.project)
-      field.openStructure(id);
+    core.VisitPlacement(hit.placementId);
   }
+}
+function openWorkplace(id) {
+  clearTarget();
+  keys.clear();
+  core.ReleaseMovement();
+  if (id === undefined) field.open('craft');
+  else field.openStructure(id);
 }
 function syncSound() {
   el('sound-label').textContent = sound.muted ? 'Enable sound' : 'Mute sound';
@@ -821,13 +828,7 @@ addEventListener('keydown', (e) => {
   if (e.target.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space')) return;
   const act = {
     KeyE: interact,
-    KeyF: () => {
-      if (!canInteractNearby()) return;
-      if (state.heldResident >= 0) { core.ReleaseResidentHold(); return; }
-      const info = targetInfo(selected);
-      if (info?.action && !info.disabled) interact();
-      else interactNearby();
-    },
+    KeyF: interact,
     KeyQ: () => {
       if (!mouse || field.placing) return;
       const hit = view.pick(mouse.x, mouse.y);
@@ -997,7 +998,10 @@ function usePointer(event, act, press) {
   if (targetKey(hit)) {
     selectTarget(hit);
     const immediate = hit.doorId !== undefined || hit.lootId !== undefined || hit.roomAction;
-    if ((act || immediate) && (!manual || hit.guard)) interact();
+    if ((act || immediate) && (!manual || hit.guard)) {
+      const info = targetInfo(hit);
+      if (info?.action && !info.disabled) useTarget(hit, info);
+    }
     return;
   }
   if (manual) return;
@@ -1095,6 +1099,8 @@ function frame(now) {
       else if (type === 'life-bell-echo') sound.cue('bell', { delay: 0.68 });
       else if (type === 'council') openCampaign(Number(text));
       else if (type === 'market') openMarket();
+      else if (type === 'recipes') openWorkplace();
+      else if (type === 'structure') openWorkplace(Number(text));
       else if (type === 'warn' && encounter?.residentSite < 0) {
         sound.cue(type);
         combatUI.setVoiceCaption(`${sentinelVoice.speaker}: “${sentinelVoice.text}”`);

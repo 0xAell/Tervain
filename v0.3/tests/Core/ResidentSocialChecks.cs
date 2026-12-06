@@ -103,8 +103,10 @@ static class ResidentSocialChecks
         var caught = Fixture(1);
         check(Choose(caught, "steal") is { Code: "theft-caught", State: { Disposition: "hostile", HasProperty: false } } &&
             Choose(caught, "persuade").Code == "not-available" &&
-            Choose(caught, "apologize") is { Code: "apology-accepted", State.Disposition: "neutral" } &&
-            Choose(caught, "apologize").Code == "not-available", "being caught closes ordinary social options until a limited apology");
+            Choose(caught, "apologize") is { Code: "apology-accepted", State.Disposition: "hostile" } &&
+            Choose(caught, "persuade").Code == "not-available" &&
+            Choose(caught, "apologize").Code == "not-available",
+            "the resident hears an apology but keeps their distance until the theft complaint is resolved");
 
         var old = Restore(Capture(Fixture(1)) with { Version = 6, Residents = null, Town = null, TalkChecks = [new(Mara, 14)] });
         check(Choose(old, "check") is { Code: "checked", Roll: { Skill: "Insight", Roll: 14, Modifier: 1, Total: 15 } } &&

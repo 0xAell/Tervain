@@ -11,7 +11,7 @@ public static partial class Bridge
 {
     static Journey game = new();
     public static void Main() { }
-    [JSExport] public static string Version() => "0.3.24";
+    [JSExport] public static string Version() => "0.3.25";
     [JSExport] public static double RiverCenter(double z) => Vale.RiverX((float)z);
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
@@ -61,11 +61,13 @@ public static partial class Bridge
     [JSExport] public static double WaterDepth(double x, double z, bool built) =>
         Vale.WaterDepth(new((float)x, (float)z), built);
     [JSExport] public static string World() => game.ReadWorld();
+    [JSExport] public static string BenchRestriction() => game.BenchRestriction;
     [JSExport] public static string LivingVale() => game.ReadLivingVale();
     [JSExport] public static double LivingSurface(double x, double z) => game.LivingSurface(new((float)x, (float)z));
     [JSExport] public static double LivingStep(double x, double z, double toX, double toZ) =>
         game.LivingStep(new((float)x, (float)z), new((float)toX, (float)toZ));
     [JSExport] public static bool Barter(string good) => game.BarterLivingVale(good);
+    [JSExport] public static bool UseProvision(string item) => game.UseProvision(item);
     [JSExport] public static bool WaitAtMarket() => game.WaitAtLivingMarket();
     [JSExport] public static string Scenery() => ValeScenery.Read();
     [JSExport]
@@ -79,6 +81,7 @@ public static partial class Bridge
     [JSExport] public static void VisitNode(int id) => game.VisitNode(id);
     [JSExport] public static void HarvestNode(int id) => game.HarvestNode(id);
     [JSExport] public static void VisitPlacement(int id) => game.VisitPlacement(id);
+    [JSExport] public static void ManagePlacement(int id) => game.VisitPlacement(id, manage: true);
     [JSExport] public static bool CanUsePlacement(int id) => game.CanUsePlacement(id);
     [JSExport] public static void Craft(string id) => game.Craft(id);
     [JSExport] public static void CraftBatch(string id, int quantity) => game.CraftBatch(id, quantity);

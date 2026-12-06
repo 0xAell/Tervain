@@ -11,11 +11,13 @@ public sealed record SavedWestbankReport(int Victim, int Reporter, string Crime,
 public sealed partial class Journey
 {
     const string WestbankTheft = "theft", WestbankAssault = "assault", WestbankKilling = "killing";
+    const string WestbankDeathInquiry = "death-inquiry";
     const int ReportToWestbankPlan = 7;
     const double WalkOffShockHours = .22;
     readonly List<SavedWestbankReport> westbankReports = [];
 
     static bool OpenWestbankReport(SavedWestbankReport report) => report.Filed && !report.Settled;
+    static bool IsFatalReport(SavedWestbankReport report) => report.Crime is WestbankKilling or WestbankDeathInquiry;
     bool PublicBenchOpen => !westbankReports.Any(OpenWestbankReport) && !SocialResident(5).Dead;
     bool HasWestbankJusticeNotice => westbankReports.Any(OpenWestbankReport);
 
@@ -25,14 +27,20 @@ public sealed partial class Journey
 
     static int RestitutionStone(SavedWestbankReport report) => report.Crime == WestbankAssault ? 2 : 1;
     SavedWestbankReport DueRestitution => westbankReports.FirstOrDefault(report =>
-        OpenWestbankReport(report) && report.Crime != WestbankKilling);
+        OpenWestbankReport(report) && !IsFatalReport(report) &&
+        !(report.Crime == WestbankAssault && westbankReports.Any(fatal =>
+            fatal.Victim == report.Victim && IsFatalReport(fatal) && OpenWestbankReport(fatal))));
+
+    SavedWestbankReport TheftComplaint(int victim) => westbankReports.FirstOrDefault(report =>
+        report.Victim == victim && report.Crime == WestbankTheft);
 
     string DescribeWestbankCrime(SavedWestbankReport report)
     {
-        string victim = report.Victim == 5 ? "Torren" : "Mara";
+        string victim = ResidentShortName(report.Victim);
         return report.Crime switch
         {
             WestbankKilling => $"The notice names {victim}’s killing. Stones and apologies cannot settle it. Essential crossings and aid stay open.",
+            WestbankDeathInquiry => $"{ResidentShortName(report.Reporter)} saw the assault and later found {victim} dead. The notice calls for an inquiry. The ferrymen are holding their tools, but the crossing and aid stay open.",
             WestbankAssault => $"Compensate {victim}’s household with two stone. The notice will record payment. Anyone who saw the attack will still remember it.",
             _ => $"Leave one stone to settle the complaint for trying to steal from {victim}. The notice will record payment.",
         };
@@ -47,10 +55,10 @@ public sealed partial class Journey
         {
             var open = westbankReports.Where(OpenWestbankReport).ToArray();
             if (open.Length == 0) return "The record keeps the original complaint and the restitution paid.";
-            var killing = open.FirstOrDefault(report => report.Crime == WestbankKilling);
-            if (killing != null && DueRestitution is { } otherComplaint)
-                return "The killing stays on the record. A separate complaint can be settled here. " + DescribeWestbankCrime(otherComplaint);
-            return DescribeWestbankCrime(killing ?? open[0]);
+            var death = open.FirstOrDefault(IsFatalReport);
+            if (death != null && DueRestitution is { } otherComplaint)
+                return DescribeWestbankCrime(death) + " A separate complaint can be settled here. " + DescribeWestbankCrime(otherComplaint);
+            return DescribeWestbankCrime(death ?? open[0]);
         }
     }
 
@@ -78,6 +86,7 @@ public sealed partial class Journey
         int index = westbankReports.IndexOf(due);
         westbankReports[index] = due with { Settled = true };
         if (due.Crime == WestbankAssault) RecordFateDeed("restitution", due.Victim);
+        if (due.Crime == WestbankTheft) RepairTrustAfterTheft(SocialResident(due.Victim));
         Say("hint", PublicBenchOpen
             ? "Restitution entered. The ferrymen have reopened their bench."
             : "Restitution entered. The other restrictions still stand.");
@@ -91,6 +100,19 @@ public sealed partial class Journey
             westbankReports.Any(report => report.Victim == victim && report.Crime == crime)) return;
         westbankReports.Add(new(victim, reporter, crime, ResidentTimeHours + WalkOffShockHours));
         Dirty = true;
+    }
+
+    void KeepOutstandingComplaints(int deadReporter)
+    {
+        for (int i = 0; i < westbankReports.Count; i++)
+        {
+            var report = westbankReports[i];
+            if (report.Filed || report.Reporter != deadReporter || report.Victim == deadReporter ||
+                IsFatalReport(report) || SocialResident(report.Victim).Dead) continue;
+            // A survivor can still tell the board what happened to them.
+            westbankReports[i] = report with { Reporter = report.Victim };
+            Dirty = true;
+        }
     }
 
     bool ResidentWillReport(int site) => !CombatLocked && westbankReports.Any(report =>
@@ -143,15 +165,16 @@ public sealed partial class Journey
     void DiscoverWestbankKilling(ResidentState witness)
     {
         if (witness.Condition != "well" || !witness.WitnessedAssault ||
-            witness.WitnessedOutcome is KillingWitnessed or KillingSuspected) return;
+            witness.WitnessedOutcome == KillingWitnessed) return;
         var victim = SocialResident(witness.Site == 5 ? 6 : 5);
-        if (!victim.Dead) return;
+        if (!victim.Dead || westbankReports.Any(report => report.Victim == victim.Site && IsFatalReport(report))) return;
         Vector2 from = ResidentPosition(witness.Site), body = ResidentPosition(victim.Site);
         if (Vector2.DistanceSquared(from, body) > AssaultWitnessDistance * AssaultWitnessDistance ||
             !Vale.CombatLineOfSight(from, body, Built, Blocks)) return;
         // Someone who saw the assault can connect it to the later death. They still cannot claim to have seen the killing.
         witness.WitnessedOutcome = KillingSuspected;
         witness.Trust = Math.Min(witness.Trust, -4);
+        ScheduleWestbankReport(WestbankDeathInquiry, victim.Site, witness.Site);
         Dirty = true;
     }
 
@@ -168,21 +191,28 @@ public sealed partial class Journey
                     ScheduleWestbankReport(WestbankAssault, other, resident.Site);
                 else if (resident.Assaulted && !resident.Dead)
                     ScheduleWestbankReport(WestbankAssault, resident.Site, resident.Site);
-                if (!resident.Apologized && resident.Rolls.TryGetValue("steal", out var theft) && !theft.Success)
+                if (resident.Rolls.TryGetValue("steal", out var theft) && !theft.Success)
                     ScheduleWestbankReport(WestbankTheft, resident.Site, resident.Site);
             }
-            return;
         }
-        foreach (var report in saved)
+        foreach (var report in saved ?? [])
         {
             if (report == null || !IsResident(report.Victim) || !IsResident(report.Reporter) ||
-                report.Crime is not (WestbankTheft or WestbankAssault or WestbankKilling) || !double.IsFinite(report.ReportAt) ||
+                report.Crime is not (WestbankTheft or WestbankAssault or WestbankKilling or WestbankDeathInquiry) ||
+                !double.IsFinite(report.ReportAt) ||
                 westbankReports.Any(existing => existing.Victim == report.Victim && existing.Crime == report.Crime)) continue;
             westbankReports.Add(report with
             {
                 ReportAt = Math.Clamp(report.ReportAt, 0, ResidentTimeHours + 1),
-                Settled = report.Filed && report.Settled && report.Crime != WestbankKilling,
+                Settled = report.Filed && report.Settled && !IsFatalReport(report),
             });
+        }
+        // Older apologies could reset trust while the report was still pending.
+        foreach (var resident in socialResidents)
+        {
+            if (resident.Dead) KeepOutstandingComplaints(resident.Site);
+            if (TheftComplaint(resident.Site) is { Settled: false })
+                resident.Trust = Math.Min(resident.Trust, -2);
         }
     }
 }

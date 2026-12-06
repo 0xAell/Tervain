@@ -271,7 +271,7 @@ public sealed partial class Journey
         Player = Vale.NearestStandable(Vale.Arrival, Built, Blocks);
         Hp = legacy ? DndEncounter.PlayerMaxHp : wasDead ? 1 : 4;
         EndCombatAtCurrentPosition();
-        if (!legacy) UpdateResidentClock(wasDead ? 8 : 4);
+        if (!legacy) AdvanceWorldTime(wasDead ? 8 : 4);
         Say("recover", legacy ? "The retry begins beside the ferry road." : wasDead
             ? "The river lends back a breath. You return to the landing with 1 HP. Eight hours have passed."
             : "You come round at the landing four hours later, badly hurt. What happened in the fight still stands.");

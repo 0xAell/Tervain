@@ -22,7 +22,7 @@ public sealed partial class Journey
     readonly BitCraft.WasdDirection wasd = new();
     readonly BitCraft.PlayerActionState<WorkTarget> workAction = new();
     List<Vector2> route = [];
-    int next;
+    int next, residentApproachRetries;
     WorkTarget? arrivalAction;
     WorkTarget? activeWork => workAction.Current;
     double simulationTime;
@@ -133,20 +133,18 @@ public sealed partial class Journey
     }
     public bool CanReachSite(int site) => !IsIndoors && site >= 0 && site < Vale.Sites.Length &&
         Vale.InReach(Player, ResidentPosition(site), Vale.Sites[site].Reach, Built, Blocks);
+    public string BenchRestriction => PublicBenchOpen ? "" : WestbankBenchClosedReason;
     public void Visit(int i)
     {
         if (CombatLocked || i < 0 || i >= Vale.Sites.Length) return;
+        if (HeldResidentSite >= 0) { Say("hint", "Release your hold first."); return; }
         if (IsIndoors) { ApproachRoomAction(RoomStands.Length + i, 0); return; }
         var s = Vale.Sites[i];
         var target = new WorkTarget(ActionKind.Site, i);
         if (IsResident(i))
         {
-            var at = ResidentPosition(i);
-            var approach = at + (s.Approach - s.At);
-            if (!Vale.InReach(Player, at, s.Reach, Built, Blocks)
-                && Vale.InReach(approach, at, s.Reach, Built, Blocks)
-                && RouteTo(target, nav.Route(Player, approach, Built, Blocks))) return;
-            Approach(target, at, s.Reach);
+            residentApproachRetries = 2;
+            ApproachResident(target);
             return;
         }
         // Prefer the dressed approach at a landmark, then fall back to any open neighboring hex.
@@ -154,6 +152,16 @@ public sealed partial class Journey
             && Vale.InReach(s.Approach, s.At, s.Reach, Built, Blocks)
             && RouteTo(target, nav.Route(Player, s.Approach, Built, Blocks))) return;
         Approach(target, s.At, s.Reach);
+    }
+    void ApproachResident(WorkTarget target)
+    {
+        var site = Vale.Sites[target.Id];
+        var at = ResidentPosition(target.Id);
+        var approach = at + (site.Approach - site.At);
+        if (!Vale.InReach(Player, at, site.Reach, Built, Blocks)
+            && Vale.InReach(approach, at, site.Reach, Built, Blocks)
+            && RouteTo(target, nav.Route(Player, approach, Built, Blocks))) return;
+        Approach(target, at, site.Reach);
     }
     bool RouteTo(WorkTarget target, List<Vector2> path)
     {
@@ -213,6 +221,15 @@ public sealed partial class Journey
             case ActionKind.Site:
                 var s = Vale.Sites[target.Id];
                 if (Vale.InReach(Player, ResidentPosition(target.Id), s.Reach + .02f, Built, Blocks)) BeginSite(target.Id);
+                else if (IsResident(target.Id))
+                {
+                    if (residentApproachRetries > 0)
+                    {
+                        residentApproachRetries--;
+                        ApproachResident(target);
+                    }
+                    else Say("hint", $"{s.Name} has moved on. Approach again when they stop.");
+                }
                 break;
             case ActionKind.Gather:
             case ActionKind.Uproot:
@@ -223,8 +240,9 @@ public sealed partial class Journey
                 BeginCraft(target, requestedCrafts);
                 break;
             case ActionKind.Placed:
+            case ActionKind.ManagePlacement:
                 var structure = GetPlacement(target.Id);
-                if (CanUse(structure)) UseStructure(structure);
+                if (CanUse(structure)) UseStructure(structure, target.Kind == ActionKind.ManagePlacement);
                 break;
             case ActionKind.Loot:
                 TakeLoot(target.Id);
@@ -279,11 +297,16 @@ public sealed partial class Journey
             Speak(i, "Torren", line, clip);
             return;
         }
+        if (i == 2 && ObjectiveSite != 2)
+        {
+            if (PublicBenchOpen) Say("recipes", "");
+            else Say("hint", BenchRestriction);
+            return;
+        }
         var text = i switch
         {
             0 when Timber > 0 || Built => "There is more timber at the marked stands and driftwood piles.",
             1 when Rush > 0 || Rope || Built => "Look along the banks for more bundles of rushes.",
-            2 when Rope || Built => "The rope is already braided.",
             2 when Rush == 0 && !FerryRopeJobExists => "The ferryman braids his rope from river rushes.",
             3 when Built => "The timbers hold. Rillford lies across the river.",
             3 when Timber == 0 || !Rope => "Fit the crossing with timber and braided rope.",
@@ -469,7 +492,7 @@ public sealed partial class Journey
     {
         if (!NearLivingMarket || CombatLocked || HeldResidentSite >= 0) return false;
         Cancel();
-        UpdateResidentClock(1);
+        AdvanceWorldTime(1);
         Changed();
         return true;
     }

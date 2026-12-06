@@ -68,7 +68,7 @@ export function resourceCue(node) {
 const structures = {
   crate: cue('Open storage', 'storage', 'storage'),
   bench: cue('Use workbench', 'craft', 'craft'),
-  campfire: cue('Rest', 'recovery', 'camp'),
+  campfire: cue('Short rest', 'recovery', 'camp'),
   fence: cue('Manage fence', 'build', 'build'),
 };
 
@@ -90,7 +90,7 @@ export function projectStatus(structure, inventory) {
   };
 }
 
-export function describeTarget(hit, state, world, siteName, activity = () => '', townSites = []) {
+export function describeTarget(hit, state, world, siteName, activity = () => '', townSites = [], benchRestriction = '') {
   if (!targetKey(hit)) return null;
   if (hit.guard) {
     if (!state.built || state.guardHealth <= 0) return null;
@@ -135,11 +135,14 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
     return {
       name: structure.name,
       detail: structure.slot === 'crate' ? (count ? count + (count === 1 ? ' item stored' : ' items stored') : 'Empty')
-        : structure.slot === 'campfire' ? 'Recover health' : '',
+        : structure.slot === 'campfire' ? 'Spend a Hit Die to heal. Long rest is in the journal.' : '',
       ...structureCue(structure.slot),
     };
   }
   const site = hit.site;
+  if (site === 2 && state.objective !== 2 && benchRestriction) {
+    return { name: siteName(site), detail: benchRestriction, ...cue('Workbench closed', 'craft', 'craft'), disabled: true };
+  }
   const landmark = townSites.find((entry) => entry.site === site);
   if (landmark) {
     const [tone, icon] = townCues[site] ?? campaignCues[landmark.slot] ?? ['insight', 'inspect'];

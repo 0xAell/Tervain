@@ -15,6 +15,7 @@ const wareDisplays = {
   bread: { x: -.38, z: .18, scale: .57 }, rabbit: { x: .38, z: .18, scale: .34 },
   herbs: { x: -.38, z: -.25, scale: .58 }, cloth: { x: .38, z: -.25, scale: .51 },
 };
+const commonLoaf = { x: 0, z: .32 };
 
 function ware(kind) {
   const object = new T.Group();
@@ -70,19 +71,27 @@ export function makeValeMarket() {
   }
   const shelf = new Map();
   for (const [kind, { x, z, scale }] of Object.entries(wareDisplays)) {
-    box(tables, 'WoodLight', x, counterY + .017, z, .70, .034, .40);
+    box(tables, 'WoodLight', x, counterY + .017, z, .62, .034, .40);
     const items = Array.from({ length: 6 }, (_, index) => {
       const item = ware(kind);
       item.scale.setScalar(scale);
       item.rotation.y = Math.PI + (index % 2 ? -.10 : .10);
       const base = new T.Box3().setFromObject(item).min.y;
-      item.position.set(x + (index % 3 - 1) * .23, trayY - base, z + (index < 3 ? .095 : -.095));
+      item.position.set(x + (index % 3 - 1) * .19, trayY - base, z + (index < 3 ? .095 : -.095));
       item.visible = false;
       object.add(item);
       return item;
     });
     shelf.set(kind, items);
   }
+  // A loaf put aside by the baker remains at the front of the counter for Ruth to collect.
+  const reservedLoaf = ware('bread');
+  reservedLoaf.scale.setScalar(.46);
+  reservedLoaf.rotation.y = Math.PI / 2;
+  box(tables, 'Linen', commonLoaf.x, counterY + .017, commonLoaf.z, .125, .034, .14);
+  reservedLoaf.position.set(commonLoaf.x, trayY - new T.Box3().setFromObject(reservedLoaf).min.y, commonLoaf.z);
+  reservedLoaf.visible = false;
+  object.add(reservedLoaf);
   // The fixture hangs in front of the corner post, with a short timber bracket under the canopy.
   beam(timber, 'WoodDark', [.79, 1.73, .38], [.79, 1.73, .61], .061);
   beam(timber, 'IronDark', [.79, 1.73, .61], [.79, 1.58, .61], .024);
@@ -90,9 +99,10 @@ export function makeValeMarket() {
   object.add(timber, canopy, tables);
   return {
     object, lamp: light, batches: [timber, canopy, tables], radius: 1.07, bounds: [1.96, 2.35, 1.38],
-    setStock(goods) {
+    setStock(goods, commonLoafReserved) {
       for (const { id, stock } of goods)
         shelf.get(id)?.forEach((item, index) => { item.visible = index < stock; });
+      reservedLoaf.visible = !!commonLoafReserved;
     },
   };
 }
@@ -273,7 +283,7 @@ export class LivingCast {
       const yaw = traveling ? direction : actor.yaw;
       group.rotation.y += Math.atan2(Math.sin(yaw - group.rotation.y), Math.cos(yaw - group.rotation.y)) * smoothing;
       proxy.position.set(pos.x, pos.y + proxy.scale.y * .69, pos.z);
-      const working = /bak|weav|unload|trad|sell|mend|pract|hang|sort/i.test(actor.activity);
+      const working = /bak|weav|unload|trad|sell|mend|pract|hang|sort|putting a loaf aside|collecting the common loaf/i.test(actor.activity);
       const resting = /sleeping|fever|ill in bed/i.test(actor.activity);
       rig.rotation.z = T.MathUtils.lerp(rig.rotation.z, resting ? -Math.PI * .46 : 0, smoothing);
       rig.position.y = Math.abs(Math.sin(rig.rotation.z)) * .24;
@@ -297,10 +307,10 @@ export class LivingCast {
 
   moveWare(event, market, player, reduced) {
     if (reduced || this.transfers.length >= 4 || !Object.hasOwn(wareDisplays, event.good)) return;
-    if (!['delivery', 'barter', 'purchase', 'theft'].includes(event.kind)) return;
+    if (!['delivery', 'barter', 'purchase', 'theft', 'gift'].includes(event.kind)) return;
     const person = this.people.get(event.actor);
     if (event.actor !== 'player' && (!person?.actor.visible || !person.group.visible)) return;
-    const { x, z } = wareDisplays[event.good];
+    const { x, z } = event.kind === 'gift' ? commonLoaf : wareDisplays[event.good];
     const stall = new T.Vector3(market.marketX + x, this.core.Height(market.marketX, market.marketZ) + trayY + .08,
       market.marketZ + z);
     const customer = person ? person.group.localToWorld(carryAnchor(person, new T.Vector3())) : new T.Vector3(

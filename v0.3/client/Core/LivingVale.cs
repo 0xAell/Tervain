@@ -12,10 +12,10 @@ public sealed record SavedLivingVale(int ThroughMinute, int Grain, int[] Stock, 
 
 internal sealed record ValeLivingActor(string Id, string Name, string People, string Role, string Home, string Background,
     string Condition, string Activity, string Carry, int CarryCount, float X, float Z, float Yaw, bool Moving, bool Visible);
-internal sealed record ValeLivingGood(string Id, string Name, int Stock, int Price, bool CanBarter, string Barter);
+internal sealed record ValeLivingGood(string Id, string Name, int Stock, bool CanBarter, string Barter, string Block, string Use);
 internal sealed record ValeLivingEvent(double Hour, string Kind, string Actor, string Good, int Quantity, string Text);
 internal sealed record ValeLivingView(double Hours, int Day, double Hour, bool MarketOpen, float MarketX, float MarketZ,
-    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain);
+    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ValeLivingView))]
@@ -26,20 +26,27 @@ public sealed partial class Journey
     internal const int LivingMarketSite = 34;
     static readonly Vector2 LivingMarket = new(-13.2f, 2.08f);
     const int MinutesPerDay = 1440, StockLimit = 12, KeptMarketEvents = 24, MarketOpening = 7 * 60 + 25, MarketClosing = 17 * 60 + 25;
+    const int BakeMinute = 7 * 60 + 25, BreadDeliveryMinute = 7 * 60 + 42;
+    const int CommonLoafReserveMinute = 13 * 60 + 13, CommonLoafCollectMinute = 13 * 60 + 23;
 
     enum MarketGood { Rabbit, Bread, Herbs, Cloth }
     enum Local { Trader, Hunter, Baker, Pilgrim, Guard, Child, Herbalist, Wayfarer, Hawker, Weaver, Landlord, Runner, Prowler, Priest, Bandit, Doomsayer }
-    enum MarketTask { Wages, Rent, Cart, Oven, Hunter, Pilgrim, Herbs, Child, Hawker, CommonLoaf, Weaver, Cloth, Prowler, RoadRaid, Rumor }
+    enum MarketTask { Wages, Rent, Cart, Bake, Oven, Hunter, Pilgrim, Herbs, Child, Hawker, SetAsideLoaf, CollectLoaf, Weaver, Cloth, Prowler, RoadRaid, Rumor }
 
-    sealed record Good(string Id, string Name, int OrdinaryPrice);
+    sealed record Good(string Id, string Name, int OrdinaryPrice, Item PackItem, int Timber, string Use);
     sealed record Stop(int Minute, Vector2 At, string Activity, bool Visible = true, string Carry = "", int Count = 0);
     sealed record Person(string Id, string Name, string People, string Role, string Home, string Background, string Condition, Stop[] Stops);
     sealed record Walk(Vector2[] Points, float[] Lengths, float Distance);
     static Stop At(int hour, int minutes, float x, float z, string activity, bool visible = true, string carry = "", int count = 0) =>
         new(hour * 60 + minutes, new(x, z), activity, visible, carry, count);
 
-    static readonly Good[] LivingGoods = [new("rabbit", "Rabbits", 4), new("bread", "Oat loaves", 2),
-        new("herbs", "River herbs", 3), new("cloth", "Woven cloth", 5)];
+    static readonly Good[] LivingGoods =
+    [
+        new("rabbit", "Rabbits", 4, Item.Rabbit, 2, "Cook over a campfire"),
+        new("bread", "Oat loaves", 2, Item.Bread, 1, "Eat from your pack for +2 HP"),
+        new("herbs", "River herbs", 3, Item.Herb, 2, "Gathered locally for dressings and offerings"),
+        new("cloth", "Woven cloth", 5, Item.Cloth, 3, "Combine with river herbs to make a dressing"),
+    ];
 
     // Walking legs sit between a departure and an arrival. Adjacent equal positions are deliberate pauses or work.
     // Market visitors stop outside the posts and counter, leaving the east entrance free for the player.
@@ -56,9 +63,9 @@ public sealed partial class Journey
          At(17,35,-16.6f,2.48f,"Resting at the wagon"), At(19,10,-16.6f,2.48f,"Going home"), At(20,0,-19.8f,4.5f,"At home",false)]),
         new("baker", "Merrit of the Ash Oven", "Human", "Baker", "Rented common oven", "Merrit pays to use the oven and puts aside one loaf for a traveler when there is enough.", "Steady",
         [At(0,0,-14.45f,-2.9f,"Sheltering by the oven",false), At(6,42,-14.45f,-2.9f,"Tending the oven fire"),
-         At(7,14,-14.45f,-2.9f,"Taking fresh bread to market",carry:"bread",count:2), At(7,42,-12.72f,2.93f,"Setting bread on the stall"),
-         At(7,50,-12.72f,2.93f,"Returning to the oven"), At(8,35,-14.45f,-2.9f,"Mixing the next dough"), At(12,48,-14.45f,-2.9f,"Heading back with the spare loaf",carry:"bread",count:1),
-         At(13,17,-12.65f,1.21f,"Leaving food by the road"), At(13,22,-12.65f,1.21f,"Going back to the oven"),
+         At(7,25,-14.45f,-2.9f,"Taking fresh bread to market",carry:"bread"), At(7,42,-12.72f,2.93f,"Setting bread on the stall"),
+         At(7,50,-12.72f,2.93f,"Returning to the oven"), At(8,35,-14.45f,-2.9f,"Mixing the next dough"), At(12,38,-14.45f,-2.9f,"Going to check for a spare loaf"),
+         At(13,13,-12.72f,2.93f,"Putting a loaf aside for Ruth"), At(13,19,-12.72f,2.93f,"Going back to the oven"),
          At(14,2,-14.45f,-2.9f,"Cleaning the oven"), At(18,25,-14.45f,-2.9f,"At home",false)]),
         new("pilgrim", "Tavian", "Orc", "Pilgrim", "Saltward caravan route", "A witness to the Open Wells oath, Tavian walks to the Threefold shrine with a list of wells lost to tolls.", "Blessed",
         [At(0,0,-20.8f,2.2f,"On the west road",false), At(7,47,-20.8f,2.2f,"Coming down the west road"),
@@ -89,7 +96,8 @@ public sealed partial class Journey
         [At(0,0,-16.05f,3.08f,"Sleeping in the wagon shelter"), At(7,35,-16.05f,3.08f,"Looking for day work"),
          At(8,6,-14.6f,2.04f,"Waiting to see who needs help"), At(10,35,-14.6f,2.04f,"Heading over to the notice board"),
          At(11,12,-11.59f,2.2f,"Looking for posted work"), At(12,40,-11.59f,2.2f,"Going to the baker’s meeting place"),
-         At(13,20,-12.02f,1.52f,"Collecting a loaf if someone left one"), At(13,36,-12.02f,1.52f,"Going back to the shelter",carry:"bread"),
+         At(13,20,-12.02f,1.52f,"Checking for the common loaf"), At(13,23,-12.02f,1.52f,"Collecting the common loaf",carry:"bread"),
+         At(13,36,-12.02f,1.52f,"Going back to the shelter",carry:"bread"),
          At(14,16,-16.05f,3.08f,"Mending a spare basket"), At(20,0,-16.05f,3.08f,"Sleeping in the wagon shelter")]),
         new("hawker", "Kes Tallow", "Gnome", "Road hawker", "East-road rooming house", "Kes walks ahead of caravans selling weather gossip. Ossa has already caught them pretending to collect a road fee once.", "Restless",
         [At(0,0,-19.8f,1.45f,"Out on the road",false), At(10,19,-19.8f,1.45f,"Coming in ahead of the carts"),
@@ -141,14 +149,24 @@ public sealed partial class Journey
         .. LivingPeople[(int)Local.Guard].Stops.SkipWhile(stop => stop.Minute < 8 * 60 + 48),
     ];
 
+    static readonly Stop[] GuardAfterViolence =
+    [
+        .. LivingPeople[(int)Local.Guard].Stops.TakeWhile(stop => stop.Minute < 6 * 60 + 20),
+        At(6,20,-10.95f,2.74f,"Checking complaints at the notice board"),
+        At(8,13,-10.95f,2.74f,"Walking the notice lane on watch"),
+        At(8,55,-12.21f,1.15f,"Watching the lane between the market and notice board"),
+        .. LivingPeople[(int)Local.Guard].Stops.SkipWhile(stop => stop.Minute < 12 * 60 + 10),
+    ];
+
     static readonly Stop[] HerbalistSick = [At(0,0,-7.55f,5.35f,"Resting beside the garden")];
     static bool HerbalistHasFever(int day) => day > 0 && DayChoice(day, 31, 7) == 0;
 
     static readonly (int Minute, MarketTask Task)[] DayMarket =
     [
-        (390, MarketTask.Wages), (415, MarketTask.Rent), (443, MarketTask.Cart), (462, MarketTask.Oven),
+        (390, MarketTask.Wages), (415, MarketTask.Rent), (443, MarketTask.Cart), (BakeMinute, MarketTask.Bake), (BreadDeliveryMinute, MarketTask.Oven),
         (484, MarketTask.Hunter), (514, MarketTask.Pilgrim), (560, MarketTask.Herbs), (672, MarketTask.Child),
-        (700, MarketTask.Hawker), (801, MarketTask.CommonLoaf), (823, MarketTask.Cloth), (833, MarketTask.Weaver),
+        (700, MarketTask.Hawker), (CommonLoafReserveMinute, MarketTask.SetAsideLoaf),
+        (CommonLoafCollectMinute, MarketTask.CollectLoaf), (823, MarketTask.Cloth), (833, MarketTask.Weaver),
         (915, MarketTask.Rumor), (1063, MarketTask.RoadRaid), (1215, MarketTask.Prowler),
     ];
 
@@ -201,6 +219,11 @@ public sealed partial class Journey
         livingEvents.AddRange((saved.Events ?? []).Where(action => action is { Minute: >= 0, Quantity: > 0, Text.Length: <= 200 }
             && action.Minute <= livingThrough && (action.Actor == "player" || LivingPeople.Any(person => person.Id == action.Actor))
             && (action.Good is ("" or "grain") || LivingGoods.Any(good => good.Id == action.Good))).OrderBy(action => action.Minute).TakeLast(KeptMarketEvents));
+        int day = livingThrough / MinutesPerDay;
+        // Older saves from the walk to market have not recorded the baked batch yet.
+        if (livingThrough % MinutesPerDay is >= BakeMinute and < BreadDeliveryMinute &&
+            LastCarry(Local.Baker, "bread", "bake", day) == 0 && LastCarry(Local.Baker, "bread", "bake-skipped", day) == 0)
+            BakeForTheStall(livingThrough);
     }
 
     void AddMarketEvent(int time, string kind, Local actor, string good, int quantity, string text) =>
@@ -230,7 +253,19 @@ public sealed partial class Journey
     int DeliverySize(MarketGood good, int supply) => Math.Min(StockLimit - livingStock[(int)good],
         Math.Min(supply, livingPurses[(int)Local.Trader] / StallBid(good)));
 
-    int BakedLoaves() => DeliverySize(MarketGood.Bread, Math.Min(livingGrain * 2, livingFuel * 4));
+    int BakeForTheStall(int minute)
+    {
+        int batch = DeliverySize(MarketGood.Bread, Math.Min(livingGrain * 2, livingFuel * 4));
+        if (batch == 0)
+        {
+            AddMarketEvent(minute, "bake-skipped", Local.Baker, "bread", 1, "Merrit leaves the oven idle for the morning.");
+            return 0;
+        }
+        livingGrain -= (batch + 1) / 2;
+        livingFuel -= (batch + 3) / 4;
+        AddMarketEvent(minute, "bake", Local.Baker, "bread", batch, $"Merrit takes {batch} fresh oat loaves out of the oven.");
+        return batch;
+    }
 
     void Deliver(int minute, MarketGood good, int supply, Local producer, string description)
     {
@@ -259,7 +294,9 @@ public sealed partial class Journey
                 // Imported caravan spending and outside wages bring a small amount of currency into the village.
                 livingPurses[(int)Local.Pilgrim] = Math.Min(22, livingPurses[(int)Local.Pilgrim] + 3);
                 if (livingPurses[(int)Local.Baker] >= 1) TransferPennies(Local.Baker, Local.Child, 1);
-                if (GuardsInvestigate(day)) AddMarketEvent(minute, "patrol", Local.Guard, "", 1,
+                if (GuardsWatchViolence(day)) AddMarketEvent(minute, "patrol", Local.Guard, "", 1,
+                    "After a complaint was posted, Ossa takes the morning watch between the board and the market.");
+                else if (GuardsInvestigate(day)) AddMarketEvent(minute, "patrol", Local.Guard, "", 1,
                     "Ossa takes an extra morning shift after the theft.");
                 break;
             case MarketTask.Rent when day % 3 == 0 && livingPurses[(int)Local.Baker] >= 2:
@@ -271,10 +308,11 @@ public sealed partial class Journey
                 livingFuel = Math.Min(StockLimit, livingFuel + (Bell ? 2 : 1 - day % 2));
                 if (Bell) livingPurses[(int)Local.Trader] = Math.Min(36, livingPurses[(int)Local.Trader] + 7);
                 break;
-            case MarketTask.Oven when livingGrain > 0 && livingFuel > 0 && livingPurses[(int)Local.Trader] >= 1:
-                int batch = BakedLoaves();
-                livingGrain -= (batch + 1) / 2;
-                livingFuel -= (batch + 3) / 4;
+            case MarketTask.Bake:
+                BakeForTheStall(minute);
+                break;
+            case MarketTask.Oven:
+                int batch = LastCarry(Local.Baker, "bread", "bake", day);
                 Deliver(minute, MarketGood.Bread, batch, Local.Baker, "Merrit sets fresh oat loaves on the counter.");
                 break;
             case MarketTask.Hunter:
@@ -293,9 +331,16 @@ public sealed partial class Journey
                 TransferPennies(Local.Pilgrim, Local.Hawker, 1);
                 AddMarketEvent(minute, "fraud", Local.Hawker, "", 1, "Tavian pays Kes a penny for a road fee that the ferry charter never authorized.");
                 break;
-            case MarketTask.CommonLoaf when livingStock[(int)MarketGood.Bread] > 1:
-                livingStock[(int)MarketGood.Bread]--;
-                AddMarketEvent(minute, "gift", Local.Wayfarer, "bread", 1, "Merrit leaves a loaf for Ruth. It comes out of the day’s stock.");
+            case MarketTask.SetAsideLoaf:
+                SetAsideCommonLoaf(minute);
+                break;
+            case MarketTask.CollectLoaf:
+                // Older saves can reach pickup after the new reservation time has already passed.
+                if (livingThrough >= day * MinutesPerDay + CommonLoafReserveMinute &&
+                    LastCarry(Local.Wayfarer, "bread", "gift", day) == 0 && !CommonLoafReserved(day))
+                    SetAsideCommonLoaf(minute);
+                if (CommonLoafReserved(day))
+                    AddMarketEvent(minute, "gift", Local.Wayfarer, "bread", 1, "Ruth collects the common loaf from the stall.");
                 break;
             case MarketTask.Cloth:
                 Deliver(minute, MarketGood.Cloth, 1, Local.Weaver, "Siva exchanges a bolt woven on the rented loom.");
@@ -335,36 +380,42 @@ public sealed partial class Journey
         livingThrough = now;
     }
 
-    bool NearLivingMarket => Vale.InReach(Player, LivingMarket, 1.72f, Built, Blocks);
-    int BarterTimber(MarketGood good) => PennyPrice(good) <= LivingGoods[(int)good].OrdinaryPrice ? good == MarketGood.Bread ? 1 : 2
-        : good == MarketGood.Bread ? 2 : 3;
+    bool NearLivingMarket => !IsIndoors && Vale.InReach(Player, LivingMarket, 1.72f, Built, Blocks);
 
-    bool CanBarterLivingGood(MarketGood good) => StallIsOpen(LivingMinute % MinutesPerDay) && NearLivingMarket && !CombatLocked &&
-        livingStock[(int)good] > 0 && Timber >= BarterTimber(good) && livingFuel + BarterTimber(good) <= StockLimit && (good == MarketGood.Herbs
-            ? inventory.RoomFor((int)Item.Herb) > 0 : good == MarketGood.Bread && Hp < DndEncounter.PlayerMaxHp);
+    int BarterTimber(int index) => LivingGoods[index].Timber + (livingStock[index] == 1 ? 1 : 0);
+
+    string BarterBlock(int index, int cost)
+    {
+        if (!StallIsOpen(LivingMinute % MinutesPerDay)) return "Stall closed";
+        if (!NearLivingMarket) return "Move closer to the stall";
+        if (CombatLocked || HeldResidentSite >= 0) return "Finish the confrontation before trading";
+        if (livingStock[index] == 0) return "Sold out";
+        if (livingFuel + cost > StockLimit) return "The oven’s fuel bin is full";
+        if (Timber < cost) return $"Bring {cost - Timber} more timber";
+        return inventory.RoomFor((int)LivingGoods[index].PackItem) == 0 ? "Make room in your pack" : "";
+    }
 
     public bool BarterLivingVale(string good)
     {
         int index = Array.FindIndex(LivingGoods, item => item.Id == good);
         if (index < 0) return false;
-        var marketGood = (MarketGood)index;
-        if (marketGood is not (MarketGood.Bread or MarketGood.Herbs)) return false;
         AdvanceLivingVale();
-        if (!CanBarterLivingGood(marketGood))
+        int cost = BarterTimber(index);
+        string block = BarterBlock(index, cost);
+        if (block.Length > 0)
         {
-            Say("hint", "Barter at the open Westbank stall when Nella has room for fuel and you can use the goods.");
+            Say("hint", block + ".");
             return false;
         }
-        int cost = BarterTimber(marketGood);
+        Item packItem = LivingGoods[index].PackItem;
         Add(Item.Wood, -cost);
-        livingFuel = Math.Min(StockLimit, livingFuel + cost);
+        livingFuel += cost;
         livingStock[index]--;
-        if (marketGood == MarketGood.Bread) Hp = Math.Min(DndEncounter.PlayerMaxHp, Hp + 2);
-        else Add(Item.Herb, 1);
-        string text = marketGood == MarketGood.Bread ? "Nella trades you an oat loaf. You eat it at the stall." : "Nella trades you a bundle of river herbs.";
+        Add(packItem, 1);
+        string text = $"Nella trades 1 {ItemNames[(int)packItem].ToLowerInvariant()} for {cost} timber for the oven.";
         AddMarketEvent(LivingMinute, "barter", "player", good, 1, text);
         Changed();
-        Say("store", text);
+        Say("store", "+1 " + ItemNames[(int)packItem] + " · " + cost + " timber delivered to the oven");
         return true;
     }
 
@@ -388,8 +439,21 @@ public sealed partial class Journey
     int LastCarry(Local actor, string good, string kind, int day) => livingEvents.LastOrDefault(action =>
         action.Actor == LivingPeople[(int)actor].Id && action.Good == good && action.Kind == kind && action.Minute / MinutesPerDay == day)?.Quantity ?? 0;
 
+    bool CommonLoafReserved(int day) => LastCarry(Local.Baker, "bread", "gift-reserved", day) > 0 &&
+        LastCarry(Local.Wayfarer, "bread", "gift", day) == 0;
+
+    void SetAsideCommonLoaf(int minute)
+    {
+        if (livingStock[(int)MarketGood.Bread] <= 1) return;
+        livingStock[(int)MarketGood.Bread]--;
+        AddMarketEvent(minute, "gift-reserved", Local.Baker, "bread", 1, "Merrit sets a spare loaf aside at the stall for Ruth.");
+    }
+
     bool GuardsInvestigate(int day) => livingEvents.Any(action =>
         action.Kind is ("theft" or "raid") && action.Minute / MinutesPerDay == day - 1);
+
+    bool GuardsWatchViolence(int day) => westbankReports.Any(report => OpenWestbankReport(report) &&
+        (report.Crime == WestbankAssault || IsFatalReport(report)) && (int)(report.ReportAt / 24) == day - 1);
 
     ValeLivingActor LivingActor(Local local, int day, double minute)
     {
@@ -397,6 +461,7 @@ public sealed partial class Journey
         var stops = local switch
         {
             Local.Pilgrim when Bell && day > livingCrossingDay => EastPilgrim,
+            Local.Guard when GuardsWatchViolence(day) => GuardAfterViolence,
             Local.Guard when GuardsInvestigate(day) => GuardAfterTheft,
             Local.Herbalist when HerbalistHasFever(day) => HerbalistSick,
             _ => person.Stops,
@@ -427,7 +492,7 @@ public sealed partial class Journey
         int count = local switch
         {
             Local.Hunter when stop.Carry == "rabbit" => HunterCatch(day),
-            Local.Baker when stop.Carry == "bread" && minute < 7 * 60 + 42 => BakedLoaves(),
+            Local.Baker when stop.Carry == "bread" => LastCarry(local, "bread", "bake", day),
             Local.Herbalist when stop.Carry == "herbs" => 1 + DayChoice(day, 13, 3),
             Local.Pilgrim or Local.Child when stop.Carry == "bread" => LastCarry(local, "bread", "purchase", day),
             Local.Wayfarer when stop.Carry == "bread" => LastCarry(local, "bread", "gift", day),
@@ -447,8 +512,17 @@ public sealed partial class Journey
             Local.Wayfarer when minute > 13 * 60 + 25 => "Hungry",
             _ => person.Condition,
         };
-        string activity = local == Local.Hunter && stop.Carry == "rabbit" && count == 0
-            ? "Walking in with an empty game hook" : stop.Activity;
+        string activity = local switch
+        {
+            Local.Hunter when stop.Carry == "rabbit" && count == 0 => "Walking in with an empty game hook",
+            Local.Hunter when stop.Minute == 8 * 60 + 4 && LastCarry(local, "rabbit", "delivery", day) == 0 => "Talking with Nella",
+            Local.Baker when stop.Carry == "bread" && count == 0 => "Going to the market empty-handed",
+            Local.Baker when stop.Minute == BreadDeliveryMinute && LastCarry(local, "bread", "delivery", day) == 0 => "Checking when the oven can bake again",
+            Local.Baker when stop.Minute == CommonLoafReserveMinute && !CommonLoafReserved(day) => "Checking a nearly empty bread shelf",
+            Local.Wayfarer when stop.Minute == CommonLoafCollectMinute && count == 0 => "Waiting by an empty shelf",
+            Local.Wayfarer when stop.Minute == 13 * 60 + 36 && count == 0 => "Heading back without a loaf",
+            _ => stop.Activity,
+        };
         return new(person.Id, person.Name, person.People, person.Role, person.Home, person.Background, condition,
             activity, count > 0 ? stop.Carry : "", count, at.X, at.Y, yaw, moving, stop.Visible && (local != Local.Bandit || Bell));
     }
@@ -471,16 +545,12 @@ public sealed partial class Journey
             Enumerable.Range(0, LivingGoods.Length).Select(i =>
             {
                 var good = LivingGoods[i];
-                var id = (MarketGood)i;
-                string barter = id switch
-                {
-                    MarketGood.Bread => $"{BarterTimber(id)} timber · eat for +2 HP",
-                    MarketGood.Herbs => $"{BarterTimber(id)} timber · receive 1 river herb",
-                    _ => "Traded by local households",
-                };
-                return new ValeLivingGood(good.Id, good.Name, livingStock[i], PennyPrice(id), CanBarterLivingGood(id), barter);
+                int cost = BarterTimber(i);
+                string block = BarterBlock(i, cost);
+                return new ValeLivingGood(good.Id, good.Name, livingStock[i], block.Length == 0, $"{cost} timber", block, good.Use);
             }).ToArray(),
-            livingEvents.Select(action => new ValeLivingEvent(action.Minute / 60d, action.Kind, action.Actor, action.Good, action.Quantity, action.Text)).ToArray(), livingFuel, livingGrain),
+            livingEvents.Select(action => new ValeLivingEvent(action.Minute / 60d, action.Kind, action.Actor, action.Good, action.Quantity, action.Text)).ToArray(),
+            livingFuel, livingGrain, CommonLoafReserved(day)),
             LivingValeDisplayContext.Default.ValeLivingView);
     }
 }
