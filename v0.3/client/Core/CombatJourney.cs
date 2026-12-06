@@ -28,7 +28,7 @@ internal sealed record CombatView(string Phase, string Turn, int Round, string[]
     CombatActorView Enemy, bool CanAttack, bool Moving, string[] Log, string Hint, CombatCellView[] Cells,
     int SpellSlots, int MaxSpellSlots, bool CanSacredFlame, bool CanGuidingBolt, bool CanCureWounds, CombatEffectView[] Effects,
     int ResidentSite, bool CanGrapple, bool Holding, bool Grappled, bool CanEscape, bool CanSubdue,
-    int StandHexes, int TargetRangeHexes, CombatSpellView[] Spells, int StrikeChance, bool CanWithdraw, string RecoverLabel, string AttackBlock);
+    int StandHexes, int TargetRangeHexes, CombatSpellView[] Spells, int StrikeChance, bool CanWithdraw, string RecoverLabel, string AttackBlock, bool TargetVisible);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(CombatView))]
@@ -560,7 +560,7 @@ public sealed partial class Journey
         var phase = battle.Outcome == DndOutcome.Ongoing ? "active" : battle.Outcome.ToString().ToLowerInvariant();
         bool canAct = phase == "active" && playerTurn && Hp > 0 && battle.ActionAvailable && !CombatMoving;
         bool melee = canAct && InMelee();
-        var (targetRangeHexes, visible) = SpellTarget(canAct);
+        var (targetRangeHexes, visible) = SpellTarget(phase == "active");
         string attackBlock = phase != "active" ? "" :
             !playerTurn ? "Wait for your turn." :
             Hp <= 0 ? "The Traveler is down." :
@@ -596,7 +596,7 @@ public sealed partial class Journey
                 .ToArray(), combatResidentSite, canAct && battle.CanGrapple(DndSide.Player, melee),
             battle.PlayerHolding, battle.OpponentHolding, canAct && battle.CanEscape(DndSide.Player), melee,
             battle.TravelerStandHexes, targetRangeHexes, spells, battle.StrikeChance, CanWithdraw(),
-            battle.LegacyRules ? "Retry encounter" : battle.PlayerDead ? "Return with the tide" : "Wake at the landing", attackBlock);
+            battle.LegacyRules ? "Retry encounter" : battle.PlayerDead ? "Return with the tide" : "Wake at the landing", attackBlock, visible);
         return JsonSerializer.Serialize(view, CombatDisplayContext.Default.CombatView);
     }
 

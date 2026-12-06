@@ -75,6 +75,9 @@ export async function checkRally(browser, base, monitor, timeout) {
     await clickWorld(page, { ground: [7.1, -.18] }, timeout);
     await page.waitForFunction(() => tervainQA.encounter?.phase === 'active', null, { timeout });
     if (!await action('signal').isVisible()) await page.locator('.combat-inspect-enemy').click();
+    const position = page.locator('#enemy-assessment .assessment-reason').first();
+    await position.waitFor({ timeout });
+    assert.match(await position.textContent(), /\d+ hex(?:es)? away · (?:Clear line of sight|Line of sight blocked)/);
     await action('signal').click({ timeout });
     await page.waitForFunction(() => tervainQA.combatEffects.last?.kind === 'ally-sling', null, { timeout });
     const shot = await page.evaluate(() => tervainQA.encounter.effects.find(e => e.kind === 'ally-sling'));

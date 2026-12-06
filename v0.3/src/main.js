@@ -730,7 +730,7 @@ function refreshTarget() {
   }
   const shown = canInteractNearby() && state.heldResident < 0 ? info : null;
   const fighting = encounter?.phase === 'active';
-  enemyAssessment?.update(selected, fighting, fighting ? combatUI.inspectionHost : shown ? el('target') : null);
+  enemyAssessment?.update(selected, fighting ? encounter : null, fighting ? combatUI.inspectionHost : shown ? el('target') : null);
   combatUI?.markInspected(fighting && enemyAssessment.visible && combatTarget(selected));
   const shortcut = !!shown?.action && !shown.disabled;
   const signature = shown ? `${JSON.stringify(shown)}|${shortcut}` : '';

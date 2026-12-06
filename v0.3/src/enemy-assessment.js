@@ -40,6 +40,7 @@ export function createEnemyAssessment(core, onCheck) {
   panel.hidden = true;
   panel.setAttribute('aria-label', 'Enemy insight and allies');
   const heading = node('strong', 'assessment-heading');
+  const position = node('p', 'assessment-reason');
   const insightRoll = node('p', 'assessment-roll');
   const clue = node('p', 'assessment-clue');
   const helperRoll = node('p', 'assessment-roll');
@@ -54,7 +55,7 @@ export function createEnemyAssessment(core, onCheck) {
   submit.type = 'button';
   const label = node('span', '');
   actions.append(helpers, submit);
-  panel.append(heading, insightRoll, clue, helperRoll, actions, detail);
+  panel.append(heading, position, insightRoll, clue, helperRoll, actions, detail);
   let context, nextRead = 0, lastKey = '', knownEnemy, showing, selectedHelper, sourceKey;
   let optionsKey, buttonKind;
 
@@ -88,6 +89,15 @@ export function createEnemyAssessment(core, onCheck) {
     if (canChoose && helper) helpers.value = helper.id;
     const against = helperId ? 'Against ' + view.name : combat ? view.name : '';
     line(heading, against);
+    if (combat && !helperId) {
+      const hexes = combat.targetRangeHexes;
+      const conditions = [
+        combat.enemy.prone && 'Prone',
+        combat.enemy.grappled && 'Grappled',
+      ].filter(Boolean);
+      line(position, [`${hexes} ${hexes === 1 ? 'hex' : 'hexes'} away`,
+        combat.targetVisible ? 'Clear line of sight' : 'Line of sight blocked', ...conditions].join(' · '));
+    } else line(position, '');
     line(insightRoll, view.insight && !helperId ? rollText({ ...view.insight, skill: 'Insight' }) : '');
     line(clue, helperId ? '' : view.clue || '');
     const persuasion = view.ally?.id ? options.find(person => person.id === view.ally.id)?.roll : helper?.roll;
@@ -122,7 +132,7 @@ export function createEnemyAssessment(core, onCheck) {
   function update(hit, combat, host, force = false) {
     const foe = enemyAt(hit), friend = helperAt(hit);
     if (!host || (!foe && !friend)) { hide(); return; }
-    const key = [foe, friend, combat].join('|');
+    const key = [foe, friend, !!combat].join('|');
     const now = performance.now();
     if (!force && key === lastKey && now < nextRead) return;
     const changed = key !== lastKey;
