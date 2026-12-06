@@ -15,6 +15,7 @@ import { LivingCast } from './living-vale.js';
 import { ValeWildlife } from './vale-wildlife.js';
 import { InteriorView } from './interior.js';
 import { GatherTool } from './gather-tool.js';
+import { followCamera } from './camera-follow.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
@@ -988,7 +989,9 @@ export class ValeScene {
     this.warning.rotation.x = -Math.PI / 2;
     scene.add(this.warning);
     this.camera = new T.PerspectiveCamera(46, 1, 0.12, 150);
-    this.target = V(-0.25, 1.1, 1.45);
+    this.target = V();
+    this.targetVelocity = V();
+    this.previousCameraGoal = V();
     this.ray = new T.Raycaster();
     this.waterPlane = new T.Plane(V(0, 1, 0));
     this.waterPoint = V();
@@ -1017,7 +1020,6 @@ export class ValeScene {
     this.clearCombatEffects();
     this.hero.position.set(state.x, state.ground, state.z);
     this.wading.reset(state);
-    this.target.set(state.x, state.ground + 0.72, state.z);
     this.hero.rotation.y = state.facing;
     this.hero.rotation.z = 0;
     this.cameraRadius = undefined;
@@ -1075,11 +1077,8 @@ export class ValeScene {
     if (this.interior) goal.set(goal.x * .34, .54, goal.z * .34 - .14);
     if (speaking) goal.lerp(this.dialogueFocus.position.clone().add(V(0, 1.04, 0)), 0.55);
     else if (fighting) goal.lerp(opponent.position.clone().add(V(0, 0.85, 0)), this.camera.aspect < 1 ? .5 : .35);
-    const follow = 1 - Math.exp(-5 * dt);
-    // Let the travel camera glide across hex elevation seams without slowing horizontal tracking.
-    this.target.x += (goal.x - this.target.x) * follow;
-    this.target.z += (goal.z - this.target.z) * follow;
-    this.target.y += (goal.y - this.target.y) * (1 - Math.exp(-(speaking || fighting ? 5 : 3.8) * dt));
+    // Filter elevation a little more heavily when crossing ordinary terrain.
+    followCamera(this.target, this.targetVelocity, this.previousCameraGoal, goal, dt, speaking || fighting ? 12 : 9);
     const radius = this.cameraRadius;
     this.camera.position
       .copy(this.target)
