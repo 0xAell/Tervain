@@ -90,15 +90,24 @@ export class ValeMusic {
     this.notes++;
   }
 
-  update({ hour, activity = 0, encounter = false }) {
+  update({ hour, activity = 0, encounter = false, dialogue = false }) {
     if (!this.playing || !Number.isFinite(hour)) return;
     const now = this.ctx.currentTime;
     const phase = valeMusicMode(hour);
     const busy = clamp(Number.isFinite(activity) ? activity : 0, 0, 1);
-    const mix = `${phase}|${Math.round(busy * 4)}|${encounter}`;
+    const mix = `${phase}|${Math.round(busy * 4)}|${encounter}|${dialogue}`;
+    if (encounter !== this.encounter) {
+      const entering = encounter && this.encounter === false;
+      this.encounter = encounter;
+      if (entering) {
+        const root = phrases[phase].chords[0][0];
+        this.note(root - 12, now + .015, .92, .12, true);
+        this.note(root - 5, now + .17, .76, .075, true);
+      }
+    }
     if (mix !== this.mix) {
       this.mix = mix;
-      this.score.gain.setTargetAtTime(encounter ? .22 : .44 + busy * .10, now, .62);
+      this.score.gain.setTargetAtTime((encounter ? .29 : .44 + busy * .10) * (dialogue ? .47 : 1), now, dialogue || encounter ? .16 : .62);
       this.beds[0].level.gain.setTargetAtTime(phase === 'night' ? 0 : .63 - busy * .22, now, .86);
       this.beds[1].level.gain.setTargetAtTime(phase === 'night' ? .62 : 0, now, .86);
     }

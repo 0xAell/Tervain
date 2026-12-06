@@ -384,7 +384,7 @@ function updateLifeAudio(now) {
   const neighbors = view.livingCast.visibleEntries().map((person) => ({
     person, distance: worldSoundAt(person.group.position).distance,
   })).filter(({ distance }) => distance < 10).sort((a, b) => a.distance - b.distance);
-  sound.updateLivingAudio({ hour: life.hour, activity: Math.min(.8, neighbors.length / 7), encounter: !!encounter });
+  sound.updateLivingAudio({ hour: life.hour, activity: Math.min(.8, neighbors.length / 7), encounter: encounter?.phase === 'active' });
   const wildlife = view.wildlife.drainCues();
   if (!canInteractNearby()) return;
   for (const animal of wildlife) if (now >= nextWildlifeCue) {
