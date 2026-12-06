@@ -701,6 +701,7 @@ export class LivingCast {
         const nightLantern = addRoleAccessory(actor.id, rig);
         const shadow = new T.Mesh(contactShadowGeo, contactShadowMat);
         shadow.position.y = .02;
+        shadow.userData.ignorePick = true;
         shadow.scale.set(.34 * rig.scale.x, 1, .34 * rig.scale.z);
         const cargo = new T.Group();
         const hand = rig.getObjectByName('HandR') ?? rig.getObjectByName('Hand.R');

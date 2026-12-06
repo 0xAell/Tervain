@@ -42,6 +42,7 @@ function addContactShadow(target, radius = 0.4) {
   disc.position.y = 0.025;
   disc.scale.setScalar(radius);
   disc.renderOrder = 1;
+  disc.userData.ignorePick = true;
   target.add(disc);
   return disc;
 }
@@ -96,7 +97,7 @@ function fitMasonryFooting(object, core) {
 }
 
 function visibleMeshes(object, target, meshes, targets) {
-  if (!object.visible) return;
+  if (!object.visible || object.userData.ignorePick) return;
   if (object.isMesh) {
     meshes.push(object);
     targets.set(object, target);
@@ -839,7 +840,8 @@ export class ValeScene {
           obj = set(key, x, z, 1, 0, scene);
           if (key === 'bell') fitMasonryFooting(obj, core);
         }
-        const bounds = town?.bounds ?? (i === 4 ? [2, 3.7, 2.1] : [2.3, 1.9, 2.1]);
+        const bounds = town?.bounds ?? (i === 4 ? [2, 3.7, 2.1]
+          : this.residents.has(i) ? [1.02, 1.9, .90] : [2.3, 1.9, 2.1]);
         const proxy = new T.Mesh(new T.BoxGeometry(...bounds));
         proxy.position.set(x, elevation + (town ? bounds[1] * .5 : i === 4 ? 1.75 : .77), z);
         proxy.visible = false;
@@ -995,6 +997,8 @@ export class ValeScene {
     this.previousCameraGoal = V();
     this.ray = new T.Raycaster();
     this.waterPlane = new T.Plane(V(0, 1, 0));
+    this.deckPlane = new T.Plane(V(0, 1, 0));
+    this.deckPoint = V();
     this.waterPoint = V();
     this.steeringPlane = new T.Plane(V(0, 1, 0));
     this.steeringPoint = V();
@@ -1113,12 +1117,22 @@ export class ValeScene {
   pick(clientX, clientY) {
     this.pointerRay(clientX, clientY);
     if (this.interior) return this.interior.pick(this.ray);
-    const ground = this.world.groundHit(this.ray);
+    let ground = this.world.groundHit(this.ray);
+    const deck = this.fixed.visible;
+    if (deck) {
+      this.deckPlane.constant = -this.core.LivingSurface(1.7, 0);
+      const point = this.ray.ray.intersectPlane(this.deckPlane, this.deckPoint);
+      if (point && this.core.DeckAt(point.x, point.z)) {
+        const distance = this.ray.ray.origin.distanceTo(point);
+        if (distance < (ground?.distance ?? Infinity))
+          ground = { point, distance, tile: this.tileBelow(point) };
+      }
+    }
     const meshes = [], targets = new Map();
     const activeGuard = this.guard.visible && this.guard.userData.alive && !this.guard.userData.released;
     for (const [site, object] of this.sites.entries()) {
       if (this.townSites.get(site)?.floor !== undefined && !object.visible) continue;
-      visibleMeshes(site === 3 && this.fixed.visible ? this.fixed : object, { site }, meshes, targets);
+      if (site !== 3 || !deck) visibleMeshes(object, { site }, meshes, targets);
     }
     for (const entry of this.world.entries.values()) {
       if (entry.data.stage === 'cleared') continue;
@@ -1132,7 +1146,7 @@ export class ValeScene {
     const blocked = this.ray.intersectObjects(this.pickOccluders, true)[0];
     const limit = Math.min(ground?.distance ?? Infinity, blocked?.distance ?? Infinity);
     const exact = this.ray.intersectObjects(meshes, false)[0];
-    const axes = { q: ground?.tile.q, r: ground?.tile.r };
+    const axes = { q: ground?.tile?.q, r: ground?.tile?.r };
     const interactables = this.doors.filter(door => door.id === 0 || this.fixed.visible).map(door => door.marker);
     for (const { marker } of this.loot.values()) interactables.push(marker);
     const interactive = this.ray.intersectObjects(interactables, false)[0];
@@ -1143,8 +1157,9 @@ export class ValeScene {
     }
     // Small reeds, models with sparse silhouettes, and touch taps still have a generous
     // hit area. An actual visible target or intervening building takes precedence.
-    const proxies = this.pickables.filter(proxy => this.townSites.get(proxy.userData.site)?.floor === undefined
-      || this.sites[proxy.userData.site].visible).concat(this.world.pickers);
+    const proxies = this.pickables.filter(({ userData: { site } }) =>
+      (site !== 3 || !deck) && (this.townSites.get(site)?.floor === undefined || this.sites[site].visible))
+      .concat(this.world.pickers);
     if (activeGuard) proxies.push(this.guardPick);
     for (const entry of people) proxies.push(entry.proxy);
     const near = this.ray.intersectObjects(proxies, false)[0];
@@ -1158,12 +1173,15 @@ export class ValeScene {
       const surface = this.ray.ray.intersectPlane(this.waterPlane, this.waterPoint);
       if (surface && (!blocked || this.ray.ray.origin.distanceToSquared(surface) < blocked.distance ** 2)
         && this.core.WaterDepth(surface.x, surface.z, this.fixed.visible) > 0) {
-        this.bedRay.ray.origin.set(surface.x, 0.03, surface.z);
-        const tile = this.world.groundHit(this.bedRay)?.tile;
+        const tile = this.tileBelow(surface);
         return { kind: 'ground', water: true, q: tile?.q, r: tile?.r, x: surface.x, z: surface.z };
       }
     }
     return ground ? { kind: 'ground', ...axes, x: ground.point.x, z: ground.point.z } : null;
+  }
+  tileBelow(point) {
+    this.bedRay.ray.origin.set(point.x, point.y + .03, point.z);
+    return this.world.groundHit(this.bedRay)?.tile;
   }
   focusAnchor(target) {
     if (target?.kind === 'room-action') return target;

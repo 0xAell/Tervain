@@ -66,6 +66,7 @@ public static partial class Bridge
     [JSExport] public static int SiteCount() => Vale.Sites.Length;
     [JSExport] public static double Height(double x, double z) => Vale.Ground((float)x, (float)z);
     [JSExport] public static double Bank(double x, double z) => Vale.Bank((float)x, (float)z);
+    [JSExport] public static bool DeckAt(double x, double z) => Vale.Deck(new((float)x, (float)z));
     [JSExport] public static double WaterDepth(double x, double z, bool built) =>
         Vale.WaterDepth(new((float)x, (float)z), built);
     [JSExport] public static string World() => game.ReadWorld();

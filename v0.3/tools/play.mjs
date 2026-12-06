@@ -858,8 +858,48 @@ async function checkSocialRollReadout() {
   console.log('Dialogue explains contested ties, who saved against Charm Person, and the kept advantage die.');
 }
 
+async function checkBridgeGroundPick() {
+  for (const touch of [false, true]) {
+    const context = await browser.newContext(touch
+      ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+      : { viewport: { width: 1120, height: 700 } });
+    try {
+      const page = await context.newPage();
+      monitor(page);
+      await page.addInitScript(() => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
+        Version: 9, X: -2, Z: 0, Hp: 12, Built: true, GuardDown: true, Bell: true, Town: { Briefed: true },
+      })));
+      await page.goto(base.href);
+      const start = page.getByRole('button', { name: 'Continue', exact: true });
+      if (touch) await start.tap({ timeout: routeTimeout });
+      else await start.click({ timeout: routeTimeout });
+      await page.waitForFunction(() => tervainQA.playing && tervainQA.draws > 0);
+      const deck = await page.evaluate(() => {
+        for (const lift of [.9, 1.15, 1.4, 1.65, 1.9]) {
+          const screen = tervainQA.projectWorld(1.5, 0, lift);
+          const hit = tervainQA.pick(...screen);
+          if (document.elementFromPoint(...screen)?.id === 'world' && hit?.kind === 'ground' &&
+              !hit.water && Number.isFinite(hit.q) && Math.abs(hit.z) < .50 && hit.x > .6 && hit.x < 2.8)
+            return { screen, x: hit.x, z: hit.z };
+        }
+        return null;
+      });
+      assert.ok(deck, 'The visible bridge deck resolves to a dry world hex');
+      if (touch) await page.touchscreen.tap(...deck.screen);
+      else await page.mouse.click(...deck.screen);
+      await page.waitForFunction(({ x, z }) => tervainQA.state.planned === 0 &&
+        Math.hypot(tervainQA.state.x - x, tervainQA.state.z - z) < .10, deck, { timeout: routeTimeout });
+      assert.equal(await page.evaluate(() => tervainQA.state.waterDepth), 0);
+    } finally {
+      await context.close();
+    }
+  }
+  console.log('The repaired span is directly walkable by clicking or tapping the deck.');
+}
+
 try {
   await checkFreightCart();
+  await checkBridgeGroundPick();
   await checkSocialRollReadout();
   await checkAssemblyFreight();
   await checkAssemblyCoda();
