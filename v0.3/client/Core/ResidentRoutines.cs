@@ -66,6 +66,7 @@ public sealed partial class Journey
     {
         var social = SocialResident(site);
         if (social == null) return 0;
+        if (ResidentWillReport(site)) return ReportToWestbankPlan;
         if (social.Hostile) return 1;
         if (site == 5 && social.VerifyClaimAt > ResidentTimeHours) return 2;
         if (site == 5 && hour is >= 7 and < 11 && social.Rolls.TryGetValue("persuade", out var help) && help.Success)
@@ -88,6 +89,7 @@ public sealed partial class Journey
         3 => new(-4.8f, -.7f),
         5 => Vale.Sites[LampSite].Approach,
         6 => Vale.Sites[WagonSite].Approach,
+        ReportToWestbankPlan => Vale.Sites[NoticeSite].Approach,
         _ => ordinary,
     };
 
@@ -139,6 +141,8 @@ public sealed partial class Journey
         var condition = ResidentCondition(site);
         if (condition == "dead") return "Dead";
         if (condition == "unconscious") return "Unconscious";
+        if (resident.Plan == ReportToWestbankPlan && ResidentWillReport(site))
+            return resident.Moving ? "Carrying a complaint to the notice board" : "Putting a complaint in writing";
         if (SocialResident(site).ViolenceMemory != null)
             return resident.Moving ? "Getting to shelter" : "Keeping away from you";
         var stops = Schedule(site);
@@ -195,9 +199,10 @@ public sealed partial class Journey
         double hour = ResidentTimeHours % 24;
         foreach (var resident in residents)
         {
+            if (!onlyRetreat) FileWestbankReports(resident.Site, heldSite < 0);
             resident.Moving = false;
             bool retreating = SocialResident(resident.Site).ViolenceMemory != null;
-            if (resident.Site == heldSite && (!retreating || onlyRetreat) ||
+            if (resident.Site == heldSite && (!retreating && !ResidentWillReport(resident.Site) || onlyRetreat) ||
                 arrivalAction is WorkTarget { Kind: ActionKind.Site } target && target.Id == resident.Site
                 || ResidentCondition(resident.Site) != "well" || onlyRetreat && !retreating) continue;
             var stops = Schedule(resident.Site);
@@ -246,8 +251,9 @@ public sealed partial class Journey
         UpdateResidentClock(8);
         lastLongRest = ResidentTimeHours;
         SharedSpellSlots = DndEncounter.MaxSpellSlots;
-        Hp = DndEncounter.PlayerMaxHp;
-        Dirty = true;
+        Hp = FateRestHealth();
+        if (FateRestInterrupted) Say("hint", "You finish the night restless. The old hurt is still with you.");
+        Changed();
         return true;
     }
 

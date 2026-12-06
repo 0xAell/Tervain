@@ -416,9 +416,11 @@ try {
   await page.addInitScript(() => {
     const key = 'tervain:0.3:reed-crossing:1';
     const entry = localStorage.getItem(key);
-    // Two player attacks win even if the sentinel reaches melee before the first one.
-    // The first hit leaves the sentinel alive so the spent action can be saved and restored.
-    if (entry) localStorage.setItem(key, JSON.stringify({ ...JSON.parse(entry), CombatSeed: 1574 }));
+    if (!entry || sessionStorage.getItem('crossing-history-seeded')) return;
+    sessionStorage.setItem('crossing-history-seeded', '1');
+    const save = JSON.parse(entry);
+    // An exact DC 14 watchword success is replayable across the browser route.
+    localStorage.setItem(key, JSON.stringify({ ...save, Residents: { ...save.Residents, RandomState: 8 } }));
   });
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
@@ -440,103 +442,14 @@ try {
     timeout: routeTimeout,
   });
   await page.keyboard.press('m');
-  await page.locator('#objective').click();
-  await page.waitForFunction(() => {
-    const { state, destination } = tervainQA;
-    return state.planned > 0 && destination?.x === state.destinationX && destination?.z === state.destinationZ;
-  });
-  await page.waitForFunction(() => {
-    const s = tervainQA.state;
-    return s.x > 0.45 && s.x < 4.3 && Math.abs(s.z) < 1.03 && s.waterDepth === 0;
-  }, null, { timeout: routeTimeout });
-  await page.waitForFunction(() => tervainQA.encounter?.phase === 'active', null, { timeout: routeTimeout });
-  await page.locator('#combat-initiative').waitFor();
-  assert.equal(await page.locator('.combat-movement').textContent(), '6 hexes left');
-  await actionCues(page, [
-    ['[data-combat-action="attack"]', 'offense', 'attack'],
-    ['#combat-spells summary', 'magic', 'spellbook'],
-    ['#combat-tactics summary', 'movement', 'options'],
-    ['[data-combat-action="end"]', 'turn', 'end-turn'],
-  ]);
-  assert.ok(await page.locator('[data-combat-action="dash"]').isHidden(), 'Utility moves start inside Tactics');
-  const tactics = () => page.locator('#combat-tactics summary').click();
-  await tactics();
-  await actionCues(page, [
-    ['[data-combat-action="dash"]', 'movement', 'dash'],
-    ['[data-combat-action="dodge"]', 'defense', 'dodge'],
-  ]);
-  await page.keyboard.press('Escape');
-  assert.ok(await page.locator('[data-combat-action="dash"]').isHidden());
-  assert.deepEqual(await page.evaluate(() => {
-    const { player, enemy } = tervainQA.encounter;
-    return [player.initiative, enemy.initiative];
-  }), [18, 11], 'The actual crossing starts the seeded initiative fixture');
-  const action = (id) => page.locator(`[data-combat-action="${id}"]`);
-  let savedTurn = false;
-  for (let i = 0; i < 12; i++) {
-    await page.waitForFunction(() => {
-      const fight = tervainQA.encounter;
-      return fight && (fight.phase !== 'active' || (fight.turn === 'player' && fight.player.hp > 0 && !fight.moving));
-    }, null, { timeout: routeTimeout });
-    const fight = await page.evaluate(() => tervainQA.encounter);
-    if (fight.phase !== 'active') break;
-    if (fight.player.prone && fight.player.remainingHexes >= fight.standHexes) {
-      await tactics();
-      await action('stand').click();
-    }
-    if (!(await page.evaluate(() => tervainQA.encounter.canAttack))) {
-      const spot = await page.evaluate(() => {
-        const ordered = tervainQA.encounter.cells.filter((cell) => cell.melee)
-          .sort((a, b) => a.hexes - b.hexes);
-        for (const cell of ordered) {
-          const [x, y] = cell.surface > 0 ? tervainQA.projectWorld(cell.x, cell.z, 0)
-            : tervainQA.projectWater(cell.x, cell.z);
-          for (const [dx, dy] of [[0, 0], [-5, 0], [5, 0], [0, -5], [0, 5]]) {
-            const point = [x + dx, y + dy];
-            if (document.elementFromPoint(...point)?.id !== 'world') continue;
-            const hit = tervainQA.pick(...point);
-            if (hit?.kind === 'ground' && hit.q === cell.q && hit.r === cell.r) return { point, cost: cell.hexes };
-          }
-        }
-        return null;
-      });
-      if (spot) {
-        const before = await page.evaluate(() => tervainQA.encounter.player.remainingHexes);
-        await page.mouse.move(...spot.point);
-        await page.locator('#combat-context').filter({ hasText: `Move ${spot.cost} ${spot.cost === 1 ? 'hex' : 'hexes'}` }).waitFor();
-        await page.mouse.click(...spot.point);
-        await page.waitForFunction((remaining) => !tervainQA.encounter.moving &&
-          tervainQA.encounter.player.remainingHexes === remaining && tervainQA.encounter.canAttack,
-        before - spot.cost, { timeout: routeTimeout });
-      }
-    }
-    if (await action('attack').isEnabled()) {
-      await action('attack').click();
-      await page.waitForFunction(() => tervainQA.encounter.phase === 'victory' || !tervainQA.encounter.player.action);
-      if (!savedTurn && await page.evaluate(() => tervainQA.encounter.phase === 'active')) {
-        assert.ok(await action('dash').isDisabled());
-        const before = await page.evaluate(() => tervainQA.encounter);
-        await snap(page, 'combat');
-        await page.locator('#pause').click();
-        await page.reload();
-        await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
-        const restored = await page.evaluate(() => tervainQA.encounter);
-        assert.deepEqual([restored.round, restored.turn, restored.player, restored.enemy],
-          [before.round, before.turn, before.player, before.enemy]);
-        savedTurn = true;
-      }
-    }
-    if (await page.evaluate(() => tervainQA.encounter.phase === 'victory')) break;
-    await action('end').click();
-    await page.waitForFunction((round) => {
-      const next = tervainQA.encounter;
-      return next && (next.phase !== 'active' || (next.turn === 'player' && next.round > round));
-    }, fight.round, { timeout: routeTimeout });
-  }
-  assert.equal(await page.evaluate(() => tervainQA.encounter?.phase), 'victory', 'The d20 encounter ends when the sentinel reaches zero HP');
-  assert.ok(savedTurn, 'The playthrough exercised a save and reload of the spent turn');
-  await action('end').click();
-  await page.waitForFunction(() => tervainQA.encounter === null);
+  await stage(() => tervainQA.guide?.site === 13 && tervainQA.town.life.writings.includes('aldric-flood-post'));
+  await stage(() => tervainQA.town.campaign.sentinelReleased && tervainQA.encounter === null);
+  assert.equal(await page.evaluate(() => tervainQA.state.guardHealth), 18);
+  await page.locator('#pause').click();
+  await page.locator('#journal-fate summary').click();
+  await page.locator('#fate-gods').filter({ hasText: 'A spell waits in the basin.' }).waitFor();
+  assert.equal(await page.locator('#fate-gods li').count(), 3);
+  await page.locator('#resume').click();
   await page.keyboard.press('m');
   const recordedCount = Object.keys(fieldSfx).length;
   await page.waitForFunction((count) => !tervainQA.audio.muted && tervainQA.audio.effects.loaded === count, recordedCount);
@@ -549,7 +462,7 @@ try {
   await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
   assert.equal(await page.evaluate(() => tervainQA.state.bell), 1);
   assert.equal(await page.evaluate(() => tervainQA.state.objective), 10);
-  console.log('Played the initiative encounter, restored an active turn, defeated the sentinel and rang the bell.');
+  console.log('Read Aldric’s oath, verified Nera’s response and rang the bell without fighting.');
   const resources = page.locator('#field-resources summary');
   const gather = async (name, item, minimum) => {
     while (!(await page.evaluate(([item, minimum]) =>
@@ -799,7 +712,7 @@ try {
   await spellPage.addInitScript(() => {
     const key = 'tervain:0.3:reed-crossing:1';
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
-      Version: 5, X: 9.21451, Z: -0.84, Hp: 8, Built: true, CombatSeed: 1574,
+      Version: 9, X: 9.21451, Z: -0.84, Hp: 8, Built: true, CombatSeed: 1574,
     }));
   });
   await spellPage.goto(audible.href);
@@ -811,6 +724,20 @@ try {
   // Check the durable play count separately from the short-lived caption.
   await spellPage.waitForFunction(() => tervainQA.audio.voice.starts === 1, null, { timeout: routeTimeout });
   await spellPage.waitForFunction(() => tervainQA.encounter?.canAttack && tervainQA.encounter.spellSlots === 2);
+  assert.deepEqual(await spellPage.evaluate(() => {
+    const { player, enemy, strikeChance } = tervainQA.encounter;
+    return [player.ac, player.athletics, enemy.ac, enemy.hp, enemy.athletics, strikeChance];
+  }), [12, 0, 16, 18, 5, 25], 'A new traveler is at a severe disadvantage against trained Aldric');
+  await spellPage.locator('#combat-context').filter({ hasText: '25% chance to hit' }).waitFor();
+  await actionCues(spellPage, [
+    ['[data-combat-action="attack"]', 'offense', 'attack'],
+    ['#combat-spells summary', 'magic', 'spellbook'],
+    ['#combat-tactics summary', 'movement', 'options'],
+    ['[data-combat-action="end"]', 'turn', 'end-turn'],
+  ]);
+  await spellPage.locator('#combat-tactics summary').click();
+  assert.ok(await spellPage.locator('[data-combat-action="withdraw"]').isDisabled());
+  await spellPage.keyboard.press('Escape');
   await spellPage.waitForFunction((count) => tervainQA.audio.effects.loaded === count, recordedCount);
   const openSpells = () => spellPage.locator('#combat-spells summary').click();
   const spell = (kind) => spellPage.locator(`[data-combat-action="${kind}"]`);

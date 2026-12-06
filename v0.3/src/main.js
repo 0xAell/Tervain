@@ -83,7 +83,7 @@ const noticeCues = {
   stone: ['gather', 'stone'], copper: ['gather', 'ore'], 'tree-fall': ['gather', 'timber'],
   'stump-pull': ['gather', 'timber'], craft: ['craft', 'craft'], build: ['build', 'build'],
   place: ['build', 'build'], store: ['storage', 'inventory'], rest: ['recovery', 'hit-points'],
-  hint: ['insight', 'inspect'],
+  hint: ['insight', 'inspect'], fate: ['record', 'camp'], recover: ['recovery', 'hit-points'],
 };
 function showStatus(text, duration = 0, type) {
   const status = el('status');
@@ -348,7 +348,7 @@ function refreshCombat({ restored = false } = {}) {
   combatUI.update(encounter);
 }
 function refreshTown(force = false) {
-  const signature = [state.worldRevision, state.objective, state.guardHealth > 0].join(',');
+  const signature = [state.worldRevision, state.objective, state.guardHealth > 0, state.health, state.combatRevision].join(',');
   if (!force && signature === townContext) return;
   townContext = signature;
   town = JSON.parse(core.Town());
@@ -530,7 +530,7 @@ el('long-rest').onclick = () => {
   save();
   resume();
   sound.cue('rest');
-  showStatus('You rest for eight hours and recover your spell slots.', 3700);
+  showStatus('Eight hours pass. Your spell slots return.', 3700, 'rest');
 };
 el('menu').addEventListener('cancel', (e) => {
   e.preventDefault();

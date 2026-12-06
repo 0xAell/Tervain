@@ -228,7 +228,7 @@ static class ResidentSocialChecks
             {
                 Battle = seed.Combat.Battle with
                 {
-                    RandomState = 1, Turn = DndSide.Player, ActionAvailable = true, SentinelHp = 1,
+                    RandomState = 2, Turn = DndSide.Player, ActionAvailable = true, SentinelHp = 1,
                 },
                 PlayerX = from.Center().X, PlayerZ = from.Center().Y, GuardX = target.X, GuardZ = target.Y,
             },

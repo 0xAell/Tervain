@@ -11,7 +11,7 @@ internal sealed record TownObjectiveView(int Site, string Title, string Detail);
 internal sealed record TownJobView(string Id, string Title, string Detail, int Site, string Status);
 internal sealed record TownSiteView(int Site, string Id, string Name, float X, float Z, string Action,
     string Detail, bool Enabled, string Slot);
-internal sealed record TownView(int Revision, TownObjectiveView Objective, TownJobView[] Jobs, TownSiteView[] Sites, CampaignStatus Campaign, SavedValeLife Life);
+internal sealed record TownView(int Revision, TownObjectiveView Objective, TownJobView[] Jobs, TownSiteView[] Sites, CampaignStatus Campaign, SavedValeLife Life, ValeFateView Fate);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(TownView))]
@@ -41,9 +41,9 @@ public sealed partial class Journey
 
     bool DispatchDue => town.DispatchRecovered && !town.DispatchReturned;
 
-    internal bool CanUseTownSite(int site) => CanUseLifeSite(site) || site switch
+    internal bool CanUseTownSite(int site) => site == FateShrineSite || CanUseCombatTrainingSite(site) || CanUseLifeSite(site) || site switch
     {
-        NoticeSite => !town.Briefed || DispatchDue,
+        NoticeSite => !town.Briefed || DispatchDue || HasWestbankJusticeNotice,
         DispatchSite => !town.DispatchRecovered,
         LampSite => !town.LandingLit,
         WaystationSite => Bell && !town.WaystationReached,
@@ -65,6 +65,7 @@ public sealed partial class Journey
     string TownSiteDetail(int site) => TownWorkBlock(site) ?? (site switch
     {
         NoticeSite when DispatchDue => "Hang the recovered dispatch where the waystation runners can find it.",
+        NoticeSite when town.Briefed && HasWestbankJusticeNotice => WestbankJusticeDetail,
         NoticeSite when town.Briefed => "The flood broke the span. The grain teams are waiting for the far-bank bell.",
         NoticeSite => "Mara has posted the flood damage and work the grain teams need before the road can open.",
         DispatchSite when town.DispatchRecovered => "The dispatch is off the wet bank.",
@@ -78,27 +79,32 @@ public sealed partial class Journey
         WaystationSite => "Report the crossing and find out why the village bell has gone dry.",
         FloodPostSite when WatchwordLearned => "The waters fall, Sir Aldric. The bell is rung, the carts are sworn.",
         FloodPostSite => "Read the old ferrymen’s flood oath. The name Sir Aldric Fen is still legible.",
-        WatchwordSite => SentinelReleased ? "Sir Aldric laid down his watch." : "Speak the old formula from the shelter of the rail.",
+        WatchwordSite when SentinelReleased => "Sir Aldric laid down his watch.",
+        WatchwordSite when WatchwordRoll > 0 => HasFordProof ? "Present the river dispatch and evidence that the crossing is safe." : FordProofDetail,
+        WatchwordSite => "Speak the old formula from the shelter of the rail.",
         _ => "",
     });
 
     TownSiteView TownSite(int site)
     {
+        if (site == FateShrineSite) return FateShrineView();
         if (site >= IntakeSite) return LifeSiteView(CampaignSiteView(site));
         var point = Vale.Sites[site];
         var (action, slot) = site switch
         {
-            NoticeSite => (DispatchDue ? "Hang the dispatch" : "Read the notice", "sign"),
+            NoticeSite when DispatchDue => ("Hang the dispatch", "sign"),
+            NoticeSite when town.Briefed && HasWestbankJusticeNotice => (WestbankJusticeAction, "journal"),
+            NoticeSite => ("Read the notice", "sign"),
             DispatchSite => ("Recover the satchel", "crate"),
             LampSite => ("Relight the marker", "lantern"),
             WagonSite => ("Free the wagon", "wagon"),
             FloodPostSite => ("Read the flood post", "inspect"),
-            WatchwordSite => ("Call the watchword · History DC 14", "talk"),
+            WatchwordSite => (WatchwordRoll == 0 ? "Call the watchword · History DC 14" : "Show proof of safe passage", "talk"),
             _ => ("Report the crossing open", "sign"),
         };
 
-        return LifeSiteView(new(site, point.Id, point.Name, point.X, point.Z, action,
-            TownSiteDetail(site), CanUseTownSite(site), slot));
+        return LifeSiteView(CombatTrainingSiteView(new(site, point.Id, point.Name, point.X, point.Z, action,
+            TownSiteDetail(site), CanUseTownSite(site), slot)));
     }
 
     public string ReadTown()
@@ -106,13 +112,14 @@ public sealed partial class Journey
         int site = ObjectiveSite;
         var objective = new TownObjectiveView(site, Objective, site switch
         {
+            NoticeSite or DispatchSite or LampSite when Built && !Bell => FordProofDetail,
             NoticeSite => "The notice by the Westbank track explains why the grain cannot reach Rillford.",
             0 => "Recover the sound wood behind the cottage. Work the wagon if you want to earn a rope from the carters.",
             1 => "Follow the south bank to the rushes, or free the stalled wagon for a spare rope.",
             2 => "Take the cut rushes to the ferryman’s bench and braid them into rope.",
             3 => "Bring the timber and rope to the broken crossing on the west bank.",
             4 when AwaitingCoda => BellNightView().Detail,
-            4 when SentinelBlocksPassage => "Cross the repaired deck and clear the road past the sentinel, or learn his watchword at the flood post.",
+            FloodPostSite => "Aldric is a trained guard in mail. Read the flood post on this bank to learn how to release him from his oath.",
             WatchwordSite => TownSiteDetail(WatchwordSite),
             4 => "Ring the far-bank bell so the waiting teams know the road is safe.",
             WaystationSite => TownSiteDetail(WaystationSite),
@@ -130,14 +137,15 @@ public sealed partial class Journey
                 Bell ? WaystationSite : site, town.WaystationReached ? "complete" : Bell ? "active" : "waiting"),
         ];
         if (!Bell)
-            jobs = [.. jobs, new("flood-watch", "The flood watch", WatchwordLearned ? TownSiteDetail(WatchwordSite) : TownSiteDetail(FloodPostSite),
-                WatchwordLearned && Built ? WatchwordSite : FloodPostSite,
-                SentinelReleased || WatchwordRoll > 0 ? "complete" : WatchwordLearned ? "active" : "available")];
-        jobs = [.. jobs, .. CampaignJobs(), .. CodaJobs()];
+            jobs = [.. jobs, new("flood-watch", "The flood watch", Built && WatchwordRoll > 0 && SentinelBlocksPassage && !HasFordProof
+                ? FordProofDetail : WatchwordLearned ? TownSiteDetail(WatchwordSite) : TownSiteDetail(FloodPostSite),
+                Built ? FordObjectiveSite : FloodPostSite,
+                SentinelReleased || Built && !SentinelBlocksPassage ? "complete" : WatchwordLearned ? "active" : "available")];
+        jobs = [.. jobs, .. CampaignJobs(), .. CodaJobs(), .. WestbankJusticeJobs(), .. CombatTrainingJobs(), FateJob()];
         var sites = Enumerable.Range(NoticeSite, Vale.Sites.Length - NoticeSite).Select(TownSite);
         if (AwaitingCoda) sites = sites.Prepend(BellNightView());
         return JsonSerializer.Serialize(new TownView(WorldRevision + CombatRevision, objective, jobs, sites.ToArray(),
-            CampaignProgress(), CaptureValeLife()),
+            CampaignProgress(), CaptureValeLife(), FateStatus()),
             TownDisplayContext.Default.TownView);
     }
 
@@ -150,6 +158,7 @@ public sealed partial class Journey
             Say("story", "westbank-notice");
             return;
         }
+        if (site == NoticeSite && !DispatchDue && VisitWestbankJusticeNotice()) return;
         if (!CanUseTownSite(site) || TownWorkBlock(site) != null)
         {
             Say("hint", TownSiteDetail(site));
@@ -171,6 +180,7 @@ public sealed partial class Journey
         {
             case NoticeSite when DispatchDue:
                 town = town with { DispatchReturned = true };
+                RecordFateDeed("dispatch-returned");
                 Add(Item.Stone, 1);
                 Say("story", "westbank-dispatch-return");
                 break;
@@ -180,6 +190,7 @@ public sealed partial class Journey
                 break;
             case LampSite:
                 town = town with { LandingLit = true };
+                RecordFateDeed("landing-lit");
                 Add(Item.Wood, -1);
                 Add(Item.Reeds, 2);
                 Say("build", "");
@@ -187,6 +198,7 @@ public sealed partial class Journey
                 break;
             case WagonSite:
                 town = town with { WagonFreed = true };
+                RecordFateDeed("wagon-freed");
                 Add(Item.Stone, -2);
                 Add(Item.Rope, 1);
                 Say("build", "");

@@ -468,6 +468,7 @@ export class Soundscape {
       place: [141, 95, 186],
       store: [171, 134],
       rest: [206, 256, 309],
+      fate: [146.83, 196, 293.66],
       bell: [196, 392, 492, 588, 820],
       hit: [124, 60],
       hurt: [86, 55],
@@ -487,7 +488,7 @@ export class Soundscape {
     if (!notes) return;
     this.synthesizedEffects++;
     this.lastEffect = sfxAliases[type] ?? type;
-    const priority = type === 'ui' ? 0.35 : type === 'dice' || type === 'pickpocket' ? 0.55 : 1;
+    const priority = type === 'ui' || type === 'fate' ? 0.35 : type === 'dice' || type === 'pickpocket' ? 0.55 : 1;
     const peak = priority * (type === 'charm' ? 0.22 : 0.46);
     notes.forEach((freq, i) => {
       const ctx = this.ctx,

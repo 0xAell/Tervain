@@ -39,7 +39,8 @@ internal static class OpeningTownChecks
         var opening = Town(game);
         check(opening.Objective is { Site: Notice, Title: "Read the Westbank notice" } &&
             opening.Sites.Select(site => site.Site).SequenceEqual(Enumerable.Range(Notice, Vale.Sites.Length - Notice)) &&
-            opening.Jobs.Count(job => job.Status == "available") == 4, "Westbank opens with a noticeable direction and three useful optional jobs");
+            opening.Jobs.Take(4).Count(job => job.Status == "available") == 3 &&
+            Job(game, "threefold-shrine").Status == "available", "Westbank opens with town jobs and a trackable shrine");
         check(game.NearbyInteractions().Take(2).SequenceEqual(new double[] { 0, Notice }) && !NearbySite(game, Waystation),
             "the fresh arrival offers the nearby notice rather than a distant waystation interaction");
         Visit(game, Notice);
@@ -90,7 +91,7 @@ internal static class OpeningTownChecks
 
         var legacy = Snapshot(new Save(8, Vale.Arrival.X, Vale.Arrival.Y, 0, 0, false, true, true, true, 12));
         check(legacy.Built && legacy.Bell && legacy.ObjectiveSite == Waystation &&
-            Town(legacy).Jobs.Count(job => job.Status == "available") == 3,
+            Town(legacy).Jobs.Take(4).Count(job => job.Status == "available") == 3,
             "prior saves with a rung bell gain the waystation lead and may still play the side jobs");
 
         var capped = Snapshot(new Save(8, Vale.Arrival.X, Vale.Arrival.Y, 0, 0, false, false, false, false, 12,

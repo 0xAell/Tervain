@@ -674,13 +674,13 @@ dialog .text {
   #target-action .action-icon { width: 1em; height: 1em; }
 }
 #journal-detail { color: var(--vale-muted); }
-:is(#town-jobs, #journal-settings) {
+:is(#town-jobs, #journal-settings, #journal-fate) {
   margin-block: .65rem;
   padding: .5rem .65rem;
   border: 1px solid var(--vale-glass-line);
   border-radius: var(--vale-control-radius);
 }
-:is(#town-jobs, #journal-settings) > summary { color: var(--gold); cursor: pointer; font-weight: 650; }
+:is(#town-jobs, #journal-settings, #journal-fate) > summary { color: var(--gold); cursor: pointer; font-weight: 650; }
 #town-job-list { margin: .35rem 0 0; padding: 0; list-style: none; }
 #town-job-list li { padding-block: .45rem; }
 #town-job-list li + li { border-top: 1px solid var(--vale-glass-line); }
@@ -750,3 +750,10 @@ dialog .text {
   padding-inline: 5px;
   text-align: center;
 }
+
+#fate-gods { list-style: none; margin: .45rem 0 0; padding: 0; }
+#fate-gods li { padding: .4rem 0; }
+#fate-gods li + li { border-top: 1px solid var(--vale-glass-line); }
+#fate-gods strong { color: var(--gold); }
+:is(#fate-gods, #fate-obligations) p { font-size: .88rem; margin: .18rem 0 0; }
+#fate-obligations:not(:empty) { border-inline-start: 2px solid var(--gold); margin-block: .45rem; padding-inline-start: .48rem; }

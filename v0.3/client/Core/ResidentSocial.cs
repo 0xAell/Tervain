@@ -14,7 +14,7 @@ public sealed record SavedResidentSocial(int Site, int Trust, double CharmUntil,
     bool Apologized, bool Assaulted, double RecoverAt, bool Dead, string FlirtOutcome, SavedResidentRoll[] Rolls,
     double VerifyClaimAt = 0, bool ClaimExposed = false, bool WitnessedAssault = false, string WitnessedOutcome = null);
 
-public sealed record SavedResidents(uint RandomState = 0, SavedResidentSocial[] Entries = null);
+public sealed record SavedResidents(uint RandomState = 0, SavedResidentSocial[] Entries = null, SavedWestbankReport[] Reports = null);
 
 internal sealed record ResidentSocialView(int Site, string Disposition, int Trust, bool Charmed, string Status,
     bool HasProperty, string Property, string[] Actions, bool KnowsCharmed, int SpellSlots,
@@ -89,7 +89,12 @@ public sealed partial class Journey
 
     internal void AdvanceResidentSocial()
     {
-        foreach (var resident in socialResidents) RefreshResidentSocial(resident);
+        foreach (var resident in socialResidents)
+        {
+            RefreshResidentSocial(resident);
+            DiscoverWestbankKilling(resident);
+        }
+        AdvanceWestbankRumors();
     }
 
     void RefreshResidentSocial(ResidentState resident)
@@ -243,7 +248,11 @@ public sealed partial class Journey
                 if (!TrySpendSharedSpellSlot()) return Reply("no-spell-slots");
                 var save = MakeResidentRoll(resident, action, "Wisdom save", resident.Wisdom, DndEncounter.SpellSaveDc,
                     targetRoll: true);
-                if (!save.Success) resident.CharmUntil = ResidentTimeHours + 1;
+                if (!save.Success)
+                {
+                    resident.CharmUntil = ResidentTimeHours + 1;
+                    RecordFateDeed("coercion", site);
+                }
                 return Reply(save.Success ? "charm-resisted" : "charm-applied", save);
             case "steal":
                 // A wary resident is watching the traveler's hands. Passive Advantage adds five.
@@ -253,13 +262,16 @@ public sealed partial class Journey
                 if (!steal.Success)
                 {
                     ChangeResidentTrust(resident, -2);
+                    ScheduleWestbankReport(WestbankTheft, site, site);
                     return Reply("theft-caught", steal);
                 }
                 resident.HasProperty = true;
+                RecordFateDeed("theft", site);
                 Changed();
                 return Reply("property-taken", steal);
             case "return-property":
                 resident.HasProperty = false;
+                RecordFateDeed("return-property", site);
                 bool underThreat = resident.ViolenceMemory != null;
                 if (!underThreat) ChangeResidentTrust(resident, 1);
                 Changed();
@@ -274,7 +286,9 @@ public sealed partial class Journey
                 Vector2 attackerAt = Player;
                 if (!BeginResidentCombat(site, action == "grapple")) return Reply("not-available");
                 EndResidentCharm(resident);
-                RecordAssaultWitness(resident, assaultAt, attackerAt);
+                var witness = RecordAssaultWitness(resident, assaultAt, attackerAt);
+                ScheduleWestbankReport(WestbankAssault, site, witness?.Site ?? site);
+                RecordFateDeed("assault", site);
                 resident.Assaulted = true;
                 resident.Trust = Math.Min(resident.Trust, -3);
                 Dirty = true;
@@ -284,13 +298,14 @@ public sealed partial class Journey
         }
     }
 
-    void RecordAssaultWitness(ResidentState attacked, Vector2 attackAt, Vector2 attackerAt)
+    ResidentState RecordAssaultWitness(ResidentState attacked, Vector2 attackAt, Vector2 attackerAt)
     {
         var witness = FindViolenceWitness(attacked, attackAt, attackerAt);
-        if (witness == null || witness.WitnessedAssault) return;
+        if (witness == null || witness.WitnessedAssault) return witness;
         witness.WitnessedAssault = true;
         witness.Trust = Math.Clamp(witness.Trust - 2, -4, -2);
         Dirty = true;
+        return witness;
     }
 
     ResidentState FindViolenceWitness(ResidentState attacked, Vector2 attackAt, Vector2 attackerAt)
@@ -356,7 +371,11 @@ public sealed partial class Journey
         resident.Assaulted = true;
         resident.Trust = Math.Min(resident.Trust, -4);
         resident.Dead = killed;
-        if (killed) resident.VerifyClaimAt = 0;
+        if (killed)
+        {
+            resident.VerifyClaimAt = 0;
+            RecordFateDeed("killing", site);
+        }
         resident.RecoverAt = killed ? 0 : ResidentTimeHours + NextResidentDie(4);
         var witness = FindViolenceWitness(resident, ResidentPosition(site), Player);
         if (witness != null && (killed || witness.WitnessedOutcome == null))
@@ -364,6 +383,7 @@ public sealed partial class Journey
             witness.WitnessedAssault = true;
             witness.WitnessedOutcome = killed ? KillingWitnessed : KnockoutWitnessed;
             witness.Trust = Math.Min(witness.Trust, killed ? -4 : -3);
+            if (killed) ScheduleWestbankReport(WestbankKilling, site, witness.Site);
         }
         Dirty = true;
     }
@@ -375,7 +395,8 @@ public sealed partial class Journey
         socialResidents.Select(resident => new SavedResidentSocial(
             resident.Site, resident.Trust, resident.CharmUntil, resident.KnowsCharmed, resident.HasProperty, resident.Apologized,
             resident.Assaulted, resident.RecoverAt, resident.Dead, resident.FlirtOutcome, resident.Rolls.Values.ToArray(),
-            resident.VerifyClaimAt, resident.ClaimExposed, resident.WitnessedAssault, resident.WitnessedOutcome ?? "none")).ToArray());
+            resident.VerifyClaimAt, resident.ClaimExposed, resident.WitnessedAssault, resident.WitnessedOutcome ?? "none")).ToArray(),
+        westbankReports.ToArray());
 
     void LoadResidents(SavedResidents saved)
     {
@@ -415,6 +436,7 @@ public sealed partial class Journey
                     roll.OtherRoll is null or (>= 1 and <= 20) && roll.OpposedRoll is null or (>= 1 and <= 20))
                     resident.Rolls.TryAdd(roll.Action, roll);
         }
+        LoadWestbankReports(saved.Reports);
         AdvanceResidentSocial();
     }
 }

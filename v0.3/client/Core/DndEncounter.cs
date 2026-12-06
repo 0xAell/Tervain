@@ -10,6 +10,9 @@ public enum DndSpell { SacredFlame, GuidingBolt, CureWounds }
 public enum DndOutcome { Ongoing, Victory, Defeat }
 public enum DndOpponent { Sentinel, Torren, Mara }
 
+[Flags]
+public enum DndReadiness { Untrained = 0, StoneHatchet = 1, Drilled = 2, PaddedCoat = 4 }
+
 internal sealed record DndSpellDefinition(DndSpell Spell, string Id, string Name, int Level, int RangeHexes,
     string Summary)
 {
@@ -67,25 +70,23 @@ public sealed record DndBattleSave(
     DndOpponent Opponent = DndOpponent.Sentinel,
     bool PlayerHolding = false,
     bool OpponentHolding = false,
-    bool OpponentSubdued = false);
+    bool OpponentSubdued = false,
+    DndReadiness? Readiness = null);
 
 // Combat, damage and conditions are implemented against the 2014 SRD 5.1.
 // The Journey supplies line of sight and melee reach on the Vale's one-point steps.
 public sealed class DndEncounter
 {
     public const int PlayerMaxHp = 12;
-    public const int SentinelMaxHp = 9;
-    public const int PlayerArmor = 15;
-    public const int SentinelArmor = 13;
+    public const int SentinelMaxHp = 18;
+    public const int PlayerArmor = 12;
+    public const int SentinelArmor = 16;
     public const int SpeedFeet = 30;
     public const int HexFeet = 5;
     public const int SpeedHexes = SpeedFeet / HexFeet;
     public const int StandHexes = SpeedHexes / 2;
     public const int MaxSpellSlots = 2;
     const int PlayerDexterity = 2;
-    const int PlayerAttackBonus = 5;
-    const int PlayerDamageBonus = 3;
-    const int PlayerAthletics = 5;
     const int SpellcastingModifier = 2;
     const int SpellAttackBonus = 4;
     internal const int SpellSaveDc = 12;
@@ -100,22 +101,39 @@ public sealed class DndEncounter
     ];
 
     sealed record OpponentStats(string Name, int MaxHp, int Armor, int Dexterity, int Athletics, int Acrobatics,
-        int AttackBonus, int DamageBonus);
+        int AttackBonus, int DamageDie, int DamageBonus, string Equipment);
 
-    static readonly OpponentStats Sentinel = new("Barrow sentinel", SentinelMaxHp, SentinelArmor, 1, 2, 1, 3, 1);
-    static readonly OpponentStats Torren = new("Torren", 14, 12, 1, 4, 1, 4, 2);
-    static readonly OpponentStats Mara = new("Mara Venn", 16, 13, 2, 1, 4, 4, 2);
+    static readonly OpponentStats Sentinel = new("Barrow sentinel", SentinelMaxHp, SentinelArmor, 1, 5, 1, 5, 8, 3,
+        "Drilled warden · mail and sword");
+    static readonly OpponentStats Torren = new("Torren", 17, 11, 1, 5, 1, 4, 4, 3,
+        "Ferryman · powerful grip");
+    static readonly OpponentStats Mara = new("Mara Venn", 12, 12, 2, 1, 4, 3, 4, 1,
+        "Ledger keeper · quick on her feet");
 
-    static OpponentStats StatsFor(DndOpponent opponent) => opponent switch
+    // Preserve rolls and health in encounters which were already underway when equipment and training were introduced.
+    static readonly OpponentStats LegacySentinel = new("Barrow sentinel", 9, 13, 1, 2, 1, 3, 6, 1, "Warden");
+    static readonly OpponentStats LegacyTorren = new("Torren", 14, 12, 1, 4, 1, 4, 6, 2, "Ferryman");
+    static readonly OpponentStats LegacyMara = new("Mara Venn", 16, 13, 2, 1, 4, 4, 6, 2, "Ledger keeper");
+
+    static OpponentStats StatsFor(DndOpponent opponent, bool legacy) => opponent switch
     {
-        DndOpponent.Torren => Torren,
-        DndOpponent.Mara => Mara,
-        _ => Sentinel,
+        DndOpponent.Torren => legacy ? LegacyTorren : Torren,
+        DndOpponent.Mara => legacy ? LegacyMara : Mara,
+        _ => legacy ? LegacySentinel : Sentinel,
     };
+
+    const DndReadiness ValidReadiness = DndReadiness.StoneHatchet | DndReadiness.Drilled | DndReadiness.PaddedCoat;
 
     readonly Func<int, int> testDie;
     readonly List<DndEvent> events = [];
     readonly OpponentStats stats;
+    readonly DndReadiness? readiness;
+    bool HasReadiness(DndReadiness gear) => readiness.HasValue && (readiness.Value & gear) == gear;
+    bool Hatchet => HasReadiness(DndReadiness.StoneHatchet);
+    bool Drilled => HasReadiness(DndReadiness.Drilled);
+    bool Padded => HasReadiness(DndReadiness.PaddedCoat);
+    int AttackBonus => LegacyRules ? 5 : Hatchet && Drilled ? 2 : 0;
+    int DamageDie => LegacyRules ? 8 : Hatchet ? 6 : 4;
     uint randomState;
     int eventSequence;
     bool disengaging;
@@ -133,6 +151,25 @@ public sealed class DndEncounter
     public string OpponentName => stats.Name;
     public int OpponentMaxHp => stats.MaxHp;
     public int OpponentArmor => stats.Armor;
+    public bool LegacyRules => !readiness.HasValue;
+    public int TravelerArmor => LegacyRules ? 15 : PlayerArmor + (Padded ? 1 : 0);
+    public int TravelerAthletics => LegacyRules ? 5 : Drilled ? 2 : 0;
+    public int OpponentAthletics => stats.Athletics;
+    public string TravelerEquipment => LegacyRules ? "Sword and armor"
+        : (Hatchet ? "Stone hatchet" : "Improvised blade") + (Padded ? " · padded coat" : " · no armor");
+    public string OpponentEquipment => stats.Equipment;
+    public int StrikeChance
+    {
+        get
+        {
+            double chance = (1 + Math.Clamp(20 - Math.Max(2, stats.Armor - AttackBonus), 0, 18)) / 20d;
+            bool advantage = guidingBoltExpiresRound != 0;
+            bool disadvantage = PlayerProne || SentinelDodge;
+            if (advantage && !disadvantage) chance = 1 - (1 - chance) * (1 - chance);
+            if (disadvantage && !advantage) chance *= chance;
+            return (int)Math.Round(chance * 100, MidpointRounding.AwayFromZero);
+        }
+    }
     public bool PlayerHolding { get; private set; }
     public bool OpponentHolding { get; private set; }
     public bool OpponentSubdued { get; private set; }
@@ -154,17 +191,19 @@ public sealed class DndEncounter
     public DndEvent LastEvent => events.Count == 0 ? null : events[^1];
 
     public DndEncounter(uint seed, int playerHp = PlayerMaxHp, DndOpponent opponent = DndOpponent.Sentinel,
-        int spellSlots = MaxSpellSlots)
-        : this(seed, playerHp, opponent, spellSlots, null) { }
+        int spellSlots = MaxSpellSlots, DndReadiness? readiness = DndReadiness.Untrained)
+        : this(seed, playerHp, opponent, spellSlots, readiness, null) { }
 
-    internal DndEncounter(Func<int, int> die, int playerHp = PlayerMaxHp, DndOpponent opponent = DndOpponent.Sentinel)
-        : this(DefaultSeed, playerHp, opponent, MaxSpellSlots, die ?? throw new ArgumentNullException(nameof(die))) { }
+    internal DndEncounter(Func<int, int> die, int playerHp = PlayerMaxHp, DndOpponent opponent = DndOpponent.Sentinel,
+        DndReadiness? readiness = DndReadiness.Untrained)
+        : this(DefaultSeed, playerHp, opponent, MaxSpellSlots, readiness, die ?? throw new ArgumentNullException(nameof(die))) { }
 
-    DndEncounter(uint seed, int playerHp, DndOpponent opponent, int spellSlots, Func<int, int> die)
+    DndEncounter(uint seed, int playerHp, DndOpponent opponent, int spellSlots, DndReadiness? readiness, Func<int, int> die)
     {
         testDie = die;
         Opponent = opponent;
-        stats = StatsFor(Opponent);
+        this.readiness = readiness & ValidReadiness;
+        stats = StatsFor(Opponent, LegacyRules);
         SentinelHp = stats.MaxHp;
         SpellSlots = Math.Clamp(spellSlots, 0, MaxSpellSlots);
         randomState = seed == 0 ? DefaultSeed : seed;
@@ -179,7 +218,8 @@ public sealed class DndEncounter
     DndEncounter(DndBattleSave save)
     {
         Opponent = save.Opponent;
-        stats = StatsFor(Opponent);
+        readiness = save.Readiness & ValidReadiness;
+        stats = StatsFor(Opponent, LegacyRules);
         randomState = save.RandomState == 0 ? DefaultSeed : save.RandomState;
         PlayerInitiative = Math.Clamp(save.PlayerInitiative, 1 + PlayerDexterity, 20 + PlayerDexterity);
         SentinelInitiative = Math.Clamp(save.SentinelInitiative, 1 + stats.Dexterity, 20 + stats.Dexterity);
@@ -220,7 +260,7 @@ public sealed class DndEncounter
     public DndBattleSave Capture() => new(randomState, Turn, Round, PlayerInitiative, SentinelInitiative, PlayerHp,
         SentinelHp, Movement * HexFeet, ActionAvailable, PlayerReaction, SentinelReaction, PlayerDodge, SentinelDodge,
         disengaging, DeathSuccesses, DeathFailures, PlayerProne, PlayerStable, PlayerDead, Outcome, eventSequence,
-        events.ToArray(), SpellSlots, guidingBoltExpiresRound, Opponent, PlayerHolding, OpponentHolding, OpponentSubdued);
+        events.ToArray(), SpellSlots, guidingBoltExpiresRound, Opponent, PlayerHolding, OpponentHolding, OpponentSubdued, readiness);
 
     public static DndEncounter Restore(DndBattleSave save) => save == null ? null : new(save);
 
@@ -340,7 +380,7 @@ public sealed class DndEncounter
         return success;
     }
 
-    int Athletics(DndSide actor) => actor == DndSide.Player ? PlayerAthletics : stats.Athletics;
+    int Athletics(DndSide actor) => actor == DndSide.Player ? TravelerAthletics : stats.Athletics;
 
     (int Bonus, string Name) BestWrestlingSkill(DndSide actor)
     {
@@ -481,12 +521,12 @@ public sealed class DndEncounter
         bool disadvantage = actor == DndSide.Player && PlayerProne
             || (target == DndSide.Player ? PlayerDodge : SentinelDodge);
         bool player = actor == DndSide.Player;
-        int armor = player ? stats.Armor : PlayerArmor;
-        int bonus = player ? PlayerAttackBonus : stats.AttackBonus;
+        int armor = player ? stats.Armor : TravelerArmor;
+        int bonus = player ? AttackBonus : stats.AttackBonus;
         var (roll, other, mode, total, hit, naturalCritical) = RollAttack(advantage, disadvantage, bonus, armor);
         bool critical = hit && (naturalCritical || targetUnconscious);
-        int damageBonus = player ? PlayerDamageBonus : stats.DamageBonus;
-        int faces = player ? 8 : 6;
+        int damageBonus = player ? LegacyRules ? 3 : 0 : stats.DamageBonus;
+        int faces = player ? DamageDie : stats.DamageDie;
         int? damageDie = hit ? Roll(faces) : null;
         int? extraDie = critical ? Roll(faces) : null;
         int? damage = hit ? damageDie.Value + (extraDie ?? 0) + damageBonus : null;
@@ -495,9 +535,11 @@ public sealed class DndEncounter
         string rolls = DescribeRoll(roll, other, total - bonus);
         string result = critical ? $"Critical hit, {damage} damage." : hit ? $"{damage} damage." : "Miss.";
         if (player && subdue && damage >= SentinelHp) result += $" {OpponentName} falls unconscious and stable.";
+        bool nonlethalDefense = !LegacyRules && target == DndSide.Player && Opponent != DndOpponent.Sentinel && damage >= PlayerHp && PlayerHp > 0;
         if (target == DndSide.Player && damage is int dealt)
         {
-            if (dealt - PlayerHp >= PlayerMaxHp) result += " Traveler dies from massive damage.";
+            if (nonlethalDefense) result += $" {OpponentName} stops when Traveler goes limp.";
+            else if (dealt - PlayerHp >= PlayerMaxHp) result += " Traveler dies from massive damage.";
             else if (PlayerHp == 0 && DeathFailures + (critical ? 2 : 1) >= 3) result += " Traveler dies.";
             else if (PlayerHp > 0 && dealt >= PlayerHp) result += " Traveler falls unconscious.";
         }
@@ -505,7 +547,7 @@ public sealed class DndEncounter
             $"{Name(actor)} {action}. {rolls} + {bonus} = {total} against AC {armor}. {result}",
             roll, other, bonus, total, target, damage, critical, hit, armor, damageDie, extraDie,
             hit ? damageBonus : null, mode);
-        if (damage.HasValue) ApplyDamage(target, damage.Value, critical, subdue);
+        if (damage.HasValue) ApplyDamage(target, damage.Value, critical, subdue || nonlethalDefense);
     }
 
     (int Roll, int? Other, int Mode, int Total, bool Hit, bool Critical) RollAttack(bool advantage, bool disadvantage, int bonus, int armor)
@@ -550,7 +592,13 @@ public sealed class DndEncounter
             ActionAvailable = false;
             disengaging = false;
         }
-        if (damage - was >= PlayerMaxHp)
+        if (subdue && was > 0)
+        {
+            PlayerStable = true;
+            DeathSuccesses = DeathFailures = 0;
+            Finish(DndOutcome.Defeat);
+        }
+        else if (damage - was >= PlayerMaxHp)
         {
             PlayerDead = true;
             Finish(DndOutcome.Defeat);

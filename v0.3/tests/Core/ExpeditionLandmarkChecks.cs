@@ -9,7 +9,7 @@ internal static class ExpeditionLandmarkChecks
         var stops = NeonExpeditions.Regions.SelectMany(region => region.Stops)
             .Append(NeonExpeditions.Finale).ToArray();
         var reversed = Vale.ExpeditionLandmarks(stops.Reverse());
-        check(reversed.SequenceEqual(Vale.Sites.Skip(20)),
+        check(reversed.SequenceEqual(Vale.Sites.Skip(20).Take(stops.Length)),
             "changing expedition declaration order leaves the landmark array in stable site order");
         check(stops.All(stop => Vale.Sites[stop.Site].Name == stop.Name) &&
             Vale.Sites[20] is { Id: "alder-seep", X: -16.8f, Z: -5.8f } &&

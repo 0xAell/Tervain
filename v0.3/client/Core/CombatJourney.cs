@@ -13,7 +13,7 @@ public sealed record SavedTalkCheck(int Site, int Roll);
 internal sealed record TalkRoll(int Roll, int Modifier, int Dc, int Total, bool Success);
 internal sealed record CombatActorView(string Name, int Hp, int MaxHp, int Ac, int Initiative, bool Action,
     bool Reaction, int RemainingHexes, bool Prone = false, bool Stable = false, bool Dead = false,
-    int DeathSuccesses = 0, int DeathFailures = 0, bool Grappled = false)
+    int DeathSuccesses = 0, int DeathFailures = 0, bool Grappled = false, string Equipment = "", int Athletics = 0)
 {
     public int RemainingFeet => RemainingHexes * DndEncounter.HexFeet;
 }
@@ -28,7 +28,7 @@ internal sealed record CombatView(string Phase, string Turn, int Round, string[]
     CombatActorView Enemy, bool CanAttack, bool Moving, string[] Log, string Hint, CombatCellView[] Cells,
     int SpellSlots, int MaxSpellSlots, bool CanSacredFlame, bool CanGuidingBolt, bool CanCureWounds, CombatEffectView[] Effects,
     int ResidentSite, bool CanGrapple, bool Holding, bool Grappled, bool CanEscape, bool CanSubdue,
-    int StandHexes, int TargetRangeHexes, CombatSpellView[] Spells);
+    int StandHexes, int TargetRangeHexes, CombatSpellView[] Spells, int StrikeChance, bool CanWithdraw, string RecoverLabel);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(CombatView))]
@@ -65,7 +65,7 @@ public sealed partial class Journey
     {
         if (battle != null || SharedSpellSlots == 0) return false;
         SharedSpellSlots--;
-        Dirty = true;
+        Changed();
         return true;
     }
 
@@ -96,7 +96,7 @@ public sealed partial class Journey
         Player = CombatCenter(Player, Guard);
         Guard = CombatCenter(Guard, Player);
         if (combatSeed == 0) combatSeed = (uint)Random.Shared.NextInt64(1, uint.MaxValue);
-        battle = new DndEncounter(combatSeed, Hp, spellSlots: SharedSpellSlots);
+        battle = new DndEncounter(combatSeed, Hp, spellSlots: SharedSpellSlots, readiness: TravelerReadiness);
         Facing = MathF.Atan2(Guard.X - Player.X, Guard.Y - Player.Y);
         enemyDelay = .58f;
         RefreshBattle();
@@ -119,7 +119,7 @@ public sealed partial class Journey
         combatResidentSite = site;
         SetCombatOpponentPosition(resident);
         uint seed = (uint)Random.Shared.NextInt64(1, uint.MaxValue);
-        battle = new DndEncounter(seed, Hp, ResidentOpponent(site), SharedSpellSlots);
+        battle = new DndEncounter(seed, Hp, ResidentOpponent(site), SharedSpellSlots, TravelerReadiness);
         FaceCombatOpponent();
         enemyDelay = .58f;
         residentResolutionReported = false;
@@ -166,22 +166,20 @@ public sealed partial class Journey
         }
         if (command == "retry" && battle.Outcome == DndOutcome.Defeat)
         {
-            if (combatResidentSite < 0)
+            ReturnFromDefeat();
+            return true;
+        }
+        if (command == "withdraw" && battle is { Outcome: DndOutcome.Ongoing, Turn: DndSide.Player, PlayerHp: > 0 })
+        {
+            if (!CanWithdraw())
             {
-                combatSeed = unchecked(combatSeed + 0x9e3779b9u);
-                Guard = SentinelHome;
-                GuardHp = DndEncounter.SentinelMaxHp;
+                SetCombatHint(combatResidentSite < 0 ? "Fall back across the western end of the bridge first."
+                    : "Break free and put at least four hexes between you and your opponent first.");
+                return false;
             }
-            battle = null;
-            combatResidentSite = -1;
-            residentResolutionReported = false;
-            openingGrapple = false;
-            Player = Vale.NearestStandable(Vale.Arrival, Built, Blocks);
-            Hp = DndEncounter.PlayerMaxHp;
-            enemyFlash = 0;
-            strike = 0;
-            RefreshBattle();
-            Say("recover", "The retry begins beside the ferry road.");
+            ResetSentinelWatch();
+            EndCombatAtCurrentPosition();
+            Say("recover", "You get away. Your wounds and spent magic remain.");
             return true;
         }
         if (command == "grapple")
@@ -231,6 +229,44 @@ public sealed partial class Journey
         return true;
     }
 
+    bool CanWithdraw() => battle is { LegacyRules: false, Outcome: DndOutcome.Ongoing,
+        Turn: DndSide.Player, PlayerHp: > 0, OpponentHolding: false, PlayerHolding: false } && !CombatMoving &&
+        (combatResidentSite < 0 ? Player.X <= 5.25f
+            : HexCoordinates.FromPosition(Player).DistanceTo(HexCoordinates.FromPosition(CombatOpponentPosition)) >= 4);
+
+    void ResetSentinelWatch()
+    {
+        if (combatResidentSite >= 0) return;
+        combatSeed = unchecked(combatSeed + 0x9e3779b9u);
+        Guard = SentinelHome;
+        GuardHp = DndEncounter.SentinelMaxHp;
+    }
+
+    void EndCombatAtCurrentPosition()
+    {
+        battle = null;
+        combatResidentSite = -1;
+        residentResolutionReported = false;
+        openingGrapple = false;
+        enemyFlash = 0;
+        strike = 0;
+        RefreshBattle();
+    }
+
+    void ReturnFromDefeat()
+    {
+        bool wasDead = battle.PlayerDead;
+        bool legacy = battle.LegacyRules;
+        ResetSentinelWatch();
+        Player = Vale.NearestStandable(Vale.Arrival, Built, Blocks);
+        Hp = legacy ? DndEncounter.PlayerMaxHp : wasDead ? 1 : 4;
+        EndCombatAtCurrentPosition();
+        if (!legacy) UpdateResidentClock(wasDead ? 8 : 4);
+        Say("recover", legacy ? "The retry begins beside the ferry road." : wasDead
+            ? "The river lends back a breath. You return to the landing with 1 HP. Eight hours have passed."
+            : "You come round at the landing four hours later, badly hurt. What happened in the fight still stands.");
+    }
+
     (int Hexes, bool Visible) SpellTarget(bool checkSight)
     {
         var opponent = CombatOpponentPosition;
@@ -248,7 +284,11 @@ public sealed partial class Journey
             return false;
         }
         if (!spell.TargetsSelf) FaceCombatOpponent();
-        LoadSpellSlots(battle.SpellSlots);
+        if (SharedSpellSlots != battle.SpellSlots)
+        {
+            LoadSpellSlots(battle.SpellSlots);
+            Changed();
+        }
         RefreshBattle();
         return true;
     }
@@ -270,7 +310,12 @@ public sealed partial class Journey
             {
                 bool won = GuardHp > 0 && battle.OpponentHp == 0;
                 GuardHp = battle.OpponentHp;
-                if (won) Say("defeat", "The sentinel falls. Ring the Rillford bell.");
+                if (won)
+                {
+                    if (!battle.OpponentSubdued) RecordFateDeed("killing", WatchwordSite);
+                    Say("defeat", battle.OpponentSubdued ? "Aldric is unconscious. The bell is within reach." :
+                        "Aldric is dead. The bell is within reach.");
+                }
             }
             else if (!residentResolutionReported && battle.Outcome != DndOutcome.Ongoing)
             {
@@ -468,14 +513,14 @@ public sealed partial class Journey
         var view = new CombatView(phase,
             playerTurn ? "player" : "enemy", battle.Round,
             battle.PlayerInitiative >= battle.SentinelInitiative ? ["player", "enemy"] : ["enemy", "player"],
-            new("Traveler", Hp, DndEncounter.PlayerMaxHp, DndEncounter.PlayerArmor, battle.PlayerInitiative,
+            new("Traveler", Hp, DndEncounter.PlayerMaxHp, battle.TravelerArmor, battle.PlayerInitiative,
                 playerTurn && battle.ActionAvailable && Hp > 0, battle.PlayerReaction, playerTurn ? battle.Movement : 0,
                 battle.PlayerProne, battle.PlayerStable, battle.PlayerDead, battle.DeathSuccesses, battle.DeathFailures,
-                battle.OpponentHolding),
+                battle.OpponentHolding, battle.TravelerEquipment, battle.TravelerAthletics),
             new(battle.OpponentName, battle.OpponentHp, battle.OpponentMaxHp, battle.OpponentArmor, battle.SentinelInitiative,
                 !playerTurn && battle.ActionAvailable, battle.SentinelReaction, playerTurn ? 0 : battle.Movement,
                 Prone: battle.OpponentSubdued, Stable: battle.OpponentSubdued, Dead: battle.OpponentHp == 0 && !battle.OpponentSubdued,
-                Grappled: battle.PlayerHolding),
+                Grappled: battle.PlayerHolding, Equipment: battle.OpponentEquipment, Athletics: battle.OpponentAthletics),
             melee, CombatMoving,
             battle.Events.Select(e => e.Message).ToArray(), combatHint, ReachableCombatCells(),
             battle.SpellSlots, DndEncounter.MaxSpellSlots,
@@ -486,7 +531,8 @@ public sealed partial class Journey
                 .Select(e => new CombatEffectView(e.Id, e.Kind, SideName(e.Actor), SideName(e.Target.Value), e.Hit.Value, e.Critical))
                 .ToArray(), combatResidentSite, canAct && battle.CanGrapple(DndSide.Player, melee),
             battle.PlayerHolding, battle.OpponentHolding, canAct && battle.CanEscape(DndSide.Player), melee,
-            DndEncounter.StandHexes, targetRangeHexes, spells);
+            DndEncounter.StandHexes, targetRangeHexes, spells, battle.StrikeChance, CanWithdraw(),
+            battle.LegacyRules ? "Retry encounter" : battle.PlayerDead ? "Return with the tide" : "Wake at the landing");
         return JsonSerializer.Serialize(view, CombatDisplayContext.Default.CombatView);
     }
 

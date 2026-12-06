@@ -36,6 +36,7 @@ public static class Vale
         new("halvar-ring", "Willow roots below the ferry", -5.9f, 8.8f, 1.35f, -.7f, .25f),
         new("hill-road", "Three Roads junction", 18.05f, 1.0f, 1.55f, .65f, -.5f),
         .. ExpeditionLandmarks(NeonExpeditions.Regions.SelectMany(region => region.Stops).Append(NeonExpeditions.Finale)),
+        new("threefold-shrine", "Threefold shrine", -13.55f, 3.5f, 1.55f, 0, .85f),
     ];
 
     internal static Landmark[] ExpeditionLandmarks(IEnumerable<ExpeditionStop> stops)
@@ -170,7 +171,7 @@ public static class Vale
     internal static float CampaignFootprint(int site) => site switch
     {
         12 or 18 or 19 => .23f,
-        15 or 17 or 32 => .53f,
+        15 or 17 or 32 or 33 => .53f,
         _ => .40f,
     };
 

@@ -680,6 +680,7 @@ export class ValeScene {
           obj = models.make(key, { animated: true });
           obj.position.set(x, core.Height(x, z), z);
           obj.rotation.y = key === 'ferryman' ? 0.75 : -0.28;
+          if (key === 'ferryman') obj.scale.multiplyScalar(1.1);
           scene.add(obj);
           this.residents.set(i, obj);
         } else obj = set(key, x, z, 1, 0, scene);
@@ -728,6 +729,7 @@ export class ValeScene {
     this.hero = models.make('traveler', { animated: true });
     this.wading = new Wading(scene, core, this.hero, water, this.river.reduced);
     this.guard = models.make('guard', { animated: true });
+    this.guard.scale.multiplyScalar(1.06);
     scene.add(this.hero, this.guard);
     this.combatEffects = new CombatEffects(scene, this.river.reduced);
     this.castUntil = 0;

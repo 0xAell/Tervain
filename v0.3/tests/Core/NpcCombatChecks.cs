@@ -24,7 +24,7 @@ internal static class NpcCombatChecks
             if (!dice.TryDequeue(out int roll) || roll < 1 || roll > faces)
                 throw new InvalidOperationException($"Unexpected d{faces} roll.");
             return roll;
-        }, hp, opponent);
+        }, hp, opponent, readiness: null);
     }
 
     static void OpposedGrapples(Action<bool, string> check)
@@ -87,7 +87,7 @@ internal static class NpcCombatChecks
         var world = Restore(seed);
         world.SetResidentCombatPosition(5, target);
         check(world.TrySpendSharedSpellSlot() && world.BeginResidentCombat(5) && !world.Built && world.CombatResidentSite == 5 &&
-            View(world) is { SpellSlots: 1, Enemy.Name: "Torren" } && world.GuardHp == 9 && !world.TrySpendSharedSpellSlot(),
+            View(world) is { SpellSlots: 1, Enemy.Name: "Torren" } && world.GuardHp == DndEncounter.SentinelMaxHp && !world.TrySpendSharedSpellSlot(),
             "Torren can enter a tactical encounter on the west bank using the remaining shared spell slot");
 
         var played = Script(DndOpponent.Torren, 12, 20, 1, 13, 1);
@@ -130,7 +130,7 @@ internal static class NpcCombatChecks
             Restore(Snapshot(caster)).SharedSpellSlots == 0, "casting in resident combat spends the action and the shared slot, which stays spent on reload");
         fight = Restore(seed with { Combat = ready, SharedSpellSlots = 1 });
         check(fight.CombatCommand("subdue") && View(fight) is { Phase: "victory", Enemy.Stable: true } &&
-            fight.ResidentCondition(5) == "unconscious" && fight.Guard == guard && fight.GuardHp == 9 && !fight.Bell,
+            fight.ResidentCondition(5) == "unconscious" && fight.Guard == guard && fight.GuardHp == DndEncounter.SentinelMaxHp && !fight.Bell,
             "subduing a resident sets their world condition and cannot advance the sentinel or bell objective");
         var finished = Snapshot(fight);
         fight = Restore(finished);

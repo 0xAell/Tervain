@@ -27,7 +27,7 @@ internal static class DndEncounterChecks
             if (!dice.TryDequeue(out int roll) || roll < 1 || roll > faces)
                 throw new InvalidOperationException($"Unexpected d{faces} roll.");
             return roll;
-        }, hp);
+        }, hp, readiness: null);
     }
 
     static void InitiativeAndAttacks(Action<bool, string> check)

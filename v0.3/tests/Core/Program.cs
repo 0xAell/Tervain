@@ -61,7 +61,13 @@ static void VerifySpellJourney(Journey world, Action<bool, string> check)
 
 static Journey FightSentinel(Journey game, Action<bool, string> check)
 {
-    var ready = ReadSave(game) with { CombatSeed = 1 };
+    var crossing = ReadSave(game);
+    var ready = crossing with
+    {
+        CombatSeed = 168,
+        Training = new(Drilled: true, PaddedCoat: true),
+        World = crossing.World with { Inventory = [.. crossing.World.Inventory, new("hatchet", 1)] }
+    };
     game = Journey.Load(JsonSerializer.Serialize(ready, SaveContext.Default.Save));
     game.Visit(4);
     for (int i = 0; i < 2400 && Encounter(game) == null; i++)
@@ -79,26 +85,29 @@ static Journey FightSentinel(Journey game, Action<bool, string> check)
         if (encounter.Phase != "active") break;
         if (encounter is { Turn: "player", Moving: false } && encounter.Player.Hp > 0)
         {
-            if (encounter.CanAttack)
+            if (!savedTurn && encounter.CanGuidingBolt && !encounter.CanAttack)
+            {
+                if (!game.CombatCommand("guiding-bolt")) throw new Exception("An opening spell was rejected.");
+                var after = Encounter(game);
+                check(!after.Player.Action && !game.CombatCommand("attack") && !game.CombatCommand("dash"),
+                    "a second action on the same turn is rejected");
+                var snapshot = ReadSave(game);
+                game = Journey.Load(JsonSerializer.Serialize(snapshot, SaveContext.Default.Save));
+                var loaded = Encounter(game);
+                var persisted = ReadSave(game);
+                check(loaded is { Phase: "active", Turn: "player" } && loaded.Round == after.Round &&
+                    loaded.Player.Hp == after.Player.Hp && loaded.Enemy.Hp == after.Enemy.Hp &&
+                    !loaded.Player.Action && loaded.Player.RemainingFeet == after.Player.RemainingFeet &&
+                    persisted.CombatSeed == snapshot.CombatSeed &&
+                    persisted.Combat.Battle.RandomState == snapshot.Combat.Battle.RandomState,
+                    "a live encounter keeps its turn, spent action, movement, health, and next roll on reload");
+                savedTurn = true;
+                var step = loaded.Cells.FirstOrDefault(cell => cell.Hexes == 1 && cell.X >= game.Player.X);
+                moved = step != null && game.Go(step.X, step.Z);
+            }
+            else if (encounter.CanAttack)
             {
                 if (!game.CombatCommand("attack")) throw new Exception("An adjacent attack was rejected.");
-                if (!savedTurn)
-                {
-                    var after = Encounter(game);
-                    check(!after.Player.Action && !game.CombatCommand("attack") && !game.CombatCommand("dash"),
-                        "a second action on the same turn is rejected");
-                    var snapshot = ReadSave(game);
-                    game = Journey.Load(JsonSerializer.Serialize(snapshot, SaveContext.Default.Save));
-                    var loaded = Encounter(game);
-                    var persisted = ReadSave(game);
-                    check(loaded is { Phase: "active", Turn: "player" } && loaded.Round == after.Round &&
-                        loaded.Player.Hp == after.Player.Hp && loaded.Enemy.Hp == after.Enemy.Hp &&
-                        !loaded.Player.Action && loaded.Player.RemainingFeet == after.Player.RemainingFeet &&
-                        persisted.CombatSeed == snapshot.CombatSeed &&
-                        persisted.Combat.Battle.RandomState == snapshot.Combat.Battle.RandomState,
-                        "a live encounter keeps its turn, spent action, movement, health, and next roll on reload");
-                    savedTurn = true;
-                }
             }
             else if (encounter.Player.Prone && game.CombatCommand("stand")) { }
             else if (encounter.Player.Action && encounter.Player.RemainingFeet >= 5 &&
@@ -115,7 +124,9 @@ static Journey FightSentinel(Journey game, Action<bool, string> check)
     }
 
     check(savedTurn && moved && Encounter(game).Phase == "victory" && game.GuardHp == 0 && game.Hp > 0,
-        "the barrow sentinel can be defeated through tactical hex movement and initiative turns");
+        "the trained and equipped traveler can beat the barrow sentinel with an opening spell and tactical movement");
+    check(ReadSave(game).Fate.Acts.Any(act => act is { Kind: "killing", Site: 13 }),
+        "killing Aldric leaves his name with the Last Witness and unsettles rest");
     check(game.CombatCommand("continue") && !game.CombatLocked, "victory returns the player to open-world controls");
     return game;
 }
@@ -129,6 +140,7 @@ BitCraftMovementChecks.Run(Check);
 BitCraftPocketChecks.Run(Check);
 BitCraftProjectChecks.Run(Check);
 DndEncounterChecks.Run(Check);
+CombatReadinessChecks.Run(Check);
 NpcCombatChecks.Run(Check);
 ResidentSocialChecks.Run(Check);
 ResidentRoutineChecks.Run(Check);
@@ -137,6 +149,8 @@ SentinelParleyChecks.Run(Check);
 NeonCampaignChecks.Run(Check);
 ExpeditionLandmarkChecks.Run(Check);
 ValeLifeChecks.Run(Check);
+ValeFateChecks.Run(Check);
+WestbankJusticeChecks.Run(Check);
 SceneryChecks.Run(Check);
 WadeChecks.Run(Check);
 var g=new Journey();

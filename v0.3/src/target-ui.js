@@ -41,6 +41,7 @@ const campaignCues = {
   reeds: ['gather', 'reeds'],
   sign: ['record', 'objective'],
   journal: ['record', 'camp'],
+  shrine: ['record', 'camp'],
   bell: ['record', 'bell'],
   inventory: ['storage', 'inventory'],
 };
@@ -91,9 +92,8 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
     const close = Math.hypot(state.x - state.guardX, state.z - state.guardZ) < 2.1;
     return {
       name: 'Barrow sentinel',
-      detail: 'Still obeying the old flood order. No cart crosses until the bell.',
+      detail: 'A trained guard in mail. The flood post records how to end his watch.',
       ...(close ? cue('Strike', 'offense', 'attack') : cue('Approach', 'movement', 'movement')),
-      meter: [state.guardHealth, 9],
     };
   }
   if (hit.nodeId !== undefined) {

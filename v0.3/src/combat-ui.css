@@ -98,6 +98,14 @@
   white-space: nowrap;
 }
 
+.combat-actor-equipment {
+  overflow: hidden;
+  color: var(--vale-muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .combat-actor-health {
   position: absolute;
   width: 1px;

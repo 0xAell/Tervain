@@ -16,7 +16,7 @@ function paper(board, x, y, width, height, stamp) {
 }
 
 function noticeBoard() {
-  const object = root(), board = root(), dispatch = root();
+  const object = root(), board = root(), dispatch = root(), report = root();
   for (const x of [-.49, .49]) box(board, 'WoodDark', x, .75, 0, .105, 1.5, .14);
   for (let row = 0; row < 3; row++)
     box(board, 'Wood', 0, .97 + row * .21, .013, 1.2, .204, .17);
@@ -26,11 +26,16 @@ function noticeBoard() {
   paper(board, .18, 1.05, .38, .28, 'Ochre');
   box(dispatch, 'Canvas', .34, 1.31, .126, .35, .17, .047);
   box(dispatch, 'ClothRed', .34, 1.29, .153, .067, .063, .015);
-  object.add(board, dispatch);
-  dispatch.visible = false;
+  paper(report, -.12, 1.18, .36, .44, 'ClothRed');
+  report.position.z = .06;
+  object.add(board, dispatch, report);
+  dispatch.visible = report.visible = false;
   return {
-    object, batches: [board, dispatch], radius: .72, height: 1.98, bounds: [1.47, 1.8, .5],
-    update(town) { dispatch.visible = jobStatus(town, 'lost-dispatch') === 'complete'; },
+    object, batches: [board, dispatch, report], radius: .72, height: 1.98, bounds: [1.47, 1.8, .5],
+    update(town) {
+      dispatch.visible = jobStatus(town, 'lost-dispatch') === 'complete';
+      report.visible = jobStatus(town, 'westbank-justice') === 'active';
+    },
   };
 }
 
@@ -149,7 +154,28 @@ function grainWagon() {
   };
 }
 
-const townSites = { 7: noticeBoard, 8: dispatchSatchel, 9: markerLamp, 10: waystationCradle, 11: grainWagon };
+function threefoldShrine() {
+  const object = root(), stone = root(), offerings = root();
+  box(stone, 'Schist', 0, .10, .04, 1.49, .20, .88);
+  box(stone, 'Stone', 0, .34, -.17, 1.22, .31, .62);
+  for (const [x, height] of [[-.42, .69], [0, .98], [.42, .80]]) {
+    box(stone, 'Schist', x, .49 + height / 2, -.17, .26, height, .31).rotation.z = x * -.12;
+    box(stone, 'Stone', x, .51 + height, -.17, .30, .1, .36);
+  }
+  beam(stone, 'Bronze', [-.52, .91, 0], [-.32, .91, 0], .025, .027);
+  beam(stone, 'Bronze', [-.52, .84, 0], [-.32, .84, 0], .025, .027);
+  beam(stone, 'Copper', [-.09, 1.24, 0], [0, 1.39, 0], .035, .025);
+  beam(stone, 'Copper', [0, 1.39, 0], [.09, 1.24, 0], .035, .025);
+  box(stone, 'Bronze', .42, 1.04, 0, .12, .12, .022).rotation.z = Math.PI / 4;
+  for (const [x, z, size] of [[-.44, .22, .13], [-.32, .26, .08], [.36, .22, .14]]) {
+    part(offerings, grain, 'Driftwood', x, .32, z, size, size * .45, size * .8);
+  }
+  const light = lantern(object, 0, .74, .30, .55);
+  object.add(stone, offerings);
+  return { object, lamp: light, batches: [stone, offerings], radius: .78, height: 1.65, bounds: [1.55, 1.56, .92] };
+}
+
+const townSites = { 7: noticeBoard, 8: dispatchSatchel, 9: markerLamp, 10: waystationCradle, 11: grainWagon, 33: threefoldShrine };
 
 export function makeTownSite(id) {
   return townSites[id]?.();

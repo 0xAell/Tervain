@@ -246,8 +246,10 @@ public sealed partial class Journey
         return false;
     }
 
-    bool NearBench() => Vale.InReach(Player, Vale.Sites[2].At, Vale.Sites[2].Reach + .02f, Built, Blocks)
-        || structures.Any(s => !s.Project && s.Recipe.Id == "workbench" && CanUse(s));
+    bool NearBench(bool includeClosedPublic = false) =>
+        ((includeClosedPublic || PublicBenchOpen) &&
+            Vale.InReach(Player, Vale.Sites[2].At, Vale.Sites[2].Reach + .02f, Built, Blocks)) ||
+        structures.Any(s => !s.Project && s.Recipe.Id == "workbench" && CanUse(s));
 
     public void VisitNode(int id)
     {

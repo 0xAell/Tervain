@@ -73,14 +73,15 @@ public sealed partial class Journey
 
         var workshop = Vale.Sites[2];
         var benches = structures.Where(s => !s.Project && s.Recipe.Id == "workbench")
-            .Select(s => (s.At, Reach: PlacementReach)).Append((workshop.At, workshop.Reach));
+            .Select(s => (s.At, Reach: PlacementReach));
+        if (PublicBenchOpen) benches = benches.Append((workshop.At, workshop.Reach));
         foreach (var bench in benches.OrderBy(s => Vector2.DistanceSquared(Player, s.At)))
         {
             if (!RouteTo(work, nav.Approach(Player, bench.At, bench.Reach, Built, Blocks))) continue;
             requestedCrafts = quantity;
             return;
         }
-        Say("hint", "You need a reachable workbench to make this tool.");
+        Say("hint", PublicBenchOpen ? "You need a reachable workbench to make this tool." : WestbankBenchClosedReason);
     }
 
     void BeginCraft(WorkTarget work, int quantity)
@@ -132,7 +133,7 @@ public sealed partial class Journey
         int index = RecipeId(id);
         if (CombatLocked || !crafts.TryGetValue(index, out var job)) return false;
         var recipe = Recipes[index];
-        if (recipe.Bench && !NearBench())
+        if (recipe.Bench && !NearBench(includeClosedPublic: true))
         {
             Say("hint", "Return to a workbench to cancel this batch.");
             return false;

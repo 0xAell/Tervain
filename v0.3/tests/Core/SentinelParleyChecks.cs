@@ -19,6 +19,7 @@ internal static class SentinelParleyChecks
             "learning the watchword persists before the bridge is repaired");
 
         var peaceful = BuiltFixture(8); // d20 12 + 2 exactly meets the DC.
+        check(peaceful.ObjectiveSite == FloodPost, "the repaired crossing sends an untrained traveler to read the post first");
         Visit(peaceful, WatchRail);
         check(peaceful.WatchwordRoll == 0 && !peaceful.CombatLocked && !peaceful.SentinelReleased,
             "the safe rail offers no roll until the flood post has been read");
@@ -31,9 +32,10 @@ internal static class SentinelParleyChecks
         check(!peaceful.CombatLocked && peaceful.NearbyInteractions().Chunk(2).Any(pair => pair[0] == 0 && pair[1] == WatchRail),
             "the parley interaction is available by proximity before automatic initiative can trigger");
         Visit(peaceful, WatchRail);
-        var outcome = Notices(peaceful);
+        var outcome = Notices(peaceful).ToArray();
         check(peaceful.SentinelReleased && peaceful.WatchwordRoll == 12 && peaceful.GuardHp == DndEncounter.SentinelMaxHp &&
-            outcome.Any(line => line.Contains("12 + 2 = 14") && line.Contains("DC 14")) && outcome.Contains("story|aldric-release"),
+            outcome.Any(line => line.Contains("12 + 2 = 14") && line.Contains("DC 14")) && outcome.Contains("story|aldric-release") &&
+            outcome.Any(line => line.StartsWith("fate|Nera’s ford-stone", StringComparison.Ordinal)),
             "an exact DC 14 History success visibly rolls and releases living Sir Aldric with his own voice cue");
         var watchPosition = peaceful.Guard;
         for (int frame = 0; frame < 8; frame++) peaceful.Tick(1f / 60, 0, 0, false);
@@ -56,8 +58,8 @@ internal static class SentinelParleyChecks
         var refused = BuiltFixture(22); // d20 11 + 2 falls one short of the DC.
         Visit(refused, FloodPost);
         Visit(refused, WatchRail);
-        check(!refused.SentinelReleased && refused.WatchwordRoll == 11 && refused.ObjectiveSite == Bell &&
-            Notices(refused).Contains("story|aldric-refusal"), "a failed History check is voiced and returns the player to the combat route");
+        check(!refused.SentinelReleased && refused.WatchwordRoll == 11 && refused.ObjectiveSite == 8 &&
+            Notices(refused).Contains("story|aldric-refusal"), "a failed History check is voiced and points to the first piece of proof");
         refused = Reload(refused);
         Visit(refused, WatchRail);
         check(refused.WatchwordRoll == 11 && !refused.CanUseSentinelSite(WatchRail) &&
@@ -67,6 +69,15 @@ internal static class SentinelParleyChecks
         WaitForWork(refused);
         check(refused.CombatLocked && refused.SentinelBlocksPassage,
             "failed parley preserves the normal sentinel initiative on the far side");
+        var attested = BuiltFixture(22, new SavedOpeningTown(Briefed: true, DispatchReturned: true, WagonFreed: true));
+        Visit(attested, FloodPost);
+        Visit(attested, WatchRail);
+        check(!attested.SentinelReleased && attested.ObjectiveSite == WatchRail && attested.WatchwordRoll == 11,
+            "an already registered dispatch and freed grain wagon support a separate proof interaction after refusal");
+        Visit(attested, WatchRail);
+        attested = Reload(attested);
+        check(attested.SentinelReleased && attested.WatchwordRoll == 11 && attested.ObjectiveSite == Bell,
+            "Aldric accepts proof of safe passage and loading keeps the failed die and peaceful resolution");
         var bypass = BuiltFixture(8);
         bypass.Go(7.4f, .25f);
         WaitForWork(bypass);
@@ -74,9 +85,9 @@ internal static class SentinelParleyChecks
             "ignoring the flood post still leaves the existing sentinel combat path");
     }
 
-    static Journey BuiltFixture(uint seed) =>
+    static Journey BuiltFixture(uint seed, SavedOpeningTown town = null) =>
         Journey.Load(JsonSerializer.Serialize(new Save(8, -6, 1.7f, 0, 0, false, true, false, false,
-            DndEncounter.PlayerMaxHp, Residents: new SavedResidents(seed)), SaveContext.Default.Save));
+            DndEncounter.PlayerMaxHp, Residents: new SavedResidents(seed), Town: town), SaveContext.Default.Save));
 
     static Save Snapshot(Journey game) => JsonSerializer.Deserialize(game.SaveGame(), SaveContext.Default.Save);
 

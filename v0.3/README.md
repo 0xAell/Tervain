@@ -1,8 +1,8 @@
-# The Witness Roads · Tervain 0.3.18
+# The Witness Roads · Tervain 0.3.19
 
 Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
 
-The old flood post names Sir Aldric Fen. Its watchword gives the traveler one History check to end his watch without a fight. The waystation report opens **The Dry Bell**. Investigate the spring intake, cracked sluice and expired quarry permit. The water council can give either side first draw or record a witnessed rotation.
+The old flood post names Sir Aldric Fen. Its watchword gives the traveler one History check to end his watch. If Aldric refuses, register the river dispatch and relight the ferry beacon or free the grain wagon. Those records satisfy his oath without a second roll. The waystation report opens **The Dry Bell**. Investigate the spring intake, cracked sluice and expired quarry permit. The water council can give either side first draw or record a witnessed rotation.
 
 Follow the Hill Road to three independent expeditions for Alder Basin, Rimeward Heights and Saltward Expanse. Their landmarks sit within the current hex world. Read records, gather and spend supplies at worksites, and negotiate each region’s agreement. The journal records regional standing and the five Witness Seals. Once all three delegations are ready, Vespergate offers the Iron Charter, Open Ledger or Still Water. Still Water requires witnessed agreements in all three regions and at Rillford. Recovering Halvar’s oar-ring gives the traveler a reason to return to Torren. Sister Edda keeps the ring with the ferry register if Torren can no longer receive it. [Campaign bible](../docs/world/campaign-gothic3-structure.md) · [Neon Narrative PR](https://github.com/0xAell/Tervain/pull/985).
 
@@ -62,6 +62,12 @@ Grabbing or fighting a resident starts initiative. Grapples use opposed checks, 
 Combat and dialogue are separate frontend modules in `src/combat-ui.js` and `src/dialogue-panel.js`. The rules engine and saved state own their results.
 
 Open **Spells** during a fight to see each spell’s target, range, action cost, and slot cost. **Sacred Flame** is a cantrip with a range of 12 hexes. **Guiding Bolt** reaches 24 hexes, makes a ranged spell attack, and marks its target on a hit. **Cure Wounds** restores the traveler’s health. The Traveler uses Wisdom +2, spell attack +4, and save DC 12. Guiding Bolt, Cure Wounds, and Charm Person draw from the same two first-level slots. An eight-hour long rest at a campfire restores slots once per day. Slots and the Guiding Bolt mark survive a save and reload. Combat effects follow the rolls recorded in the combat log, and reduced-motion mode replaces moving effects with a fading ground ring.
+
+The Traveler arrives in everyday clothes with an improvised blade. Aldric has mail, a sword, and years on the road. Torren’s strength makes grappling him risky, while Mara is quicker to slip a hold. Help the carters to earn a drill and a padded coat, and craft a stone hatchet at a workbench. You can withdraw once you reach safety. Losing costs time and leaves you wounded, with the encounter’s consequences intact.
+
+A surviving witness or victim has to carry a complaint to the Westbank board. A filed complaint closes the public tool bench. The rope needed for the crossing stays available. Restitution can settle a theft or an assault for the town while residents still remember it. A recorded killing stays in the ledger.
+
+At the Threefold shrine, Nera keeps river oaths, Brann watches over shared work, and the Last Witness remembers the dead. A favor can heal a wound or restore a spent spell slot. Blood debt leaves you with less health after resting until you keep vigil. A vigil cannot undo a killing. Look under **Oaths and omens** in the journal.
 
 The [Vale icons](public/icons/) are individual 128 × 128 transparent PNGs for combat, spells, dialogue, inventory, and world objects. Exploration, combat, and dialogue share the Vale palette, panel surfaces, and icon set alongside their text labels. The [UI kit workbench](src/ui/liquid-glass/) contains the original glass-surface experiments.
 

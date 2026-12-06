@@ -86,15 +86,16 @@ function initiativeEntry(side) {
   const body = element('div', 'combat-actor-body');
   const name = element('strong', 'combat-actor-name');
   const stats = element('span', 'combat-actor-stats');
+  const equipment = element('span', 'combat-actor-equipment');
   const hp = element('meter', 'combat-actor-health');
   hp.min = 0;
-  body.append(name, stats, hp);
+  body.append(name, stats, equipment, hp);
   item.append(initiative, body);
-  return { item, initiative, name, stats, hp };
+  return { item, initiative, name, stats, equipment, hp };
 }
 
 function updateActor(entry, actor, active) {
-  const values = [actor.name, actor.initiative, actor.hp, actor.maxHp, actor.ac, active].join('|');
+  const values = [actor.name, actor.initiative, actor.hp, actor.maxHp, actor.ac, actor.equipment, actor.athletics, active].join('|');
   if (entry.values === values) return;
   entry.values = values;
   write(entry.name, actor.name);
@@ -102,6 +103,9 @@ function updateActor(entry, actor, active) {
   entry.initiative.setAttribute('aria-label', `Initiative ${actor.initiative}`);
   write(entry.stats, `${actor.hp}/${actor.maxHp} HP · ${actor.ac} AC`);
   entry.stats.setAttribute('aria-label', `${actor.hp} of ${actor.maxHp} hit points, armor class ${actor.ac}`);
+  write(entry.equipment, actor.equipment || '');
+  entry.equipment.title = actor.athletics != null ? `${actor.equipment} · Athletics ${actor.athletics >= 0 ? '+' : ''}${actor.athletics}` : '';
+  entry.equipment.hidden = !actor.equipment;
   entry.hp.max = actor.maxHp;
   entry.hp.value = actor.hp;
   entry.item.style.setProperty('--health-ratio', String(actor.hp / actor.maxHp));
@@ -211,7 +215,7 @@ function contextFor(encounter, playerTurn, move) {
     const outcome = enemy.stable ? 'unconscious' : enemy.dead ? 'dead' : '';
     return writing?.responses[outcome] ?? `${enemy.name} defeated.`;
   }
-  if (phase === 'defeat') return player.stable ? 'The traveler is stable at 0 HP.' : 'The traveler fell.';
+  if (phase === 'defeat') return player.stable ? 'You come to after four hours, still hurt.' : 'Eight hours pass before you wake on the west bank.';
   if (player.hp === 0) {
     if (player.stable) return 'Stable at 0 HP.';
     return `Death saves · ${player.deathSuccesses ?? 0} succeeded, ${player.deathFailures ?? 0} failed.`;
@@ -220,6 +224,7 @@ function contextFor(encounter, playerTurn, move) {
   if (moving) return 'Moving…';
   if (move) return `Move ${move.hexes} ${move.hexes === 1 ? 'hex' : 'hexes'} · ${player.remainingHexes - move.hexes} left`;
   if (hint) return hint;
+  if (encounter.canWithdraw) return 'You can get away. Withdraw under Tactics.';
   if (encounter.grappled) return 'Grappled. Break free under Tactics.';
   if (encounter.holding) return `Holding ${enemy.name}. Release is free.`;
   if (player.prone) return `Prone. Stand costs ${encounter.standHexes} movement.`;
@@ -227,7 +232,7 @@ function contextFor(encounter, playerTurn, move) {
   if (!canAttack && (encounter.canSacredFlame || encounter.canGuidingBolt))
     return encounter.cells.length ? 'Cast from here, or move beside your foe.' : 'Cast from here.';
   if (!canAttack) return encounter.cells.length ? 'Choose a highlighted hex to move.' : 'Out of melee reach.';
-  return '';
+  return Number.isInteger(encounter.strikeChance) ? `${encounter.strikeChance}% chance to hit with your weapon` : '';
 }
 
 export function createCombatUI(root, { act }) {
@@ -286,14 +291,15 @@ export function createCombatUI(root, { act }) {
       spellMenu.menu.open = false;
       act(panel.dataset.phase === 'victory' ? 'continue' : action);
     }, 'end-turn');
-  actions.retry = createAction('retry', 'Retry encounter', '', 'turn', 'Return to the encounter checkpoint.', act);
+  actions.retry = createAction('retry', 'Get back up', '', 'recovery', 'Time passes. Your wounds and spent magic remain.', act);
+  actions.withdraw = createAction('withdraw', 'Withdraw', '', 'movement', 'Fall back to safety to leave the encounter.', useTactic, 'exit');
   actions.retry.button.classList.add('combat-emphasis');
   const grappleActions = grappleCommands.map(([action, label, available, tone, help, icon]) => ({
     button: createAction(action, label, '', tone, help, useTactic, icon).button,
     available,
   }));
   tacticList.append(...commands.slice(1).map(([id]) => actions[id].button),
-    ...grappleActions.map(({ button }) => button), reactionStatus);
+    ...grappleActions.map(({ button }) => button), actions.withdraw.button, reactionStatus);
   tactics.append(tacticList);
   actionBar.append(actions.attack.button, spellMenu.menu, tactics, actions.end.button, actions.retry.button);
 
@@ -408,6 +414,11 @@ export function createCombatUI(root, { act }) {
       button.hidden = !active || !encounter[available];
       button.disabled = moving;
     }
+    actions.withdraw.button.hidden = !playerTurn;
+    actions.withdraw.button.disabled = !encounter.canWithdraw;
+    actions.withdraw.button.title = encounter.residentSite < 0
+      ? 'Fall back across the west end of the bridge to withdraw.'
+      : 'Break free and put four hexes between you and your opponent.';
     tactics.hidden = !active;
     if (!active) tactics.open = false;
     tacticsToggle.dataset.actionTone = encounter.grappled || player.prone ? 'defense' : 'movement';
@@ -417,7 +428,7 @@ export function createCombatUI(root, { act }) {
     const recover = canAct && (encounter.canEscape || (player.prone && player.remainingHexes >= encounter.standHexes));
     const melee = canAct && canAttack && !recover;
     const cast = canAct && !melee && !recover && encounter.spells?.some(({ available }) => available);
-    tacticsToggle.classList.toggle('combat-emphasis', recover);
+    tacticsToggle.classList.toggle('combat-emphasis', recover || encounter.canWithdraw);
     actions.attack.button.classList.toggle('combat-emphasis', melee);
     spellMenu.toggle.classList.toggle('combat-emphasis', !!cast);
     actions.end.button.classList.toggle('combat-emphasis', phase === 'victory' || (canAct && !player.action));
@@ -426,6 +437,7 @@ export function createCombatUI(root, { act }) {
     if (actions.end.icon.getAttribute('src') !== endIcon) actions.end.icon.src = endIcon;
     actions.end.button.title = phase === 'victory' ? 'Return to exploring the Vale.' : 'Let the next combatant take a turn.';
     actions.retry.button.hidden = phase !== 'defeat';
+    write(actions.retry.label, encounter.recoverLabel || 'Get back up');
     updateContext();
 
     if (previous?.phase === 'active') {

@@ -11,7 +11,7 @@ public sealed record Save(int Version, float X, float Z, int Timber, int Rush, b
     int Hp, SavedWorld World = null, SavedEncounter Combat = null, uint CombatSeed = 0, SavedTalkCheck[] TalkChecks = null,
     SavedResidents Residents = null, SavedResidentClock ResidentClock = null, int SharedSpellSlots = DndEncounter.MaxSpellSlots,
     SavedCraftJob[] CraftJobs = null, SavedOpeningTown Town = null, SavedSentinelParley Aldric = null, SavedCampaign Campaign = null,
-    SavedValeLife ValeLife = null);
+    SavedValeLife ValeLife = null, SavedValeFate Fate = null, SavedCombatTraining Training = null);
 [JsonSerializable(typeof(Save))]
 internal partial class SaveContext : JsonSerializerContext { }
 
@@ -72,7 +72,7 @@ public sealed partial class Journey
     };
     void Say(string kind, string message) => notices.Enqueue(kind + "|" + message);
     public string ReadNotice() => notices.TryDequeue(out string message) ? message : "";
-    public string Objective => ObjectiveSite switch
+    public string Objective => !Bell && Built ? FordObjectiveTitle(ObjectiveSite) : ObjectiveSite switch
     {
         NoticeSite => "Read the Westbank notice",
         0 => "Gather stormfall timber",
@@ -80,12 +80,11 @@ public sealed partial class Journey
         2 => "Braid a rope at the workbench",
         3 => "Repair the crossing",
         4 when AwaitingCoda => "Return to Rillford for Bell Night",
-        4 => SentinelBlocksPassage ? "Drive the barrow guard from the bell" : "Ring the Rillford bell",
-        WatchwordSite => "Call the flood watchword",
+        4 => "Ring the Rillford bell",
         WaystationSite => "Report to Rillford waystation",
         _ => town.WaystationReached ? CampaignObjectiveTitle(ObjectiveSite) : "The grain road is open",
     };
-    public int ObjectiveSite => Bell ? (town.WaystationReached ? CampaignObjectiveSite : WaystationSite) : Built ? (CanUseSentinelSite(WatchwordSite) ? WatchwordSite : 4) :
+    public int ObjectiveSite => Bell ? (town.WaystationReached ? CampaignObjectiveSite : WaystationSite) : Built ? FordObjectiveSite :
         !town.Briefed && Timber == 0 && Rush == 0 && !Rope ? NoticeSite :
         Timber == 0 ? 0 : !Rope && Rush == 0 && !FerryRopeJobExists ? 1 : !Rope ? 2 : 3;
     void CancelRoute() { route.Clear(); next = 0; arrivalAction = null; }
@@ -206,7 +205,7 @@ public sealed partial class Journey
     }
     void BeginSite(int i)
     {
-        if (BeginLifeSite(i)) return;
+        if (BeginLifeSite(i) || BeginFateShrine(i) || BeginCombatTrainingSite(i)) return;
         if (i == 5 && ReturnOarRing(i)) return;
         if (i is FloodPostSite or WatchwordSite)
         {
@@ -238,7 +237,7 @@ public sealed partial class Journey
                 return;
             }
             var line = Bell ? "Hear that? The grain carts can cross before sundown." :
-                Built ? (SentinelBlocksPassage ? "Watch your footing near the sentinel. Move in, strike, and keep enough movement to choose your ground." : "Give the bell a pull. They’re waiting for us upriver.") :
+                Built ? (SentinelBlocksPassage ? "Aldric wore that mail on the old road. Read his oath at the flood post before you put a blade to it." : "Give the bell a pull. They’re waiting for us upriver.") :
                 Rope ? "Good rope. Lash the timbers to the posts on this bank." :
                 Rush > 0 ? "My bench is by the house. Twist those rushes tight." :
                 Timber > 0 ? "Cut the rushes south of my boat. The flood spared a good stand." :
@@ -256,7 +255,7 @@ public sealed partial class Journey
             3 when Built => "The timbers hold. Rillford lies across the river.",
             3 when Timber == 0 || !Rope => "Fit the crossing with timber and braided rope.",
             4 when !Built => "Repair the crossing to reopen the road.",
-            4 when SentinelBlocksPassage => "The sentinel watches the bell. Close to melee range on your turn.",
+            4 when SentinelBlocksPassage => "Sir Aldric bars the road. The old flood post records the words that release him.",
             4 when Bell => "The bell carries across the Vale.",
             _ => ""
         };
@@ -278,7 +277,10 @@ public sealed partial class Journey
             case ActionKind.Craft: CompleteCraft(target, scheduledEnd); return;
             case ActionKind.Build: CompleteConstruction(target.Id, scheduledEnd); return;
             case ActionKind.Placed:
-                Hp = DndEncounter.PlayerMaxHp; Dirty = true; Say("rest", "You warm your hands and recover your health."); return;
+                Hp = FateRestHealth(); Dirty = true;
+                Say("rest", FateRestInterrupted ? "You wake before dawn. The blood vow still weighs on your rest." :
+                    "You warm your hands and recover your health.");
+                return;
         }
         if (target.Id >= NoticeSite)
         {
@@ -424,7 +426,7 @@ public sealed partial class Journey
         Dirty = false;
         return JsonSerializer.Serialize(new Save(9, Player.X, Player.Y, Timber, Rush, Rope, Built, GuardHp == 0, Bell, Hp, SaveWorld(),
             SaveEncounter(), combatSeed, talkChecks.Select(pair => new SavedTalkCheck(pair.Key, pair.Value)).ToArray(),
-            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots, SaveCrafts(), town, aldric, campaign, CaptureValeLife()), SaveContext.Default.Save);
+            CaptureResidents(), CaptureResidentClock(), SharedSpellSlots, SaveCrafts(), town, aldric, campaign, CaptureValeLife(), CaptureValeFate(), CaptureCombatTraining()), SaveContext.Default.Save);
     }
     public static Journey Load(string json)
     {
@@ -436,6 +438,7 @@ public sealed partial class Journey
             if (s is null || s.Version is not (3 or 4 or 5 or 6 or 7 or 8 or 9)) return game;
             game.Built = s.Built; game.Bell = s.Built && s.Bell;
             game.LoadOpeningTown(s.Town);
+            game.LoadCombatTraining(s.Training);
             game.LoadCampaign(s.Campaign);
             game.LoadValeLife(s.ValeLife);
             if (s.World != null) game.LoadWorld(s.World);
@@ -457,6 +460,7 @@ public sealed partial class Journey
                     game.talkChecks.TryAdd(check.Site, check.Roll);
             game.LoadResidentClock(s.ResidentClock);
             game.LoadResidents(s.Residents);
+            game.LoadValeFate(s.Fate);
             game.LoadSpellSlots(s.Version >= 7 ? s.SharedSpellSlots : DndEncounter.MaxSpellSlots);
             game.LoadCrafts(s.CraftJobs);
             game.LoadEncounter(s.Combat, s.Version);
