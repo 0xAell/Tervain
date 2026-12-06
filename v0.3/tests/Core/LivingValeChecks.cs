@@ -156,11 +156,50 @@ internal static class LivingValeChecks
         }
     }
 
+    static void CheckWeaverExchange(Action<bool, string> check)
+    {
+        var original = Snapshot(At(13 + 50d / 60));
+        var blocked = Restore(original with { X = -14.62f, Z = 2.15f });
+        var before = Read(blocked);
+        int cloth = Good(before, "cloth").Stock, rabbits = Good(before, "rabbit").Stock;
+        var waiting = Advance(blocked, 13 + 54d / 60);
+        var queued = Read(waiting);
+        check(Good(queued, "cloth").Stock == cloth && Good(queued, "rabbit").Stock == rabbits &&
+            Actor(queued, "weaver") is { Carry: "cloth", CarryCount: 1 },
+            "Siva keeps the cloth and neither stock changes while the counter is blocked");
+        var save = Snapshot(waiting);
+        var cleared = Restore(save with { X = -9, Z = 2 });
+        var exchanged = Read(Advance(cleared, 13 + 56d / 60));
+        var transfers = exchanged.Events.Where(e => e.Actor == "weaver" && e.Kind is "delivery" or "purchase").ToArray();
+        check(transfers.Length == 2 && transfers[0].Hour == transfers[1].Hour &&
+            Good(exchanged, "cloth").Stock == cloth + 1 && Good(exchanged, "rabbit").Stock == rabbits - 1 &&
+            Actor(exchanged, "weaver") is { Carry: "rabbit", CarryCount: 1 },
+            "the cloth sale and rabbit purchase book together once and Siva visibly receives the food");
+        var oldMarket = original.LivingVale;
+        int[] oldStock = (int[])oldMarket.Stock.Clone();
+        oldStock[3]++;
+        var legacy = Restore(original with {
+            LivingVale = oldMarket with {
+                Stock = oldStock,
+                Events = [.. oldMarket.Events, new(823, "delivery", "weaver", "cloth", 1, "Siva sold a bolt.")],
+            },
+        });
+        var legacyResult = Read(Advance(legacy, 13 + 56d / 60));
+        check(Good(legacyResult, "cloth").Stock == cloth + 1 && Good(legacyResult, "rabbit").Stock == rabbits - 1 &&
+            legacyResult.Events.Count(e => e.Actor == "weaver" && e.Kind == "delivery") == 1,
+            "an older save with the bolt already sold buys the rabbit without selling a second bolt");
+        var expired = Read(Advance(Restore(save), 14 + 1d / 60));
+        check(Good(expired, "cloth").Stock == cloth && Good(expired, "rabbit").Stock == rabbits &&
+            Actor(expired, "weaver") is { Carry: "cloth", CarryCount: 1 },
+            "Siva walks home with unsold cloth if the counter never clears");
+    }
+
     internal static void Run(Action<bool, string> check)
     {
         CheckBlockedDelivery(check);
         CheckSupplierBerths(check);
         CheckShopperQueues(check);
+        CheckWeaverExchange(check);
         CheckMarketTraffic(false, check);
         CheckMarketTraffic(true, check);
         var opening = Read(new Journey());
