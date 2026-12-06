@@ -77,6 +77,20 @@ internal static class ThreatSupportChecks
 
         var hunterSave = refusedSave with { X = -18.8f, Z = 4.5f, Residents = original.Residents with { RandomState = 4 },
             ResidentClock = original.ResidentClock with { Hours = 7 + 52d / 60d } };
+        var walker = Load(hunterSave with { X = 1.5f, Z = 0,
+            ResidentClock = hunterSave.ResidentClock with { Hours = 8 + 12d / 60d } });
+        bool beganApproach = walker.ApproachVolunteer("sentinel", "hunter");
+        var firstDestination = walker.Destination;
+        bool rerouted = false;
+        for (int i = 0; i < 95; i++)
+        {
+            walker.Tick(.1f, 0, 0, false);
+            rerouted |= walker.Planned > 0 && Vector2.Distance(firstDestination, walker.Destination) > .65f;
+        }
+        var hunterOffer = View(walker).Helpers.Single(h => h.Id == "hunter");
+        check(beganApproach && rerouted && hunterOffer.Available && hunterOffer.Roll == null && Battle(walker) == null,
+            $"a volunteer approach follows Sorel as he moves and leaves Persuasion to the traveler (started {beganApproach}, rerouted {rerouted}, available {hunterOffer.Available})");
+
         var hunting = Load(hunterSave);
         check(hunting.TryRallyHelper("sentinel","hunter") && View(hunting).Ally is { Id: "hunter" },
             "an available Sorel on the commonwood road can pledge a shortbow");

@@ -42,6 +42,8 @@ public sealed partial class Journey
     readonly Dictionary<(string Target, string Helper), SavedThreatCheck> threatChecks = new();
     Supporter supporter;
     string allyShot = "";
+    (string Target, Volunteer Person, Vector2 Destination)? volunteerApproach;
+    double volunteerRouteCheckAt;
     readonly Navigator escortNavigator = new();
 
     static int HexGap(Vector2 from, Vector2 to) => HexCoordinates.FromPosition(from).DistanceTo(HexCoordinates.FromPosition(to));
@@ -177,7 +179,40 @@ public sealed partial class Journey
         }
         Cancel();
         route = path;
+        volunteerApproach = (target, person, place.At);
+        volunteerRouteCheckAt = simulationTime + .3;
         return true;
+    }
+
+    void RefreshVolunteerApproach()
+    {
+        if (volunteerApproach is not { } pursuit || simulationTime < volunteerRouteCheckAt) return;
+        volunteerRouteCheckAt = simulationTime + .3;
+        var place = VolunteerPlace(pursuit.Person);
+        if (!Threat(pursuit.Target, out _, out _, out _) ||
+            RallyReadiness(pursuit.Target, pursuit.Person, CurrentCheck(pursuit.Target, ""),
+                CurrentCheck(pursuit.Target, pursuit.Person.Id), place.Present) != null)
+        {
+            CancelRoute();
+            return;
+        }
+        if (Planned == 0 && CanSpeakTo(place.At))
+        {
+            CancelRoute();
+            return;
+        }
+        if (Planned > 0 && Vector2.DistanceSquared(place.At, pursuit.Destination) < .85f * .85f) return;
+        var path = nav.Approach(Player, place.At, 1.7f, Built, TravelBlocks);
+        if (path.Count == 0)
+        {
+            if (Planned > 0) return;
+            CancelRoute();
+            Say("hint", "There is no clear path to " + pursuit.Person.Name + " from here.");
+            return;
+        }
+        route = path;
+        next = 0;
+        volunteerApproach = (pursuit.Target, pursuit.Person, place.At);
     }
 
     string SignalBlock(string target)

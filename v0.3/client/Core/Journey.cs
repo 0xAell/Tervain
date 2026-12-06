@@ -110,6 +110,7 @@ public sealed partial class Journey
         route.Clear();
         next = 0;
         arrivalAction = null;
+        volunteerApproach = null;
         freightRouteRetryAt = 0;
         freightRouteNotice = false;
     }
@@ -459,6 +460,7 @@ public sealed partial class Journey
         rollLock = Math.Max(0, rollLock - dt);
         if (roll > 0 && depth >= ShinDepth) roll = 0;
         bool manualIntent = keys.LengthSquared() > .001f;
+        if (!manualIntent && roll <= 0) RefreshVolunteerApproach();
         if (!manualIntent || roll > 0) ReleaseMovement();
         if (roll > 0)
         {
@@ -501,7 +503,7 @@ public sealed partial class Journey
                 else if (FreightAt(Player + step)) WaitForFreightRoute();
             }
             if (next < route.Count && Vector2.DistanceSquared(Player, route[next]) < .000004f) next++;
-            if (next >= route.Count)
+            if (next >= route.Count && volunteerApproach == null)
             {
                 var target = arrivalAction; CancelRoute();
                 if (target.HasValue) Begin(target.Value);
