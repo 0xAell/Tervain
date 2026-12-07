@@ -509,9 +509,16 @@ internal static class LivingValeChecks
         fullRabbitStall.LivingVale.Stock[0] = 12;
         var catchReturn = Read(Advance(Restore(fullRabbitStall), 24 + 8.25));
         check(Good(catchReturn, "rabbit").Stock == 12 &&
-            catchReturn.Events.Any(e => e is { Kind: "delivery-return", Actor: "hunter", Good: "rabbit" }) &&
-            Actor(catchReturn, "hunter") is { Carry: "rabbit", CarryCount: > 0, Moving: true },
+            catchReturn.Events.Any(e => e is { Kind: "delivery-return", Actor: "hunter", Good: "rabbit" } && e.Text.Contains("no more room")) &&
+            Actor(catchReturn, "hunter") is { Carry: "rabbit", CarryCount: > 0, Moving: true, UnsoldCargo: true },
             "a full stall takes no rabbits and Sorel carries the unsold catch back out of town");
+        fullRabbitStall.LivingVale.Stock[0] = 0;
+        fullRabbitStall.LivingVale.Purses[0] = 0;
+        var shortPurse = Read(Advance(Restore(fullRabbitStall), 24 + 8.25));
+        check(Good(shortPurse, "rabbit").Stock == 0 &&
+            shortPurse.Events.Any(e => e is { Kind: "delivery-return", Actor: "hunter", Good: "rabbit" } && e.Text.Contains("short on coin")),
+            "an empty purse leaves open shelf space and logs a different reason for declining the catch");
+
         Journey AfterAssembly(string ending) => Advance(Restore(allocationStart with
         {
             Town = new(Briefed: true, WaystationReached: true),

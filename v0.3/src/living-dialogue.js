@@ -15,8 +15,16 @@ const bellNightReplies = {
   trader: 'I usually count what each house owes. Tonight I only need to know their names.',
 };
 
+const unsoldReplies = {
+  baker: 'These loaves are coming back with me. I’d rather share them at the oven than let them go stale on the counter.',
+  hunter: 'The hunt’s done. Nella couldn’t take the whole catch, so I’ll bring the rest back to the commonwood.',
+  herbalist: 'I’ll take these back to the drying rack. The leaves will keep if I hang them before noon.',
+  runner: 'Nella couldn’t take the whole load. I’ll bring the remaining stone back with the next road tally.',
+};
+
 export function villagerReply(actor, life, state = {}) {
   if (!actor) return '';
+  if (actor.unsoldCargo && unsoldReplies[actor.id]) return unsoldReplies[actor.id];
   if (atBellNight(actor)) return bellNightReplies[actor.id] ?? '';
   const bell = !!state.bell;
   const built = !!state.built;

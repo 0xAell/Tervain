@@ -43,7 +43,7 @@ function contextualCue(actor, life) {
 }
 
 export function livingLine(actor, event, last = '', life, prompted = false) {
-  if (life?.supporter?.id === actor.id || actor.condition === 'In mourning') return null;
+  if (life?.supporter?.id === actor.id || actor.condition === 'In mourning' || actor.unsoldCargo) return null;
   const lines = voices.get(actor.id === 'runner' ? 'laborer' : actor.id);
   if (!lines?.length || !actor.visible || /sleeping|Bell Night/i.test(actor.activity)) return null;
   const take = cue => lines.find(line => line.cue === cue) ?? null;

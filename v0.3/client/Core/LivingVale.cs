@@ -12,7 +12,7 @@ public sealed record SavedMarketHandoff(int Minute, int Quantity);
 public sealed record SavedLivingVale(int ThroughMinute, int Grain, int[] Stock, int[] Purses, SavedLivingEvent[] Events, int CrossingDay = -1, int Fuel = 3, int PendingHunterDelivery = -1, SavedMarketHandoff[] PendingDeliveries = null, SavedMarketHandoff[] PendingHandoffs = null, int ComplaintWatchDay = -1, int RuthPlayerLoafMinute = -1);
 
 internal sealed record ValeLivingActor(string Id, string Name, string People, string Role, string Home, string Background,
-    string Condition, string Activity, string Carry, int CarryCount, float X, float Z, float Yaw, bool Moving, bool Visible, string SupportStage = null);
+    string Condition, string Activity, string Carry, int CarryCount, float X, float Z, float Yaw, bool Moving, bool Visible, string SupportStage = null, bool UnsoldCargo = false);
 internal sealed record ValeLivingGood(string Id, string Name, int Stock, bool CanBarter, string Barter, string Block, string Use, int InPack, bool LastInStock);
 internal sealed record ValeLivingEvent(double Hour, string Kind, string Actor, string Good, int Quantity, string Text);
 internal sealed record ValeLivingView(double Hours, int Day, double Hour, bool MarketOpen, float MarketX, float MarketZ,
@@ -484,13 +484,16 @@ public sealed partial class Journey
         else if (handoff.Kind == HandoffKind.Purchase) Purchase(minute, handoff.Good, handoff.Person, handoff.Receipt);
         else
         {
+            int free = StockLimit - livingStock[(int)handoff.Good];
             int delivered = Deliver(minute, handoff.Good, quantity, handoff.Person, handoff.Receipt);
             if (delivered < quantity)
             {
                 var good = LivingGoods[(int)handoff.Good];
                 string name = LivingPeople[(int)handoff.Person].Name.Split(' ')[0];
+                string limit = free <= delivered ? "The stall has no more room" : "Nella is short on coin";
+                string sale = delivered == 0 ? "takes none" : $"takes {delivered} of {quantity}";
                 AddMarketEvent(minute, "delivery-return", handoff.Person, good.Id, quantity - delivered,
-                    $"Nella can take {delivered} of the {quantity} {good.Name.ToLowerInvariant()}. {name} keeps the rest.");
+                    $"{limit}. Nella {sale} from the {good.Name.ToLowerInvariant()} shipment. {name} keeps the rest.");
             }
         }
     }
@@ -1009,7 +1012,8 @@ public sealed partial class Journey
             _ => stop.Activity,
         };
         return new(person.Id, person.Name, person.People, person.Role, person.Home, person.Background, condition,
-            activity, count > 0 ? carry : "", count, at.X, at.Y, yaw, moving, stop.Visible && (local != Local.Bandit || Bell));
+            activity, count > 0 ? carry : "", count, at.X, at.Y, yaw, moving, stop.Visible && (local != Local.Bandit || Bell),
+            UnsoldCargo: unsold > 0);
     }
 
     void PrepareLivingRoutes()

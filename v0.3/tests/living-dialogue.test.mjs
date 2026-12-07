@@ -100,3 +100,9 @@ test('Ossa distinguishes the complaint itself from the shift he finishes after i
   assert.match(villagerReply({ ...guard, condition: 'Watchful', activity: 'Checking the stall after the missing loaf' }, baseLife),
     /Someone lifted an oat loaf/);
 });
+
+test('Sorel talks about keeping the unsold catch instead of offering it again', () => {
+  const returnTrip = { id: 'hunter', unsoldCargo: true, carry: 'rabbit', carryCount: 2 };
+  assert.match(villagerReply(returnTrip, baseLife), /couldn’t take the whole catch/);
+  assert.match(villagerReply({ ...returnTrip, unsoldCargo: false }, baseLife), /Nella’s hooks/);
+});
