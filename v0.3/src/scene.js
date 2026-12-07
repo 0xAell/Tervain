@@ -1083,6 +1083,9 @@ export class ValeScene {
     }
     this.roomId = room;
     const activeScene = this.interior?.scene ?? this.scene;
+    activeScene.add(this.marker);
+    this.marker.visible = false;
+    this.marker.scale.setScalar(this.interior ? .82 : 1);
     for (const mark of [this.selectedMark, this.hoverMark, this.nearbyMark]) mark.attach(activeScene);
     this.updateFocus();
     this.arrive(state);
@@ -1605,6 +1608,17 @@ export class ValeScene {
   }
 
   updateObjectiveMarker(s, playing, encounter) {
+    const bob = this.river.reduced.matches ? 0 : .055 * Math.sin(this.t * 2.3);
+    if (this.interior) {
+      const anchor = this.interior.proxies.find(proxy =>
+        proxy.userData.target.roomAction === s.objectiveRoomAction)?.userData.target;
+      this.marker.visible = playing && !!anchor;
+      if (this.marker.visible) {
+        this.marker.position.set(anchor.x, anchor.lift + .32 + bob, anchor.z);
+        this.marker.quaternion.copy(this.camera.quaternion);
+      }
+      return;
+    }
     const site = s.objective, node = s.objectiveNode;
     const at = node?.group.position ?? this.siteWorld[site];
     this.marker.visible = playing && !!at && encounter?.phase !== 'active';
@@ -1613,7 +1627,7 @@ export class ValeScene {
     this.marker.position.copy(sentinel ? this.guard.position : at);
     const height = node ? (node.data.slot === 'pine' ? 2.05 : 1.08)
       : sentinel ? 2.55 : this.townSites.get(site)?.height ?? siteMarkerHeight[site];
-    this.marker.position.y += height + (this.river.reduced.matches ? 0 : .055 * Math.sin(this.t * 2.3));
+    this.marker.position.y += height + bob;
     this.marker.quaternion.copy(this.camera.quaternion);
   }
 
@@ -1733,6 +1747,7 @@ export class ValeScene {
       this.interior.setSolarTime(hours);
       this.updateFocus();
       this.cameraPose(dt, playing, null);
+      this.updateObjectiveMarker(s, playing, null);
       this.updateHiddenTraveler(s, dt, playing);
       this.renderer.render(this.interior.scene, this.camera);
       return;

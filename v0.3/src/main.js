@@ -557,6 +557,11 @@ function openMarket() {
   marketPanel.open(life, state.timber);
 }
 
+function indoorObjectiveAction(objective, site, room) {
+  if (room < 0 || site < 0 || objective?.craftRecipe) return null;
+  return room === 2 && site === 10 ? 'ledger' : 'leave';
+}
+
 function refreshHud() {
   const objective = trackedObjective(town, trackedJob);
   const site = objective?.site ?? state.objective;
@@ -579,9 +584,11 @@ function refreshHud() {
     const control = el('objective');
     const handCraft = objective?.craftRecipe;
     control.dataset.actionTone = handCraft ? 'craft' : 'movement';
-    const continuesOutside = state.room >= 0 && !handCraft && !(state.room === 2 && site === 10);
+    const roomAction = indoorObjectiveAction(objective, site, state.room);
+    const continuesOutside = roomAction === 'leave';
     control.title = handCraft ? 'Braid rope where you stand' :
       continuesOutside ? 'Leave this building and continue to the objective' :
+      roomAction === 'ledger' ? 'Walk to the ledger and record the crossing' :
       objective?.nodeId != null ? 'Walk to the source and harvest' : 'Walk to this objective';
     control.querySelector('img').src = `${import.meta.env.BASE_URL}icons/${handCraft ? 'craft' : continuesOutside ? 'exit' : 'objective'}.png`;
     control.disabled = site < 0;
@@ -1649,8 +1656,9 @@ function frame(now) {
   const guidanceSite = objective?.craftRecipe || waitingForSource ? -1 : objective?.site ?? state.objective;
   const guideNode = objective?.nodeId != null ? view.world.entries.get('node:' + objective.nodeId) : null;
   if (!paused) {
-    const visibleState = guidanceSite !== state.objective || guideNode
-      ? { ...state, objective: guidanceSite, objectiveNode: guideNode }
+    const objectiveRoomAction = indoorObjectiveAction(objective, objective?.site ?? state.objective, state.room);
+    const visibleState = guidanceSite !== state.objective || guideNode || objectiveRoomAction
+      ? { ...state, objective: guidanceSite, objectiveNode: guideNode, objectiveRoomAction }
       : state;
     const landed = view.frame(visibleState, dt, playing, encounter, life);
     if (playing) updateLifeAudio(now);
@@ -1888,6 +1896,10 @@ async function open() {
       get dustSteps() { return view.dustSteps; },
       get destination() { return view.destination; },
       get lighting() { return view.lighting.snapshot; },
+      get indoorQuestMarker() {
+        const { marker, interior } = view;
+        return marker.visible && marker.parent === interior?.scene ? { x: marker.position.x, z: marker.position.z } : null;
+      },
       get interiorHighlights() {
         return [...(view.interior?.actionObjects ?? [])].filter(([, object]) =>
           object.children.some(mesh => mesh.material?.customProgramCacheKey().endsWith('|vale-focus')),
