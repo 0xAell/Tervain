@@ -2,7 +2,7 @@ import * as T from 'three';
 import { Models } from './models.js';
 import { GatherTool } from './gather-tool.js';
 import { makeTargetMark } from './target-mark.js';
-import { releaseSceneObject, sceneryTemplates, structureModel } from './solo-scene-assets.js';
+import { marketClerkFallback, releaseSceneObject, sceneryTemplates, structureModel, syncMarketCounter } from './solo-scene-assets.js';
 
 const span = 16, radius = .56, spacing = Math.sqrt(3) * radius, row = .84;
 const turn = 2 * Math.PI;
@@ -24,6 +24,7 @@ const terrainColors = ['#4d7376', '#a5a589', '#91a77a', '#718e75', '#a1a396', '#
 const earth = new T.Color('#b4a17a');
 const effectColors = ['#c0a67b', '#a77346', '#9fa9a5', '#a4a476', '#b67859', '#5f9c89', '#93697a'];
 const tint = new T.Color();
+const idleEmbers = new T.Color('#4f3526'), workingEmbers = new T.Color('#e7984f');
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 const waterSurface = .007;
 const duskSky = new T.Color('#718494'), daySky = new T.Color(sky);
@@ -189,6 +190,7 @@ export class SoloScene {
     const slots = {
       traveler: { url:'models/traveler.glb', height:1.82, clips:{ idle:'Idle',walk:'Walk',run:'Run',work:'Work' } },
       reeve: { url:'models/reeve.glb', height:1.78, clips:{ idle:'Idle',talk:'Point' } },
+      'campaign-ila': { url:'models/campaign-ila.glb', height:1.812, clips:{ idle:'Idle',talk:'Point' } },
       'field-hatchet': { url:'models/field-hatchet.glb', height:.94 },
       'field-pickaxe': { url:'models/field-pickaxe.glb', height:.90 },
       'field-sickle': { url:'models/field-sickle.glb', height:.55 },
@@ -210,8 +212,8 @@ export class SoloScene {
         this.tool.show(0);
       }
       for (const station of this.structures.values()) {
-        if (station.kind !== 'stakekeeper') continue;
-        this.placeSteward(station.group);
+        if (station.kind === 'stakekeeper' || station.kind === 'market')
+          this.placePerson(station.group, station.kind);
       }
     });
     this.footShade = new T.Mesh(this.contact.geometry, this.contact.material);
@@ -475,11 +477,15 @@ export class SoloScene {
     this.falls.push({ pivot,body,started:this.elapsed, cell, hit:false });
   }
 
-  placeSteward(group) {
-    group.userData.body?.removeFromParent();
-    const actor = this.models.make('reeve', { animated:true, tracked:false });
-    actor.scale.setScalar(.78);
-    actor.rotation.y = -.68;
+  placePerson(group, kind) {
+    if (group.userData.body) releaseSceneObject(group.userData.body);
+    const merchant = kind === 'market';
+    const converted = merchant && this.models.templates.has('campaign-ila');
+    const actor = merchant && !converted ? marketClerkFallback() :
+      this.models.make(merchant ? 'campaign-ila' : 'reeve', { animated:true, tracked:false });
+    actor.scale.setScalar(merchant && !converted ? 1.11 : .78);
+    actor.rotation.y = merchant ? -.22 : -.68;
+    if (merchant) actor.position.set(.250,0,.012);
     group.add(actor);
     group.userData.body = actor;
   }
@@ -504,14 +510,22 @@ export class SoloScene {
         group.position.set(cell.x,cell.height,cell.z);
         group.rotation.y = kind === 'claim' ? .02 : -.18+seedAt(q,r)*.20;
         group.userData.target = {q,r};
-        if (kind === 'stakekeeper') this.placeSteward(group);
+        if (kind === 'stakekeeper' || kind === 'market') this.placePerson(group,kind);
         this.scene.add(group);
         entry = {group,kind,cache};
         this.structures.set(id,entry);
       }
-      if (kind === 'stakekeeper') {
-        const speaking = !!state.dialogue && (state.dialogue.site === item.id || state.dialogue.speaker === item.name);
+      if (kind === 'stakekeeper' || kind === 'market') {
+        const speaking = kind === 'market' ? !!state.market :
+          !!state.dialogue && (state.dialogue.site === item.id || state.dialogue.speaker === item.name);
         entry.group.userData.body?.userData.animate?.(speaking ? 'talk' : 'idle',dt);
+      }
+      if (kind === 'market') syncMarketCounter(entry.group, state.market);
+      if (entry.group.userData.embers) {
+        const live = state.passiveStations?.some(station => station.active && station.q === q && station.r === r) ||
+          state.work?.kind === 'craft' && state.work.q === q && state.work.r === r;
+        const heat = live ? .84 + (this.reduced.matches ? 0 : .14 * Math.sin(this.elapsed * 8.7 + q)) : 0;
+        entry.group.userData.embers.material.color.copy(idleEmbers).lerp(workingEmbers, heat);
       }
     }
     for (const [id,entry] of this.structures) {

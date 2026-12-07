@@ -208,6 +208,106 @@ function stash(root, large = false) {
   }
 }
 
+const counterFallback = [11, 7, 16, 17];
+const counterPositions = [-.236, -.123, -.010, .103];
+
+function counterItem(root, item, rank, x, y, z) {
+  if ([1, 3, 7, 11, 20].includes(item)) {
+    const colors = item === 3 || item === 7 || item === 20 ? ['Reed', 'Rope'] : ['WoodLight', 'Wood'];
+    for (let i = 0; i <= rank; i++) {
+      const strip = box(root, colors[i % 2], x, y + i * .027, z + i * .011, .088, .029, .137 - i * .012);
+      strip.rotation.y = (i - 1) * .18;
+    }
+    if (item === 7) box(root, 'WoodDark', x, y + rank * .025 + .013, z + .017, .032, .020, .143);
+  } else if ([2, 4, 5, 12, 13, 19].includes(item)) {
+    const color = item === 4 || item === 12 ? 'Clay' : item === 5 || item === 13 ? 'Verdigris' : 'Stone';
+    for (let i = 0; i <= rank; i++) {
+      const chunk = part(root, boulder, color, x + (i - 1) * .020, y + i * .013, z - i * .027,
+        .046 - i * .004, .034, .038);
+      chunk.rotation.y = i * .80;
+    }
+  } else {
+    const cloth = item === 6 ? 'Plum' : item === 16 ? 'Linen' : 'Canvas';
+    for (let i = 0; i <= rank; i++) {
+      part(root, boulder, cloth, x + (i - 1) * .018, y + .034 + i * .016, z - i * .029, .047, .050, .038);
+      box(root, 'Rope', x + (i - 1) * .019, y + .072 + i * .014, z - i * .028, .035, .021, .026);
+    }
+  }
+}
+
+export function syncMarketCounter(root, market) {
+  const counter = root.userData.counter;
+  if (!counter) return;
+  if (!Array.isArray(market?.lines) && counter.children.length) return;
+  const stock = Array.isArray(market?.lines) ?
+    market.lines.filter(line => Number.isInteger(line?.item) && line.stock > 0).slice(0, counterPositions.length) :
+    counterFallback.map(item => ({ item, stock: 3 }));
+  const display = stock.map(line => [line.item, Math.min(2, Math.floor(line.stock / 3))]);
+  const signature = display.map(pair => pair.join(':')).join('/');
+  if (root.userData.stockSignature === signature) return;
+  root.userData.stockSignature = signature;
+  for (const item of [...counter.children]) releaseSceneObject(item);
+  const goods = new T.Group();
+  display.forEach(([item, rank], i) => counterItem(goods, item, rank, counterPositions[i], .779, .159));
+  bakeSceneObject(goods);
+  counter.add(goods);
+}
+
+export function marketClerkFallback() {
+  const figure = new T.Group();
+  for (const side of [-1, 1]) box(figure, 'Leather', side * .075, .238, -.02, .111, .466, .118);
+  part(figure, taper, 'ClothBlue', 0, .57, 0, .167, .581, .120);
+  part(figure, roughCircle, 'Linen', 0, .833, .035, .138, .182, .103);
+  part(figure, boulder, 'Skin', 0, 1.068, .055, .089, .121, .098);
+  part(figure, boulder, 'Ochre', 0, 1.157, .021, .107, .074, .125);
+  for (const side of [-1, 1])
+    beam(figure, 'ClothBlue', [side * .112, .872, .011], [side * .173, .668, .081], .070, .066);
+  bakeSceneObject(figure);
+  return figure;
+}
+
+const roughCircle = new T.IcosahedronGeometry(1, 1);
+
+function marketStall(root) {
+  const zBack = -.284, zFront = .284;
+  for (const x of [-.351, .027]) {
+    for (const z of [zBack, zFront]) {
+      const top = z === zBack ? 1.544 : 1.61;
+      box(root, 'Cobble', x, .008, z, .114, .128, .108);
+      beam(root, brace, [x, -.033, z], [x, top, z], .067, .059);
+      box(root, 'Rope', x, 1.474, z, .070, .034, .066);
+    }
+  }
+  const colors = ['SageCloth', 'Linen', 'Ochre', 'Linen', 'SageCloth'];
+  for (let i = 0; i < colors.length; i++) {
+    const x = -.161 + (i - 2) * .084;
+    const canvas = box(root, colors[i], x, 1.605 - (i % 2) * .014, 0, .089, .042, .668);
+    canvas.rotation.x = -.114;
+    const fringe = box(root, colors[i], x, 1.580, .328, .080, .107, .024);
+    fringe.rotation.x = (i % 2 ? .24 : -.09);
+  }
+  beam(root, 'WoodDark', [-.365,1.552,zBack], [.039,1.552,zBack], .044);
+  beam(root, 'WoodLight', [-.365,1.597,zFront], [.039,1.597,zFront], .045);
+  for (const x of [-.273, .123]) {
+    box(root, brace, x, .376, .210, .076, .750, .093);
+    box(root, 'Wood', x, .370, .209, .065, .061, .225);
+  }
+  box(root, 'Wood', -.082, .371, .226, .494, .087, .205);
+  box(root, plank, -.085, .733, .199, .533, .065, .284);
+  for (const x of [-.243, -.078, .077])
+    box(root, x < 0 ? 'WoodDark' : 'Wood', x, .535, .317, .173, .243, .039);
+  box(root, 'Leather', .102, .775, .264, .103, .031, .082).rotation.y = -.11;
+  box(root, 'Linen', .102, .795, .265, .083, .014, .067).rotation.y = -.11;
+  box(root, 'Copper', .097, .817, .290, .041, .016, .023);
+  box(root, 'SageCloth', -.240, .620, .338, .108, .225, .028);
+  box(root, 'Ochre', -.240, .643, .358, .068, .081, .027);
+  lantern(root, -.349, 1.318, .255, .45);
+  const stock = new T.Group();
+  root.add(stock);
+  root.userData.counter = stock;
+  syncMarketCounter(root, null);
+}
+
 function kiln(root) {
   const wall = new T.CylinderGeometry(.292, .352, .540, 9);
   part(root, wall, 'Clay', 0, .382, -.021);
@@ -216,7 +316,13 @@ function kiln(root) {
   part(root, round, 'Clay', .059, .964, -.095, .105, .317, .105);
   part(root, round, 'StoneDark', .059, 1.119, -.095, .128, .062, .126);
   box(root, 'Coal', 0, .310, .313, .215, .285, .033);
-  box(root, 'Ember', 0, .192, .333, .159, .034, .031);
+  const heatGeo = new T.BoxGeometry(.151, .036, .034);
+  const heatMat = new T.MeshBasicMaterial({ color:'#4f3526' });
+  heatGeo.userData.soloOwned = heatMat.userData.soloOwned = true;
+  const embers = new T.Mesh(heatGeo, heatMat);
+  embers.position.set(0,.194,.335);
+  root.add(embers);
+  root.userData.embers = embers;
   for (const side of [-1, 1]) {
     box(root, 'Sandstone', side * .146, .307, .330, .077, .276, .039);
     box(root, 'Cobble', side * .089, .468, .332, .117, .064, .041).rotation.z = side * .39;
@@ -280,6 +386,7 @@ export function structureModel(kind, stage = 'complete', progress = 0, plantStat
   if (stage === 'project') project(root, progress);
   else if (kind === 'bench' || kind === 'workbench') bench(root);
   else if (kind === 'kiln') kiln(root);
+  else if (kind === 'market') marketStall(root);
   else if (kind === 'shelter') tent(root);
   else if (kind === 'storehouse' || kind === 'stash') stash(root, kind === 'storehouse');
   else if (kind === 'plot') plot(root, plantState);

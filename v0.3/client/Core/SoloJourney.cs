@@ -22,9 +22,10 @@ internal sealed record SoloStore(int Q, int R, SoloAmount[] Items);
 internal sealed record SoloState(int Seed, SoloPlayer Player, SoloStarter[] Sites, SoloSiteView[] Placements,
     int[] Route, SoloWorkView Work, int TerrainRevision, SoloAmount[] Pack, SoloAmount[] Store,
     int PackUsed, int PackCapacity, int StoreUsed, int StoreCapacity, SoloStation Station, SoloBatchView Batch,
-    SoloSkillView[] Skills, float Stamina, float Hour, int ClaimRadius, string Notice, int NoticeId);
+    SoloSkillView[] Skills, float Stamina, float Hour, int ClaimRadius, string Notice, int NoticeId, int Crowns, SoloMarketView Market,
+    SoloWorkshopView Workshop, SoloPassiveStationView[] PassiveStations);
 internal sealed record SoloSave(int Version, int Seed, float X, float Z, float Facing, double Clock, float Stamina,
-    SoloAmount[] Pack, SoloProject[] Projects, SoloStore[] Stores, SoloDeposit[] Deposits, long[] Experience, SoloBatch Batch);
+    SoloAmount[] Pack, SoloProject[] Projects, SoloStore[] Stores, SoloDeposit[] Deposits, long[] Experience, SoloBatch Batch, SoloMarketSave Market = null, int? MarketQ = null, int? MarketR = null, SoloPassiveSave Passive = null);
 internal sealed record SoloRules(SoloItem[] Items, SoloRecipe[] Recipes, SoloPlan[] Plans);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
@@ -49,6 +50,9 @@ internal sealed partial class SoloJourney
 
     readonly record struct ActionOrder(string Kind, HexCoordinates Hex, string Id, int Amount = 1);
     readonly SoloTerrain terrain;
+    SoloMarket market = new();
+    SoloPassiveQueue passive = new();
+    SoloStarter[] sites;
     readonly ItemPockets pack = new(PackSize, StackLimits);
     readonly Dictionary<HexCoordinates, ItemPockets> stores = [];
     readonly Dictionary<HexCoordinates, SoloProject> projects = [];
@@ -75,6 +79,8 @@ internal sealed partial class SoloJourney
     {
         Seed = seed;
         terrain = new(seed);
+        sites = terrain.Sites;
+        LocateMarket();
     }
 
     static bool ValidCoordinates(int q, int r) => q is >= -SoloTerrain.Radius and <= SoloTerrain.Radius &&
@@ -83,7 +89,7 @@ internal sealed partial class SoloJourney
     HexCoordinates PlayerHex => HexCoordinates.FromPosition(position);
     static SoloRecipe Recipe(string id) => SoloCatalog.Recipes.FirstOrDefault(recipe => recipe.Id == id);
     static SoloPlan Plan(string id) => SoloCatalog.Plans.FirstOrDefault(plan => plan.Id == id);
-    SoloStarter Starter(HexCoordinates hex) => terrain.Sites.FirstOrDefault(site => site.Q == hex.X && site.R == hex.Z);
+    SoloStarter Starter(HexCoordinates hex) => sites.FirstOrDefault(site => site.Q == hex.X && site.R == hex.Z);
     bool Complete(SoloProject project) => project.Labor >= Plan(project.Kind).Labor;
 
     int Level(string skill)
@@ -134,7 +140,7 @@ internal sealed partial class SoloJourney
         var active = work.Current;
         var inventory = station?.Kind is "stash" or "storehouse" ? stores.GetValueOrDefault(new(station.Q, station.R)) : null;
         return new(Seed, new(position.X, position.Y, Math.Max(0, ground.Height), facing, speed, hex.X, hex.Z),
-            terrain.Sites, projects.Values.Select(SiteView).ToArray(),
+            sites, projects.Values.Select(SiteView).ToArray(),
             route.Skip(Math.Max(0, route.IndexOf(hex))).SelectMany(cell => new[] { cell.X, cell.Z }).ToArray(),
             active is { } order ? new(order.Kind, WorkName(order), order.Hex.X, order.Hex.Z, work.Progress(clock)) : null,
             revision, Contents(pack), inventory == null ? [] : Contents(inventory), Used(pack, PackSize), PackSize,
@@ -144,7 +150,8 @@ internal sealed partial class SoloJourney
             {
                 int level = Level(skill);
                 return new SoloSkillView(skill, SoloCatalog.SkillName(skill), level, experience[index], SoloCatalog.ExperienceForLevel(level + 1));
-            }).ToArray(), stamina, (float)((8 + clock / DaySeconds * 24) % 24), ClaimRadius, notice, noticeId);
+            }).ToArray(), stamina, (float)((8 + clock / DaySeconds * 24) % 24), ClaimRadius, notice, noticeId, market.Crowns,
+            station?.Kind == SoloMarket.Kind ? market.View(pack, clock) : null, Workshop(), passive.Stations(clock));
     }
 
     SoloSiteView SiteView(SoloProject project)
@@ -183,6 +190,8 @@ internal sealed partial class SoloJourney
         if (kind == "cancel-craft") return CancelCraft();
         if (kind == "eat") return Eat(amount);
         if (kind is "deposit" or "withdraw") return Transfer(kind, id, amount);
+        if (kind is "buy" or "sell") return Trade(kind, id, amount);
+        if (kind is "queue-craft" or "collect-craft" or "cancel-passive") return WorkshopAction(kind, id, amount);
         if (!ValidCoordinates(q, r)) return "That hex is outside the survey.";
         var hex = new HexCoordinates(q, r);
         if (kind == "place") return Place(hex, id);
@@ -269,6 +278,7 @@ internal sealed partial class SoloJourney
         dt = Math.Min(dt, .15f);
         int steps = (int)MathF.Ceiling(dt * 60);
         for (int i = 0; i < steps; i++) Step(dt / steps, input);
+        market.Advance(clock);
         if (clock < nextRecovery) return;
         nextRecovery = clock + 1;
         foreach (var hex in deposits.Where(entry => entry.Value.RecoverAt <= clock).Select(entry => entry.Key).ToArray())
@@ -319,6 +329,14 @@ internal sealed partial class SoloJourney
         if (!work.Current.HasValue) stamina = Math.Min(MaxStamina, stamina + dt * (speed < .1f ? 1.9f : .35f));
     }
 
+    internal void AdvanceOffline(double seconds)
+    {
+        if (!double.IsFinite(seconds) || seconds <= 0) return;
+        clock += Math.Min(seconds, 8 * 60 * 60);
+        market.Advance(clock);
+        passive.Stations(clock);
+    }
+
     bool TryStep(Vector2 change)
     {
         var next = position + change;
@@ -329,9 +347,10 @@ internal sealed partial class SoloJourney
 
     internal string Save()
     {
+        var vendor = sites.FirstOrDefault(site => site.Id == SoloMarket.Id);
         var data = new SoloSave(1, Seed, position.X, position.Y, facing, clock, stamina, Contents(pack),
             projects.Values.ToArray(), stores.Select(entry => new SoloStore(entry.Key.X, entry.Key.Z, Contents(entry.Value))).ToArray(),
-            deposits.Values.ToArray(), experience, batch);
+            deposits.Values.ToArray(), experience, batch, market.Save(clock), vendor?.Q, vendor?.R, passive.Save());
         return JsonSerializer.Serialize(data, SoloJson.Default.SoloSave);
     }
 
@@ -354,8 +373,13 @@ internal sealed partial class SoloJourney
             if (data.Experience != null)
                 for (int i = 0; i < Math.Min(data.Experience.Length, game.experience.Length); i++)
                     game.experience[i] = Math.Clamp(data.Experience[i], 0, MaxExperience);
+            game.sites = game.terrain.Sites;
             game.RestoreSettlement(data);
-            return game;
+            game.LocateMarket(data.MarketQ is int marketQ && data.MarketR is int marketR && ValidCoordinates(marketQ, marketR) ?
+                new HexCoordinates(marketQ, marketR) : null);
+            game.market = SoloMarket.Load(data.Market, game.clock);
+            game.passive = SoloPassiveQueue.Load(data.Passive, game.clock, game.StationKind);
+            return game.passive == null ? null : game;
         }
         catch (JsonException) { return null; }
     }
