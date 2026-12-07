@@ -1083,8 +1083,11 @@ export class ValeScene {
     }
     this.roomId = room;
     const activeScene = this.interior?.scene ?? this.scene;
-    activeScene.add(this.marker);
-    this.marker.visible = false;
+    activeScene.add(this.marker, this.hiddenTraveler);
+    this.marker.visible = this.hiddenTraveler.visible = false;
+    this.hiddenTraveler.material.opacity = 0;
+    this.travelerSight.next = 0;
+    this.travelerSight.blocked = false;
     this.marker.scale.setScalar(this.interior ? .82 : 1);
     for (const mark of [this.selectedMark, this.hoverMark, this.nearbyMark]) mark.attach(activeScene);
     this.updateFocus();
@@ -1634,7 +1637,7 @@ export class ValeScene {
   updateHiddenTraveler(state, dt, playing) {
     const marker = this.hiddenTraveler;
     const sight = this.travelerSight;
-    if (!playing || this.interior) {
+    if (!playing) {
       marker.visible = false;
       marker.material.opacity = 0;
       sight.next = 0;
@@ -1642,6 +1645,7 @@ export class ValeScene {
       return;
     }
     if (this.t >= sight.next) {
+      const occluders = this.interior?.occluders ?? this.pickOccluders;
       sight.next = this.t + .075;
       // Both the chest and the head have to be hidden before the cue takes over.
       sight.blocked = [.95, 1.49].every(lift => {
@@ -1651,7 +1655,7 @@ export class ValeScene {
         sight.ray.far = direction.length() - .06;
         sight.ray.set(this.camera.position, direction.normalize());
         sight.hits.length = 0;
-        sight.ray.intersectObjects(this.pickOccluders, true, sight.hits);
+        sight.ray.intersectObjects(occluders, true, sight.hits);
         return sight.hits.length > 0;
       });
     }
@@ -1659,7 +1663,8 @@ export class ValeScene {
     marker.material.opacity = T.MathUtils.lerp(marker.material.opacity, opacity, 1 - Math.exp(-22 * dt));
     marker.visible = marker.material.opacity > .015;
     if (marker.visible) {
-      marker.position.set(state.x, state.ground + 1.78, state.z);
+      marker.position.copy(this.hero.position);
+      marker.position.y += 1.78;
       marker.quaternion.copy(this.camera.quaternion);
       marker.scale.setScalar(Math.max(1, this.cameraRadius / 16));
     }

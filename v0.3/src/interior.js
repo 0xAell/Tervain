@@ -334,6 +334,7 @@ export class InteriorView {
       });
     }
 
+    this.occluders = [fixtures, ...this.actionObjects.values()];
     this.point = new T.Vector3();
     this.proxies = [
       ['leave', 0, 2.13, 1.35, .87, .66],
