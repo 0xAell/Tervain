@@ -1818,6 +1818,7 @@ async function open() {
         return view.renderer.info.render.calls;
       },
       get zoom() { return view.zoom; },
+      get hiddenTravelerMarker() { return view.hiddenTraveler.visible; },
       get cameraTilt() {
         return view.cameraTilt;
       },

@@ -1005,6 +1005,15 @@ export class ValeScene {
     this.cameraFocus = V();
     this.cameraLead = V();
     this.previousCameraHero = V();
+    const silhouette = new T.RingGeometry(.075, .13, 24);
+    this.hiddenTraveler = new T.Mesh(silhouette, new T.MeshBasicMaterial({
+      color: environment.paper, transparent: true, opacity: 0, toneMapped: false,
+      depthTest: false, depthWrite: false,
+    }));
+    this.hiddenTraveler.renderOrder = 10;
+    this.hiddenTraveler.visible = false;
+    scene.add(this.hiddenTraveler);
+    this.travelerSight = { ray: new T.Raycaster(), aim: V(), hits: [], next: 0, blocked: false };
     this.ray = new T.Raycaster();
     this.waterPlane = new T.Plane(V(0, 1, 0));
     this.deckPlane = new T.Plane(V(0, 1, 0));
@@ -1580,6 +1589,40 @@ export class ValeScene {
     this.marker.quaternion.copy(this.camera.quaternion);
   }
 
+  updateHiddenTraveler(state, dt, playing) {
+    const marker = this.hiddenTraveler;
+    const sight = this.travelerSight;
+    if (!playing || this.interior) {
+      marker.visible = false;
+      marker.material.opacity = 0;
+      sight.next = 0;
+      sight.blocked = false;
+      return;
+    }
+    if (this.t >= sight.next) {
+      sight.next = this.t + .075;
+      // Both the chest and the head have to be hidden before the cue takes over.
+      sight.blocked = [.95, 1.49].every(lift => {
+        const direction = sight.aim.copy(this.hero.position);
+        direction.y += lift;
+        direction.sub(this.camera.position);
+        sight.ray.far = direction.length() - .06;
+        sight.ray.set(this.camera.position, direction.normalize());
+        sight.hits.length = 0;
+        sight.ray.intersectObjects(this.pickOccluders, true, sight.hits);
+        return sight.hits.length > 0;
+      });
+    }
+    const opacity = sight.blocked ? .84 : 0;
+    marker.material.opacity = T.MathUtils.lerp(marker.material.opacity, opacity, 1 - Math.exp(-22 * dt));
+    marker.visible = marker.material.opacity > .015;
+    if (marker.visible) {
+      marker.position.set(state.x, state.ground + 1.78, state.z);
+      marker.quaternion.copy(this.camera.quaternion);
+      marker.scale.setScalar(Math.max(1, this.cameraRadius / 16));
+    }
+  }
+
   updateFootDust(state, dt, playing) {
     if (this.river.reduced.matches) {
       for (const puff of this.footDust) { puff.age = puff.duration; puff.mesh.visible = false; }
@@ -1640,6 +1683,7 @@ export class ValeScene {
       this.wadingEvent = null;
       this.interior.setSolarTime(hours);
       this.cameraPose(dt, playing, null);
+      this.updateHiddenTraveler(s, dt, playing);
       this.renderer.render(this.interior.scene, this.camera);
       return;
     }
@@ -1822,6 +1866,7 @@ export class ValeScene {
       this.combatEffects.frame(dt, critical => this.impulse(critical ? .20 : .10, critical ? .065 : .038));
     }
     this.cameraPose(dt, playing, encounter, s.ground);
+    this.updateHiddenTraveler(s, dt, playing);
     this.updateObjectiveMarker(s, playing, encounter);
     this.lighting.frame(this.camera, this.target, this.t, dt, this.river.reduced.matches, uniforms.dusk.value);
     if (this.softwareRenderer && this.shadowFrame++ % 4 === 0)
