@@ -2,6 +2,7 @@ import * as T from 'three';
 import { Models } from './models.js';
 import { GatherTool } from './gather-tool.js';
 import { makeTargetMark } from './target-mark.js';
+import { makeReedPunt, puntWakeGLSL, puntWaterLevel } from './solo-boat-scene.js';
 import { marketClerkFallback, releaseSceneObject, sceneryTemplates, structureModel, syncMarketCounter } from './solo-scene-assets.js';
 
 const span = 16, radius = .56, spacing = Math.sqrt(3) * radius, row = .84;
@@ -26,7 +27,7 @@ const effectColors = ['#c0a67b', '#a77346', '#9fa9a5', '#a4a476', '#b67859', '#5
 const tint = new T.Color();
 const idleEmbers = new T.Color('#4f3526'), workingEmbers = new T.Color('#e7984f');
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
-const waterSurface = .007;
+const waterSurface = puntWaterLevel;
 const duskSky = new T.Color('#718494'), daySky = new T.Color(sky);
 const waterPlane = new T.Plane(new T.Vector3(0, 1, 0), -waterSurface);
 
@@ -77,12 +78,12 @@ function groundMaterial() {
   return material;
 }
 
-function streamMaterial() {
+function streamMaterial(puntWake) {
   return new T.ShaderMaterial({
     uniforms: {
       elapsed: { value: 0 }, shallow: { value: new T.Color('#77af9d') },
       deep: { value: new T.Color('#326474') }, shine: { value: new T.Color('#dceae0') },
-      horizon: { value: new T.Color(sky) },
+      horizon: { value: new T.Color(sky) }, puntWake,
     },
     vertexShader: `
       attribute float bed;
@@ -99,6 +100,7 @@ function streamMaterial() {
       uniform vec3 shallow, deep, shine, horizon;
       varying float depth;
       varying vec3 streamPoint;
+      ${puntWakeGLSL}
       void main() {
         if (depth < .006) discard;
         vec2 p = streamPoint.xz;
@@ -114,7 +116,7 @@ function streamMaterial() {
         vec3 color = mix(shallow,deep,smoothstep(.03,1.12,depth));
         color = mix(color,horizon,.32*fresnel);
         color *= 1. + (ribbon*.068+detail*.031+crossCurrent*.025)*filterWave;
-        color = mix(color,shine,shineBand+rim);
+        color = mix(color,shine,shineBand+rim+soloPuntWake(p,elapsed));
         color = mix(color,horizon,smoothstep(19.,64.,length(cameraRay))*.83);
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
@@ -176,7 +178,9 @@ export class SoloScene {
     this.scene.add(this.sun, this.sun.target);
     this.camera = new T.PerspectiveCamera(44, 1, .1, 97);
     this.land = groundMaterial();
-    this.water = streamMaterial();
+    this.punt = makeReedPunt();
+    this.scene.add(this.punt.root);
+    this.water = streamMaterial(this.punt.wakeUniform);
     this.contact = makeContact();
     this.templates = sceneryTemplates();
     this.world = new T.Group();
@@ -277,6 +281,8 @@ export class SoloScene {
     this.hover = this.selected = this.placement = null;
     this.firstFrame = true;
     this.lastRevision = null;
+    this.punt.sync(null,0);
+    this.punt.hull.userData.target = null;
     for (const wake of this.wakePool) wake.started = -10;
   }
 
@@ -726,11 +732,21 @@ export class SoloScene {
     return [x*c+z*s,-x*s+z*c];
   }
 
+  projectPoint(x,y,z) {
+    const projected = this.point.set(x,y,z).project(this.camera);
+    const rect = this.canvas.getBoundingClientRect();
+    return [rect.left+(projected.x+1)*rect.width/2,rect.top+(1-projected.y)*rect.height/2];
+  }
+
   project(q,r,lift=0) {
     const cell = this.getCell(q,r);
-    const v = new T.Vector3(cell.x,Math.max(0,cell.height)+lift,cell.z).project(this.camera);
-    const rect = this.canvas.getBoundingClientRect();
-    return [rect.left+(v.x+1)*rect.width/2,rect.top+(1-v.y)*rect.height/2];
+    return this.projectPoint(cell.x,Math.max(0,cell.height)+lift,cell.z);
+  }
+
+  projectBoat(lift=.24) {
+    if (!this.punt.root.visible) return null;
+    const {x,y,z} = this.punt.root.position;
+    return this.projectPoint(x,y+lift,z);
   }
 
   pick(clientX,clientY) {
@@ -751,16 +767,15 @@ export class SoloScene {
         objects.push(mesh);
       });
     }
+    if (this.punt.root.visible) objects.push(this.punt.hull);
     const hit = this.ray.intersectObjects(objects,false)[0];
     if (!hit) return null;
     const target = hit.object.userData.targets?.[hit.instanceId] ?? hit.object.userData.target;
+    if (hit.object === this.punt.hull && target) return {q:target.q,r:target.r,kind:'boat'};
     if (target) return {q:target.q,r:target.r};
     if (hit.point.y < waterSurface) {
       const surface = this.ray.ray.intersectPlane(waterPlane,this.point);
-      if (surface) {
-        const cell = hexAt(surface.x,surface.z);
-        if (this.getCell(cell.q,cell.r).height < 0) return cell;
-      }
+      if (surface && this.heightAt(surface.x,surface.z) <= -.006) return hexAt(surface.x,surface.z);
     }
     return hexAt(hit.point.x,hit.point.z);
   }
@@ -778,23 +793,30 @@ export class SoloScene {
     this.setTrails(state.placements ?? []);
     this.updateChunks(q,r,state.terrainRevision ?? state.worldRevision ?? 0);
     this.updateStructures(state,dt);
-    this.updateEffects(state,player,y<-.026);
+    const boat = state.boat;
+    this.punt.sync(boat,dt,{reducedMotion:this.reduced.matches,snap:this.firstFrame});
+    this.punt.hull.userData.target = this.punt.root.visible ? {q:boat.q,r:boat.r} : null;
+    const aboard = this.punt.root.visible && boat.aboard;
+    this.updateEffects(state,player,!aboard && y<-.026);
     this.updateMarks(state,{x,y,z});
 
-    const angular = facing-this.hero.rotation.y;
+    const heading = aboard ? this.punt.root.rotation.y : facing;
+    const angular = heading-this.hero.rotation.y;
     this.hero.rotation.y += Math.atan2(Math.sin(angular),Math.cos(angular))*(this.firstFrame?1:ease(17,dt));
-    this.hero.position.set(x,y,z);
-    const pose = state.work && speed<.13 ? 'work' : speed>3.38 && y>=-.026 ? 'run' : speed>.13 ? 'walk' : 'idle';
+    if (aboard) this.punt.deckPosition(this.hero.position);
+    else this.hero.position.set(x,y,z);
+    const pose = aboard ? 'idle' : state.work && speed<.13 ? 'work' :
+      speed>3.38 && y>=-.026 ? 'run' : speed>.13 ? 'walk' : 'idle';
     if (this.tool) {
       const work = state.work;
       const resource = work?.kind === 'gather' ? Math.abs(this.getCell(work.q,work.r).resource) : 0;
       const held = resource === 1 ? 1 : resource === 2 || resource === 4 || resource === 5 ? 2 :
         resource === 3 || work?.kind === 'harvest' ? 3 : 0;
-      this.tool.show(held);
+      this.tool.show(aboard ? 0 : held);
     }
     this.hero.userData.animate?.(pose,dt,state.work?.progress,Math.max(.52,Math.min(1.4,speed/2.65)));
     this.footShade.position.set(x,y+.024,z);
-    this.footShade.visible = y>=-.026;
+    this.footShade.visible = !aboard && y>=-.026;
     const blend = this.firstFrame ? 1 : ease(11,dt);
     this.cameraBearing += (this.bearing-this.cameraBearing)*blend;
     const pitch = Math.max(this.pitch,.78+T.MathUtils.smoothstep(this.distance,17,31)*.45);
@@ -802,7 +824,8 @@ export class SoloScene {
     const narrow = 1-T.MathUtils.smoothstep(this.camera.aspect,.52,1.06);
     this.cameraDistance += (this.distance*(1+narrow*.19)-this.cameraDistance)*blend;
     const lead = this.reduced.matches ? 0 : Math.min(.48,speed*.103);
-    this.goal.set(x+Math.sin(facing)*lead,Math.max(y,-.10)+.70,z+Math.cos(facing)*lead);
+    const surface = aboard ? waterSurface : y;
+    this.goal.set(x+Math.sin(heading)*lead,Math.max(surface,-.10)+.70,z+Math.cos(heading)*lead);
     followAxis(this.target,this.velocity,this.previous,this.goal,this.firstFrame?0:dt);
     const groundRadius = this.cameraDistance*Math.cos(this.cameraPitch);
     this.camera.position.set(this.target.x+Math.sin(this.cameraBearing)*groundRadius,
@@ -816,8 +839,8 @@ export class SoloScene {
     this.scene.background.copy(duskSky).lerp(daySky,day);
     this.scene.fog.color.copy(this.scene.background);
     this.water.uniforms.horizon.value.copy(this.scene.background);
-    this.sun.target.position.set(x,y,z);
-    this.sun.position.set(x-7.5,y+13,z+5.3);
+    this.sun.target.position.set(x,surface,z);
+    this.sun.position.set(x-7.5,surface+13,z+5.3);
     this.firstFrame = false;
     this.renderer.render(this.scene,this.camera);
   }

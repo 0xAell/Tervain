@@ -17,13 +17,16 @@ The shipped cast has 158 recorded dialogue lines. Campaign witnesses, the travel
 
 ## Rillbank Commons
 
-[Play the single-player settlement sandbox](https://0xaell.github.io/Tervain/v0.3/solo.html). Walk with WASD or click a hex. Select a resource and use **F**, or right-click it to approach and gather. Open **Craft** for hand tools, **Build** to place a plan, and **Pack** to inspect your supplies. Speak to Elin at the commons for your bearings. The map shows the ground and project sites, and each world seed keeps a separate browser save.
+[Play the single-player settlement sandbox](https://0xaell.github.io/Tervain/v0.3/solo.html). Walk with WASD or click a hex. Select a resource and use **F**, or right-click it to approach and gather. Open **Craft** for hand tools, **Build** to place a plan, and **Pack** to inspect your supplies. Speak to Elin at the commons for your bearings. The map shows the ground and project sites, and each world seed keeps a separate browser save. Main and preview save independently.
 
 Start with a mallet and a claim stake. A funded project uses delivered materials to unlock construction strokes. Build a bench and kiln to work timber, clay, and copper, then add a storage chest, a shelter, and a garden. Craft batches reserve their inputs and can be resumed across reloads. A planted berry row matures on the simulation clock.
 
 Mara trades from finite stock and buys for posted orders. Ferry consignments restock the stall and refresh demand. Workshops can reserve ingredients for queued orders. Leave the station or close the game and come back to collect the goods when they are ready.
 
 Make a wooden spade at a bench to dig, fill, and level within your claim. The land keeps its new grade when you build over it. Gravel paths take fieldstone and labor. They let you walk faster and affect the route your character chooses.
+
+Build a reed punt at a bench and launch it from the Pack while standing on a low bank. Click the hull to board, then click the water to steer. A reed bundle lets you set a line in the deeper channel. Cook the catch at a finished shelter. The punt and its rider can be saved afloat, and the boat can be carried again after packing it from shore.
+
 
 The game adapts hex navigation, action timing, craft progression, inventory pockets, project work, profession experience, and terrain noise from Clockwork Labs’ Apache-licensed code. Rillbank’s world, recipes, presentation, and save format are Tervain’s. [Source and asset notes](licenses/README.md).
 

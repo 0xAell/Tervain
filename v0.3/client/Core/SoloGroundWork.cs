@@ -16,7 +16,12 @@ internal sealed partial class SoloJourney
     {
         if (!ValidCoordinates(q, r)) return "That hex is outside the survey.";
         var hex = new HexCoordinates(q, r);
-        return kind == "grade" ? GradeBlock(hex, id) : PlaceBlock(hex, Plan(id));
+        return kind switch
+        {
+            "launch" => LaunchBlock(hex),
+            "grade" => GradeBlock(hex, id),
+            _ => PlaceBlock(hex, Plan(id)),
+        };
     }
 
     string GradeBlock(HexCoordinates hex, string id)
