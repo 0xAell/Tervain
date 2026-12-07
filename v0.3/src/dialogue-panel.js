@@ -162,6 +162,11 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
 
   function render() {
     const { response, result, waiting, pending, state, writing, playerLine } = current;
+    const mood = portraitMoodFromState(state);
+    if (current.portraitMood !== mood) {
+      current.portraitMood = mood;
+      portrait.innerHTML = portraitSvg(heading.textContent, mood);
+    }
     const caption = pending ? writing.confirm[pending] : response;
     const playerText = pending ? '' : playerLine?.text ?? '';
     playerCaption.parentElement.hidden = !playerText;
@@ -398,7 +403,6 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
       const response = reaction ?? (hostile ? writing.hostile : guidance);
       current = { site, guidance, writing, state, response, path: [], resolved: checkResult ? readRoll(checkResult) : null };
       heading.textContent = speaker;
-      portrait.innerHTML = portraitSvg(speaker, portraitMoodFromState(state));
       choicesKey = undefined;
       render();
       if (!panel.open) panel.show();

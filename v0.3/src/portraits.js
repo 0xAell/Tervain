@@ -41,9 +41,9 @@ export function resolvePortraitKey(name = '') {
 
 export function portraitMoodFromState(state) {
   if (!state) return 'neutral';
-  if (state.hostile) return 'hostile';
+  if (state.disposition === 'hostile') return 'hostile';
   if (state.violenceMemory || state.reportPending) return 'worried';
-  if ((state.trust ?? 0) >= 1) return 'warm';
+  if (state.charmed || (state.trust ?? 0) >= 1) return 'warm';
   if ((state.trust ?? 0) < 0) return 'stern';
   return 'neutral';
 }
