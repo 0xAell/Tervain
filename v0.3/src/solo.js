@@ -200,8 +200,11 @@ function objectAt(hit) {
 function paintTarget() {
   const target = objectAt(chosen ?? hover);
   activeUse = target?.controls[0]?.[1];
-  const talking = drawer === 'station' && Boolean(state.crew.dialogue);
-  $('target').hidden = !!blueprint || !target || talking;
+  const openStation = drawer === 'station';
+  const talking = openStation && Boolean(state.crew.dialogue);
+  const current = chosen ?? hover;
+  const usingFixture = openStation && current?.kind === 'caravan-fixture' && current.fixture === state.station?.kind;
+  $('target').hidden = !!blueprint || !target || talking || usingFixture;
   const key = target && JSON.stringify([target.title, target.detail, target.controls.map(control => control[0])]);
   if (!target || key === targetKey) return;
   targetKey = key;

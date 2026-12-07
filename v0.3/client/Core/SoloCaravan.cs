@@ -71,11 +71,13 @@ internal sealed class SoloCaravan
     internal static IReadOnlyList<SoloCaravanRoom> Fixtures => Rooms;
     double Pace => Mode == Ship ? .95 : FirstHitch == "horse-willow" || SecondHitch == "horse-willow" ? 1.15 : 1.35;
 
-    internal string Found(HexCoordinates at)
+    internal string Found(HexCoordinates at, HexCoordinates exit)
     {
         if (Cell.HasValue) return "You already have a caravan or project.";
-        if (!SoloTerrain.Valid(at)) return "Choose a transport site inside the survey.";
+        if (!SoloTerrain.Valid(at) || at.DistanceTo(exit) != 1)
+            return "Choose a transport site inside the survey.";
         Cell = at;
+        Facing = Heading(at, exit);
         return "";
     }
 

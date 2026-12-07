@@ -413,9 +413,18 @@ function buildStockVent(parent, side) {
   const x = side*.385;
   const vent = group(parent,'Aft livestock stall vent');
   box(vent,'WoodDark',x,.544,-2.193,.572,.405,.095);
-  box(vent,'Coal',x,.565,-2.246,.442,.256,.031);
-  for (const dx of [-.235,-.078,.078,.235])
-    box(vent,'WoodLight',x+dx,.564,-2.268,.058,.284,.034);
+  box(vent,'Coal',x,.565,-2.244,.442,.256,.026);
+  const coat = side < 0 ? 'Driftwood' : 'Wood';
+  part(vent,animalShape,coat,x,.581,-2.267,.153,.131,.021);
+  part(vent,animalShape,'Canvas',x,.547,-2.287,.097,.061,.015);
+  for (const sign of [-1,1]) {
+    part(vent,knob,'IronDark',x+sign*.092,.608,-2.288,.018,.021,.010);
+    part(vent,knob,'Leather',x+sign*.031,.552,-2.304,.015,.013,.009);
+    beam(vent,'Linen',[x+sign*.089,.659,-2.266],[x+sign*.142,.680,-2.266],.031);
+    beam(vent,'Linen',[x+sign*.144,.681,-2.268],[x+sign*.160,.708,-2.272],.021);
+  }
+  for (const dx of [-.225,-.141,.141,.225])
+    box(vent,'WoodLight',x+dx,.564,-2.302,.034,.284,.038);
   box(vent,'WoodLight',x,.714,-2.246,.562,.064,.122);
   box(vent,'IronDark',x,.416,-2.249,.547,.059,.065);
   const trough = box(vent,'Wood',x,.484,-2.327,.403,.093,.129);

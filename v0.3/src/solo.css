@@ -136,3 +136,6 @@ button:disabled { opacity: .56; cursor: default; }
   .solo-brand { min-width: 0; flex: 0 1 auto; }
   .solo-brand small { max-width: 94px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+@media (pointer: coarse) {
+  #solo-target kbd { display: none; }
+}

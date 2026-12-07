@@ -182,12 +182,23 @@ internal sealed partial class SoloJourney
             if (yard == null || station?.Kind != "yard" || !Nearby(SiteCell(yard)))
                 return "Open Ida's wagon yard to lay a frame.";
             if (pack.Count(Mallet) == 0) return "Bring a wooden mallet to the yard.";
-            var at = SiteCell(yard).ImmediateNeighbors().Where(hex => !LandOccupied(hex) &&
-                Tile(hex) is { Biome: >= 2 and <= 6, Resource: 0 })
-                .OrderByDescending(hex => hex.DistanceTo(new HexCoordinates(0, 0)))
-                .Select(hex => (HexCoordinates?)hex).FirstOrDefault();
-            if (at is not { } clear) return "Clear an open hex beside the yard.";
-            return AnnounceSuccess(caravan.Found(clear), "The layout stakes are ready. Bring timber for the frame.");
+            var start = SiteCell(yard);
+            var radii = new Dictionary<HexCoordinates, float>();
+            var lot = (from cell in Around(start, 4)
+                       where !LandOccupied(cell) && Tile(cell) is { Biome: >= 2 and <= 6, Resource: 0 }
+                       from exit in cell.ImmediateNeighbors()
+                       where VoyageEdge("land", cell, exit)
+                       let cost = WagonClearance(cell, exit, radii) * 28 + cell.DistanceTo(start)
+                       orderby cost
+                       select (Cell: cell, Exit: exit)).FirstOrDefault();
+            if (lot.Cell == lot.Exit) return "Clear an open wagon lot beside the yard.";
+            var error = caravan.Found(lot.Cell, lot.Exit);
+            if (error.Length != 0) return error;
+            Announce("The layout stakes are ready. Bring timber for the frame.");
+            if (Nearby(lot.Cell)) return StartVoyageOrder(new("caravan-inspect", lot.Cell, null));
+            if (Approach(new("caravan-inspect", lot.Cell, null)).Length != 0)
+                Announce("The layout is ready. Walk to the marked frame to start work.");
+            return "";
         }
         if (caravan.Cell is not { } vehicle || !Nearby(vehicle) && (yard == null || !Nearby(SiteCell(yard)) ||
                 SiteCell(yard).DistanceTo(vehicle) != 1)) return "Walk to the caravan first.";
@@ -221,12 +232,81 @@ internal sealed partial class SoloJourney
         return Resource(to, terrain.Get(to).Resource) is not (Timber or Stone or Copper);
     }
 
+    // A wagon is wider than a pathfinding hex, and the team leads several
+    // hexes ahead of its origin. Route the full assembly past fixed obstacles.
+    static readonly HexCoordinates[] WagonFootprintOffsets =
+        Around(default, 6).ToArray();
+
+    float WagonClearance(HexCoordinates from, HexCoordinates to, Dictionary<HexCoordinates, float> radii)
+    {
+        var start = from.Center();
+        var travel = to.Center() - start;
+        float length = travel.Length();
+        if (length == 0) return 0;
+        var forward = travel / length;
+        var right = new Vector2(forward.Y, -forward.X);
+        float overlap = 0;
+        foreach (var offset in WagonFootprintOffsets)
+        {
+            var at = new HexCoordinates(from.X + offset.X, from.Z + offset.Z);
+            var relative = at.Center() - start;
+            float ahead = Vector2.Dot(relative, forward);
+            float lateral = Vector2.Dot(relative, right);
+            float side = Math.Abs(lateral);
+            if (ahead < -2.45f || ahead > length + 4.85f || side > 2.02f) continue;
+
+            if (!radii.TryGetValue(at, out float extent))
+            {
+                extent = SolidRadius(at);
+                radii.Add(at, extent);
+            }
+            if (extent == 0) continue;
+            float cabin = Separation(ahead, side, -1.84f, length + 1.88f, lateral > 0 ? 1.48f : 1.32f);
+            float team = Separation(ahead, side, 1.82f, length + 4.29f, .83f);
+            overlap += Math.Max(0, extent + .06f - Math.Min(cabin, team));
+        }
+        return overlap;
+
+        static float Separation(float ahead, float side, float back, float front, float width)
+        {
+            float lengthGap = Math.Max(back - ahead, ahead - front);
+            float widthGap = side - width;
+            if (lengthGap <= 0 && widthGap <= 0) return Math.Max(lengthGap, widthGap);
+            lengthGap = Math.Max(lengthGap, 0);
+            widthGap = Math.Max(widthGap, 0);
+            return MathF.Sqrt(lengthGap * lengthGap + widthGap * widthGap);
+        }
+    }
+
+    float SolidRadius(HexCoordinates hex)
+    {
+        if (Starter(hex) is { } site)
+        {
+            return site.Kind switch
+            {
+                "landing" => 0,
+                "stakekeeper" or "cartwright" or "hearthkeeper" or "scout" or "surveyor" => .25f,
+                _ => .47f,
+            };
+        }
+        if (projects.TryGetValue(hex, out var structure))
+            return structure.Kind is "claim" or "plot" or "trail" ? 0 : .47f;
+        var tile = Tile(hex);
+        if (tile is { Biome: < 2, Height: < -.22f }) return .29f;
+        return Resource(hex, tile.Resource) switch
+        {
+            Timber => .39f,
+            Stone or Copper => .36f,
+            _ => 0,
+        };
+    }
+
     SoloLanding NearbyLanding()
     {
         if (caravan.Cell is not { } at) return null;
         bool afloat = caravan.Mode == "ship";
         var marked = landings.FirstOrDefault(landing => afloat ? landing.Water == at : landing.Land == at);
-        if (marked != null || !caravan.HasRiverRig) return marked;
+        if (marked != null || !caravan.HasRiverRig && landings.Length > 0) return marked;
         var bank = at.ImmediateNeighbors().Where(cell => afloat
             ? Tile(cell) is { Biome: >= 2 and <= 6, Height: <= .56f, Resource: 0 } && VoyageEdge("land", cell, cell)
             : Tile(at).Height <= .56f && VoyageEdge("ship", cell, cell))
@@ -284,6 +364,7 @@ internal sealed partial class SoloJourney
             landmark != null ? SiteCell(landmark).ImmediateNeighbors().OrderBy(hex => hex.DistanceTo(origin)).ToArray() :
                 new[] { target };
         var mode = caravan.Mode;
+        var radii = new Dictionary<HexCoordinates, float>();
         foreach (var goal in destinations)
         {
             if (goal == origin) return "The caravan is already there.";
@@ -302,8 +383,12 @@ internal sealed partial class SoloJourney
         {
             foreach (var next in from.ImmediateNeighbors())
                 if (VoyageEdge(mode, from, next))
-                    yield return new() { Value = next, Distance = mode == "ship" ? 1 : Paved(next) ? .76f :
-                        1 + Math.Abs(Tile(from).Height - Tile(next).Height) * 1.8f };
+                {
+                    float walk = mode == "ship" ? 1 : (Paved(next) ? .76f : 1) +
+                        Math.Abs(Tile(from).Height - Tile(next).Height) * 1.8f +
+                        35 * WagonClearance(from, next, radii);
+                    yield return new() { Value = next, Distance = walk };
+                }
         }
     }
 

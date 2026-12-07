@@ -81,6 +81,8 @@ static class SoloVoyageChecks
 
         Open(game, "caravan-yard", "yard");
         Send(game, "caravan-found");
+        Wait(game, state => state.Station?.Kind == "yard" && state.Station.Q == state.Caravan.Q &&
+            state.Station.R == state.Caravan.R, "reach the marked wagon lot");
         foreach (var (stage, next) in new[] { ("frame", "wheels"), ("wheels", "cabin"), ("cabin", "ready") })
         {
             check(game.View().Caravan.Stage == stage && Command(game, "caravan-build").Length > 0,

@@ -41,16 +41,18 @@ internal sealed partial class SoloJourney
                 if (VoyageWater(wet)) banks.Add(new(dry, wet));
         }
 
-        // Choose both slips on one continuous reach. A procedural bend can move
-        // the shore by several hexes without separating the story destinations.
+        // Favor the original route. If the preferred bank has no long sailing leg,
+        // use any two distinct berths on a reach that the wagon can approach.
         var greywake = banks.Where(bank => bank.Land.Center().X < bank.Water.Center().X)
-            .OrderBy(bank => Vector2.DistanceSquared(bank.Land.Center(), new(21, 2))).Take(12);
-        foreach (var harbor in greywake)
+            .OrderBy(bank => Vector2.DistanceSquared(bank.Land.Center(), new(21, 2))).ToArray();
+        var preferred = FindPair(greywake.Take(12), 14);
+        var footReach = preferred == null ? ReachableDryGround() : null;
+        var fallbackHarbors = footReach == null ? [] : banks.Where(bank => footReach.Contains(bank.Land))
+            .OrderBy(bank => Vector2.DistanceSquared(bank.Land.Center(), new(21, 2))).ToArray();
+        var pair = preferred ?? FindPair(fallbackHarbors, 1);
+        if (pair is { } route)
         {
-            var reach = WaterReach(harbor.Water);
-            var bridge = banks.Where(bank => reach.Contains(bank.Water) && bank.Land.DistanceTo(harbor.Land) >= 14)
-                .OrderBy(bank => Vector2.DistanceSquared(bank.Land.Center(), new(24, 25))).FirstOrDefault();
-            if (bridge == default) continue;
+            var (harbor, bridge) = route;
             AddLanding("greywake-slip", "Greywake Slip", harbor);
             AddLanding("reedbridge-landing", "Reedbridge Landing", bridge);
             var nearbyScout = bridge.Land.ImmediateNeighbors().Where(Free).OrderBy(hex => hex.DistanceTo(yard))
@@ -59,16 +61,19 @@ internal sealed partial class SoloJourney
             AddTownSite("wren", "surveyor", "Wren Ash", new(bridge.Land.X - 2, bridge.Land.Z + 2));
             AddTownSite("memory-ledger", "waymark", "Drowned survey vault", new(bridge.Land.X - 4, bridge.Land.Z + 6));
             AddTownSite("saltwind-watch", "waymark", "Saltwind Watch", new(bridge.Land.X - 9, bridge.Land.Z + 11));
-            break;
         }
-        if (landings.Length == 0)
+        else
         {
-            var harbor = banks.OrderBy(bank => Vector2.DistanceSquared(bank.Land.Center(), new(21, 2))).FirstOrDefault();
+            // A historic or interrupted waterway still has a complete foot itinerary.
+            // Only advertise a refit berth when there is genuinely water beside it.
+            var harbor = fallbackHarbors.FirstOrDefault();
             if (harbor != default) AddLanding("greywake-slip", "Greywake Slip", harbor);
-            AddTownSite("sable", "scout", "Sable Reed", new(12, 6));
-            AddTownSite("wren", "surveyor", "Wren Ash", new(10, 13));
-            AddTownSite("memory-ledger", "waymark", "Drowned survey vault", new(15, 23));
-            AddTownSite("saltwind-watch", "waymark", "Saltwind Watch", new(12, 29));
+            else AddFootSite("greywake-slip", "waymark", "Greywake Towpath", new(10, 5));
+            AddFootSite("reedbridge-landing", "waymark", "Reedbridge Towpath", new(12, 8));
+            AddFootSite("sable", "scout", "Sable Reed", new(12, 6));
+            AddFootSite("wren", "surveyor", "Wren Ash", new(10, 13));
+            AddFootSite("memory-ledger", "waymark", "Drowned survey vault", new(15, 23));
+            AddFootSite("saltwind-watch", "waymark", "Saltwind Watch", new(12, 29));
         }
 
         sites = placed.ToArray();
@@ -76,6 +81,54 @@ internal sealed partial class SoloJourney
 
         bool Free(HexCoordinates hex) => !occupied.Contains(hex) &&
             terrain.Get(hex) is { Biome: >= 2 and <= 6, Resource: 0 };
+
+        (LandingCandidate Harbor, LandingCandidate Bridge)? FindPair(
+            IEnumerable<LandingCandidate> harbors, int separation)
+        {
+            foreach (var harbor in harbors)
+            {
+                var reach = WaterReach(harbor.Water);
+                var bridge = banks.Where(bank => bank.Water != harbor.Water &&
+                        bank.Land.DistanceTo(harbor.Land) >= separation && reach.Contains(bank.Water))
+                    .OrderBy(bank => Vector2.DistanceSquared(bank.Land.Center(), new(24, 25))).FirstOrDefault();
+                if (bridge != default) return (harbor, bridge);
+            }
+            return null;
+        }
+
+        HashSet<HexCoordinates> ReachableDryGround()
+        {
+            var commons = new HexCoordinates(0, 0);
+            var reached = new HashSet<HexCoordinates> { commons };
+            var pending = new Queue<HexCoordinates>();
+            pending.Enqueue(commons);
+            while (pending.TryDequeue(out var at))
+            {
+                var from = Tile(at);
+                foreach (var next in at.ImmediateNeighbors())
+                {
+                    if (next.DistanceTo(commons) > 66 || reached.Contains(next) || occupied.Contains(next)) continue;
+                    var tile = Tile(next);
+                    if (tile.Biome is < 2 or > 6 || tile.Resource is SoloTerrain.Timber or SoloTerrain.Stone or SoloTerrain.Copper ||
+                        Math.Abs(tile.Height - from.Height) > .58f) continue;
+                    reached.Add(next);
+                    pending.Enqueue(next);
+                }
+            }
+            reached.Remove(commons);
+            return reached;
+        }
+
+        void AddFootSite(string id, string kind, string name, HexCoordinates preferredSite)
+        {
+            // Recompute to keep later waypoints approachable after reserving earlier footprints.
+            var reachable = ReachableDryGround();
+            var point = reachable.Where(Free).OrderBy(hex => hex.DistanceTo(preferredSite))
+                .ThenBy(hex => hex.Z).ThenBy(hex => hex.X).Select(hex => (HexCoordinates?)hex).FirstOrDefault();
+            if (point is not { } at) return;
+            occupied.Add(at);
+            placed.Add(new(id, kind, name, at.X, at.Z));
+        }
         HexCoordinates AddTownSite(string id, string kind, string name, HexCoordinates preferred)
         {
             var point = Around(preferred, 5).Where(Free).Select(hex => (HexCoordinates?)hex).FirstOrDefault();
