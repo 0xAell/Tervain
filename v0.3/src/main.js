@@ -12,7 +12,7 @@ import { sentinelVoice, voiceByClip } from './voice-lines.js';
 import { createCampaignPanel } from './campaign-panel.js';
 import { createStoryReader } from './story-reader.js';
 import { fieldPack } from './field-pack.js';
-import { campfireCooking, chooseNearby, describeTarget, lootDescription, nearbyChoice, showHover, showNearby, showTarget, targetKey } from './target-ui.js';
+import { campfireCooking, chooseNearby, describeTarget, lootDescription, nearbyTargets, showHover, showNearby, showTarget, targetKey } from './target-ui.js';
 import { createCombatUI } from './combat-ui.js';
 import { createEnemyAssessment } from './enemy-assessment.js';
 import { createDialoguePanel } from './dialogue-panel.js';
@@ -894,31 +894,23 @@ function currentNearbyChoice() {
   }
   const body = core.NearLoot();
   const door = core.NearDoor();
-  const local = [];
-  if (body >= 0) local.push({ lootId: body });
-  if (door >= 0) local.push({ doorId: door });
-  for (const hit of local) {
-    const info = targetInfo(hit);
-    if (info?.action && !info.disabled) return { hit, info, key: targetKey(hit) };
-  }
-  const objectiveHit = objective?.nodeId != null ? { nodeId: objective.nodeId } : { site: objective?.site };
-  const siteChoice = nearbyChoice(core.Nearby(), targetInfo, selected, hovered, objectiveHit);
-  if (siteChoice) return siteChoice;
+  const hits = [];
+  if (body >= 0) hits.push({ lootId: body });
+  if (door >= 0) hits.push({ doorId: door });
+  hits.push(...nearbyTargets(core.Nearby()));
 
-  let closest = 1.65, choice = null;
+  const neighbors = [];
   for (const person of view.livingCast.visibleEntries()) {
     if (person.resting || person.actor.id === 'trader' || person.actor.id === 'bandit') continue;
     const { x, z } = person.position;
     const distance = Math.hypot(x - state.x, z - state.z);
-    if (distance >= closest || !core.CanTalkToNeighbor(x, z)) continue;
-    const hit = { livingId: person.actor.id };
-    const info = targetInfo(hit);
-    if (info?.action && !info.disabled) {
-      closest = distance;
-      choice = { hit, info, key: targetKey(hit) };
-    }
+    if (distance < 1.65 && core.CanTalkToNeighbor(x, z))
+      neighbors.push({ livingId: person.actor.id, distance });
   }
-  return choice;
+  hits.push(...neighbors.sort((a, b) => a.distance - b.distance));
+  const objectiveHit = objective?.doorId != null ? { doorId: objective.doorId }
+    : objective?.nodeId != null ? { nodeId: objective.nodeId } : { site: objective?.site };
+  return chooseNearby(hits, targetInfo, selected, hovered, objectiveHit);
 }
 function refreshNearby(now, force = false) {
   if (!canInteractNearby()) {

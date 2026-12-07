@@ -245,11 +245,11 @@ export function chooseNearby(hits, describe, selected, hovered, objective) {
     choices.find(({ key }) => key === targetKey(objective)) ?? choices[0];
 }
 
-export function nearbyChoice(snapshot, describe, selected, hovered, objective) {
+export function nearbyTargets(snapshot) {
   const kinds = ['site', 'nodeId', 'placementId'];
   const hits = [];
   for (let i = 0; i < snapshot.length; i += 2) hits.push({ [kinds[snapshot[i]]]: snapshot[i + 1] });
-  return chooseNearby(hits, describe, selected, hovered, objective);
+  return hits;
 }
 
 export function showNearby(info) {
