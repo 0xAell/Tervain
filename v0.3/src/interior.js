@@ -102,7 +102,7 @@ function window(group, style, x, width) {
   lamp(group, x, -2.23, '#c4e3ff', 4.2, 4.5, 1.56).name = 'window-light';
 }
 
-function shell(group, style, roomId) {
+function shell(group, style, roomId, entrance) {
   floor(group, style, interiorFloor(roomId) === 'stone');
   box(group, style.wall, 0, 1.16, -2.72, 6.82, 2.32, .23);
   box(group, style.wall, -3.35, 1.16, 0, .22, 2.32, 5.66);
@@ -125,8 +125,8 @@ function shell(group, style, roomId) {
     box(group, style.trim, side * 2.06, .39, 2.72, 2.58, .08, .27);
     box(group, style.trim, side * .74, .49, 2.7, .17, .98, .23);
   }
-  box(group, 'Sandstone', 0, .015, 2.52, 1.38, .032, .46);
-  box(group, 'WoodDark', 0, .024, 2.26, 1.36, .04, .06);
+  box(entrance, 'Sandstone', 0, .015, 2.52, 1.38, .032, .46);
+  box(entrance, 'WoodDark', 0, .024, 2.26, 1.36, .04, .06);
   lantern(group, -.87, 1.15, 2.70, .82);
   lamp(group, -.81, 2.50, style.light, 6.5, 3.5, 1.25);
   if (roomId === 0) {
@@ -220,7 +220,7 @@ function waterman(group, style) {
   crock(group, -2.98, .02, 2.03, .85, 'Stone');
 }
 
-function reedStore(group, style) {
+function reedStore(group, style, table) {
   window(group, style, -.02, 1.45);
   for (const x of [-.48, .45]) {
     box(group, 'WoodLight', x, .64, -2.50, .73, .087, .37);
@@ -234,28 +234,28 @@ function reedStore(group, style) {
       beam(group, i % 2 === 0 ? 'Reed' : 'WheatStem', [-3.02 + dx, .27, z + dx], [-3.02 + dx * 1.45, height + dx, z + dx * 1.66], .022);
     }
   }
-  box(group, 'WoodLight', 3.02, .47, -.35, .53, .095, .67);
-  box(group, 'Wood', 3.02, .23, -.35, .50, .46, .65);
-  part(group, jar, 'Schist', 3.02, .58, -.49, .31, .13, .31);
-  part(group, jar, 'Herb', 3.02, .65, -.49, .17, .025, .17);
-  beam(group, 'WoodLight', [2.96, .63, -.49], [3.13, .80, -.57], .045);
-  box(group, 'Linen', 3.02, .54, -.16, .30, .035, .16);
-  box(group, 'SageCloth', 3.01, .57, -.14, .22, .036, .12).rotation.y = .17;
+  box(table, 'WoodLight', 3.02, .47, -.35, .53, .095, .67);
+  box(table, 'Wood', 3.02, .23, -.35, .50, .46, .65);
+  part(table, jar, 'Schist', 3.02, .58, -.49, .31, .13, .31);
+  part(table, jar, 'Herb', 3.02, .65, -.49, .17, .025, .17);
+  beam(table, 'WoodLight', [2.96, .63, -.49], [3.13, .80, -.57], .045);
+  box(table, 'Linen', 3.02, .54, -.16, .30, .035, .16);
+  box(table, 'SageCloth', 3.01, .57, -.14, .22, .036, .12).rotation.y = .17;
 }
 
-function station(group, style) {
+function station(group, style, table) {
   window(group, style, -1.77, 1.11);
   box(group, 'WoodLight', 0, .72, -2.49, 1.96, .11, .52);
   box(group, 'WoodDark', 0, .32, -2.59, 1.82, .64, .18);
   book(group, -.46, .78, -2.51, 'Wine', -.13);
   book(group, -.12, .78, -2.48, 'Navy', .16);
   book(group, .52, .78, -2.50, 'Leather', -.22);
-  box(group, 'WoodLight', 0, .73, -.14, 1.4, .12, .68);
+  box(table, 'WoodLight', 0, .73, -.14, 1.4, .12, .68);
   for (const x of [-.57, .57])
-    for (const z of [-.40, .12]) box(group, 'WoodDark', x, .35, z, .12, .70, .12);
-  book(group, -.34, .80, -.15, 'Wine', -.19);
-  book(group, .21, .80, -.18, 'Navy', .10);
-  crock(group, .52, .80, -.30, .62, 'Clay');
+    for (const z of [-.40, .12]) box(table, 'WoodDark', x, .35, z, .12, .70, .12);
+  book(table, -.34, .80, -.15, 'Wine', -.19);
+  book(table, .21, .80, -.18, 'Navy', .10);
+  crock(table, .52, .80, -.30, .62, 'Clay');
   box(group, 'Linen', 0, 1.43, -2.463, .89, .68, .043);
   beam(group, 'WoodDark', [-.50, 1.80, -2.44], [.50, 1.80, -2.44], .070);
   for (const [x, y, width] of [[-.04,1.62,.52],[.03,1.46,.47],[-.07,1.31,.46]]) {
@@ -296,23 +296,32 @@ export class InteriorView {
     scene.add(fill, sun);
     const fixtures = new T.Group();
     scene.add(fixtures);
-    shell(fixtures, style, roomId);
+    this.actionObjects = new Map();
+    const actionGroup = (action) => {
+      const group = new T.Group();
+      this.actionObjects.set(action, group);
+      scene.add(group);
+      return group;
+    };
+    shell(fixtures, style, roomId, actionGroup('leave'));
     rug(fixtures, style, roomId);
-    seat(fixtures, style, roomId);
-    bed(fixtures, style, roomId);
-    (dressings[roomId] ?? waterman)(fixtures, style);
+    seat(actionGroup('short-rest'), style, roomId);
+    bed(actionGroup('long-rest'), style, roomId);
+    const table = roomId === 1 ? actionGroup('bind-dressing') : roomId === 2 ? actionGroup('ledger') : null;
+    (dressings[roomId] ?? waterman)(fixtures, style, table);
     this.windows = [];
     this.practicals = [];
-    fixtures.traverse(object => {
+    scene.traverse(object => {
       if (!object.isPointLight) return;
       const lights = object.name === 'window-light' ? this.windows : this.practicals;
       lights.push({ light: object, intensity: object.intensity });
     });
     if (batch) {
       batch(fixtures);
+      for (const object of this.actionObjects.values()) batch(object);
     } else {
       const plain = new Map();
-      fixtures.traverse((object) => {
+      scene.traverse((object) => {
         if (!object.isMesh || !object.material.vertexColors) return;
         const painted = object.material;
         if (!plain.has(painted)) {

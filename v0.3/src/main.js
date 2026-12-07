@@ -1888,6 +1888,11 @@ async function open() {
       get dustSteps() { return view.dustSteps; },
       get destination() { return view.destination; },
       get lighting() { return view.lighting.snapshot; },
+      get interiorHighlights() {
+        return [...(view.interior?.actionObjects ?? [])].filter(([, object]) =>
+          object.children.some(mesh => mesh.material?.customProgramCacheKey().endsWith('|vale-focus')),
+        ).map(([action]) => action);
+      },
       get interiorLighting() { return view.interior?.lighting ?? null; },
       pick(x, y) { return view.pick(x, y); },
       get playing() {

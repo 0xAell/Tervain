@@ -971,9 +971,10 @@ export class ValeScene {
     this.guardPick.userData.guard = true;
     scene.add(this.guardPick);
     const groundAt = (x, z) => this.core.Height(x, z);
-    this.hoverMark = makeTargetMark(scene, groundAt, focusTones.hover, false);
-    this.selectedMark = makeTargetMark(scene, groundAt, focusTones.selected, true);
-    this.nearbyMark = makeTargetMark(scene, groundAt, focusTones.nearby, false);
+    const focusFloor = (x, z) => this.interior ? 0 : groundAt(x, z);
+    this.hoverMark = makeTargetMark(scene, focusFloor, focusTones.hover, false);
+    this.selectedMark = makeTargetMark(scene, focusFloor, focusTones.selected, true);
+    this.nearbyMark = makeTargetMark(scene, focusFloor, focusTones.nearby, false);
     this.nearbyMark.setOpacity(.52);
     this.objectHighlight = makeObjectHighlight(focusTones);
     this.destinationMark = makeTargetMark(scene, groundAt, environment.paper, false);
@@ -1081,6 +1082,9 @@ export class ValeScene {
       this.outsideCamera = null;
     }
     this.roomId = room;
+    const activeScene = this.interior?.scene ?? this.scene;
+    for (const mark of [this.selectedMark, this.hoverMark, this.nearbyMark]) mark.attach(activeScene);
+    this.updateFocus();
     this.arrive(state);
   }
   setZoom(value) {
@@ -1280,6 +1284,7 @@ export class ValeScene {
 
   focusObject(anchor) {
     if (!anchor) return null;
+    if (anchor.roomAction) return this.interior?.actionObjects.get(anchor.roomAction);
     if (anchor.site !== undefined) return anchor.site === 3 && this.fixed.visible ? this.fixed : this.sites[anchor.site];
     if (anchor.guard) return this.guard;
     if (anchor.livingId) return this.livingCast.people.get(anchor.livingId)?.group;
@@ -1726,6 +1731,7 @@ export class ValeScene {
       this.hero.userData.animate?.(s.work >= 0 ? 'work' : s.speed > .12 ? 'walk' : 'idle', dt);
       this.wadingEvent = null;
       this.interior.setSolarTime(hours);
+      this.updateFocus();
       this.cameraPose(dt, playing, null);
       this.updateHiddenTraveler(s, dt, playing);
       this.renderer.render(this.interior.scene, this.camera);
