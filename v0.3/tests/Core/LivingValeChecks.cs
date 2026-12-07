@@ -240,6 +240,15 @@ internal static class LivingValeChecks
         CheckBlockedCommonLoaf(check);
         CheckMarketTraffic(false, check);
         CheckMarketTraffic(true, check);
+        var pursuit = At(8);
+        check(pursuit.ApproachNeighbor(new(-13.25f, 3.25f), retarget: false) && pursuit.Planned > 0,
+            "approaching a resident uses a walkable destination inside speaking range");
+        var firstApproach = pursuit.Destination;
+        check(pursuit.ApproachNeighbor(new(-16.15f, 3.55f), retarget: true) && pursuit.Destination != firstApproach,
+            "a moving resident can change the endpoint of an existing approach");
+        var movingApproach = pursuit.Destination;
+        check(!pursuit.ApproachNeighbor(new(200, 200), retarget: true) && pursuit.Destination == movingApproach,
+            "a failed replan leaves the current approach intact");
         var opening = Read(new Journey());
         check(opening.MarketOpen && Actor(opening, "trader").Visible && Good(opening, "herbs").Stock == 2 &&
             opening.Actors.Select(actor => actor.People).Distinct().Count() >= 5,

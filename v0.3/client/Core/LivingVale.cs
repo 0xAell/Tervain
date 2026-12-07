@@ -745,6 +745,18 @@ public sealed partial class Journey
     internal bool CanTalkToNeighbor(Vector2 point) => !IsIndoors &&
         Vector2.DistanceSquared(Player, point) <= 2.2f * 2.2f && Vale.CombatLineOfSight(Player, point, Built, Blocks);
 
+    internal bool ApproachNeighbor(Vector2 point, bool retarget)
+    {
+        if (IsIndoors || CombatLocked || HeldResidentSite >= 0 || !float.IsFinite(point.X) || !float.IsFinite(point.Y))
+            return false;
+        var path = nav.Approach(Player, point, 1.7f, Built, TravelBlocks);
+        if (path.Count == 0 || path[^1] == Player) return false;
+        if (!retarget) Cancel();
+        route = path;
+        next = 0;
+        return true;
+    }
+
     internal bool WildlifeClear(Vector2 point) => !Blocks(point) && Vale.HasFixtureClearance(point, .10f);
 
     internal float LivingStep(Vector2 from, Vector2 to) => Vale.Segment(from, to, Built, LivingBlocks)

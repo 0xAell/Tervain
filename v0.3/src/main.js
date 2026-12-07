@@ -444,13 +444,26 @@ function updateLifeAudio(now) {
     }
   }
   if (pendingListener) {
-    const person = view.livingCast.people.get(pendingListener);
-    if (!person?.group.visible || targetKey(selected) !== 'person:' + pendingListener) pendingListener = undefined;
-    else if (core.CanTalkToNeighbor(person.position.x, person.position.z)) {
+    const approach = pendingListener;
+    const person = view.livingCast.people.get(approach.id);
+    if (!person?.group.visible || targetKey(selected) !== 'person:' + approach.id) {
       pendingListener = undefined;
-      core.ReleaseMovement();
-      sayLiving(person, now, true);
-    } else if (state.planned === 0) pendingListener = undefined;
+      core.CancelAction();
+    } else {
+      const { x, z } = person.position;
+      if (core.CanTalkToNeighbor(x, z)) {
+        pendingListener = undefined;
+        core.CancelAction();
+        sayLiving(person, now, true);
+      } else if (now >= approach.retryAt && (state.planned === 0 || Math.hypot(x - approach.x, z - approach.z) > .75)) {
+        approach.retryAt = now + 350;
+        if (core.ApproachNeighbor(x, z, true)) Object.assign(approach, { x, z });
+        else if (state.planned === 0) {
+          pendingListener = undefined;
+          message("There’s no clear way to " + person.actor.name + " from here.", 'hint');
+        }
+      }
+    }
   }
   if (pendingExchangeReply && now >= pendingExchangeReply.at) {
     const { firstId, secondId, name, text } = pendingExchangeReply;
@@ -740,6 +753,10 @@ function clearTarget() {
   lastTarget = '';
 }
 function selectTarget(hit) {
+  if (pendingListener && hit?.livingId !== pendingListener.id) {
+    pendingListener = undefined;
+    core.CancelAction();
+  }
   if (pendingRiskyHex) {
     pendingRiskyHex = undefined;
     view.setCombatRoute(null, state);
@@ -864,10 +881,16 @@ function useTarget(hit, info) {
     }
     const person = view.livingCast.people.get(hit.livingId);
     if (!person?.group.visible) return;
-    const { x, z } = person.group.position;
-    const distance = Math.hypot(state.x - x, state.z - z);
-    if (core.CanTalkToNeighbor(x, z)) sayLiving(person, performance.now(), true);
-    else if (distance > .01 && core.Go(x + (state.x - x) / distance, z + (state.z - z) / distance)) pendingListener = hit.livingId;
+    const { x, z } = person.position;
+    if (core.CanTalkToNeighbor(x, z)) {
+      pendingListener = undefined;
+      core.CancelAction();
+      sayLiving(person, performance.now(), true);
+    } else if (core.ApproachNeighbor(x, z, false)) {
+      pendingListener = { id: hit.livingId, x, z, retryAt: performance.now() + 350 };
+    } else {
+      message("There’s no clear way to " + person.actor.name + " from here.", 'hint');
+    }
   } else if (hit.guard) {
     if (info.action === 'Strike') core.Attack();
     else core.Go(state.guardX, state.guardZ);
@@ -1375,6 +1398,7 @@ function frame(now) {
     const [x, z] = travelInput();
     const a = view.cameraBearing;
     const steering = x || z ? null : steerPointer(now);
+    if (x || z || steering) pendingListener = undefined;
     if (dialoguePanel.active) {
       core.TalkTime(dt, dialogueSite);
       dialoguePanel.sync(now);

@@ -82,6 +82,8 @@ public static partial class Bridge
     [JSExport] public static bool FreightAt(double x, double z) => game.FreightAt(new((float)x, (float)z));
     [JSExport] public static double LivingSurface(double x, double z) => game.LivingSurface(new((float)x, (float)z));
     [JSExport] public static bool CanTalkToNeighbor(double x, double z) => game.CanTalkToNeighbor(new((float)x, (float)z));
+    [JSExport] public static bool ApproachNeighbor(double x, double z, bool retarget) =>
+        game.ApproachNeighbor(new((float)x, (float)z), retarget);
     [JSExport] public static bool WildlifeClear(double x, double z) => game.WildlifeClear(new((float)x, (float)z));
     [JSExport] public static double LivingStep(double x, double z, double toX, double toZ) =>
         game.LivingStep(new((float)x, (float)z), new((float)toX, (float)toZ));
