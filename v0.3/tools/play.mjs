@@ -2030,6 +2030,16 @@ try {
   await phone.waitForFunction(() => Math.abs(tervainQA.zoom - 2.5) < .01);
   await touchSession.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: contacts(90) });
   await phone.waitForFunction(() => Math.abs(tervainQA.zoom - 1) < .01);
+  const orbitReference = await phone.evaluate(() => tervainQA.project(7, .5));
+  const [remainingFinger, liftedFinger] = contacts(90);
+  await touchSession.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [liftedFinger] });
+  await touchSession.send('Input.dispatchTouchEvent', { type: 'touchMove',
+    touchPoints: [{ ...remainingFinger, x: remainingFinger.x + 58 }] });
+  await phone.waitForFunction(([x, y]) => {
+    const [nextX, nextY] = tervainQA.project(7, .5);
+    return Math.hypot(nextX - x, nextY - y) > 9;
+  }, orbitReference);
+  await touchSession.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [remainingFinger] });
   await touchSession.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   assert.deepEqual(await phone.evaluate(() => [tervainQA.state.x, tervainQA.state.z, tervainQA.state.planned, tervainQA.selected]), beforePinch);
   await touchSession.detach();

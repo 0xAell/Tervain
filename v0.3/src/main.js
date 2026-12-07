@@ -1224,8 +1224,27 @@ el('world').addEventListener('pointermove', (e) => {
 });
 function releasePinch(id) {
   if (!pointer?.pinch) return false;
-  pointer.pinch.delete(id);
-  if (!pointer.pinch.size) pointer = undefined;
+  if (!pointer.pinch.delete(id)) return true;
+  const remaining = pointer.pinch.entries().next();
+  if (remaining.done) {
+    pointer = undefined;
+  } else {
+    const [activeId, { x, y }] = remaining.value;
+    // The remaining finger can orbit from here, but the gesture can no longer click.
+    pointer = {
+      id: activeId,
+      touch: true,
+      x,
+      y,
+      clientX: x,
+      clientY: y,
+      consumed: true,
+      cameraOnly: true,
+      bearing: view.bearing,
+      tilt: view.tilt,
+      drag: false,
+    };
+  }
   return true;
 }
 el('world').addEventListener('pointerup', (e) => {
