@@ -154,7 +154,13 @@ internal static class ResidentRoutineChecks
             {"Version":9,"X":15.62,"Z":3.94,"Hp":12,"Built":true,"GuardDown":true,"Bell":true,
              "Town":{"Briefed":true}}
             """);
-        check(reporting.VisitDoor(2) && reporting.ObjectiveSite == 10, "the crossing report can start from the waystation interior");
+        check(reporting.Objective == "Enter Rillford waystation" &&
+            JsonSerializer.Deserialize(reporting.ReadTown(), TownDisplayContext.Default.TownView).Objective.DoorId == 2,
+            "the exterior crossing objective points to the actual waystation door");
+        check(reporting.VisitDoor(2) && reporting.ObjectiveSite == 10 &&
+            reporting.Objective == "Record the crossing in the ledger" &&
+            JsonSerializer.Deserialize(reporting.ReadTown(), TownDisplayContext.Default.TownView).Objective.DoorId == null,
+            "the waystation entry gives the ledger objective without prematurely filing the report");
         reporting.Visit(10);
         TravelTime(reporting, 4);
         check(reporting.IsIndoors && reporting.ObjectiveSite == 14 && reporting.NearRoomAction() == 3 &&

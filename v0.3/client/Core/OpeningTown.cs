@@ -8,7 +8,7 @@ namespace Tervain;
 public sealed record SavedOpeningTown(bool Briefed = false, bool DispatchRecovered = false,
     bool DispatchReturned = false, bool LandingLit = false, bool WagonFreed = false, bool WaystationReached = false, int WagonGrainDay = -1, int WagonGrainUnloadedDay = -1);
 
-internal sealed record TownObjectiveView(int Site, string Title, string Detail, TownSupplyView[] CrossingSupplies = null, string CraftRecipe = null);
+internal sealed record TownObjectiveView(int Site, string Title, string Detail, TownSupplyView[] CrossingSupplies = null, string CraftRecipe = null, int? DoorId = null);
 internal sealed record TownSupplyView(string Name, int InPack, int Required);
 internal sealed record TownJobView(string Id, string Title, string Detail, int Site, string Status,
     bool Expedition = false, TownSupplyView Supply = null);
@@ -144,10 +144,12 @@ public sealed partial class Journey
             FloodPostSite => "Aldric is a trained guard in mail. Read the flood post on this bank to learn how to release him from his oath.",
             WatchwordSite => TownSiteDetail(WatchwordSite),
             4 => "Ring the far-bank bell so the waiting teams know the road is safe.",
-            WaystationSite => TownSiteDetail(WaystationSite),
+            WaystationSite when CurrentRoom == WaystationRoom => "Enter the bell and the repaired span in the road ledger on the central table.",
+            WaystationSite when IsIndoors => "Leave this shelter, then head to Rillford to file the report.",
+            WaystationSite => "Enter the waystation and record the reopened crossing in its road ledger.",
             _ => site >= IntakeSite ? CampaignSiteDetail(site) : "The Assembly’s decision is recorded in the Waykeepers’ ledger.",
         }, !Built && site != NoticeSite ?
-            [new("Timber", Math.Min(Timber, 1), 1), new("Braided rope", Rope ? 1 : 0, 1)] : null, site == 2 ? "rope" : null);
+            [new("Timber", Math.Min(Timber, 1), 1), new("Braided rope", Rope ? 1 : 0, 1)] : null, site == 2 ? "rope" : null, site == WaystationSite && CurrentRoom != WaystationRoom ? WaystationRoom : null);
         TownJobView[] jobs =
         [
             new("lost-dispatch", "Watermarked dispatch", town.DispatchReturned ? "The recovered dispatch is on dry ground for the runner." :

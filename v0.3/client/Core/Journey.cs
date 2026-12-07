@@ -106,7 +106,9 @@ public sealed partial class Journey
         WagonSite => "Trade work for the carters’ rope",
         4 when AwaitingCoda => "Attend Bell Night",
         4 => "Ring the Rillford bell",
-        WaystationSite => "Report to Rillford waystation",
+        WaystationSite when CurrentRoom == WaystationRoom => "Record the crossing in the ledger",
+        WaystationSite when IsIndoors => "Leave shelter for the waystation",
+        WaystationSite => "Enter Rillford waystation",
         _ => town.WaystationReached ? CampaignObjectiveTitle(ObjectiveSite) : "The grain road is open",
     };
     public int ObjectiveSite => Bell ? (town.WaystationReached ? CampaignObjectiveSite : WaystationSite) : Built ? FordObjectiveSite :
@@ -189,7 +191,7 @@ public sealed partial class Journey
         }
         if (IsIndoors)
         {
-            if (CurrentRoom == 2 && i == WaystationSite) UseRoomAction(LedgerRoomAction);
+            if (CurrentRoom == WaystationRoom && i == WaystationSite) UseRoomAction(LedgerRoomAction);
             else ApproachRoomAction(RoomStands.Length + i, 0);
             return;
         }

@@ -23,13 +23,13 @@ public sealed partial class Journey
         new(1, "Reedhouse", 9.02f, -7.66f, 9.02f, -6.66f),
         new(2, "Rillford waystation", 15.62f, 3.32f, 15.62f, 3.94f),
     ];
-    const int LedgerRoomAction = 3, DressingRoomAction = 4;
+    const int WaystationRoom = 2, LedgerRoomAction = 3, DressingRoomAction = 4;
     static readonly Vector2[] RoomStands =
         [new(0, 1.75f), new(-1.48f, -.92f), new(1.55f, -.92f), new(0, .60f), new(2.22f, -.35f)];
 
     bool RoomOffersAction(int action) => action switch
     {
-        LedgerRoomAction => CurrentRoom == 2,
+        LedgerRoomAction => CurrentRoom == WaystationRoom,
         DressingRoomAction => CurrentRoom == 1,
         >= 0 and <= 2 => true,
         _ => false,

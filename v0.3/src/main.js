@@ -575,7 +575,8 @@ function refreshHud() {
     const control = el('objective');
     const handCraft = objective?.craftRecipe;
     control.dataset.actionTone = handCraft ? 'craft' : 'movement';
-    control.title = handCraft ? 'Braid rope where you stand' : 'Walk to this objective';
+    control.title = handCraft ? 'Braid rope where you stand' :
+      Number.isInteger(objective?.doorId) && state.room >= 0 ? 'Leave this building' : 'Walk to this objective';
     control.querySelector('img').src = `${import.meta.env.BASE_URL}icons/${handCraft ? 'craft' : 'objective'}.png`;
     control.disabled = site < 0;
     control.parentElement.hidden = site < 0;
@@ -1108,6 +1109,9 @@ el('objective').onclick = () => {
     if (objective?.craftRecipe) {
       core.Craft(objective.craftRecipe);
       el('world').focus({ preventScroll: true });
+    } else if (Number.isInteger(objective?.doorId)) {
+      if (state.room >= 0) core.UseRoomAction(0);
+      else core.VisitDoor(objective.doorId);
     } else if (trackedJob === 'westbank-justice') {
       if (state.room >= 0) message('Leave shelter to reach the Westbank notice board.', 'hint');
       else {
