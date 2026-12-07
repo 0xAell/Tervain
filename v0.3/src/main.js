@@ -1852,6 +1852,10 @@ async function open() {
       get previewedCombatRoute() { return view.combatRoute.visible ? view.combatRoute.geometry.attributes.position.count : 0; },
       get combatEffects() { return view.combatEffects.snapshot; },
       get selected() { return targetKey(selected); },
+      constructionOutline(id) {
+        const completion = view.world.completedPlans.get('placement:' + id);
+        return completion?.border.material.opacity ?? null;
+      },
       worksite(id) {
         const site = view.world.entries.get('placement:' + id)?.worksite;
         if (!site) return null;

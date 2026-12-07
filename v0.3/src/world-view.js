@@ -82,6 +82,7 @@ const scaleBySlot = { pine: 0.65, stone: 0.83, copper: 0.85, rush: 0.74, timber:
 const treeStage = (data) => data.stage ?? (data.remaining > 0 ? 'standing' : 'stump');
 const hitForSlot = { stone: 'stone', copper: 'ore', timber: 'split', rush: 'reeds', nettle: 'herbs' };
 const contactDuration = 0.30;
+const completionDuration = 0.24;
 
 export class WorldView {
   constructor(scene, core, models, terrain, scenery) {
@@ -91,6 +92,7 @@ export class WorldView {
     this.terrain = terrain;
     this.entries = new Map();
     this.moving = new Set();
+    this.completedPlans = new Map();
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.impacts = new ResourceImpactEffects(scene, core);
     this.scenery = scenery;
@@ -417,6 +419,7 @@ export class WorldView {
   sync(snapshot, immediate = false) {
     if (immediate) {
       this.moving.clear();
+      for (const id of this.completedPlans.keys()) this.clearCompletion(id);
       this.impacts.frame(0, true);
     }
     const keep = new Set();
@@ -436,7 +439,9 @@ export class WorldView {
             previous.data.z !== data.z ||
             previous.data.rotation !== data.rotation)
         ) {
-          this.remove(id, previous);
+          this.remove(id, previous, !immediate && !this.reduced.matches &&
+            previous.data.project && !data.project && previous.data.slot === data.slot &&
+            previous.data.x === data.x && previous.data.z === data.z && previous.data.rotation === data.rotation);
         }
         if (!this.entries.has(id)) {
           this.entries.set(id, this.add(data, kind === 'node'));
@@ -454,12 +459,28 @@ export class WorldView {
     }
   }
 
-  remove(id, entry) {
+  clearCompletion(id) {
+    const completion = this.completedPlans.get(id);
+    if (!completion) return;
+    const { border } = completion;
+    this.scene.remove(border);
+    border.material.dispose();
+    border.geometry.dispose();
+    this.completedPlans.delete(id);
+  }
+
+  remove(id, entry, finishPlan = false) {
+    this.clearCompletion(id);
     this.moving.delete(entry);
     this.scene.remove(entry.group, entry.proxy);
     if (entry.border) {
-      this.scene.remove(entry.border);
-      entry.border.geometry.dispose();
+      if (finishPlan) {
+        entry.border.material = this.planBorderMaterial.clone();
+        this.completedPlans.set(id, { border: entry.border, age: 0 });
+      } else {
+        this.scene.remove(entry.border);
+        entry.border.geometry.dispose();
+      }
     }
     if (entry.rootBed) {
       this.scene.remove(entry.rootBed);
@@ -471,6 +492,12 @@ export class WorldView {
   }
 
   frame(dt) {
+    for (const [id, completion] of this.completedPlans) {
+      completion.age += dt;
+      const phase = completion.age / completionDuration;
+      if (phase >= 1 || this.reduced.matches) this.clearCompletion(id);
+      else completion.border.material.opacity = this.planBorderMaterial.opacity * (1 - phase) ** 2;
+    }
     for (const entry of this.moving) {
       if (entry.stump) {
         const motion = entry.motion;
