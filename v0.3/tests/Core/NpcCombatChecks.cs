@@ -215,7 +215,7 @@ internal static class NpcCombatChecks
             "the loot preview shows the full contents and how much fits before ending combat");
         var full = Restore(Snapshot(game) with { World = Snapshot(game).World with
             { Inventory = [new("wood", 999), new("rope", 999)] } });
-        check(!full.VisitLoot(5) && View(full)?.Phase == "victory",
+        check(full.NearLoot() < 0 && !full.VisitLoot(5) && View(full)?.Phase == "victory",
             "a full pack keeps the victory panel and loot in place");
         var loot = Snapshot(game).World.Loot.Single();
         check(loot.Id == 5 && loot.X == at.X && loot.Z == at.Y && loot.Items.Sum(item => item.Count) == 3 &&

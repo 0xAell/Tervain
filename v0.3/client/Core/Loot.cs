@@ -59,7 +59,7 @@ public sealed partial class Journey
             LootAvailable() && InLootReach(body), Amounts(body.Items), TakeableLoot(body))).ToArray(), WorldDisplayContext.Default.LootViewArray);
 
     public int NearLoot() => !LootAvailable() ? -1 : loot.Values
-        .Where(body => body.HasItems && InLootReach(body))
+        .Where(body => body.HasItems && InLootReach(body) && TakeableLoot(body) > 0)
         .OrderBy(body => Vector2.DistanceSquared(Player, body.At)).FirstOrDefault()?.Id ?? -1;
 
     public bool VisitLoot(int id)

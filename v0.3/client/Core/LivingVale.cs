@@ -742,6 +742,9 @@ public sealed partial class Journey
     bool LivingBlocks(Vector2 point) => Blocks(point) || MathF.Abs(point.X - LivingMarket.X) < 4.5f
         && MathF.Abs(point.Y - LivingMarket.Y) < 3 && !Vale.HasFixtureClearance(point, .36f);
 
+    internal bool CanTalkToNeighbor(Vector2 point) => !IsIndoors &&
+        Vector2.DistanceSquared(Player, point) <= 2.2f * 2.2f && Vale.CombatLineOfSight(Player, point, Built, Blocks);
+
     internal bool WildlifeClear(Vector2 point) => !Blocks(point) && Vale.HasFixtureClearance(point, .10f);
 
     internal float LivingStep(Vector2 from, Vector2 to) => Vale.Segment(from, to, Built, LivingBlocks)

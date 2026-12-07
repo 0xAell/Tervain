@@ -446,7 +446,7 @@ function updateLifeAudio(now) {
   if (pendingListener) {
     const person = view.livingCast.people.get(pendingListener);
     if (!person?.group.visible || targetKey(selected) !== 'person:' + pendingListener) pendingListener = undefined;
-    else if (worldSoundAt(person.group.position).distance <= 2.2) {
+    else if (core.CanTalkToNeighbor(person.position.x, person.position.z)) {
       pendingListener = undefined;
       core.ReleaseMovement();
       sayLiving(person, now, true);
@@ -759,21 +759,37 @@ function currentNearbyChoice() {
     const hit = { site: state.heldResident };
     return { hit, key: targetKey(hit), info: { name: core.SiteName(hit.site), action: 'Release hold', tone: 'control', icon: 'grapple' } };
   }
-  let local;
+  const local = [];
   if (state.room >= 0) {
-    local = view.interior?.proxies[core.NearRoomAction()]?.userData.target;
+    local.push(view.interior?.proxies[core.NearRoomAction()]?.userData.target);
   } else {
     const body = core.NearLoot();
     const door = core.NearDoor();
-    if (body >= 0) local = { lootId: body };
-    else if (door >= 0) local = { doorId: door };
+    if (body >= 0) local.push({ lootId: body });
+    if (door >= 0) local.push({ doorId: door });
   }
-  if (local) {
-    const info = targetInfo(local);
-    if (info?.action && !info.disabled) return { hit: local, info, key: targetKey(local) };
+  for (const hit of local) {
+    const info = targetInfo(hit);
+    if (info?.action && !info.disabled) return { hit, info, key: targetKey(hit) };
   }
   if (state.room >= 0) return null;
-  return nearbyChoice(core.Nearby(), targetInfo, selected, hovered, trackedObjective(town, trackedJob)?.site);
+  const siteChoice = nearbyChoice(core.Nearby(), targetInfo, selected, hovered, trackedObjective(town, trackedJob)?.site);
+  if (siteChoice) return siteChoice;
+
+  let closest = 1.65, choice = null;
+  for (const person of view.livingCast.visibleEntries()) {
+    if (person.resting || person.actor.id === 'trader' || person.actor.id === 'bandit') continue;
+    const { x, z } = person.position;
+    const distance = Math.hypot(x - state.x, z - state.z);
+    if (distance >= closest || !core.CanTalkToNeighbor(x, z)) continue;
+    const hit = { livingId: person.actor.id };
+    const info = targetInfo(hit);
+    if (info?.action && !info.disabled) {
+      closest = distance;
+      choice = { hit, info, key: targetKey(hit) };
+    }
+  }
+  return choice;
 }
 function refreshNearby(now, force = false) {
   if (!canInteractNearby()) {
@@ -831,8 +847,7 @@ function interact() {
   }
   const info = targetInfo(selected);
   if (info?.action && !info.disabled) useTarget(selected, info);
-  else if (info?.disabled && info.detail) message(info.detail, 'hint');
-  else interactNearby();
+  else if (!interactNearby() && info?.disabled && info.detail) message(info.detail, 'hint');
 }
 function useTarget(hit, info) {
   if (pointer) {
@@ -851,8 +866,8 @@ function useTarget(hit, info) {
     if (!person?.group.visible) return;
     const { x, z } = person.group.position;
     const distance = Math.hypot(state.x - x, state.z - z);
-    if (distance <= 2.2) sayLiving(person, performance.now(), true);
-    else if (core.Go(x + (state.x - x) / distance, z + (state.z - z) / distance)) pendingListener = hit.livingId;
+    if (core.CanTalkToNeighbor(x, z)) sayLiving(person, performance.now(), true);
+    else if (distance > .01 && core.Go(x + (state.x - x) / distance, z + (state.z - z) / distance)) pendingListener = hit.livingId;
   } else if (hit.guard) {
     if (info.action === 'Strike') core.Attack();
     else core.Go(state.guardX, state.guardZ);
