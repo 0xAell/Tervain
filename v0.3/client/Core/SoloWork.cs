@@ -13,6 +13,7 @@ internal sealed partial class SoloJourney
         "craft" => Recipe(order.Id).Name,
         "build" => "Building " + Plan(projects[order.Hex].Kind).Name.ToLowerInvariant(),
         "rest" => "Resting",
+        "fish" => "Waiting for the line",
         "grade" => order.Id switch { "raise" => "Raising the ground", "lower" => "Removing soil", _ => "Leveling the ground" },
         _ => order.Kind,
     };
@@ -79,6 +80,7 @@ internal sealed partial class SoloJourney
         return order.Kind switch
         {
             "use" => Use(order.Hex),
+            "board" or "recover-boat" => VesselAction(order.Kind, order.Hex.X, order.Hex.Z, order.Id),
             "gather" => Gather(order),
             "craft" => Craft(order),
             "supply" => Supply(order.Hex),
@@ -156,7 +158,8 @@ internal sealed partial class SoloJourney
         if (stamina < 3) return "Rest or eat before doing more work.";
         if (batch == null)
         {
-            int count = Math.Clamp(order.Amount, 1, 10);
+            if (recipe.Output.Item == SoloCatalog.ReedPunt && OwnPunt()) return "Recover or use the reed punt you already have.";
+            int count = Math.Clamp(order.Amount, 1, recipe.MaxBatch);
             if (recipe.Inputs.Any(input => pack.Count(input.Item) < input.Count * count)) return "You do not have the materials for that batch.";
             foreach (var input in recipe.Inputs) pack.Remove(input.Item, input.Count * count);
             batch = new(recipe.Id, order.Hex.X, order.Hex.Z, count, 0);
@@ -236,11 +239,12 @@ internal sealed partial class SoloJourney
 
     string Eat(int item)
     {
-        if (item is not (Berries or TrailRations)) return "Choose food from your pack.";
+        if (item is not (Berries or TrailRations or SoloCatalog.CookedFish)) return "Choose food from your pack.";
         if (stamina >= MaxStamina - 1) return "You are already rested.";
         if (!pack.Remove(item, 1)) return "There is none in your pack.";
-        stamina = Math.Min(MaxStamina, stamina + (item == Berries ? 12 : 36));
-        Announce(item == Berries ? "A handful of berries restores some stamina." : "The rations restore your stamina.");
+        stamina = Math.Min(MaxStamina, stamina + (item == Berries ? 12 : item == SoloCatalog.CookedFish ? 44 : 36));
+        Announce(item == Berries ? "A handful of berries restores some stamina." :
+            item == SoloCatalog.CookedFish ? "The hot fish restores your stamina." : "The rations restore your stamina.");
         return "";
     }
 
@@ -324,6 +328,7 @@ internal sealed partial class SoloJourney
             }
             else Continue(order, Build);
         }
+        else if (order.Kind == "fish") FinishFishing();
         else if (order.Kind == "grade") FinishGrade(order);
         else if (order.Kind == "rest")
         {
@@ -369,6 +374,6 @@ internal sealed partial class SoloJourney
         }
         if (data.Batch is { Count: >= 1 and <= 10 } saved && Recipe(saved.Id) is { } recipe &&
             ValidCoordinates(saved.Q, saved.R) && (recipe.Station == "hand" || StationKind(new(saved.Q, saved.R)) == recipe.Station) &&
-            saved.Progress >= 0 && saved.Progress < recipe.Strokes * saved.Count) batch = saved;
+            saved.Count <= recipe.MaxBatch && saved.Progress >= 0 && saved.Progress < recipe.Strokes * saved.Count) batch = saved;
     }
 }

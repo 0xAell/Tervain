@@ -23,9 +23,9 @@ internal sealed record SoloState(int Seed, SoloPlayer Player, SoloStarter[] Site
     int[] Route, SoloWorkView Work, int TerrainRevision, SoloAmount[] Pack, SoloAmount[] Store,
     int PackUsed, int PackCapacity, int StoreUsed, int StoreCapacity, SoloStation Station, SoloBatchView Batch,
     SoloSkillView[] Skills, float Stamina, float Hour, int ClaimRadius, string Notice, int NoticeId, int Crowns, SoloMarketView Market,
-    SoloWorkshopView Workshop, SoloPassiveStationView[] PassiveStations);
+    SoloWorkshopView Workshop, SoloPassiveStationView[] PassiveStations, SoloBoatView Boat);
 internal sealed record SoloSave(int Version, int Seed, float X, float Z, float Facing, double Clock, float Stamina,
-    SoloAmount[] Pack, SoloProject[] Projects, SoloStore[] Stores, SoloDeposit[] Deposits, long[] Experience, SoloBatch Batch, SoloMarketSave Market = null, int? MarketQ = null, int? MarketR = null, SoloPassiveSave Passive = null, SoloLandEdit[] Land = null);
+    SoloAmount[] Pack, SoloProject[] Projects, SoloStore[] Stores, SoloDeposit[] Deposits, long[] Experience, SoloBatch Batch, SoloMarketSave Market = null, int? MarketQ = null, int? MarketR = null, SoloPassiveSave Passive = null, SoloLandEdit[] Land = null, SoloBoatSave Boat = null, float BoatFacing = 0);
 internal sealed record SoloRules(SoloItem[] Items, SoloRecipe[] Recipes, SoloPlan[] Plans);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
@@ -53,6 +53,8 @@ internal sealed partial class SoloJourney
     SoloMarket market = new();
     SoloPassiveQueue passive = new();
     SoloLandWorks land = new();
+    SoloBoat boat = new();
+    float boatFacing;
     SoloStarter[] sites;
     readonly ItemPockets pack = new(PackSize, StackLimits);
     readonly Dictionary<HexCoordinates, ItemPockets> stores = [];
@@ -132,8 +134,11 @@ internal sealed partial class SoloJourney
     bool Ground(HexCoordinates hex) => Tile(hex).Biome is >= 1 and <= 6;
     bool Paved(HexCoordinates hex) => projects.TryGetValue(hex, out var project) && project.Kind == "trail" && Complete(project);
 
-    bool Walkable(HexCoordinates hex)
+    bool Walkable(HexCoordinates hex) => boat.Aboard ? SafeWater(hex) : WalkableGround(hex);
+
+    bool WalkableGround(HexCoordinates hex)
     {
+        if (boat.Cell == hex) return false;
         var tile = terrain.Get(hex);
         if (tile.Biome is < 1 or > 6) return false;
         if (projects.TryGetValue(hex, out var project)) return project.Kind is "claim" or "plot" or "trail";
@@ -159,7 +164,7 @@ internal sealed partial class SoloJourney
                 int level = Level(skill);
                 return new SoloSkillView(skill, SoloCatalog.SkillName(skill), level, experience[index], SoloCatalog.ExperienceForLevel(level + 1));
             }).ToArray(), stamina, (float)((8 + clock / DaySeconds * 24) % 24), ClaimRadius, notice, noticeId, market.Crowns,
-            station?.Kind == SoloMarket.Kind ? market.View(pack, clock) : null, Workshop(), passive.Stations(clock));
+            station?.Kind == SoloMarket.Kind ? market.View(pack, clock) : null, Workshop(), passive.Stations(clock), BoatView());
     }
 
     SoloSiteView SiteView(SoloProject project)
@@ -197,6 +202,9 @@ internal sealed partial class SoloJourney
         if (kind == "stop") { Interrupt(); return ""; }
         if (kind == "cancel-craft") return CancelCraft();
         if (kind == "eat") return Eat(amount);
+        if (kind is "launch" or "board" or "disembark" or "recover-boat" or "fish")
+            return VesselAction(kind, q, r, id);
+        if (boat.Aboard && kind != "move") return "Go ashore to use that.";
         if (kind is "deposit" or "withdraw") return Transfer(kind, id, amount);
         if (kind is "buy" or "sell") return Trade(kind, id, amount);
         if (kind is "queue-craft" or "collect-craft" or "cancel-passive") return WorkshopAction(kind, id, amount);
@@ -225,7 +233,8 @@ internal sealed partial class SoloJourney
         var from = PlayerHex;
         if (order.Hex.DistanceTo(from) > MaxRoute) return "Choose a nearer destination.";
         var goals = order.Kind == "move" ? [order.Hex] :
-            order.Hex.ImmediateNeighbors().Where(Walkable).OrderBy(cell => cell.DistanceTo(from)).ToArray();
+            order.Hex.ImmediateNeighbors().Where(cell => order.Kind is "board" or "recover-boat"
+                ? LandingEdge(cell, order.Hex) : Walkable(cell)).OrderBy(cell => cell.DistanceTo(from)).ToArray();
         foreach (var goal in goals)
         {
             if (!Walkable(goal)) continue;
@@ -253,7 +262,8 @@ internal sealed partial class SoloJourney
             if (!Walkable(hex)) continue;
             var tile = Tile(hex);
             float grade = Math.Abs(tile.Height - before.Height);
-            yield return new() { Value = hex, Distance = (Paved(hex) ? .72f : tile.Biome == 1 ? 2.2f : 1) + grade * 1.4f };
+            yield return new() { Value = hex, Distance = boat.Aboard ? 1 + (tile.Biome == 1 ? .18f : 0) :
+                (Paved(hex) ? .72f : tile.Biome == 1 ? 2.2f : 1) + grade * 1.4f };
         }
     }
 
@@ -301,7 +311,8 @@ internal sealed partial class SoloJourney
     {
         clock += dt;
         var previous = position;
-        float pace = Paved(PlayerHex) ? 4.05f : Tile(PlayerHex).Biome == 1 ? 1.86f : 3.45f;
+        float pace = boat.Aboard ? (Tile(PlayerHex).Biome == 1 ? 3.55f : 4.65f) :
+            Paved(PlayerHex) ? 4.05f : Tile(PlayerHex).Biome == 1 ? 1.86f : 3.45f;
         if (input.LengthSquared() > .002f)
         {
             if (points.Count > 0 || pending.HasValue || work.Current.HasValue || station != null) Interrupt();
@@ -332,7 +343,11 @@ internal sealed partial class SoloJourney
         }
         var change = position - previous;
         speed = change.Length() / dt;
-        if (speed > .01f) facing = MathF.Atan2(change.X, change.Y);
+        if (speed > .01f)
+        {
+            facing = MathF.Atan2(change.X, change.Y);
+            if (boat.Aboard) boatFacing = facing;
+        }
         if (work.Current is { } active && work.Due(clock) && work.TryConsume(active, clock)) Finish(active);
         if (!work.Current.HasValue) stamina = Math.Min(MaxStamina, stamina + dt * (speed < .1f ? 1.9f : .35f));
     }
@@ -349,6 +364,7 @@ internal sealed partial class SoloJourney
     {
         var next = position + change;
         if (!SegmentClear(position, next)) return false;
+        if (boat.Aboard && !boat.TrySail(HexCoordinates.FromPosition(next), SafeWater)) return false;
         position = next;
         return true;
     }
@@ -358,7 +374,7 @@ internal sealed partial class SoloJourney
         var vendor = sites.FirstOrDefault(site => site.Id == SoloMarket.Id);
         var data = new SoloSave(1, Seed, position.X, position.Y, facing, clock, stamina, Contents(pack),
             projects.Values.ToArray(), stores.Select(entry => new SoloStore(entry.Key.X, entry.Key.Z, Contents(entry.Value))).ToArray(),
-            deposits.Values.ToArray(), experience, batch, market.Save(clock), vendor?.Q, vendor?.R, passive.Save(), land.Save());
+            deposits.Values.ToArray(), experience, batch, market.Save(clock), vendor?.Q, vendor?.R, passive.Save(), land.Save(), boat.Save(), boatFacing);
         return JsonSerializer.Serialize(data, SoloJson.Default.SoloSave);
     }
 
@@ -376,8 +392,12 @@ internal sealed partial class SoloJourney
                 position = new(data.X, data.Z), facing = data.Facing, clock = data.Clock,
                 stamina = Math.Clamp(data.Stamina, 0, MaxStamina),
             };
-            if (!game.Ground(game.PlayerHex)) return null;
+            if (!float.IsFinite(data.BoatFacing) ||
+                (data.Boat?.Aboard == true ? !game.SafeWater(game.PlayerHex) : !game.Ground(game.PlayerHex))) return null;
             Fill(game.pack, data.Pack);
+            game.boat = SoloBoat.Load(data.Boat, game.pack, game.PlayerHex, game.SafeWater);
+            if (game.boat == null) return null;
+            game.boatFacing = data.BoatFacing;
             if (data.Experience != null)
                 for (int i = 0; i < Math.Min(data.Experience.Length, game.experience.Length); i++)
                     game.experience[i] = Math.Clamp(data.Experience[i], 0, MaxExperience);

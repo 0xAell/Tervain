@@ -161,6 +161,7 @@ static class SoloJourneyChecks
         VerifyMarket(seed, check);
         VerifyWorkshop(seed, check);
         VerifyLegacyMarketLot(check);
+        VerifyBoating(Resume(game.Save()), steward, check);
         VerifyGroundWorks(game, steward, check);
     }
 
@@ -310,6 +311,120 @@ static class SoloJourneyChecks
         check(Cell(resumed.View().Sites.Single(site => site.Id == SoloMarket.Id)) == currentMarket &&
               Project(resumed.View(), formerLot).Stage == "complete",
             "Mara's relocated stall remains usable and keeps its new position across saves");
+    }
+
+    static void VerifyBoating(SoloJourney game, HexCoordinates steward, Action<bool, string> check)
+    {
+        var commonBench = Cell(game.View().Sites.Single(site => site.Id == "settlement-bench"));
+        var shelter = new HexCoordinates(3, -1);
+
+        // The starter economy above supplied the claim, kiln, and first bricks.
+        int moreWood = 14 - Pack(game, SoloCatalog.Timber);
+        if (moreWood > 0) Gather(game, new(2, -7), SoloCatalog.Timber, Math.Min(moreWood, 12), steward);
+        if (Pack(game, SoloCatalog.Timber) < 14)
+            Gather(game, SecondTimber, SoloCatalog.Timber, 14 - Pack(game, SoloCatalog.Timber), steward);
+        Gather(game, new(9, 5), SoloCatalog.Reeds, 10, steward);
+        Gather(game, Reeds, SoloCatalog.Reeds, 2, steward);
+        while (Pack(game, SoloCatalog.Cord) < 3) Craft(game, Commons, "cord", SoloCatalog.Cord, 2, steward);
+        while (Pack(game, SoloCatalog.Planks) < 12) Craft(game, commonBench, "planks", SoloCatalog.Planks, 3, steward);
+        Gather(game, Clay, SoloCatalog.Clay, 2, steward);
+        Craft(game, Kiln, "hearth-tiles", SoloCatalog.HearthTiles, 4, steward);
+        Craft(game, commonBench, "woven-panels", SoloCatalog.WovenPanels, 2, steward);
+        BuildProject(game, shelter, "shelter", steward);
+
+        Open(game, commonBench, "bench");
+        int planks = Pack(game, SoloCatalog.Planks);
+        int reeds = Pack(game, SoloCatalog.Reeds);
+        int cord = Pack(game, SoloCatalog.Cord);
+        Send(game, "craft", commonBench, "punt", 3);
+        check(game.View().Batch is { Id: "punt", Count: 1, Progress: 0 } &&
+              Pack(game, SoloCatalog.Planks) == planks - 6 && Pack(game, SoloCatalog.Reeds) == reeds - 4 &&
+              Pack(game, SoloCatalog.Cord) == cord - 2 && Pack(game, SoloCatalog.ReedPunt) == 0,
+            "the common bench reserves one punt's six planks, four reeds and two cord even for a larger request");
+        WaitFor(game, state => state.Batch == null && Stack(state.Pack, SoloCatalog.ReedPunt) == 1, "finish the reed punt");
+        check(game.View().Boat == null && Submit(game, "craft", commonBench, "punt").Contains("already have", StringComparison.Ordinal),
+            "a crafted punt occupies one pack slot and prevents producing another vessel");
+
+        var westBank = new HexCoordinates(22, 4);
+        var westWater = new HexCoordinates(23, 3);
+        var easternWater = new HexCoordinates(26, 5);
+        var eastBank = new HexCoordinates(27, 4);
+        WalkTo(game, westBank);
+        check(ChunkSample(game, westWater, 0) is < -.06 and > -.18 &&
+              ChunkSample(game, easternWater, 0) < -.18 &&
+              game.Preview("launch", westWater.X, westWater.Z, "").Length == 0 &&
+              Submit(game, "move", easternWater).Length > 0,
+            "the surveyed river has an adjacent shallow launch and a deeper destination that cannot be reached on foot");
+        Send(game, "launch", westWater);
+        var moored = game.View();
+        check(moored.Boat is { Q: 23, R: 3, Aboard: false } && Player(moored) == westBank &&
+              Stack(moored.Pack, SoloCatalog.ReedPunt) == 0 &&
+              Submit(game, "fish", westWater).Contains("Board", StringComparison.Ordinal),
+            "launching moves the unique punt from the pack to shallow water while leaving the player ashore");
+        WalkTo(game, new(20, 4));
+        Send(game, "board", westWater);
+        check(game.View().Boat is { Aboard: false } && game.View().Route.Length > 0,
+            "selecting a distant punt queues a dry approach before boarding");
+        WaitFor(game, state => state.Boat is { Aboard: true }, "walk up to the launch and board");
+        var boarded = game.View();
+        check(Player(boarded) == westWater && boarded.Boat is { Q: 23, R: 3, Aboard: true } &&
+              Submit(game, "recover-boat", westWater).Contains("Step ashore", StringComparison.Ordinal) &&
+              Submit(game, "fish", westWater).Contains("deeper", StringComparison.Ordinal),
+            "boarding shares the punt's hex, with shallow fishing and packing while aboard rejected");
+
+        check(Submit(game, "move", eastBank).Length > 0 && Player(game.View()) == westWater,
+            "a sailing command rejects a dry destination");
+        Send(game, "move", easternWater);
+        var course = game.View().Route.Chunk(2).Select(pair => new HexCoordinates(pair[0], pair[1])).ToArray();
+        check(course.Length >= 4 && course.All(cell => ChunkSample(game, cell, 0) < -.06),
+            "the routed river crossing contains only navigable water hexes");
+        WaitFor(game, state =>
+        {
+            if (state.Boat is not { Aboard: true } boat || new HexCoordinates(boat.Q, boat.R) != Player(state) ||
+                ChunkSample(game, Player(state), 0) >= -.06)
+                throw new Exception("The punt and passenger left their shared water route.");
+            return Player(state) == easternWater && state.Route.Length == 0;
+        }, "cross the river aboard the punt");
+
+        var arrived = game.View();
+        game = Resume(game.Save());
+        var afloat = game.View();
+        check(afloat.Boat == arrived.Boat && afloat.Boat is { Aboard: true, CanLand: true } &&
+              Player(afloat) == easternWater && afloat.Player.X == arrived.Player.X && afloat.Player.Z == arrived.Player.Z &&
+              Pack(game, SoloCatalog.ReedPunt) == 0,
+            "a real save reloads the deployed boat, position, heading, and player together on the far side of the river");
+        reeds = Pack(game, SoloCatalog.Reeds);
+        Send(game, "fish", easternWater);
+        check(game.View().Work is { Kind: "fish" } && Pack(game, SoloCatalog.RiverFish) == 0 &&
+              Pack(game, SoloCatalog.Reeds) == reeds,
+            "fishing starts timed work in deeper water without an early catch or debit");
+        WaitFor(game, state => state.Work == null && Stack(state.Pack, SoloCatalog.RiverFish) == 1, "haul in the first fish");
+        check(Pack(game, SoloCatalog.Reeds) == reeds - 1 && Pack(game, SoloCatalog.RiverFish) == 1,
+            "one completed catch consumes exactly one reed and awards one raw fish");
+
+        Send(game, "disembark", eastBank);
+        check(Player(game.View()) == eastBank && game.View().Boat is { Q: 26, R: 5, Aboard: false } &&
+              Pack(game, SoloCatalog.ReedPunt) == 0,
+            "disembarking leaves the deployed hull in the river beside the opposite bank");
+        Send(game, "recover-boat", easternWater);
+        check(game.View().Boat == null && Pack(game, SoloCatalog.ReedPunt) == 1 &&
+              Submit(game, "recover-boat", easternWater).Length > 0 && Pack(game, SoloCatalog.ReedPunt) == 1,
+            "packing the empty punt restores the single inventory item exactly once");
+
+        check(Submit(game, "eat", eastBank, amount: SoloCatalog.RiverFish).Length > 0 &&
+              Pack(game, SoloCatalog.RiverFish) == 1, "raw river fish stays in the pack until cooked");
+        int timber = Pack(game, SoloCatalog.Timber);
+        Craft(game, shelter, "cook-fish", SoloCatalog.CookedFish, 1, steward);
+        check(Project(game.View(), shelter).Stage == "complete" && game.View().Station?.Kind == "shelter" &&
+              Pack(game, SoloCatalog.Timber) == timber - 1 && Pack(game, SoloCatalog.RiverFish) == 0 &&
+              Pack(game, SoloCatalog.CookedFish) == 1,
+            "the finished shelter cooks one real fish with one timber");
+        float spentStamina = game.View().Stamina;
+        Send(game, "eat", shelter, amount: SoloCatalog.CookedFish);
+        var returned = Resume(game.Save()).View();
+        check(returned.Stamina > spentStamina && returned.Boat == null &&
+              Stack(returned.Pack, SoloCatalog.CookedFish) == 0 && Stack(returned.Pack, SoloCatalog.ReedPunt) == 1,
+            "the cooked fish restores stamina and the packed vessel remains singular after reloading");
     }
 
     static void VerifyGroundWorks(SoloJourney game, HexCoordinates steward, Action<bool, string> check)
