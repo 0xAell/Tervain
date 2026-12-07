@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createCombatNumbers } from '../src/combat-feedback.js';
+import { createCombatNumbers, keepTouchRoute } from '../src/combat-feedback.js';
 
 function fakeElement(tag) {
   const el = {
@@ -62,4 +62,16 @@ test('createCombatNumbers spawns, projects, caps, and expires floating readouts 
     globalThis.document = prevDoc;
     globalThis.window = prevWin;
   }
+});
+
+test('a touch reaction preview survives a refresh only while the exact route remains valid', () => {
+  const cell = { q: 3, r: 4, hexes: 2, provokes: true, route: [{ x: 1, z: 1 }, { x: 2, z: 2 }] };
+  const previous = { phase: 'active', turn: 'player', round: 1, residentSite: 5, cells: [cell] };
+  const refreshed = structuredClone(previous);
+  assert.equal(keepTouchRoute(cell, previous, refreshed), refreshed.cells[0]);
+  assert.equal(keepTouchRoute(cell, previous, { ...refreshed, moving: true }), null);
+  assert.equal(keepTouchRoute(cell, previous, { ...refreshed, round: 2 }), null);
+  assert.equal(keepTouchRoute(cell, previous, { ...refreshed, turn: 'enemy' }), null);
+  refreshed.cells[0].route[0].z += 1;
+  assert.equal(keepTouchRoute(cell, previous, refreshed), null);
 });

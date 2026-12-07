@@ -83,3 +83,11 @@ export function createCombatNumbers(host) {
 
   return { spawn, clear, update, get count() { return items.length; } };
 }
+
+export function keepTouchRoute(preview, previous, encounter) {
+  if (!preview || !previous || encounter?.phase !== 'active' || encounter.turn !== 'player' || encounter.moving ||
+      previous.round !== encounter.round || previous.residentSite !== encounter.residentSite) return null;
+  const cell = encounter.cells.find(({ q, r }) => q === preview.q && r === preview.r);
+  if (!cell?.provokes || cell.hexes !== preview.hexes || cell.route.length !== preview.route.length) return null;
+  return cell.route.every(({ x, z }, i) => x === preview.route[i].x && z === preview.route[i].z) ? cell : null;
+}

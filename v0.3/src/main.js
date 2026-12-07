@@ -20,7 +20,7 @@ import { createMarketPanel, marketTime } from './market-panel.js';
 import { livingLine } from './living-voices.js';
 import { villagerReply, neighborExchange } from './living-dialogue.js';
 import { createLivingBubbles } from './living-bubbles.js';
-import { createCombatNumbers } from './combat-feedback.js';
+import { keepTouchRoute, createCombatNumbers } from './combat-feedback.js';
 import { createPickupFeed } from './pickup-feed.js';
 import { storagePrefix } from './storage.js';
 
@@ -558,14 +558,11 @@ function refreshHud() {
 function refreshCombat({ restored = false } = {}) {
   if (combatStamp === state.combatRevision) return;
   combatStamp = state.combatRevision;
-  if (pendingRiskyHex) {
-    pendingRiskyHex = undefined;
-    combatUI.previewMove(null);
-  }
   const previous = encounter;
   encounter = JSON.parse(core.Encounter());
+  pendingRiskyHex = keepTouchRoute(pendingRiskyHex, previous, encounter);
   view.setCombatArea(encounter?.cells ?? []);
-  view.setCombatRoute(null, state);
+  view.setCombatRoute(pendingRiskyHex, state);
   if (!restored && previous?.phase === 'active' && encounter?.phase === 'victory')
     sound.resolveEncounter();
   if (!restored && encounter) {
@@ -621,6 +618,7 @@ function refreshCombat({ restored = false } = {}) {
     showStatus('');
   }
   combatUI.update(encounter, victoryLoot(), restored);
+  combatUI.previewMove(pendingRiskyHex, !!pendingRiskyHex);
 }
 function victoryLoot() {
   if (encounter?.phase !== 'victory') return null;
@@ -1147,6 +1145,7 @@ function clearHover() {
 function refreshHover(now, force = false) {
   if (!mouse || pointer || field.placing || (!force && now - lastHover < 90)) return;
   lastHover = now;
+  pendingRiskyHex = undefined;
   const hit = view.pick(mouse.x, mouse.y);
   const canSelect = encounter ? combatTarget(hit) || (encounter.phase === 'active' && enemyAssessment.canSelectHelper(hit)) : !!targetKey(hit);
   const next = canSelect && targetKey(hit) !== targetKey(selected) ? hit : null;
@@ -1189,6 +1188,7 @@ el('world').addEventListener('pointerdown', (e) => {
   }
   const cameraOnly = e.button === 1;
   if (cameraOnly) e.preventDefault();
+  if (e.pointerType === 'touch') clearHover();
   const mousePress = !cameraOnly && e.pointerType === 'mouse';
   // Capture what the player touched before camera easing can move it out from under a held pointer.
   const press = !cameraOnly && !field.placing ? view.pick(e.clientX, e.clientY) : undefined;
@@ -1315,9 +1315,10 @@ function usePointer(event, act, press) {
       selectTarget(hit);
       if (act && combatTarget(hit)) core.CombatAction('attack');
     } else if (hit && !targetKey(hit) && encounter.phase === 'active') {
+      const cell = encounter.cells.find(({ q, r }) => q === hit.q && r === hit.r);
       if (event.pointerType === 'touch') {
-        const cell = encounter.cells.find(({ q, r }) => q === hit.q && r === hit.r);
-        if (cell?.provokes && pendingRiskyHex !== cell) {
+        const sameHex = cell?.q === pendingRiskyHex?.q && cell?.r === pendingRiskyHex?.r;
+        if (cell?.provokes && !sameHex) {
           pendingRiskyHex = cell;
           view.setCombatRoute(cell, state);
           combatUI.previewMove(cell, true);
@@ -1327,7 +1328,7 @@ function usePointer(event, act, press) {
         view.setCombatRoute(null, state);
         combatUI.previewMove(null);
       }
-      core.Go(hit.x, hit.z);
+      if (cell) core.Go(cell.x, cell.z);
     }
     return;
   }

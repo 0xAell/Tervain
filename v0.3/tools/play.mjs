@@ -401,8 +401,13 @@ async function checkTouchReactionPreview() {
     });
     assert.ok(exposed, 'Touch users have a reachable exposed hex to preview');
     const start = await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]);
+    await page.mouse.move(...exposed);
     await page.touchscreen.tap(...exposed);
-    await page.locator('#combat-context').filter({ hasText: 'Tap this hex again to move' }).waitFor();
+    const confirmation = page.locator('#combat-context').filter({ hasText: 'Tap this hex again to move' });
+    await confirmation.waitFor();
+    // A mouse hover left behind on a hybrid device must not replace the touch warning.
+    await page.waitForTimeout(200);
+    assert.equal(await confirmation.isVisible(), true);
     assert.deepEqual(await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]), start);
     assert.ok(await page.evaluate(() => tervainQA.previewedCombatRoute >= 2));
     await page.touchscreen.tap(...exposed);
