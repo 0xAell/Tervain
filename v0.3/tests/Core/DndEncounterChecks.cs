@@ -120,6 +120,9 @@ internal static class DndEncounterChecks
         var massive = Script(1, 1, 20, 20, 6, 6);
         check(massive.TryAction(Sentinel, Attack, true) && massive.PlayerDead &&
             massive.Outcome == DndOutcome.Defeat && massive.DeathFailures == 0, "massive damage can kill without death saves");
+        check(massive.LastEvent is { Damage: > 1, HpLost: 1 } && massive.LastEvent.Message.Contains("massive damage") &&
+            DndEncounter.Restore(massive.Capture()).LastEvent.HpLost == 1,
+            "the roll records full damage, but the contact readout preserves the actual HP lost after reload");
         var stable = Script(0, 20, 1, 10, 13, 19);
         check(stable.DeathSuccesses == 1 && stable.EndTurn(Player) && stable.EndTurn(Sentinel) &&
             stable.DeathSuccesses == 2 && stable.EndTurn(Player) && stable.EndTurn(Sentinel) &&

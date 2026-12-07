@@ -477,7 +477,8 @@ export function createCombatUI(root, { act, onInspectEnemy, previewEnemySpell })
       if (effect) {
         const target = encounter[effect.target];
         const previousTarget = previous[effect.target];
-        const change = fresh.length === 1 && target && previousTarget ? Math.abs(target.hp - previousTarget.hp) : 0;
+        const change = effect.amount ?? (fresh.length === 1 && target && previousTarget
+          ? Math.abs(target.hp - previousTarget.hp) : 0);
         const stopped = effect.kind === 'opportunity' && effect.hit && target?.hp === 0 && previousTarget?.hp > 0;
         showResolution(describeEffect(effect, change, stopped));
       }

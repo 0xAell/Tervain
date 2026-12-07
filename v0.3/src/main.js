@@ -612,9 +612,10 @@ function refreshCombat({ restored = false } = {}) {
         const text = { 'sacred-flame': 'EVADED', grapple: 'SLIPPED', escape: 'HELD' }[effect.kind] ?? 'MISS';
         combatNumbers?.spawn({ ...number, text, tone: 'miss', durationMs: 900 });
       } else if (Number.isInteger(effect.amount)) {
-        const damage = `−${effect.amount}`;
-        combatNumbers?.spawn({ ...number, text: effect.critical ? `CRIT ${damage}` : damage,
-          tone: effect.critical ? 'crit' : 'damage', critical: effect.critical });
+        const damage = effect.amount > 0 ? `−${effect.amount}` : '';
+        const text = damage ? effect.critical ? `CRIT ${damage}` : damage
+          : effect.target === 'player' && encounter.player.dead ? 'DEAD' : 'HIT';
+        combatNumbers?.spawn({ ...number, text, tone: effect.critical ? 'crit' : 'damage', critical: effect.critical });
         if (effect.target === 'player') {
           hitFlashAt = performance.now() + delayMs;
           hitFlashUntil = hitFlashAt + 340;

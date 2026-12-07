@@ -654,7 +654,7 @@ public sealed partial class Journey
             spells.First(spell => spell.Id == "cure-wounds").Available,
             battle.Events.Where(e => e.Target.HasValue && e.Hit.HasValue && IsCombatEffect(e.Kind))
                 .Select(e => new CombatEffectView(e.Id, e.Kind, e.AllyId ?? SideName(e.Actor), SideName(e.Target.Value), e.Hit.Value, e.Critical, e.OriginX, e.OriginZ,
-                    e.Roll, e.OtherRoll, e.RollMode, e.Total, e.TargetArmor, e.SaveDc, e.OpposedTotal, e.Healing ?? e.Damage))
+                    e.Roll, e.OtherRoll, e.RollMode, e.Total, e.TargetArmor, e.SaveDc, e.OpposedTotal, e.Healing ?? e.HpLost ?? e.Damage))
                 .ToArray(), combatResidentSite, canAct && battle.CanGrapple(DndSide.Player, melee),
             battle.PlayerHolding, battle.OpponentHolding, canAct && battle.CanEscape(DndSide.Player), melee,
             battle.TravelerStandHexes, targetRangeHexes, spells, battle.StrikeChance, CanWithdraw(),

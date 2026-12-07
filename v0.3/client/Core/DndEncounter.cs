@@ -40,7 +40,7 @@ public sealed record DndEvent(
     int? SaveDc = null,
     int[] Dice = null,
     int? Healing = null,
-    int? OpposedTotal = null, string AllyId = null, float? OriginX = null, float? OriginZ = null);
+    int? OpposedTotal = null, string AllyId = null, float? OriginX = null, float? OriginZ = null, int? HpLost = null);
 
 public sealed record DndBattleSave(
     uint RandomState,
@@ -755,8 +755,11 @@ public sealed class DndEncounter
     {
         if (events.Count == EventLimit) events.RemoveAt(0);
         if (eventSequence < int.MaxValue) eventSequence++;
+        // Damage events are recorded before the strike is applied. Keep both the roll and its actual HP effect.
+        int? hpLost = damage is int rolled && target.HasValue
+            ? Math.Min(rolled, target == DndSide.Player ? PlayerHp : SentinelHp) : null;
         events.Add(new(eventSequence, kind, actor, message, roll, other, bonus, total, target, damage, critical, hit,
-            armor, damageDie, extraDie, damageBonus, rollMode, saveDc, dice, healing, opposedTotal, allyId, originX, originZ));
+            armor, damageDie, extraDie, damageBonus, rollMode, saveDc, dice, healing, opposedTotal, allyId, originX, originZ, hpLost));
     }
 
     bool CanTakeTurn(DndSide actor) => Outcome == DndOutcome.Ongoing && Turn == actor && IsConscious(actor);
