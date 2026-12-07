@@ -86,6 +86,10 @@ internal static class OpeningTownChecks
         check(game.Rope && Items(game, "stone") == stone - 2 && Job(game, "stalled-wagon").Status == "complete",
             "freeing the wagon spends two stone and provides an alternate route to ferry rope");
 
+        var pendingGrain = JsonSerializer.Deserialize(game.SaveGame(), SaveContext.Default.Save);
+        int expectedDeliveryDay = (int)(pendingGrain.ResidentClock.Hours / 24) + 1;
+        check(pendingGrain.Town.WagonGrainDay == expectedDeliveryDay,
+            "the freed wagon schedules a real grain delivery on the next morning");
         Visit(game, Lamp);
         check(game.Rush == 0 && Job(game, "landing-marker").Status == "available", "the landing marker needs a timber before it can be lit");
         Visit(game, 0);

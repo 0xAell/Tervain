@@ -44,6 +44,8 @@ export function villagerReply(actor, life, state = {}) {
         : 'There’s no bread on the tray just now. Ask Merrit about the next batch. I can show you what else is on the stall.';
       return 'Step up to the counter. I take firewood for a loaf. The price is marked on the tray.';
     case 'baker':
+      if (life?.events?.some(event => event.kind === 'wagon-grain' && Math.floor(event.hour / 24) === life.day - 1))
+        return 'The carters brought me grain from the wagon you freed. What we can bake today is already in the oven tally.';
       if (fuel === 0) return 'Oven stone’s gone cold—not a stick left in the bin. Trade timber at Nella’s stall and I’ll have loaves by dawn.';
       if (grain === 0) return 'Scraping the bottom of the flour sack while those grain carts sit across the mud. Fix that span and we’ll bake double.';
       if (bell) return 'Heard the Rillford bell right through the oven dome. Pip’s already sweeping the hearth for a full morning batch.';

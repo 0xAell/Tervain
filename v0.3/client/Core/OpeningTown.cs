@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 namespace Tervain;
 
 public sealed record SavedOpeningTown(bool Briefed = false, bool DispatchRecovered = false,
-    bool DispatchReturned = false, bool LandingLit = false, bool WagonFreed = false, bool WaystationReached = false);
+    bool DispatchReturned = false, bool LandingLit = false, bool WagonFreed = false, bool WaystationReached = false, int WagonGrainDay = -1);
 
 internal sealed record TownObjectiveView(int Site, string Title, string Detail, TownSupplyView[] CrossingSupplies = null, bool HandCraft = false);
 internal sealed record TownSupplyView(string Name, int InPack, int Required);
@@ -77,7 +77,9 @@ public sealed partial class Journey
         DispatchSite => "A waxed satchel caught on the south track. The address is still legible.",
         LampSite when town.LandingLit => "The mooring light marks the safe landing for incoming boats.",
         LampSite => "Brace the post with one timber. Two bundles of dry rushes are stowed under it.",
-        WagonSite when town.WagonFreed => "The wheel is chocked and the grain team can pull it when the road opens.",
+        WagonSite when town.WagonFreed && town.WagonGrainDay >= 0 =>
+            "The wheel is free. The carters will set aside two measures of salvaged grain for Merrit’s next morning bake.",
+        WagonSite when town.WagonFreed => "The wheel is chocked and the load can move again.",
         WagonSite => "Spend two stone to chock the wheel. The carters will give you a spare rope for the span.",
         WaystationSite when town.WaystationReached => "The crossing report is entered in the road ledger.",
         WaystationSite when !Bell => "Report here once the grain teams hear the far-bank bell.",
@@ -217,7 +219,7 @@ public sealed partial class Journey
                 Say("story", "westbank-light");
                 break;
             case WagonSite:
-                town = town with { WagonFreed = true };
+                town = town with { WagonFreed = true, WagonGrainDay = (int)(ResidentTimeHours / 24) + 1 };
                 RecordFateDeed("wagon-freed");
                 Add(Item.Stone, -2);
                 Add(Item.Rope, 1);

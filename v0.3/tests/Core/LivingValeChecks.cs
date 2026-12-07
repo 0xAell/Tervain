@@ -407,6 +407,22 @@ internal static class LivingValeChecks
         check(meal.RuthLoafFromTraveler && Actor(meal, "wayfarer") is { Condition: "Relieved", CarryCount: 0 } &&
             meal.Events.Count(e => e.Kind == "player-gift" && e.Actor == "wayfarer") == 1,
             "after reload Ruth eats the offered loaf and stays relieved for the day");
+        var rescuedWagon = Snapshot(At(18));
+        rescuedWagon = rescuedWagon with { Town = rescuedWagon.Town with { WagonFreed = true, WagonGrainDay = 1 } };
+        var grainDelivery = Advance(Restore(rescuedWagon), 24 + 7.4);
+        var morningGrain = Read(grainDelivery);
+        var ordinaryGrain = Read(Advance(At(18), 24 + 7.4));
+        check(morningGrain.Grain == ordinaryGrain.Grain + 2 &&
+            morningGrain.Events.Count(e => e.Kind == "wagon-grain" && e.Quantity == 2) == 1,
+            "the freed wagon contributes two additional grain before the next morning bake");
+        var largerBake = Read(Advance(grainDelivery, 24 + 7.5)).Events.Single(e => e.Kind == "bake" && e.Hour >= 24);
+        var ordinaryBake = Read(Advance(At(18), 24 + 7.5)).Events.Single(e => e.Kind == "bake" && e.Hour >= 24);
+        check(largerBake.Quantity > ordinaryBake.Quantity,
+            "the salvaged grain lets Merrit bake more loaves when the oven has fuel");
+        var followingDay = Read(Advance(grainDelivery, 48 + 7.4));
+        check(followingDay.Events.Count(e => e.Kind == "wagon-grain") <= 1 &&
+            !followingDay.Events.Any(e => e.Kind == "wagon-grain" && e.Hour >= 48),
+            "the wagon supply is spent once and cannot recur after reload");
         var late = At(48 + 20.5, market: true, bell: true);
         var theft = Read(late);
         var watch = Read(Advance(late, 72 + 7.6));

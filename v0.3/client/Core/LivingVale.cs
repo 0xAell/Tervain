@@ -548,6 +548,16 @@ public sealed partial class Journey
                 else if (campaign.Allocation == "quarry")
                     AddMarketEvent(minute, "grain-shortage", Local.Baker, "", 1,
                         "No mill grain arrives while the quarry takes first draw.");
+                if (town.WagonFreed && town.WagonGrainDay >= 0 && day >= town.WagonGrainDay)
+                {
+                    int rescued = Math.Min(2, StockLimit - livingGrain);
+                    livingGrain += rescued;
+                    if (rescued > 0)
+                        AddMarketEvent(minute, "wagon-grain", Local.Baker, "grain", rescued,
+                            $"Merrit receives {rescued} salvaged grain from the wagon you freed.");
+                    town = town with { WagonGrainDay = -1 };
+                    Changed();
+                }
                 int imported = Math.Min(StockLimit - livingGrain, AssemblyGrain(day));
                 if (imported > 0)
                 {
