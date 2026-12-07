@@ -77,7 +77,9 @@ function read() {
 function save() {
   if (!running) return;
   try {
-    localStorage.setItem(saveRoot + ':' + state.seed, api.Save());
+    const key = saveRoot + ':' + state.seed;
+    localStorage.setItem(key, api.Save());
+    localStorage.setItem(key + ':at', String(Date.now()));
     localStorage.setItem(saveRoot + ':last', String(state.seed));
   } catch { report('The browser could not save this settlement.', true); }
 }
@@ -102,7 +104,7 @@ function action(kind, tile = state.player, id = '', amount = 1) {
   if (blocked) { report(blocked, true); return false; }
   read();
   if (kind === 'use' && state.station) setDrawer('station');
-  if (kind === 'deposit' || kind === 'withdraw' || kind === 'supply') sound.cue('store');
+  if (['deposit', 'withdraw', 'supply', 'buy', 'sell', 'queue-craft', 'collect-craft'].includes(kind)) sound.cue('store');
   if (kind !== 'move') save();
   paint();
   return true;
@@ -140,9 +142,10 @@ function objectAt(hit) {
   }
   const site = starterAt(hit);
   if (site) {
-    const verb = site.kind === 'stakekeeper' ? 'Speak' : site.kind === 'stash' ? 'Open chest' : 'Use bench';
+    const verb = site.kind === 'stakekeeper' ? 'Speak' : site.kind === 'market' ? 'Trade' : site.kind === 'stash' ? 'Open chest' : 'Use bench';
     return { title: site.name, icon: site.kind === 'stakekeeper' ? 'talk' : site.kind === 'stash' ? 'storage' : 'craft',
-      detail: site.kind === 'stakekeeper' ? 'Steward of Rillbank Commons' : 'Open to everyone in Rillbank.',
+      detail: site.kind === 'stakekeeper' ? 'Steward of Rillbank Commons' :
+        site.kind === 'market' ? 'Commons provisioner' : 'Open to everyone in Rillbank.',
       controls: [[verb, () => action('use', hit)]] };
   }
   const tile = tileAt(hit.q, hit.r);
@@ -215,16 +218,63 @@ function craftRows(kind, at = state.player) {
   quantity.value = String(craftQty);
   quantity.onchange = () => { craftQty = Number(quantity.value); drawerKey = null; paintDrawer(true); };
   rows.push(row('Batch size', '', [quantity]));
+  const workshop = kind === 'hand' ? null : state.workshop;
+  if (workshop?.jobs.length) {
+    rows.push(node('h3', 'Workshop batches'));
+    for (const task of workshop.jobs) {
+      const recipe = rules.recipes.find(entry => entry.id === task.recipe);
+      const detail = task.status === 'ready' ? 'Ready to collect' : task.status === 'queued' ? 'Waiting for an open slot' :
+        `Ready in ${Math.ceil(task.remaining)} seconds`;
+      const take = task.status === 'ready';
+      const displayed = row(recipe?.name ?? item(task.output.item).name, detail,
+        [button(take ? 'Collect' : 'Cancel', () => action(take ? 'collect-craft' : 'cancel-passive', at, task.id))]);
+      if (task.status === 'processing') displayed.querySelector('small').dataset.workshopTimer = String(task.id);
+      rows.push(displayed);
+    }
+  }
   for (const recipe of rules.recipes.filter(entry => entry.station === kind)) {
     const inputs = recipe.inputs.map(input => `${owned(input.item)}/${input.count * craftQty} ${item(input.item).name.toLowerCase()}`);
     const skill = state.skills.find(entry => entry.id === recipe.skill);
     const locked = skill.level < recipe.level;
     const detail = [inputs.join(' · '), locked ? `${skill.name} ${recipe.level} required` : null].filter(Boolean).join(' · ');
-    rows.push(row(recipe.name, detail, [button('Craft', () => action('craft', at, recipe.id, craftQty),
-      !!state.batch || locked || !recipe.inputs.every(input => owned(input.item) >= input.count * craftQty))], 'craft'));
+    const materialsReady = recipe.inputs.every(input => owned(input.item) >= input.count * craftQty);
+    const actions = [button('Craft', () => action('craft', at, recipe.id, craftQty), !!state.batch || locked || !materialsReady)];
+    if (workshop?.recipes.includes(recipe.id))
+      actions.push(button('Queue', () => action('queue-craft', at, recipe.id + ':' + workshop.nextId, craftQty),
+        workshop.jobs.length >= workshop.capacity || locked || !materialsReady));
+    rows.push(row(recipe.name, detail, actions, 'craft'));
   }
   return rows;
 }
+function crownText(count) {
+  return count + (count === 1 ? ' crown' : ' crowns');
+}
+
+function marketRows() {
+  const market = state.market;
+  if (!market) return [];
+  const content = [node('p', `${crownText(market.crowns)} in your purse. Shift-click to trade the available quantity.`)];
+  for (const offer of market.lines) {
+    const details = [];
+    const controls = [];
+    if (offer.buyPrice > 0) {
+      details.push(offer.stock ? `${offer.stock} in stock · ${crownText(offer.buyPrice)} each` : 'Sold out');
+      controls.push(button('Buy', event => action('buy', state.station, offer.item, event.shiftKey ? offer.buyLimit : 1), offer.buyLimit <= 0));
+    }
+    if (offer.sellPrice > 0) {
+      details.push(offer.demand > 0 ? `Buys up to ${offer.demand} · ${crownText(offer.sellPrice)} each` : 'Order filled');
+      controls.push(button('Sell', event => action('sell', state.station, offer.item, event.shiftKey ? offer.sellLimit : 1), offer.sellLimit <= 0));
+    }
+    content.push(row(offer.name, details.join(' · '), controls, icons[offer.item] ?? 'storage'));
+  }
+  if (market.receipts.length) {
+    content.push(node('h3', 'Recent trade'));
+    for (const entry of market.receipts.slice(-3).reverse())
+      content.push(node('p', `${entry.direction === 'buy' ? 'Bought' : 'Sold'} ${entry.quantity} ${item(entry.item).name.toLowerCase()} for ${crownText(entry.total)}.`));
+  }
+  return content;
+}
+
 function showStation() {
   const current = state.station;
   if (!current) return [node('p', 'Walk to a station to use it.')];
@@ -234,6 +284,7 @@ function showStation() {
     case 'storehouse':
       return [node('p', `Hold Shift when transferring to move the whole stack. ${state.storeUsed}/${state.storeCapacity} storage pockets used.`),
         ...itemRows(state.store, false, true), node('h3', 'In your pack'), ...itemRows(state.pack, true, true)];
+    case 'market': return marketRows();
     case 'bench':
     case 'kiln': return craftRows(current.kind, current);
     case 'stakekeeper':
@@ -283,14 +334,23 @@ function paintDrawer(force = false) {
   if (!drawer) return;
   const names = { pack: 'Pack', craft: 'Handcraft', build: 'Construction', map: 'Survey map', menu: 'Settings', station: state.station?.name };
   $('drawer-title').textContent = names[drawer];
-  const key = JSON.stringify([drawer, state.pack, state.store, state.batch, state.station, state.placements, craftQty, blueprint?.id,
+  const key = JSON.stringify([drawer, state.pack, state.store, state.batch, state.station, state.placements, state.market, state.crowns, craftQty, blueprint?.id,
+    state.workshop?.jobs.map(job => [job.id, job.status]), state.workshop?.nextId,
     drawer === 'menu' ? state.skills : null]);
-  if (!force && key === drawerKey) return;
+  if (!force && key === drawerKey) {
+    for (const clock of $('drawer-body').querySelectorAll('[data-workshop-timer]')) {
+      const job = state.workshop?.jobs.find(job => job.id === Number(clock.dataset.workshopTimer));
+      if (!job) continue;
+      const text = `Ready in ${Math.ceil(job.remaining)} seconds`;
+      if (clock.textContent !== text) clock.textContent = text;
+    }
+    return;
+  }
   drawerKey = key;
   const body = $('drawer-body');
   if (drawer === 'map') { body.replaceChildren(node('p', 'Select a land hex to walk there. The chart follows your position.')); return; }
   let children;
-  if (drawer === 'pack') children = [node('p', `${state.packUsed}/${state.packCapacity} pockets used.`), ...itemRows(state.pack, true)];
+  if (drawer === 'pack') children = [node('p', `${state.packUsed}/${state.packCapacity} pockets used · ${crownText(state.crowns ?? 0)}`), ...itemRows(state.pack, true)];
   if (drawer === 'craft') children = craftRows('hand');
   if (drawer === 'station') children = showStation();
   if (drawer === 'menu') children = settings();
@@ -450,8 +510,13 @@ function frame(now) {
   scene.render(state, dt);
 }
 function begin(seed) {
-  const data = safeRead(saveRoot + ':' + seed);
+  const key = saveRoot + ':' + seed;
+  const data = safeRead(key);
   if (!data || !api.Load(data)) api.New(seed);
+  else {
+    const timestamp = Number(safeRead(key + ':at'));
+    if (Number.isFinite(timestamp) && timestamp > 0) api.AdvanceOffline((Date.now() - timestamp) / 1000);
+  }
   chosen = hover = blueprint = drawer = chart = null;
   drawerKey = targetKey = guideKey = null;
   noticeId = revision = undefined;

@@ -159,9 +159,56 @@ try {
   assert.equal(resumed.player.r, built.player.r);
   await page.getByRole('region', { name: 'Next step' })
     .getByRole('heading', { name: 'Set up the homestead', exact: true }).waitFor();
+  console.log('PASS saved browser reload restores the claim, material balances, and next objective');
+
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, 800);
+  await gather(page, { q: -3, r: -2, item: 6, heading: 'Wild berries', action: 'Gather berries' }, 4);
+  await gather(page, { q: -5, r: 1, item: 1, heading: 'Standing timber', action: 'Gather timber' }, 3);
+  const market = (await state(page)).sites.find(site => site.id === 'commons-market');
+  assert.ok(market, 'Mara has a real site in the commons');
+  await page.mouse.click(...await screenPosition(page, market));
+  await target.getByRole('button', { name: 'Trade', exact: true }).click();
+  await page.locator('#solo-drawer-title').getByText('Mara Fen', { exact: true }).waitFor();
+  const beforeSale = await state(page);
+  const berries = beforeSale.market.lines.find(line => line.item === 6);
+  await rowControl(page, 'Berries', 'Sell').click({ modifiers: ['Shift'] });
+  const sold = await state(page);
+  const soldBerries = sold.market.lines.find(line => line.item === 6);
+  assert.equal(sold.crowns, berries.sellLimit * berries.sellPrice);
+  assert.equal(soldBerries.stock, berries.stock + berries.sellLimit);
+  await rowControl(page, 'Fieldstone', 'Buy').click();
+  const bought = await state(page);
+  const stone = sold.market.lines.find(line => line.item === 2);
+  assert.equal(bought.crowns, sold.crowns - stone.buyPrice);
+  assert.equal(bought.market.lines.find(line => line.item === 2).stock, stone.stock - 1);
+  await page.getByRole('button', { name: 'Close panel', exact: true }).click();
+  console.log('PASS live market charges crowns, takes goods into stock, and records both directions');
+
+  const bench = (await state(page)).sites.find(site => site.id === 'settlement-bench');
+  await page.mouse.click(...await screenPosition(page, bench));
+  await target.getByRole('button', { name: 'Use bench', exact: true }).click();
+  await page.locator('#solo-drawer-title').getByText('Common workbench', { exact: true }).waitFor();
+  const beforeQueue = (await state(page)).pack.find(entry => entry.item === 1).count;
+  await rowControl(page, 'Cut Planks', 'Queue').click();
+  const reserved = await state(page);
+  assert.equal(reserved.pack.find(entry => entry.item === 1)?.count ?? 0, beforeQueue - 3);
+  assert.equal(reserved.workshop.jobs[0].status, 'processing');
+  await page.getByRole('button', { name: 'Close panel', exact: true }).click();
+  await controls.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Save now', exact: true }).click();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await enter(page, 'Continue settlement');
+  assert.equal((await state(page)).crowns, bought.crowns);
+  await page.mouse.click(...await screenPosition(page, bench));
+  await target.getByRole('button', { name: 'Use bench', exact: true }).click();
+  await page.getByRole('button', { name: 'Collect', exact: true }).click({ timeout });
+  const finished = await state(page);
+  assert.equal(finished.pack.find(entry => entry.item === 11)?.count, 3);
+  assert.equal(finished.workshop.jobs.length, 0);
   await page.waitForLoadState('networkidle', { timeout });
   assert.deepEqual([...errors], [], 'The browser reports no script or network errors');
-  console.log('PASS saved browser reload restores the claim, material balances, and next objective without errors');
+  console.log('PASS queued planks reserve supplies, mature across reload, and can be collected exactly once');
 } catch (error) {
   if (page) {
     const detail = await page.evaluate(() => {

@@ -37,5 +37,8 @@ public static partial class SoloBridge
         journey.Command(kind, q, r, id, amount);
 
     [JSExport]
+    public static void AdvanceOffline(double seconds) => journey.AdvanceOffline(seconds);
+
+    [JSExport]
     public static void Tick(double dt, double x, double z) => journey.Tick((float)dt, (float)x, (float)z);
 }
