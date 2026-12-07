@@ -8,7 +8,7 @@ using BitCraft;
 namespace Tervain;
 
 public sealed record SavedLoot(int Id, float X, float Z, SavedStack[] Items);
-internal sealed record LootView(int Id, string Name, float X, float Z, float Surface, bool Near, ItemAmount[] Items, int Takeable);
+internal sealed record LootView(int Id, string Name, float X, float Z, float Surface, bool Near, ItemAmount[] Items, int Takeable, ItemAmount[] TakeableItems);
 
 public sealed partial class Journey
 {
@@ -55,8 +55,13 @@ public sealed partial class Journey
 
     public string ReadLoot() => JsonSerializer.Serialize(IsIndoors ? [] : loot.Values
         .Where(body => body.HasItems).OrderBy(body => body.Id)
-        .Select(body => new LootView(body.Id, LootName(body.Id), body.At.X, body.At.Y, Vale.Surface(body.At, Built),
-            LootAvailable() && InLootReach(body), Amounts(body.Items), TakeableLoot(body))).ToArray(), WorldDisplayContext.Default.LootViewArray);
+        .Select(body =>
+        {
+            var fitting = PocketItems.Select(item => Amount((Item)item, Math.Min(body.Items.Count(item), inventory.RoomFor(item))))
+                .Where(amount => amount.Count > 0).ToArray();
+            return new LootView(body.Id, LootName(body.Id), body.At.X, body.At.Y, Vale.Surface(body.At, Built),
+                LootAvailable() && InLootReach(body), Amounts(body.Items), fitting.Sum(amount => amount.Count), fitting);
+        }).ToArray(), WorldDisplayContext.Default.LootViewArray);
 
     public int NearLoot() => !LootAvailable() ? -1 : loot.Values
         .Where(body => body.HasItems && InLootReach(body) && TakeableLoot(body) > 0)

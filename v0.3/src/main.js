@@ -11,7 +11,7 @@ import { sentinelVoice, voiceByClip } from './voice-lines.js';
 import { createCampaignPanel } from './campaign-panel.js';
 import { createStoryReader } from './story-reader.js';
 import { fieldPack } from './field-pack.js';
-import { describeTarget, nearbyChoice, showHover, showNearby, showTarget, targetKey } from './target-ui.js';
+import { describeTarget, lootDescription, nearbyChoice, showHover, showNearby, showTarget, targetKey } from './target-ui.js';
 import { createCombatUI } from './combat-ui.js';
 import { createEnemyAssessment } from './enemy-assessment.js';
 import { createDialoguePanel } from './dialogue-panel.js';
@@ -723,10 +723,7 @@ function targetInfo(hit) {
   if (hit?.lootId !== undefined) {
     const loot = view.loot.get(hit.lootId);
     if (!loot) return null;
-    const contents = loot.items.map(item => `${item.count} ${item.name}`).join(' · ');
-    const total = loot.items.reduce((sum, item) => sum + item.count, 0);
-    const room = loot.takeable === 0 ? 'Pack full' : loot.takeable < total ? `${loot.takeable} of ${total} fit` : '';
-    return { name: loot.name, detail: [contents, room].filter(Boolean).join(' · '),
+    return { name: loot.name, detail: lootDescription(loot),
       action: 'Loot', disabled: loot.takeable === 0, tone: 'storage', icon: 'inventory' };
   }
   if (hit?.roomAction) {

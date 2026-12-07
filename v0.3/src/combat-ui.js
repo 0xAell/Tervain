@@ -2,6 +2,7 @@ import './combat-ui.css';
 import { describeEffect } from './combat-feedback.js';
 import { residents } from './resident-writing.js';
 import { portraitSvg } from './portraits.js';
+import { lootDescription } from './target-ui.js';
 
 const commands = [
   ['attack', 'Attack', 'F', 'offense', 'Spend an action to attack the opponent in an adjacent hex.'],
@@ -340,11 +341,7 @@ export function createCombatUI(root, { act, onInspectEnemy, previewEnemySpell })
       hint += ` · ${bolt ? 'Guiding Bolt' : 'Sacred Flame'} from there: ${position}`;
     }
     if (availableLoot && displayed.phase === 'victory') {
-      const supplies = availableLoot.items.map(item => `${item.count} ${item.name}`).join(', ');
-      const total = availableLoot.items.reduce((sum, item) => sum + item.count, 0);
-      const room = availableLoot.takeable === 0 ? 'Pack full.' :
-        availableLoot.takeable < total ? `${availableLoot.takeable} of ${total} fit in your pack.` : '';
-      hint += ` ${supplies}. ${room}`.trimEnd();
+      hint += ` ${lootDescription(availableLoot)}`;
     }
     write(context, move && confirmTouch ? hint + ' · Tap this hex again to move' : hint);
   }

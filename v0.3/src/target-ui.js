@@ -2,6 +2,15 @@ import { actionIcon } from './action-icons.js';
 
 const byId = (id) => document.getElementById(id);
 
+export function lootDescription(loot) {
+  const quantities = items => items.map(({ count, name }) => `${count} ${name}`).join(', ');
+  const contents = quantities(loot.items);
+  const total = loot.items.reduce((sum, item) => sum + item.count, 0);
+  if (loot.takeable === 0) return `${contents}. Pack full.`;
+  if (loot.takeable === total) return `${contents}.`;
+  return `${contents}. ${loot.takeable} of ${total} fit in your pack. Take ${quantities(loot.takeableItems)} and leave the rest.`;
+}
+
 export function targetKey(hit) {
   if (hit?.doorId !== undefined) return 'door:' + hit.doorId;
   if (hit?.lootId !== undefined) return 'loot:' + hit.lootId;

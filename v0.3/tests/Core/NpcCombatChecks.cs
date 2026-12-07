@@ -211,7 +211,8 @@ internal static class NpcCombatChecks
         check(game.CombatCommand("attack") && game.ResidentCondition(5) == "dead" && game.NearLoot() == 5,
             "a lethal hit makes the resident’s belongings reachable on the actual combat hex");
         var preview = JsonSerializer.Deserialize(game.ReadLoot(), WorldDisplayContext.Default.LootViewArray).Single();
-        check(preview.Items.Sum(item => item.Count) == 3 && preview.Takeable == 1,
+        check(preview.Items.Sum(item => item.Count) == 3 && preview.Takeable == 1 &&
+            preview.TakeableItems is [{ Id: "wood", Count: 1 }],
             "the loot preview shows the full contents and how much fits before ending combat");
         var full = Restore(Snapshot(game) with { World = Snapshot(game).World with
             { Inventory = [new("wood", 999), new("rope", 999)] } });
