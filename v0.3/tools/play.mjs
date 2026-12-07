@@ -373,6 +373,10 @@ async function checkMarketRestitution() {
     await page.locator('#objective').click();
     await page.waitForFunction(() => tervainQA.state.planned > 0);
     await page.waitForFunction(() => tervainQA.state.planned === 0);
+    const notice = await findTarget(page, { site: 7 });
+    assert.ok(notice, 'The public record is selectable after following its guidance');
+    await page.mouse.click(...notice, { button: 'right' });
+    await page.locator('#status').filter({ hasText: 'Compensate Mara’s household with two stone' }).waitFor();
     assert.equal(await page.evaluate(() => tervainQA.world.inventory.find(row => row.id === 'stone')?.count), 2);
     await page.locator('#target-action').filter({ hasText: 'Make restitution' }).click();
     await page.waitForFunction(() => tervainQA.town.jobs.find(job => job.id === 'westbank-justice')?.status === 'complete',

@@ -154,7 +154,8 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
   const landmark = townSites.find((entry) => entry.site === site);
   if (landmark) {
     const [tone, icon] = townCues[site] ?? campaignCues[landmark.slot] ?? ['insight', 'inspect'];
-    return { name: landmark.name, detail: landmark.detail, ...cue(landmark.action, tone, icon), disabled: !landmark.enabled };
+    return { name: landmark.name, detail: landmark.detail, ...cue(landmark.action, tone, icon), disabled: !landmark.enabled,
+      restitutionQuote: landmark.restitutionQuote };
   }
   const detail = site === 5 || site === 6 ? activity(site) : '';
   const action = [

@@ -917,7 +917,8 @@ function useTarget(hit, info) {
     if (info.action === 'Strike') core.Attack();
     else core.Go(state.guardX, state.guardZ);
   } else if (hit.site !== undefined) {
-    core.Visit(hit.site);
+    if (Number.isInteger(info.restitutionQuote)) core.MakeWestbankRestitution(info.restitutionQuote);
+    else core.Visit(hit.site);
   } else if (hit.nodeId !== undefined) {
     core.HarvestNode(hit.nodeId);
   } else if (hit.placementId !== undefined) {
@@ -1402,7 +1403,8 @@ function usePointer(event, act, press) {
     const immediate = hit.doorId !== undefined || hit.lootId !== undefined || hit.roomAction;
     if ((act || immediate) && (!manual || hit.guard)) {
       const info = targetInfo(hit);
-      if (info?.action && !info.disabled) useTarget(hit, info);
+      if (Number.isInteger(info?.restitutionQuote)) core.Visit(hit.site);
+      else if (info?.action && !info.disabled) useTarget(hit, info);
     }
     return;
   }

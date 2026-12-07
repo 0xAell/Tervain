@@ -66,8 +66,11 @@ public sealed partial class Journey
         };
     }
 
-    string WestbankJusticeAction => DueRestitution is { } due && Count(Item.Stone) >= RestitutionStone(due)
-        ? "Make restitution · " + RestitutionStone(due) + " stone" : "Read the Westbank record";
+    int? WestbankRestitutionQuote => DueRestitution is { } due && Count(Item.Stone) >= RestitutionStone(due)
+        ? westbankReports.IndexOf(due) : null;
+
+    string WestbankJusticeAction => WestbankRestitutionQuote is int quote
+        ? "Make restitution · " + RestitutionStone(westbankReports[quote]) + " stone" : "Read the Westbank record";
 
     string DescribeRestitution(SavedWestbankReport due)
     {
@@ -113,23 +116,36 @@ public sealed partial class Journey
         route = path;
     }
 
-    bool VisitWestbankJusticeNotice()
+    bool ReadWestbankJusticeNotice()
     {
         if (!HasWestbankRecord) return false;
-        if (DueRestitution is not { } due)
+        Say("hint", WestbankJusticeDetail);
+        return true;
+    }
+
+    internal void MakeWestbankRestitution(int quote)
+    {
+        if (IsIndoors || CombatLocked || HeldResidentSite >= 0 || DispatchDue) return;
+        if (WestbankRestitutionQuote != quote)
         {
             Say("hint", WestbankJusticeDetail);
-            return true;
+            return;
         }
-        if (Count(Item.Stone) < RestitutionStone(due))
+        var board = Vale.Sites[NoticeSite];
+        Approach(new(ActionKind.WestbankRestitution, quote), board.At, board.Reach);
+    }
+
+    void SettleWestbankRestitution(int quote)
+    {
+        if (DispatchDue || !CanReachSite(NoticeSite) || WestbankRestitutionQuote != quote)
         {
-            Say("hint", DescribeRestitution(due));
-            return true;
+            Say("hint", WestbankJusticeDetail);
+            return;
         }
+        var due = westbankReports[quote];
         bool marketWithheld = HasOpenViolenceComplaint;
         Add(Item.Stone, -RestitutionStone(due));
-        int index = westbankReports.IndexOf(due);
-        westbankReports[index] = due with { Settled = true };
+        westbankReports[quote] = due with { Settled = true };
         if (due.Crime == WestbankAssault) RecordFateDeed("restitution", due.Victim);
         if (due.Crime == WestbankTheft) RepairTrustAfterTheft(SocialResident(due.Victim));
         var changes = new List<string> { "Restitution entered." };
@@ -138,7 +154,6 @@ public sealed partial class Journey
         if (HasWestbankJusticeNotice) changes.Add("Other complaints remain on the board.");
         Say("hint", string.Join(" ", changes));
         Changed();
-        return true;
     }
 
     void ScheduleWestbankReport(string crime, int victim, int reporter)

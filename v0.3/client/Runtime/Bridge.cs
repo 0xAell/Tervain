@@ -19,6 +19,7 @@ public static partial class Bridge
     [JSExport] public static bool Go(double x, double z) => game.Go((float)x, (float)z);
     [JSExport] public static double[] TravelRoute() => game.TravelRoute();
     [JSExport] public static void Visit(int i) => game.Visit(i);
+    [JSExport] public static void MakeWestbankRestitution(int quote) => game.MakeWestbankRestitution(quote);
     [JSExport] public static void Act() => game.Interact();
     [JSExport] public static void Attack() => game.Attack();
     [JSExport] public static void Dodge() => game.Dodge();

@@ -44,7 +44,7 @@ public sealed partial class Journey
     enum Item { Wood, Reeds, Rope, Stone, Copper, Herb, Hatchet, Pickaxe, Sickle, Bread, Rabbit, Cloth, RoastRabbit, Dressing }
     enum CraftStation { Hand, Bench, Fire }
     enum Skill { Woodcutting, Harvesting, Mining }
-    enum ActionKind { Site, Gather, Craft, Placed, Build, Uproot, Loot, Door, Room, ResidentGrapple, ManagePlacement }
+    enum ActionKind { Site, Gather, Craft, Placed, Build, Uproot, Loot, Door, Room, ResidentGrapple, ManagePlacement, WestbankRestitution }
     readonly record struct WorkTarget(ActionKind Kind, int Id);
     readonly record struct Cost(Item Item, int Quantity);
     sealed record Recipe(string Id, string Name, string Slot, CraftStation Station, float Radius, Cost[] Cost, string Description, Item? Output = null, int ConstructionActions = 0)

@@ -274,6 +274,7 @@ public sealed partial class Journey
             case ActionKind.ResidentGrapple: CompleteResidentGrapple(target.Id); break;
             case ActionKind.Door: EnterDoor(target.Id); break;
             case ActionKind.Room: DoRoomAction(target.Id); break;
+            case ActionKind.WestbankRestitution: SettleWestbankRestitution(target.Id); break;
             case ActionKind.Site:
                 var s = Vale.Sites[target.Id];
                 if (Vale.InReach(Player, ResidentPosition(target.Id), s.Reach + .02f, Built, Blocks)) BeginSite(target.Id);

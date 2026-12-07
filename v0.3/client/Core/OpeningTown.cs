@@ -13,7 +13,7 @@ internal sealed record TownSupplyView(string Name, int InPack, int Required);
 internal sealed record TownJobView(string Id, string Title, string Detail, int Site, string Status,
     bool Expedition = false, TownSupplyView Supply = null);
 internal sealed record TownSiteView(int Site, string Id, string Name, float X, float Z, string Action,
-    string Detail, bool Enabled, string Slot);
+    string Detail, bool Enabled, string Slot, int? RestitutionQuote = null);
 internal sealed record TownView(int Revision, TownObjectiveView Objective, TownJobView[] Jobs, TownSiteView[] Sites, CampaignStatus Campaign, SavedValeLife Life, ValeFateView Fate);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
@@ -115,7 +115,8 @@ public sealed partial class Journey
         };
 
         return LifeSiteView(CombatTrainingSiteView(new(site, point.Id, point.Name, point.X, point.Z, action,
-            TownSiteDetail(site), CanUseTownSite(site), slot)));
+            TownSiteDetail(site), CanUseTownSite(site), slot,
+            site == NoticeSite && !DispatchDue && town.Briefed ? WestbankRestitutionQuote : null)));
     }
 
     public string ReadTown()
@@ -176,7 +177,7 @@ public sealed partial class Journey
             Say("story", "westbank-notice");
             return;
         }
-        if (site == NoticeSite && !DispatchDue && VisitWestbankJusticeNotice()) return;
+        if (site == NoticeSite && !DispatchDue && ReadWestbankJusticeNotice()) return;
         if (!CanUseTownSite(site) || TownWorkBlock(site) != null)
         {
             Say("hint", TownSiteDetail(site));

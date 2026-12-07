@@ -15,6 +15,7 @@ static class WestbankJusticeChecks
     static ResidentSocialView State(Journey game, int site) =>
         JsonSerializer.Deserialize(game.ReadResidentSocial(site), ResidentSocialDisplayContext.Default.ResidentSocialView);
     static TownView Town(Journey game) => JsonSerializer.Deserialize(game.ReadTown(), TownDisplayContext.Default.TownView);
+    static int Quote(Journey game) => Town(game).Sites.Single(site => site.Site == Notice).RestitutionQuote.Value;
     static SavedWestbankReport[] Reports(Journey game) => Capture(game).Residents.Reports ?? [];
     static int Count(Journey game, string item) =>
         Capture(game).World.Inventory.FirstOrDefault(row => row.Id == item)?.Count ?? 0;
@@ -60,7 +61,11 @@ static class WestbankJusticeChecks
         caught = At(caught, Vale.Sites[Notice].Approach);
         int stone = Count(caught, "stone");
         caught.Visit(Notice);
-        caught.Visit(Notice);
+        check(Count(caught, "stone") == stone && !Reports(caught).Single().Settled,
+            "reading the board cannot spend a restitution payment");
+        int firstQuote = Quote(caught);
+        caught.MakeWestbankRestitution(firstQuote);
+        caught.MakeWestbankRestitution(firstQuote);
         check(Reports(caught).Single().Settled && Count(caught, "stone") == stone - 1 &&
             State(caught, Mara).Disposition == "hostile" &&
             Town(caught).Jobs.Any(job => job is { Id: "westbank-justice", Status: "complete" }),
@@ -108,7 +113,7 @@ static class WestbankJusticeChecks
         check(sheltered.VisitDoor(0) && sheltered.ShortRest() && sheltered.IsIndoors && Reports(sheltered).Single().Filed,
             "a resident walks to report an offense while the traveler rests in a room");
         sheltered = At(Restore(Capture(sheltered) with { Room = null }), Vale.Sites[Notice].Approach);
-        sheltered.Visit(Notice);
+        sheltered.MakeWestbankRestitution(Quote(sheltered));
         check(Reports(sheltered).Single().Settled && State(sheltered, Mara).Trust == -1,
             "acknowledgment before restitution has the same result as restitution before acknowledgment");
 
@@ -132,8 +137,12 @@ static class WestbankJusticeChecks
             "both incidents survive reload and the new public complaint closes trade again");
         repeat = At(repeat, Vale.Sites[Notice].Approach);
         int beforeSecondPayment = Count(repeat, "stone");
-        repeat.Visit(Notice);
-        repeat.Visit(Notice);
+        int repeatQuote = Quote(repeat);
+        repeat.MakeWestbankRestitution(0);
+        check(Count(repeat, "stone") == beforeSecondPayment && !Reports(repeat).Last().Settled,
+            "a stale restitution action cannot pay a different complaint");
+        repeat.MakeWestbankRestitution(repeatQuote);
+        repeat.MakeWestbankRestitution(repeatQuote);
         check(Count(repeat, "stone") == beforeSecondPayment - 2 && Reports(repeat).All(report => report.Settled) &&
             Town(repeat).Jobs.Single(job => job.Id == "westbank-justice").Detail.Contains("settled for 4 stone in total"),
             "the second complaint has one separate payment and the board shows the true total");
