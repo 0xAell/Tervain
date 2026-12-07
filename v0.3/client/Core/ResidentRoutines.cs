@@ -11,7 +11,7 @@ public sealed partial class Journey
 {
     const double OpeningHour = 7.55;
     const double HoursPerSecond = 1d / 60d;
-    const double LongRestHours = 8;
+    const double ShortRestHours = 1, LongRestHours = 8;
     const int MaxRestHitDice = 1;
     const int RestDieSides = 8;
     const int RestConstitution = DndEncounter.PlayerMaxHp - RestDieSides;
@@ -198,9 +198,11 @@ public sealed partial class Journey
         return stops[active].Activity;
     }
 
-    public string ResidentClockLabel()
+    public string ResidentClockLabel() => ClockLabel(ResidentTimeHours);
+
+    static string ClockLabel(double hours)
     {
-        int minutes = (int)(ResidentTimeHours * 60);
+        int minutes = (int)(hours * 60);
         return $"Day {1 + minutes / 1440} · {minutes % 1440 / 60:00}:{minutes % 60:00}";
     }
 
@@ -408,13 +410,13 @@ public sealed partial class Journey
         if (longRest)
         {
             string note = FateRestInterrupted ? " · Troubled rest" : "";
-            return $"8 hours · Wake at {health} HP · Restore Hit Die and spell slots{note}";
+            return $"{LongRestHours} hours · Wake at {health} HP · Restore Hit Die and spell slots{note} · Ends {ClockLabel(ResidentTimeHours + LongRestHours)}";
         }
-        int missing = health - Hp;
+        int missing = Math.Max(0, health - Hp);
         int minimum = Math.Min(missing, 1 + RestConstitution);
         int maximum = Math.Min(missing, RestDieSides + RestConstitution);
         string healing = minimum == maximum ? minimum.ToString() : $"{minimum}–{maximum}";
-        return $"1 hour · Spend a Hit Die · Recover {healing} HP";
+        return $"{ShortRestHours} hour · Spend a Hit Die · Recover {healing} HP · Ends {ClockLabel(ResidentTimeHours + ShortRestHours)}";
     }
 
     public string ShortRestBlock() => ShortRestBlock(HasRestShelter());
@@ -443,7 +445,7 @@ public sealed partial class Journey
         int recovered = Math.Min(FateRestHealth() - Hp, rolled + RestConstitution);
         RestHitDice--;
         Hp += recovered;
-        AdvanceWorldTime(1);
+        AdvanceWorldTime(ShortRestHours);
         Say("rest", $"Short rest · 1 hour. Hit Die {rolled} + {RestConstitution}. Recovered {recovered} HP.");
         Changed();
         return true;
@@ -456,8 +458,8 @@ public sealed partial class Journey
         double hours = lastLongRest + 24 - LongRestHours - ResidentTimeHours;
         if (hours <= 0) return "";
         int minutes = (int)Math.Ceiling(hours * 60);
-        return minutes >= 60 ? $"You can begin another long rest in {(minutes + 59) / 60} h." :
-            $"You can begin another long rest in {minutes} min.";
+        string remaining = minutes >= 60 ? $"{(minutes + 59) / 60} h" : $"{minutes} min";
+        return $"You can begin another long rest in {remaining}. Available {ClockLabel(lastLongRest + 24 - LongRestHours)}.";
     }
 
     public bool CanLongRest() => LongRestBlock() == "";

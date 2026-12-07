@@ -68,6 +68,12 @@ internal static class ResidentRoutineChecks
         camp.VisitPlacement(1);
         check(camp.Planned == 0 && camp.Work < 0 && camp.CampfireRestBlock(1).Contains("No Hit Dice"),
             "an unavailable campfire rest does not start travel or work");
+        var preview = Journey.Load("""
+            {"Version":9,"X":-2.1,"Z":4,"Hp":3,"ResidentClock":{"Hours":23.5,"LastLongRest":-100}}
+            """);
+        check(preview.RestPreview(false).Contains("Ends Day 2 · 00:30") &&
+            preview.RestPreview(true).Contains("Ends Day 2 · 07:30"),
+            "both rest previews report the correct in-world date and hour across midnight");
         double beforeRest = camp.ResidentTimeHours;
         check(camp.LongRest() && camp.Hp == DndEncounter.PlayerMaxHp && camp.RestHitDice == 1 && camp.SharedSpellSlots == DndEncounter.MaxSpellSlots &&
             Math.Abs(camp.ResidentTimeHours - beforeRest - 8) < .01 && !Journey.Load(camp.SaveGame()).LongRest(),
