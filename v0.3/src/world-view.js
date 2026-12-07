@@ -113,6 +113,17 @@ export class WorldView {
       opacity: 0.28,
       depthWrite: false,
     });
+    this.projectGeometry = {
+      stake: new T.BoxGeometry(.052, .34, .052),
+      timber: new T.BoxGeometry(.32, .066, .085),
+      stone: new T.DodecahedronGeometry(.087),
+      rope: new T.TorusGeometry(.072, .016, 5, 12),
+      sleeper: new T.BoxGeometry(.47, .052, .102),
+    };
+    this.projectMaterials = Object.fromEntries(
+      Object.entries({ stake: 'WoodLight', timber: 'Wood', stone: 'Stone', rope: 'WoodLight', sleeper: 'WoodDark' })
+        .map(([part, color]) => [part, new T.MeshLambertMaterial({ color: pigment(color) })]),
+    );
     this.planBorderMaterial = new T.LineBasicMaterial({
       color: pigment('Foam'),
       transparent: true,
@@ -208,13 +219,15 @@ export class WorldView {
     if (stump) group.add(stump);
     if (!isNode) this.fitStructure(model);
     const border = data.project ? this.showProjectPlan(model, data) : null;
+    const worksite = data.project ? this.makeWorksite(data, group.position.y, group.rotation.y) : null;
+    if (worksite) group.add(worksite.group);
     const proxy = new T.Mesh(this.proxyGeometry, this.proxyMaterial);
     proxy.userData[isNode ? 'nodeId' : 'placementId'] = data.id;
     proxy.userData.worldX = data.x;
     proxy.userData.worldZ = data.z;
     proxy.visible = false;
     this.scene.add(group, proxy);
-    const entry = { group, model, stump, stumpBase, rootBed, border, proxy, data, cut: 0, target: 0, contact: 0, motion: null };
+    const entry = { group, model, stump, stumpBase, rootBed, border, worksite, proxy, data, cut: 0, target: 0, contact: 0, motion: null };
     this.update(entry, true);
     return entry;
   }
@@ -236,6 +249,42 @@ export class WorldView {
     border.renderOrder = 2;
     this.scene.add(border);
     return border;
+  }
+
+  makeWorksite(data, groundY, yaw) {
+    const group = new T.Group();
+    const part = (kind, x, z, lift, angle = 0) => {
+      const cos = Math.cos(yaw), sin = Math.sin(yaw);
+      const ground = this.core.Height(data.x + x * cos + z * sin, data.z - x * sin + z * cos);
+      const mesh = new T.Mesh(this.projectGeometry[kind], this.projectMaterials[kind]);
+      mesh.position.set(x, ground - groundY + lift, z);
+      mesh.rotation.y = angle;
+      group.add(mesh);
+      return mesh;
+    };
+    part('stake', -.52, .29, .11, -.14);
+    part('stake', .52, -.29, .11, .27);
+    const stock = {
+      wood: Array.from({ length: 4 }, (_, i) => part('timber', -.38, .10 - (i % 2) * .10,
+        .034 + Math.floor(i / 2) * .067, i % 2 ? .12 : -.09)),
+      stone: Array.from({ length: 3 }, (_, i) => part('stone', .34 + (i % 2) * .14,
+        .24 - Math.floor(i / 2) * .13, .053, .38 * i)),
+      rope: [part('rope', -.33, .27, .021)],
+    };
+    stock.rope[0].rotation.x = -Math.PI / 2;
+    const sleepers = Array.from({ length: data.workRequired - 1 }, (_, i) =>
+      part('sleeper', 0, -.21 + .42 * i / data.workRequired, .027));
+    const worksite = { group, stock, sleepers };
+    this.updateWorksite(worksite, data);
+    return worksite;
+  }
+
+  updateWorksite({ stock, sleepers }, data) {
+    for (const [id, props] of Object.entries(stock)) {
+      const count = data.delivered.find(item => item.id === id)?.count ?? 0;
+      props.forEach((prop, index) => { prop.visible = index < count; });
+    }
+    sleepers.forEach((prop, index) => { prop.visible = index < data.workDone; });
   }
 
   update(entry, immediate, previous) {
@@ -396,6 +445,7 @@ export class WorldView {
           const changed = old.remaining !== data.remaining || old.stage !== data.stage;
           previous.data = data;
           if (changed || immediate) this.update(previous, immediate, old);
+          if (previous.worksite) this.updateWorksite(previous.worksite, data);
         }
       }
     }

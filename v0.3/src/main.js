@@ -1843,6 +1843,16 @@ async function open() {
       get previewedCombatRoute() { return view.combatRoute.visible ? view.combatRoute.geometry.attributes.position.count : 0; },
       get combatEffects() { return view.combatEffects.snapshot; },
       get selected() { return targetKey(selected); },
+      worksite(id) {
+        const site = view.world.entries.get('placement:' + id)?.worksite;
+        if (!site) return null;
+        return {
+          timber: site.stock.wood.filter(prop => prop.visible).length,
+          stone: site.stock.stone.filter(prop => prop.visible).length,
+          rope: site.stock.rope.filter(prop => prop.visible).length,
+          sleepers: site.sleepers.filter(prop => prop.visible).length,
+        };
+      },
       tilePlacement(recipe, x, z, rotation = 0) {
         return JSON.parse(core.CheckPlacement(recipe, x, z, rotation));
       },
