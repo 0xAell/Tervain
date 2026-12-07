@@ -382,7 +382,8 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     open({ site, speaker, guidance, checkResult }) {
       const writing = residents[site];
       const state = writing && onResidentAction ? getResidentState?.(site) : null;
-      const greeting = residentViolence(state) ?? (state?.claimExposed ? 'claim-exposed' :
+      const greeting = residentViolence(state) ?? (state?.theftUnsettled ? 'theft-unsettled' :
+        state?.claimExposed ? 'claim-exposed' :
         state?.knowsCharmed ? 'charm-remembered' : state?.charmed ? 'charm-active' : state?.status);
       const responseKey = writing?.responses[state?.status] ? state.status : greeting;
       const written = writing?.violence[responseKey];

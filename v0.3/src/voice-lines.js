@@ -31,7 +31,7 @@ const guidance = {
   },
 };
 
-const writtenOnly = new Set(['property-taken', 'unconscious', 'dead']);
+const writtenOnly = new Set(['property-taken', 'unconscious', 'dead', 'theft-unsettled', 'apology-heard']);
 
 const travelerPhrasing = {
   5: {

@@ -20,7 +20,7 @@ public sealed record SavedResidents(uint RandomState = 0, SavedResidentSocial[] 
 internal sealed record ResidentSocialView(int Site, string Disposition, int Trust, bool Charmed, string Status,
     bool HasProperty, string Property, string[] Actions, bool KnowsCharmed, int SpellSlots,
     double CharmExpiresInHours, double RecoveryInHours, bool Assaulted, bool ClaimExposed, double ClaimVerifyInHours,
-    bool WitnessedAssault, bool CrossingOpen, string ViolenceMemory, bool WitnessedKilling);
+    bool WitnessedAssault, bool CrossingOpen, string ViolenceMemory, bool WitnessedKilling, bool TheftUnsettled);
 
 internal sealed record ResidentSocialResult(string Code, ResidentSocialView State, SavedResidentRoll Roll = null, bool Close = false);
 
@@ -173,7 +173,8 @@ public sealed partial class Journey
             resident.Property, ResidentOptions(resident).ToArray(), resident.KnowsCharmed, SharedSpellSlots,
             Math.Max(0, resident.CharmUntil - ResidentTimeHours), Math.Max(0, resident.RecoverAt - ResidentTimeHours),
             resident.Assaulted, resident.ClaimExposed, Math.Max(0, resident.VerifyClaimAt - ResidentTimeHours),
-            resident.WitnessedAssault, Bell, resident.ViolenceMemory, resident.WitnessedOutcome == KillingWitnessed);
+            resident.WitnessedAssault, Bell, resident.ViolenceMemory, resident.WitnessedOutcome == KillingWitnessed,
+            TheftComplaint(resident.Site) is { Settled: false });
     }
 
     public string ReadResidentSocial(int site)
@@ -287,6 +288,11 @@ public sealed partial class Journey
                 return Reply(underThreat ? "property-returned-under-threat" : "property-returned");
             case "apologize":
                 resident.Apologized = true;
+                if (TheftComplaint(site) is { Settled: false })
+                {
+                    Changed();
+                    return Reply("apology-heard");
+                }
                 if (TheftComplaint(site) != null) RepairTrustAfterTheft(resident);
                 else ChangeResidentTrust(resident, 1);
                 Dirty = true;
