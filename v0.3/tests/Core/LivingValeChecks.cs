@@ -409,8 +409,18 @@ internal static class LivingValeChecks
             "after reload Ruth eats the offered loaf and stays relieved for the day");
         var rescuedWagon = Snapshot(At(18));
         rescuedWagon = rescuedWagon with { Town = rescuedWagon.Town with { WagonFreed = true, WagonGrainDay = 1 } };
-        var grainDelivery = Advance(Restore(rescuedWagon), 24 + 7.4);
+        var pickup = Actor(Read(Advance(Restore(rescuedWagon), 24 + 7 + 14d / 60)), "baker");
+        var hauling = Advance(Restore(rescuedWagon), 24 + 7 + 19d / 60);
+        var carrier = Actor(Read(hauling), "baker");
+        check(pickup is { Activity: "Lifting the grain off the wagon", Moving: false, CarryCount: 0 } &&
+            carrier is { Moving: true, Carry: "grain", CarryCount: 2 } &&
+            Math.Abs(carrier.X - pickup.X) + Math.Abs(carrier.Z - pickup.Z) > .5,
+            "Merrit loads at the wagon and walks toward the oven visibly carrying grain");
+        var grainDelivery = Advance(hauling, 24 + 7.4);
         var morningGrain = Read(grainDelivery);
+        check(Actor(morningGrain, "baker") is { Moving: false, CarryCount: 0 } unloaded &&
+            unloaded.Activity.Contains("grain bin") && unloaded.Z < carrier.Z,
+            "after a reload and delivery Merrit sets the sack down at the oven");
         var ordinaryGrain = Read(Advance(At(18), 24 + 7.4));
         check(morningGrain.Grain == ordinaryGrain.Grain + 2 &&
             morningGrain.Events.Count(e => e.Kind == "wagon-grain" && e.Quantity == 2) == 1,

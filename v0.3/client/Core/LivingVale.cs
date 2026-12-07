@@ -196,6 +196,19 @@ public sealed partial class Journey
         21 * 60 + 2, new(10.0f, -4.85f), "Listening for the household names on Bell Night");
     static readonly Stop[] BellNightMerrit = BellNightRoute(Local.Baker, 19 * 60 + 21, 20 * 60 + 25,
         21 * 60 + 9, new(10.25f, -3.8f), "Keeping the oven household’s place on Bell Night");
+    static Stop[] WagonGrainRoute(Stop[] baker) =>
+    [
+        .. baker.TakeWhile(stop => stop.Minute < 7 * 60 + 3),
+        At(7,3,-14.35f,-2.35f,"Going to collect the salvaged grain"),
+        At(7,13,-15.7f,1.55f,"Lifting the grain off the wagon",faceSite:WagonSite),
+        At(7,15,-15.7f,1.55f,"Carrying salvaged grain to the oven",carry:"grain",count:2),
+        new(FreightDelivery, new(-14.35f,-2.35f),"Emptying the wagon sack into the oven’s grain bin",FacePoint:CommonOven),
+        .. baker.SkipWhile(stop => stop.Minute <= FreightDelivery),
+    ];
+
+    static readonly Stop[] WagonGrainMerrit = WagonGrainRoute(LivingPeople[(int)Local.Baker].Stops);
+    static readonly Stop[] WagonGrainBellNightMerrit = WagonGrainRoute(BellNightMerrit);
+
     static readonly Stop[] BellNightPip = BellNightRoute(Local.Child, 19 * 60 + 26, 20 * 60 + 27,
         21 * 60 + 7, new(11.0f, -4.9f), "Calling the household names on Bell Night");
 
@@ -555,7 +568,7 @@ public sealed partial class Journey
                     if (rescued > 0)
                         AddMarketEvent(minute, "wagon-grain", Local.Baker, "grain", rescued,
                             $"Merrit receives {rescued} salvaged grain from the wagon you freed.");
-                    town = town with { WagonGrainDay = -1 };
+                    town = town with { WagonGrainDay = -1, WagonGrainUnloadedDay = day };
                     Changed();
                 }
                 int imported = Math.Min(StockLimit - livingGrain, AssemblyGrain(day));
@@ -872,10 +885,13 @@ public sealed partial class Journey
     ValeLivingActor LivingActor(Local local, int day, double minute)
     {
         var person = LivingPeople[(int)local];
+        bool bellNight = AwaitingCoda || day == bellNightDay;
+        bool wagonGrain = town.WagonFreed && (town.WagonGrainDay == day || town.WagonGrainUnloadedDay == day);
         var stops = local switch
         {
             Local.Trader when AwaitingCoda || day == bellNightDay => BellNightNella,
-            Local.Baker when AwaitingCoda || day == bellNightDay => BellNightMerrit,
+            Local.Baker when wagonGrain => bellNight ? WagonGrainBellNightMerrit : WagonGrainMerrit,
+            Local.Baker when bellNight => BellNightMerrit,
             Local.Child when AwaitingCoda || day == bellNightDay => BellNightPip,
             Local.Pilgrim when Bell && day > livingCrossingDay => EastPilgrim,
             Local.Guard when complaintWatchDay == day => GuardAfterViolence,

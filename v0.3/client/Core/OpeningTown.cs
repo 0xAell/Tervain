@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 namespace Tervain;
 
 public sealed record SavedOpeningTown(bool Briefed = false, bool DispatchRecovered = false,
-    bool DispatchReturned = false, bool LandingLit = false, bool WagonFreed = false, bool WaystationReached = false, int WagonGrainDay = -1);
+    bool DispatchReturned = false, bool LandingLit = false, bool WagonFreed = false, bool WaystationReached = false, int WagonGrainDay = -1, int WagonGrainUnloadedDay = -1);
 
 internal sealed record TownObjectiveView(int Site, string Title, string Detail, TownSupplyView[] CrossingSupplies = null, bool HandCraft = false);
 internal sealed record TownSupplyView(string Name, int InPack, int Required);
