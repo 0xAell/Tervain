@@ -334,6 +334,11 @@ function start(fresh = false) {
 }
 function surfaceAt(point) { return footSurface(core, point); }
 
+function travelerFootSurface(state) {
+  const { x, z } = view.bootContact(state);
+  return surfaceAt({ x, z, built: state.built, room: state.room });
+}
+
 function worldSoundAt(point) {
   const dx = point.x - state.x, dz = point.z - state.z;
   return {
@@ -1627,7 +1632,7 @@ function frame(now) {
       const { kind, energy, x, z } = view.wadingEvent;
       sound.wade(kind, energy, worldSoundAt({ x, z }).pan * 2);
     }
-    if (playing) sound.footfall(state, view.hero.userData, view.wading.wet || !!view.wadingEvent, surfaceAt);
+    if (playing) sound.footfall(state, view.hero.userData, view.wading.wet || !!view.wadingEvent, travelerFootSurface);
   }
   livingBubbles?.update(now, {
     visible: playing && !paused && state.room < 0 && !encounter && !dialoguePanel.active &&

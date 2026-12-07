@@ -1627,6 +1627,13 @@ export class ValeScene {
     }
   }
 
+  bootContact(state) {
+    const spot = this.dustAnchor.set(state.x, state.ground, state.z);
+    const foot = this.hero.userData.footContact;
+    if (foot != null) this.wading.feet[1 - foot]?.getWorldPosition(spot);
+    return spot;
+  }
+
   updateFootDust(state, dt, playing) {
     if (this.river.reduced.matches) {
       for (const puff of this.footDust) { puff.age = puff.duration; puff.mesh.visible = false; }
@@ -1634,11 +1641,9 @@ export class ValeScene {
     }
     const contact = this.hero.userData.footContact;
     if (playing && contact != null && state.speed > 2.6 && !this.wading.wet && !this.wadingEvent) {
-      const surface = footSurface(this.core, state);
+      const spot = this.bootContact(state);
+      const surface = footSurface(this.core, { x: spot.x, z: spot.z, built: state.built, room: state.room });
       if (surface === 'earth' || surface === 'stone') {
-        const boot = this.wading.feet[1 - contact];
-        const spot = this.dustAnchor.set(state.x, state.ground, state.z);
-        if (boot) boot.getWorldPosition(spot);
         const puff = this.footDust[this.dustCursor++ % this.footDust.length];
         const backX = -Math.sin(state.facing), backZ = -Math.cos(state.facing);
         puff.age = 0;
