@@ -23,6 +23,11 @@ function contextualCue(actor, life) {
       return life?.tradeRestriction ? 'trade-held' : life?.marketOpen && life.vendorAtCounter === false ? 'setting-up' : null;
     case 'wayfarer':
       return actor.condition === 'Relieved' ? 'loaf-received' : actor.condition === 'Hungry' ? 'loaf-missed' : null;
+    case 'guard':
+      if (life?.tradeRestriction) return 'complaint-open';
+      if (actor.condition === 'On the notice watch') return 'watch-finishing';
+      if (/missing loaf/i.test(actor.activity)) return 'loaf-investigation';
+      return null;
     case 'child':
       return actor.carry === 'bread' ? 'house-loaf' : null;
     case 'herbalist':

@@ -907,6 +907,7 @@ public sealed partial class Journey
             Local.Pilgrim when livingEvents.Any(action => action.Kind == "fraud" && action.Minute / MinutesPerDay == day) => "Troubled",
             Local.Hunter when HunterCatch(day) == 0 => "Empty-handed",
             Local.Priest when stops == PriestAfterLoss && minute >= 11 * 60 + 37 => "In mourning",
+            Local.Guard when stops == GuardAfterViolence && minute is >= 380 and < 730 => "On the notice watch",
             Local.Weaver when DayChoice(day, 27, 7) == 0 => "Aching hands",
             Local.Herbalist when HerbalistHasFever(day) => "Feverish",
             Local.Baker when livingFuel == 0 => "Out of oven fuel",

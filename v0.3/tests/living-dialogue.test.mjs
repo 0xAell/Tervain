@@ -91,3 +91,12 @@ test('Westbank conversations distinguish pending, completed, and missed market h
   assert.match(neighborExchange(nella, sorel, { ...atCounter, events: [delivery] })[1][1], /pennies/);
   assert.match(neighborExchange(nella, sorel, { ...atCounter, hours: 37.4, events: [delivery] })[0][1], /hold these/);
 });
+
+
+test('Ossa distinguishes the complaint itself from the shift he finishes after it clears', () => {
+  const guard = { id: 'guard', activity: 'Walking the notice lane on watch', condition: 'On the notice watch' };
+  assert.match(villagerReply(guard, { ...baseLife, tradeRestriction: 'Trade withheld' }), /Read the notice board/);
+  assert.match(villagerReply(guard, baseLife), /finish this round/);
+  assert.match(villagerReply({ ...guard, condition: 'Watchful', activity: 'Checking the stall after the missing loaf' }, baseLife),
+    /Someone lifted an oat loaf/);
+});

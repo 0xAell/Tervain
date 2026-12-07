@@ -101,3 +101,11 @@ test('every authored neighbor exchange has a recording for each speaker and outc
   }
   assert.equal(played.size, 39);
 });
+
+
+test('Ossa’s generic recorded patrol greeting does not replace a contextual reply', () => {
+  const guard = { id: 'guard', visible: true, activity: 'Watching the market lane', condition: 'Watchful' };
+  assert.equal(livingLine(guard, undefined, '', { hour: 8 }, true).cue, 'patrol');
+  assert.equal(livingLine(guard, undefined, '', { hour: 8, tradeRestriction: 'Trade withheld' }, true), null);
+  assert.equal(livingLine({ ...guard, condition: 'On the notice watch' }, undefined, '', { hour: 8 }, true), null);
+});

@@ -56,7 +56,8 @@ export function villagerReply(actor, life, state = {}) {
       if (actor.carry === 'rabbit') return 'Clean morning along the alder edge. These are for Nella’s hooks. Best get them out of the sun.';
       return 'Alder commonwood’s quiet today. If you’re facing armored steel at the bridge, keep your eyes on their footwork.';
     case 'guard':
-      if (/complaints/i.test(actor.activity)) return 'There’s an open complaint pinned on that board. I ask twice before laying hands on anyone—don’t make me ask three times.';
+      if (life?.tradeRestriction) return 'The complaint’s with the households now. Read the notice board to see what’s recorded and whether there’s restitution you can make.';
+      if (actor.condition === 'On the notice watch') return 'The board’s clear of that complaint. I’ll finish this round, then the lane can go back to its ordinary watch.';
       if (/missing loaf/i.test(actor.activity)) return 'Someone lifted an oat loaf off Nella’s counter after dark. Hungry hands, likely, but I still walk the lane at dawn.';
       if (hour >= 18 || hour < 6) return 'Keep near the lanterns after dusk. The ferry road’s calm enough, though the old river sheds draw strays.';
       if (bell) return 'Bridge is sound and the bell’s rung. That’ll ease tempers on both banks before sundown.';
