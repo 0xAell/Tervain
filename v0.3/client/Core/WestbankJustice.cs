@@ -77,6 +77,21 @@ public sealed partial class Journey
             HasWestbankJusticeNotice ? "active" : "complete");
     }
 
+    internal void GuideWestbankRecord()
+    {
+        if (IsIndoors || CombatLocked || HeldResidentSite >= 0 || !HasWestbankJusticeNotice) return;
+        var board = Vale.Sites[NoticeSite];
+        if (Vale.InReach(Player, board.At, board.Reach, Built, Blocks)) return;
+        var path = nav.Approach(Player, board.At, board.Reach, Built, TravelBlocks);
+        if (path.Count == 0)
+        {
+            Say("hint", "The Westbank notice board is out of reach from here.");
+            return;
+        }
+        Cancel();
+        route = path;
+    }
+
     bool VisitWestbankJusticeNotice()
     {
         if (!HasWestbankJusticeNotice) return false;

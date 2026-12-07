@@ -23,6 +23,7 @@
 #market-clock { color: var(--vale-muted); font: .79rem/1.35 system-ui, sans-serif; margin: .05rem 0 .18rem; }
 #market-wallet { color: var(--vale-muted); font-size: .82rem; margin: 0 0 .4rem; }
 #market-restriction { color: var(--vale-hostile); font: 600 .82rem/1.35 system-ui, sans-serif; margin: 0 0 .45rem; }
+#market-record { margin-block-end: .45rem; }
 #market-stock, #market-trade { padding: 0; margin: 0; list-style: none; }
 #market-stock li { display: grid; align-items: center; gap: .15rem .5rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); border-top: 1px solid var(--vale-glass-line); padding: .34rem 0; }
 #market-stock li > strong, #market-stock li > span { grid-column: 1; }

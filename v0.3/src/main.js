@@ -1009,7 +1009,13 @@ el('objective').onclick = () => {
     closeDialogue();
     campaignPanel.close();
     clearTarget();
-    core.Visit(site);
+    if (trackedJob === 'westbank-justice') {
+      if (state.room >= 0) message('Leave shelter to reach the Westbank notice board.', 'hint');
+      else {
+        core.GuideWestbankRecord();
+        selectTarget({ site });
+      }
+    } else core.Visit(site);
   }
 };
 el('pack-toggle').addEventListener('click', () => {
@@ -1628,6 +1634,10 @@ async function open() {
       state = unpackState(core.State());
       refreshLiving(true, true);
       save();
+    },
+    trackRecord() {
+      storeTownPin('westbank-justice');
+      refreshHud();
     },
     onClose() { if (!paused) el('world').focus({ preventScroll: true }); },
   });

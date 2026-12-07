@@ -303,7 +303,7 @@ async function checkMarketRestitution() {
     await page.addInitScript(() => {
       const key = 'tervain:0.3:reed-crossing:1';
       if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
-        Version: 9, X: -12.25, Z: 2.5, Hp: 8, Town: { Briefed: true },
+        Version: 9, X: -14.25, Z: 2.75, Hp: 8, Town: { Briefed: true },
         ResidentClock: { Hours: 7.85, LastLongRest: -100, Locations: [] },
         World: { Inventory: [{ Id: 'wood', Count: 9 }, { Id: 'stone', Count: 2 }] },
         Residents: { Reports: [{ Victim: 6, Reporter: 6, Crime: 'assault', ReportAt: 7, Filed: true }] },
@@ -349,8 +349,14 @@ async function checkMarketRestitution() {
     });
     assert.ok(layout.scroll > 0 && layout.fixed && layout.fits, 'Market stock scrolls inside a compact panel with a fixed summary and footer');
     await page.setViewportSize({ width: 1120, height: 700 });
-    await stall.getByRole('button', { name: 'Close market' }).click();
-    await follow('The Westbank record');
+    await stall.getByRole('button', { name: 'Track Westbank record' }).click();
+    await stall.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => tervainQA.guide?.site === 7);
+    await page.locator('#objective').click();
+    await page.waitForFunction(() => tervainQA.state.planned > 0);
+    await page.waitForFunction(() => tervainQA.state.planned === 0);
+    assert.equal(await page.evaluate(() => tervainQA.world.inventory.find(row => row.id === 'stone')?.count), 2);
+    await page.locator('#target-action').filter({ hasText: 'Make restitution' }).click();
     await page.waitForFunction(() => tervainQA.town.jobs.find(job => job.id === 'westbank-justice')?.status === 'complete',
       null, { timeout: routeTimeout });
     await follow('Westbank market');

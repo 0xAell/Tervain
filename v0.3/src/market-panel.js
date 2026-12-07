@@ -6,13 +6,14 @@ export function marketTime(minutes) {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
-export function createMarketPanel(host, { barter, wait, onClose }) {
+export function createMarketPanel(host, { barter, wait, trackRecord, onClose }) {
   const panel = document.createElement('dialog');
   panel.id = 'market-panel';
   panel.setAttribute('aria-labelledby', 'market-title');
   panel.innerHTML = `<header><h2 id="market-title">Westbank market</h2><button type="button" data-market-close aria-label="Close market">Close</button></header>
     <div class="market-summary">
       <p id="market-clock"></p><p id="market-wallet"></p><p id="market-restriction" role="status" hidden></p>
+      <button type="button" id="market-record" data-action-tone="record" hidden>Track Westbank record</button>
     </div><div class="market-content">
       <ul id="market-stock" aria-label="Market stock"></ul>
       <details><summary>Today’s trade</summary><p id="market-oven"></p><ul id="market-trade"></ul></details>
@@ -28,6 +29,7 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
   const receipt = panel.querySelector('#market-receipt');
   let untilOpen = false;
   const restriction = panel.querySelector('#market-restriction');
+  const record = panel.querySelector('#market-record');
   const rows = new Map();
   let previous = '';
 
@@ -48,6 +50,7 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
     const notice = town.tradeRestriction || (town.marketOpen && !town.vendorAtCounter ? 'Nella is on her way to the counter.' : '');
     if (restriction.textContent !== notice) restriction.textContent = notice;
     restriction.hidden = !notice;
+    record.hidden = !town.tradeRestriction;
     const recent = town.events.filter(event => Math.floor(event.hour / 24) === Math.floor(town.hours / 24)).slice(-4).reverse();
     const signature = JSON.stringify([town.goods, recent, town.fuel, town.grain, town.waterSupply]);
     if (signature === previous) return;
@@ -103,6 +106,7 @@ export function createMarketPanel(host, { barter, wait, onClose }) {
     onClose();
   }
   dismiss.onclick = close;
+  record.onclick = () => { close(); trackRecord(); };
   waitButton.onclick = () => {
     receipt.textContent = '';
     wait(untilOpen);
