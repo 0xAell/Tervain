@@ -38,3 +38,27 @@ test('a startled squirrel moves away around scenery, then returns without a posi
   assert.equal(world.wildlife.find(animal => animal.habitat.id === 'orchard-squirrel').detour, null);
   assert.notEqual(squirrel().activity, 'startled');
 });
+
+test('a dog keeps its footing and steers around a structure placed on an existing route', () => {
+  const obstacle = { x: -6.86, z: 1.70, radius: .28 };
+  let occupied = false;
+  const clearance = (x, z) => Math.hypot(x - obstacle.x, z - obstacle.z) >= obstacle.radius;
+  const core = { WaterDepth: () => 0, Height: () => 0, WildlifeClear: (x, z) => !occupied || clearance(x, z) };
+  const world = new ValeWildlife(new Scene(), core);
+  world.wildlife.find(animal => animal.habitat.id === 'landing-dog').clock = 0;
+  const player = { x: -8, z: 3.7, speed: 0 };
+  const dog = () => world.snapshot.find(animal => animal.id === 'landing-dog');
+  world.frame(0, 8, player);
+  let last = dog();
+  occupied = true;
+  let passed = false;
+  for (let i = 1; i < 150; i++) {
+    world.frame(i / 60, 8, player);
+    const current = dog();
+    assert.ok(clearance(current.x, current.z), 'the dog never enters the new footprint');
+    assert.ok(Math.hypot(current.x - last.x, current.z - last.z) <= .021);
+    if (current.x > obstacle.x + obstacle.radius) passed = true;
+    last = current;
+  }
+  assert.equal(passed, true, 'the dog finds a route around the footprint');
+});

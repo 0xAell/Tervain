@@ -81,6 +81,7 @@ public static partial class Bridge
         game.SetFreightFootprint(new((float)x, (float)z), (float)yaw, present);
     [JSExport] public static bool FreightAt(double x, double z) => game.FreightAt(new((float)x, (float)z));
     [JSExport] public static double LivingSurface(double x, double z) => game.LivingSurface(new((float)x, (float)z));
+    [JSExport] public static bool WildlifeClear(double x, double z) => game.WildlifeClear(new((float)x, (float)z));
     [JSExport] public static double LivingStep(double x, double z, double toX, double toZ) =>
         game.LivingStep(new((float)x, (float)z), new((float)toX, (float)toZ));
     [JSExport] public static double[] LivingDetour(double x, double z, double toX, double toZ) =>

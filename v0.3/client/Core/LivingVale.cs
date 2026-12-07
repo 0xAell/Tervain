@@ -742,6 +742,8 @@ public sealed partial class Journey
     bool LivingBlocks(Vector2 point) => Blocks(point) || MathF.Abs(point.X - LivingMarket.X) < 4.5f
         && MathF.Abs(point.Y - LivingMarket.Y) < 3 && !Vale.HasFixtureClearance(point, .36f);
 
+    internal bool WildlifeClear(Vector2 point) => !Blocks(point) && Vale.HasFixtureClearance(point, .10f);
+
     internal float LivingStep(Vector2 from, Vector2 to) => Vale.Segment(from, to, Built, LivingBlocks)
         ? Vale.Surface(to, Built) : float.NaN;
 

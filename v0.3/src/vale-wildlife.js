@@ -339,6 +339,47 @@ function yieldToTraveler(animal, sample, player, elapsed) {
   return { ...animal.detour, moving: step > 0 };
 }
 
+function followOpenLane(animal, sample, elapsed) {
+  const previous = animal.lastFooting;
+  if (!previous || !animal.free(previous.x, previous.z)) {
+    animal.routeBend = null;
+    const open = nearOpen([sample.x, sample.z], animal.free);
+    return open ? { ...sample, x: open[0], z: open[1] } : null;
+  }
+  const from = [previous.x, previous.z];
+  const goal = [sample.x, sample.z];
+  const pace = sample.startled ? Math.max(.95, animal.habitat.speed * 1.55) : animal.habitat.speed;
+  const step = pace * elapsed;
+  if (animal.routeBend && Math.hypot(animal.routeBend[0] - previous.x, animal.routeBend[1] - previous.z) <= step)
+    animal.routeBend = null;
+  const direct = !animal.routeBend && hasLane(from, goal, animal.free);
+  if (!animal.routeBend && !direct) {
+    const heading = Math.atan2(sample.x - previous.x, sample.z - previous.z);
+    const goalOpen = animal.free(...goal);
+    search: for (const reach of [.40, .68, 1.02]) {
+      for (const turn of [.68, -.68, 1.13, -1.13, 1.65, -1.65, 2.1, -2.1]) {
+        const yaw = heading + turn;
+        const bend = [previous.x + reach * Math.sin(yaw), previous.z + reach * Math.cos(yaw)];
+        if (hasLane(from, bend, animal.free) && (!goalOpen || hasLane(bend, goal, animal.free))) {
+          animal.routeBend = bend;
+          break search;
+        }
+      }
+    }
+  }
+  const target = animal.routeBend ?? goal;
+  const dx = target[0] - previous.x, dz = target[1] - previous.z;
+  const distance = Math.hypot(dx, dz);
+  if (direct && distance <= step + .001) return sample;
+  if (step > .001 && distance > .001) {
+    const t = Math.min(1, step / distance);
+    const x = previous.x + dx * t, z = previous.z + dz * t;
+    if (direct || hasLane(from, [x, z], animal.free)) return { ...sample, x, z, yaw: Math.atan2(dx, dz), moving: true };
+    animal.routeBend = null;
+  }
+  return { ...sample, x: previous.x, z: previous.z, yaw: previous.yaw, moving: false };
+}
+
 function flight(t, style) {
   const period = style === 2 ? 54 : 39;
   const phase = positiveMod(t + (style === 2 ? 17 : -style * 1.17), period) / 29;
@@ -362,9 +403,8 @@ export class ValeWildlife {
     const permanent = clearings.filter(({ radius }) => Number.isFinite(radius) && radius > 0);
     for (const [i, habitat] of habitats.entries()) {
       const free = (x, z) => {
-        if (permanent.some(point => Math.hypot(x - point.x, z - point.z) < point.radius + .08)) return false;
-        // The continuous paddock rail occupies the gaps between its render reservations.
-        if (x > -19.1 && x < -13 && Math.abs(z - (-3.3 + .19 * Math.sin((x + 19) / .98))) < .20) return false;
+        if (permanent.some(point => Math.hypot(x - point.x, z - point.z) < point.radius + .08) ||
+            core.WildlifeClear?.(x, z) === false) return false;
         const depth = core.WaterDepth(x, z, false);
         return depth <= (habitat.shore ? .32 : .025);
       };
@@ -399,8 +439,14 @@ export class ValeWildlife {
       let sample = !awake || kind === 'worm' && (crossingTime < 0 || crossingTime >= route.length) ? null
         : kind === 'bird' ? flight(animal.clock + (habitat.style === 1 ? -2.63 : 0), habitat.style)
         : sampleRoute(route, kind === 'worm' ? crossingTime : animal.clock);
-      if (!sample) animal.detour = null;
-      else if (playing) sample = yieldToTraveler(animal, sample, player, elapsed);
+      if (!sample) {
+        animal.detour = null;
+        animal.lastFooting = animal.routeBend = null;
+      } else if (kind !== 'bird') {
+        if (playing) sample = yieldToTraveler(animal, sample, player, elapsed);
+        sample = followOpenLane(animal, sample, elapsed);
+        if (sample) animal.lastFooting = sample;
+      }
       if (nightPet && sample && !sample.moving) animal.sleeping = true;
       const resting = !!animal.sleeping;
       const distance = sample ? Math.hypot(sample.x - (player?.x ?? -10), sample.z - (player?.z ?? 3)) : Infinity;
