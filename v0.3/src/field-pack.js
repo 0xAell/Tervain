@@ -2,6 +2,11 @@ import { actionIcon } from './action-icons.js';
 import { projectStatus, resourceCue, structureCue } from './target-ui.js';
 
 const supplyIcons = { wood: 'timber', reeds: 'reeds', rope: 'rope', stone: 'stone', copper: 'ore', herb: 'reeds' };
+const gatheringTools = {
+  hatchet: { icon: 'timber', note: 'Gathers two timber per cut' },
+  pickaxe: { icon: 'ore', note: 'Gathers more stone and mines copper' },
+  sickle: { icon: 'reeds', note: 'Gathers two bundles of rushes or herbs' },
+};
 const itemNotes = {
   wood: 'Timber · Oven fuel & construction',
   reeds: 'River rushes · Rope & thatch',
@@ -21,11 +26,10 @@ const packCategories = [
   { id: 'materials', label: 'Materials' },
   { id: 'gear', label: 'Gear' },
 ];
-function matchesCategory(item, category) {
-  if (category === 'all') return true;
-  if (category === 'provisions') return item.recovery > 0 || item.id === 'rabbit';
-  if (category === 'materials') return !(item.recovery > 0) && item.id !== 'rabbit';
-  return false;
+function itemCategory(item) {
+  if (Object.hasOwn(gatheringTools, item.id)) return 'gear';
+  if (item.recovery > 0 || item.id === 'rabbit') return 'provisions';
+  return 'materials';
 }
 
 function packButton(label, tone, icon) {
@@ -91,7 +95,7 @@ export function fieldPack(core, view, focusWorld) {
       (filter || find('pack-close')).focus({ preventScroll: true });
     }
     bag.hidden = !itemsPage;
-    const shownItems = itemsPage ? data.inventory.filter((item) => item.count > 0 && matchesCategory(item, category)) : [];
+    const shownItems = itemsPage ? data.inventory.filter((item) => item.count > 0 && (category === 'all' || category === itemCategory(item))) : [];
     bag.replaceChildren(...shownItems.map((item) => {
       const row = document.createElement('li');
       const count = document.createElement('strong');
@@ -99,12 +103,14 @@ export function fieldPack(core, view, focusWorld) {
       const info = document.createElement('span');
       info.className = 'pack-item-label';
       info.append(item.name);
-      if (itemNotes[item.id]) {
+      const tool = gatheringTools[item.id];
+      const description = tool?.note ?? itemNotes[item.id];
+      if (description) {
         const note = document.createElement('small');
-        note.textContent = itemNotes[item.id];
+        note.textContent = description;
         info.append(note);
       }
-      row.append(actionIcon(supplyIcons[item.id] ?? (item.recovery ? 'hit-points' : 'craft')), info, count);
+      row.append(actionIcon(tool?.icon ?? supplyIcons[item.id] ?? (item.recovery ? 'hit-points' : 'craft')), info, count);
       if (item.recovery > 0) {
         const verb = item.id === 'dressing' ? 'Apply' : 'Eat';
         const use = packButton(item.canUse ? `${verb} · +${item.healing} HP` : verb, 'recovery', 'hit-points');

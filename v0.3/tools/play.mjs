@@ -175,7 +175,7 @@ async function checkWorkbenchApproach() {
     await page.locator('#field-pack').waitFor({ timeout: routeTimeout });
     assert.equal(await page.evaluate(() => tervainQA.state.planned), 0);
     assert.ok(await page.evaluate(() => Math.hypot(tervainQA.state.x + 8, tervainQA.state.z + 5) <= 2.13));
-    await page.locator('#supplies-toggle').click();
+    assert.equal(await page.locator('#supplies-toggle').getAttribute('aria-pressed'), 'true');
     const rope = page.locator('[data-recipe="rope"]');
     assert.equal(await rope.isDisabled(), true);
     assert.match(await rope.textContent(), /0\/1 Rushes/);
@@ -1067,7 +1067,10 @@ async function checkPackProvisionPreview() {
     monitor(page);
     await page.addInitScript(() => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
       Version: 9, X: -8, Z: -4.9, Hp: 11,
-      World: { Inventory: [{ Id: 'bread', Count: 2 }] },
+      World: { Inventory: [
+        { Id: 'bread', Count: 2 }, { Id: 'stone', Count: 1 },
+        { Id: 'hatchet', Count: 1 }, { Id: 'pickaxe', Count: 1 }, { Id: 'sickle', Count: 1 },
+      ] },
     })));
     await page.goto(base.href);
     await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
@@ -1075,7 +1078,15 @@ async function checkPackProvisionPreview() {
     assert.equal(await page.locator('#items-toggle').getAttribute('aria-pressed'), 'true');
     await page.locator('#field-recipes').waitFor({ state: 'hidden' });
     await page.locator('[data-pack-category="gear"]').click();
-    assert.equal(await page.locator('#field-empty').textContent(), 'Nothing in this category.');
+    const items = page.locator('#field-inventory .pack-item-label');
+    await items.filter({ hasText: 'Stone pickaxe' }).waitFor();
+    assert.deepEqual(await items.allTextContents(), [
+      'Stone hatchetGathers two timber per cut',
+      'Stone pickaxeGathers more stone and mines copper',
+      'Copper sickleGathers two bundles of rushes or herbs',
+    ]);
+    await page.locator('[data-pack-category="materials"]').click();
+    assert.deepEqual(await items.allTextContents(), ['StoneCut schist · Footings & hearths']);
     const filter = page.getByRole('button', { name: 'Provisions', exact: true });
     await filter.focus();
     await page.keyboard.press('Enter');

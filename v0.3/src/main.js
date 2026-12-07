@@ -573,7 +573,8 @@ function refreshCombat({ restored = false } = {}) {
   combatStamp = state.combatRevision;
   const previous = encounter;
   encounter = JSON.parse(core.Encounter());
-  pendingRiskyHex = keepTouchRoute(pendingRiskyHex, previous, encounter);
+  const retainedRoute = keepTouchRoute(pendingRiskyHex, previous, encounter);
+  pendingRiskyHex = retainedRoute && { ...retainedRoute, tap: pendingRiskyHex.tap };
   view.setCombatArea(encounter?.cells ?? []);
   view.setCombatRoute(pendingRiskyHex, state);
   if (!restored && previous?.phase === 'active' && encounter?.phase === 'victory')
@@ -1349,11 +1350,16 @@ function usePointer(event, act, press) {
       selectTarget(hit);
       if (act && combatTarget(hit)) core.CombatAction('attack');
     } else if (hit && !targetKey(hit) && encounter.phase === 'active') {
-      const cell = encounter.cells.find(({ q, r }) => q === hit.q && r === hit.r);
+      let cell = encounter.cells.find(({ q, r }) => q === hit.q && r === hit.r);
       if (event.pointerType === 'touch') {
-        const sameHex = cell?.q === pendingRiskyHex?.q && cell?.r === pendingRiskyHex?.r;
+        const tap = { x: event.clientX, y: event.clientY };
+        const previousTap = pendingRiskyHex?.tap;
+        // Confirm the shown route when follow-camera easing moved the hex under the same tap.
+        if (previousTap && Math.hypot(tap.x - previousTap.x, tap.y - previousTap.y) <= 5)
+          cell = pendingRiskyHex;
+        const sameHex = pendingRiskyHex && cell?.q === pendingRiskyHex.q && cell?.r === pendingRiskyHex.r;
         if (cell?.provokes && !sameHex) {
-          pendingRiskyHex = cell;
+          pendingRiskyHex = { ...cell, tap };
           view.setCombatRoute(cell, state);
           combatUI.previewMove(cell, true);
           return;
