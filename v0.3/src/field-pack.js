@@ -115,15 +115,18 @@ export function fieldPack(core, view, focusWorld) {
         const verb = item.id === 'dressing' ? 'Apply' : 'Eat';
         const use = packButton(item.canUse ? `${verb} · +${item.healing} HP` : verb, 'recovery', 'hit-points');
         use.dataset.provision = item.id;
-        use.setAttribute('aria-label', `${verb} ${item.name}`);
+        const healing = item.canUse ? ` · Recover ${item.healing} HP` : '';
+        use.setAttribute('aria-label', `${verb} ${item.name}${healing}`);
         use.disabled = !item.canUse;
-        use.title = item.canUse ? `Recover up to ${item.recovery} HP.` : item.useBlock;
-        if (item.useBlock) {
-          const reason = document.createElement('small');
-          reason.id = `pack-use-${item.id}`;
-          reason.textContent = item.useBlock;
-          info.append(reason);
-          use.setAttribute('aria-describedby', reason.id);
+        const capped = item.canUse && item.healing < item.recovery;
+        const detail = item.useBlock || (capped ? `Only ${item.healing} HP missing.` : '');
+        use.title = item.canUse ? `Recover ${item.healing} HP.` : item.useBlock;
+        if (detail) {
+          const note = document.createElement('small');
+          note.id = `pack-use-${item.id}`;
+          note.textContent = detail;
+          info.append(note);
+          use.setAttribute('aria-describedby', note.id);
         }
         use.onclick = () => core.UseProvision(item.id);
         row.append(use);
@@ -131,7 +134,8 @@ export function fieldPack(core, view, focusWorld) {
       return row;
     }));
     if (focusedProvision) {
-      const button = bag.querySelector(`[data-provision="${CSS.escape(focusedProvision)}"]:enabled`);
+      const button = bag.querySelector(`[data-provision="${CSS.escape(focusedProvision)}"]:enabled`)
+        ?? bag.querySelector('[data-provision]:enabled');
       (button ?? find('pack-close')).focus({ preventScroll: true });
     }
     if (itemsPage && context.ownsPaddedCoat && (category === 'all' || category === 'gear')) {

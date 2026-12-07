@@ -2173,7 +2173,7 @@ try {
   }
   await stall.getByRole('button', { name: 'Close market' }).tap();
   await market.getByRole('button', { name: 'Pack', exact: true }).tap();
-  await market.getByRole('button', { name: 'Eat Oat loaf', exact: true }).tap();
+  await market.getByRole('button', { name: /^Eat Oat loaf · Recover [12] HP$/ }).tap();
   await market.waitForFunction(() => tervainQA.state.health === 10 && !tervainQA.world.inventory.some(row => row.id === 'bread'));
   await market.addInitScript(() => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
     Version: 9, X: -12.25, Z: 2.5, Hp: 12, Town: { Briefed: true },
