@@ -351,3 +351,29 @@ test('river ambience uses one sample-aligned loop and resumes its place after mu
   audio.resumeRiver();
   assert.deepEqual(starts, [[10, 0], [40, 3]]);
 });
+
+test('outdoor footsteps do not swallow market and wildlife cues, and shelter gates new cues', async () => {
+  const { Soundscape } = await import('../src/sound.js');
+  const hits = [];
+  const foot = {}, trade = {}, frog = {};
+  const audio = Object.assign(Object.create(Soundscape.prototype), {
+    ctx: { currentTime: 1 }, playing: true, muted: false, localCues: 0, localFootsteps: 0,
+    localCueTimes: new Map(), recordings: new Map([['step-earth', foot], ['store', trade]]),
+    localRecordings: new Map([['frog', Promise.resolve(frog)]]),
+    playSample: (buffer, options) => hits.push({ buffer, ...options }),
+  });
+  assert.equal(audio.playWorldCue('step-earth', { distance: 3, pan: -.3 }), true);
+  assert.equal(audio.playWorldCue('trade', { distance: 4, pan: .1, delay: .62 }), true);
+  assert.equal(audio.playWorldCue('frog', { distance: 2, pan: .5 }), true);
+  await Promise.resolve();
+  assert.deepEqual(hits.map(hit => hit.buffer), [foot, trade, frog]);
+  assert.equal(hits[1].delay, .62);
+  audio.ctx.currentTime += .24;
+  assert.equal(audio.playWorldCue('step-earth', { distance: 3 }), true);
+  assert.equal(audio.playWorldCue('frog', { distance: 2 }), false);
+  audio.ctx.currentTime += 4;
+  audio.sheltered = true;
+  assert.equal(audio.playWorldCue('trade', { distance: 2 }), false);
+  assert.equal(audio.playWorldCue('step-earth', { distance: 2 }), false);
+  assert.equal(hits.length, 4);
+});

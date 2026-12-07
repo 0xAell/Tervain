@@ -433,8 +433,7 @@ function updateLifeAudio(now) {
   if (!canInteractNearby()) return;
   for (const animal of wildlife) if (now >= nextWildlifeCue) {
     const pos = worldSoundAt(animal);
-    if (pos.distance < 10) {
-      sound.playWorldCue(animal.kind, { ...pos, gain: .84 });
+    if (pos.distance < 10 && sound.playWorldCue(animal.kind, { ...pos, gain: .84 })) {
       nextWildlifeCue = now + 3100;
     }
   }

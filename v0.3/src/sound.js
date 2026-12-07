@@ -480,7 +480,9 @@ export class Soundscape {
     const recording = Object.hasOwn(livingRecordings, kind) ? livingRecordings[kind] : null;
     const footstep = foley?.startsWith('step-');
     const cooldown = footstep ? .23 : foley ? .85 : 3;
-    if (now < (this.nextWorldCue ?? 0) || now < (this.localCueTimes.get(kind) ?? 0)) return false;
+    // Locomotion, trade and wildlife can share a scene without silencing one another.
+    const lane = footstep ? 'footsteps' : foley ? 'contacts' : 'wildlife';
+    if (now < Math.max(this.localCueTimes.get(lane) ?? 0, this.localCueTimes.get(kind) ?? 0)) return false;
     const mix = {
       gain: clamp(gain, 0, 1) * (1 - clamp(distance, 0, 15) / 15) ** 2 * (foley ? .31 : .88),
       pan: Number.isFinite(pan) ? pan : 0,
@@ -524,7 +526,7 @@ export class Soundscape {
       play(this.localRustles.get(kind));
     }
     this.localCueTimes.set(kind, now + cooldown);
-    this.nextWorldCue = now + .18;
+    this.localCueTimes.set(lane, now + (footstep ? .23 : foley ? .18 : .9));
     return true;
   }
   stopWorldBark() {
