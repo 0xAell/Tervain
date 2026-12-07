@@ -299,17 +299,18 @@ public sealed partial class Journey
     int SpellCoverBonus(Vector2 from) =>
         Vale.RangedCoverBonus(from, CombatOpponentPosition, Built, Blocks, eyeHeight: CombatEyeHeight);
 
-    public int PreviewGuidingBoltCover(int q, int r)
+    public int PreviewEnemySpell(int q, int r, string id)
     {
-        if (battle is not { Outcome: DndOutcome.Ongoing }) return -1;
+        if (battle is not { Outcome: DndOutcome.Ongoing } ||
+            DndEncounter.Spells.FirstOrDefault(spell => spell.Id == id && !spell.TargetsSelf) is not { } spell) return -1;
         var hex = new HexCoordinates(q, r);
         var from = hex.Center();
         var target = CombatOpponentPosition;
         if (!HexWorld.InPlayArea(from) || !Vale.CombatLineOfSight(from, target, Built, Blocks, CombatEyeHeight))
             return -1;
-        var bolt = DndEncounter.Spells.First(spell => spell.Spell == DndSpell.GuidingBolt);
-        if (hex.DistanceTo(HexCoordinates.FromPosition(target)) > bolt.RangeHexes) return -2;
-        return SpellCoverBonus(from);
+        int distance = hex.DistanceTo(HexCoordinates.FromPosition(target));
+        if (distance == 0 || distance > spell.RangeHexes) return -2;
+        return spell.Spell == DndSpell.GuidingBolt ? SpellCoverBonus(from) : 0;
     }
 
     bool CastCombatSpell(DndSpellDefinition spell)

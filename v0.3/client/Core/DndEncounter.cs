@@ -95,7 +95,7 @@ public sealed class DndEncounter
 
     internal static readonly IReadOnlyList<DndSpellDefinition> Spells =
     [
-        new(DndSpell.SacredFlame, "sacred-flame", "Sacred Flame", 0, 60 / HexFeet, "1d8 radiant on a failed Dexterity save."),
+        new(DndSpell.SacredFlame, "sacred-flame", "Sacred Flame", 0, 60 / HexFeet, "1d8 radiant on a failed Dexterity save. Cover gives no bonus to this save."),
         new(DndSpell.GuidingBolt, "guiding-bolt", "Guiding Bolt", 1, 120 / HexFeet, "4d6 radiant on a hit. The next attack gains advantage."),
         new(DndSpell.CureWounds, "cure-wounds", "Cure Wounds", 1, 0, "Restore 1d8 + 2 HP to yourself."),
     ];

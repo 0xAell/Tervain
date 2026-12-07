@@ -256,7 +256,7 @@ function contextFor(encounter, playerTurn, move) {
   return Number.isInteger(encounter.strikeChance) ? `${encounter.strikeChance}% chance to hit with your weapon` : '';
 }
 
-export function createCombatUI(root, { act, onInspectEnemy, spellCoverFrom }) {
+export function createCombatUI(root, { act, onInspectEnemy, previewEnemySpell }) {
   const panel = element('section', 'turn-combat');
   panel.id = 'turn-combat';
   panel.setAttribute('aria-label', 'Turn-based combat');
@@ -360,11 +360,13 @@ export function createCombatUI(root, { act, onInspectEnemy, spellCoverFrom }) {
     const playerTurn = displayed.phase === 'active' && displayed.turn === 'player';
     const move = preview && playerTurn && displayed.cells.find(({ q, r }) => q === preview.q && r === preview.r);
     let hint = contextFor(displayed, playerTurn, move);
-    if (move && displayed.player.action && displayed.spellSlots > 0 && !displayed.moving) {
-      const cover = spellCoverFrom(move.q, move.r);
+    if (move && displayed.player.action && !displayed.moving) {
+      const bolt = displayed.spellSlots > 0;
+      const cover = previewEnemySpell(move.q, move.r, bolt ? 'guiding-bolt' : 'sacred-flame');
       const position = cover === -2 ? 'Out of range' : cover < 0 ? 'Line of sight blocked'
+        : !bolt ? 'Dexterity save, no cover bonus'
         : cover > 0 ? `Target has +${cover} AC from cover` : 'Clear shot';
-      hint += ' · Guiding Bolt from there: ' + position;
+      hint += ` · ${bolt ? 'Guiding Bolt' : 'Sacred Flame'} from there: ${position}`;
     }
     if (availableLoot && displayed.phase === 'victory') {
       const supplies = availableLoot.items.map(item => `${item.count} ${item.name}`).join(', ');

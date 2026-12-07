@@ -409,7 +409,7 @@ async function checkTouchReactionPreview() {
     monitor(page);
     await page.addInitScript(() => {
       localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
-        Version: 9, X: 9.21451, Z: -0.84, Hp: 8, Built: true, CombatSeed: 1574,
+        Version: 9, X: 9.21451, Z: -0.84, Hp: 8, Built: true, CombatSeed: 1574, SharedSpellSlots: 0,
       }));
     });
     await page.goto(base.href);
@@ -430,6 +430,7 @@ async function checkTouchReactionPreview() {
     await page.touchscreen.tap(...exposed);
     const confirmation = page.locator('#combat-context').filter({ hasText: 'Tap this hex again to move' });
     await confirmation.waitFor();
+    assert.match(await confirmation.textContent(), /Sacred Flame from there: (Dexterity save, no cover bonus|Line of sight blocked|Out of range)/);
     // A mouse hover left behind on a hybrid device must not replace the touch warning.
     await page.waitForTimeout(200);
     assert.equal(await confirmation.isVisible(), true);

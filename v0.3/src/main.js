@@ -1609,7 +1609,7 @@ async function open() {
     save();
   });
   combatUI = createCombatUI(el('hud'), {
-    spellCoverFrom: (q, r) => core.PreviewGuidingBoltCover(q, r),
+    previewEnemySpell: (q, r, id) => core.PreviewEnemySpell(q, r, id),
     onInspectEnemy() {
       if (encounter?.phase !== 'active') return;
       if (enemyAssessment.visible && combatTarget(selected)) { clearTarget(); return; }
