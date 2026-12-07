@@ -359,6 +359,7 @@ async function checkMarketRestitution() {
     await page.locator('#target-action').filter({ hasText: 'Make restitution' }).click();
     await page.waitForFunction(() => tervainQA.town.jobs.find(job => job.id === 'westbank-justice')?.status === 'complete',
       null, { timeout: routeTimeout });
+    await page.locator('#target-detail').filter({ hasText: 'Mara’s assault complaint was settled for two stone.' }).waitFor();
     await follow('Westbank market');
     await stall.waitFor({ timeout: routeTimeout });
     assert.equal(await restriction.isHidden(), true);

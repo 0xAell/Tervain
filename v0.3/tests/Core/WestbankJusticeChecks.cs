@@ -65,6 +65,22 @@ static class WestbankJusticeChecks
             State(caught, Mara).Disposition == "hostile" &&
             Town(caught).Jobs.Any(job => job is { Id: "westbank-justice", Status: "complete" }),
             "restitution is charged once, stays recorded, and cannot purchase personal forgiveness");
+        var paid = Town(Restore(Capture(caught)));
+        check(paid.Jobs.Single(job => job.Id == "westbank-justice").Detail.Contains("Mara’s attempted-theft complaint was settled for one stone.") &&
+            paid.Sites.Single(site => site.Site == Notice) is { Enabled: true, Action: "Read the Westbank record" },
+            "after reload the board and journal name the paid complaint and the amount");
+        var paidSave = Capture(caught);
+        var mixed = Restore(paidSave with
+        {
+            Residents = paidSave.Residents with
+            {
+                Reports = [.. paidSave.Residents.Reports, new(Torren, Mara, "assault", 2, Filed: true)],
+            },
+        });
+        var mixedRecord = Town(mixed).Jobs.Single(job => job.Id == "westbank-justice");
+        check(mixedRecord.Status == "active" && mixedRecord.Detail.Contains("Compensate Torren") &&
+            mixedRecord.Detail.Contains("Mara’s attempted-theft complaint was settled"),
+            "a second complaint does not hide the earlier payment or imply the new case is settled");
         caught = At(caught, Vale.Sites[Bench].Approach);
         caught.Craft("hatchet");
         Tick(caught, 180);

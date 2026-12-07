@@ -47,7 +47,7 @@ public sealed partial class Journey
 
     internal bool CanUseTownSite(int site) => site is (FateShrineSite or LivingMarketSite) || CanUseCombatTrainingSite(site) || CanUseLifeSite(site) || site switch
     {
-        NoticeSite => !town.Briefed || DispatchDue || HasWestbankJusticeNotice,
+        NoticeSite => !town.Briefed || DispatchDue || HasWestbankRecord,
         DispatchSite => !town.DispatchRecovered,
         LampSite => !town.LandingLit,
         WaystationSite => Bell && !town.WaystationReached,
@@ -69,7 +69,7 @@ public sealed partial class Journey
     string TownSiteDetail(int site) => TownWorkBlock(site) ?? (site switch
     {
         NoticeSite when DispatchDue => "Hang the recovered dispatch where the waystation runners can find it.",
-        NoticeSite when town.Briefed && HasWestbankJusticeNotice => WestbankJusticeDetail,
+        NoticeSite when town.Briefed && HasWestbankRecord => WestbankJusticeDetail,
         NoticeSite when town.Briefed => "The flood broke the span. The grain teams are waiting for the far-bank bell.",
         NoticeSite => "Mara has posted the flood damage and work the grain teams need before the road can open.",
         DispatchSite when town.DispatchRecovered => "The dispatch is off the wet bank.",
@@ -103,7 +103,7 @@ public sealed partial class Journey
         var (action, slot) = site switch
         {
             NoticeSite when DispatchDue => ("Hang the dispatch", "sign"),
-            NoticeSite when town.Briefed && HasWestbankJusticeNotice => (WestbankJusticeAction, "journal"),
+            NoticeSite when town.Briefed && HasWestbankRecord => (WestbankJusticeAction, "journal"),
             NoticeSite => ("Read the notice", "sign"),
             DispatchSite => ("Recover the satchel", "crate"),
             LampSite => ("Relight the marker", "lantern"),

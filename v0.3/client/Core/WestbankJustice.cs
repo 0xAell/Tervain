@@ -22,6 +22,12 @@ public sealed partial class Journey
     bool HasOpenViolenceComplaint => westbankReports.Exists(report => OpenWestbankReport(report) &&
         (report.Crime == WestbankAssault || IsFatalReport(report)));
     bool HasWestbankJusticeNotice => westbankReports.Any(OpenWestbankReport);
+    bool HasWestbankRecord => westbankReports.Any(report => report.Filed);
+
+    string WestbankSettledEntries => string.Join(" ", westbankReports.Where(report => report.Filed && report.Settled)
+        .Select(report => report.Crime == WestbankAssault
+            ? $"{ResidentShortName(report.Victim)}’s assault complaint was settled for two stone."
+            : $"{ResidentShortName(report.Victim)}’s attempted-theft complaint was settled for one stone."));
 
     string WestbankBenchClosedReason => SocialResident(5).Dead
         ? "Torren’s tools are unattended. Build a workbench of your own to make tools."
@@ -62,7 +68,7 @@ public sealed partial class Journey
         get
         {
             var open = westbankReports.Where(OpenWestbankReport).ToArray();
-            if (open.Length == 0) return "The record keeps the original complaint and the restitution paid.";
+            if (open.Length == 0) return WestbankSettledEntries;
             var death = open.FirstOrDefault(IsFatalReport);
             if (death != null && DueRestitution is { } otherComplaint)
                 return DescribeWestbankCrime(death) + " A separate complaint can be settled here. " + DescribeRestitution(otherComplaint);
@@ -72,8 +78,11 @@ public sealed partial class Journey
 
     IEnumerable<TownJobView> WestbankJusticeJobs()
     {
-        if (!westbankReports.Any(report => report.Filed)) yield break;
-        yield return new("westbank-justice", "The Westbank record", WestbankJusticeDetail, NoticeSite,
+        if (!HasWestbankRecord) yield break;
+        string detail = HasWestbankJusticeNotice
+            ? string.Join(" ", new[] { WestbankJusticeDetail, WestbankSettledEntries }.Where(text => text.Length > 0))
+            : WestbankJusticeDetail;
+        yield return new("westbank-justice", "The Westbank record", detail, NoticeSite,
             HasWestbankJusticeNotice ? "active" : "complete");
     }
 
@@ -94,7 +103,7 @@ public sealed partial class Journey
 
     bool VisitWestbankJusticeNotice()
     {
-        if (!HasWestbankJusticeNotice) return false;
+        if (!HasWestbankRecord) return false;
         if (DueRestitution is not { } due)
         {
             Say("hint", WestbankJusticeDetail);
