@@ -40,7 +40,7 @@ public sealed record DndEvent(
     int? SaveDc = null,
     int[] Dice = null,
     int? Healing = null,
-    int? OpposedTotal = null, string AllyId = null, float? OriginX = null, float? OriginZ = null, int? HpLost = null);
+    int? OpposedTotal = null, string AllyId = null, float? OriginX = null, float? OriginZ = null, int? HpLost = null, int CoverBonus = 0);
 
 public sealed record DndBattleSave(
     uint RandomState,
@@ -506,7 +506,7 @@ public sealed class DndEncounter
         Record("guiding-bolt", DndSide.Player,
             $"Traveler casts Guiding Bolt. {DescribeRoll(attack.Roll, attack.Other, attack.Total - SpellAttackBonus)} + {SpellAttackBonus} = {attack.Total} against AC {armor}{(coverBonus > 0 ? " with cover" : "")}. {result}",
             attack.Roll, attack.Other, SpellAttackBonus, attack.Total, DndSide.Sentinel, damage, attack.Critical,
-            attack.Hit, armor, rollMode: attack.Mode, dice: dice);
+            attack.Hit, armor, rollMode: attack.Mode, dice: dice, coverBonus: coverBonus);
         if (damage is int dealt)
         {
             ApplyDamage(DndSide.Sentinel, dealt, attack.Critical);
@@ -577,7 +577,7 @@ public sealed class DndEncounter
         Record(bow ? "ally-bow" : "ally-sling", DndSide.Player,
             $"{name} fires a {weapon}. {dice} + {bonus} = {hit.Total} against AC {armor}{(coverBonus > 0 ? " with cover" : "")}. {outcome}",
             hit.Roll, hit.Other, bonus, hit.Total, DndSide.Sentinel, damage, hit.Critical, hit.Hit, armor,
-            die, extra, dexterity, hit.Mode, allyId: id, originX: x, originZ: z);
+            die, extra, dexterity, hit.Mode, allyId: id, originX: x, originZ: z, coverBonus: coverBonus);
         var shot = LastEvent;
         if (damage.HasValue) ApplyDamage(DndSide.Sentinel, damage.Value, hit.Critical);
         return shot;
@@ -751,7 +751,7 @@ public sealed class DndEncounter
         int? bonus = null, int? total = null, DndSide? target = null, int? damage = null, bool critical = false,
         bool? hit = null, int? armor = null, int? damageDie = null, int? extraDie = null, int? damageBonus = null,
         int rollMode = 0, int? saveDc = null, int[] dice = null, int? healing = null, int? opposedTotal = null,
-        string allyId = null, float? originX = null, float? originZ = null)
+        string allyId = null, float? originX = null, float? originZ = null, int coverBonus = 0)
     {
         if (events.Count == EventLimit) events.RemoveAt(0);
         if (eventSequence < int.MaxValue) eventSequence++;
@@ -759,7 +759,7 @@ public sealed class DndEncounter
         int? hpLost = damage is int rolled && target.HasValue
             ? Math.Min(rolled, target == DndSide.Player ? PlayerHp : SentinelHp) : null;
         events.Add(new(eventSequence, kind, actor, message, roll, other, bonus, total, target, damage, critical, hit,
-            armor, damageDie, extraDie, damageBonus, rollMode, saveDc, dice, healing, opposedTotal, allyId, originX, originZ, hpLost));
+            armor, damageDie, extraDie, damageBonus, rollMode, saveDc, dice, healing, opposedTotal, allyId, originX, originZ, hpLost, coverBonus));
     }
 
     bool CanTakeTurn(DndSide actor) => Outcome == DndOutcome.Ongoing && Turn == actor && IsConscious(actor);

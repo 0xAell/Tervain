@@ -16,18 +16,19 @@ const effectNames = {
 };
 
 function effectRollDetail(effect) {
-  const { roll, otherRoll, rollMode, total, targetArmor, saveDc, opposedTotal } = effect;
+  const { roll, otherRoll, rollMode, total, targetArmor, saveDc, opposedTotal, coverBonus } = effect;
   if (!Number.isInteger(total)) return '';
   if (Number.isInteger(saveDc)) return `DEX save ${total} vs DC ${saveDc}`;
   if (Number.isInteger(opposedTotal))
     return `Contest ${total} vs ${opposedTotal}${total === opposedTotal ? ' · Tie, hold unchanged' : ''}`;
   if (!Number.isInteger(targetArmor)) return '';
-  const kept = Number.isInteger(otherRoll)
-    ? rollMode > 0 ? Math.max(roll, otherRoll) : Math.min(roll, otherRoll)
-    : roll;
-  if (kept === 1) return 'Natural 1 · Automatic miss';
-  if (kept === 20) return 'Natural 20 · Automatic hit';
-  return `Attack ${total} vs AC ${targetArmor}`;
+  const twoDice = Number.isInteger(roll) && Number.isInteger(otherRoll) && rollMode !== 0;
+  const kept = twoDice ? (rollMode > 0 ? Math.max(roll, otherRoll) : Math.min(roll, otherRoll)) : roll;
+  const result = kept === 1 ? 'Natural 1 · Automatic miss' :
+    kept === 20 ? 'Natural 20 · Automatic hit' : `Attack ${total} vs AC ${targetArmor}`;
+  const cover = coverBonus > 0 ? `Cover +${coverBonus} AC` : '';
+  const dice = twoDice ? `${rollMode > 0 ? 'Advantage' : 'Disadvantage'} ${roll}/${otherRoll}, kept ${kept}` : '';
+  return [result, cover, dice].filter(Boolean).join(' · ');
 }
 
 export function describeEffect(effect, healthChange, stopped = false) {

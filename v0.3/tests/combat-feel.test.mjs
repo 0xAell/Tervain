@@ -82,12 +82,15 @@ test('a touch reaction preview survives a refresh only while the exact route rem
 test('combat feedback explains the decisive roll without opening the history', () => {
   const attack = { kind: 'attack', actor: 'player', hit: false, roll: 15, total: 15, targetArmor: 16 };
   assert.equal(describeEffect(attack, 0).detail, 'Attack 15 vs AC 16');
+  const covered = { ...attack, kind: 'guiding-bolt', roll: 14, otherRoll: 9, rollMode: -1,
+    total: 13, targetArmor: 18, coverBonus: 2 };
+  assert.equal(describeEffect(covered, 0).detail, 'Attack 13 vs AC 18 · Cover +2 AC · Disadvantage 14/9, kept 9');
   assert.equal(describeEffect({ ...attack, otherRoll: 1, rollMode: -1, total: 1 }, 0).detail,
-    'Natural 1 · Automatic miss');
+    'Natural 1 · Automatic miss · Disadvantage 15/1, kept 1');
   const reaction = describeEffect({ ...attack, kind: 'opportunity', actor: 'enemy', hit: true,
     critical: true, otherRoll: 20, rollMode: 1, total: 24 }, 4, true);
   assert.match(reaction.text, /Critical hit.*4 HP.*Movement stopped/);
-  assert.equal(reaction.detail, 'Natural 20 · Automatic hit');
+  assert.equal(reaction.detail, 'Natural 20 · Automatic hit · Advantage 15/20, kept 20');
   assert.equal(describeEffect({ kind: 'sacred-flame', hit: false, total: 14, saveDc: 11 }, 0).detail,
     'DEX save 14 vs DC 11');
   assert.equal(describeEffect({ kind: 'escape', hit: false, total: 13, opposedTotal: 13 }, 0).detail,

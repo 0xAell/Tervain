@@ -74,7 +74,7 @@ internal static class ThreatSupportChecks
             });
             var offer = View(covered);
             check(offer.CanSignal && offer.ShotPreview.Contains($"+{cover} AC") && covered.SignalHelper("sentinel") &&
-                Snapshot(covered).Combat.Battle.Events.Any(e => e.Kind == "ally-sling" && e.TargetArmor == battle.Enemy.Ac + cover),
+                Snapshot(covered).Combat.Battle.Events.Any(e => e.Kind == "ally-sling" && e.TargetArmor == battle.Enemy.Ac + cover && e.CoverBonus == cover),
                 $"a volunteer fires against the previewed +{cover} cover AC");
         }
         var result = Battle(actor);
