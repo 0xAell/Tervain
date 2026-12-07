@@ -93,6 +93,13 @@ internal static class NpcCombatChecks
             View(world) is { SpellSlots: 1, Enemy.Name: "Torren" } && world.GuardHp == DndEncounter.SentinelMaxHp && !world.TrySpendSharedSpellSlot(),
             "Torren can enter a tactical encounter on the west bank using the remaining shared spell slot");
 
+        var retreat = new SavedEncounter(Script(DndOpponent.Torren, 12, 20, 1, 13, 1).Capture(),
+            from.X, from.Y, target.X, target.Y, 5);
+        var retreating = Restore(seed with { Combat = retreat });
+        check(View(retreating).Cells.Any(cell => cell.Hexes == 1 && cell.Provokes) &&
+            retreating.CombatCommand("disengage") && View(retreating).Cells.All(cell => !cell.Provokes),
+            "the movement preview warns about reaction attacks and clears the warning after Disengage");
+
         var played = Script(DndOpponent.Torren, 12, 20, 1, 13, 1);
         played.TryGrapple(Player, true);
         var fixture = new SavedEncounter(played.Capture() with { SpellSlots = 1 }, from.X, from.Y, target.X, target.Y, 5);
@@ -203,6 +210,14 @@ internal static class NpcCombatChecks
             World = initial.World with { Inventory = [new("wood", 998), new("rope", 999)] } });
         check(game.CombatCommand("attack") && game.ResidentCondition(5) == "dead" && game.NearLoot() == 5,
             "a lethal hit makes the resident’s belongings reachable on the actual combat hex");
+        var preview = JsonSerializer.Deserialize(game.ReadLoot(), WorldDisplayContext.Default.LootViewArray).Single();
+        check(preview.Items.Sum(item => item.Count) == 3 && preview.Takeable == 1 &&
+            preview.TakeableItems is [{ Id: "wood", Count: 1 }],
+            "the loot preview shows the full contents and how much fits before ending combat");
+        var full = Restore(Snapshot(game) with { World = Snapshot(game).World with
+            { Inventory = [new("wood", 999), new("rope", 999)] } });
+        check(full.NearLoot() < 0 && !full.VisitLoot(5) && View(full)?.Phase == "victory",
+            "a full pack keeps the victory panel and loot in place");
         var loot = Snapshot(game).World.Loot.Single();
         check(loot.Id == 5 && loot.X == at.X && loot.Z == at.Y && loot.Items.Sum(item => item.Count) == 3 &&
             game.VisitLoot(5) && View(game) == null && game.Timber == 999,
@@ -211,7 +226,7 @@ internal static class NpcCombatChecks
         var partial = Snapshot(game);
         var reopened = Restore(partial);
         var retained = Snapshot(reopened).World.Loot.Single();
-        check(retained.Items.Sum(item => item.Count) == 2 && reopened.VisitLoot(5) && reopened.Timber == 999 &&
+        check(retained.Items.Sum(item => item.Count) == 2 && !reopened.VisitLoot(5) && reopened.Timber == 999 &&
             Snapshot(reopened).World.Loot.Single().Items.Sum(item => item.Count) == 2,
             "a full or retried pickup does not remove items left behind, and the partial stack survives reload");
 
@@ -246,7 +261,10 @@ internal static class NpcCombatChecks
         check(Vale.WaterDepth(from, false) == 0 && Vale.WaterDepth(wet, false) > .027f && view is { Player.RemainingHexes: 6 } &&
             view.Cells.Any(cell => cell.Q == shallows.X && cell.R == shallows.Z && cell.Hexes == 1) &&
             !view.Cells.Any(cell => cell.Q == channel.X && cell.R == channel.Z) &&
-            !game.Go(deep.X, deep.Y) && game.Go(wet.X, wet.Y),
+            !game.Go(deep.X, deep.Y) && View(game).Hint.Contains("too deep") &&
+            !game.Go(target.X, target.Y) && View(game).Hint.Contains("foe occupies") &&
+            !game.CombatCommand("attack") && View(game).Hint == view.AttackBlock &&
+            game.Go(wet.X, wet.Y),
             "tactical reach charges one for an adjacent wading hex and rejects deep water");
         for (int frame = 0; frame < 100 && game.CombatMoving; ++frame) game.Tick(1f / 60f, 0, 0, false);
         check(game.Player == wet && View(game) is { Player.RemainingHexes: 5 },

@@ -16,16 +16,22 @@ const guidance = {
     'face-sentinel': 'Watch your footing near the sentinel. Move in, strike, and keep enough movement to choose your ground.',
     'ring-bell': 'Give the bell a pull. They’re waiting for us upriver.',
     after: 'Hear that? The grain carts can cross before sundown.',
+    'flood-oath': "Aldric wore that mail on the old road. Read his oath at the flood post before you put a blade to it.",
+    'rope-resume': "Your rope is started. Pick up where you left off at my bench.",
+    'rope-resume-by-hand': "You already started that rope. Finish it by hand. My bench stays closed while the complaint stands.",
+    'bench-closed': "The bench stays closed while the complaint stands. You can still twist those rushes by hand, away from my tools.",
   },
   6: {
     intro: 'Three grain carts on my ledger. All three stranded. Torren knows what the river left us for a new span.',
     'face-sentinel': 'The deck held. The carters are waiting for the bell, but that guard is still on the road.',
     'ring-bell': 'I can see the rope on the far belfry. Ring it and the carters will know it’s safe.',
     after: 'That’s the bell. I can send word to the carters. Three wagons of grain, and room for the miller’s boy.',
+    'ferryman-lost': "Torren can’t tend the ferry now. The span still needs timber and rope. Read the notice if you need to know where to start.",
+    'bench-closed': "The bench stays closed while the complaint stands. You can braid rushes by hand, or earn the carters’ spare rope by freeing their wagon.",
   },
 };
 
-const writtenOnly = new Set(['property-taken', 'unconscious', 'dead']);
+const writtenOnly = new Set(['property-taken', 'unconscious', 'dead', 'theft-unsettled', 'apology-heard']);
 
 const travelerPhrasing = {
   5: {

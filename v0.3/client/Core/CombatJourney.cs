@@ -13,22 +13,25 @@ public sealed record SavedTalkCheck(int Site, int Roll);
 internal sealed record TalkRoll(int Roll, int Modifier, int Dc, int Total, bool Success);
 internal sealed record CombatActorView(string Name, int Hp, int MaxHp, int Ac, int Initiative, bool Action,
     bool Reaction, int RemainingHexes, bool Prone = false, bool Stable = false, bool Dead = false,
-    int DeathSuccesses = 0, int DeathFailures = 0, bool Grappled = false, string Equipment = "", int Athletics = 0)
+    int DeathSuccesses = 0, int DeathFailures = 0, bool Grappled = false, string Equipment = "", int Athletics = 0,
+    int? InitiativeRoll = null, int? InitiativeModifier = null)
 {
     public int RemainingFeet => RemainingHexes * DndEncounter.HexFeet;
 }
-internal sealed record CombatCellView(int Q, int R, float X, float Z, float Surface, int Hexes, bool Melee)
+internal sealed record CombatRoutePoint(float X, float Z);
+internal sealed record CombatCellView(int Q, int R, float X, float Z, float Surface, int Hexes, bool Melee, bool Provokes, CombatRoutePoint[] Route)
 {
     public int Feet => Hexes * DndEncounter.HexFeet;
 }
-internal sealed record CombatEffectView(int Id, string Kind, string Actor, string Target, bool Hit, bool Critical, float? OriginX = null, float? OriginZ = null);
+internal sealed record CombatEffectView(int Id, string Kind, string Actor, string Target, bool Hit, bool Critical,
+    float? OriginX, float? OriginZ, int? Roll, int? OtherRoll, int RollMode, int? Total, int? TargetArmor, int? SaveDc, int? OpposedTotal, int? Amount, int CoverBonus);
 internal sealed record CombatSpellView(string Id, string Name, int Level, int RangeHexes, string Target, string Summary,
     bool Available, string Reason);
 internal sealed record CombatView(string Phase, string Turn, int Round, string[] Order, CombatActorView Player,
     CombatActorView Enemy, bool CanAttack, bool Moving, string[] Log, string Hint, CombatCellView[] Cells,
     int SpellSlots, int MaxSpellSlots, bool CanSacredFlame, bool CanGuidingBolt, bool CanCureWounds, CombatEffectView[] Effects,
     int ResidentSite, bool CanGrapple, bool Holding, bool Grappled, bool CanEscape, bool CanSubdue,
-    int StandHexes, int TargetRangeHexes, CombatSpellView[] Spells, int StrikeChance, bool CanWithdraw, string RecoverLabel);
+    int StandHexes, int TargetRangeHexes, CombatSpellView[] Spells, int StrikeChance, bool CanWithdraw, string RecoverLabel, string AttackBlock, bool TargetVisible);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(CombatView))]
@@ -169,6 +172,11 @@ public sealed partial class Journey
             RefreshBattle();
             return true;
         }
+        if (command is ("attack" or "subdue") && AttackBlock() is { Length: > 0 } attackBlock)
+        {
+            SetCombatHint(attackBlock);
+            return false;
+        }
         if (CombatMoving) return false;
         if (command == "continue" && battle.Outcome == DndOutcome.Victory)
         {
@@ -229,11 +237,7 @@ public sealed partial class Journey
         };
         if (action == null) return false;
         int previousHealth = battle.OpponentHp;
-        if (!battle.TryAction(DndSide.Player, action.Value, InMelee()))
-        {
-            if (action is DndAction.Attack or DndAction.Subdue && !InMelee()) SetCombatHint("Move next to your opponent to attack.");
-            return false;
-        }
+        if (!battle.TryAction(DndSide.Player, action.Value, InMelee())) return false;
         if (action is DndAction.Attack or DndAction.Subdue)
         {
             strike = .46f;
@@ -288,13 +292,33 @@ public sealed partial class Journey
         var opponent = CombatOpponentPosition;
         int hexes = HexCoordinates.FromPosition(Player).DistanceTo(HexCoordinates.FromPosition(opponent));
         return (hexes, checkSight && Vale.CombatLineOfSight(Player, opponent, Built, Blocks,
-            eyeHeight: battle.PlayerProne ? .35f : .90f));
+            eyeHeight: CombatEyeHeight));
+    }
+
+    float CombatEyeHeight => battle.PlayerProne ? .35f : .90f;
+
+    int SpellCoverBonus(Vector2 from) =>
+        Vale.RangedCoverBonus(from, CombatOpponentPosition, Built, Blocks, eyeHeight: CombatEyeHeight);
+
+    public int PreviewEnemySpell(int q, int r, string id)
+    {
+        if (battle is not { Outcome: DndOutcome.Ongoing } ||
+            DndEncounter.Spells.FirstOrDefault(spell => spell.Id == id && !spell.TargetsSelf) is not { } spell) return -1;
+        var hex = new HexCoordinates(q, r);
+        var from = hex.Center();
+        var target = CombatOpponentPosition;
+        if (!HexWorld.InPlayArea(from) || !Vale.CombatLineOfSight(from, target, Built, Blocks, CombatEyeHeight))
+            return -1;
+        int distance = hex.DistanceTo(HexCoordinates.FromPosition(target));
+        if (distance == 0 || distance > spell.RangeHexes) return -2;
+        return spell.Spell == DndSpell.GuidingBolt ? SpellCoverBonus(from) : 0;
     }
 
     bool CastCombatSpell(DndSpellDefinition spell)
     {
         var (hexes, visible) = spell.TargetsSelf ? (0, true) : SpellTarget(true);
-        if (!battle.TryCastSpell(spell, hexes, visible, out string reason))
+        int cover = visible && spell.Spell == DndSpell.GuidingBolt ? SpellCoverBonus(Player) : 0;
+        if (!battle.TryCastSpell(spell, hexes, visible, out string reason, cover))
         {
             SetCombatHint(reason);
             return false;
@@ -359,10 +383,25 @@ public sealed partial class Journey
         var start = HexCoordinates.FromPosition(Player);
         var goal = HexCoordinates.FromPosition(new(x, z));
         if (start == goal) return false;
-        var (costs, cameFrom) = CombatReach(start, HexCoordinates.FromPosition(CombatOpponentPosition));
+        var opponent = HexCoordinates.FromPosition(CombatOpponentPosition);
+        var center = goal.Center();
+        var travel = battle.TravelHexes(DndSide.Player);
+        string blocked = battle.OpponentHolding ? "You’re grappled. Break free before moving." :
+            goal == opponent && !battle.PlayerHolding ? "Your foe occupies that hex." :
+            supporter is { Returning: false } && goal == HexCoordinates.FromPosition(supporter.At) ? "Your ally occupies that hex." :
+            Vale.WaterDepth(center, Built) > Vale.MaxWadeDepth ? "The water is too deep to cross here." :
+            !Vale.CanStand(center, Built, Blocks) ? "You can’t stand on that hex." :
+            travel == 0 ? "You have no movement left." :
+            start.DistanceTo(goal) > travel ? $"That hex is out of reach with {travel} movement left." : null;
+        if (blocked != null)
+        {
+            SetCombatHint(blocked);
+            return false;
+        }
+        var (costs, cameFrom) = CombatReach(start, opponent);
         if (!costs.ContainsKey(goal))
         {
-            SetCombatHint("That hex is blocked or beyond the movement you have left.");
+            SetCombatHint("No clear route reaches that hex with your remaining movement.");
             return false;
         }
         QueueCombatPath(start, goal, cameFrom);
@@ -395,11 +434,17 @@ public sealed partial class Journey
         }
     }
 
+    static Stack<HexCoordinates> CombatRoute(HexCoordinates start, HexCoordinates goal,
+        Dictionary<HexCoordinates, HexCoordinates> edges)
+    {
+        var route = new Stack<HexCoordinates>();
+        for (var cell = goal; cell != start; cell = edges[cell]) route.Push(cell);
+        return route;
+    }
+
     void QueueCombatPath(HexCoordinates start, HexCoordinates goal, Dictionary<HexCoordinates, HexCoordinates> edges)
     {
-        var way = new Stack<HexCoordinates>();
-        for (var cell = goal; cell != start; cell = edges[cell]) way.Push(cell);
-        foreach (var cell in way) combatPath.Enqueue(cell);
+        foreach (var cell in CombatRoute(start, goal, edges)) combatPath.Enqueue(cell);
         RefreshBattle();
     }
 
@@ -553,6 +598,19 @@ public sealed partial class Journey
         else EndCombatTurn(DndSide.Sentinel);
     }
 
+    string AttackBlock()
+    {
+        if (battle.Outcome != DndOutcome.Ongoing) return "";
+        if (battle.Turn != DndSide.Player) return "Wait for your turn.";
+        if (Hp <= 0) return "The Traveler is down.";
+        if (CombatMoving) return "Finish moving first.";
+        if (!battle.ActionAvailable) return "Your action is already spent.";
+        if (InMelee()) return "";
+        var (range, _) = SpellTarget(true);
+        return range <= 1 ? "An obstacle blocks your weapon." :
+            $"Your foe is {range} hexes away. Melee requires an adjacent hex.";
+    }
+
     public string ReadCombat()
     {
         if (battle == null) return "null";
@@ -560,24 +618,34 @@ public sealed partial class Journey
         var phase = battle.Outcome == DndOutcome.Ongoing ? "active" : battle.Outcome.ToString().ToLowerInvariant();
         bool canAct = phase == "active" && playerTurn && Hp > 0 && battle.ActionAvailable && !CombatMoving;
         bool melee = canAct && InMelee();
-        var (targetRangeHexes, visible) = SpellTarget(canAct);
+        var (targetRangeHexes, visible) = SpellTarget(phase == "active");
+        string attackBlock = AttackBlock();
+        int cover = visible ? SpellCoverBonus(Player) : 0;
         var spells = DndEncounter.Spells.Select(spell =>
         {
             string reason = CombatMoving ? "Finish moving first." : battle.SpellBlock(spell, targetRangeHexes, visible);
+            string summary = spell.Summary;
+            if (cover > 0 && spell.Spell == DndSpell.GuidingBolt)
+                summary += $" Target has {(cover == 5 ? "three-quarters" : "half")} cover (+{cover} AC).";
+            if (reason == null) summary += " " + battle.SpellOutcomePreview(spell.Spell, targetRangeHexes, cover);
             return new CombatSpellView(spell.Id, spell.Name, spell.Level, spell.RangeHexes,
-                spell.TargetsSelf ? "self" : "enemy", spell.Summary, reason == null, reason);
+                spell.TargetsSelf ? "self" : "enemy", summary, reason == null, reason);
         }).ToArray();
+        int playerInitiativeBonus = battle.InitiativeBonus(DndSide.Player);
+        int enemyInitiativeBonus = battle.InitiativeBonus(DndSide.Sentinel);
         var view = new CombatView(phase,
             playerTurn ? "player" : "enemy", battle.Round,
-            battle.PlayerInitiative >= battle.SentinelInitiative ? ["player", "enemy"] : ["enemy", "player"],
+            battle.First == DndSide.Player ? ["player", "enemy"] : ["enemy", "player"],
             new("Traveler", Hp, DndEncounter.PlayerMaxHp, battle.TravelerArmor, battle.PlayerInitiative,
                 playerTurn && battle.ActionAvailable && Hp > 0, battle.PlayerReaction, playerTurn ? battle.TravelHexes(DndSide.Player) : 0,
                 battle.PlayerProne, battle.PlayerStable, battle.PlayerDead, battle.DeathSuccesses, battle.DeathFailures,
-                battle.OpponentHolding, battle.TravelerEquipment, battle.TravelerAthletics),
+                battle.OpponentHolding, battle.TravelerEquipment, battle.TravelerAthletics,
+                battle.PlayerInitiative - playerInitiativeBonus, playerInitiativeBonus),
             new(battle.OpponentName, battle.OpponentHp, battle.OpponentMaxHp, battle.OpponentArmor, battle.SentinelInitiative,
                 !playerTurn && battle.ActionAvailable, battle.SentinelReaction, playerTurn ? 0 : battle.TravelHexes(DndSide.Sentinel),
                 Prone: battle.OpponentSubdued, Stable: battle.OpponentSubdued, Dead: battle.OpponentHp == 0 && !battle.OpponentSubdued,
-                Grappled: battle.PlayerHolding, Equipment: battle.OpponentEquipment, Athletics: battle.OpponentAthletics),
+                Grappled: battle.PlayerHolding, Equipment: battle.OpponentEquipment, Athletics: battle.OpponentAthletics,
+                InitiativeRoll: battle.SentinelInitiative - enemyInitiativeBonus, InitiativeModifier: enemyInitiativeBonus),
             melee, CombatMoving,
             battle.Events.Select(e => e.Message).ToArray(), combatHint, ReachableCombatCells(),
             battle.SpellSlots, DndEncounter.MaxSpellSlots,
@@ -585,11 +653,12 @@ public sealed partial class Journey
             spells.First(spell => spell.Id == "guiding-bolt").Available,
             spells.First(spell => spell.Id == "cure-wounds").Available,
             battle.Events.Where(e => e.Target.HasValue && e.Hit.HasValue && IsCombatEffect(e.Kind))
-                .Select(e => new CombatEffectView(e.Id, e.Kind, e.AllyId ?? SideName(e.Actor), SideName(e.Target.Value), e.Hit.Value, e.Critical, e.OriginX, e.OriginZ))
+                .Select(e => new CombatEffectView(e.Id, e.Kind, e.AllyId ?? SideName(e.Actor), SideName(e.Target.Value), e.Hit.Value, e.Critical, e.OriginX, e.OriginZ,
+                    e.Roll, e.OtherRoll, e.RollMode, e.Total, e.TargetArmor, e.SaveDc, e.OpposedTotal, e.Healing ?? e.HpLost ?? e.Damage, e.CoverBonus))
                 .ToArray(), combatResidentSite, canAct && battle.CanGrapple(DndSide.Player, melee),
             battle.PlayerHolding, battle.OpponentHolding, canAct && battle.CanEscape(DndSide.Player), melee,
             battle.TravelerStandHexes, targetRangeHexes, spells, battle.StrikeChance, CanWithdraw(),
-            battle.LegacyRules ? "Retry encounter" : battle.PlayerDead ? "Return with the tide" : "Wake at the landing");
+            battle.LegacyRules ? "Retry encounter" : battle.PlayerDead ? "Return with the tide" : "Wake at the landing", attackBlock, visible);
         return JsonSerializer.Serialize(view, CombatDisplayContext.Default.CombatView);
     }
 
@@ -599,16 +668,29 @@ public sealed partial class Journey
 
     CombatCellView[] ReachableCombatCells()
     {
-        if (CombatMoving || battle is not { Outcome: DndOutcome.Ongoing, Turn: DndSide.Player, PlayerHp: > 0 }) return [];
+        if (CombatMoving || battle is not { Outcome: DndOutcome.Ongoing, Turn: DndSide.Player, PlayerHp: > 0, OpponentHolding: false }) return [];
         var start = HexCoordinates.FromPosition(Player);
         var enemy = HexCoordinates.FromPosition(CombatOpponentPosition);
-        var (costs, _) = CombatReach(start, enemy);
+        var (costs, parents) = CombatReach(start, enemy);
         return costs.Where(entry => entry.Value > 0).Select(entry =>
         {
             var at = entry.Key.Center();
             var surface = Math.Max(0, Vale.Surface(at, Built));
+            var route = CombatRoute(start, entry.Key, parents);
+            bool provokes = false;
+            var points = new CombatRoutePoint[route.Count];
+            var previous = start;
+            int index = 0;
+            foreach (var cell in route)
+            {
+                var point = cell.Center();
+                points[index++] = new(point.X, point.Y);
+                if (!provokes && battle.WouldProvoke(DndSide.Player, InMelee(previous, enemy), InMelee(cell, enemy)))
+                    provokes = true;
+                previous = cell;
+            }
             return new CombatCellView(entry.Key.X, entry.Key.Z, at.X, at.Y, surface,
-                entry.Value / battle.StepCost(DndSide.Player), InMelee(entry.Key, enemy));
+                entry.Value / battle.StepCost(DndSide.Player), InMelee(entry.Key, enemy), provokes, points);
         }).ToArray();
     }
 

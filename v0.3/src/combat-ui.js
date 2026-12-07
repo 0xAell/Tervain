@@ -1,6 +1,8 @@
 import './combat-ui.css';
+import { describeEffect } from './combat-feedback.js';
 import { residents } from './resident-writing.js';
 import { portraitSvg } from './portraits.js';
+import { lootDescription } from './target-ui.js';
 
 const commands = [
   ['attack', 'Attack', 'F', 'offense', 'Spend an action to attack the opponent in an adjacent hex.'],
@@ -12,8 +14,6 @@ const commands = [
 
 const grappleCommands = [
   ['grapple', 'Grapple', 'canGrapple', 'control', 'Spend your action to try to hold this opponent.'],
-  ['release', 'Release', 'holding', 'control', 'Release your hold for free.'],
-  ['escape', 'Break free', 'canEscape', 'defense', 'Spend your action to try to escape the hold.', 'break-free'],
   ['subdue', 'Subdue', 'canSubdue', 'control', 'Make a melee attack. A finishing blow leaves them unconscious.'],
 ];
 
@@ -26,37 +26,6 @@ const shortcuts = {
   Digit5: 'stand',
   Enter: 'end',
 };
-
-const effectNames = {
-  attack: 'Attack',
-  opportunity: 'Opportunity attack',
-  'ally-bow': 'Ally’s shortbow',
-  'ally-sling': 'Ally’s sling',
-  'sacred-flame': 'Sacred Flame',
-  'guiding-bolt': 'Guiding Bolt',
-  'cure-wounds': 'Cure Wounds',
-  grapple: 'Grapple',
-  escape: 'Break free',
-  release: 'Release',
-};
-
-function describeEffect(effect, healthChange) {
-  const { kind, actor, hit, critical } = effect;
-  const name = effectNames[kind];
-  if (!name) return null;
-  const source = actor === 'enemy' ? `Foe · ${name}` : name;
-  if (!hit) {
-    const result = { grapple: 'Failed', escape: 'Failed', 'sacred-flame': 'Evaded' }[kind] ?? 'Missed';
-    return { text: `${source} · ${result}`, tone: 'neutral' };
-  }
-  if (kind === 'release' || kind === 'escape' || kind === 'grapple') {
-    const result = { release: 'Released', escape: 'Escaped', grapple: 'Held' }[kind];
-    return { text: `${source} · ${result}`, tone: actor === 'enemy' ? 'offense' : 'control' };
-  }
-  if (kind === 'cure-wounds') return { text: `${source} · ${healthChange ? `+${healthChange} HP` : 'Healed'}`, tone: 'recovery' };
-  const change = healthChange ? ` · −${healthChange} HP` : '';
-  return { text: `${source} · ${critical ? 'Critical hit' : 'Hit'}${change}`, tone: actor === 'enemy' ? 'offense' : 'impact' };
-}
 
 function element(tag, className, text = '') {
   const node = document.createElement(tag);
@@ -100,7 +69,7 @@ function initiativeEntry(side) {
 }
 
 function updateActor(entry, actor, active) {
-  const values = [actor.name, actor.initiative, actor.hp, actor.maxHp, actor.ac, actor.equipment, actor.athletics, active].join('|');
+  const values = [actor.name, actor.initiative, actor.hp, actor.maxHp, actor.ac, actor.equipment, actor.athletics, actor.initiativeRoll, actor.initiativeModifier, active].join('|');
   if (entry.values === values) return;
   entry.values = values;
   const side = entry.item.dataset.combatant;
@@ -112,7 +81,12 @@ function updateActor(entry, actor, active) {
   }
   write(entry.name, actor.name);
   write(entry.initiative, String(actor.initiative));
-  entry.initiative.setAttribute('aria-label', `Initiative ${actor.initiative}`);
+  const modifier = actor.initiativeModifier;
+  const initiative = Number.isInteger(actor.initiativeRoll) && Number.isInteger(modifier)
+    ? `Initiative · d20 ${actor.initiativeRoll} ${modifier < 0 ? '−' : '+'} ${Math.abs(modifier)} = ${actor.initiative}`
+    : `Initiative ${actor.initiative}`;
+  entry.initiative.title = initiative;
+  entry.initiative.setAttribute('aria-label', initiative);
   write(entry.stats, `${actor.hp}/${actor.maxHp} HP · ${actor.ac} AC`);
   entry.stats.setAttribute('aria-label', `${actor.hp} of ${actor.maxHp} hit points, armor class ${actor.ac}`);
   write(entry.equipment, actor.equipment || '');
@@ -232,22 +206,26 @@ function contextFor(encounter, playerTurn, move) {
     if (player.stable) return 'Stable at 0 HP.';
     return `Death saves · ${player.deathSuccesses ?? 0} succeeded, ${player.deathFailures ?? 0} failed.`;
   }
-  if (!playerTurn) return '';
+  if (!playerTurn) return enemy.name + ' is taking a turn.';
   if (moving) return 'Moving…';
-  if (move) return `Move ${move.hexes} ${move.hexes === 1 ? 'hex' : 'hexes'} · ${player.remainingHexes - move.hexes} left`;
+  if (move) return `Move ${move.hexes} ${move.hexes === 1 ? 'hex' : 'hexes'} · ${player.remainingHexes - move.hexes} left` +
+    (move.provokes ? ' · Provokes a reaction attack' : '');
   if (hint) return hint;
   if (encounter.canWithdraw) return 'You can get away. Withdraw under Tactics.';
-  if (encounter.grappled) return 'Grappled. Break free under Tactics.';
-  if (encounter.holding) return `Holding ${enemy.name}. Release is free.`;
+  if (encounter.grappled) return encounter.canEscape ? 'Grappled. Movement is 0. Breaking free costs your action.' :
+    'Grappled. Movement is 0. You need an action to break free.';
+  if (encounter.holding) return `Holding ${enemy.name}. Dragging costs 2 movement per hex. Release is free.`;
   if (player.prone) return `Prone. Stand costs ${encounter.standHexes} movement.`;
-  if (!player.action) return player.remainingHexes > 0 ? 'You can still move.' : '';
-  if (!canAttack && (encounter.canSacredFlame || encounter.canGuidingBolt))
-    return encounter.cells.length ? 'Cast from here, or move beside your foe.' : 'Cast from here.';
-  if (!canAttack) return encounter.cells.length ? 'Choose a highlighted hex to move.' : 'Out of melee reach.';
+  if (!player.action) return player.remainingHexes > 0 ? 'Action spent. You can still move.' : 'Action spent. End your turn.';
+  if (!canAttack) {
+    const next = encounter.spells?.some(spell => spell.target === 'enemy' && spell.available)
+      ? 'You can cast from here.' : encounter.cells.length ? 'Choose a highlighted hex to move.' : 'End your turn.';
+    return [encounter.attackBlock, next].filter(Boolean).join(' ');
+  }
   return Number.isInteger(encounter.strikeChance) ? `${encounter.strikeChance}% chance to hit with your weapon` : '';
 }
 
-export function createCombatUI(root, { act, onInspectEnemy }) {
+export function createCombatUI(root, { act, onInspectEnemy, previewEnemySpell }) {
   const panel = element('section', 'turn-combat');
   panel.id = 'turn-combat';
   panel.setAttribute('aria-label', 'Turn-based combat');
@@ -312,6 +290,9 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
   actions.retry = createAction('retry', 'Get back up', '', 'recovery', 'Time passes. Your wounds and spent magic remain.', act);
   actions.loot = createAction('loot', 'Loot', 'F', 'storage', 'Walk to the body and take what fits in your pack.', act, 'inventory');
   actions.withdraw = createAction('withdraw', 'Withdraw', '', 'movement', 'Fall back to safety to leave the encounter.', useTactic, 'exit');
+  actions.escape = createAction('escape', 'Break free', '', 'defense', 'Spend your action to contest the hold.', act, 'break-free');
+  actions.release = createAction('release', 'Release hold', '', 'control', 'Release your hold for free.', act);
+  for (const { button } of [actions.escape, actions.release]) button.classList.add('combat-grapple-direct');
   actions.retry.button.classList.add('combat-emphasis');
   const grappleActions = grappleCommands.map(([action, label, available, tone, help, icon]) => ({
     button: createAction(action, label, '', tone, help, useTactic, icon).button,
@@ -320,7 +301,8 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
   tacticList.append(...commands.slice(1).map(([id]) => actions[id].button),
     ...grappleActions.map(({ button }) => button), actions.withdraw.button, reactionStatus);
   tactics.append(tacticList);
-  actionBar.append(actions.attack.button, spellMenu.menu, tactics, actions.loot.button, actions.end.button, actions.retry.button);
+  actionBar.append(actions.attack.button, spellMenu.menu, tactics, actions.loot.button, actions.end.button,
+    actions.retry.button, actions.escape.button, actions.release.button);
 
   const context = element('p', 'combat-context');
   context.id = 'combat-context';
@@ -329,7 +311,8 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
   latest.setAttribute('role', 'status');
   const spoken = element('span', 'combat-caption');
   const resultLabel = element('span', 'combat-resolution');
-  latest.append(spoken, resultLabel);
+  const resultDetail = element('span', 'combat-roll-detail');
+  latest.append(spoken, resultLabel, resultDetail);
   latest.hidden = true;
   initiative.append(latest);
   dock.append(header, actionBar, context);
@@ -343,24 +326,39 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
   let caption = '';
   let voiceCaptionTimer;
   let displayed;
-  let preview;
+  let availableLoot;
+  let preview, confirmTouch = false;
 
   function updateContext() {
     if (!displayed) return;
     const playerTurn = displayed.phase === 'active' && displayed.turn === 'player';
     const move = preview && playerTurn && displayed.cells.find(({ q, r }) => q === preview.q && r === preview.r);
-    write(context, contextFor(displayed, playerTurn, move));
+    let hint = contextFor(displayed, playerTurn, move);
+    if (move && displayed.player.action && !displayed.moving) {
+      const bolt = displayed.spellSlots > 0;
+      const cover = previewEnemySpell(move.q, move.r, bolt ? 'guiding-bolt' : 'sacred-flame');
+      const position = cover === -2 ? 'Out of range' : cover < 0 ? 'Line of sight blocked'
+        : !bolt ? 'Dexterity save, no cover bonus'
+        : cover > 0 ? `Target has +${cover} AC from cover` : 'Clear shot';
+      hint += ` · ${bolt ? 'Guiding Bolt' : 'Sacred Flame'} from there: ${position}`;
+    }
+    if (availableLoot && displayed.phase === 'victory') {
+      hint += ` ${lootDescription(availableLoot)}`;
+    }
+    write(context, move && confirmTouch ? hint + ' · Tap this hex again to move' : hint);
   }
 
-  function previewMove(hex) {
-    if (hex?.q === preview?.q && hex?.r === preview?.r) return;
+  function previewMove(hex, tapAgain = false) {
+    if (hex?.q === preview?.q && hex?.r === preview?.r && tapAgain === confirmTouch) return;
     preview = hex;
+    confirmTouch = tapAgain;
     updateContext();
   }
 
   function updateLatest() {
     write(spoken, caption);
     write(resultLabel, resolution?.text || '');
+    write(resultDetail, resolution?.detail || '');
     latest.dataset.resultTone = resolution?.tone || 'neutral';
     latest.hidden = !caption && !resolution;
   }
@@ -379,7 +377,8 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
     if (result) resolutionTimer = setTimeout(() => showResolution(null), 2600);
   }
 
-  function update(encounter, hasLoot = false) {
+  function update(encounter, loot = null, restored = false) {
+    availableLoot = loot;
     const previous = displayed;
     displayed = encounter;
     const visible = !!encounter && encounter.phase !== 'inactive';
@@ -432,6 +431,7 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
         : !player.action || (action === 'attack' && !canAttack) ||
           (encounter.grappled && (action === 'dash' || action === 'dodge')));
     }
+    actions.attack.button.title = encounter.attackBlock || commands[0][4];
     for (const { button, available } of grappleActions) {
       button.hidden = !active || !encounter[available];
       button.disabled = moving;
@@ -447,10 +447,15 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
     actionBar.classList.toggle('is-outcome', !active);
     actions.end.button.hidden = phase === 'defeat';
     actions.end.button.disabled = active && (!playerTurn || moving);
+    actions.escape.button.hidden = !active || !encounter.grappled;
+    actions.escape.button.disabled = !encounter.canEscape;
+    actions.escape.button.classList.toggle('combat-emphasis', !!encounter.canEscape);
+    actions.release.button.hidden = !active || !encounter.holding;
+    actions.release.button.disabled = moving;
     const recover = canAct && (encounter.canEscape || (player.prone && player.remainingHexes >= encounter.standHexes));
     const melee = canAct && canAttack && !recover;
     const cast = canAct && !melee && !recover && encounter.spells?.some(({ available }) => available);
-    tacticsToggle.classList.toggle('combat-emphasis', recover || encounter.canWithdraw);
+    tacticsToggle.classList.toggle('combat-emphasis', (recover && !encounter.canEscape) || encounter.canWithdraw);
     actions.attack.button.classList.toggle('combat-emphasis', melee);
     spellMenu.toggle.classList.toggle('combat-emphasis', !!cast);
     actions.end.button.classList.toggle('combat-emphasis', phase === 'victory' || (canAct && !player.action));
@@ -459,19 +464,27 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
     if (actions.end.icon.getAttribute('src') !== endIcon) actions.end.icon.src = endIcon;
     actions.end.button.title = phase === 'victory' ? 'Return to exploring the Vale.' : 'Let the next combatant take a turn.';
     actions.retry.button.hidden = phase !== 'defeat';
-    actions.loot.button.hidden = phase !== 'victory' || !hasLoot;
-    actions.loot.button.classList.toggle('combat-emphasis', hasLoot && phase === 'victory');
-    if (hasLoot && phase === 'victory') actions.end.button.classList.remove('combat-emphasis');
+    actions.loot.button.hidden = phase !== 'victory' || !loot;
+    actions.loot.button.disabled = loot?.takeable === 0;
+    actions.loot.button.classList.toggle('combat-emphasis', !!loot?.takeable && phase === 'victory');
+    if (loot?.takeable && phase === 'victory') actions.end.button.classList.remove('combat-emphasis');
     write(actions.retry.label, encounter.recoverLabel || 'Get back up');
     updateContext();
 
-    if (previous?.phase === 'active') {
+    if (active && !restored && previous?.phase !== 'active') {
+      const first = encounter.order[0] === 'player' ? 'You act first.' : enemy.name + ' acts first.';
+      showResolution({ text: 'Initiative · ' + first, tone: 'neutral' });
+    } else if (previous?.phase === 'active') {
       const lastId = previous.effects?.at(-1)?.id ?? 0;
       const fresh = (encounter.effects ?? []).filter(({ id }) => id > lastId);
       const effect = fresh.at(-1);
       if (effect) {
-        const change = fresh.length === 1 ? Math.abs(encounter[effect.target].hp - previous[effect.target].hp) : 0;
-        showResolution(describeEffect(effect, change));
+        const target = encounter[effect.target];
+        const previousTarget = previous[effect.target];
+        const change = effect.amount ?? (fresh.length === 1 && target && previousTarget
+          ? Math.abs(target.hp - previousTarget.hp) : 0);
+        const stopped = effect.kind === 'opportunity' && effect.hit && target?.hp === 0 && previousTarget?.hp > 0;
+        showResolution(describeEffect(effect, change, stopped));
       }
     }
 
@@ -500,6 +513,8 @@ export function createCombatUI(root, { act, onInspectEnemy }) {
     if (!event.repeat) {
       const button = actions[action].button;
       if (!button.hidden && !button.disabled) button.click();
+      else if (displayed.phase === 'active' && action === 'attack' && displayed.attackBlock)
+        showResolution({ text: displayed.attackBlock, tone: 'neutral' });
     }
     event.preventDefault();
     return true;

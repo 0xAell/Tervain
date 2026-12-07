@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { environment, pigment } from './art.js';
+import { box, part } from './models.js';
 import { ResourceImpactEffects, rootPullDuration, treeFallDuration, treeImpactTime } from './woodcut-effects.js';
 
 const tileStride = 12;
@@ -79,9 +80,11 @@ export function hexTerrain(tileData, material, colorAt, radius) {
 }
 
 const scaleBySlot = { pine: 0.65, stone: 0.83, copper: 0.85, rush: 0.74, timber: 0.82, nettle: 1 };
+const isHarvestPlant = ({ slot }) => slot === 'rush' || slot === 'nettle';
 const treeStage = (data) => data.stage ?? (data.remaining > 0 ? 'standing' : 'stump');
 const hitForSlot = { stone: 'stone', copper: 'ore', timber: 'split', rush: 'reeds', nettle: 'herbs' };
 const contactDuration = 0.30;
+const completionDuration = 0.24;
 
 export class WorldView {
   constructor(scene, core, models, terrain, scenery) {
@@ -91,9 +94,22 @@ export class WorldView {
     this.terrain = terrain;
     this.entries = new Map();
     this.moving = new Set();
+    this.completedPlans = new Map();
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.impacts = new ResourceImpactEffects(scene, core);
     this.scenery = scenery;
+    this.emberPose = new T.Object3D();
+    this.emberColor = new T.Color();
+    this.embers = new T.InstancedMesh(
+      new T.OctahedronGeometry(1),
+      new T.MeshBasicMaterial({ toneMapped: false, depthWrite: false }),
+      24,
+    );
+    this.embers.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    this.embers.frustumCulled = false;
+    this.embers.count = 0;
+    this.embers.visible = false;
+    scene.add(this.embers);
     this.rootBedMaterial = new T.MeshLambertMaterial({
       color: pigment('WoodDark'), transparent: true, opacity: 0.26, depthWrite: false,
       polygonOffset: true, polygonOffsetFactor: -1,
@@ -113,6 +129,17 @@ export class WorldView {
       opacity: 0.28,
       depthWrite: false,
     });
+    this.projectGeometry = {
+      stake: new T.BoxGeometry(.052, .34, .052),
+      timber: new T.BoxGeometry(.32, .066, .085),
+      stone: new T.DodecahedronGeometry(.087),
+      rope: new T.TorusGeometry(.072, .016, 5, 12),
+      sleeper: new T.BoxGeometry(.47, .052, .102),
+    };
+    this.projectMaterials = Object.fromEntries(
+      Object.entries({ stake: 'WoodLight', timber: 'Wood', stone: 'Stone', rope: 'WoodLight', sleeper: 'WoodDark' })
+        .map(([part, color]) => [part, new T.MeshLambertMaterial({ color: pigment(color) })]),
+    );
     this.planBorderMaterial = new T.LineBasicMaterial({
       color: pigment('Foam'),
       transparent: true,
@@ -208,13 +235,15 @@ export class WorldView {
     if (stump) group.add(stump);
     if (!isNode) this.fitStructure(model);
     const border = data.project ? this.showProjectPlan(model, data) : null;
+    const worksite = data.project ? this.makeWorksite(data, group.position.y, group.rotation.y) : null;
+    if (worksite) group.add(worksite.group);
     const proxy = new T.Mesh(this.proxyGeometry, this.proxyMaterial);
     proxy.userData[isNode ? 'nodeId' : 'placementId'] = data.id;
     proxy.userData.worldX = data.x;
     proxy.userData.worldZ = data.z;
     proxy.visible = false;
     this.scene.add(group, proxy);
-    const entry = { group, model, stump, stumpBase, rootBed, border, proxy, data, cut: 0, target: 0, contact: 0, motion: null };
+    const entry = { group, model, stump, stumpBase, rootBed, border, worksite, proxy, data, cut: 0, target: 0, contact: 0, motion: null };
     this.update(entry, true);
     return entry;
   }
@@ -236,6 +265,42 @@ export class WorldView {
     border.renderOrder = 2;
     this.scene.add(border);
     return border;
+  }
+
+  makeWorksite(data, groundY, yaw) {
+    const group = new T.Group();
+    const part = (kind, x, z, lift, angle = 0) => {
+      const cos = Math.cos(yaw), sin = Math.sin(yaw);
+      const ground = this.core.Height(data.x + x * cos + z * sin, data.z - x * sin + z * cos);
+      const mesh = new T.Mesh(this.projectGeometry[kind], this.projectMaterials[kind]);
+      mesh.position.set(x, ground - groundY + lift, z);
+      mesh.rotation.y = angle;
+      group.add(mesh);
+      return mesh;
+    };
+    part('stake', -.52, .29, .11, -.14);
+    part('stake', .52, -.29, .11, .27);
+    const stock = {
+      wood: Array.from({ length: 4 }, (_, i) => part('timber', -.38, .10 - (i % 2) * .10,
+        .034 + Math.floor(i / 2) * .067, i % 2 ? .12 : -.09)),
+      stone: Array.from({ length: 3 }, (_, i) => part('stone', .34 + (i % 2) * .14,
+        .24 - Math.floor(i / 2) * .13, .053, .38 * i)),
+      rope: [part('rope', -.33, .27, .021)],
+    };
+    stock.rope[0].rotation.x = -Math.PI / 2;
+    const sleepers = Array.from({ length: data.workRequired - 1 }, (_, i) =>
+      part('sleeper', 0, -.21 + .42 * i / data.workRequired, .027));
+    const worksite = { group, stock, sleepers };
+    this.updateWorksite(worksite, data);
+    return worksite;
+  }
+
+  updateWorksite({ stock, sleepers }, data) {
+    for (const [id, props] of Object.entries(stock)) {
+      const count = data.delivered.find(item => item.id === id)?.count ?? 0;
+      props.forEach((prop, index) => { prop.visible = index < count; });
+    }
+    sleepers.forEach((prop, index) => { prop.visible = index < data.workDone; });
   }
 
   update(entry, immediate, previous) {
@@ -269,6 +334,11 @@ export class WorldView {
       Math.max(0.68, Math.min(1.76, size.y)),
       Math.max(0.78, Math.min(1.34, size.z)),
     );
+    // Leave the ground beside a slim, rotated fence available for click-to-walk.
+    if (data.slot === 'fence') {
+      proxy.rotation.y = group.rotation.y;
+      proxy.scale.set(.94, proxy.scale.y, .22);
+    }
     // A new object can be picked immediately before the next render traversal.
     proxy.updateMatrixWorld();
     if (stump) this.drawTree(entry);
@@ -358,9 +428,11 @@ export class WorldView {
   drawNode({ model, data, cut, contact }) {
     const scale = scaleBySlot[data.slot] ?? 1;
     const mineral = data.slot === 'stone' || data.slot === 'copper';
-    const left = 1 - cut * (mineral ? 0.37 : 0.65);
-    model.scale.set(scale, scale * left, scale);
-    model.position.y = -cut * 0.035;
+    const plant = isHarvestPlant(data);
+    const left = 1 - cut * (plant ? .90 : mineral ? .37 : .65);
+    const spread = plant ? 1 - cut * .23 : 1;
+    model.scale.set(scale * spread, scale * left, scale * spread);
+    model.position.y = plant ? 0 : -cut * .035;
     const impulse = contact / contactDuration;
     model.rotation.z = Math.sin(12 * (1 - impulse)) * impulse ** 2 * (mineral ? 0.045 : 0.14);
   }
@@ -368,6 +440,7 @@ export class WorldView {
   sync(snapshot, immediate = false) {
     if (immediate) {
       this.moving.clear();
+      for (const id of this.completedPlans.keys()) this.clearCompletion(id);
       this.impacts.frame(0, true);
     }
     const keep = new Set();
@@ -387,7 +460,9 @@ export class WorldView {
             previous.data.z !== data.z ||
             previous.data.rotation !== data.rotation)
         ) {
-          this.remove(id, previous);
+          this.remove(id, previous, !immediate && !this.reduced.matches &&
+            previous.data.project && !data.project && previous.data.slot === data.slot &&
+            previous.data.x === data.x && previous.data.z === data.z && previous.data.rotation === data.rotation);
         }
         if (!this.entries.has(id)) {
           this.entries.set(id, this.add(data, kind === 'node'));
@@ -396,6 +471,7 @@ export class WorldView {
           const changed = old.remaining !== data.remaining || old.stage !== data.stage;
           previous.data = data;
           if (changed || immediate) this.update(previous, immediate, old);
+          if (previous.worksite) this.updateWorksite(previous.worksite, data);
         }
       }
     }
@@ -404,12 +480,28 @@ export class WorldView {
     }
   }
 
-  remove(id, entry) {
+  clearCompletion(id) {
+    const completion = this.completedPlans.get(id);
+    if (!completion) return;
+    const { border } = completion;
+    this.scene.remove(border);
+    border.material.dispose();
+    border.geometry.dispose();
+    this.completedPlans.delete(id);
+  }
+
+  remove(id, entry, finishPlan = false) {
+    this.clearCompletion(id);
     this.moving.delete(entry);
     this.scene.remove(entry.group, entry.proxy);
     if (entry.border) {
-      this.scene.remove(entry.border);
-      entry.border.geometry.dispose();
+      if (finishPlan) {
+        entry.border.material = this.planBorderMaterial.clone();
+        this.completedPlans.set(id, { border: entry.border, age: 0 });
+      } else {
+        this.scene.remove(entry.border);
+        entry.border.geometry.dispose();
+      }
     }
     if (entry.rootBed) {
       this.scene.remove(entry.rootBed);
@@ -421,6 +513,12 @@ export class WorldView {
   }
 
   frame(dt) {
+    for (const [id, completion] of this.completedPlans) {
+      completion.age += dt;
+      const phase = completion.age / completionDuration;
+      if (phase >= 1 || this.reduced.matches) this.clearCompletion(id);
+      else completion.border.material.opacity = this.planBorderMaterial.opacity * (1 - phase) ** 2;
+    }
     for (const entry of this.moving) {
       if (entry.stump) {
         const motion = entry.motion;
@@ -441,7 +539,8 @@ export class WorldView {
       }
       const reduced = this.reduced.matches;
       entry.contact = reduced ? 0 : Math.max(0, entry.contact - dt);
-      entry.cut += (entry.target - entry.cut) * (1 - Math.exp(-9 * dt));
+      const growing = isHarvestPlant(entry.data) && entry.target < entry.cut;
+      entry.cut += (entry.target - entry.cut) * (1 - Math.exp(-(growing ? 2.8 : 9) * dt));
       if (reduced || Math.abs(entry.cut - entry.target) < 0.008) entry.cut = entry.target;
       if (entry.contact === 0 && entry.cut === entry.target) {
         this.moving.delete(entry);
@@ -449,6 +548,67 @@ export class WorldView {
       this.drawNode(entry);
     }
     this.impacts.frame(dt, this.reduced.matches);
+  }
+
+  updateEmbers(time, traveler, darkness) {
+    const mesh = this.embers;
+    mesh.count = 0;
+    mesh.visible = false;
+    if (this.reduced.matches) return;
+    const pose = this.emberPose;
+    for (const { data, group } of this.entries.values()) {
+      if (data.project || data.slot !== 'campfire' || group.position.distanceToSquared(traveler) > 169) continue;
+      for (let i = 0; i < 6 && mesh.count < 24; i++) {
+        const clock = time * (.36 + .035 * i) + data.id * .47 + i * .631;
+        const age = clock % 1;
+        const angle = i * 2.4 + Math.floor(clock) * 1.32;
+        const spread = .085 + age * .27;
+        const x = group.position.x + Math.cos(angle) * spread + age * age * .15;
+        const z = group.position.z + Math.sin(angle) * spread;
+        pose.position.set(x, group.position.y + .31 + age * (.57 + .07 * i), z);
+        pose.scale.setScalar((.014 + .011 * darkness) * Math.sin(Math.PI * age));
+        pose.rotation.set(0, angle, age * 5);
+        pose.updateMatrix();
+        mesh.setMatrixAt(mesh.count, pose.matrix);
+        mesh.setColorAt(mesh.count++, this.emberColor.setHex(i % 3 === 0 ? 0xffca78 : 0xe98953)
+          .multiplyScalar(1 - age * .32));
+      }
+      if (mesh.count === 24) break;
+    }
+    if (mesh.count > 0) {
+      mesh.visible = true;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
+    }
+  }
+
+  updateCooking(id, progress, time) {
+    const station = this.entries.get('placement:' + id);
+    if (!station || station.data.project) {
+      this.roastingSpit?.removeFromParent();
+      return;
+    }
+    if (!this.roastingSpit) {
+      const spit = this.roastingSpit = new T.Group();
+      for (const x of [-.37, .37]) {
+        box(spit, 'WoodDark', x, .28, 0, .052, .56, .063).rotation.z = x * .18;
+      }
+      const skewer = this.roastingSkewer = new T.Group();
+      skewer.position.y = .56;
+      const meat = new T.DodecahedronGeometry(1);
+      box(skewer, 'IronDark', 0, 0, 0, .86, .026, .026);
+      const roast = part(skewer, meat, 'Clay', 0, 0, 0, .185, .082, .094);
+      roast.material = roast.material.clone();
+      this.roast = roast;
+      this.rawRoast = roast.material.color.clone();
+      this.doneRoast = new T.Color(pigment('WoodDark'));
+      part(skewer, meat, 'Ivory', -.18, .006, 0, .045, .025, .035);
+      spit.add(skewer);
+    }
+    if (this.roastingSpit.parent !== station.group) station.group.add(this.roastingSpit);
+    this.roast.material.color.copy(this.rawRoast);
+    this.roast.material.color.lerp(this.doneRoast, Math.min(1, progress));
+    this.roastingSkewer.rotation.x = this.reduced.matches ? 0 : time * 2.3;
   }
 
   clearPreview() {

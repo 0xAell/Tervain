@@ -34,8 +34,9 @@ test('portraits resolve distinct cast keys and valid SVG medallions across moods
 
 test('portraitMoodFromState maps resident social states accurately', () => {
   assert.equal(portraitMoodFromState(null), 'neutral');
-  assert.equal(portraitMoodFromState({ hostile: true }), 'hostile');
+  assert.equal(portraitMoodFromState({ disposition: 'hostile' }), 'hostile');
   assert.equal(portraitMoodFromState({ violenceMemory: 'assault' }), 'worried');
   assert.equal(portraitMoodFromState({ trust: 2 }), 'warm');
   assert.equal(portraitMoodFromState({ trust: -1 }), 'stern');
+  assert.equal(portraitMoodFromState({ trust: -1, charmed: true }), 'warm');
 });

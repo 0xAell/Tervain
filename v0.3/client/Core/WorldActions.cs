@@ -8,12 +8,13 @@ using BitCraft;
 
 namespace Tervain;
 
-internal sealed record ItemAmount(string Id, string Name, int Count, bool Bound = false, int Recovery = 0, bool CanUse = false);
+internal sealed record ItemAmount(string Id, string Name, int Count, bool Bound = false, int Recovery = 0, bool CanUse = false, int Healing = 0, string UseBlock = "");
 internal sealed record RecipeView(string Id, string Name, string Kind, string Station, string Slot, ItemAmount[] Cost,
-    bool CanMake, string Description, int MaxBatch, int Batch = 0, int Progress = 0, int WorkRequired = 0);
-internal sealed record GatherView(int Id, string Slot, string Name, float X, float Z, int Remaining, int Capacity, float Reach, string Stage);
+    bool CanMake, string Description, int MaxBatch, int Batch = 0, int Progress = 0, int WorkRequired = 0, string Block = "", bool Working = false, bool Approaching = false,
+    string CancelBlock = "", bool CancelSpendsMaterials = false);
+internal sealed record GatherView(int Id, string Slot, string Name, float X, float Z, int Remaining, int Capacity, float Reach, string Stage, int Yield, string Output, string Block);
 internal sealed record PlacedView(int Id, string Slot, string Name, int Q, int R, float X, float Z, int Rotation, float Reach,
-    ItemAmount[] Stored, bool Project, ItemAmount[] Cost, ItemAmount[] Delivered, int WorkDone, int WorkRequired, int WorkFunded);
+    ItemAmount[] Stored, bool Project, ItemAmount[] Cost, ItemAmount[] Delivered, int WorkDone, int WorkRequired, int WorkFunded, int WorkWithPack);
 internal sealed record SkillView(string Id, string Name, int Level, int Xp, int Next);
 internal sealed record WorldView(int Revision, GatherView[] Nodes, PlacedView[] Placements, ItemAmount[] Inventory, RecipeView[] Recipes, SkillView[] Skills);
 public sealed record PlacementCheck(bool Ok, string Reason, int Q, int R, float X, float Z, int Rotation, string Slot);
@@ -39,11 +40,12 @@ public sealed partial class Journey
     const float PlacementRange = 4.05f;
     const float PlacementReach = 1.65f;
     const float RecoveryTime = 95f;
+    int walkGeometryRevision;
 
     enum Item { Wood, Reeds, Rope, Stone, Copper, Herb, Hatchet, Pickaxe, Sickle, Bread, Rabbit, Cloth, RoastRabbit, Dressing }
     enum CraftStation { Hand, Bench, Fire }
     enum Skill { Woodcutting, Harvesting, Mining }
-    enum ActionKind { Site, Gather, Craft, Placed, Build, Uproot, Loot, Door, Room, ResidentGrapple, ManagePlacement }
+    enum ActionKind { Site, Gather, Craft, Placed, Build, Uproot, Loot, Door, Room, ResidentGrapple, ManagePlacement, WestbankRestitution }
     readonly record struct WorkTarget(ActionKind Kind, int Id);
     readonly record struct Cost(Item Item, int Quantity);
     sealed record Recipe(string Id, string Name, string Slot, CraftStation Station, float Radius, Cost[] Cost, string Description, Item? Output = null, int ConstructionActions = 0)
@@ -70,7 +72,19 @@ public sealed partial class Journey
         public bool Project { get; set; }
         public ItemPockets Delivered { get; } = NewPockets();
         public int WorkDone { get; set; }
-        public int WorkFunded => ProjectWork.FundedCap(Recipe.Cost.Sum(cost => Delivered.Count((int)cost.Item)),
+        // The render model fits inside a .89 m diagonal. The thin rail follows local X.
+        readonly Vector2 rail = new(MathF.Cos(Rotation * MathF.PI / 3), -MathF.Sin(Rotation * MathF.PI / 3));
+        public bool Blocks(Vector2 point)
+        {
+            if (Recipe.Id != "fence") return Touches(point, At, Recipe.Radius);
+            var offset = point - At;
+            var nearest = rail * Math.Clamp(Vector2.Dot(offset, rail), -.36f, .36f);
+            return Vector2.DistanceSquared(offset, nearest) < .12f * .12f;
+        }
+
+        public int WorkFunded => FundedWork(0);
+        public int FundedWork(int contribution) => ProjectWork.FundedCap(
+            Recipe.Cost.Sum(cost => Delivered.Count((int)cost.Item)) + contribution,
             Recipe.MaterialCount, Recipe.ConstructionActions);
     }
 
@@ -154,8 +168,6 @@ public sealed partial class Journey
     static SavedStack[] Stacks(ItemPockets counts) => Amounts(counts).Select(a => new SavedStack(a.Id, a.Count)).ToArray();
     static bool CanStore(Cost[] materials, ItemPockets pockets) =>
         materials.All(c => pockets.RoomFor((int)c.Item) >= c.Quantity);
-    bool CanCraft(Recipe recipe) => Has(recipe.Cost)
-        && (recipe.Output is not Item output || inventory.RoomFor((int)output) > 0);
     static int RecipeId(string id) => Array.FindIndex(Recipes, recipe => recipe.Id == id);
 
     static Skill SkillFor(Item item) => item switch
@@ -191,27 +203,47 @@ public sealed partial class Journey
 
     public string ReadWorld() => JsonSerializer.Serialize(new WorldView(
         WorldRevision,
-        gathering.Select(n => new GatherView(n.Id, n.Slot, n.HasStump ? "Fir stump" : n.Name,
-            n.At.X, n.At.Y, n.Remaining, n.Capacity, n.Reach, n.Stage)).ToArray(),
+        gathering.Select(n =>
+        {
+            string block = GatherBlock(n, n.Work);
+            return new GatherView(n.Id, n.Slot, n.HasStump ? "Fir stump" : n.Name, n.At.X, n.At.Y,
+                n.Remaining, n.Capacity, n.Reach, n.Stage, block == null ? GatherHits(n, n.Work).Progress : 0,
+                ItemNames[(int)n.Output], block);
+        }).ToArray(),
         structures.Select(s => new PlacedView(s.Id, s.Recipe.Slot, s.Recipe.Name, s.Cell.X, s.Cell.Z,
             s.At.X, s.At.Y, s.Rotation, PlacementReach, Amounts(s.Contents), s.Project,
             s.Project ? s.Recipe.Cost.Select(cost => Amount(cost.Item, cost.Quantity)).ToArray() : [],
             s.Project ? Amounts(s.Delivered) : [], s.WorkDone, s.Recipe.ConstructionActions,
-            s.Project ? s.WorkFunded : s.Recipe.ConstructionActions)).ToArray(),
+            s.Project ? s.WorkFunded : s.Recipe.ConstructionActions,
+            s.Project ? s.FundedWork(s.Recipe.Cost.Sum(cost => AvailableContribution(s, cost))) : s.Recipe.ConstructionActions)).ToArray(),
         Amounts(inventory).Select(amount =>
         {
             int recovery = RecoveryFrom((Item)Array.IndexOf(ItemIds, amount.Id));
-            return amount with { Recovery = recovery, CanUse = recovery > 0 && CanUseProvision };
+            if (recovery == 0) return amount;
+            string block = ProvisionBlock;
+            return amount with
+            {
+                Recovery = recovery,
+                CanUse = block.Length == 0,
+                Healing = block.Length == 0 ? Math.Min(recovery, DndEncounter.PlayerMaxHp - Hp) : 0,
+                UseBlock = block,
+            };
         }).Concat(ResidentPropertyInventory()).ToArray(),
         Recipes.Select((r, index) =>
         {
             var job = CraftJobFor(index);
             string station = r.Station switch { CraftStation.Bench => "bench", CraftStation.Fire => "fire", _ => "hand" };
+            var target = new WorkTarget(ActionKind.Craft, index);
+            bool working = activeWork == target;
+            bool approaching = QueuedCraftRecipe(arrivalAction) == index;
+            string block = r.Places ? "" : CraftAvailability(r, job);
             return new RecipeView(r.Id, r.Name, r.Places ? "place" : "craft", station,
                 r.Slot, r.Cost.Select(c => Amount(c.Item, c.Quantity)).ToArray(),
-                r.Places ? structures.Count < PlacementLimit : job != null || CanCraft(r),
-                r.Description, job == null ? CraftLimit(r) : 0, job?.Count ?? 0, job?.Progress ?? 0,
-                job?.Required(CraftSteps(r)) ?? 0);
+                r.Places ? structures.Count < PlacementLimit : block.Length == 0 && !working && !approaching,
+                r.Description, job == null && block.Length == 0 ? CraftLimit(r) : 0, job?.Count ?? 0, job?.Progress ?? 0,
+                job?.Required(CraftSteps(r)) ?? 0, block, working, approaching,
+                job is { } paid ? CraftCancellationBlock(r, CraftCancellationReturns(r, paid)) : "",
+                job is { } started && started.Progress % CraftSteps(r) != 0);
         }).ToArray(),
         Enum.GetValues<Skill>().Select(SkillDisplay).ToArray()),
         WorldDisplayContext.Default.WorldView);
@@ -253,7 +285,7 @@ public sealed partial class Journey
     bool Blocks(Vector2 point)
     {
         var cell = HexCoordinates.FromPosition(point);
-        if (occupiedCells.TryGetValue(cell, out var objectAtCell) && Touches(point, objectAtCell.At, objectAtCell.Recipe.Radius))
+        if (occupiedCells.TryGetValue(cell, out var objectAtCell) && objectAtCell.Blocks(point))
             return true;
         foreach (var n in gathering)
         {
@@ -268,11 +300,67 @@ public sealed partial class Journey
             Vale.InReach(Player, Vale.Sites[2].At, Vale.Sites[2].Reach + .02f, Built, Blocks)) ||
         structures.Any(s => !s.Project && s.Recipe.Id == "workbench" && CanUse(s));
 
+    int openingGatherNode;
+
+    IEnumerable<Gathering> OpeningGatherSources(int site)
+    {
+        var output = site == 0 ? Item.Wood : Item.Reeds;
+        var landmark = Vale.Sites[site].At;
+        return gathering.Where(node => node.Output == output && node.At.X < 0 && node.Remaining > 0)
+            .OrderBy(node => node.Id != openingGatherNode)
+            .ThenBy(node => Vector2.DistanceSquared(node.At, landmark));
+    }
+
+    Gathering OpeningGatherSource(int site) => OpeningGatherSources(site).FirstOrDefault();
+
+    void VisitOpeningResource(int site)
+    {
+        var sources = OpeningGatherSources(site).ToArray();
+        if (sources.Length == 0)
+        {
+            Say("hint", site == 0 ? "The west-bank timber sources are depleted."
+                : "The west-bank rushes need time to regrow.");
+            return;
+        }
+        if (GatherBlock(sources[0], sources[0].Work) is string block)
+        {
+            Say("hint", block);
+            return;
+        }
+        foreach (var source in sources)
+        {
+            if (FreightAt(source.At)) continue;
+            var target = source.Work;
+            if (activeWork == target || arrivalAction == target) return;
+            if (Vale.InReach(Player, source.At, source.Reach, Built, TravelBlocks))
+            {
+                Cancel();
+                Begin(target);
+            }
+            else if (!RouteTo(target, nav.Approach(Player, source.At, source.Reach, Built, TravelBlocks))) continue;
+            if (sources[0].Id != source.Id) WorldRevision++;
+            openingGatherNode = source.Id;
+            return;
+        }
+        Say("hint", "No route to the west-bank supplies. Move to open ground and try again.");
+    }
+
     public void VisitNode(int id)
     {
         if (CombatLocked || IsIndoors || GetNode(id) is not Gathering { StumpCleared: false } node) return;
+        QueueGather(node);
+    }
+
+    bool QueueGather(Gathering node)
+    {
         var work = node.Work;
+        if (GatherBlock(node, work) is string block)
+        {
+            Say("hint", block);
+            return false;
+        }
         if (activeWork != work && arrivalAction != work) Approach(work, node.At, node.Reach);
+        return activeWork == work || arrivalAction == work;
     }
 
     public void VisitPlacement(int id, bool manage = false)
@@ -280,6 +368,12 @@ public sealed partial class Journey
         if (CombatLocked || IsIndoors) return;
         if (activeWork == new WorkTarget(ActionKind.Build, id)) return;
         var structure = GetPlacement(id);
+        if (!manage && structure is { Project: false, Recipe.Id: "campfire" } &&
+            CampfireRestBlock(id) is { Length: > 0 } block)
+        {
+            Say("hint", block);
+            return;
+        }
         if (structure != null) Approach(new(manage ? ActionKind.ManagePlacement : ActionKind.Placed, id), structure.At, PlacementReach);
     }
 
@@ -294,14 +388,16 @@ public sealed partial class Journey
         var recipe = Recipes[index];
         var cell = HexCoordinates.FromPosition(new(x, z));
         var at = cell.Center();
-        string reason = !HexWorld.CanPlace(cell, Built) ? "This hex cannot hold a structure."
-            : occupiedCells.ContainsKey(cell) || gathering.Any(n => n.Cell == cell) ? "This hex is occupied."
+        string reason = HexWorld.PlacementTerrainBlock(cell, Built);
+        if (reason.Length == 0) reason = occupiedCells.ContainsKey(cell) ? "A structure or plan already occupies this hex."
+            : gathering.Any(n => n.Cell == cell) ? "A resource occupies this hex."
             : !ValeScenery.HasVisualClearance(at, ValeScenery.StructureRadius) ? "Leave room around the trees and objects."
-            : Touches(Player, at, .94f) || (Built && GuardHp > 0 && Touches(Guard, at, .94f)) ? "Stand clear of the hex."
+            : Vale.Track(at.X, at.Y) < FreightHalfWidth + ValeScenery.StructureRadius ? "Keep the road clear for wagons."
+            : Touches(Player, at, .94f) ? "Stand clear of the hex."
             : !Touches(Player, at, PlacementRange + .01f) ? "Move closer to this hex."
             : !Vale.Segment(Player, at, Built, Blocks) ? "Reach this hex from open ground."
             : structures.Count >= PlacementLimit ? "Your settlement has reached its structure limit."
-            : "";
+            : PlacementTrafficBlock(at);
         return new(reason.Length == 0, reason, cell.X, cell.Z, at.X, at.Y, ((rotation % 6) + 6) % 6, recipe.Slot);
     }
 
@@ -328,12 +424,21 @@ public sealed partial class Journey
     {
         structures.Add(structure);
         occupiedCells.Add(structure.Cell, structure);
+        walkGeometryRevision++;
     }
 
     bool CanUse(Structure structure, float reach = PlacementReach) =>
         !IsIndoors && structure != null && Vale.InReach(Player, structure.At, reach + .02f, Built, Blocks);
 
     public bool CanUsePlacement(int id) => CanUse(GetPlacement(id));
+
+    public int TransferSpace(int placementId, string itemId, bool toCrate)
+    {
+        var crate = GetPlacement(placementId);
+        int item = Array.IndexOf(ItemIds, itemId);
+        if (item < 0 || crate is not { Project: false, Recipe.Id: "crate" }) return 0;
+        return (toCrate ? crate.Contents : inventory).RoomFor(item);
+    }
 
     public bool Transfer(int placementId, string itemId, int count)
     {
@@ -351,26 +456,41 @@ public sealed partial class Journey
         return true;
     }
 
+    static Cost[] RemovalRefund(Structure structure) => structure.Project
+        ? structure.Recipe.Cost.Select(cost => new Cost(cost.Item, structure.Delivered.Count((int)cost.Item))).ToArray()
+        : structure.Recipe.Cost;
+
+    string RemovalBlock(Structure structure)
+    {
+        if (CombatLocked) return "Finish the encounter first.";
+        if (structure == null) return "This structure is gone.";
+        if (!CanUse(structure)) return structure.Project
+            ? "Stand beside the plan to cancel it." : "Stand beside the structure to dismantle it.";
+        if (PocketItems.Any(item => structure.Contents.Count(item) > 0)) return "Take everything out of the crate first.";
+        var shortage = RemovalRefund(structure)
+            .Select(cost => (Name: ItemNames[(int)cost.Item], Count: cost.Quantity - inventory.RoomFor((int)cost.Item)))
+            .Where(cost => cost.Count > 0)
+            .Select(cost => cost.Count + " × " + cost.Name);
+        string needed = string.Join(", ", shortage);
+        return needed.Length > 0 ? "Make room in your pack for " + needed + "." : "";
+    }
+
+    public string PlacementRemovalBlock(int id) => RemovalBlock(GetPlacement(id));
+
     public bool Remove(int placementId)
     {
-        if (CombatLocked) return false;
         var structure = GetPlacement(placementId);
-        if (!CanUse(structure))
+        string block = RemovalBlock(structure);
+        if (block.Length > 0)
         {
-            Say("hint", "Move closer to take this structure apart.");
+            Say("hint", block);
             return false;
         }
-        Cost[] refund = structure.Project
-            ? structure.Recipe.Cost.Select(cost => new Cost(cost.Item, structure.Delivered.Count((int)cost.Item))).ToArray()
-            : structure.Recipe.Cost;
-        if (PocketItems.Any(item => structure.Contents.Count(item) > 0) || !CanStore(refund, inventory))
-        {
-            Say("hint", "Empty the structure and make room for its materials.");
-            return false;
-        }
+        var refund = RemovalRefund(structure);
         Cancel();
         structures.Remove(structure);
         occupiedCells.Remove(structure.Cell);
+        walkGeometryRevision++;
         foreach (var cost in refund) Add(cost.Item, cost.Quantity);
         Changed();
         string removal = structure.Project ? " plan cancelled." : " taken apart.";
@@ -386,6 +506,7 @@ public sealed partial class Journey
             node.RecoverIn = Math.Max(0, node.RecoverIn - dt);
             if (node.RecoverIn > 0 || node.StumpCleared && !CanRegrowFir(node)) continue;
             node.Remaining = node.Capacity;
+            if (node.StumpCleared) walkGeometryRevision++;
             node.StumpCleared = false;
             Changed();
         }
@@ -402,7 +523,9 @@ public sealed partial class Journey
     string GatherBlock(Gathering node, WorkTarget target)
     {
         if (node.Work != target || node.Remaining == 0 && !node.HasStump)
-            return "This source is depleted. Check it again later.";
+            return node.Slot is "rush" or "nettle"
+                ? "Cut back to the roots. Give the new shoots time to grow."
+                : "This source is depleted. Check it again later.";
         if (node.NeedsTool && node.Tool is Item tool && Count(tool) == 0) return "Make a stone pickaxe at a workbench to mine this seam.";
         return inventory.RoomFor((int)node.Output) == 0 ? "Make room in your pack first." : null;
     }
@@ -414,23 +537,33 @@ public sealed partial class Journey
         StartWork(target, node.At);
     }
 
+    (int Progress, int ExperienceHits) GatherHits(Gathering node, WorkTarget target)
+    {
+        int toolPower = node.Tool is Item tool && Count(tool) > 0 ? 2 : 1;
+        int available = Math.Min(target.Kind == ActionKind.Uproot ? 1 : node.Remaining, inventory.RoomFor((int)node.Output));
+        return ProfessionWork.Hits(available, toolPower, 0, 1);
+    }
+
     void Gather(Gathering node, WorkTarget target)
     {
         string reason = GatherBlock(node, target);
         if (reason != null) { Say("hint", reason); return; }
         bool uproot = target.Kind == ActionKind.Uproot;
-        int toolPower = node.Tool is Item tool && Count(tool) > 0 ? 2 : 1;
-        int available = Math.Min(uproot ? 1 : node.Remaining, inventory.RoomFor((int)node.Output));
-        var hit = ProfessionWork.Hits(available, toolPower, 0, 1);
+        var hit = GatherHits(node, target);
         int amount = hit.Progress;
         if (amount <= 0) return;
         Add(node.Output, amount);
-        if (uproot) node.StumpCleared = true;
+        if (uproot)
+        {
+            node.StumpCleared = true;
+            walkGeometryRevision++;
+        }
         else node.Remaining -= amount;
         if (node.Remaining == 0 && !node.HasStump) node.RecoverIn = RecoveryTime;
         string learned = Award(node.Output, hit.ExperienceHits);
         // BitCraft's extract handler uses produce_offspawn after depletion. The Vale's fir leaves a second work target.
         string reward = $"+{amount} {ItemNames[(int)node.Output]}";
+        if (!uproot) Say("gather-contact", node.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (uproot) Say("stump-pull", reward + " · Stump cleared" + learned);
         else if (node.HasStump) Say("tree-fall", reward + " · Fir felled" + learned);
         else Say(node.Output switch
@@ -450,11 +583,20 @@ public sealed partial class Journey
         if (!manage)
         {
             if (structure.Project) { UseProject(structure); return; }
-            if (structure.Recipe.Id == "campfire") { StartWork(new(ActionKind.Placed, structure.Id), structure.At); return; }
+            if (structure.Recipe.Id == "campfire")
+            {
+                string block = ShortRestBlock();
+                if (block.Length > 0) Say("hint", block);
+                else StartWork(new(ActionKind.Placed, structure.Id), structure.At);
+                return;
+            }
             if (structure.Recipe.Id == "workbench") { Say("recipes", ""); return; }
         }
         Say("structure", structure.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
+
+    int AvailableContribution(Structure structure, Cost cost) =>
+        Math.Min(inventory.Count((int)cost.Item), cost.Quantity - structure.Delivered.Count((int)cost.Item));
 
     void UseProject(Structure structure)
     {
@@ -469,14 +611,18 @@ public sealed partial class Journey
         foreach (var cost in structure.Recipe.Cost)
         {
             int item = (int)cost.Item;
-            int amount = Math.Min(inventory.Count(item), cost.Quantity - structure.Delivered.Count(item));
+            int amount = AvailableContribution(structure, cost);
             if (amount > 0) contributed += inventory.TransferTo(structure.Delivered, item, amount);
         }
 
         if (contributed == 0) { Say("hint", "Bring the remaining supplies to this site."); return; }
         Changed();
-        Say("store", structure.WorkFunded > structure.WorkDone
-            ? "Supplies delivered. You can work on the plan." : "Supplies delivered. Bring more to start the next stage.");
+        if (structure.WorkFunded > structure.WorkDone)
+        {
+            StartWork(new(ActionKind.Build, structure.Id), structure.At);
+            Say("store", "Supplies delivered. Construction started.");
+        }
+        else Say("store", "Supplies delivered. Bring more to start the next stage.");
     }
 
     void CompleteConstruction(int id, double scheduledEnd)
@@ -487,6 +633,7 @@ public sealed partial class Journey
         int next = ProjectWork.Advance(structure.WorkDone, cap, 1);
         if (next == structure.WorkDone) return;
         structure.WorkDone = next;
+        Say("build-contact", id.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Changed();
         if (next == structure.Recipe.ConstructionActions)
         {
@@ -495,7 +642,15 @@ public sealed partial class Journey
             Say("build", structure.Recipe.Name + " complete.");
         }
         else if (next < cap) StartWork(new(ActionKind.Build, id), structure.At, scheduledEnd);
-        else Say("build", "Work saved. Bring more supplies to continue the " + structure.Recipe.Name + ".");
+        else
+        {
+            var missing = structure.Recipe.Cost
+                .Select(cost => Amount(cost.Item, cost.Quantity - structure.Delivered.Count((int)cost.Item)))
+                .Where(cost => cost.Count > 0)
+                .Select(cost => cost.Count + " × " + cost.Name);
+            Say("build", "Work saved. Still needed for the " + structure.Recipe.Name.ToLowerInvariant()
+                + ": " + string.Join(", ", missing) + ".");
+        }
     }
 
     SavedWorld SaveWorld() => new(Stacks(inventory),

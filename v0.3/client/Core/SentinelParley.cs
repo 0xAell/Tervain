@@ -24,7 +24,8 @@ public sealed partial class Journey
 
     int FordObjectiveSite => !SentinelBlocksPassage ? 4 : !WatchwordLearned ? FloodPostSite :
         CanUseSentinelSite(WatchwordSite) ? WatchwordSite : !town.DispatchRecovered ? DispatchSite :
-        !town.DispatchReturned ? NoticeSite : LampSite;
+        !town.DispatchReturned ? NoticeSite :
+        TownWorkBlock(LampSite) == null || !WagonCanSupplyRope ? LampSite : WagonSite;
 
     string FordObjectiveTitle(int site) => site switch
     {
@@ -33,6 +34,7 @@ public sealed partial class Journey
         DispatchSite => "Recover the sealed river dispatch",
         NoticeSite => "Register the river dispatch",
         LampSite => "Light the landing beacon",
+        WagonSite => "Free the wagon to prove the road is safe",
         _ => "Ring the Rillford bell",
     };
 

@@ -34,12 +34,8 @@ static class BitCraftProjectChecks
         game.VisitPlacement(plan.Id);
         Finish(game);
         plan = Snapshot(game).Placements.Single();
-        check(plan.WorkDone == 0 && plan.WorkFunded == 1 && plan.WorkRequired == 3,
-            "one delivered timber unlocks the first of three fence strokes");
-        game.VisitPlacement(plan.Id);
-        Finish(game);
-        plan = Snapshot(game).Placements.Single();
-        check(plan.Project && plan.WorkDone == 1 && plan.Delivered.Single().Count == 1,
+        check(plan.Project && plan.WorkDone == 1 && plan.WorkFunded == 1 && plan.WorkRequired == 3
+            && plan.Delivered.Single().Count == 1,
             "a partially funded fence stops exactly at the paid work limit");
         game.VisitPlacement(plan.Id);
         Finish(game);
@@ -63,21 +59,33 @@ static class BitCraftProjectChecks
         Finish(game);
         game.VisitPlacement(plan.Id);
         Finish(game);
-        plan = Snapshot(game).Placements.Single();
-        check(plan.WorkDone == 1 && plan.WorkFunded == 3, "a second material delivery unlocks the outstanding work");
-        game.VisitPlacement(plan.Id);
-        Finish(game);
         var built = Snapshot(game).Placements.Single();
         check(!built.Project && built.Id == plan.Id && built.Rotation == 2 && built.WorkDone == 3,
             "the funded final stage completes the same structure and keeps its identity");
 
         var data = JsonSerializer.Deserialize(save, SaveContext.Default.Save);
+        foreach (int rotation in Enumerable.Range(0, 6))
+        {
+            var fence = data.World.Placements.Single() with { Rotation = rotation };
+            var layout = data with { World = data.World with { Placements = [fence] } };
+            var walkway = Journey.Load(JsonSerializer.Serialize(layout, SaveContext.Default.Save));
+            float yaw = rotation * MathF.PI / 3;
+            var rail = new Vector2(MathF.Cos(yaw), -MathF.Sin(yaw));
+            var side = new Vector2(-rail.Y, rail.X);
+            var railEnd = site + rail * .35f;
+            var besideRail = site + side * .28f;
+            check(!walkway.Go(railEnd.X, railEnd.Y)
+                && (walkway.Go(besideRail.X, besideRail.Y) || walkway.Go(2 * site.X - besideRail.X, 2 * site.Y - besideRail.Y)),
+                $"a fence at rotation {rotation} blocks its rail and leaves an approach along its side");
+        }
+
         var savedSite = data.World.Placements.Single() with {
             Recipe = "crate", Project = false, Contents = [new SavedStack("stone", 998)], Delivered = null
         };
         var nearFull = data with { World = data.World with { Placements = [savedSite], Inventory = [new SavedStack("stone", 4)] } };
         game = Journey.Load(JsonSerializer.Serialize(nearFull, SaveContext.Default.Save));
-        check(game.Transfer(plan.Id, "stone", 4), "a stack transfer accepts the quantity that fits in the target crate");
+        check(game.TransferSpace(plan.Id, "stone", true) == 1 && game.Transfer(plan.Id, "stone", 4),
+            "a crate previews and accepts the same remaining stack space");
         check(Snapshot(game).Inventory.Single().Count == 3 && Snapshot(game).Placements.Single().Stored.Single().Count == 999,
             "a partial transfer debits only the accepted quantity");
         check(!game.Transfer(plan.Id, "stone", 1), "a full crate refuses further deposits");

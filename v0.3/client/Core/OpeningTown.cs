@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -5,12 +6,14 @@ using System.Text.Json.Serialization;
 namespace Tervain;
 
 public sealed record SavedOpeningTown(bool Briefed = false, bool DispatchRecovered = false,
-    bool DispatchReturned = false, bool LandingLit = false, bool WagonFreed = false, bool WaystationReached = false);
+    bool DispatchReturned = false, bool LandingLit = false, bool WagonFreed = false, bool WaystationReached = false, int WagonGrainDay = -1, int WagonGrainUnloadedDay = -1);
 
-internal sealed record TownObjectiveView(int Site, string Title, string Detail);
-internal sealed record TownJobView(string Id, string Title, string Detail, int Site, string Status);
+internal sealed record TownObjectiveView(int Site, string Title, string Detail, TownSupplyView[] CrossingSupplies = null, string CraftRecipe = null, int? DoorId = null, int? NodeId = null);
+internal sealed record TownSupplyView(string Name, int InPack, int Required);
+internal sealed record TownJobView(string Id, string Title, string Detail, int Site, string Status,
+    bool Expedition = false, TownSupplyView Supply = null);
 internal sealed record TownSiteView(int Site, string Id, string Name, float X, float Z, string Action,
-    string Detail, bool Enabled, string Slot);
+    string Detail, bool Enabled, string Slot, int? RestitutionQuote = null);
 internal sealed record TownView(int Revision, TownObjectiveView Objective, TownJobView[] Jobs, TownSiteView[] Sites, CampaignStatus Campaign, SavedValeLife Life, ValeFateView Fate);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
@@ -39,11 +42,13 @@ public sealed partial class Journey
         Changed();
     }
 
+    bool WagonCanSupplyRope => !town.WagonFreed && TownWorkBlock(WagonSite) == null;
+
     bool DispatchDue => town.DispatchRecovered && !town.DispatchReturned;
 
     internal bool CanUseTownSite(int site) => site is (FateShrineSite or LivingMarketSite) || CanUseCombatTrainingSite(site) || CanUseLifeSite(site) || site switch
     {
-        NoticeSite => !town.Briefed || DispatchDue || HasWestbankJusticeNotice,
+        NoticeSite => !town.Briefed || DispatchDue || HasWestbankRecord,
         DispatchSite => !town.DispatchRecovered,
         LampSite => !town.LandingLit,
         WaystationSite => Bell && !town.WaystationReached,
@@ -57,7 +62,7 @@ public sealed partial class Journey
         NoticeSite when DispatchDue && inventory.RoomFor((int)Item.Stone) < 1 => "Make space for the stone chock before collecting the dispatch reward.",
         LampSite when !town.LandingLit && Timber == 0 => "The marker is dark. Bring one timber to brace the post. Dry rushes are stowed under it.",
         LampSite when !town.LandingLit && inventory.RoomFor((int)Item.Reeds) < 2 => "Make room in your pack for two bundles of dry rushes.",
-        WagonSite when !town.WagonFreed && Count(Item.Stone) < 2 => "The wheel is wedged in the rut. Gather two stone for chocks. The carters will trade a spare rope for help.",
+        WagonSite when !town.WagonFreed && Count(Item.Stone) < 2 => $"The wheel is wedged in the rut. Bring two stones for chocks ({Count(Item.Stone)}/2 in your pack). The carters will give you a spare rope.",
         WagonSite when !town.WagonFreed && inventory.RoomFor((int)Item.Rope) < 1 => "Make room in your pack for the carters’ spare rope.",
         _ => null,
     };
@@ -65,14 +70,17 @@ public sealed partial class Journey
     string TownSiteDetail(int site) => TownWorkBlock(site) ?? (site switch
     {
         NoticeSite when DispatchDue => "Hang the recovered dispatch where the waystation runners can find it.",
-        NoticeSite when town.Briefed && HasWestbankJusticeNotice => WestbankJusticeDetail,
+        NoticeSite when town.Briefed && HasWestbankRecord => WestbankJusticeDetail,
         NoticeSite when town.Briefed => "The flood broke the span. The grain teams are waiting for the far-bank bell.",
         NoticeSite => "Mara has posted the flood damage and work the grain teams need before the road can open.",
         DispatchSite when town.DispatchRecovered => "The dispatch is off the wet bank.",
         DispatchSite => "A waxed satchel caught on the south track. The address is still legible.",
         LampSite when town.LandingLit => "The mooring light marks the safe landing for incoming boats.",
         LampSite => "Brace the post with one timber. Two bundles of dry rushes are stowed under it.",
-        WagonSite when town.WagonFreed => "The wheel is chocked and the grain team can pull it when the road opens.",
+        WagonSite when town.WagonFreed && town.WagonGrainDay >= 0 =>
+            "The wheel is free. The carters will set aside two measures of salvaged grain for Merrit’s next morning bake.",
+        WagonSite when town.WagonGrainUnloadedDay >= 0 => "The wheel is chocked. Merrit took the salvaged sack to the oven.",
+        WagonSite when town.WagonFreed => "The wheel is chocked and the load can move again.",
         WagonSite => "Spend two stone to chock the wheel. The carters will give you a spare rope for the span.",
         WaystationSite when town.WaystationReached => "The crossing report is entered in the road ledger.",
         WaystationSite when !Bell => "Report here once the grain teams hear the far-bank bell.",
@@ -99,7 +107,7 @@ public sealed partial class Journey
         var (action, slot) = site switch
         {
             NoticeSite when DispatchDue => ("Hang the dispatch", "sign"),
-            NoticeSite when town.Briefed && HasWestbankJusticeNotice => (WestbankJusticeAction, "journal"),
+            NoticeSite when town.Briefed && HasWestbankRecord => (WestbankJusticeAction, "journal"),
             NoticeSite => ("Read the notice", "sign"),
             DispatchSite => ("Recover the satchel", "crate"),
             LampSite => ("Relight the marker", "lantern"),
@@ -110,27 +118,41 @@ public sealed partial class Journey
         };
 
         return LifeSiteView(CombatTrainingSiteView(new(site, point.Id, point.Name, point.X, point.Z, action,
-            TownSiteDetail(site), CanUseTownSite(site), slot)));
+            TownSiteDetail(site), CanUseTownSite(site), slot,
+            site == NoticeSite && !DispatchDue && town.Briefed ? WestbankRestitutionQuote : null)));
     }
 
     public string ReadTown()
     {
         int site = ObjectiveSite;
+        var source = site is 0 or 1 ? OpeningGatherSource(site) : null;
         var objective = new TownObjectiveView(site, Objective, site switch
         {
-            NoticeSite or DispatchSite or LampSite when Built && !Bell => FordProofDetail,
+            NoticeSite when Built && !Bell => "Take the sealed dispatch to the Westbank notice board. Aldric needs it entered on the crossing record.",
+            DispatchSite when Built && !Bell => "Recover the sealed dispatch from the south track and return it to the Westbank notice board.",
+            LampSite when Built && !Bell => $"{TownSiteDetail(LampSite)} The lit beacon and registered dispatch will satisfy Aldric.",
+            WagonSite when Built && !Bell => "The dispatch is registered. Use both stones to free the wagon, then bring its record back to Aldric.",
             NoticeSite => "The notice by the Westbank track explains why the grain cannot reach Rillford.",
-            0 => "Recover the sound wood behind the cottage. Work the wagon if you want to earn a rope from the carters.",
-            1 => "Follow the south bank to the rushes, or free the stalled wagon for a spare rope.",
-            2 => "Take the cut rushes to the ferryman’s bench and braid them into rope.",
-            3 => "Bring the timber and rope to the broken crossing on the west bank.",
+            0 when source != null => $"Harvest one timber from the {source.Name.ToLowerInvariant()}. " +
+                (Rope ? "You already have the rope for the crossing." : "You’ll also need rope to lash the span."),
+            0 => "West-bank timber sources are depleted. Wait for driftwood to wash ashore or for a fir to grow back.",
+            1 when source == null => "Wait for the rushes to regrow, or bring two stones to free the wagon and earn a spare rope.",
+            1 when town.WagonFreed => "Cut rushes along the south bank and braid them into another rope.",
+            1 => "Cut rushes along the south bank for a rope. If you find two stones, you can free the wagon and earn a spare instead.",
+            2 when FerryRopeJobExists => "Finish the rope work you already paid for. You can braid it wherever you stand.",
+            2 => "Braid one bundle of rushes into rope for the crossing. You can work wherever you stand.",
+            WagonSite => "You have both stones. Chock the wagon wheel and use the carters’ spare rope to lash the crossing.",
+            3 => "You have the timber and rope. Take them to the posts on the west bank to lash the crossing.",
             4 when AwaitingCoda => BellNightView().Detail,
             FloodPostSite => "Aldric is a trained guard in mail. Read the flood post on this bank to learn how to release him from his oath.",
             WatchwordSite => TownSiteDetail(WatchwordSite),
             4 => "Ring the far-bank bell so the waiting teams know the road is safe.",
-            WaystationSite => TownSiteDetail(WaystationSite),
+            WaystationSite when CurrentRoom == WaystationRoom => "Enter the bell and the repaired span in the road ledger on the central table.",
+            WaystationSite when IsIndoors => "Follow the objective to leave this shelter and continue to the waystation ledger.",
+            WaystationSite => "Enter the waystation and record the reopened crossing in its road ledger.",
             _ => site >= IntakeSite ? CampaignSiteDetail(site) : "The Assembly’s decision is recorded in the Waykeepers’ ledger.",
-        });
+        }, !Built && site != NoticeSite ?
+            [new("Timber", Math.Min(Timber, 1), 1), new("Braided rope", Rope ? 1 : 0, 1)] : null, site == 2 ? "rope" : null, site == WaystationSite && CurrentRoom != WaystationRoom ? WaystationRoom : null, source?.Id);
         TownJobView[] jobs =
         [
             new("lost-dispatch", "Watermarked dispatch", town.DispatchReturned ? "The recovered dispatch is on dry ground for the runner." :
@@ -165,7 +187,7 @@ public sealed partial class Journey
             Say("story", "westbank-notice");
             return;
         }
-        if (site == NoticeSite && !DispatchDue && VisitWestbankJusticeNotice()) return;
+        if (site == NoticeSite && !DispatchDue && ReadWestbankJusticeNotice()) return;
         if (!CanUseTownSite(site) || TownWorkBlock(site) != null)
         {
             Say("hint", TownSiteDetail(site));
@@ -186,6 +208,7 @@ public sealed partial class Journey
         switch (site)
         {
             case NoticeSite when DispatchDue:
+                MarkTownBriefed();
                 town = town with { DispatchReturned = true };
                 RecordFateDeed("dispatch-returned");
                 Add(Item.Stone, 1);
@@ -204,7 +227,7 @@ public sealed partial class Journey
                 Say("story", "westbank-light");
                 break;
             case WagonSite:
-                town = town with { WagonFreed = true };
+                town = town with { WagonFreed = true, WagonGrainDay = (int)(ResidentTimeHours / 24) + 1 };
                 RecordFateDeed("wagon-freed");
                 Add(Item.Stone, -2);
                 Add(Item.Rope, 1);

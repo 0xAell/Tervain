@@ -69,6 +69,21 @@ static class WorldChecks
         WaitForWork(game);
         check(game.CanReachSite(2) && game.ReadNotice() == "recipes|", "the public workbench opens its recipes when reached");
 
+        var closedBench = Journey.Load("""{"Version":9,"X":-8,"Z":-4.9,"Hp":12,"Town":{"Briefed":true},"World":{"Inventory":[{"Id":"wood","Count":1},{"Id":"reeds","Count":1}]},"Residents":{"Reports":[{"Victim":6,"Reporter":6,"Crime":"assault","ReportAt":7,"Filed":true}]}}""");
+        closedBench.Visit(2);
+        check(closedBench.Planned == 0 && closedBench.Work < 0 && !closedBench.Rope &&
+            closedBench.ReadNotice().Contains("withholding their tools") &&
+            JsonSerializer.Deserialize(closedBench.ReadTown(), TownDisplayContext.Default.TownView).Objective.CraftRecipe == "rope",
+            "a filed complaint closes the public bench during the crossing and redirects rope work to the pack");
+        check(closedBench.ResidentCrossingAdvice(5).Contains("twist those rushes by hand") &&
+            closedBench.ResidentCrossingAdvice(6).Contains("spare rope"),
+            "both residents explain the alternate crossing routes when the public bench is closed");
+        closedBench.Craft("rope");
+        WaitForWork(closedBench);
+        check(closedBench.Rope && closedBench.ObjectiveSite == 3 &&
+            closedBench.ResidentCrossingAdvice(5).Contains("Lash the timbers"),
+            "hand-braiding can repair the crossing without restoring access to the public bench");
+
         game = new Journey();
         var nodes = Snapshot(game).Nodes;
         check(nodes.Length == 16 && nodes.All(n => n.Remaining == n.Capacity), "the authored resource stands are on valid hexes");
@@ -86,8 +101,13 @@ static class WorldChecks
             !guest.CheckPlacement("crate", 0, 0, 0).Ok, "outdoor resource and construction actions cannot use a room’s local coordinates");
 
         game.VisitNode(copper.Id);
-        WaitForWork(game);
-        check(Count(game, "copper") == 0 && Snapshot(game).Nodes.Single(n => n.Id == copper.Id).Remaining == copper.Capacity, "copper seams require a pickaxe");
+        check(copper is { Yield: 0 } && copper.Block.Contains("pickaxe") && game.Planned == 0 &&
+            Count(game, "copper") == 0 && Snapshot(game).Nodes.Single(n => n.Id == copper.Id).Remaining == copper.Capacity,
+            "a missing pickaxe blocks copper before travel and the resource view explains why");
+        var crowded = Journey.Load("""{"Version":9,"X":-12,"Z":0,"Hp":12,"World":{"Inventory":[{"Id":"wood","Count":999},{"Id":"hatchet","Count":1}]}}""");
+        crowded.HarvestNode(wood.Id);
+        check(Snapshot(crowded).Nodes.Single(n => n.Id == wood.Id) is { Yield: 0, Block: "Make room in your pack first." } &&
+            crowded.Planned == 0, "a full pack blocks the gathering route and explains the capacity limit");
         game.VisitNode(wood.Id);
         game.Tick(.16f, 1, 0, false);
         WaitForWork(game);
@@ -121,14 +141,16 @@ static class WorldChecks
             && Count(game, "wood") == 3 && Count(game, "rope") == 1
             && !game.Place("crate", at.X, at.Y, 1) && !game.Go(at.X, at.Y), "a plan reserves its hex without spending supplies");
 
-        game.VisitPlacement(placed.Id);
-        WaitForWork(game);
-        var funded = Snapshot(game).Placements.Single();
-        check(funded.Project && funded.Delivered.Sum(item => item.Count) == 4
-            && Count(game, "wood") == 0 && Count(game, "rope") == 0, "visiting a plan delivers materials without building it instantly");
+        check(game.CheckPlacement("crate", at.X, at.Y, 2).Reason == "A structure or plan already occupies this hex.",
+            "a blocked plan identifies the reserved hex even when rotated");
 
+        check(placed.WorkWithPack == placed.WorkRequired, "the plan previews the work the pack can fund");
         game.VisitPlacement(placed.Id);
-        check(game.Work >= 0 && Snapshot(game).Placements.Single().Project, "a funded plan begins timed work");
+        for (int frame = 0; frame < 2400 && game.Work < 0 && game.Planned > 0; frame++)
+            game.Tick(1f / 60, 0, 0, false);
+        var funded = Snapshot(game).Placements.Single();
+        check(game.Work >= 0 && funded.Project && funded.WorkDone == 0 && funded.Delivered.Sum(item => item.Count) == 4
+            && Count(game, "wood") == 0 && Count(game, "rope") == 0, "one visit delivers materials and starts timed construction");
         game.Tick(.16f, 0, 0, false);
         float progress = game.WorkFraction;
         game.VisitPlacement(placed.Id);
@@ -146,7 +168,9 @@ static class WorldChecks
         check(Count(game, "stone") == 3 && !game.Transfer(placed.Id, "stone", 2), "storage interacts only in reach of its owning structure");
         game.VisitPlacement(placed.Id);
         WaitForWork(game);
-        check(game.Transfer(placed.Id, "stone", 2) && !game.Remove(placed.Id), "a crate stores supplies and protects them from demolition");
+        check(game.Transfer(placed.Id, "stone", 2)
+            && game.PlacementRemovalBlock(placed.Id) == "Take everything out of the crate first."
+            && !game.Remove(placed.Id), "a crate stores supplies and protects them from demolition");
         game = Journey.Load(game.SaveGame());
         var restored = Snapshot(game).Placements.Single();
         check(restored.Id == placed.Id && restored.Rotation == 5 && restored.Stored.Single().Count == 2
@@ -154,17 +178,47 @@ static class WorldChecks
         check(game.Transfer(placed.Id, "stone", -2) && game.Remove(placed.Id) && game.Go(at.X, at.Y)
             && Count(game, "wood") == 3 && Count(game, "stone") == 3, "empty crate dismantle refunds materials and removes collision");
 
+        var remoteCrafter = Journey.Load("""{"Version":9,"X":-9.5,"Z":3,"Hp":12,"Town":{"Briefed":true},"World":{"Inventory":[{"Id":"wood","Count":2},{"Id":"stone","Count":2},{"Id":"rope","Count":1}]}}""");
+        remoteCrafter.Craft("hatchet");
+        check(Snapshot(remoteCrafter).Recipes.Single(r => r.Id == "hatchet") is { Approaching: true, CanMake: false, Batch: 0 } &&
+            Count(remoteCrafter, "stone") == 2, "a queued workbench approach is visible before any ingredients are charged");
+        check(remoteCrafter.CancelAction() && Snapshot(remoteCrafter).Recipes.Single(r => r.Id == "hatchet") is { Approaching: false, CanMake: true } &&
+            Count(remoteCrafter, "stone") == 2, "stopping a craft approach restores the recipe without taking materials");
         game.Craft("pickaxe");
         WaitForWork(game);
         check(Count(game, "pickaxe") == 1 && Count(game, "stone") == 0, "tool crafting finds a workbench and consumes its recipe");
+        var ready = Snapshot(game).Nodes.Single(n => n.Id == copper.Id);
         game.VisitNode(copper.Id);
         WaitForWork(game);
-        check(Count(game, "copper") == 2, "the completed pickaxe unlocks mining with increased yield");
+        check(ready is { Yield: 2, Block: null } && Count(game, "copper") == ready.Yield,
+            "the completed pickaxe unlocks mining and the preview matches the credited yield");
 
         const string buildingSave = """{"Version":4,"X":-10,"Z":3,"Hp":3,"World":{"Inventory":[{"Id":"wood","Count":1},{"Id":"stone","Count":1}]}}""";
         game = Journey.Load(buildingSave);
         var unfundedHex = HexWorld.Cells.OrderBy(t => Vector2.DistanceSquared(t.Center, game.Player))
             .First(t => game.CheckPlacement("crate", t.Center.X, t.Center.Y, 2).Ok).Center;
+        var roadHex = HexWorld.Cells
+            .Where(t => Vector2.DistanceSquared(t.Center, game.Player) < 16)
+            .First(t => game.CheckPlacement("crate", t.Center.X, t.Center.Y, 0).Reason == "Keep the road clear for wagons.");
+        check(!game.Place("crate", roadHex.Center.X, roadHex.Center.Y, 0)
+            && Snapshot(game).Placements.Length == 0, "an empty wagon lane rejects a new obstacle without reserving its hex");
+        var waitingResidentSave = System.Text.Json.Nodes.JsonNode.Parse(buildingSave);
+        waitingResidentSave["ResidentClock"] = new System.Text.Json.Nodes.JsonObject
+        {
+            ["Hours"] = 7.6,
+            ["Locations"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject
+            {
+                ["Site"] = 5, ["X"] = unfundedHex.X, ["Z"] = unfundedHex.Y,
+            }),
+        };
+        var waitingResident = Journey.Load(waitingResidentSave.ToJsonString());
+        check(waitingResident.CheckPlacement("crate", unfundedHex.X, unfundedHex.Y, 2).Reason.Contains("the person")
+            && !waitingResident.Place("crate", unfundedHex.X, unfundedHex.Y, 2),
+            "placement protects a resident standing on an otherwise valid building hex");
+        game.SetFreightFootprint(unfundedHex, 0, true);
+        check(game.CheckPlacement("crate", unfundedHex.X, unfundedHex.Y, 2).Reason.Contains("delivery cart"),
+            "placement protects a delivery cart as it passes through a building hex");
+        game.SetFreightFootprint(unfundedHex, 0, false);
         check(game.Place("crate", unfundedHex.X, unfundedHex.Y, 2), "construction can be planned before supplies are gathered");
         int projectId = Snapshot(game).Placements.Single().Id;
         game.VisitPlacement(projectId);
@@ -174,6 +228,16 @@ static class WorldChecks
         var project = Snapshot(game).Placements.Single();
         check(project.Project && project.Id == projectId && project.Rotation == 2 && project.Delivered.Single().Count == 1
             && Count(game, "wood") == 0, "a partially funded project restores without duplicating its resources");
+        string fundedSave = game.SaveGame();
+        var fullPackSave = System.Text.Json.Nodes.JsonNode.Parse(fundedSave);
+        fullPackSave["World"]["Inventory"].AsArray().Add(
+            System.Text.Json.Nodes.JsonNode.Parse("""{"Id":"wood","Count":999}"""));
+        var fullPack = Journey.Load(fullPackSave.ToJsonString());
+        fullPack.VisitPlacement(projectId, manage: true);
+        WaitForWork(fullPack);
+        check(fullPack.PlacementRemovalBlock(projectId).StartsWith("Make room in your pack for 1 × ")
+            && !fullPack.Remove(projectId) && Snapshot(fullPack).Placements.Single().Delivered.Single().Count == 1,
+            "a full pack prevents cancellation and names the space required for its refund");
         check(game.Remove(projectId) && Snapshot(game).Placements.Length == 0 && Count(game, "wood") == 1 && Count(game, "rope") == 0,
             "cancelling a project refunds exactly the supplies delivered");
 

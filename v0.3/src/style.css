@@ -81,6 +81,13 @@ a:focus-visible {
   touch-action: none;
   outline: none;
 }
+#doorway-transition {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: var(--ink);
+  opacity: 0;
+}
 [hidden] {
   display: none !important;
 }
@@ -221,7 +228,7 @@ nav button,
 #placement button,
 .pack-pages button,
 .journal-options button,
-#target-action,
+:is(#target-action, #target-secondary),
 .primary {
   transition:
     background-color var(--vale-motion),
@@ -273,7 +280,7 @@ nav button {
 nav button,
 .pack-pages button,
 .journal-options button,
-#target-action,
+:is(#target-action, #target-secondary),
 #placement button,
 #pack-close,
 #target-close {
@@ -287,6 +294,7 @@ dialog > button .action-icon {
   vertical-align: middle;
   margin-right: 0.45em;
 }
+#hearts.recovered { color: #c2e5ab; }
 .vitals {
   position: absolute;
   bottom: max(28px, env(safe-area-inset-bottom));
@@ -509,6 +517,7 @@ dialog .text {
   grid-column: 2;
   margin-top: 0;
 }
+#field-empty,
 #field-note {
   font-size: 12px;
   line-height: 1.45;
@@ -614,7 +623,9 @@ dialog .text {
   overflow-wrap: anywhere;
 }
 #target-detail,
-#nearby-name {
+#nearby-name,
+#nearby-detail,
+#target-hover small {
   color: var(--vale-muted);
   font: .73rem/1.3 system-ui, sans-serif;
   overflow-wrap: anywhere;
@@ -635,14 +646,19 @@ dialog .text {
   height: 4px;
   accent-color: var(--gold);
 }
-#target-action {
+.target-actions {
+  display: grid;
+  gap: .28rem;
+}
+.target-actions[hidden] { display: none; }
+:is(#target-action, #target-secondary) {
   min-height: 44px;
   padding: .25rem .48rem;
   border-radius: var(--vale-control-radius);
   font: 650 .82rem/1.14 system-ui, sans-serif;
 }
 #target-action:disabled { cursor: default; }
-#target:has(#target-action[hidden]) { grid-template-columns: minmax(0, 1fr) 44px; }
+#target:has(.target-actions[hidden]) { grid-template-columns: minmax(0, 1fr) 44px; }
 #nearby-action {
   display: inline-flex;
   align-items: center;
@@ -669,6 +685,8 @@ dialog .text {
   border-radius: 4px;
   font: 650 .69rem/1.1 system-ui, sans-serif;
 }
+#nearby-detail { max-width: 16rem; }
+#target-hover small { display: block; margin-top: .12rem; }
 #target-hover {
   position: absolute;
   max-width: min(70vw, 14rem);
@@ -701,30 +719,66 @@ dialog .text {
   width: min(14rem, 100%);
   grid-template-columns: 1fr auto;
 }
+#work-stop {
+  min-height: 34px;
+  padding: .2rem .34rem;
+  border-radius: var(--vale-control-radius);
+  border: 1px solid var(--vale-glass-line);
+  background: var(--vale-control-fill);
+  color: var(--linen);
+  font: 650 .77rem/1.2 system-ui, sans-serif;
+}
+#work-stop:hover { background: var(--vale-control-hover); }
+#work-funding,
+.work-track { grid-column: 1 / -1; }
+#work-funding {
+  color: var(--vale-muted);
+  font-size: .73rem;
+}
+.work-track { position: relative; }
+#work-card:has(#work-funding:not([hidden])) .work-track::after {
+  content: "";
+  position: absolute;
+  inset-block: -2px;
+  inset-inline-start: var(--funded-work);
+  width: 2px;
+  background: var(--paper);
+}
 #work {
-  grid-column: 1 / -1;
+  display: block;
   width: 100%;
   height: .32rem;
   accent-color: var(--action-color, var(--gold));
 }
 @media (max-width: 420px) {
-  #target-action .action-icon { width: 1em; height: 1em; }
+  :is(#target-action, #target-secondary) .action-icon { width: 1em; height: 1em; }
 }
-#journal-detail { color: var(--vale-muted); }
-:is(#town-jobs, #journal-settings, #journal-fate) {
+#journal-detail, #journal-main-detail, #journal-crossing-supplies { color: var(--vale-muted); }
+#journal-main-lead {
+  border-inline-start: 2px solid var(--vale-glass-line);
+  margin-block: .65rem;
+  padding: .3rem 0 .3rem .65rem;
+}
+#journal-main-detail { margin: .25rem 0 .5rem; }
+#journal-follow-main { padding: .28rem .55rem; min-height: 36px; }
+.rest-detail { display: block; font-size: .8rem; font-weight: normal; }
+:is(#town-jobs, #journal-expeditions, #journal-settings, #journal-fate) {
   margin-block: .65rem;
   padding: .5rem .65rem;
   border: 1px solid var(--vale-glass-line);
   border-radius: var(--vale-control-radius);
 }
-:is(#town-jobs, #journal-settings, #journal-fate) > summary { color: var(--gold); cursor: pointer; font-weight: 650; }
-#town-job-list { margin: .35rem 0 0; padding: 0; list-style: none; }
-#town-job-list li { padding-block: .45rem; }
-#town-job-list li + li { border-top: 1px solid var(--vale-glass-line); }
-#town-job-list li p { margin: .18rem 0; font-size: .88rem; }
-#town-job-list li button { padding: .28rem .55rem; min-height: 36px; }
-#town-job-list button[aria-pressed='true'] { color: var(--gold); border-color: var(--gold); }
-#town-job-list [data-status='complete'] { color: var(--vale-muted); }
+:is(#town-jobs, #journal-expeditions, #journal-settings, #journal-fate) > summary { color: var(--gold); cursor: pointer; font-weight: 650; }
+.journal-job-list { margin: .35rem 0 0; padding: 0; list-style: none; }
+.journal-job-list li { padding-block: .45rem; }
+.journal-job-list li + li { border-top: 1px solid var(--vale-glass-line); }
+.journal-job-list li p { margin: .18rem 0; font-size: .88rem; }
+.journal-job-list li button { padding: .28rem .55rem; min-height: 36px; }
+.journal-job-list button[aria-pressed='true'] { color: var(--gold); border-color: var(--gold); }
+.expedition-supply { color: var(--gold); }
+.expedition-supply[data-supplied='true'] { color: var(--vale-muted); }
+.town-job-status { margin-inline-start: .5rem; font-size: .82rem; }
+.journal-job-list [data-status='complete'] { color: var(--vale-muted); }
 .pack-pages,
 .journal-options {
   display: flex;
@@ -754,14 +808,14 @@ dialog .text {
 }
 @media (pointer: coarse) {
   #world-interaction kbd { display: none; }
-  #work-card { grid-template-columns: 1fr; }
-  #town-job-list li button { min-height: 44px; }
+  #work-stop { min-height: 44px; min-width: 44px; }
+  .journal-job-list li button { min-height: 44px; }
   #target-close,
   #pack-close { min-width: 44px; }
   .log button,
   #field-pack summary,
   #target-close,
-  #target-action,
+  :is(#target-action, #target-secondary),
   .pack-pages button,
   .journal-options button,
   #placement button,
@@ -1019,4 +1073,9 @@ dialog .text {
   margin: .2rem 0 0;
   font-size: .84rem;
   line-height: 1.35;
+}
+
+.journal-find-person {
+  min-height: 44px;
+  margin-block-start: .2rem;
 }

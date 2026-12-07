@@ -18,6 +18,21 @@
   max-height: 32dvh;
   overflow-y: auto;
 }
+@media (min-width: 1000px) {
+  .combat-initiative .enemy-assessment {
+    position: absolute;
+    right: calc(100% + 1rem);
+    top: 0;
+    width: min(17rem, calc((100vw - 440px) / 2 - 2rem));
+  }
+}
+.assessment-checks {
+  margin-top: .16rem;
+  padding-top: .25rem;
+  border-top: 1px solid var(--vale-glass-line);
+}
+.assessment-checks summary { color: var(--gold); cursor: pointer; padding-block: .18rem; }
+.assessment-checks p + p { margin-top: .2rem; }
 .assessment-heading { color: var(--gold); }
 .enemy-assessment p { margin: 0; }
 .assessment-roll { color: var(--linen); font-variant-numeric: tabular-nums; }

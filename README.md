@@ -9,7 +9,7 @@
 [![Combat](https://img.shields.io/badge/Combat-Strict%205e%20Hex-8957e5?style=for-the-badge)](v0.3/README.md)
 [![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial-444?style=for-the-badge)](LICENSE)
 
-[**▶ Play in Browser (No Install)**](https://0xaell.github.io/Tervain/v0.3/) · [Architecture & 0.3 Docs](v0.3/README.md) · [Unreal Engine Port Seed](docs/unreal/README.md) · [Documentation Index](docs/README.md)
+[**Play the main build**](https://0xaell.github.io/Tervain/v0.3/) · [**Play the development preview**](https://0xaell.github.io/tervain-preview/) · [Architecture & 0.3 Docs](v0.3/README.md) · [Unreal Engine Port Seed](docs/unreal/README.md) · [Documentation Index](docs/README.md)
 
 <br />
 
@@ -51,13 +51,13 @@ No class-picker gate. No static quest-dispensers glued to one tile. Preparation,
 
 ## Architecture & Tech Stack
 
-Tervain `0.3` runs a deterministic **C# / .NET 8 simulation core** compiled to **WebAssembly** inside the browser, paired with a custom **Three.js WebGL** presentation layer.
+Tervain `0.3` runs a deterministic **C# / .NET 10 simulation core** compiled to **WebAssembly** inside the browser, paired with a custom **Three.js WebGL** presentation layer.
 
 | Layer | Technology | Responsibility |
 | :--- | :--- | :--- |
-| **Simulation Core** | C# / .NET 8 → WebAssembly (`v0.3/`) | Authoritative hex grid, BitCraft-derived traversal & chunk indexing, `LivingVale` resident schedules, 5e combat rules, inventory, crafting, and save state. |
-| **3D Client** | Three.js / ES Modules (`v0.3/client/`) | Stylized 3D world rendering, 4-phase solar lighting, water & foliage, camera pacing, transparent HUD, combat feedback, and desktop/touch input. |
-| **Automated Playtest** | Playwright + Vitest (`v0.3/tests/`, `tests/`) | Headless browser playthrough gates (desktop & touch), simulation invariants, asset/license checks, and commit hygiene. |
+| **Simulation Core** | C# / .NET 10 → WebAssembly (`v0.3/`) | Authoritative hex grid, BitCraft-derived traversal & chunk indexing, `LivingVale` resident schedules, 5e combat rules, inventory, crafting, and save state. |
+| **3D Client** | Three.js / ES Modules (`v0.3/src/`) | Stylized 3D world rendering, 4-phase solar lighting, water & foliage, camera pacing, transparent HUD, combat feedback, and desktop/touch input. |
+| **Automated Playtest** | Playwright, .NET, and Node test runner (`v0.3/tools/`, `v0.3/tests/`) | Headless browser playthrough gates (desktop & touch), simulation invariants, asset/license checks, and commit hygiene. |
 | **Unreal Port Seed** | C++ / Unreal Engine 5.9 (`unreal/`, `data/`) | Engine-agnostic JSON/DataTable exports, Landscape rasters, and C++ struct/subsystem mirrors for native porting. |
 
 ---
@@ -68,26 +68,30 @@ Tervain `0.3` runs a deterministic **C# / .NET 8 simulation core** compiled to *
 
 | Input | Action |
 | :--- | :--- |
-| `W` `A` `S` `D` / Arrow Keys | Move character |
-| Left Click / Tap | Walk to hex, interact with resident, or target in combat |
-| Right Drag / `Q` `E` | Orbit camera |
-| Scroll Wheel | Zoom camera |
-| `E` / `Space` | Interact / Advance dialogue / End turn in combat |
-| `I` / `J` / `M` | Inventory / Journal / Map |
+| `W` `A` `S` `D` / Arrow Keys | Move. Hold Shift to sprint on dry ground. |
+| Left Click / Tap | Walk to open ground or select an object or person. |
+| Right Click / `F` / `E` | Right Click acts on the object under the pointer. F and E use the selected target or the nearby prompt. |
+| Middle Drag / Scroll Wheel | Orbit with Middle Drag. Zoom with the wheel or the minus and plus keys. |
+| Space / `I` / `M` | Dodge during exploration, open the pack, or mute and unmute. |
+| Journal and minimap | Open the Journal to track jobs. On touch devices, tap Map to view the minimap. |
+| Combat | F or 1 attacks, 2 dashes, 3 disengages, 4 dodges, 5 stands up, and Enter ends the turn. |
+
+The development preview keeps a separate save in your browser.
 
 ### Run Locally
+
+Use Node.js 24 and the .NET 10 SDK pinned in [global.json](v0.3/global.json).
 
 ```bash
 git clone https://github.com/0xAell/Tervain.git
 cd Tervain/v0.3
-npm install
+npm ci
 npm run dev
 ```
 
-Run the automated `0.3` verification suite:
+Run the automated suite from the same directory.
 
 ```bash
-cd v0.3
 npm test
 ```
 

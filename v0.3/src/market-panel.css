@@ -1,8 +1,8 @@
 #market-panel {
   position: fixed;
   inset: auto 1rem max(1rem, env(safe-area-inset-bottom));
-  width: min(27rem, calc(100vw - 2rem));
-  max-height: min(73dvh, 32rem);
+  width: min(27rem, calc(100% - 2rem));
+  max-height: min(78dvh, 34rem);
   overflow: hidden;
   margin: auto;
   padding: 0;
@@ -10,12 +10,20 @@
 }
 #market-panel[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
 #market-panel header { display: flex; justify-content: space-between; align-items: center; gap: .65rem; padding: .42rem .88rem 0; }
-.market-content { overflow: auto; overscroll-behavior: contain; padding: 0 .88rem; }
+.market-summary { padding: 0 .88rem; border-bottom: 1px solid var(--vale-glass-line); }
+.market-content { overflow: auto; overscroll-behavior: contain; padding: 0 .88rem; scrollbar-gutter: stable; }
+#market-stock li:first-child { border-top: 0; }
 .market-controls { padding: .42rem .88rem; border-top: 1px solid var(--vale-glass-line); }
+#market-receipt { margin: 0 0 .4rem; font: 600 .82rem/1.35 system-ui, sans-serif; color: var(--vale-success); }
+#market-receipt:empty { margin: 0; }
+#market-receipt[data-outcome='blocked'] { color: var(--vale-hostile); }
 #market-panel h2 { color: var(--gold); font-size: 1.34rem; }
 #market-panel button { min-height: 44px; border-radius: var(--vale-control-radius); padding: .25rem .58rem; }
 #market-panel button[data-market-close] { background: var(--vale-control-fill); }
-#market-clock { color: var(--vale-muted); font: .79rem/1.35 system-ui, sans-serif; margin: .05rem .88rem .4rem; }
+#market-clock { color: var(--vale-muted); font: .79rem/1.35 system-ui, sans-serif; margin: .05rem 0 .18rem; }
+#market-wallet { color: var(--vale-muted); font-size: .82rem; margin: 0 0 .4rem; }
+#market-restriction { color: var(--vale-hostile); font: 600 .82rem/1.35 system-ui, sans-serif; margin: 0 0 .45rem; }
+#market-record { margin-block-end: .45rem; }
 #market-stock, #market-trade { padding: 0; margin: 0; list-style: none; }
 #market-stock li { display: grid; align-items: center; gap: .15rem .5rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); border-top: 1px solid var(--vale-glass-line); padding: .34rem 0; }
 #market-stock li > strong, #market-stock li > span { grid-column: 1; }
@@ -26,3 +34,11 @@
 #market-panel details { margin-block: .45rem; color: var(--gold); }
 #market-panel summary { cursor: pointer; padding-block: .38rem; }
 #market-trade li { padding-block: .26rem; }
+
+@media (max-height: 640px) {
+  #market-panel {
+    inset: auto .5rem max(.5rem, env(safe-area-inset-bottom));
+    width: min(27rem, calc(100% - 1rem));
+    max-height: calc(100dvh - max(.5rem, env(safe-area-inset-top)) - max(.5rem, env(safe-area-inset-bottom)));
+  }
+}

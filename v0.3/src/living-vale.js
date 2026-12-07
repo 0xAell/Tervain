@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { beam, box, lantern, part } from './models.js';
-import { pigment } from './art.js';
+import { paintGeometry, pigment } from './art.js';
 
 const lowPoly = new T.IcosahedronGeometry(1, 0);
 const splitRoll = new T.CylinderGeometry(.5, .5, 1, 7);
@@ -15,7 +15,7 @@ const roleModels = {
   trader: 'reeve', hunter: 'campaign-oren', baker: 'campaign-ila', pilgrim: 'campaign-joss',
   guard: 'guard', child: 'campaign-ila', herbalist: 'campaign-edda', wayfarer: 'campaign-sel',
   hawker: 'campaign-joss', weaver: 'campaign-oren', landlord: 'campaign-darin',
-  priest: 'campaign-edda', runner: 'campaign-sel', prowler: 'traveler', bandit: 'campaign-darin', doomsayer: 'campaign-edda',
+  priest: 'campaign-edda', freighter: 'campaign-oren', runner: 'campaign-sel', prowler: 'traveler', bandit: 'campaign-darin', doomsayer: 'campaign-edda',
 };
 // Half-width of the body at shoulder height, and metres per second covered by the
 // planted foot in one unscaled Walk cycle. Hand-held gear can extend beyond the body.
@@ -28,9 +28,26 @@ const counterY = .74;
 const trayY = counterY + .034;
 const wareDisplays = {
   bread: { x: -.38, z: .18, scale: .57 }, rabbit: { x: .38, z: .18, scale: .34 },
-  herbs: { x: -.38, z: -.25, scale: .58 }, cloth: { x: .38, z: -.25, scale: .51 },
+  herbs: { x: -.48, z: -.25, scale: .58 }, cloth: { x: .48, z: -.25, scale: .51 },
+  stone: { x: 0, z: -.25, scale: .57, spacing: .115, trayWidth: .30 },
 };
 const commonLoaf = { x: 0, z: .32 };
+const transferSeconds = .62;
+
+const paintedParts = new Map();
+function paintLivingParts(group) {
+  group.traverse(mesh => {
+    if (!mesh.isMesh || mesh.geometry.hasAttribute('color')) return;
+    const swatch = mesh.material.userData.swatch;
+    const key = mesh.geometry.uuid + ':' + swatch;
+    if (!paintedParts.has(key)) {
+      const geometry = mesh.geometry.clone();
+      paintGeometry(geometry, swatch);
+      paintedParts.set(key, geometry);
+    }
+    mesh.geometry = paintedParts.get(key);
+  });
+}
 
 function ware(kind) {
   const object = new T.Group();
@@ -53,12 +70,18 @@ function ware(kind) {
   } else if (kind === 'grain') {
     part(object, lowPoly, 'Canvas', 0, 0, 0, .18, .21, .14);
     beam(object, 'Rope', [-.075, .17, 0], [.075, .17, 0], .024, .024);
+  } else if (kind === 'stone') {
+    part(object, lowPoly, 'Slate', 0, .055, 0, .15, .11, .13).rotation.y = .39;
+    part(object, lowPoly, 'Cobble', -.043, .14, .016, .084, .06, .07).rotation.z = -.12;
   } else if (kind === 'cloth') {
     part(object, splitRoll, 'ClothRed', 0, .02, 0, .145, .33, .145).rotation.z = Math.PI / 2;
     part(object, splitRoll, 'Linen', 0, .02, 0, .16, .032, .16).rotation.z = Math.PI / 2;
   }
+  paintLivingParts(object);
   return object;
 }
+
+export function makeBreadLoaf() { return ware('bread'); }
 
 export function makeValeMarket() {
   const object = new T.Group(), timber = new T.Group(), canopy = new T.Group(), tables = new T.Group();
@@ -85,14 +108,14 @@ export function makeValeMarket() {
     box(tables, 'Driftwood', x * .67, .145, -.18, .28, .29, .29);
   }
   const shelf = new Map();
-  for (const [kind, { x, z, scale }] of Object.entries(wareDisplays)) {
-    box(tables, 'WoodLight', x, counterY + .017, z, .62, .034, .40);
+  for (const [kind, { x, z, scale, spacing = .19, trayWidth = .62 }] of Object.entries(wareDisplays)) {
+    box(tables, 'WoodLight', x, counterY + .017, z, trayWidth, .034, .40);
     const items = Array.from({ length: 6 }, (_, index) => {
       const item = ware(kind);
       item.scale.setScalar(scale);
       item.rotation.y = Math.PI + (index % 2 ? -.10 : .10);
       const base = new T.Box3().setFromObject(item).min.y;
-      item.position.set(x + (index % 3 - 1) * .19, trayY - base, z + (index < 3 ? .095 : -.095));
+      item.position.set(x + (index % 3 - 1) * spacing, trayY - base, z + (index < 3 ? .095 : -.095));
       item.visible = false;
       object.add(item);
       return item;
@@ -112,11 +135,19 @@ export function makeValeMarket() {
   beam(timber, 'IronDark', [.79, 1.73, .61], [.79, 1.58, .61], .024);
   const light = lantern(object, .79, 1.48, .61, .50);
   object.add(timber, canopy, tables);
+  let drawnGoods, drawnReserved, drawnTransfers;
   return {
     object, lamp: light, batches: [timber, canopy, tables], radius: 1.07, bounds: [1.96, 2.35, 1.38],
-    setStock(goods, commonLoafReserved) {
-      for (const { id, stock } of goods)
-        shelf.get(id)?.forEach((item, index) => { item.visible = index < stock; });
+    setStock(goods, commonLoafReserved, transfers = []) {
+      if (goods === drawnGoods && commonLoafReserved === drawnReserved && transfers.length === drawnTransfers) return;
+      drawnGoods = goods;
+      drawnReserved = commonLoafReserved;
+      drawnTransfers = transfers.length;
+      for (const { id, stock } of goods) {
+        const incoming = transfers.reduce((total, transfer) =>
+          total + (transfer.good === id ? transfer.deliveryQuantity : 0), 0);
+        shelf.get(id)?.forEach((item, index) => { item.visible = index < stock - incoming; });
+      }
       reservedLoaf.visible = !!commonLoafReserved;
     },
   };
@@ -148,6 +179,15 @@ function carryAnchor(entry, target) {
   target.x += Math.sign(target.x) * .045;
   target.z += .052;
   return target;
+}
+
+function customerAnchor(person, player, target) {
+  if (person) return person.group.localToWorld(carryAnchor(person, target));
+  return target.set(
+    player.x + Math.sin(player.facing) * .27,
+    player.ground + .92,
+    player.z + Math.cos(player.facing) * .27,
+  );
 }
 
 // Handcrafted Vale-palette silhouettes so each resident reads at a glance across Westbank.
@@ -253,6 +293,7 @@ function addRoleAccessory(actorId, rig) {
 const crowdGap = .075;
 const playerRadius = .40;
 const sightRadius = 19;
+const crowdBuffer = 4;
 const steeringAngles = [0, .42, -.42, .88, -.88, 1.35, -1.35, 1.85, -1.85];
 const escapeAngles = [0, .48, -.48, .96, -.96, 1.48, -1.48, 2.05, -2.05, Math.PI];
 
@@ -285,9 +326,18 @@ function pointClearOfBodies(entry, bodies, x, z, extraGap = 0) {
   return true;
 }
 
+function marketWaitClear(entry, bodies, x, z, targetX, targetZ) {
+  // Keep the east approach and the gap in front of the counter open for the traveler.
+  return x <= targetX + .24 && z >= targetZ - .15 && bodies.every(body => {
+    const berth = body.waitBerth;
+    return body === entry || !berth ||
+      Math.hypot(berth.x - x, berth.z - z) >= entry.radius + body.radius + crowdGap + .04;
+  });
+}
+
 // When a vendor counter spot or landmark berth is occupied by another person or the player,
 // find a nearby open waiting berth on the approaching side so villagers queue calmly instead of ramming.
-function findWaitBerth(core, entry, bodies, targetX, targetZ) {
+function findWaitBerth(core, entry, bodies, targetX, targetZ, marketQueue) {
   const pos = entry.position;
   const baseAngle = Math.atan2(pos.x - targetX, pos.z - targetZ);
   let best = null, bestScore = Infinity;
@@ -297,6 +347,7 @@ function findWaitBerth(core, entry, bodies, targetX, targetZ) {
       const angle = baseAngle + spread;
       const cx = targetX + Math.sin(angle) * ring;
       const cz = targetZ + Math.cos(angle) * ring;
+      if (marketQueue && !marketWaitClear(entry, bodies, cx, cz, targetX, targetZ)) continue;
       if (!pointClearOfBodies(entry, bodies, cx, cz, .02)) continue;
       if (!Number.isFinite(core.LivingStep(cx, cz, cx, cz))) continue;
       const travel = Math.hypot(cx - pos.x, cz - pos.z);
@@ -345,7 +396,7 @@ function placeArrival(core, entry, occupied) {
   }
 }
 
-function movePerson(core, entry, state, bodies, targetX, targetZ, dt) {
+function movePerson(core, entry, state, bodies, targetX, targetZ, dt, marketAt) {
   const { position: pos, radius } = entry;
   entry.passHold = Math.max(0, (entry.passHold ?? 0) - dt);
   entry.sepCooldown = Math.max(0, (entry.sepCooldown ?? 0) - dt);
@@ -368,10 +419,12 @@ function movePerson(core, entry, state, bodies, targetX, targetZ, dt) {
 
   let goalX = targetX, goalZ = targetZ;
   if (targetOccupant) {
+    const marketQueue = marketAt && Math.abs(targetX - marketAt.x) < .35 &&
+      Math.abs(targetZ - marketAt.z - 1.17) < .35;
     const directDist = Math.hypot(targetOccupant.position.x - pos.x, targetOccupant.position.z - pos.z);
     const standOff = radius + targetOccupant.radius + crowdGap + .05;
     // If we are already calmly waiting at polite conversation distance with clear separation, hold still.
-    if (directDist >= standOff - .03 && directDist <= standOff + .42 && pointClearOfBodies(entry, bodies, pos.x, pos.z, -.01)) {
+    if (!marketQueue && directDist >= standOff - .03 && directDist <= standOff + .42 && pointClearOfBodies(entry, bodies, pos.x, pos.z, -.01)) {
       entry.waitBerth = null;
       entry.settled = true;
       return null;
@@ -379,11 +432,12 @@ function movePerson(core, entry, state, bodies, targetX, targetZ, dt) {
     // If a second villager or crowd backs up behind the occupant, claim a clean curved wait berth.
     const othersNear = bodies.some(b => b !== entry && b !== targetOccupant &&
       Math.hypot(b.position.x - targetX, b.position.z - targetZ) < standOff + .95);
-    if (othersNear) {
+    if (marketQueue || othersNear) {
       const berth = entry.waitBerth;
       const berthValid = berth && pointClearOfBodies(entry, bodies, berth.x, berth.z, 0) &&
-        Math.hypot(berth.x - targetX, berth.z - targetZ) < 1.85;
-      if (!berthValid) entry.waitBerth = findWaitBerth(core, entry, bodies, targetX, targetZ);
+        Math.hypot(berth.x - targetX, berth.z - targetZ) < 1.85 &&
+        (!marketQueue || marketWaitClear(entry, bodies, berth.x, berth.z, targetX, targetZ));
+      if (!berthValid) entry.waitBerth = findWaitBerth(core, entry, bodies, targetX, targetZ, marketQueue);
       if (entry.waitBerth) {
         goalX = entry.waitBerth.x;
         goalZ = entry.waitBerth.z;
@@ -535,6 +589,83 @@ function movePerson(core, entry, state, bodies, targetX, targetZ, dt) {
   return null;
 }
 
+const freightWheel = new T.CylinderGeometry(1, 1, 1, 10);
+const freightWheelRadius = .25;
+const freightDrawbarLength = .98;
+const freightAxleWidth = .82;
+
+function freightHandcart(parent) {
+  const cart = new T.Group();
+  cart.position.z = -freightDrawbarLength;
+  box(cart, 'Wood', 0, .31, 0, .65, .10, .82);
+  for (const x of [-.30, .30]) {
+    box(cart, 'WoodDark', x, .44, 0, .055, .18, .80);
+    beam(cart, 'WoodDark', [x, .27, -.03], [x * .55, .56, .88], .045);
+  }
+  box(cart, 'WoodDark', 0, .23, 0, .87, .055, .055);
+  const wheels = [-freightAxleWidth / 2, freightAxleWidth / 2].map(x => {
+    const hub = new T.Group();
+    hub.position.set(x, freightWheelRadius, 0);
+    hub.rotation.z = Math.PI / 2;
+    const wheel = new T.Group();
+    hub.add(wheel);
+    part(wheel, freightWheel, 'WoodDark', 0, 0, 0, freightWheelRadius, .085, freightWheelRadius);
+    const face = x < 0 ? .05 : -.05;
+    for (const angle of [0, Math.PI / 3, 2 * Math.PI / 3]) {
+      const spokeX = Math.cos(angle) * .19, spokeZ = Math.sin(angle) * .19;
+      beam(wheel, 'WoodLight', [-spokeX, face, -spokeZ], [spokeX, face, spokeZ], .025, .025);
+    }
+    cart.add(hub);
+    return wheel;
+  });
+  const sacks = [-.21, .19].map(z => {
+    const sack = ware('grain');
+    sack.position.set(0, .48, z);
+    sack.scale.setScalar(.75);
+    cart.add(sack);
+    return sack;
+  });
+  paintLivingParts(cart);
+  parent.add(cart);
+  return { cart, wheels, sacks, trail: [], axle: null, body: { position: {}, radius: .54 } };
+}
+
+function updateFreightCart(freight, position, carrierYaw, core) {
+  const { cart, wheels, trail } = freight;
+  if (!trail.length) {
+    trail.push({ x: position.x - Math.sin(carrierYaw) * freightDrawbarLength,
+      z: position.z - Math.cos(carrierYaw) * freightDrawbarLength, distance: 0 });
+    trail.push({ x: position.x, z: position.z, distance: freightDrawbarLength });
+  }
+  const last = trail.at(-1);
+  const step = Math.hypot(position.x - last.x, position.z - last.z);
+  if (step >= .02) trail.push({ x: position.x, z: position.z, distance: last.distance + step });
+  const rearDistance = last.distance + step - freightDrawbarLength;
+  while (trail.length > 2 && trail[1].distance <= rearDistance) trail.shift();
+  const [a, b] = trail;
+  const fraction = T.MathUtils.clamp((rearDistance - a.distance) / (b.distance - a.distance), 0, 1);
+  const x = T.MathUtils.lerp(a.x, b.x, fraction);
+  const z = T.MathUtils.lerp(a.z, b.z, fraction);
+  const dx = x - position.x, dz = z - position.z;
+  const yaw = Math.hypot(dx, dz) > .04 ? Math.atan2(-dx, -dz) : freight.axle?.yaw ?? carrierYaw;
+  const sideX = Math.cos(yaw) * freightAxleWidth / 2;
+  const sideZ = -Math.sin(yaw) * freightAxleWidth / 2;
+  const left = core.LivingSurface(x - sideX, z - sideZ);
+  const right = core.LivingSurface(x + sideX, z + sideZ);
+  const height = (left + right) / 2;
+  const crossSlope = Math.atan2(right - left, freightAxleWidth);
+  const cos = Math.cos(carrierYaw), sin = Math.sin(carrierYaw);
+  cart.position.set(cos * dx - sin * dz, height - position.y, sin * dx + cos * dz);
+  cart.rotation.set(0, yaw - carrierYaw, crossSlope, 'YXZ');
+  if (freight.axle) {
+    const rotation = Math.hypot(x - freight.axle.x, z - freight.axle.z) / freightWheelRadius;
+    for (const wheel of wheels) wheel.rotation.y -= rotation;
+  }
+  freight.axle = { x, z, yaw, height, crossSlope };
+  freight.body.position = freight.axle;
+
+}
+
 export class LivingCast {
   constructor(scene, core, models, residents = [], extraBodies = []) {
     Object.assign(this, { scene, core, models });
@@ -544,6 +675,7 @@ export class LivingCast {
     this.sampleAge = 0;
     this.transfers = [];
     this.transferPool = new Map();
+    this.transferHand = new T.Vector3();
     this.playerBody = { position: {}, radius: playerRadius };
   }
 
@@ -559,14 +691,21 @@ export class LivingCast {
     entry.barkTime = Math.max(entry.barkTime ?? 0, Math.min(3.2, duration));
   }
 
+  exchange(speakerId, listenerId, duration) {
+    const speaker = this.people.get(speakerId);
+    const listener = this.people.get(listenerId);
+    if (!speaker || !listener) return;
+    speaker.exchangePartner = listener;
+    listener.exchangePartner = speaker;
+    speaker.exchangeLookTime = listener.exchangeLookTime = duration;
+    speaker.barkTime = Math.max(speaker.barkTime ?? 0, 2.2);
+  }
+
   update(visit, reset = false) {
     const seen = new Set();
     const timeJump = this.lastHours !== undefined && Math.abs(visit.hours - this.lastHours) > .20;
     if (reset || timeJump) {
-      for (const transfer of this.transfers) {
-        this.scene.remove(transfer.mesh);
-        this.transferPool.get(transfer.good).push(transfer.mesh);
-      }
+      for (const transfer of this.transfers) this.finishTransfer(transfer);
       this.transfers.length = 0;
     }
     this.lastHours = visit.hours;
@@ -590,6 +729,7 @@ export class LivingCast {
         const nightLantern = addRoleAccessory(actor.id, rig);
         const shadow = new T.Mesh(contactShadowGeo, contactShadowMat);
         shadow.position.y = .02;
+        shadow.userData.ignorePick = true;
         shadow.scale.set(.34 * rig.scale.x, 1, .34 * rig.scale.z);
         const cargo = new T.Group();
         const hand = rig.getObjectByName('HandR') ?? rig.getObjectByName('Hand.R');
@@ -605,6 +745,7 @@ export class LivingCast {
         entry = {
           group, rig, cargo, hand, proxy, shadow, nightLantern, actor, radius,
           strideSpeed: strideSpeed * rig.scale.y, position: group.position,
+          freight: actor.id === 'freighter' ? freightHandcart(group) : null,
         };
         proxy.scale.set(rig.scale.x, rig.scale.y, rig.scale.z);
         this.people.set(actor.id, entry);
@@ -612,7 +753,7 @@ export class LivingCast {
       if (actor.carry !== entry.carry || actor.carryCount !== entry.carryCount) {
         entry.cargo.clear();
         const previous = entry.ware;
-        entry.ware = actor.carry && (actor.carry === 'grain' || Object.hasOwn(wareDisplays, actor.carry))
+        entry.ware = !entry.freight && actor.carry && (actor.carry === 'grain' || Object.hasOwn(wareDisplays, actor.carry))
           ? actor.carry === entry.carry ? previous : ware(actor.carry) : null;
         if (entry.ware) {
           cargoCount(entry.ware, actor.carryCount);
@@ -621,14 +762,20 @@ export class LivingCast {
         entry.carry = actor.carry;
         entry.carryCount = actor.carryCount;
       }
-      if (!entry.initialized || reset || timeJump || entry.culled || !entry.seen || actor.visible && !entry.actor.visible) {
+      if (!entry.initialized || reset || timeJump || entry.dormant || !entry.seen || actor.visible && !entry.actor.visible) {
         entry.sampleX = actor.x;
         entry.sampleZ = actor.z;
         entry.detour = entry.passing = entry.waitBerth = null;
         entry.blockedPath = entry.noRoute = entry.walking = entry.settled = false;
         entry.strideDistance = entry.barkTime = entry.talkHold = entry.passHold = entry.sepCooldown = entry.stallTime = 0;
         entry.replan = 0;
+        entry.exchangePartner = null;
+        entry.exchangeLookTime = 0;
         entry.needsPlacement = true;
+        if (entry.freight) {
+          entry.freight.trail.length = 0;
+          entry.freight.axle = null;
+        }
         entry.built = undefined;
         entry.position.set(actor.x, this.core.LivingSurface(actor.x, actor.z), actor.z);
         entry.group.rotation.y = actor.yaw;
@@ -636,6 +783,12 @@ export class LivingCast {
         entry.sampleX = entry.actor.x;
         entry.sampleZ = entry.actor.z;
       }
+      if (!entry.initialized || entry.actor.activity !== actor.activity) {
+        entry.resting = /sleeping|fever|ill in bed/i.test(actor.activity);
+        entry.working = /bak|weav|unload|trad|sell|mend|pract|hang|sort|mix|sweep|clean|dress|harvest|tending|putting a loaf aside|collecting the common loaf|opening the stall|weighing/i.test(actor.activity);
+        entry.carriesLight = /night|lantern/i.test(actor.activity);
+      }
+      entry.freight?.sacks.forEach((sack, i) => { sack.visible = i < actor.carryCount; });
       entry.actor = actor;
       entry.seen = true;
       entry.initialized = true;
@@ -653,19 +806,27 @@ export class LivingCast {
     const smoothing = 1 - Math.exp(-9 * dt);
     const present = [];
     const drawRadius = sightRadius * Math.max(1, zoom);
+    const drawRadiusSq = drawRadius ** 2;
+    const crowdRadiusSq = (drawRadius + crowdBuffer) ** 2;
     for (const entry of this.people.values()) {
       const { group, actor, position } = entry;
-      entry.culled = Math.hypot(position.x - state.x, position.z - state.z) >= drawRadius;
-      group.visible = entry.seen && actor.visible && !entry.culled;
+      const distanceSq = (position.x - state.x) ** 2 + (position.z - state.z) ** 2;
+      const scheduledDistanceSq = (actor.x - state.x) ** 2 + (actor.z - state.z) ** 2;
+      entry.dormant = !entry.seen || !actor.visible || Math.min(distanceSq, scheduledDistanceSq) >= crowdRadiusSq;
+      group.visible = !entry.dormant && distanceSq < drawRadiusSq;
       entry.walking = false;
-      if (group.visible) present.push(entry);
+      // Keep the crowd moving a few metres beyond the draw radius so appearance never resets a route.
+      if (!entry.dormant) present.push(entry);
     }
     this.playerBody.position = state;
     const bodies = [...this.residentBodies, this.playerBody];
     for (const extra of this.extraBodies) if (!extra.active || extra.active()) bodies.push(extra);
+    const freight = this.people.get('freighter');
+    const cartBody = freight && !freight.dormant && freight.freight.axle ? freight.freight.body : null;
+    if (cartBody) bodies.push(cartBody);
     for (const entry of present) if (!entry.needsPlacement) bodies.push(entry);
     for (const entry of present) if (entry.needsPlacement) {
-      placeArrival(this.core, entry, bodies);
+      placeArrival(this.core, entry, entry === freight && cartBody ? bodies.filter(body => body !== cartBody) : bodies);
       entry.needsPlacement = false;
       bodies.push(entry);
     }
@@ -676,7 +837,7 @@ export class LivingCast {
         entry.built = state.built;
         entry.replan = 0;
       }
-      if (nightLantern) nightLantern.visible = dusk > .22 || /night|lantern/i.test(actor.activity);
+      if (nightLantern) nightLantern.visible = dusk > .22 || entry.carriesLight;
       const targetX = T.MathUtils.lerp(entry.sampleX, actor.x, phase);
       const targetZ = T.MathUtils.lerp(entry.sampleZ, actor.z, phase);
       const oldX = pos.x, oldZ = pos.z;
@@ -687,16 +848,24 @@ export class LivingCast {
         if (Math.hypot(state.x - pos.x, state.z - pos.z) > 4.6) entry.talkHold = 0;
       }
       const pausingToChat = entry.talkHold > 0 && !actor.supportStage && Math.hypot(targetX - pos.x, targetZ - pos.z) < 2.4;
-      const direction = (shooting || pausingToChat) ? null : movePerson(this.core, entry, state, bodies, targetX, targetZ, dt);
+      const obstacles = entry === freight && cartBody ? bodies.filter(body => body !== cartBody) : bodies;
+      const direction = (shooting || pausingToChat) ? null : movePerson(this.core, entry, state, obstacles, targetX, targetZ, dt, this.marketAt);
       const displacement = Math.hypot(pos.x - oldX, pos.z - oldZ);
       entry.strideDistance += displacement;
       const speed = dt > 0 ? displacement / dt : 0;
       const traveling = entry.walking = direction !== null && speed > .02;
-      const resting = /sleeping|fever|ill in bed/i.test(actor.activity);
+      const { resting, working } = entry;
+      entry.exchangeLookTime = Math.max(0, (entry.exchangeLookTime ?? 0) - dt);
+      const partner = entry.exchangePartner;
+      if (entry.exchangeLookTime === 0 || !partner?.group.visible || actor.moving || partner.actor.moving)
+        entry.exchangePartner = null;
       let yaw = shooting ? group.userData.shotYaw : traveling ? direction : actor.yaw;
       if (!shooting && !traveling && !resting) {
         if (entry.talkHold > 0) {
           const look = entry.talkTarget ?? state;
+          yaw = Math.atan2(look.x - pos.x, look.z - pos.z);
+        } else if (entry.exchangePartner) {
+          const look = entry.exchangePartner.position;
           yaw = Math.atan2(look.x - pos.x, look.z - pos.z);
         } else if (actor.id === 'trader' && this.marketOpen && Math.hypot(state.x - pos.x, state.z - pos.z) < 2.6) {
           // Nella glances warmly toward a traveler browsing her stall.
@@ -705,7 +874,7 @@ export class LivingCast {
           // Stationary neighbors sharing a workplace or shrine gently face one another.
           let companion = null, closestPeer = 2.05;
           for (const other of present) {
-            if (other === entry || other.walking || /sleeping|fever|ill in bed/i.test(other.actor.activity)) continue;
+            if (other === entry || other.walking || other.resting) continue;
             const d = Math.hypot(other.position.x - pos.x, other.position.z - pos.z);
             if (d < closestPeer && (actor.id === 'trader' || other.actor.id === 'trader' || d < 1.85)) {
               closestPeer = d;
@@ -718,31 +887,64 @@ export class LivingCast {
         }
       }
       group.rotation.y += Math.atan2(Math.sin(yaw - group.rotation.y), Math.cos(yaw - group.rotation.y)) * smoothing;
+      if (entry.freight) updateFreightCart(entry.freight, pos, group.rotation.y, this.core);
+      entry.barkTime = Math.max(0, (entry.barkTime ?? 0) - dt);
+      if (!group.visible) continue;
       proxy.position.set(pos.x, pos.y + proxy.scale.y * .69, pos.z);
-      const working = /bak|weav|unload|trad|sell|mend|pract|hang|sort|mix|sweep|clean|dress|harvest|tending|putting a loaf aside|collecting the common loaf|opening the stall|weighing/i.test(actor.activity);
       rig.rotation.z = T.MathUtils.lerp(rig.rotation.z, resting ? -Math.PI * .46 : 0, smoothing);
       rig.position.y = Math.abs(Math.sin(rig.rotation.z)) * .24;
       if (shadow) shadow.visible = !resting;
       const pose = shooting ? 'release-shot' : traveling ? 'walk' : (entry.barkTime > 0 || entry.talkHold > 0) ? 'talk' : working ? 'work' : 'idle';
       rig.userData.animate?.(pose, dt, undefined, T.MathUtils.clamp(speed / entry.strideSpeed, .035, 1.6));
       if (entry.ware) carryAnchor(entry, cargo.position);
-      entry.barkTime = Math.max(0, (entry.barkTime ?? 0) - dt);
     }
+    const axle = freight && !freight.dormant ? freight.freight.axle : null;
+    if (axle) this.core.FreightFootprint(axle.x, axle.z, axle.yaw, true);
+    else if (this.freightRegistered) this.core.FreightFootprint(0, 0, 0, false);
+    this.freightRegistered = !!axle;
     for (let i = this.transfers.length - 1; i >= 0; i--) {
       const transfer = this.transfers[i];
       transfer.age += dt;
-      const phase = Math.min(1, transfer.age / .62);
-      transfer.path.getPointAt(phase, transfer.mesh.position);
+      const phase = Math.min(1, transfer.age / transferSeconds);
+      if (transfer.recipient && !transfer.recipient.group.visible) {
+        this.finishTransfer(transfer);
+        this.transfers.splice(i, 1);
+        continue;
+      }
+      if (phase === 1) transfer.mesh.position.copy(transfer.path.points.at(-1));
+      else transfer.path.getPointAt(phase, transfer.mesh.position);
+      // Follow the receiving hand after clearing the stall posts.
+      if (transfer.pickup && phase > .58) {
+        const hand = customerAnchor(transfer.recipient, state, this.transferHand);
+        transfer.mesh.position.lerp(hand, T.MathUtils.smoothstep(phase, .58, 1));
+      }
       transfer.mesh.rotation.y += dt * 2.5;
       if (phase === 1) {
-        this.scene.remove(transfer.mesh);
-        this.transferPool.get(transfer.good).push(transfer.mesh);
+        this.finishTransfer(transfer);
         this.transfers.splice(i, 1);
+        transfer.onContact?.(transfer.mesh.position);
       }
     }
   }
 
-  moveWare(event, market, player, reduced) {
+  finishTransfer({ mesh, good, receivedWare }) {
+    if (receivedWare) receivedWare.visible = true;
+    this.scene.remove(mesh);
+    this.transferPool.get(good).push(mesh);
+  }
+
+  marketArrivals() {
+    if (!this.marketAt) return '';
+    const arrived = [];
+    for (const { actor, dormant, seen, position, talkHold } of this.people.values()) {
+      if (!seen || dormant || !actor.visible || actor.moving || talkHold > 0) continue;
+      if (Math.hypot(actor.x - this.marketAt.x, actor.z - this.marketAt.z) > 2.45) continue;
+      if (Math.hypot(position.x - actor.x, position.z - actor.z) <= .24) arrived.push(actor.id);
+    }
+    return arrived.join(',');
+  }
+
+  moveWare(event, market, player, reduced, onContact) {
     if (reduced || this.transfers.length >= 4 || !Object.hasOwn(wareDisplays, event.good)) return;
     if (!['delivery', 'barter', 'purchase', 'theft', 'gift'].includes(event.kind)) return;
     const person = this.people.get(event.actor);
@@ -750,9 +952,9 @@ export class LivingCast {
     const { x, z } = event.kind === 'gift' ? commonLoaf : wareDisplays[event.good];
     const stall = new T.Vector3(market.marketX + x, this.core.Height(market.marketX, market.marketZ) + trayY + .08,
       market.marketZ + z);
-    const customer = person ? person.group.localToWorld(carryAnchor(person, new T.Vector3())) : new T.Vector3(
-      player.x + Math.sin(player.facing) * .27, player.ground + .92, player.z + Math.cos(player.facing) * .27);
-    if (stall.distanceTo(customer) > 1.85) return;
+    const customer = customerAnchor(person, player, new T.Vector3());
+    const delivering = event.kind === 'delivery';
+    if (stall.distanceTo(customer) > (delivering ? 2.65 : 1.85)) return;
     const across = customer.x - market.marketX, ahead = customer.z - market.marketZ;
     const height = stall.y + .14;
     let inside, outside;
@@ -767,13 +969,21 @@ export class LivingCast {
       outside = new T.Vector3(lane, height, market.marketZ + (ahead > 0 ? .68 : -.84));
     }
     const points = [stall, inside, outside, customer];
-    if (event.kind === 'delivery') points.reverse();
+    if (delivering) points.reverse();
     const path = new T.CatmullRomCurve3(points);
     if (!this.transferPool.has(event.good)) this.transferPool.set(event.good, []);
     const mesh = this.transferPool.get(event.good).pop() ?? ware(event.good);
     mesh.scale.setScalar(wareDisplays[event.good].scale);
     mesh.position.copy(points[0]);
+    mesh.rotation.y = 0;
     this.scene.add(mesh);
-    this.transfers.push({ mesh, path, age: 0, good: event.good });
+    // The carried model takes over when the moving prop reaches their hand.
+    const receivedWare = !delivering && person?.carry === event.good && person.ware?.visible
+      ? person.ware : null;
+    if (receivedWare) receivedWare.visible = false;
+    this.transfers.push({ mesh, path, age: 0, good: event.good, receivedWare,
+      deliveryQuantity: delivering ? event.quantity : 0, onContact,
+      pickup: !delivering, recipient: delivering ? null : person });
+    return transferSeconds;
   }
 }

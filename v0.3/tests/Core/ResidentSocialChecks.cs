@@ -103,7 +103,7 @@ static class ResidentSocialChecks
         var caught = Fixture(1);
         check(Choose(caught, "steal") is { Code: "theft-caught", State: { Disposition: "hostile", HasProperty: false } } &&
             Choose(caught, "persuade").Code == "not-available" &&
-            Choose(caught, "apologize") is { Code: "apology-accepted", State.Disposition: "hostile" } &&
+            Choose(caught, "apologize") is { Code: "apology-heard", State: { Disposition: "hostile", TheftUnsettled: true } } &&
             Choose(caught, "persuade").Code == "not-available" &&
             Choose(caught, "apologize").Code == "not-available",
             "the resident hears an apology but keeps their distance until the theft complaint is resolved");

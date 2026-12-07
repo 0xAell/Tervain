@@ -61,11 +61,25 @@ static class FieldWorkChecks
             World = new SavedWorld([new("wood", 15)], [], []), LivingVale = null,
         });
         var before = Market(game);
+        var nearlyFull = SaveOf(game);
+        nearlyFull.LivingVale.Stock[0] = 2;
+        var fuelLimited = Restore(nearlyFull with { LivingVale = nearlyFull.LivingVale with { Fuel = 11 } });
+        var rabbitQuote = Market(fuelLimited).Goods.Single(good => good.Id == "rabbit");
+        check(rabbitQuote is { CanBarter: false, Block: "The oven can take 1 timber, but this trade costs 2" } &&
+            !fuelLimited.BarterLivingVale("rabbit") && fuelLimited.Timber == 15 &&
+            Market(fuelLimited).Goods.Single(good => good.Id == "rabbit").Stock == 2,
+            "a bin with one space explains why a two-timber quote is refused without charging or removing stock");
+
         bool filledPack = game.BarterLivingVale("bread") && game.BarterLivingVale("rabbit") &&
             game.BarterLivingVale("cloth") && game.BarterLivingVale("herbs");
         var after = Market(game);
+        var fullHealthLoaf = Snapshot(game).Inventory.Single(item => item.Id == "bread");
+        check(!fullHealthLoaf.CanUse && fullHealthLoaf.Healing == 0 && fullHealthLoaf.Recovery > 0 &&
+            fullHealthLoaf.UseBlock == "Already at full health.",
+            "a full-health traveler sees a provision with no healing available");
         check(filledPack && game.Hp == DndEncounter.PlayerMaxHp && Count(game, "bread") == 1 && Count(game, "rabbit") == 1 &&
-            Count(game, "cloth") == 1 && Count(game, "herb") == 1 && after.Goods.Zip(before.Goods).All(pair => pair.First.Stock == pair.Second.Stock - 1) &&
+            Count(game, "cloth") == 1 && Count(game, "herb") == 1 && after.Goods.Zip(before.Goods).All(pair => pair.First.Stock == pair.Second.Stock - 1 &&
+                pair.First.InPack == pair.Second.InPack + 1 && pair.First.LastInStock == (pair.First.Stock == 1)) &&
             after.Fuel - before.Fuel == 15 - game.Timber && !game.UseProvision("bread") && Count(game, "bread") == 1,
             "a healthy traveler can take each market good to their pack, reducing stock and supplying fuel, without wasting a loaf");
 
@@ -95,6 +109,9 @@ static class FieldWorkChecks
         game = Journey.Load(game.SaveGame());
         game.CraftBatch("roast-rabbit", 2);
         Until(game, () => game.Planned == 0 && game.Work < 0);
+        var roast = Snapshot(game).Inventory.Single(item => item.Id == "roast-rabbit");
+        check(roast.CanUse && roast.Healing == 1 && roast.Recovery > roast.Healing,
+            "an injured traveler sees only the health the portion will actually restore");
         check(game.CanUsePlacement(fire.Id) && Count(game, "rabbit") == 0 && Count(game, "roast-rabbit") == 2 &&
             game.UseProvision("roast-rabbit") && game.Hp == DndEncounter.PlayerMaxHp && Count(game, "roast-rabbit") == 1,
             "a two-rabbit batch resumes at its campfire after reload and only the portion used leaves the pack");

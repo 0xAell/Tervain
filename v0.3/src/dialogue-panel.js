@@ -1,4 +1,5 @@
 import './dialogue-panel.css';
+import { rollText } from './check-result.js';
 import { actionIcon } from './action-icons.js';
 import { portraitMoodFromState, portraitSvg } from './portraits.js';
 import { residents, residentTopics, residentViolence } from './resident-writing.js';
@@ -37,10 +38,6 @@ const approachLabel = {
   steal: 'Sleight of Hand', grapple: 'Athletics', fight: 'Fight',
 };
 
-function signed(value) {
-  return value < 0 ? '− ' + Math.abs(value) : '+ ' + value;
-}
-
 function applyActionCue(control, [tone, glyph]) {
   const oldIcon = control.querySelector('.action-icon');
   const icon = actionIcon(glyph);
@@ -61,16 +58,7 @@ function readRoll(value) {
   return { ...value, roll, modifier, dc, total, success };
 }
 
-export function rollText(result) {
-  const { roll, modifier, total, dc, success, skill, otherRoll, opposedRoll, opposedModifier, targetRoll } = result;
-  const dice = Number.isInteger(otherRoll) ? `${roll} / ${otherRoll}` : roll;
-  const target = Number.isInteger(opposedRoll) ? `vs d20 ${opposedRoll} ${signed(opposedModifier ?? 0)} = ${dc}` : `DC ${dc}`;
-  const prefix = skill && result.action !== 'check' ? `${skill} · ` : '';
-  const outcome = targetRoll ? (result.resisted ? 'Resisted' : 'Charmed') : (success ? 'Success' : 'Failure');
-  return `${prefix}d20 ${dice} ${signed(modifier)} = ${total} · ${target} · ${outcome}`;
-}
-
-export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, onResidentAction, getResidentState } = {}) {
+export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, onResidentAction, getResidentState, getCrossingAdvice } = {}) {
   const panel = document.createElement('dialog');
   panel.id = 'dialogue-panel';
   panel.className = 'vale-dialogue';
@@ -154,12 +142,14 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
   function renderChoices() {
     const view = topicView();
     const topics = view.topics ?? [];
-    const options = view.choices.map((id) => [id, optionLabel(id, current)]);
+    const options = view.choices.map((id) => [id, optionLabel(id, current),
+      current.state?.checks?.find((preview) => preview.action === id)]);
     const key = JSON.stringify([current.path, options, topics.map(({ id, label, tone, icon }) => [id, label, tone, icon])]);
     if (choicesKey !== key) {
       choicesKey = key;
       choices.setAttribute('aria-label', view.label ?? 'Dialogue choices');
-      const questions = options.map(([id, text]) => button(id, text, id === 'check' ? current.writing.check : undefined));
+      const questions = options.map(([id, text, preview]) =>
+        button(id, text, id === 'check' ? current.writing.check : undefined, preview));
       choices.replaceChildren(...questions);
       topicList.replaceChildren(...topics.map(topicButton));
     }
@@ -172,6 +162,11 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
 
   function render() {
     const { response, result, waiting, pending, state, writing, playerLine } = current;
+    const mood = portraitMoodFromState(state);
+    if (current.portraitMood !== mood) {
+      current.portraitMood = mood;
+      portrait.innerHTML = portraitSvg(heading.textContent, mood);
+    }
     const caption = pending ? writing.confirm[pending] : response;
     const playerText = pending ? '' : playerLine?.text ?? '';
     playerCaption.parentElement.hidden = !playerText;
@@ -183,10 +178,10 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     panel.classList.toggle('confirming', !!pending);
     confirmation.hidden = !pending;
     check.hidden = !!pending || (!result && !waiting);
-    const breakdown = result ? rollText(result) : waiting ? 'Rolling…' : '';
+    const breakdown = result ? rollText(result, heading.textContent) : waiting ? 'Rolling…' : '';
     if (checkText.textContent !== breakdown) checkText.textContent = breakdown;
     if (result) {
-      const favored = result.targetRoll ? !result.resisted : result.success;
+      const favored = result.targetRoll ? !result.success : result.success;
       check.dataset.outcome = favored ? 'success' : 'failure';
       if (result !== current.presentedRoll) {
         current.presentedRoll = result;
@@ -245,7 +240,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     const roll = readRoll(outcome?.roll);
     turn.waiting = false;
     turn.state = outcome?.state ?? turn.state;
-    turn.result = roll && { ...roll, resisted: outcome.code === 'charm-resisted' };
+    turn.result = roll;
     const written = turn.writing.violence[outcome?.code];
     turn.response = written ?? turn.writing.responses[outcome?.code] ?? responses[outcome?.code] ??
       'The conversation has paused. Try speaking again nearby.';
@@ -296,6 +291,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     turn.result = undefined;
     turn.playerLine = undefined;
     if (id === 'advice' || id === 'history' || id === 'backstory') {
+      if (id === 'advice') turn.guidance = getCrossingAdvice?.(site) || turn.guidance;
       turn.response = id === 'advice' ? turn.guidance : writing[id];
       const reply = id === 'advice' ? residentGuidanceVoice(site, turn.guidance) : residentVoice(site, id);
       deliverReply(turn, choiceVoice(turn, id), reply);
@@ -332,14 +328,18 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     if (document.activeElement === document.body) focusChoice(id);
   }
 
-  function button(id, text, skill) {
+  function button(id, text, skill, preview) {
     const option = document.createElement('button');
     option.type = 'button';
     option.dataset.dialogueChoice = id;
     if (id === 'advice') option.classList.add('vale-dialogue-guide');
     const label = document.createElement('span');
     label.className = 'vale-dialogue-option-label';
-    const tagText = skill?.skill ?? (id === 'charm' ? '1 spell slot' : approachLabel[id]);
+    const modifier = preview?.modifier;
+    const rollLabel = Number.isInteger(modifier) ? ` ${modifier >= 0 ? '+' : '−'}${Math.abs(modifier)}` : '';
+    const tagText = preview ? preview.skill + rollLabel +
+      (preview.advantage ? ' · Advantage' : '') + (preview.spellSlots ? ' · 1 slot' : '')
+      : skill?.skill ?? (id === 'charm' ? '1 spell slot' : approachLabel[id]);
     if (tagText && tagText !== text) {
       const tag = document.createElement('strong');
       tag.className = 'vale-dialogue-skill';
@@ -393,7 +393,8 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     open({ site, speaker, guidance, checkResult }) {
       const writing = residents[site];
       const state = writing && onResidentAction ? getResidentState?.(site) : null;
-      const greeting = residentViolence(state) ?? (state?.claimExposed ? 'claim-exposed' :
+      const greeting = residentViolence(state) ?? (state?.theftUnsettled ? 'theft-unsettled' :
+        state?.claimExposed ? 'claim-exposed' :
         state?.knowsCharmed ? 'charm-remembered' : state?.charmed ? 'charm-active' : state?.status);
       const responseKey = writing?.responses[state?.status] ? state.status : greeting;
       const written = writing?.violence[responseKey];
@@ -402,7 +403,6 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
       const response = reaction ?? (hostile ? writing.hostile : guidance);
       current = { site, guidance, writing, state, response, path: [], resolved: checkResult ? readRoll(checkResult) : null };
       heading.textContent = speaker;
-      portrait.innerHTML = portraitSvg(speaker, portraitMoodFromState(state));
       choicesKey = undefined;
       render();
       if (!panel.open) panel.show();

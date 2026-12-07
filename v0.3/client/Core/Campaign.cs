@@ -8,12 +8,12 @@ namespace Tervain;
 
 public sealed record SavedExpedition(int CompletedStops = 0, string Decision = "");
 public sealed record SavedCampaign(int Evidence = 0, int SluiceRoll = 0, string Allocation = "",
-    int OarRing = 0, bool RoadOpen = false, SavedExpedition[] Expeditions = null, string Ending = "");
+    int OarRing = 0, bool RoadOpen = false, SavedExpedition[] Expeditions = null, string Ending = "", int FreightFromDay = 0);
 
 internal sealed record CampaignChoice(string Id, string Label, string Voice, string Requirement = "", string Consequence = "");
 internal sealed record CampaignScene(int Site, string Title, string Voice, CampaignChoice[] Choices, string Evidence = "");
 internal sealed record CampaignStatus(string Chapter, int Seals, string Allocation, string Ending, string EndingTitle,
-    bool SentinelReleased, string[] Witnesses);
+    bool SentinelReleased, string[] Witnesses, string[] EvidenceNotes, bool ReadyForCouncil, string WaterDecision, string WaterShipments);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(CampaignScene))]
@@ -58,7 +58,7 @@ public sealed partial class Journey
         campaign = new(evidence, (evidence & SluiceEvidence) != 0 ? Math.Clamp(saved.SluiceRoll, 0, 20) : 0,
             allocation, Math.Clamp(saved.OarRing, 0, 2), road, trips);
         if (AssemblyReady && NeonExpeditions.Endings.Any(c => c.Id == saved.Ending) && EndingRequirement(saved.Ending) == "")
-            campaign = campaign with { Ending = saved.Ending };
+            campaign = campaign with { Ending = saved.Ending, FreightFromDay = Math.Clamp(saved.FreightFromDay, 0, 834) };
     }
 
     bool HasEvidence(int clue) => (campaign.Evidence & clue) == clue;
@@ -89,13 +89,24 @@ public sealed partial class Journey
             if (!HasEvidence(PermitEvidence)) return PermitSite;
             if (campaign.Allocation == "") return CouncilSite;
             if (!campaign.RoadOpen) return HillRoadSite;
-            foreach (var (region, index) in NeonExpeditions.Regions.Select((value, index) => (value, index)))
+            int nextSite = -1, mostProgress = -1;
+            for (int i = 0; i < NeonExpeditions.Regions.Length; i++)
             {
-                int nextStop = campaign.Expeditions[index].CompletedStops;
-                if (nextStop < region.Stops.Length) return region.Stops[nextStop].Site;
+                int completed = campaign.Expeditions[i].CompletedStops;
+                var stops = NeonExpeditions.Regions[i].Stops;
+                if (completed >= stops.Length || completed <= mostProgress) continue;
+                nextSite = stops[completed].Site;
+                mostProgress = completed;
             }
+            if (nextSite >= 0) return nextSite;
             return campaign.Ending == "" ? NeonExpeditions.Finale.Site : CodaObjectiveSite;
         }
+    }
+
+    static string DescribeWaterShipments(string allocation)
+    {
+        var (grain, stone) = WaterShipments(allocation);
+        return $"Daily shipments · {grain} grain to the oven · {stone} quarry stone to market, space permitting.";
     }
 
     CampaignStatus CampaignProgress()
@@ -107,9 +118,18 @@ public sealed partial class Journey
             var decision = region.Choices.FirstOrDefault(choice => choice.Id == campaign.Expeditions[index].Decision);
             return decision == null ? $"{region.Name} · pending" : $"{region.Name} · {60 + decision.Standing}% standing";
         }).ToArray();
+        var notes = new List<string>();
+        if (HasEvidence(IntakeEvidence)) notes.Add("Spring intake · Edda found flood silt and admitted she missed the inspection.");
+        if (HasEvidence(SluiceEvidence))
+            notes.Add(campaign.SluiceRoll + InvestigationModifier >= SluiceDc
+                ? "Cracked sluice · You found a fresh split in the support. The village side-channel draws from what remains."
+                : "Cracked sluice · Ila’s chalk marks show where the flood cracked the support. The village cut takes more of the flow.");
+        if (HasEvidence(PermitEvidence)) notes.Add("Quarry permit · Darin admits the crew worked past the permit date. Their pay depended on it.");
+        var waterDecision = WaterDecisions.FirstOrDefault(choice => choice.Id == campaign.Allocation);
         return new(chapter, ExpeditionSeals, campaign.Allocation, campaign.Ending,
             NeonExpeditions.Endings.FirstOrDefault(choice => choice.Id == campaign.Ending)?.Label ?? "",
-            SentinelReleased, witnesses);
+            SentinelReleased, witnesses, notes.ToArray(), HasEvidence(AllEvidence) && campaign.Allocation == "",
+            waterDecision?.Label ?? "", waterDecision == null ? "" : DescribeWaterShipments(waterDecision.Id));
     }
 
     string CampaignObjectiveTitle(int site) => site switch
@@ -194,14 +214,21 @@ public sealed partial class Journey
             var region = NeonExpeditions.Regions[i];
             var progress = campaign.Expeditions[i];
             var stop = region.Stops[Math.Min(progress.CompletedStops, region.Stops.Length - 1)];
+            TownSupplyView supply = null;
+            if (progress.Decision == "" && stop.Cost > 0)
+            {
+                var packItem = (Item)Array.IndexOf(ItemIds, stop.Supply);
+                supply = new(ItemNames[(int)packItem], Count(packItem), stop.Cost);
+            }
             yield return new(region.Id, region.Name, progress.Decision == "" ? stop.Objective :
                 $"The agreement is recorded at {stop.Name}.", stop.Site,
-                progress.Decision != "" ? "complete" : progress.CompletedStops > 0 ? "active" : "available");
+                progress.Decision != "" ? "complete" : progress.CompletedStops > 0 ? "active" : "available",
+                Expedition: true, Supply: supply);
         }
         if (AssemblyReady)
             yield return new("assembly", "The Gathering of Witnesses",
                 campaign.Ending == "" ? NeonExpeditions.Finale.Objective : CampaignProgress().EndingTitle,
-                NeonExpeditions.Finale.Site, campaign.Ending == "" ? "active" : "complete");
+                NeonExpeditions.Finale.Site, campaign.Ending == "" ? "active" : "complete", Expedition: true);
     }
 
     bool ReturnOarRing(int site)
@@ -293,7 +320,8 @@ public sealed partial class Journey
     {
         if (site == CouncilSite)
             return new(site, "The Dry Bell", "council-open", WaterDecisions.Select(choice =>
-                new CampaignChoice(choice.Id, choice.Label, choice.Voice + "-choice", Consequence: choice.Consequence)).ToArray(),
+                new CampaignChoice(choice.Id, choice.Label, choice.Voice + "-choice",
+                    Consequence: $"{choice.Consequence} {DescribeWaterShipments(choice.Id)}")).ToArray(),
                 writings.Contains("mara-ledger-margin")
                     ? "Mara’s ledger puts a name beside each household waiting for flour."
                     : "");
@@ -319,12 +347,14 @@ public sealed partial class Journey
         string voice;
         if (site == CouncilSite)
         {
+            AdvanceLivingVale();
             campaign = campaign with { Allocation = id };
             voice = WaterDecisions.First(choice => choice.Id == id).Voice;
         }
         else if (site == NeonExpeditions.Finale.Site)
         {
-            campaign = campaign with { Ending = id };
+            AdvanceLivingVale();
+            campaign = campaign with { Ending = id, FreightFromDay = LivingMinute / MinutesPerDay + 1 };
             RememberWriting("assembly-ledger");
             voice = NeonExpeditions.Endings.First(choice => choice.Id == id).Voice;
         }

@@ -37,11 +37,12 @@ export function createStoryReader(parent, { onClose } = {}) {
   });
 
   return {
-    open(id) {
+    open(id, ending) {
       if (!Object.hasOwn(writings, id)) return false;
-      const { title, paragraphs } = writings[id];
+      const { title, paragraphs, endings } = writings[id];
       heading.textContent = title;
-      body.replaceChildren(...paragraphs.map((text) => {
+      const edition = endings && Object.hasOwn(endings, ending) ? endings[ending] : [];
+      body.replaceChildren(...[...edition, ...paragraphs].map((text) => {
         const paragraph = doc.createElement('p');
         paragraph.textContent = text;
         return paragraph;

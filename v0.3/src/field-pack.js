@@ -1,7 +1,12 @@
 import { actionIcon } from './action-icons.js';
-import { projectStatus, resourceCue, structureCue } from './target-ui.js';
+import { campfireCooking, projectStatus, resourceCue, resourceDetail, structureCue } from './target-ui.js';
 
 const supplyIcons = { wood: 'timber', reeds: 'reeds', rope: 'rope', stone: 'stone', copper: 'ore', herb: 'reeds' };
+const gatheringTools = {
+  hatchet: { icon: 'timber', note: 'Gathers two timber per cut' },
+  pickaxe: { icon: 'ore', note: 'Gathers more stone and mines copper' },
+  sickle: { icon: 'reeds', note: 'Gathers two bundles of rushes or herbs' },
+};
 const itemNotes = {
   wood: 'Timber · Oven fuel & construction',
   reeds: 'River rushes · Rope & thatch',
@@ -21,11 +26,10 @@ const packCategories = [
   { id: 'materials', label: 'Materials' },
   { id: 'gear', label: 'Gear' },
 ];
-function matchesCategory(item, category) {
-  if (category === 'all') return true;
-  if (category === 'provisions') return item.recovery > 0 || item.id === 'rabbit';
-  if (category === 'materials') return !(item.recovery > 0) && item.id !== 'rabbit';
-  return false;
+function itemCategory(item) {
+  if (Object.hasOwn(gatheringTools, item.id)) return 'gear';
+  if (item.recovery > 0 || item.id === 'rabbit') return 'provisions';
+  return 'materials';
 }
 
 function packButton(label, tone, icon) {
@@ -44,7 +48,7 @@ export function fieldPack(core, view, focusWorld) {
   const placement = find('placement');
   const status = find('placement-status');
   const packToggle = find('pack-toggle');
-  const tabs = { craft: find('supplies-toggle'), place: find('build-toggle') };
+  const tabs = { items: find('items-toggle'), craft: find('supplies-toggle'), place: find('build-toggle') };
   let data, context, tab, blueprint, tile, rotation, structureId, lastReach;
   let grid = false;
   let category = 'all';
@@ -56,30 +60,42 @@ export function fieldPack(core, view, focusWorld) {
 
   function draw() {
     if (!tab || !data) return;
+    const itemsPage = tab === 'items';
+    const empty = find('field-empty');
+    empty.hidden = true;
+    recipes.hidden = itemsPage;
     const focusedProvision = document.activeElement?.dataset.provision;
+    const focusedFilter = document.activeElement?.dataset.packCategory;
+    const focusedCoat = document.activeElement?.id === 'padded-coat';
     pack.querySelector('.pack-pages').hidden = tab === 'structure';
     find('field-skills').hidden = tab !== 'craft';
     find('field-resources').hidden = tab !== 'craft' || context.room >= 0;
     find('field-structures').hidden = tab !== 'place' || data.placements.length === 0;
     if (tab === 'structure') {
+      filterBar.hidden = true;
       drawStructure();
       return;
     }
-    find('field-title').textContent = tab === 'craft' ? 'Pack' : 'Build';
+    find('field-title').textContent = 'Pack';
     const hasItems = context.ownsPaddedCoat || data.inventory.some(({ count }) => count > 0);
-    filterBar.hidden = tab !== 'craft' || !hasItems;
+    filterBar.hidden = !itemsPage || !hasItems;
     if (!filterBar.hidden) {
       filterBar.replaceChildren(...packCategories.map(({ id, label }) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = label;
+        btn.dataset.packCategory = id;
         btn.setAttribute('aria-pressed', String(category === id));
         btn.onclick = () => { category = id; draw(); };
         return btn;
       }));
     }
-    bag.hidden = tab === 'place' || !hasItems;
-    const shownItems = data.inventory.filter((item) => item.count > 0 && matchesCategory(item, category));
+    if (focusedFilter) {
+      const filter = !filterBar.hidden && filterBar.querySelector(`[data-pack-category="${CSS.escape(focusedFilter)}"]`);
+      (filter || find('pack-close')).focus({ preventScroll: true });
+    }
+    bag.hidden = !itemsPage;
+    const shownItems = itemsPage ? data.inventory.filter((item) => item.count > 0 && (category === 'all' || category === itemCategory(item))) : [];
     bag.replaceChildren(...shownItems.map((item) => {
       const row = document.createElement('li');
       const count = document.createElement('strong');
@@ -87,29 +103,42 @@ export function fieldPack(core, view, focusWorld) {
       const info = document.createElement('span');
       info.className = 'pack-item-label';
       info.append(item.name);
-      if (itemNotes[item.id]) {
+      const tool = gatheringTools[item.id];
+      const description = tool?.note ?? itemNotes[item.id];
+      if (description) {
         const note = document.createElement('small');
-        note.textContent = itemNotes[item.id];
+        note.textContent = description;
         info.append(note);
       }
-      row.append(actionIcon(supplyIcons[item.id] ?? (item.recovery ? 'hit-points' : 'craft')), info, count);
+      row.append(actionIcon(tool?.icon ?? supplyIcons[item.id] ?? (item.recovery ? 'hit-points' : 'craft')), info, count);
       if (item.recovery > 0) {
         const verb = item.id === 'dressing' ? 'Apply' : 'Eat';
-        const use = packButton(`${verb} · +${item.recovery} HP`, 'recovery', 'hit-points');
+        const use = packButton(item.canUse ? `${verb} · +${item.healing} HP` : verb, 'recovery', 'hit-points');
         use.dataset.provision = item.id;
-        use.setAttribute('aria-label', `${verb} ${item.name}`);
+        const healing = item.canUse ? ` · Recover ${item.healing} HP` : '';
+        use.setAttribute('aria-label', `${verb} ${item.name}${healing}`);
         use.disabled = !item.canUse;
-        use.title = item.canUse ? `Recover up to ${item.recovery} HP.` : 'Use outside combat when injured and with your hands free.';
+        const capped = item.canUse && item.healing < item.recovery;
+        const detail = item.useBlock || (capped ? `Only ${item.healing} HP missing.` : '');
+        use.title = item.canUse ? `Recover ${item.healing} HP.` : item.useBlock;
+        if (detail) {
+          const note = document.createElement('small');
+          note.id = `pack-use-${item.id}`;
+          note.textContent = detail;
+          info.append(note);
+          use.setAttribute('aria-describedby', note.id);
+        }
         use.onclick = () => core.UseProvision(item.id);
         row.append(use);
       }
       return row;
     }));
     if (focusedProvision) {
-      const button = bag.querySelector(`[data-provision="${CSS.escape(focusedProvision)}"]:enabled`);
+      const button = bag.querySelector(`[data-provision="${CSS.escape(focusedProvision)}"]:enabled`)
+        ?? bag.querySelector('[data-provision]:enabled');
       (button ?? find('pack-close')).focus({ preventScroll: true });
     }
-    if (tab === 'craft' && context.ownsPaddedCoat && (category === 'all' || category === 'gear')) {
+    if (itemsPage && context.ownsPaddedCoat && (category === 'all' || category === 'gear')) {
       const row = document.createElement('li');
       const equipped = context.paddedCoatEquipped;
       const toggle = packButton(equipped ? 'Remove' : 'Wear', 'defense', 'armor-class');
@@ -125,6 +154,14 @@ export function fieldPack(core, view, focusWorld) {
       gearInfo.append('Padded coat', gearNote);
       row.append(actionIcon('armor-class'), gearInfo, toggle);
       bag.append(row);
+      if (focusedCoat) (toggle.disabled ? find('pack-close') : toggle).focus({ preventScroll: true });
+    }
+    if (itemsPage) {
+      empty.hidden = bag.childElementCount > 0;
+      empty.textContent = hasItems ? 'Nothing in this category.' : 'Your pack is empty.';
+      find('field-note').textContent = '';
+      recipes.replaceChildren();
+      return;
     }
     find('skill-list').replaceChildren(...(data.skills || []).map((skill) => {
       const row = document.createElement('li');
@@ -138,17 +175,22 @@ export function fieldPack(core, view, focusWorld) {
       return row;
     }));
     const focused = document.activeElement?.dataset;
+    const recipePriority = recipe => recipe.approaching || recipe.batch > 0 ? 0 : recipe.canMake ? 1 : 2;
     const availableRecipes = data.recipes.filter((recipe) => {
       if (recipe.kind !== tab) return false;
       const supply = recipe.id === 'roast-rabbit' ? 'rabbit' : recipe.id === 'dressing' ? 'cloth' : '';
       return !supply || recipe.batch > 0 || data.inventory.some((item) => item.id === supply && item.count > 0);
     });
+    if (tab === 'craft') availableRecipes.sort((a, b) => recipePriority(a) - recipePriority(b));
     recipes.replaceChildren(...availableRecipes.map((recipe) => {
       const row = document.createElement('li');
       const plan = tab === 'place';
       const product = recipe.id === 'rope' ? 'rope' : recipe.name;
       let label = plan ? 'Plan ' + recipe.name : recipe.id === 'rope' || recipe.station === 'fire' ? recipe.name : 'Make ' + product;
-      if (recipe.batch > 0) label = (recipe.progress >= recipe.workRequired ? 'Collect ' : 'Resume making ') + product;
+      if (recipe.batch > 0) label = (recipe.working ? 'Making ' :
+        recipe.progress >= recipe.workRequired ? 'Collect ' : 'Resume making ') + product;
+      if (recipe.approaching) label = recipe.id === 'dressing' ? 'Walking to the herbalist’s table'
+        : recipe.station === 'fire' ? 'Walking to a campfire' : 'Walking to a workbench';
       const button = packButton(label, plan ? 'build' : 'craft', plan ? 'build' : recipe.id === 'rope' ? 'rope' : 'craft');
       const cost = document.createElement('small');
       button.dataset.recipe = recipe.id;
@@ -157,27 +199,43 @@ export function fieldPack(core, view, focusWorld) {
         if (index) cost.append(' · ');
         const ingredient = document.createElement('span');
         const owned = data.inventory.find((item) => item.id === id)?.count ?? 0;
-        ingredient.textContent = (tab === 'place' && owned < count ? owned + '/' + count : count) + ' ' + name;
-        if (tab === 'place' && owned < count) ingredient.className = 'field-material-short';
+        ingredient.textContent = (owned < count ? owned + '/' + count : count) + ' ' + name;
+        if (owned < count) ingredient.className = 'field-material-short';
         cost.append(ingredient);
       });
-      if (recipe.batch > 0) cost.textContent = recipe.progress + ' / ' + recipe.workRequired + ' work steps · ' + recipe.batch + ' planned';
+      if (recipe.batch > 0) {
+        cost.textContent = recipe.progress + ' / ' + recipe.workRequired + ' work steps · ' + recipe.batch + ' paid for';
+      }
+      if (recipe.approaching && recipe.batch === 0) cost.textContent = product;
+      if (recipe.block && recipe.block !== 'Missing materials.') cost.append(' · ' + recipe.block);
       button.append(cost);
       button.disabled = tab === 'craft' && !recipe.canMake;
       button.onclick = () => {
         if (tab === 'place') begin(recipe);
         else core.Craft(recipe.id);
       };
-      if (recipe.batch > 0) {
+      if (recipe.approaching || recipe.batch > 0) {
         const actions = document.createElement('div');
         actions.className = 'field-recipe-actions';
-        const cancel = packButton('Cancel', 'neutral', 'back');
+        const cancel = packButton(recipe.approaching ? 'Stop' : 'Cancel', 'neutral', 'back');
         cancel.dataset.cancelRecipe = recipe.id;
-        cancel.setAttribute('aria-label', 'Cancel making ' + product);
-        cancel.title = 'Collect finished items and return materials for work that has not started.';
-        cancel.onclick = () => core.CancelCraft(recipe.id);
+        cancel.setAttribute('aria-label', recipe.approaching ? 'Stop walking to make ' + product : 'Cancel making ' + product);
+        const cancelDetail = recipe.approaching ? 'Stop walking and keep any paid work.' :
+          recipe.cancelBlock || (recipe.cancelSpendsMaterials
+            ? 'Cancelling spends the materials in the unfinished item.'
+            : 'Collect finished items and return materials for work that has not started.');
+        cancel.title = cancelDetail;
+        cancel.disabled = !recipe.approaching && Boolean(recipe.cancelBlock);
+        cancel.onclick = () => recipe.approaching ? core.CancelAction() : core.CancelCraft(recipe.id);
         actions.append(button, cancel);
         row.append(actions);
+        if (!recipe.approaching && (recipe.cancelBlock || recipe.cancelSpendsMaterials)) {
+          const detail = document.createElement('small');
+          detail.id = `craft-cancel-${recipe.id}`;
+          detail.textContent = cancelDetail;
+          cancel.setAttribute('aria-describedby', detail.id);
+          row.append(detail);
+        }
       } else if (tab === 'craft' && recipe.maxBatch > 1) {
         const actions = document.createElement('div');
         const batch = packButton('×' + recipe.maxBatch, 'craft', 'craft');
@@ -189,7 +247,7 @@ export function fieldPack(core, view, focusWorld) {
         actions.append(button, batch);
         row.append(actions);
       } else row.append(button);
-      if (recipe.station === 'bench' || recipe.station === 'fire') {
+      if (!recipe.approaching && (recipe.station === 'bench' || recipe.station === 'fire')) {
         const label = document.createElement('small');
         label.textContent = recipe.station === 'bench' ? 'At a workbench' : 'At a campfire';
         row.append(label);
@@ -199,15 +257,14 @@ export function fieldPack(core, view, focusWorld) {
     find('field-note').textContent = tab === 'craft'
       ? ''
       : 'Stake a plan, then bring materials to build it.';
-    if (focused?.recipeBatch) {
-      const id = CSS.escape(focused.recipeBatch);
-      (recipes.querySelector('[data-recipe-batch="' + id + '"]') ??
-        recipes.querySelector('[data-recipe="' + id + '"]'))?.focus();
-    } else if (focused?.cancelRecipe) {
-      const id = CSS.escape(focused.cancelRecipe);
-      (recipes.querySelector('[data-cancel-recipe="' + id + '"]') ??
-        recipes.querySelector('[data-recipe="' + id + '"]'))?.focus();
-    } else if (focused?.recipe) recipes.querySelector('[data-recipe="' + CSS.escape(focused.recipe) + '"]')?.focus();
+    const focusedRecipe = focused?.recipeBatch ?? focused?.cancelRecipe ?? focused?.recipe;
+    if (focusedRecipe) {
+      const id = CSS.escape(focusedRecipe);
+      const attribute = focused.recipeBatch ? 'data-recipe-batch' : focused.cancelRecipe ? 'data-cancel-recipe' : 'data-recipe';
+      const replacement = recipes.querySelector(`[${attribute}="${id}"]:enabled`) ??
+        recipes.querySelector(`[data-recipe="${id}"]:enabled, [data-cancel-recipe="${id}"]:enabled`);
+      (replacement ?? tabs[tab]).focus({ preventScroll: true });
+    }
     if (find('field-resources').open && tab === 'craft') drawResources();
     if (find('field-structures').open && tab === 'place') drawStructures();
   }
@@ -257,7 +314,8 @@ export function fieldPack(core, view, focusWorld) {
       const { action, tone, icon } = resourceCue(node);
       const button = packButton(action, tone, icon);
       const location = document.createElement('small');
-      location.textContent = node.name + ' · ' + Math.round(node.distance) + ' m';
+      location.textContent = node.name + ' · ' + Math.round(node.distance) + ' m · ' + resourceDetail(node);
+      button.disabled = !!node.block;
       button.append(location);
       button.dataset.resource = node.id;
       button.onclick = () => {
@@ -280,32 +338,46 @@ export function fieldPack(core, view, focusWorld) {
     const reachable = core.CanUsePlacement(structure.id);
     lastReach = reachable;
     if (structure.project) {
-      drawProject(structure, reachable);
+      drawProject(structure);
       return;
     }
     find('field-title').textContent = structure.name;
     bag.hidden = structure.slot !== 'crate';
+    const focusedTransfer = document.activeElement?.dataset.transfer;
     const transferList = (list, items, direction, heading) => {
       const section = document.createElement('li');
       section.className = 'field-caption';
       section.textContent = heading;
       list.replaceChildren(section);
+      const destination = direction > 0 ? 'crate' : 'pack';
       for (const item of items.filter(({ count, bound }) => count > 0 && !bound)) {
         const row = document.createElement('li');
         const label = (direction > 0 ? 'Store ' : 'Take ') + item.name + ' (' + item.count + ')';
+        const limit = Math.min(item.count, core.TransferSpace(structure.id, item.id, direction > 0));
+        const key = destination + ':' + item.id;
         const button = packButton(label, 'storage', direction > 0 ? 'storage' : 'inventory');
-        button.disabled = !reachable;
+        button.dataset.transfer = key;
+        button.disabled = !reachable || limit === 0;
         button.onclick = () => core.Transfer(structure.id, item.id, direction);
-        if (item.count > 1) {
+        if (limit > 1) {
           const actions = document.createElement('div');
           actions.className = 'field-recipe-actions';
-          const stack = packButton('Stack', 'storage', direction > 0 ? 'storage' : 'inventory');
-          stack.setAttribute('aria-label', 'Move stack of ' + item.name + (direction > 0 ? ' to crate' : ' to pack'));
+          const stack = packButton('Move ' + limit, 'storage', direction > 0 ? 'storage' : 'inventory');
+          stack.setAttribute('aria-label', 'Move ' + limit + ' × ' + item.name + ' to ' + destination);
+          stack.dataset.transfer = key + ':stack';
           stack.disabled = !reachable;
-          stack.onclick = () => core.Transfer(structure.id, item.id, direction * item.count);
+          stack.onclick = () => core.Transfer(structure.id, item.id, direction * limit);
           actions.append(button, stack);
           row.append(actions);
         } else row.append(button);
+        if (limit < item.count) {
+          const note = document.createElement('small');
+          note.id = 'transfer-room-' + destination + '-' + item.id;
+          note.textContent = limit ? `Only ${limit} of ${item.count} fit in the ${destination}.`
+            : `No room for more in the ${destination}.`;
+          button.setAttribute('aria-describedby', note.id);
+          row.append(note);
+        }
         list.append(row);
       }
       if (list.children.length === 1) {
@@ -318,12 +390,26 @@ export function fieldPack(core, view, focusWorld) {
     if (structure.slot === 'crate') {
       transferList(bag, data.inventory, 1, 'In your pack');
       transferList(recipes, structure.stored, -1, 'In the crate');
+      if (focusedTransfer) {
+        const controls = [...pack.querySelectorAll('[data-transfer]:enabled')];
+        const focus = controls.find(control => control.dataset.transfer === focusedTransfer)
+          ?? controls.find(control => control.dataset.transfer === focusedTransfer.replace(/:stack$/, ''))
+          ?? controls[0] ?? find('pack-close');
+        focus.focus({ preventScroll: true });
+      }
     }
     if (structure.slot === 'bench' || structure.slot === 'campfire') {
       const row = document.createElement('li');
       const { tone, icon } = structureCue(structure.slot);
       const use = packButton(structure.slot === 'bench' ? 'Open tool recipes' : 'Rest by the fire', tone, icon);
-      use.disabled = !reachable;
+      const rest = structure.slot === 'campfire';
+      const block = rest ? core.CampfireRestBlock(structure.id) : '';
+      use.disabled = !reachable || !!block;
+      if (rest) {
+        const detail = document.createElement('small');
+        detail.textContent = block || core.RestPreview(false);
+        use.append(detail);
+      }
       use.onclick = () => {
         if (structure.slot === 'bench') toggle('craft');
         else core.VisitPlacement(structure.id);
@@ -331,9 +417,22 @@ export function fieldPack(core, view, focusWorld) {
       row.append(use);
       recipes.append(row);
     }
+    if (structure.slot === 'campfire') {
+      const cooking = campfireCooking(data);
+      if (cooking) {
+        const row = document.createElement('li');
+        const cook = packButton(cooking.action, cooking.tone, cooking.icon);
+        cook.disabled = cooking.disabled;
+        cook.title = cooking.detail;
+        cook.onclick = () => { close(); focusWorld(); core.CookAtCampfire(structure.id); };
+        row.append(cook);
+        recipes.append(row);
+      }
+    }
     const row = document.createElement('li');
     const remove = packButton(structure.slot === 'crate' ? 'Dismantle empty crate' : 'Dismantle', 'build', 'build');
-    remove.disabled = !reachable || structure.stored.some(({ count }) => count > 0);
+    const removalBlock = core.PlacementRemovalBlock(structure.id);
+    remove.disabled = !!removalBlock;
     remove.onclick = () => core.Remove(structure.id);
     row.append(remove);
     recipes.append(row);
@@ -344,12 +443,13 @@ export function fieldPack(core, view, focusWorld) {
       row.append(visit);
       recipes.prepend(row);
     }
-    find('field-note').textContent = reachable
-      ? structure.slot === 'crate' ? 'Move one item or as much of the stack as space allows.' : 'Dismantling returns the construction materials.'
-      : 'Move closer to use this structure.';
+    const note = structure.slot === 'crate'
+      ? 'Move one item or as much of the stack as space allows.'
+      : 'Dismantling returns the construction materials.';
+    find('field-note').textContent = removalBlock || note;
   }
 
-  function drawProject(structure, reachable) {
+  function drawProject(structure) {
     find('field-title').textContent = structure.name + ' plan';
     bag.hidden = false;
     const status = projectStatus(structure, data.inventory);
@@ -376,13 +476,13 @@ export function fieldPack(core, view, focusWorld) {
     work.append(use);
     const action = document.createElement('li');
     const cancel = packButton('Cancel plan', 'neutral', 'back');
-    cancel.disabled = !reachable;
+    const removalBlock = core.PlacementRemovalBlock(structure.id);
+    cancel.disabled = !!removalBlock;
     cancel.onclick = () => core.Remove(structure.id);
     action.append(cancel);
     recipes.replaceChildren(work, action);
     const funding = 'Materials on site cover ' + structure.workFunded + ' of ' + structure.workRequired + ' work steps. ';
-    find('field-note').textContent = funding + (reachable ? 'Cancelling returns delivered materials to your pack.'
-      : 'Stand beside the plan to cancel it.');
+    find('field-note').textContent = funding + (removalBlock || 'Cancelling returns delivered materials to your pack.');
   }
 
   function close() {
@@ -400,7 +500,7 @@ export function fieldPack(core, view, focusWorld) {
     open(next);
   }
 
-  function open(next) {
+  function open(next, focus = find('pack-close')) {
     cancelPlacement(false);
     tab = next;
     pack.hidden = false;
@@ -409,7 +509,7 @@ export function fieldPack(core, view, focusWorld) {
       button.setAttribute('aria-pressed', String(name === tab));
     }
     draw();
-    find('pack-close').focus();
+    focus.focus({ preventScroll: true });
   }
 
   function begin(recipe) {
@@ -426,13 +526,22 @@ export function fieldPack(core, view, focusWorld) {
 
   function refreshPlacement() {
     const result = tile?.placement;
-    status.textContent = !result ? 'Click an open hex to stake the plan.'
+    const message = !result ? 'Click an open hex to stake the plan.'
       : result.ok ? 'Click to stake the plan.'
       : result.reason || 'This hex is occupied.';
+    if (status.textContent !== message) status.textContent = message;
   }
 
+  let nextPlacementCheck = 0;
+
   function select(x, y) {
-    tile = { x, y, placement: view.preview(x, y, blueprint.id, rotation)?.placement };
+    tile = view.preview(x, y, blueprint.id, rotation);
+    refreshPlacement();
+  }
+
+  function recheckPlacement() {
+    if (!tile) return;
+    tile = view.previewTile(tile.x, tile.z, blueprint.id, rotation);
     refreshPlacement();
   }
 
@@ -448,11 +557,7 @@ export function fieldPack(core, view, focusWorld) {
 
   function rotate() {
     rotation = (rotation + 1) % 6;
-    if (tile?.placement) {
-      const selected = tile.placement;
-      tile.placement = view.previewTile(selected.x, selected.z, blueprint.id, rotation).placement;
-      refreshPlacement();
-    }
+    recheckPlacement();
   }
 
   function toggleGrid() {
@@ -468,10 +573,7 @@ export function fieldPack(core, view, focusWorld) {
     const selected = tile?.placement;
     if (!selected?.ok) return;
     if (core.Place(blueprint.id, selected.x, selected.z, rotation) !== false) cancelPlacement();
-    else {
-      tile.placement = view.previewTile(selected.x, selected.z, blueprint.id, rotation).placement;
-      refreshPlacement();
-    }
+    else recheckPlacement();
   }
   find('placement-rotate').onclick = rotate;
   find('placement-cancel').onclick = () => cancelPlacement();
@@ -481,11 +583,12 @@ export function fieldPack(core, view, focusWorld) {
   };
   find('pack-close').onclick = () => { close(); focusWorld(); };
   packToggle.onclick = () => {
-    if (tab === 'craft' || tab === 'place') { close(); focusWorld(); }
-    else open('craft');
+    if (tab && tab !== 'structure') { close(); focusWorld(); }
+    else open('items');
   };
-  tabs.craft.onclick = () => open('craft');
-  tabs.place.onclick = () => open('place');
+  for (const [name, button] of Object.entries(tabs)) {
+    button.onclick = () => open(name, button);
+  }
   find('grid-toggle').onclick = toggleGrid;
 
   return {
@@ -497,8 +600,11 @@ export function fieldPack(core, view, focusWorld) {
     },
     openStructure,
     close,
-    checkReach() {
+    checkReach(now) {
       if (tab === 'structure' && core.CanUsePlacement(structureId) !== lastReach) draw();
+      if (!tile?.placement || now < nextPlacementCheck) return;
+      nextPlacementCheck = now + 100;
+      recheckPlacement();
     },
     reset() { close(); cancelPlacement(false); },
     escape() {

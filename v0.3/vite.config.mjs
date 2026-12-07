@@ -16,7 +16,11 @@ export default defineConfig({
     {
       name: 'vale-colors',
       transformIndexHtml() {
-        return [{ tag: 'style', children: ':root{' + theme + '}', injectTo: 'head-prepend' }];
+        const tags = [{ tag: 'style', children: ':root{' + theme + '}', injectTo: 'head-prepend' }];
+        const revision = process.env.TERVAIN_SOURCE_REVISION;
+        if (/^[0-9a-f]{40}$/.test(revision ?? ''))
+          tags.push({ tag: 'meta', attrs: { name: 'tervain-source-revision', content: revision } });
+        return tags;
       },
     },
   ],

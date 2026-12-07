@@ -4,12 +4,14 @@ using System.Linq;
 
 namespace Tervain;
 
-public sealed record SavedValeLife(string[] Writings = null, string Coda = "");
+public sealed record SavedValeLife(string[] Writings = null, string Coda = "", int BellNightDay = -1);
 
 public sealed partial class Journey
 {
     const int FerryBell = 4, MillhavenWharf = 21, FrostSpire = 27, QasWaterClock = 29, MarahCistern = 30, Vespergate = 32;
     const string BellNight = "bell-night", NorthCamp = "north-camp";
+    const double BellNightOpening = 20.5, BellNightClosing = 5;
+    const string BellNightDirections = "Ring after dark. If you arrive during daylight, you’ll wait at the belfry until 20:30.";
     static readonly string[] WritingIds =
     [
         "mara-ledger-margin", "edda-unsent-letter", "aldric-flood-post", "bowline-letters",
@@ -19,8 +21,9 @@ public sealed partial class Journey
     ];
     readonly HashSet<string> writings = new(StringComparer.Ordinal);
     string coda = "";
+    int bellNightDay = -1;
 
-    SavedValeLife CaptureValeLife() => new(WritingIds.Where(writings.Contains).ToArray(), coda);
+    SavedValeLife CaptureValeLife() => new(WritingIds.Where(writings.Contains).ToArray(), coda, bellNightDay);
 
     void LoadValeLife(SavedValeLife saved)
     {
@@ -28,6 +31,8 @@ public sealed partial class Journey
         foreach (string id in saved.Writings ?? [])
             if (Array.IndexOf(WritingIds, id) >= 0) writings.Add(id);
         if (campaign.Ending != "" && saved.Coda is (BellNight or NorthCamp)) coda = saved.Coda;
+        if (coda is BellNight or NorthCamp)
+            bellNightDay = Math.Clamp(saved.BellNightDay, -1, (int)(ResidentTimeHours / 24));
     }
 
     void RememberWriting(string id)
@@ -72,8 +77,8 @@ public sealed partial class Journey
         if (AwaitingCoda && site == FerryBell)
             return original with
             {
-                Action = "Ring for Bell Night",
-                Detail = "Rillford is calling the household names. Return to the belfry for the last stroke.",
+                Action = "Attend Bell Night",
+                Detail = BellNightDirections,
                 Slot = "bell",
                 Enabled = true,
             };
@@ -115,13 +120,13 @@ public sealed partial class Journey
         if (AwaitingCoda || coda == BellNight)
             yield return new("bell-night", "Bell Night", coda == BellNight
                 ? "The bell rang for each house and once for the Traveler."
-                : "Return to Rillford after the Assembly to ring the last household stroke.",
-                FerryBell, coda == BellNight ? "complete" : "available");
+                : BellNightDirections,
+                FerryBell, coda == BellNight ? "complete" : "available", Expedition: true);
         if (AwaitingCoda || coda == NorthCamp)
             yield return new("north-camp", "A kettle at the Spire", coda == NorthCamp
                 ? "You sat with Corvin as he tried to tie a bowline."
                 : "Meet Corvin at his fire if you want a quieter farewell.",
-                FrostSpire, coda == NorthCamp ? "complete" : "available");
+                FrostSpire, coda == NorthCamp ? "complete" : "available", Expedition: true);
     }
 
     bool BeginLifeSite(int site)
@@ -137,7 +142,16 @@ public sealed partial class Journey
         if (!AwaitingCoda || site is not (FerryBell or FrostSpire)) return false;
         if (site == FerryBell)
         {
+            if (HeldResidentSite >= 0)
+            {
+                Say("hint", "Release your hold before attending Bell Night.");
+                return true;
+            }
+            double hour = ResidentTimeHours % 24;
+            if (hour is >= BellNightClosing and < BellNightOpening)
+                AdvanceWorldTime(BellNightOpening - hour);
             coda = BellNight;
+            bellNightDay = LivingMinute / MinutesPerDay;
             string page = "coda-bell-" + campaign.Allocation;
             RememberWriting(page);
             Say("bell", "");
@@ -147,6 +161,8 @@ public sealed partial class Journey
         else
         {
             coda = NorthCamp;
+            if (LivingMinute % MinutesPerDay >= FirstBellNightDeparture)
+                bellNightDay = LivingMinute / MinutesPerDay;
             RememberWriting("memory-pine-tea");
             RememberWriting("coda-corvin");
             Say("reading", "coda-corvin");

@@ -19,7 +19,27 @@ public sealed partial class Journey
     static bool OpenWestbankReport(SavedWestbankReport report) => report.Filed && !report.Settled;
     static bool IsFatalReport(SavedWestbankReport report) => report.Crime is WestbankKilling or WestbankDeathInquiry;
     bool PublicBenchOpen => !westbankReports.Any(OpenWestbankReport) && !SocialResident(5).Dead;
+    bool HasOpenViolenceComplaint => westbankReports.Exists(report => OpenWestbankReport(report) &&
+        (report.Crime == WestbankAssault || IsFatalReport(report)));
     bool HasWestbankJusticeNotice => westbankReports.Any(OpenWestbankReport);
+    bool HasWestbankRecord => westbankReports.Any(report => report.Filed);
+
+    string WestbankSettledEntries => string.Join(" ", westbankReports.Where(report => report.Filed && report.Settled)
+        .GroupBy(report => (report.Victim, report.Crime))
+        .Select(entries =>
+        {
+            string victim = ResidentShortName(entries.Key.Victim);
+            var entry = entries.First();
+            int count = entries.Count();
+            if (count > 1)
+            {
+                string crime = entry.Crime == WestbankAssault ? "assault" : "attempted-theft";
+                return $"{count} {crime} complaints involving {victim} were settled for {count * RestitutionStone(entry)} stone in total.";
+            }
+            return entry.Crime == WestbankAssault
+                ? $"{victim}’s assault complaint was settled for two stone."
+                : $"{victim}’s attempted-theft complaint was settled for one stone.";
+        }));
 
     string WestbankBenchClosedReason => SocialResident(5).Dead
         ? "Torren’s tools are unattended. Build a workbench of your own to make tools."
@@ -31,7 +51,7 @@ public sealed partial class Journey
         !(report.Crime == WestbankAssault && westbankReports.Any(fatal =>
             fatal.Victim == report.Victim && IsFatalReport(fatal) && OpenWestbankReport(fatal))));
 
-    SavedWestbankReport TheftComplaint(int victim) => westbankReports.FirstOrDefault(report =>
+    SavedWestbankReport TheftComplaint(int victim) => westbankReports.LastOrDefault(report =>
         report.Victim == victim && report.Crime == WestbankTheft);
 
     string DescribeWestbankCrime(SavedWestbankReport report)
@@ -46,58 +66,105 @@ public sealed partial class Journey
         };
     }
 
-    string WestbankJusticeAction => DueRestitution is { } due && Count(Item.Stone) >= RestitutionStone(due)
-        ? "Make restitution · " + RestitutionStone(due) + " stone" : "Read the Westbank record";
+    int? WestbankRestitutionQuote => DueRestitution is { } due && Count(Item.Stone) >= RestitutionStone(due)
+        ? westbankReports.IndexOf(due) : null;
+
+    string WestbankJusticeAction => WestbankRestitutionQuote is int quote
+        ? "Make restitution · " + RestitutionStone(westbankReports[quote]) + " stone" : "Read the Westbank record";
+
+    string DescribeRestitution(SavedWestbankReport due)
+    {
+        int missing = RestitutionStone(due) - Count(Item.Stone);
+        return DescribeWestbankCrime(due) + (missing > 0 ? $" Bring {missing} more stone." : "");
+    }
 
     string WestbankJusticeDetail
     {
         get
         {
             var open = westbankReports.Where(OpenWestbankReport).ToArray();
-            if (open.Length == 0) return "The record keeps the original complaint and the restitution paid.";
+            if (open.Length == 0) return WestbankSettledEntries;
             var death = open.FirstOrDefault(IsFatalReport);
             if (death != null && DueRestitution is { } otherComplaint)
-                return DescribeWestbankCrime(death) + " A separate complaint can be settled here. " + DescribeWestbankCrime(otherComplaint);
-            return DescribeWestbankCrime(death ?? open[0]);
+                return DescribeWestbankCrime(death) + " A separate complaint can be settled here. " + DescribeRestitution(otherComplaint);
+            return death != null ? DescribeWestbankCrime(death) : DueRestitution is { } due ? DescribeRestitution(due) : DescribeWestbankCrime(open[0]);
         }
     }
 
     IEnumerable<TownJobView> WestbankJusticeJobs()
     {
-        if (!westbankReports.Any(report => report.Filed)) yield break;
-        yield return new("westbank-justice", "The Westbank record", WestbankJusticeDetail, NoticeSite,
+        if (!HasWestbankRecord) yield break;
+        string detail = HasWestbankJusticeNotice
+            ? string.Join(" ", new[] { WestbankJusticeDetail, WestbankSettledEntries }.Where(text => text.Length > 0))
+            : WestbankJusticeDetail;
+        yield return new("westbank-justice", "The Westbank record", detail, NoticeSite,
             HasWestbankJusticeNotice ? "active" : "complete");
     }
 
-    bool VisitWestbankJusticeNotice()
+    internal void GuideWestbankRecord()
     {
-        if (!HasWestbankJusticeNotice) return false;
-        if (DueRestitution is not { } due)
+        if (CombatLocked || HeldResidentSite >= 0 || !HasWestbankJusticeNotice) return;
+        if (IsIndoors)
+        {
+            ApproachRoomAction(RecordExitAction, 0);
+            return;
+        }
+        var board = Vale.Sites[NoticeSite];
+        if (Vale.InReach(Player, board.At, board.Reach, Built, Blocks)) return;
+        var path = nav.Approach(Player, board.At, board.Reach, Built, TravelBlocks);
+        if (path.Count == 0)
+        {
+            Say("hint", "The Westbank notice board is out of reach from here.");
+            return;
+        }
+        Cancel();
+        route = path;
+    }
+
+    bool ReadWestbankJusticeNotice()
+    {
+        if (!HasWestbankRecord) return false;
+        Say("hint", WestbankJusticeDetail);
+        return true;
+    }
+
+    internal void MakeWestbankRestitution(int quote)
+    {
+        if (IsIndoors || CombatLocked || HeldResidentSite >= 0 || DispatchDue) return;
+        if (WestbankRestitutionQuote != quote)
         {
             Say("hint", WestbankJusticeDetail);
-            return true;
+            return;
         }
-        if (Count(Item.Stone) < RestitutionStone(due))
+        var board = Vale.Sites[NoticeSite];
+        Approach(new(ActionKind.WestbankRestitution, quote), board.At, board.Reach);
+    }
+
+    void SettleWestbankRestitution(int quote)
+    {
+        if (DispatchDue || !CanReachSite(NoticeSite) || WestbankRestitutionQuote != quote)
         {
-            Say("hint", DescribeWestbankCrime(due));
-            return true;
+            Say("hint", WestbankJusticeDetail);
+            return;
         }
+        var due = westbankReports[quote];
+        bool marketWithheld = HasOpenViolenceComplaint;
         Add(Item.Stone, -RestitutionStone(due));
-        int index = westbankReports.IndexOf(due);
-        westbankReports[index] = due with { Settled = true };
+        westbankReports[quote] = due with { Settled = true };
         if (due.Crime == WestbankAssault) RecordFateDeed("restitution", due.Victim);
         if (due.Crime == WestbankTheft) RepairTrustAfterTheft(SocialResident(due.Victim));
-        Say("hint", PublicBenchOpen
-            ? "Restitution entered. The ferrymen have reopened their bench."
-            : "Restitution entered. The other restrictions still stand.");
+        var changes = new List<string> { "Restitution entered." };
+        if (PublicBenchOpen) changes.Add("The ferrymen have reopened their bench.");
+        if (marketWithheld && !HasOpenViolenceComplaint) changes.Add("Nella will trade with you again.");
+        if (HasWestbankJusticeNotice) changes.Add("Other complaints remain on the board.");
+        Say("restitution", string.Join(" ", changes));
         Changed();
-        return true;
     }
 
     void ScheduleWestbankReport(string crime, int victim, int reporter)
     {
         if (!IsResident(victim) || !IsResident(reporter) ||
-            westbankReports.Any(report => report.Victim == victim && report.Crime == crime)) return;
+            westbankReports.Any(report => report.Victim == victim && report.Crime == crime && !report.Settled)) return;
         westbankReports.Add(new(victim, reporter, crime, ResidentTimeHours + WalkOffShockHours));
         Dirty = true;
     }
@@ -117,6 +184,19 @@ public sealed partial class Journey
 
     bool ResidentWillReport(int site) => !CombatLocked && westbankReports.Any(report =>
         report.Reporter == site && !report.Filed && ResidentTimeHours >= report.ReportAt);
+
+    bool ResidentHasReturnedToWork(int site)
+    {
+        bool reported = false;
+        foreach (var report in westbankReports)
+        {
+            if (report.Crime == WestbankTheft || report.Victim != site && report.Reporter != site) continue;
+            double recovery = IsFatalReport(report) ? 8 : 2;
+            if (!report.Filed || ResidentTimeHours < report.ReportAt + recovery) return false;
+            reported = true;
+        }
+        return reported;
+    }
 
     void FileWestbankReports(int reporter, bool notify)
     {
@@ -199,13 +279,16 @@ public sealed partial class Journey
         {
             if (report == null || !IsResident(report.Victim) || !IsResident(report.Reporter) ||
                 report.Crime is not (WestbankTheft or WestbankAssault or WestbankKilling or WestbankDeathInquiry) ||
-                !double.IsFinite(report.ReportAt) ||
-                westbankReports.Any(existing => existing.Victim == report.Victim && existing.Crime == report.Crime)) continue;
-            westbankReports.Add(report with
+                !double.IsFinite(report.ReportAt)) continue;
+            var entry = report with
             {
                 ReportAt = Math.Clamp(report.ReportAt, 0, ResidentTimeHours + 1),
                 Settled = report.Filed && report.Settled && !IsFatalReport(report),
-            });
+            };
+            if (westbankReports.Any(existing => existing.Victim == entry.Victim && existing.Crime == entry.Crime &&
+                ((!existing.Settled && !entry.Settled) ||
+                 (existing.Settled && entry.Settled && existing.ReportAt == entry.ReportAt)))) continue;
+            westbankReports.Add(entry);
         }
         // Older apologies could reset trust while the report was still pending.
         foreach (var resident in socialResidents)

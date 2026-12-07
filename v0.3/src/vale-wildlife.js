@@ -294,6 +294,92 @@ function sampleRoute(route, t) {
     yaw: segment.yaw, moving: segment.moving };
 }
 
+const waryAnimals = new Set(['squirrel', 'mouse', 'rat', 'frog']);
+const escapeTurns = [0, .45, -.45, .9, -.9, 1.4, -1.4];
+
+function yieldToTraveler(animal, sample, player, elapsed) {
+  if (!player || !waryAnimals.has(animal.habitat.kind)) return sample;
+  const from = animal.detour ?? sample;
+  const dx = from.x - player.x, dz = from.z - player.z;
+  const distance = Math.hypot(dx, dz);
+  const startled = distance < (player.speed > 2.2 ? 1.6 : .58);
+  if (!startled && !animal.detour) return sample;
+
+  if (startled) {
+    const away = distance > .01 ? Math.atan2(dx, dz) : (player.facing ?? 0) + Math.PI;
+    const step = Math.min(elapsed * Math.max(.95, animal.habitat.speed * 1.55),
+      Math.max(0, 1.12 - Math.hypot(from.x - sample.x, from.z - sample.z)));
+    if (step > .001) {
+      for (const turn of escapeTurns) {
+        const yaw = away + turn;
+        const x = from.x + Math.sin(yaw) * step, z = from.z + Math.cos(yaw) * step;
+        if (Math.hypot(x - player.x, z - player.z) <= distance ||
+            !animal.free(x, z) || !hasLane([sample.x, sample.z], [x, z], animal.free)) continue;
+        animal.detour = { x, z, yaw };
+        return { ...animal.detour, moving: true, startled: true };
+      }
+    }
+    if (!animal.detour) animal.detour = { x: from.x, z: from.z, yaw: away };
+    return { ...animal.detour, moving: false, startled: true };
+  }
+
+  const backX = sample.x - from.x, backZ = sample.z - from.z;
+  const remaining = Math.hypot(backX, backZ);
+  const step = elapsed * animal.habitat.speed;
+  if (remaining <= step) {
+    if (Math.hypot(sample.x - player.x, sample.z - player.z) < .58)
+      return { ...animal.detour, moving: false };
+    animal.detour = null;
+    return sample;
+  }
+  const x = from.x + backX * step / remaining, z = from.z + backZ * step / remaining;
+  if (Math.hypot(x - player.x, z - player.z) < .58)
+    return { ...animal.detour, moving: false };
+  animal.detour = { x, z, yaw: Math.atan2(backX, backZ) };
+  return { ...animal.detour, moving: step > 0 };
+}
+
+function followOpenLane(animal, sample, elapsed) {
+  const previous = animal.lastFooting;
+  if (!previous || !animal.free(previous.x, previous.z)) {
+    animal.routeBend = null;
+    const open = nearOpen([sample.x, sample.z], animal.free);
+    return open ? { ...sample, x: open[0], z: open[1] } : null;
+  }
+  const from = [previous.x, previous.z];
+  const goal = [sample.x, sample.z];
+  const pace = sample.startled ? Math.max(.95, animal.habitat.speed * 1.55) : animal.habitat.speed;
+  const step = pace * elapsed;
+  if (animal.routeBend && Math.hypot(animal.routeBend[0] - previous.x, animal.routeBend[1] - previous.z) <= step)
+    animal.routeBend = null;
+  const direct = !animal.routeBend && hasLane(from, goal, animal.free);
+  if (!animal.routeBend && !direct) {
+    const heading = Math.atan2(sample.x - previous.x, sample.z - previous.z);
+    const goalOpen = animal.free(...goal);
+    search: for (const reach of [.40, .68, 1.02]) {
+      for (const turn of [.68, -.68, 1.13, -1.13, 1.65, -1.65, 2.1, -2.1]) {
+        const yaw = heading + turn;
+        const bend = [previous.x + reach * Math.sin(yaw), previous.z + reach * Math.cos(yaw)];
+        if (hasLane(from, bend, animal.free) && (!goalOpen || hasLane(bend, goal, animal.free))) {
+          animal.routeBend = bend;
+          break search;
+        }
+      }
+    }
+  }
+  const target = animal.routeBend ?? goal;
+  const dx = target[0] - previous.x, dz = target[1] - previous.z;
+  const distance = Math.hypot(dx, dz);
+  if (direct && distance <= step + .001) return sample;
+  if (step > .001 && distance > .001) {
+    const t = Math.min(1, step / distance);
+    const x = previous.x + dx * t, z = previous.z + dz * t;
+    if (direct || hasLane(from, [x, z], animal.free)) return { ...sample, x, z, yaw: Math.atan2(dx, dz), moving: true };
+    animal.routeBend = null;
+  }
+  return { ...sample, x: previous.x, z: previous.z, yaw: previous.yaw, moving: false };
+}
+
 function flight(t, style) {
   const period = style === 2 ? 54 : 39;
   const phase = positiveMod(t + (style === 2 ? 17 : -style * 1.17), period) / 29;
@@ -305,30 +391,43 @@ function flight(t, style) {
   };
 }
 
+function flightHeight(sample, terrain, obstacles) {
+  const base = sample.y + Math.max(0, terrain);
+  let y = base;
+  for (const { min, max } of obstacles) {
+    const dx = Math.max(0, min.x - sample.x, sample.x - max.x);
+    const dz = Math.max(0, min.z - sample.z, sample.z - max.z);
+    const clearance = T.MathUtils.smoothstep(Math.hypot(dx, dz), .32, 4.2);
+    y = Math.max(y, T.MathUtils.lerp(max.y + .55, base, clearance));
+  }
+  return y;
+}
+
 const vocalIntervals = { cat: 26, dog: 22, bird: 12, frog: 17 };
 
 export class ValeWildlife {
-  constructor(scene, core, { clearings = [], reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') } = {}) {
+  constructor(scene, core, { clearings = [], flightObstacles = [], reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') } = {}) {
     this.core = core;
     this.reduced = reduced;
+    this.flightObstacles = flightObstacles;
     this.cues = [];
     this.wildlife = [];
     this.lastTime = undefined;
     const permanent = clearings.filter(({ radius }) => Number.isFinite(radius) && radius > 0);
     for (const [i, habitat] of habitats.entries()) {
-      const route = habitat.kind === 'bird' ? null : plan(habitat, (x, z) => {
-        if (permanent.some(point => Math.hypot(x - point.x, z - point.z) < point.radius + .08)) return false;
-        // The continuous paddock rail occupies the gaps between its render reservations.
-        if (x > -19.1 && x < -13 && Math.abs(z - (-3.3 + .19 * Math.sin((x + 19) / .98))) < .20) return false;
+      const free = (x, z) => {
+        if (permanent.some(point => Math.hypot(x - point.x, z - point.z) < point.radius + .08) ||
+            core.WildlifeClear?.(x, z) === false) return false;
         const depth = core.WaterDepth(x, z, false);
         return depth <= (habitat.shore ? .32 : .025);
-      });
+      };
+      const route = habitat.kind === 'bird' ? null : plan(habitat, free);
       if (habitat.kind !== 'bird' && !route) continue;
       const model = instance(habitat.kind);
       model.root.name = habitat.id;
       model.root.visible = false;
       scene.add(model.root);
-      this.wildlife.push({ ...model, habitat, route, clock: 0.7 + i * 2.63, nextCue: 8 + i * 6,
+      this.wildlife.push({ ...model, habitat, route, free, clock: 0.7 + i * 2.63, nextCue: 8 + i * 6,
         result: { id: habitat.id, kind: habitat.kind, x: 0, y: 0, z: 0, activity: '', distance: Infinity } });
     }
   }
@@ -342,28 +441,36 @@ export class ValeWildlife {
     for (const animal of this.wildlife) {
       const { habitat, route, root, body, tail, limbs, shadow, result } = animal;
       const { kind } = habitat;
-      const startled = (kind === 'squirrel' || kind === 'mouse' || kind === 'rat' || kind === 'frog') &&
-        player?.speed > 2.2 && result.distance < 1.6;
       const nightPet = (kind === 'cat' || kind === 'dog') && (daylightHour < 5.75 || daylightHour >= 20.5);
       if (!nightPet) animal.sleeping = false;
-      if (playing && !animal.sleeping) animal.clock += elapsed * (startled && !reduced ? 1.75 : 1);
+      if (playing && !animal.sleeping && !animal.detour) animal.clock += elapsed;
+      animal.gaitClock = (animal.gaitClock ?? animal.clock) + (playing && !animal.sleeping ? elapsed : 0);
       const awake = isAwake(daylightHour, habitat);
       const cycle = Math.floor(animal.clock / 92);
       const crossingTime = kind === 'worm'
         ? positiveMod(animal.clock, 92) - (7 + stableRandom(cycle + 3) * 29) : 0;
-      const sample = !awake || kind === 'worm' && (crossingTime < 0 || crossingTime >= route.length) ? null
+      let sample = !awake || kind === 'worm' && (crossingTime < 0 || crossingTime >= route.length) ? null
         : kind === 'bird' ? flight(animal.clock + (habitat.style === 1 ? -2.63 : 0), habitat.style)
         : sampleRoute(route, kind === 'worm' ? crossingTime : animal.clock);
+      if (!sample) {
+        animal.detour = null;
+        animal.lastFooting = animal.routeBend = null;
+      } else if (kind !== 'bird') {
+        if (playing) sample = yieldToTraveler(animal, sample, player, elapsed);
+        sample = followOpenLane(animal, sample, elapsed);
+        if (sample) animal.lastFooting = sample;
+      }
       if (nightPet && sample && !sample.moving) animal.sleeping = true;
       const resting = !!animal.sleeping;
       const distance = sample ? Math.hypot(sample.x - (player?.x ?? -10), sample.z - (player?.z ?? 3)) : Infinity;
       root.visible = distance < (kind === 'worm' ? 8 : kind === 'bird' ? 26 : 18);
       result.distance = distance;
       if (!root.visible) continue;
-      const ground = kind === 'bird' ? sample.y : this.core.Height(sample.x, sample.z);
+      const terrain = this.core.Height(sample.x, sample.z);
+      const ground = kind === 'bird' ? flightHeight(sample, terrain, this.flightObstacles) : terrain;
       const swimming = habitat.shore && ground < -.035;
       const surface = swimming ? Math.max(ground, kind === 'turtle' ? -.12 : -.075) : ground;
-      const pace = animal.clock * ({ dog: 10, cat: 9, turtle: 4, bird: 13, frog: 6 }[kind] ?? 15);
+      const pace = animal.gaitClock * ({ dog: 10, cat: 9, turtle: 4, bird: 13, frog: 6 }[kind] ?? 15);
       const stepping = sample.moving && !reduced;
       const hop = kind === 'frog' ? .15 * Math.pow(Math.max(0, Math.sin(pace * .65)), 2) :
         kind === 'squirrel' ? .075 * Math.max(0, Math.sin(pace)) : .018 * (1 - Math.cos(pace * 2));
@@ -390,7 +497,7 @@ export class ValeWildlife {
       result.y = root.position.y;
       result.z = sample.z;
       result.activity = resting ? 'sleeping' : kind === 'bird' ? 'flying' : swimming ? 'swimming' :
-        sample.moving ? (startled ? 'startled' : 'moving') : 'resting';
+        sample.startled ? 'startled' : sample.moving ? 'moving' : 'resting';
       if (playing && distance < 8 && !resting && vocalIntervals[kind] && animal.clock >= animal.nextCue) {
         animal.nextCue = animal.clock + vocalIntervals[kind] * (1 + .6 * stableRandom(animal.clock));
         if (this.cues.length < 6) this.cues.push({ kind, x: sample.x, z: sample.z, distance });

@@ -22,7 +22,7 @@ Cats, dogs, mice, rats, squirrels, frogs, turtles, birds, and an occasional worm
 
 ## Play
 
-Play the [0.3.31 preview](https://0xaell.github.io/tervain-preview/?v=0.3.31) or the [main release](https://0xaell.github.io/Tervain/v0.3/). Select **New Journey** or **Continue**. The preview keeps its own browser save. Point at an object to see its name. Select it and press F or tap its action to walk over and use it. Right-click acts in one step. When you have no selection, F uses the nearby prompt. Gathering shows what you are doing and what you collect in the same area. The minimap and arrows follow the main lead or a job you track from the journal. A pale ring marks your current travel destination on the map. Tap **Map** to open it on touch screens. Click ground to set a route, or hold the mouse down on ground to steer and release to stop. Routed travel and WASD share the same running pace. Roads speed you up slightly, and Shift gives you an extra push on dry ground. Select the objective to approach it. The journal saves your position, supplies and progress in this browser.
+Play the [playable preview](https://0xaell.github.io/tervain-preview/) or the [main release](https://0xaell.github.io/Tervain/v0.3/). Select **New Journey** or **Continue**. The preview keeps its own browser save. Point at an object to see its name. Select it and press F or tap its action to walk over and use it. Right-click acts in one step. When you have no selection, F uses the nearby prompt. Gathering shows what you are doing and what you collect in the same area. The minimap and arrows follow the main lead or a job you track from the journal. A pale line traces your walking route and ends in a ring at your destination. Tap **Map** to open it on touch screens. Click ground to set a route, or hold the mouse down on ground to steer and release to stop. Routed travel and WASD share the same running pace. Roads speed you up slightly, and Shift gives you an extra push on dry ground. Select the objective to approach it. The journal saves your position, supplies and progress in this browser.
 
 Walk or click into the shallows along either bank. Deeper water drags on your stride and the current pulls gently downstream. Footsteps send out ripples and soft splashes. The deep channel still requires the bridge.
 
@@ -95,6 +95,15 @@ npm run dev
 ```
 
 For a release build, run `npm run build` and `npm run preview`. Serve the contents of `dist/` over HTTP or HTTPS. Relative asset URLs support both a site root and `/Tervain/v0.3/`. The **Tervain 0.3 desktop and touch playthrough** job builds and uploads the playable `tervain-0.3-web` artifact.
+
+The public preview uses the same build with a separate storage namespace. Run `TERVAIN_SOURCE_REVISION=$(git rev-parse HEAD) npm run build:preview` to produce its site files and embed the exact source revision in the HTML.
+
+For a 0.3 frame-pacing run, serve a build stamped with `TERVAIN_SOURCE_REVISION` and run
+`npm run test:hardware -- <url> --revision <full-commit> --profile desktop --report <report.json>` from `v0.3`.
+Run again with `--profile mac` for the high-DPR view. The check requires hardware WebGL and uses muted headless Chrome.
+It verifies the served revision, keyboard travel, a stationary camera orbit and survey zoom, and a routed walk into and
+out of the river. The report records phase-level frame times, draw calls, motion, and errors. The root repository’s
+[play gate](../docs/engineering/play-gate.md) still governs its own client and branch protection.
 
 With a local preview running, use `npm run test:browser -- http://127.0.0.1:4173/`. Set `CHROME` to a Chromium or Chrome executable, or run `npx playwright install chromium` first. The headless test mutes hardware output while exercising dialogue and sound effects. It plays the expedition through the bell, reloads a save, checks the trout and its wake, tilts the camera, tries touch input, and exercises an unavailable model. Set `SHOTS` to a directory to capture the journey.
 

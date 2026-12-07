@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Group, Scene } from 'three';
-import { LivingCast } from '../src/living-vale.js';
+import { LivingCast, makeValeMarket } from '../src/living-vale.js';
 
 const flat = {
   LivingSurface: () => 0,
@@ -153,8 +153,21 @@ test('shoppers converging on an occupied vendor berth queue calmly without body-
   for (const id of ['pilgrim', 'child', 'wayfarer']) {
     const entry = crowd.people.get(id);
     assert.equal(entry.walking, false, id + ' settled calmly instead of oscillating');
+    assert.ok(entry.position.x <= berth.x + .26, id + ' leaves the east approach available');
     assert.ok(entry.strideDistance < 5.5, id + ' did not pace or jitter: ' + entry.strideDistance);
   }
+
+  crowd.update({
+    hours: 9.2, marketOpen: true, marketX: -13.2, marketZ: 2.08,
+    actors: [villager('child', berth.x, berth.z, false), villager('wayfarer', berth.x, berth.z, false)],
+  });
+  for (let frame = 0; frame < 240; frame++) crowd.frame(1 / 60, { ...player, x: -10, z: 3 });
+  const distances = ['child', 'wayfarer'].map(id => {
+    const { x, z } = crowd.people.get(id).position;
+    return Math.hypot(x - berth.x, z - berth.z);
+  });
+  assert.ok(Math.min(...distances) < .055, 'one customer advances to the vacant counter');
+  assert.ok(Math.max(...distances) > .60, 'the other customer keeps a separate berth');
 });
 
 test('a villager nudged into an unroutable margin recovers onto walkable ground', () => {
@@ -182,4 +195,87 @@ test('greeting a villager pauses their walk and turns them toward the speaker', 
   const baker = crowd.people.get('baker');
   assert.equal(baker.walking, false, 'greeted villager pauses instead of walking off');
   assert.ok(Math.abs(baker.group.rotation.y - Math.PI / 2) < .15, 'greeted villager turns to face speaker');
+});
+
+test('a market pickup shows a single loaf until the handoff lands or the scene resets', () => {
+  const crowd = cast({ ...flat, Height: () => 0 });
+  const market = { marketX: 0, marketZ: 0, hours: 13.4,
+    actors: [{ ...villager('wayfarer', 0, 1.17, false), carry: 'bread', carryCount: 1 }] };
+  crowd.update(market);
+  crowd.frame(1 / 60, player);
+  const customer = crowd.people.get('wayfarer');
+  const heldLoaf = customer.ware;
+  const pickup = { actor: 'wayfarer', kind: 'gift', good: 'bread' };
+  const contacts = [];
+  const onContact = point => contacts.push(point.clone());
+  assert.ok(crowd.moveWare(pickup, market, player, false, onContact) > 0);
+  assert.equal(heldLoaf.visible, false);
+  assert.equal(crowd.transfers.length, 1);
+  const destination = crowd.transfers[0].path.points.at(-1);
+  for (let frame = 0; frame < 18; frame++) crowd.frame(1 / 60, player);
+  crowd.update({ ...market, hours: 13.41, actors: [
+    { ...market.actors[0], z: 2.05, moving: true, yaw: 0 },
+  ] });
+  for (let frame = 0; frame < 18; frame++) crowd.frame(1 / 60, player);
+  assert.equal(contacts.length, 0);
+  for (let frame = 0; frame < 2; frame++) crowd.frame(1 / 60, player);
+  const hand = customer.group.localToWorld(customer.cargo.position.clone());
+  assert.equal(contacts.length, 1);
+  assert.ok(contacts[0].distanceTo(destination) > .1, 'a departing customer moved away from the original endpoint');
+  assert.ok(contacts[0].distanceTo(hand) < 1e-6, 'the prop and contact reach the live hand');
+  assert.equal(crowd.transfers.length, 0);
+  assert.equal(heldLoaf.visible, true);
+
+  crowd.update(market, true);
+  crowd.frame(1 / 60, player);
+  assert.ok(crowd.moveWare(pickup, market, player, false, onContact) > 0);
+  crowd.update({ ...market, hours: 14.4 });
+  assert.equal(crowd.transfers.length, 0);
+  assert.equal(heldLoaf.visible, true);
+
+  assert.equal(contacts.length, 1, 'reset cancels the sound contact with the visual handoff');
+  crowd.moveWare(pickup, market, player, true, onContact);
+  assert.equal(heldLoaf.visible, true);
+  assert.equal(crowd.transfers.length, 0);
+});
+
+test('a delivery joins the visible shelf stock only when its prop lands', () => {
+  const crowd = cast({ ...flat, Height: () => 0 });
+  const stall = makeValeMarket();
+  const market = { marketX: 0, marketZ: 0, hours: 8.1, actors: [villager('hunter', -1.4, 0, false)] };
+  crowd.update(market);
+  crowd.frame(1 / 60, player);
+  const visibleProps = () => stall.object.children.filter(child => child.visible).length;
+  stall.setStock([{ id: 'rabbit', stock: 1 }], false);
+  const before = visibleProps();
+  const delivery = { actor: 'hunter', kind: 'delivery', good: 'rabbit', quantity: 2 };
+  assert.ok(crowd.moveWare(delivery, market, player, false) > 0);
+  const goods = [{ id: 'rabbit', stock: 3 }];
+  stall.setStock(goods, false, crowd.transfers);
+  assert.equal(visibleProps(), before);
+  for (let frame = 0; frame < 40; frame++) crowd.frame(1 / 60, player);
+  stall.setStock(goods, false, crowd.transfers);
+  assert.equal(visibleProps(), before + 2);
+});
+
+test('neighbors turn toward their conversation partner without pinning their schedules', () => {
+  const crowd = cast();
+  const trader = villager('trader', 0, 0, false);
+  const shopper = villager('wayfarer', 0, -2.25, false);
+  const traveler = { ...player, x: 2, z: 0 };
+  const visit = { hours: 13.4, marketOpen: true, actors: [trader, shopper] };
+  crowd.update(visit);
+  crowd.frame(1 / 60, traveler);
+  const nella = crowd.people.get('trader'), ruth = crowd.people.get('wayfarer');
+  crowd.exchange('wayfarer', 'trader', 4.1);
+  for (let frame = 0; frame < 40; frame++) crowd.frame(1 / 60, traveler);
+  assert.ok(Math.cos(nella.group.rotation.y) < -.9, 'Nella faces Ruth ahead of the nearby player');
+  assert.ok(Math.cos(ruth.group.rotation.y) > .9);
+  assert.equal(nella.barkTime, 0);
+  assert.ok(ruth.barkTime > 0);
+
+  crowd.update({ ...visit, hours: 13.41, actors: [trader, { ...shopper, x: -3, moving: true }] });
+  for (let frame = 0; frame < 40; frame++) crowd.frame(1 / 60, traveler);
+  assert.equal(nella.exchangePartner, null);
+  assert.ok(ruth.position.x < -.5, 'Ruth can leave when her schedule asks her to move on');
 });

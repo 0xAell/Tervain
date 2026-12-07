@@ -57,6 +57,10 @@ internal static class NeonCampaignChecks
             failed.Any(line => line.Contains("d20 1 + 2 = 3") && line.Contains("DC 11")) &&
             failed.Contains("story|dry-sluice-marked"), "a failed Investigation roll still yields witness evidence through Ila's distinct fallback");
         game = Reload(game);
+        var evidence = JsonSerializer.Deserialize(game.ReadTown(), TownDisplayContext.Default.TownView).Campaign;
+        check(evidence.EvidenceNotes.Length == 2 && evidence.EvidenceNotes.Any(note => note.Contains("Ila’s chalk")) &&
+            evidence.EvidenceNotes.Any(note => note.Contains("permit date")) && !evidence.ReadyForCouncil,
+            "the journal remembers only the evidence heard or found, including Ila’s fallback after a failed roll");
         Visit(game, Sluice);
         check(Snapshot(game).Campaign is { Evidence: 6, SluiceRoll: 1 } &&
             !Notices(game).Any(line => line.StartsWith("story|dry-sluice", StringComparison.Ordinal)),
@@ -129,6 +133,8 @@ internal static class NeonCampaignChecks
 
         if (ending == StillWater)
         {
+            check(Town(game).Jobs.Single(job => job.Id == "alder").Supply is { InPack: 0, Required: 1, Name: "Stone" },
+                "the Alder Basin journal shows the missing stone before travel");
             Visit(game, AlderSeep);
             var seepApproach = game.Player;
             check(Snapshot(game).Campaign.Expeditions[0].CompletedStops == 0 && Town(game).Campaign.Seals == 0,
@@ -140,6 +146,8 @@ internal static class NeonCampaignChecks
             }
             Require(Count(game, "wood") >= 3 && Count(game, "stone") >= 1 && Count(game, "reeds") >= 2,
                 "real west-bank resource approaches supply the three expedition types");
+            check(Town(game).Jobs.Single(job => job.Id == "alder").Supply is { InPack: >= 1, Required: 1 },
+                "harvesting updates the expedition journal’s pack count");
             Require(game.Go(seepApproach.X, seepApproach.Y), "return to the proven seep approach " + seepApproach);
             WaitForIdle(game);
             Require(game.CanReachSite(AlderSeep), "physical return to the seep");
@@ -175,6 +183,10 @@ internal static class NeonCampaignChecks
                     Require(Count(game, stop.Supply) == count - stop.Cost, "no duplicate supply debit at " + stop.Name);
                 }
             }
+            var journal = Town(game);
+            check(journal.Objective.Site == finalSite &&
+                journal.Jobs.Any(job => job.Id == region.Id && job.Site == finalSite && job.Expedition),
+                $"the default trail follows the underway {region.Name} route to its hearing");
             Require(!game.CanReachSite(finalSite) && Scene(game, finalSite) == null && !game.ChooseCampaign(finalSite, witness),
                 "distant expedition agreement cannot be read or committed for " + region.Name);
             Visit(game, finalSite);

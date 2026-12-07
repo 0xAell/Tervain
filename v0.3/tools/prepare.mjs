@@ -75,10 +75,6 @@ for (const [key, { source, ...options }] of Object.entries(slots)) {
 }
 await writeFile(path.join(site, 'models.json'), JSON.stringify(manifest));
 await mkdir(path.join(site, 'audio'), { recursive: true });
-await cp(
-  path.join(repo, 'public/assets/audio/vale/bed-river.mp3'),
-  path.join(site, 'audio/water.mp3'),
-);
 await cp(path.join(root, 'licenses'), path.join(site, 'licenses'), { recursive: true });
 for (const file of ['model-licenses.html', 'model-licenses.json', 'world-audio-licenses.html'])
   await cp(path.join(repo, 'public', file), path.join(site, file));

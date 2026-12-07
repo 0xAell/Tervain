@@ -61,6 +61,17 @@ export const writings = {
   },
   'assembly-ledger': {
     title: 'The last page of the ledger',
+    endings: {
+      'iron-charter': [
+        'The seals are to be kept in the High Archive. Bridge crews are ordered out at dawn. Each levy must carry the signature of Marshal Veylan Thorne, who will hear challenges to it in person.',
+      ],
+      'open-ledger': [
+        'The five witnesses have taken their seals home. Claims for bridge repairs and water draws will go before their councils. The quay clerks are to keep a copy of each agreement where the crews can read it.',
+      ],
+      'still-water': [
+        'The witnesses returned the seals to the spring. The gates stay where they are tonight. At first light, the households at each draw are to meet and agree who takes the first bucket.',
+      ],
+    },
     paragraphs: [
       'Below the last witness’s name, someone has left half a page blank.',
       'Where does your water come from?',

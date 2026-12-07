@@ -65,7 +65,8 @@ internal static class ValeFateChecks
 
         traveler = Injured();
         traveler.RecordFateDeed("assault", 5);
-        check(traveler.FateRestInterrupted && traveler.FateRestHealth() == DndEncounter.PlayerMaxHp - 3,
+        check(traveler.FateRestInterrupted && traveler.FateRestHealth() == DndEncounter.PlayerMaxHp - 3 &&
+            traveler.RestPreview(true).Contains("Wake at 9 HP") && traveler.RestPreview(true).Contains("Troubled rest"),
             "an assault has a concrete rest cost before a vigil");
         check(VisitShrine(traveler) && ItemCount(traveler, "herb") == 0 && !traveler.FateRestInterrupted,
             "a real herb offering and vigil repair the rest penalty");
@@ -75,6 +76,17 @@ internal static class ValeFateChecks
         traveler.RecordFateDeed("restitution", 5);
         check(VisitShrine(traveler) && !traveler.FateRestInterrupted,
             "a public settlement counts before the vigil without charging a separate offering");
+
+        traveler = Injured();
+        traveler.RecordFateDeed("killing", 5);
+        traveler.RecordFateDeed("assault", 6);
+        check(VisitShrine(traveler) && ItemCount(traveler, "stone") == 1 && ItemCount(traveler, "herb") == 1 &&
+            traveler.FateRestInterrupted && Journal(traveler).Concerns.Any(line => line.Contains("next vigil is for Mara")),
+            "a memorial takes one stone, names the next vigil, and leaves the remaining rest penalty in place");
+        traveler = Journey.Load(traveler.SaveGame());
+        check(Journal(traveler).ShrineAction == "Leave a healing herb" && VisitShrine(traveler) &&
+            ItemCount(traveler, "herb") == 0 && !traveler.FateRestInterrupted,
+            "after reload a separate herb and vigil resolve the remaining rest penalty");
 
         traveler = Injured();
         traveler.RecordFateDeed("landing-lit");

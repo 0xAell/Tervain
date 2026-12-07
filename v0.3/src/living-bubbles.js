@@ -44,7 +44,7 @@ export function createLivingBubbles(host) {
     item.body.textContent = text;
     item.lift = lift;
     item.shownAt = now;
-    item.expiresAt = now + Math.max(2800, Math.min(6200, durationMs));
+    item.expiresAt = now + Math.max(2800, Math.min(12000, durationMs));
     item.el.dataset.fading = 'false';
   }
 

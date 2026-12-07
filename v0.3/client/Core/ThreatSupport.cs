@@ -12,9 +12,9 @@ public sealed record SavedSupporter(string Id, float X, float Z, float Facing, b
 public sealed record SavedThreatSupport(SavedThreatCheck[] Checks, SavedSupporter Ally, string ShotText);
 internal sealed record AllyView(string Id, string Name, float X, float Z, string Stage);
 internal sealed record HelperOffer(string Id, string Name, string Role, int Dc, bool Available, string Reason, TalkRoll Roll,
-    bool Present, int? DistanceHexes, string Location, bool Willing);
+    bool Present, int? DistanceHexes, string Location, bool Willing, bool CanApproach);
 internal sealed record EnemySupportView(string Target, string Name, bool CanInsight, string InsightReason, int InsightDc,
-    TalkRoll Insight, string Clue, HelperOffer[] Helpers, AllyView Ally, bool CanSignal, string SignalReason, string ShotText);
+    TalkRoll Insight, string Clue, HelperOffer[] Helpers, AllyView Ally, bool CanSignal, string SignalReason, string ShotText, string ShotPreview);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(EnemySupportView))]
@@ -42,6 +42,8 @@ public sealed partial class Journey
     readonly Dictionary<(string Target, string Helper), SavedThreatCheck> threatChecks = new();
     Supporter supporter;
     string allyShot = "";
+    (string Target, Volunteer Person, Vector2 Destination)? volunteerApproach;
+    double volunteerRouteCheckAt;
     readonly Navigator escortNavigator = new();
 
     static int HexGap(Vector2 from, Vector2 to) => HexCoordinates.FromPosition(from).DistanceTo(HexCoordinates.FromPosition(to));
@@ -96,7 +98,8 @@ public sealed partial class Journey
 
     string ScoutBlock(Vector2 at)
     {
-        if (HexGap(Player, at) > ScoutHexes) return "Move within 12 hexes to read their intentions.";
+        int distance = HexGap(Player, at);
+        if (distance > ScoutHexes) return $"They’re {distance} hexes away. Move within {ScoutHexes} hexes to read their intentions.";
         if (!Vale.CombatLineOfSight(Player, at, Built, Blocks)) return "Find a clear view of your opponent.";
         return ActionBlock();
     }
@@ -120,8 +123,7 @@ public sealed partial class Journey
             if (resident.Hostile || resident.KnowsCharmed || resident.Charmed || resident.ClaimExposed)
                 return "Torren will not put his life in your hands.";
         }
-        if (westbankReports.Any(report => report.Filed && OpenWestbankReport(report) &&
-            (IsFatalReport(report) || report.Crime == WestbankAssault)))
+        if (HasOpenViolenceComplaint)
             return "The watch has an open violence complaint against you.";
         return null;
     }
@@ -145,18 +147,87 @@ public sealed partial class Journey
 
     int RallyDc(Volunteer person) => person.Id == "torren" ? Math.Clamp(person.Dc - SocialResident(5).Trust, 10, 16) : person.Dc;
 
-    string RallyBlock(string target, Volunteer person, TalkRoll insight, TalkRoll tried, (Vector2 At, bool Present) place)
+    string RallyReadiness(string target, Volunteer person, TalkRoll insight, TalkRoll tried, bool present)
     {
         if (insight?.Success != true) return "First read the enemy with Insight.";
         string unwilling = Willingness(target, person);
         if (unwilling != null) return unwilling;
         if (tried != null) return tried.Success ? "They have already pledged their help." : "They declined. Ask another volunteer or try tomorrow.";
         if (supporter != null || allyShot != "") return "You have already called on a volunteer for this crossing.";
-        var (at, present) = place;
-        if (!present) return "They are away from the village.";
-        if (HexGap(Player, at) > VoiceHexes || !Vale.CombatLineOfSight(Player, at, Built, Blocks))
-            return "Speak to them within six hexes and clear sight.";
-        return ActionBlock();
+        return present ? null : "They are away from the village.";
+    }
+
+    bool CanSpeakTo(Vector2 at) =>
+        HexGap(Player, at) <= VoiceHexes && Vale.CombatLineOfSight(Player, at, Built, Blocks);
+
+    string RallyBlock(string target, Volunteer person, TalkRoll insight, TalkRoll tried, (Vector2 At, bool Present) place) =>
+        RallyReadiness(target, person, insight, tried, place.Present) ??
+        (CanSpeakTo(place.At) ? ActionBlock() : "Speak to them within six hexes and clear sight.");
+
+    public bool ApproachVolunteer(string target, string id)
+    {
+        var person = VolunteerById(id);
+        if (person == null || !Threat(target, out _, out _, out _) || battle != null || HeldResidentSite >= 0)
+            return false;
+        var place = VolunteerPlace(person);
+        if (RallyReadiness(target, person, CurrentCheck(target, ""), CurrentCheck(target, id), place.Present) != null ||
+            CanSpeakTo(place.At)) return false;
+        var path = nav.Approach(Player, place.At, 1.7f, Built, TravelBlocks);
+        if (path.Count == 0)
+        {
+            Say("hint", "There is no clear path to " + person.Name + " from here.");
+            return false;
+        }
+        Cancel();
+        route = path;
+        volunteerApproach = (target, person, place.At);
+        volunteerRouteCheckAt = simulationTime + .3;
+        return true;
+    }
+
+    void RefreshVolunteerApproach()
+    {
+        if (volunteerApproach is not { } pursuit || simulationTime < volunteerRouteCheckAt) return;
+        volunteerRouteCheckAt = simulationTime + .3;
+        var place = VolunteerPlace(pursuit.Person);
+        if (!Threat(pursuit.Target, out _, out _, out _) ||
+            RallyReadiness(pursuit.Target, pursuit.Person, CurrentCheck(pursuit.Target, ""),
+                CurrentCheck(pursuit.Target, pursuit.Person.Id), place.Present) != null)
+        {
+            CancelRoute();
+            return;
+        }
+        if (Planned == 0 && CanSpeakTo(place.At))
+        {
+            CancelRoute();
+            return;
+        }
+        if (Planned > 0 && Vector2.DistanceSquared(place.At, pursuit.Destination) < .85f * .85f) return;
+        var path = nav.Approach(Player, place.At, 1.7f, Built, TravelBlocks);
+        if (path.Count == 0)
+        {
+            if (Planned > 0) return;
+            CancelRoute();
+            Say("hint", "There is no clear path to " + pursuit.Person.Name + " from here.");
+            return;
+        }
+        route = path;
+        next = 0;
+        volunteerApproach = (pursuit.Target, pursuit.Person, place.At);
+    }
+
+    int SupportNormalRange => supporter.Id == "hunter" ? 16 : 6;
+    int SupportMaxRange => supporter.Id == "hunter" ? 64 : 24;
+    bool SupportDisadvantage(int range) => range <= 1 || range > SupportNormalRange;
+
+    int SupportCoverBonus() => Vale.RangedCoverBonus(supporter.At, Guard, Built, Blocks);
+
+    string SupportShotPreview(int range, int cover)
+    {
+        string condition = range <= 1 ? " · Close range gives disadvantage"
+            : SupportDisadvantage(range) ? " · Long range gives disadvantage" : "";
+        string shielding = cover > 0 ? $" · Target has {(cover == 5 ? "three-quarters" : "half")} cover (+{cover} AC)" : "";
+        return $"{range} {(range == 1 ? "hex" : "hexes")} from your volunteer to Aldric{condition}{shielding}. Keeps your action.";
     }
 
     string SignalBlock(string target)
@@ -164,12 +235,14 @@ public sealed partial class Journey
         if (target != "sentinel" || supporter is not { Returning: false }) return "Recruit a volunteer first.";
         if (battle is not { Outcome: DndOutcome.Ongoing, Opponent: DndOpponent.Sentinel })
             return "Your volunteer will cover you when the fight begins.";
-        if (CombatMoving || battle.Turn != DndSide.Player || battle.PlayerHp <= 0)
-            return "Signal on your turn once you have finished moving.";
+        if (battle.Turn != DndSide.Player || battle.PlayerHp <= 0)
+            return "Wait for your turn to signal.";
+        if (CombatMoving) return "Finish moving before you signal.";
         if (Willingness(target, VolunteerById(supporter.Id)) is { } refusal) return refusal;
-        int maxRange = supporter.Id == "hunter" ? 64 : 24;
-        if (HexGap(supporter.At, Guard) > maxRange || !Vale.CombatLineOfSight(supporter.At, Guard, Built, Blocks))
-            return "Draw the sentinel into your volunteer’s line of fire.";
+        int range = HexGap(supporter.At, Guard);
+        if (range > SupportMaxRange) return $"Aldric is {range} hexes from your volunteer. Maximum range is {SupportMaxRange}.";
+        if (!Vale.CombatLineOfSight(supporter.At, Guard, Built, Blocks))
+            return "Your volunteer’s line of fire is blocked. Draw Aldric into the open.";
         return null;
     }
 
@@ -184,12 +257,15 @@ public sealed partial class Journey
             string reason = RallyBlock(target, person, insight, roll, place);
             return new HelperOffer(person.Id, person.Name, person.Role, roll?.Dc ?? RallyDc(person), reason == null, reason ?? "", roll,
                 place.Present, place.Present ? HexGap(Player, place.At) : null, place.Present ? VolunteerLocation(place.At) : "",
-                Willingness(target, person) == null && roll?.Success != false);
+                Willingness(target, person) == null && roll?.Success != false,
+                battle == null && HeldResidentSite < 0 && !CanSpeakTo(place.At) &&
+                RallyReadiness(target, person, insight, roll, place.Present) == null);
         }).ToArray();
         string signal = SignalBlock(target);
         return JsonSerializer.Serialize(new EnemySupportView(target, name, block == null, block ?? "", dc, insight,
             insight?.Success == true ? InsightClue(target) : "", helpers, target == "sentinel" ? CurrentAllyView() : null,
-            signal == null, signal ?? "", target == "sentinel" ? allyShot : ""), ThreatDisplayContext.Default.EnemySupportView);
+            signal == null, signal ?? "", target == "sentinel" ? allyShot : "",
+            signal == null ? SupportShotPreview(HexGap(supporter.At, Guard), SupportCoverBonus()) : ""), ThreatDisplayContext.Default.EnemySupportView);
     }
 
     TalkRoll ThreatRoll(string target, string helper, int dc)
@@ -233,7 +309,7 @@ public sealed partial class Journey
         var person = VolunteerById(supporter.Id);
         int range = HexGap(supporter.At, Guard);
         var shot = battle.CoveringShot(person.Id, person.Name, supporter.At.X, supporter.At.Y,
-            range <= 1 || range > (person.Id == "hunter" ? 16 : 6));
+            SupportDisadvantage(range), SupportCoverBonus());
         if (shot == null) return false;
         supporter.Facing = MathF.Atan2(Guard.X - supporter.At.X, Guard.Y - supporter.At.Y);
         allyShot = shot.Message;

@@ -106,6 +106,23 @@ function drawPin(ctx, x, y, main) {
   ctx.restore();
 }
 
+function drawTravelRoute(ctx, state, projection, points) {
+  if (!points.length) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(...projection.at(state.x, state.z));
+  for (let i = 0; i < points.length; i += 2) ctx.lineTo(...projection.at(points[i], points[i + 1]));
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = colors.ink;
+  ctx.lineWidth = 3.1;
+  ctx.stroke();
+  ctx.strokeStyle = colors.route;
+  ctx.lineWidth = 1.35;
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawDestination(ctx, x, y) {
   ctx.save();
   ctx.beginPath();
@@ -141,6 +158,7 @@ function drawPlayer(ctx, state, { at }) {
 
 function resolvePoint(view, marker) {
   if (marker?.guard) return view.guard?.position;
+  if (marker?.point) return marker.point;
   if (Number.isFinite(marker?.site) && view.siteWorld[marker.site]) return view.siteWorld[marker.site];
   if (Number.isFinite(marker?.x) && Number.isFinite(marker?.z)) return marker;
   return null;
@@ -285,13 +303,30 @@ export function createGuidance(root, { core, view }) {
         drawGround(paperCtx, size, map, tiles, fixtures, terrain.radius, Boolean(state.built));
       }
       mapCtx.drawImage(paper, 0, 0, size.width, size.height);
+      const playerPin = map.at(state.x, state.z);
+      const objectivePin = position && map.at(position.x, position.z);
+      const destinationPin = enRoute && map.at(destinationX, destinationZ);
+      const reserved = [playerPin, objectivePin, destinationPin].filter(Boolean);
+      const optional = [];
       for (const landmark of landmarks) {
         if (landmark.enabled === false || landmark.site === target?.site) continue;
         const pin = resolvePoint(view, landmark);
-        if (pin) drawPin(mapCtx, ...map.at(pin.x, pin.z), false);
+        if (!pin) continue;
+        const at = map.at(pin.x, pin.z);
+        optional.push({ at, distance: Math.hypot(at[0] - playerPin[0], at[1] - playerPin[1]) });
       }
-      if (enRoute) drawDestination(mapCtx, ...map.at(destinationX, destinationZ));
-      if (position) drawPin(mapCtx, ...map.at(position.x, position.z), true);
+      // A cluster keeps its most useful nearby landmark without crowding the active route.
+      optional.sort((a, b) => a.distance - b.distance);
+      for (const { at } of optional) {
+        if (reserved.some(pin => Math.hypot(at[0] - pin[0], at[1] - pin[1]) < 8)) continue;
+        drawPin(mapCtx, ...at, false);
+        reserved.push(at);
+      }
+      if (destinationPin) {
+        drawTravelRoute(mapCtx, state, map, core.TravelRoute());
+        drawDestination(mapCtx, ...destinationPin);
+      }
+      if (objectivePin) drawPin(mapCtx, ...objectivePin, true);
       drawPlayer(mapCtx, state, map);
     }
 
@@ -301,7 +336,7 @@ export function createGuidance(root, { core, view }) {
       activeRoute = enRoute;
       const objectiveName = typeof labelKey === 'number' ? core.SiteName(labelKey) : labelKey;
       const label = ['Map of Bellwether Vale.', objectiveName ? `Current objective: ${objectiveName}.` : '',
-        enRoute ? 'Travel destination marked.' : ''].filter(Boolean).join(' ');
+        enRoute ? 'Walking route and destination marked.' : ''].filter(Boolean).join(' ');
       canvas.setAttribute('aria-label', label);
     }
 

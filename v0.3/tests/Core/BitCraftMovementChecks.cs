@@ -20,11 +20,15 @@ internal static class BitCraftMovementChecks
 
         var journey = new Journey();
         journey.Visit(Array.FindIndex(Vale.Sites, site => site.Id == "dispatch-satchel"));
-        check(journey.Planned > 0, "the traveler can queue a first-town interaction route");
+        var route = journey.TravelRoute();
+        check(journey.Planned > 0 && route.Length == journey.Planned * 2 &&
+            route[^2] == journey.Destination.X && route[^1] == journey.Destination.Y,
+            "the minimap receives the same remaining corners the traveler follows to a town interaction");
         var start = journey.Player;
         journey.Tick(Frame, 1, 0, false);
         float firstStep = Vector2.Distance(start, journey.Player);
-        check(journey.Planned == 0 && journey.Work < 0 && firstStep > 0 && firstStep < .02f,
+        check(journey.Planned == 0 && journey.TravelRoute().Length == 0 &&
+            journey.Work < 0 && firstStep > 0 && firstStep < .02f,
             "the first manual step interrupts the approach while smoothly taking over movement");
         var beforeTurn = journey.Player;
         journey.Tick(Frame, 0, -1, false);

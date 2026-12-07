@@ -43,8 +43,16 @@ public sealed partial class Journey
     bool HearthEarned => FateHas("dispatch-returned") || FateHas("landing-lit") || FateHas("wagon-freed");
     bool LifeTaken => fateActs.Any(act => act.Kind == "killing");
     bool WaterDebt => FirstOutstanding("theft", "return-property") >= 0 || FirstOutstanding("coercion", "coercion-vigil") >= 0;
-    public bool FateRestInterrupted => FirstOutstanding("assault", "assault-vigil") >= 0 ||
-        FirstOutstanding("killing", "killing-vigil") >= 0;
+    int OutstandingRestVigil
+    {
+        get
+        {
+            int death = FirstOutstanding("killing", "killing-vigil");
+            return death >= 0 ? death : FirstOutstanding("assault", "assault-vigil");
+        }
+    }
+
+    public bool FateRestInterrupted => OutstandingRestVigil >= 0;
     internal int FateRestHealth() => Math.Max(Hp, DndEncounter.PlayerMaxHp - (FateRestInterrupted ? 3 : 0));
 
     internal void RecordFateDeed(string kind, int site = -1)
@@ -100,7 +108,7 @@ public sealed partial class Journey
     ShrineRite ShrineOffering(string action, string detail, string completion, int subject, Item offering)
     {
         if (Count(offering) > 0) return new(action, detail, completion, subject, offering);
-        return new("Read the shrine", detail);
+        return new("Read the shrine", $"Offering missing. {detail}");
     }
 
     ShrineRite NextFateRite()
@@ -167,9 +175,16 @@ public sealed partial class Journey
             "hearth-grace" => "Brann’s ember flares, warms your bones, and falls back to ash. Your health is restored.",
             "ford-grace" => "Nera’s water runs warm. One spell slot returns.",
             "coercion-vigil" => "The rush knots in your hand. Nera’s pool moves again.",
-            "killing-vigil" => "You keep vigil beside the stone. The Last Witness holds the name. Your rest grows easier.",
-            _ => "The vigil is kept. The Last Witness lets you rest again.",
+            "killing-vigil" => $"You lay a memorial stone for {RiteSubject(rite.Subject)}. The Last Witness keeps the name.",
+            _ => $"You keep vigil for {RiteSubject(rite.Subject)}.",
         };
+        if (rite.Completion is "killing-vigil" or "assault-vigil")
+        {
+            int remaining = OutstandingRestVigil;
+            sign += remaining >= 0
+                ? $" A vigil for {RiteSubject(remaining)} is still owed. Your rest remains troubled."
+                : " You can rest without the vigil weighing on you.";
+        }
         if (rite.Completion == "hearth-grace") Hp = DndEncounter.PlayerMaxHp;
         if (rite.Completion == "ford-grace") SharedSpellSlots++;
         Changed();
@@ -181,7 +196,9 @@ public sealed partial class Journey
     {
         var rite = NextFateRite();
         List<string> concerns = [];
-        if (FateRestInterrupted) concerns.Add("Troubled rest. Camp healing stops 3 HP short of full health until you keep vigil.");
+        int vigil = OutstandingRestVigil;
+        if (vigil >= 0)
+            concerns.Add($"Troubled rest. Rest can restore up to {DndEncounter.PlayerMaxHp - 3} HP. The next vigil is for {RiteSubject(vigil)}.");
         if (WaterDebt) concerns.Add("Nera withholds her blessing while theft or magical coercion remains unresolved.");
         foreach (var killed in fateActs.Where(act => act.Kind == "killing").OrderBy(act => act.Site))
             concerns.Add($"The Last Witness keeps {RiteSubject(killed.Site)}’s name.");

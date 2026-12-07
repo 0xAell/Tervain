@@ -12,7 +12,7 @@ public sealed partial class Journey
     {
         if (CombatLocked) return [];
         var nearby = new List<(InteractionKind Kind, int Id, float Distance)>();
-        for (int i = 0; i < Vale.Sites.Length; i++)
+        for (int i = 2; i < Vale.Sites.Length; i++)
         {
             if ((i < NoticeSite || CanUseTownSite(i)) && CanReachSite(i))
                 nearby.Add((InteractionKind.Site, i, Vector2.DistanceSquared(Player, ResidentPosition(i))));

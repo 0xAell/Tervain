@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { beam, box, lantern, material, part } from './models.js';
-import { makeValeMarket } from './living-vale.js';
+import { makeBreadLoaf, makeValeMarket } from './living-vale.js';
 
 const root = () => new T.Group();
 const grain = new T.IcosahedronGeometry(1, 1);
@@ -121,7 +121,7 @@ function wagonWheel() {
 }
 
 function grainWagon() {
-  const object = root(), bed = root(), chocks = root();
+  const object = root(), bed = root(), chocks = root(), salvage = root();
   box(bed, 'WoodDark', -.08, .38, 0, .18, .17, 1.22);
   for (let row = 0; row < 4; row++)
     box(bed, 'WoodLight', 0, .52, -.33 + row * .22, 1.64, .12, .2);
@@ -132,8 +132,9 @@ function grainWagon() {
     beam(bed, 'WoodDark', [.54, .48, z * .61], [1.42, .54, z * .83], .073);
   }
   for (const [x, z, hue] of [[-.45, .1, 'Canvas'], [0, -.13, 'Wheat'], [.38, .12, 'Linen']]) {
-    part(bed, grain, hue, x, .74, z, .235, .19, .25).rotation.y = x * 2;
-    box(bed, 'Rope', x, .92, z, .052, .022, .064);
+    const load = hue === 'Canvas' ? salvage : bed;
+    part(load, grain, hue, x, .74, z, .235, .19, .25).rotation.y = x * 2;
+    box(load, 'Rope', x, .92, z, .052, .022, .064);
   }
   const left = wagonWheel(), right = wagonWheel();
   left.position.set(-.08, .34, -.6);
@@ -143,9 +144,11 @@ function grainWagon() {
   for (const side of [-1, 1])
     part(chocks, grain, 'Schist', -.36, .086, side * .6, .14, .104, .112);
   chocks.visible = false;
-  object.add(bed, left, right, chocks);
+  object.add(bed, left, right, chocks, salvage);
   return {
-    object, batches: [bed, left, right, chocks], radius: 1.12, height: 1.38, bounds: [2.34, 1.04, 1.56],
+    object, batches: [bed, left, right, chocks, salvage],
+    setSalvageSack(visible) { salvage.visible = visible; },
+    get salvageSackVisible() { return salvage.visible; }, radius: 1.12, height: 1.38, bounds: [2.34, 1.04, 1.56],
     update(town) {
       const fixed = jobStatus(town, 'stalled-wagon') === 'complete';
       right.position.set(fixed ? -.08 : -.27, fixed ? .34 : .305, fixed ? .6 : .64);
@@ -187,14 +190,46 @@ function threefoldShrine() {
   beam(stone, 'IronDark', [0, armY, -.015], [0, armY, lampZ], .034);
   beam(stone, 'IronDark', [0, armY, lampZ], [0, lampY + .24 * lampSize, lampZ], .023);
   const light = lantern(object, 0, lampY, lampZ, lampSize);
-  object.add(stone, offerings);
-  return { object, lamp: light, batches: [stone, offerings], radius: .78, height: 1.65, bounds: [1.55, 1.56, .92] };
+  const candle = root();
+  box(candle, 'Bronze', .16, .215, .32, .135, .03, .13);
+  box(candle, 'WoodLight', .16, .29, .32, .07, .13, .07);
+  const flame = box(candle, 'Bronze', .16, .389, .32, .035, .071, .035);
+  flame.material = new T.MeshStandardMaterial({ color: '#ffe9bb', emissive: '#ff9e49', emissiveIntensity: .85 });
+  const candlelight = new T.PointLight('#ffb366', .65, 1.08, 2);
+  candlelight.position.set(.16, .41, .32);
+  candle.add(candlelight);
+  candle.visible = false;
+  object.add(stone, offerings, candle);
+  return { object, lamp: light, batches: [stone, offerings], radius: .78, height: 1.65, bounds: [1.55, 1.56, .92],
+    setVigil(active) { candle.visible = active; },
+    get vigilLit() { return candle.visible; },
+  };
 }
 
 const townSites = { 7: noticeBoard, 8: dispatchSatchel, 9: markerLamp, 10: waystationCradle, 11: grainWagon, 33: threefoldShrine, 34: makeValeMarket };
 
 export function makeTownSite(id) {
   return townSites[id]?.();
+}
+
+export function fitOvenCoolingTray(oven) {
+  const tray = root();
+  tray.position.set(.10, 0, -.74);
+  box(tray, 'WoodLight', 0, .66, 0, .80, .075, .54);
+  for (const x of [-.32, .32]) {
+    for (const z of [-.19, .19]) box(tray, 'WoodDark', x, .32, z, .075, .64, .075);
+  }
+  const loaves = Array.from({ length: 12 }, (_, index) => {
+    const loaf = makeBreadLoaf();
+    loaf.position.set((index % 4 - 1.5) * .18, .746, (Math.floor(index / 4) - 1) * .16);
+    loaf.scale.setScalar(.47);
+    loaf.rotation.y = (index % 3 - 1) * .16;
+    loaf.visible = false;
+    tray.add(loaf);
+    return loaf;
+  });
+  oven.add(tray);
+  return loaves;
 }
 
 export function makeTownDressing(slot) {

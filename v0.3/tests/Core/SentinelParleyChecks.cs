@@ -78,6 +78,21 @@ internal static class SentinelParleyChecks
         attested = Reload(attested);
         check(attested.SentinelReleased && attested.WatchwordRoll == 11 && attested.ObjectiveSite == Bell,
             "Aldric accepts proof of safe passage and loading keeps the failed die and peaceful resolution");
+        var wagonProof = Snapshot(BuiltFixture(22, new SavedOpeningTown(Briefed: true, DispatchReturned: true))) with
+        {
+            Aldric = new SavedSentinelParley(ReadFloodPost: true, WatchwordRoll: 11),
+            World = new SavedWorld([new("stone", 2)], [], []),
+        };
+        var carter = Journey.Load(JsonSerializer.Serialize(wagonProof, SaveContext.Default.Save));
+        check(carter.ObjectiveSite == 11 && carter.Objective.Contains("Free the wagon"),
+            "a registered dispatch and two stone point to the wagon if the beacon cannot be repaired");
+        Visit(carter, 11);
+        check(carter.ObjectiveSite == WatchRail && !carter.CombatLocked,
+            "freeing the wagon switches the peaceful objective back to the watch rail");
+        Visit(carter, WatchRail);
+        check(Reload(carter).SentinelReleased && carter.WatchwordRoll == 11,
+            "the alternate proof resolves the failed roll without combat or rerolling");
+
         var bypass = BuiltFixture(8);
         bypass.Go(7.4f, .25f);
         WaitForWork(bypass);

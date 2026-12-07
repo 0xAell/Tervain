@@ -1,5 +1,5 @@
 import { actionIcon } from './action-icons.js';
-import { rollText } from './dialogue-panel.js';
+import { rollText } from './check-result.js';
 import './enemy-assessment.css';
 
 export function enemyAt(hit) {
@@ -40,21 +40,28 @@ export function createEnemyAssessment(core, onCheck) {
   panel.hidden = true;
   panel.setAttribute('aria-label', 'Enemy insight and allies');
   const heading = node('strong', 'assessment-heading');
+  const position = node('p', 'assessment-reason');
   const insightRoll = node('p', 'assessment-roll');
   const clue = node('p', 'assessment-clue');
   const helperRoll = node('p', 'assessment-roll');
   insightRoll.setAttribute('aria-live', 'polite');
   helperRoll.setAttribute('aria-live', 'polite');
   const detail = node('p', 'assessment-reason');
+  detail.id = 'assessment-action-detail';
+  const checks = node('details', 'assessment-checks');
+  const checksLabel = node('summary', '');
+  checksLabel.textContent = 'Earlier checks';
+  checks.append(checksLabel);
   const actions = node('div', 'assessment-actions');
   const helpers = node('select', 'assessment-helper');
   helpers.id = 'rally-helper';
   helpers.setAttribute('aria-label', 'Choose who to ask for help');
   const submit = node('button', 'assessment-action');
   submit.type = 'button';
+  submit.setAttribute('aria-describedby', detail.id);
   const label = node('span', '');
   actions.append(helpers, submit);
-  panel.append(heading, insightRoll, clue, helperRoll, actions, detail);
+  panel.append(heading, position, insightRoll, clue, helperRoll, actions, detail, checks);
   let context, nextRead = 0, lastKey = '', knownEnemy, showing, selectedHelper, sourceKey;
   let optionsKey, buttonKind;
 
@@ -88,10 +95,25 @@ export function createEnemyAssessment(core, onCheck) {
     if (canChoose && helper) helpers.value = helper.id;
     const against = helperId ? 'Against ' + view.name : combat ? view.name : '';
     line(heading, against);
+    if (combat && !helperId) {
+      const hexes = combat.targetRangeHexes;
+      const conditions = [
+        combat.enemy.prone && 'Prone',
+        combat.enemy.grappled && 'Grappled',
+      ].filter(Boolean);
+      line(position, [`${hexes} ${hexes === 1 ? 'hex' : 'hexes'} away`,
+        combat.targetVisible ? 'Clear line of sight' : 'Line of sight blocked', ...conditions].join(' · '));
+    } else line(position, '');
     line(insightRoll, view.insight && !helperId ? rollText({ ...view.insight, skill: 'Insight' }) : '');
     line(clue, helperId ? '' : view.clue || '');
     const persuasion = view.ally?.id ? options.find(person => person.id === view.ally.id)?.roll : helper?.roll;
     line(helperRoll, persuasion ? rollText({ ...persuasion, skill: 'Persuasion' }) : '');
+    const compact = !!combat && !!view.insight && (!!view.ally || !!view.shotText);
+    checks.hidden = !compact;
+    for (const item of [insightRoll, clue, helperRoll]) {
+      if (compact && item.parentNode !== checks) checks.append(item);
+      else if (!compact && item.parentNode !== panel) panel.insertBefore(item, actions);
+    }
     const cost = combat ? 'Uses your action.' : '';
     if (!view.insight) {
       action('insight', 'Read intent · Insight DC ' + view.insightDc, view.canInsight, 'insight', 'insight');
@@ -101,10 +123,13 @@ export function createEnemyAssessment(core, onCheck) {
       if (following && combat) {
         action('signal', 'Signal ' + view.ally.name, view.canSignal, 'influence', 'company');
       } else action(null);
-      const pledged = view.ally ? view.ally.name + ' has agreed to cover you. Signal during combat.' : '';
-      line(detail, view.shotText || (following && combat ? view.signalReason || 'Call for a covering shot on your turn.' : pledged));
+      const pledged = following ? view.ally.name + ' has agreed to cover you. Signal during combat.' :
+        view.ally ? view.ally.name + ' has stood down and is returning to their routine.' : '';
+      line(detail, view.shotText || (following && combat ? view.signalReason || view.shotPreview : pledged));
     } else if (asking && helper) {
-      action('rally', 'Ask ' + helper.name.split(' ')[0] + ' · Persuasion DC ' + helper.dc,
+      const firstName = helper.name.split(' ')[0];
+      if (helper.canApproach) action('approach', 'Walk to ' + firstName, true, 'movement', 'objective');
+      else action('rally', 'Ask ' + firstName + ' · Persuasion DC ' + helper.dc,
         helper.available, 'influence', 'persuasion');
       const approach = helper.present && helper.willing && !helper.roll && !helper.available && helper.location
         ? helper.location + (helper.distanceHexes != null ? ' · ' + helper.distanceHexes + (helper.distanceHexes === 1 ? ' hex away' : ' hexes away') : '') : '';
@@ -122,7 +147,7 @@ export function createEnemyAssessment(core, onCheck) {
   function update(hit, combat, host, force = false) {
     const foe = enemyAt(hit), friend = helperAt(hit);
     if (!host || (!foe && !friend)) { hide(); return; }
-    const key = [foe, friend, combat].join('|');
+    const key = [foe, friend, !!combat].join('|');
     const now = performance.now();
     if (!force && key === lastKey && now < nextRead) return;
     const changed = key !== lastKey;
@@ -144,7 +169,7 @@ export function createEnemyAssessment(core, onCheck) {
     }
     if (!view) { panel.hidden = true; showing = null; return; }
     if (view.insight?.success) knownEnemy = view.target;
-    if (sourceKey !== view.target) { selectedHelper = null; sourceKey = view.target; }
+    if (sourceKey !== view.target) { selectedHelper = null; sourceKey = view.target; checks.open = false; }
     if (panel.parentElement !== host) host.append(panel);
     showing = { view, helperId, combat };
     context = { hit, combat, host };
@@ -164,11 +189,12 @@ export function createEnemyAssessment(core, onCheck) {
     const { view, helperId } = showing;
     let rolled;
     if (buttonKind === 'insight') rolled = core.TryEnemyInsight(view.target);
-    else if (buttonKind === 'rally') {
+    else if (buttonKind === 'rally' || buttonKind === 'approach') {
       const person = helperId ?? (helpers.hidden ? view.helpers[0]?.id : helpers.value);
       if (person) {
         selectedHelper = person;
-        rolled = core.TryRallyHelper(view.target, person);
+        if (buttonKind === 'approach') core.ApproachVolunteer(view.target, person);
+        else rolled = core.TryRallyHelper(view.target, person);
       }
     } else rolled = core.SignalHelper(view.target);
     if (rolled) onCheck(buttonKind);

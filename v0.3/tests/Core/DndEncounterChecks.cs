@@ -120,6 +120,9 @@ internal static class DndEncounterChecks
         var massive = Script(1, 1, 20, 20, 6, 6);
         check(massive.TryAction(Sentinel, Attack, true) && massive.PlayerDead &&
             massive.Outcome == DndOutcome.Defeat && massive.DeathFailures == 0, "massive damage can kill without death saves");
+        check(massive.LastEvent is { Damage: > 1, HpLost: 1 } && massive.LastEvent.Message.Contains("massive damage") &&
+            DndEncounter.Restore(massive.Capture()).LastEvent.HpLost == 1,
+            "the roll records full damage, but the contact readout preserves the actual HP lost after reload");
         var stable = Script(0, 20, 1, 10, 13, 19);
         check(stable.DeathSuccesses == 1 && stable.EndTurn(Player) && stable.EndTurn(Sentinel) &&
             stable.DeathSuccesses == 2 && stable.EndTurn(Player) && stable.EndTurn(Sentinel) &&
@@ -156,6 +159,9 @@ internal static class DndEncounterChecks
             !sacred.TryCastSpell(GuidingBolt, 25, true) && !sacred.TryCastSpell((DndSpell)4, 12, true) &&
             sacred.ActionAvailable && sacred.SpellSlots == 2 && sacred.Movement == 6,
             "range and line of sight rejections spend neither an action nor a slot");
+        check(sacred.SpellOutcomePreview(SacredFlame, 12, 5) == "50% chance to deal damage." &&
+            sacred.SpellOutcomePreview(CureWounds, 0, 0) == "Restores 0 HP here.",
+            "spell previews ignore half and three-quarters cover for Sacred Flame and show no healing at full health");
         check(sacred.TryCastSpell(SacredFlame, 12, true) && sacred.LastEvent is { Kind: "sacred-flame", Roll: 11,
                 Target: Sentinel, Total: 12, SaveDc: 12, Hit: false, Damage: null } && sacred.SentinelHp == 9 &&
             sacred.SpellSlots == 2 && !sacred.TryCastSpell(CureWounds, 0, true),
@@ -166,10 +172,15 @@ internal static class DndEncounterChecks
 
         var dodging = Script(12, 20, 1, 2, 12);
         check(dodging.EndTurn(Player) && dodging.TryAction(Sentinel, Dodge, false) && dodging.EndTurn(Sentinel) &&
+            dodging.SpellOutcomePreview(SacredFlame, 2, 0) == "25% chance to deal damage." &&
             dodging.TryCastSpell(SacredFlame, 2, true) && dodging.LastEvent is { RollMode: 1, OtherRoll: 12, Hit: false },
             "Dodge grants advantage on the Dexterity saving throw against Sacred Flame");
 
         var adjacent = Script(12, 20, 1, 20, 1);
+        check(adjacent.SpellOutcomePreview(GuidingBolt, 1, 0) == "36% chance to hit." &&
+            adjacent.SpellOutcomePreview(GuidingBolt, 2, 0) == "60% chance to hit." &&
+            adjacent.SpellOutcomePreview(GuidingBolt, 2, 5) == "35% chance to hit.",
+            "Guiding Bolt previews adjacent disadvantage and the target’s cover AC");
         check(adjacent.TryCastSpell(GuidingBolt, 1, true) && adjacent.LastEvent is { Kind: "guiding-bolt", RollMode: -1,
             Roll: 20, OtherRoll: 1, Hit: false, Critical: false } && adjacent.SpellSlots == 1 && adjacent.SentinelHp == 9,
             "an adjacent conscious hostile imposes disadvantage on Guiding Bolt and a miss still spends a slot");
@@ -177,6 +188,39 @@ internal static class DndEncounterChecks
         check(critical.TryCastSpell(GuidingBolt, 24, true) && critical.LastEvent is { Critical: true, Damage: 24,
                 Dice.Length: 8 } && critical.Outcome == DndOutcome.Victory && critical.SpellSlots == 1,
             "Guiding Bolt can reach 120 feet and doubles four d6 damage dice on a critical hit");
+
+        var halfCoverCaster = new System.Numerics.Vector2(-10, -10);
+        var halfCoverTarget = new System.Numerics.Vector2(-2, -8);
+        var deepCoverCaster = new System.Numerics.Vector2(-10, 4);
+        var deepCoverTarget = new System.Numerics.Vector2(-2, -4);
+        check(Vale.CombatLineOfSight(halfCoverCaster, halfCoverTarget, true) &&
+            Vale.RangedCoverBonus(halfCoverCaster, halfCoverTarget, true, null) == 2 &&
+            Vale.CombatLineOfSight(deepCoverCaster, deepCoverTarget, true) &&
+            Vale.RangedCoverBonus(deepCoverCaster, deepCoverTarget, true, null) == 5,
+            "Vale terrain provides half and three-quarters cover while keeping a clear line to the target");
+
+        var railCaster = new System.Numerics.Vector2(6, 2);
+        var railTarget = new System.Numerics.Vector2(5.5f, 0);
+        check(Vale.CanStand(railCaster, true) && Vale.CombatLineOfSight(railCaster, railTarget, true) &&
+            Vale.RangedCoverBonus(railCaster, railTarget, true, null) == 2,
+            "the visible bridge handrail grants partial cover without blocking the shot");
+        check(Vale.RangedCoverBonus(new(1.7f, 0), railTarget, true, null) == 0,
+            "shooting along the open bridge deck does not grant handrail cover");
+
+        var bolt = DndEncounter.Spells.Single(spell => spell.Spell == GuidingBolt);
+        foreach (int cover in new[] { 2, 5 })
+        {
+            var covered = Script(12, 20, 1, 10);
+            check(covered.TryCastSpell(bolt, 5, true, out _, cover) &&
+                covered.LastEvent is { Total: 14, Hit: false } shot &&
+                shot.TargetArmor == covered.OpponentArmor + cover && covered.SpellSlots == 1,
+                $"Guiding Bolt resolves the attack against the previewed +{cover} cover AC");
+        }
+        var flame = DndEncounter.Spells.Single(spell => spell.Spell == SacredFlame);
+        var exposedToFlame = Script(12, 20, 1, 9, 4);
+        check(exposedToFlame.TryCastSpell(flame, 5, true, out _, 5) &&
+            exposedToFlame.LastEvent is { Total: 10, Hit: true, Damage: 4 },
+            "Sacred Flame ignores partial cover on its Dexterity save");
 
         var heal = Script(10, 20, 1, 8, 4, 20);
         check(heal.TryCastSpell(CureWounds, 30, false) && heal.LastEvent is { Kind: "cure-wounds", Target: Player, Roll: 8,

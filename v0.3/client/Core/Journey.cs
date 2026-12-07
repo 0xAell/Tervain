@@ -60,11 +60,30 @@ public sealed partial class Journey
         }
     }
     public int Work => activeWork is WorkTarget target ? target.Kind == ActionKind.Site ? target.Id : 6 + (int)target.Kind : -1;
+    internal int WorkSubject => activeWork?.Id ?? -1;
+    internal string WorkLabel => activeWork is WorkTarget target ? target.Kind switch
+    {
+        ActionKind.Gather => "Gathering " + ItemNames[(int)GetNode(target.Id).Output].ToLowerInvariant(),
+        ActionKind.Craft => "Crafting " + ItemNames[(int)Recipes[target.Id].Output.Value].ToLowerInvariant(),
+        ActionKind.Build => "Building " + GetPlacement(target.Id).Recipe.Name.ToLowerInvariant(),
+        _ => "",
+    } : "";
     public float Strike => strike;
     public float Roll => roll;
     public int GuardPhase => enemyFlash > 0 ? 2 : battle is { Outcome: DndOutcome.Ongoing, Turn: DndSide.Sentinel } && !CombatMoving ? 1 : 0;
     public int Planned => CombatLocked ? combatPath.Count + (combatStep.HasValue ? 1 : 0) : route.Count - next;
     public Vector2 Destination => CombatLocked ? CombatDestination : Planned > 0 ? route[^1] : Player;
+    internal double[] TravelRoute()
+    {
+        if (CombatLocked || IsIndoors || next >= route.Count) return [];
+        var points = new double[(route.Count - next) * 2];
+        for (int i = next, j = 0; i < route.Count; i++)
+        {
+            points[j++] = route[i].X;
+            points[j++] = route[i].Y;
+        }
+        return points;
+    }
     float WorkDuration(WorkTarget target) => target.Kind switch
     {
         ActionKind.Site => target.Id is 3 or LampSite or WagonSite ? 1.2f : .65f,
@@ -81,23 +100,39 @@ public sealed partial class Journey
         NoticeSite => "Read the Westbank notice",
         0 => "Gather stormfall timber",
         1 => "Cut rushes from the riverbank",
-        2 => "Braid a rope at the workbench",
+        2 when FerryRopeJobExists => "Resume braiding rope",
+        2 => "Braid a rope by hand",
         3 => "Repair the crossing",
-        4 when AwaitingCoda => "Return to Rillford for Bell Night",
+        WagonSite => "Trade work for the carters’ rope",
+        4 when AwaitingCoda => "Attend Bell Night",
         4 => "Ring the Rillford bell",
-        WaystationSite => "Report to Rillford waystation",
+        WaystationSite when CurrentRoom == WaystationRoom => "Record the crossing in the ledger",
+        WaystationSite when IsIndoors => "Continue to Rillford waystation",
+        WaystationSite => "Enter Rillford waystation",
         _ => town.WaystationReached ? CampaignObjectiveTitle(ObjectiveSite) : "The grain road is open",
     };
     public int ObjectiveSite => Bell ? (town.WaystationReached ? CampaignObjectiveSite : WaystationSite) : Built ? FordObjectiveSite :
         !town.Briefed && Timber == 0 && Rush == 0 && !Rope ? NoticeSite :
-        Timber == 0 ? 0 : !Rope && Rush == 0 && !FerryRopeJobExists ? 1 : !Rope ? 2 : 3;
-    void CancelRoute() { route.Clear(); next = 0; arrivalAction = null; }
+        Timber == 0 ? 0 : Rope ? 3 :
+        Rush > 0 || FerryRopeJobExists ? 2 :
+        WagonCanSupplyRope ? WagonSite : 1;
+    void CancelRoute()
+    {
+        route.Clear();
+        next = 0;
+        if (QueuedCraftRecipe(arrivalAction) >= 0) WorldRevision++;
+        arrivalAction = null;
+        volunteerApproach = null;
+        freightRouteRetryAt = 0;
+        freightRouteNotice = false;
+    }
     public void Cancel()
     {
         CancelRoute();
         workAction.Cancel();
         repeatHarvest = false;
         requestedCrafts = 0;
+        requestedCampfireId = null;
         Speed = 0;
     }
     public bool Go(float x, float z)
@@ -111,7 +146,7 @@ public sealed partial class Journey
             route = InteriorRoute(destination);
             return route.Count > 0;
         }
-        route = nav.Route(Player, destination, Built, Blocks);
+        route = nav.Route(Player, destination, Built, TravelBlocks);
         if (route.Count == 0)
             Say("hint", Vale.WaterDepth(destination, Built) > Vale.MaxWadeDepth
                 ? "The current is too deep here. Stay in the shallows or use the crossing."
@@ -122,7 +157,7 @@ public sealed partial class Journey
     {
         if (IsIndoors) return -1;
         int best = -1; float closest = float.MaxValue;
-        for (int i = 0; i < Vale.Sites.Length; i++)
+        for (int i = 2; i < Vale.Sites.Length; i++)
         {
             if (i >= NoticeSite && !CanUseTownSite(i)) continue;
             var at = ResidentPosition(i);
@@ -134,11 +169,38 @@ public sealed partial class Journey
     public bool CanReachSite(int site) => !IsIndoors && site >= 0 && site < Vale.Sites.Length &&
         Vale.InReach(Player, ResidentPosition(site), Vale.Sites[site].Reach, Built, Blocks);
     public string BenchRestriction => PublicBenchOpen ? "" : WestbankBenchClosedReason;
+    string CrossingRepairBlock() => (Timber > 0, Rope) switch
+    {
+        (false, false) => "Bring one timber and one braided rope to repair the crossing.",
+        (true, false) => "Bring one braided rope to repair the crossing.",
+        (false, true) => "Bring one timber to repair the crossing.",
+        _ => null,
+    };
     public void Visit(int i)
     {
         if (CombatLocked || i < 0 || i >= Vale.Sites.Length) return;
         if (HeldResidentSite >= 0) { Say("hint", "Release your hold first."); return; }
-        if (IsIndoors) { ApproachRoomAction(RoomStands.Length + i, 0); return; }
+        if (i == 2 && !PublicBenchOpen)
+        {
+            Say("hint", BenchRestriction);
+            return;
+        }
+        if (i == 3 && !Built && CrossingRepairBlock() is { } missing)
+        {
+            Say("hint", missing);
+            return;
+        }
+        if (IsIndoors)
+        {
+            if (CurrentRoom == WaystationRoom && i == WaystationSite) UseRoomAction(LedgerRoomAction);
+            else ApproachRoomAction(RoomStands.Length + i, 0);
+            return;
+        }
+        if (i is 0 or 1)
+        {
+            VisitOpeningResource(i);
+            return;
+        }
         var s = Vale.Sites[i];
         var target = new WorkTarget(ActionKind.Site, i);
         if (IsResident(i))
@@ -169,6 +231,7 @@ public sealed partial class Journey
         Cancel();
         route = path;
         arrivalAction = target;
+        if (QueuedCraftRecipe(target) >= 0) WorldRevision++;
         return true;
     }
     void Approach(WorkTarget target, Vector2 at, float reach)
@@ -209,6 +272,7 @@ public sealed partial class Journey
         var look = at - Player;
         if (look.LengthSquared() > .001f) Facing = MathF.Atan2(look.X, look.Y);
         workAction.Start(target, previousEnd ?? simulationTime, WorkDuration(target));
+        craftContactStage = 0;
         Speed = 0;
     }
     void Begin(WorkTarget target)
@@ -218,6 +282,7 @@ public sealed partial class Journey
             case ActionKind.ResidentGrapple: CompleteResidentGrapple(target.Id); break;
             case ActionKind.Door: EnterDoor(target.Id); break;
             case ActionKind.Room: DoRoomAction(target.Id); break;
+            case ActionKind.WestbankRestitution: SettleWestbankRestitution(target.Id); break;
             case ActionKind.Site:
                 var s = Vale.Sites[target.Id];
                 if (Vale.InReach(Player, ResidentPosition(target.Id), s.Reach + .02f, Built, Blocks)) BeginSite(target.Id);
@@ -279,25 +344,10 @@ public sealed partial class Journey
             if (!SocialResident(i).Hostile) MarkTownBriefed();
             var toward = ResidentPosition(i) - Player;
             Facing = MathF.Atan2(toward.X, toward.Y);
-            if (i == 6)
-            {
-                var report = Bell ? "That’s the bell. I can send word to the carters. Three wagons of grain, and room for the miller’s boy." :
-                    Built ? (SentinelBlocksPassage ? "The deck held. The carters are waiting for the bell, but that guard is still on the road." : "I can see the rope on the far belfry. Ring it and the carters will know it’s safe.") :
-                    "Three grain carts on my ledger. All three stranded. Torren knows what the river left us for a new span.";
-                Speak(i, "Mara Venn", report, Bell ? "mara-after" : Built ? "" : "mara-intro");
-                return;
-            }
-            var line = Bell ? "Hear that? The grain carts can cross before sundown." :
-                Built ? (SentinelBlocksPassage ? "Aldric wore that mail on the old road. Read his oath at the flood post before you put a blade to it." : "Give the bell a pull. They’re waiting for us upriver.") :
-                Rope ? "Good rope. Lash the timbers to the posts on this bank." :
-                Rush > 0 ? "My bench is by the house. Twist those rushes tight." :
-                Timber > 0 ? "Cut the rushes south of my boat. The flood spared a good stand." :
-                "There’s sound timber on the track behind my house.";
-            string clip = Bell ? "torren-after" : !Built && Timber == 0 && Rush == 0 && !Rope ? "torren-intro" : "";
-            Speak(i, "Torren", line, clip);
+            Speak(i, i == 5 ? "Torren" : "Mara Venn", ResidentCrossingAdvice(i), "");
             return;
         }
-        if (i == 2 && ObjectiveSite != 2)
+        if (i == 2 && (!PublicBenchOpen || ObjectiveSite != 2))
         {
             if (PublicBenchOpen) Say("recipes", "");
             else Say("hint", BenchRestriction);
@@ -305,11 +355,9 @@ public sealed partial class Journey
         }
         var text = i switch
         {
-            0 when Timber > 0 || Built => "There is more timber at the marked stands and driftwood piles.",
-            1 when Rush > 0 || Rope || Built => "Look along the banks for more bundles of rushes.",
             2 when Rush == 0 && !FerryRopeJobExists => "The ferryman braids his rope from river rushes.",
             3 when Built => "The timbers hold. Rillford lies across the river.",
-            3 when Timber == 0 || !Rope => "Fit the crossing with timber and braided rope.",
+            3 => CrossingRepairBlock() ?? "",
             4 when !Built => "Repair the crossing to reopen the road.",
             4 when SentinelBlocksPassage => "Sir Aldric bars the road. The old flood post records the words that release him.",
             4 when Bell => "The bell carries across the Vale.",
@@ -323,6 +371,37 @@ public sealed partial class Journey
         }
         StartWork(new(ActionKind.Site, i), Vale.Sites[i].At);
     }
+    internal string ResidentCrossingAdvice(int site)
+    {
+        if (site == 6)
+        {
+            if (Bell) return "That’s the bell. I can send word to the carters. Three wagons of grain, and room for the miller’s boy.";
+            if (Built) return SentinelBlocksPassage
+                ? "The deck held. The carters are waiting for the bell, but that guard is still on the road."
+                : "I can see the rope on the far belfry. Ring it and the carters will know it’s safe.";
+            if (SocialResident(5).Dead)
+                return "Torren can’t tend the ferry now. The span still needs timber and rope. Read the notice if you need to know where to start.";
+            if (!PublicBenchOpen && !Rope)
+                return "The bench stays closed while the complaint stands. You can braid rushes by hand, or earn the carters’ spare rope by freeing their wagon.";
+            return "Three grain carts on my ledger. All three stranded. Torren knows what the river left us for a new span.";
+        }
+        if (site != 5) return "";
+        if (Bell) return "Hear that? The grain carts can cross before sundown.";
+        if (Built) return SentinelBlocksPassage
+            ? "Aldric wore that mail on the old road. Read his oath at the flood post before you put a blade to it."
+            : "Give the bell a pull. They’re waiting for us upriver.";
+        if (Timber == 0) return "There’s sound timber on the track behind my house.";
+        if (Rope) return "Good rope. Lash the timbers to the posts on this bank.";
+        if (FerryRopeJobExists)
+            return PublicBenchOpen ? "Your rope is started. Pick up where you left off at my bench." :
+                "You already started that rope. Finish it by hand. My bench stays closed while the complaint stands.";
+        if (Rush > 0) return PublicBenchOpen ? "My bench is by the house. Twist those rushes tight." :
+            "The bench stays closed while the complaint stands. You can still twist those rushes by hand, away from my tools.";
+        if (WagonCanSupplyRope)
+            return "You’ve got two stones. The carters can use those for chocks, and they’ll give you a rope. Otherwise, cut rushes south of my boat.";
+        return "Cut the rushes south of my boat. The flood spared a good stand.";
+    }
+
     void Speak(int site, string name, string line, string clip) => Say("talk", $"{name}: {line}|{site}|{clip}");
     void Complete(WorkTarget target, double scheduledEnd)
     {
@@ -333,8 +412,7 @@ public sealed partial class Journey
             case ActionKind.Craft: CompleteCraft(target, scheduledEnd); return;
             case ActionKind.Build: CompleteConstruction(target.Id, scheduledEnd); return;
             case ActionKind.Placed:
-                if (!ShortRest()) Say("hint", RestHitDice == 0 ? "A long rest will restore your Hit Die." :
-                    "You are as rested as the campfire can make you.");
+                if (!ShortRest()) Say("hint", ShortRestBlock());
                 return;
         }
         if (target.Id >= NoticeSite)
@@ -345,12 +423,11 @@ public sealed partial class Journey
         MarkTownBriefed();
         switch (target.Id)
         {
-            case 0: Add(Item.Wood, 1); Say("wood", "+1 Timber" + Award(Item.Wood, 1)); break;
-            case 1: Add(Item.Reeds, 1); Say("rush", "+1 Rushes" + Award(Item.Reeds, 1)); break;
             case 3:
-                if (Built || Timber == 0 || !Rope)
+                if (Built) return;
+                if (CrossingRepairBlock() is { } missing)
                 {
-                    Say("hint", "Fit the crossing with timber and braided rope.");
+                    Say("hint", missing);
                     return;
                 }
                 Add(Item.Wood, -1);
@@ -390,7 +467,7 @@ public sealed partial class Journey
         Player = destination;
         return true;
     }
-    bool Walkable(Vector2 p) => IsIndoors ? RoomSegment(Player, p) : Vale.Segment(Player, p, Built, Blocks);
+    bool Walkable(Vector2 p) => IsIndoors ? RoomSegment(Player, p) : Vale.Segment(Player, p, Built, TravelBlocks);
     public void ReleaseMovement() => wasd.Reset();
 
     public void Tick(float elapsed, float x, float z, bool sprint, int speakingTo = -1)
@@ -421,6 +498,7 @@ public sealed partial class Journey
         rollLock = Math.Max(0, rollLock - dt);
         if (roll > 0 && depth >= ShinDepth) roll = 0;
         bool manualIntent = keys.LengthSquared() > .001f;
+        if (!manualIntent && roll <= 0) RefreshVolunteerApproach();
         if (!manualIntent || roll > 0) ReleaseMovement();
         if (roll > 0)
         {
@@ -442,6 +520,7 @@ public sealed partial class Journey
         else if (activeWork is WorkTarget work)
         {
             walking = false;
+            if (work.Kind == ActionKind.Craft) TickCraftContacts(work.Id);
             if (workAction.Due(simulationTime) && workAction.TryConsume(work, simulationTime)) Complete(work, workAction.ScheduledEnd);
         }
         else if (next < route.Count)
@@ -453,14 +532,17 @@ public sealed partial class Journey
                 Facing = MathF.Atan2(d.X, d.Y);
                 // Keep the chosen route, leaning against sideways flow and gaining pace downstream.
                 float speed = TravelSpeed(d, depth, sprint) + Vector2.Dot(current, d);
-                if (!Move(d * Math.Min(speed * dt, len)) && HeldResidentSite >= 0)
+                var step = d * Math.Min(speed * dt, len);
+                if (Move(step)) freightRouteRetryAt = 0;
+                else if (HeldResidentSite >= 0)
                 {
                     CancelRoute();
                     Say("hint", "There isn’t room for both of you. Choose open ground or release your hold.");
                 }
+                else if (FreightAt(Player + step)) WaitForFreightRoute();
             }
             if (next < route.Count && Vector2.DistanceSquared(Player, route[next]) < .000004f) next++;
-            if (next >= route.Count)
+            if (next >= route.Count && volunteerApproach == null)
             {
                 var target = arrivalAction; CancelRoute();
                 if (target.HasValue) Begin(target.Value);
@@ -489,11 +571,19 @@ public sealed partial class Journey
         float pace = float.Lerp(sprint && !holding ? SprintPace : RunPace, WadePace, wet * wet * (3 - 2 * wet));
         return pace * Vale.SpeedFactor(Player, heading, Built) * TravelerMovementScale * (holding ? .5f : 1);
     }
-    public bool WaitAtLivingMarket()
+    public bool WaitAtLivingMarket(bool untilOpen = false)
     {
         if (!NearLivingMarket || CombatLocked || HeldResidentSite >= 0) return false;
+        double hours = 1;
+        if (untilOpen)
+        {
+            int minute = LivingMinute % MinutesPerDay;
+            if (StallIsOpen(minute)) return false;
+            double opening = MarketOpening / 60d + (minute >= MarketClosing ? 24 : 0);
+            hours = opening - ResidentTimeHours % 24 + .00001;
+        }
         Cancel();
-        AdvanceWorldTime(1);
+        AdvanceWorldTime(hours);
         Changed();
         return true;
     }
@@ -518,7 +608,6 @@ public sealed partial class Journey
             game.LoadOpeningTown(s.Town);
             game.LoadCombatTraining(s.Training);
             game.LoadCampaign(s.Campaign);
-            game.LoadValeLife(s.ValeLife);
             if (s.World != null) game.LoadWorld(s.World);
             else
             {
@@ -537,6 +626,7 @@ public sealed partial class Journey
                 if (check != null && check.Site is (5 or 6) && check.Roll is >= 1 and <= 20)
                     game.talkChecks.TryAdd(check.Site, check.Roll);
             game.LoadResidentClock(s.ResidentClock);
+            game.LoadValeLife(s.ValeLife);
             game.LoadLivingVale(s.LivingVale);
             game.LoadResidents(s.Residents);
             game.LoadValeFate(s.Fate);

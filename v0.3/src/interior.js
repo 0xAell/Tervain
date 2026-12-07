@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { solarBands } from './art.js';
+import { interiorFloor } from './foot-surface.js';
 import { box, beam, lantern, part } from './models.js';
 
 const styles = [
@@ -17,6 +19,7 @@ function lamp(group, x, z, color, energy, range, y = 1.86) {
   const light = new T.PointLight(color, energy, range);
   light.position.set(x, y, z);
   group.add(light);
+  return light;
 }
 
 function crock(group, x, y, z, scale = 1, tone = 'Clay') {
@@ -86,7 +89,7 @@ function rug(group, style, roomId) {
   }
 }
 
-function window(group, style, x, width) {
+function window(group, fixtures, style, x, width) {
   box(group, style.trim, x, 1.41, -2.60, width + .20, .88, .16);
   box(group, 'Glass', x, 1.41, -2.501, width, .73, .055);
   box(group, style.trim, x, 1.41, -2.459, .049, .76, .038);
@@ -96,23 +99,25 @@ function window(group, style, x, width) {
     const fold = box(group, style.accent, x + side * (width / 2 + .13), 1.37, -2.455, .21, .85, .08);
     fold.rotation.z = side * -.075;
   }
-  lamp(group, x, -2.23, '#c4e3ff', 4.2, 4.5, 1.56);
+  lamp(fixtures, x, -2.23, '#c4e3ff', 4.2, 4.5, 1.56).name = 'window-light';
 }
 
-function shell(group, style, roomId) {
-  floor(group, style, roomId === 2);
-  box(group, style.wall, 0, 1.16, -2.72, 6.82, 2.32, .23);
-  box(group, style.wall, -3.35, 1.16, 0, .22, 2.32, 5.66);
+function shell(group, style, roomId, entrance, north, west) {
+  floor(group, style, interiorFloor(roomId) === 'stone');
+  box(group, style.wall, 0, .19, -2.72, 6.82, .38, .23);
+  box(group, style.wall, -3.35, .19, 0, .22, .38, 5.66);
+  box(north, style.wall, 0, 1.35, -2.72, 6.82, 1.94, .23);
+  box(west, style.wall, -3.35, 1.35, 0, .22, 1.94, 5.66);
   box(group, style.trim, 0, .09, -2.57, 6.67, .18, .11);
   box(group, style.trim, -3.19, .09, 0, .11, .18, 5.32);
-  box(group, style.trim, 0, 2.32, -2.69, 6.91, .13, .28);
-  box(group, style.trim, -3.31, 2.32, 0, .27, .13, 5.66);
-  for (const x of [-3.22, -.02, 3.22]) box(group, style.trim, x, 1.16, -2.56, .13, 2.25, .10);
+  box(north, style.trim, 0, 2.32, -2.69, 6.91, .13, .28);
+  box(west, style.trim, -3.31, 2.32, 0, .27, .13, 5.66);
+  for (const x of [-3.22, -.02, 3.22]) box(north, style.trim, x, 1.16, -2.56, .13, 2.25, .10);
   if (roomId !== 2) {
     for (let i = 0; i < 9; i++) {
-      box(group, i % 2 ? 'Wood' : 'WoodLight', -3.23, .35, -2.34 + i * .58, .074, .56, .555);
+      box(west, i % 2 ? 'Wood' : 'WoodLight', -3.23, .35, -2.34 + i * .58, .074, .56, .555);
     }
-    box(group, style.trim, -3.19, .64, 0, .13, .10, 5.26);
+    box(west, style.trim, -3.19, .64, 0, .13, .10, 5.26);
   }
   // Low cutaway walls keep the traveler visible from the indoor camera.
   box(group, style.wall, 3.34, .25, 0, .23, .50, 5.60);
@@ -122,8 +127,8 @@ function shell(group, style, roomId) {
     box(group, style.trim, side * 2.06, .39, 2.72, 2.58, .08, .27);
     box(group, style.trim, side * .74, .49, 2.7, .17, .98, .23);
   }
-  box(group, 'Sandstone', 0, .015, 2.52, 1.38, .032, .46);
-  box(group, 'WoodDark', 0, .024, 2.26, 1.36, .04, .06);
+  box(entrance, 'Sandstone', 0, .015, 2.52, 1.38, .032, .46);
+  box(entrance, 'WoodDark', 0, .024, 2.26, 1.36, .04, .06);
   lantern(group, -.87, 1.15, 2.70, .82);
   lamp(group, -.81, 2.50, style.light, 6.5, 3.5, 1.25);
   if (roomId === 0) {
@@ -135,9 +140,9 @@ function shell(group, style, roomId) {
     lamp(group, -2.65, -1.95, '#ffaa62', 5.2, 4.2, .72);
   } else if (roomId === 1) {
     // Reedhouse hanging river-herb bundles & rolled woven linen.
-    beam(group, 'Wood', [-2.85, 1.85, -1.4], [-2.85, 1.85, .6], .045);
+    beam(west, 'Wood', [-2.85, 1.85, -1.4], [-2.85, 1.85, .6], .045);
     for (let i = 0; i < 4; i++) {
-      part(group, sack, i % 2 ? 'Herb' : 'Moss', -2.85, 1.62, -1.1 + i * .48, .12, .18, .10);
+      part(west, sack, i % 2 ? 'Herb' : 'Moss', -2.85, 1.62, -1.1 + i * .48, .12, .18, .10);
     }
     box(group, 'ClothRed', -2.55, .18, 1.55, .42, .16, .28);
     box(group, 'Linen', -2.55, .34, 1.55, .36, .14, .24);
@@ -150,7 +155,8 @@ function shell(group, style, roomId) {
 }
 
 function bed(group, style, roomId) {
-  const x = 1.95, z = -2.02;
+  const side = roomId === 1 ? -1 : 1;
+  const x = side * 1.95, z = -2.02;
   box(group, style.trim, x, .25, z, .99, .17, 1.47);
   for (const dx of [-.40, .40]) {
     for (const dz of [-.56, .56]) box(group, style.trim, x + dx, .13, z + dz, .11, .28, .12);
@@ -160,18 +166,19 @@ function bed(group, style, roomId) {
   box(group, 'WoodLight', x, .78, z - .67, 1.03, .07, .14);
   box(group, 'Canvas', x, .50, z - .45, .70, .13, .31);
   box(group, style.cloth, x, .48, z + .18, .94, .065, .95);
-  box(group, style.cloth, x + .466, .409, z + .19, .045, .17, .90);
+  box(group, style.cloth, x + side * .466, .409, z + .19, .045, .17, .90);
   box(group, style.accent, x, .519, z + .49, .94, .024, .108);
   if (roomId !== 1) {
     box(group, style.braid, x, .528, z + .52, .94, .018, .025);
   }
-  const stool = box(group, 'WoodLight', 2.89, .16, -2.19, .42, .32, .48);
-  stool.rotation.y = -.09;
-  crock(group, 2.89, .32, -2.19, .65, roomId === 1 ? 'Verdigris' : 'Clay');
+  const stool = box(group, 'WoodLight', side * 2.89, .16, -2.19, .42, .32, .48);
+  stool.rotation.y = side * -.09;
+  crock(group, side * 2.89, .32, -2.19, .65, roomId === 1 ? 'Verdigris' : 'Clay');
 }
 
 function seat(group, style, roomId) {
-  const x = -1.90, z = -1.84;
+  const side = roomId === 1 ? -1 : 1;
+  const x = side * -1.90, z = -1.84;
   box(group, style.trim, x, .41, z, 1.06, .13, .68);
   for (const dx of [-.43, .43]) {
     for (const dz of [-.24, .24]) box(group, style.trim, x + dx, .19, z + dz, .10, .38, .12);
@@ -179,8 +186,8 @@ function seat(group, style, roomId) {
   box(group, style.cloth, x, .51, z + .07, .91, .10, .39);
   box(group, style.accent, x, .56, z + .22, .91, .021, .068);
   box(group, style.trim, x, .66, z - .30, .98, .29, .11);
-  lantern(group, -2.83, .96, -1.94, .64);
-  lamp(group, -2.78, -1.82, style.light, 7.5, 3.5, 1.1);
+  lantern(group, side * -2.83, .96, -1.94, .64);
+  lamp(group, side * -2.78, -1.82, style.light, 7.5, 3.5, 1.1);
   if (roomId === 2) book(group, -2.11, .565, -1.87, 'Wine', .10);
 }
 
@@ -203,8 +210,8 @@ function hearth(group, style) {
   crock(group, x + .31, 1.66, z + .04, .63);
 }
 
-function waterman(group, style) {
-  window(group, style, -1.77, 1.24);
+function waterman(group, style, table, north) {
+  window(north, group, style, -1.77, 1.24);
   hearth(group, style);
   barrel(group, -3.01, .44);
   part(group, ring, 'Rope', -3.027, 1.07, .58, .83, .83, .83).rotation.y = Math.PI / 2;
@@ -215,8 +222,8 @@ function waterman(group, style) {
   crock(group, -2.98, .02, 2.03, .85, 'Stone');
 }
 
-function reedStore(group, style) {
-  window(group, style, -.02, 1.45);
+function reedStore(group, style, table, north) {
+  window(north, group, style, -.02, 1.45);
   for (const x of [-.48, .45]) {
     box(group, 'WoodLight', x, .64, -2.50, .73, .087, .37);
     crock(group, x - .12, .69, -2.48, .78, 'Clay');
@@ -229,44 +236,60 @@ function reedStore(group, style) {
       beam(group, i % 2 === 0 ? 'Reed' : 'WheatStem', [-3.02 + dx, .27, z + dx], [-3.02 + dx * 1.45, height + dx, z + dx * 1.66], .022);
     }
   }
-  box(group, 'WoodLight', 3.02, .47, -.35, .53, .095, .67);
-  box(group, 'Wood', 3.02, .23, -.35, .50, .46, .65);
-  crock(group, 3.03, .53, -.35, .73, 'Cinnabar');
+  box(table, 'WoodLight', 3.02, .47, -.35, .53, .095, .67);
+  box(table, 'Wood', 3.02, .23, -.35, .50, .46, .65);
+  part(table, jar, 'Schist', 3.02, .58, -.49, .31, .13, .31);
+  part(table, jar, 'Herb', 3.02, .65, -.49, .17, .025, .17);
+  beam(table, 'WoodLight', [2.96, .63, -.49], [3.13, .80, -.57], .045);
+  box(table, 'Linen', 3.02, .54, -.16, .30, .035, .16);
+  box(table, 'SageCloth', 3.01, .57, -.14, .22, .036, .12).rotation.y = .17;
 }
 
-function station(group, style) {
-  window(group, style, -1.77, 1.11);
+function station(group, style, table, north, west) {
+  window(north, group, style, -1.77, 1.11);
   box(group, 'WoodLight', 0, .72, -2.49, 1.96, .11, .52);
   box(group, 'WoodDark', 0, .32, -2.59, 1.82, .64, .18);
   book(group, -.46, .78, -2.51, 'Wine', -.13);
   book(group, -.12, .78, -2.48, 'Navy', .16);
   book(group, .52, .78, -2.50, 'Leather', -.22);
-  box(group, 'Linen', 0, 1.43, -2.463, .89, .68, .043);
-  beam(group, 'WoodDark', [-.50, 1.80, -2.44], [.50, 1.80, -2.44], .070);
+  box(table, 'WoodLight', 0, .73, -.14, 1.4, .12, .68);
+  for (const x of [-.57, .57])
+    for (const z of [-.40, .12]) box(table, 'WoodDark', x, .35, z, .12, .70, .12);
+  book(table, -.34, .80, -.15, 'Wine', -.19);
+  book(table, .21, .80, -.18, 'Navy', .10);
+  crock(table, .52, .80, -.30, .62, 'Clay');
+  box(north, 'Linen', 0, 1.43, -2.463, .89, .68, .043);
+  beam(north, 'WoodDark', [-.50, 1.80, -2.44], [.50, 1.80, -2.44], .070);
   for (const [x, y, width] of [[-.04,1.62,.52],[.03,1.46,.47],[-.07,1.31,.46]]) {
-    const line = box(group, 'Wood', x, y, -2.434, width, .025, .017);
+    const line = box(north, 'Wood', x, y, -2.434, width, .025, .017);
     line.rotation.z = x;
   }
-  box(group, 'ClothRed', .05, 1.22, -2.430, .15, .085, .025);
+  box(north, 'ClothRed', .05, 1.22, -2.430, .15, .085, .025);
   for (const z of [.58, 1.20, 1.81]) {
     part(group, sack, 'Canvas', -3.02, .24, z, .25, .31, .24);
     part(group, ring, 'Rope', -3.02, .49, z, .19, .19, .19).rotation.x = Math.PI / 2;
   }
-  box(group, 'Wine', -3.12, 1.48, 0, .04, .99, .57);
-  box(group, 'Ochre', -3.086, 1.61, 0, .02, .094, .27);
-  box(group, 'Ochre', -3.086, 1.44, 0, .02, .087, .36);
+  box(west, 'Wine', -3.12, 1.48, 0, .04, .99, .57);
+  box(west, 'Ochre', -3.086, 1.61, 0, .02, .094, .27);
+  box(west, 'Ochre', -3.086, 1.44, 0, .02, .087, .36);
 }
 
 const dressings = [waterman, reedStore, station];
+const daylightWindow = new T.Color('#c4e3ff');
+const sunsetWindow = new T.Color('#ffe1b4');
+const nightWindow = new T.Color('#8099c5');
+const daylightFill = new T.Color('#d6e4f2');
+const nightFill = new T.Color('#91a6c9');
 const floorPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
 
 export class InteriorView {
   constructor(roomId, batch) {
     const style = styles[roomId] ?? styles[0];
+    this.hearth = roomId === 0 ? { x: .12, z: -2.47 } : null;
     const scene = this.scene = new T.Scene();
     scene.background = new T.Color(style.background);
-    const fill = new T.HemisphereLight('#d6e4f2', '#a77848', 1.28);
-    const sun = new T.DirectionalLight('#fff0ce', 2.18);
+    const fill = this.fill = new T.HemisphereLight('#d6e4f2', '#a77848', 1.28);
+    const sun = this.sun = new T.DirectionalLight('#fff0ce', 2.18);
     sun.position.set(3.5, 6.8, 4.9);
     sun.castShadow = true;
     sun.shadow.mapSize.set(512, 512);
@@ -276,16 +299,36 @@ export class InteriorView {
     scene.add(fill, sun);
     const fixtures = new T.Group();
     scene.add(fixtures);
-    shell(fixtures, style, roomId);
+    this.actionObjects = new Map();
+    const actionGroup = (action) => {
+      const group = new T.Group();
+      this.actionObjects.set(action, group);
+      scene.add(group);
+      return group;
+    };
+    const north = new T.Group(), west = new T.Group();
+    scene.add(north, west);
+    shell(fixtures, style, roomId, actionGroup('leave'), north, west);
     rug(fixtures, style, roomId);
-    seat(fixtures, style, roomId);
-    bed(fixtures, style, roomId);
-    (dressings[roomId] ?? waterman)(fixtures, style);
+    seat(actionGroup('short-rest'), style, roomId);
+    bed(actionGroup('long-rest'), style, roomId);
+    const table = roomId === 1 ? actionGroup('bind-dressing') : roomId === 2 ? actionGroup('ledger') : null;
+    (dressings[roomId] ?? waterman)(fixtures, style, table, north, west);
+    this.windows = [];
+    this.practicals = [];
+    scene.traverse(object => {
+      if (!object.isPointLight) return;
+      const lights = object.name === 'window-light' ? this.windows : this.practicals;
+      lights.push({ light: object, intensity: object.intensity });
+    });
     if (batch) {
       batch(fixtures);
+      batch(north);
+      batch(west);
+      for (const object of this.actionObjects.values()) batch(object);
     } else {
       const plain = new Map();
-      fixtures.traverse((object) => {
+      scene.traverse((object) => {
         if (!object.isMesh || !object.material.vertexColors) return;
         const painted = object.material;
         if (!plain.has(painted)) {
@@ -297,11 +340,24 @@ export class InteriorView {
       });
     }
 
+    this.fixedOccluders = [fixtures, ...this.actionObjects.values()];
+    this.cutawayWalls = [north, west].map((group, index) => {
+      const members = [];
+      group.traverse(mesh => {
+        if (!mesh.isMesh) return;
+        const source = mesh.material;
+        mesh.material = source.clone();
+        members.push({ mesh, source, castsShadow: mesh.castShadow });
+      });
+      return { group, axis: index === 0 ? 'z' : 'x', opacity: 1, members };
+    });
     this.point = new T.Vector3();
     this.proxies = [
       ['leave', 0, 2.13, 1.35, .87, .66],
-      ['short-rest', -1.90, -1.65, 1.08, .81, .72],
-      ['long-rest', 1.90, -1.65, 1.05, 1.06, .73],
+      ['short-rest', roomId === 1 ? 1.90 : -1.90, -1.65, 1.08, .81, .72],
+      ['long-rest', roomId === 1 ? -1.90 : 1.90, -1.65, 1.05, 1.06, .73],
+      ...(roomId === 2 ? [['ledger', 0, -.14, 1.4, .68, .84]] : []),
+      ...(roomId === 1 ? [['bind-dressing', 3.02, -.35, .53, .67, .73]] : []),
     ].map(([roomAction, x, z, width, depth, lift]) => {
       const proxy = new T.Mesh(new T.BoxGeometry(width, lift + .16, depth));
       proxy.position.set(x, (lift + .16) / 2, z);
@@ -313,11 +369,63 @@ export class InteriorView {
     });
   }
 
+  get occluders() {
+    return [...this.fixedOccluders, ...this.cutawayWalls
+      .filter(wall => wall.opacity > .45).map(wall => wall.group)];
+  }
+
+  updateCutaway(camera, target, dt, reduced) {
+    const distance = Math.hypot(camera.x - target.x, camera.z - target.z);
+    for (const wall of this.cutawayWalls) {
+      const facing = (target[wall.axis] - camera[wall.axis]) / distance;
+      const goal = 1 - T.MathUtils.smoothstep(facing, .18, .57);
+      wall.opacity = reduced ? goal : T.MathUtils.lerp(wall.opacity, goal, 1 - Math.exp(-15 * dt));
+      wall.group.visible = wall.opacity > .018;
+      const fading = wall.opacity < .985;
+      for (const { mesh, source, castsShadow } of wall.members) {
+        const material = mesh.material;
+        material.opacity = source.opacity * (fading ? wall.opacity : 1);
+        const transparent = fading || source.transparent;
+        if (material.transparent !== transparent) {
+          material.transparent = transparent;
+          material.needsUpdate = true;
+        }
+        material.depthWrite = !fading && source.depthWrite;
+        mesh.castShadow = !fading && castsShadow;
+      }
+    }
+  }
+
+  setSolarTime(hours) {
+    const stamp = Math.round(hours * 120);
+    if (stamp === this.solarStamp) return;
+    this.solarStamp = stamp;
+    const { night, dawn, golden } = solarBands(hours);
+    const warm = Math.min(1, dawn + golden);
+    this.fill.intensity = T.MathUtils.lerp(.99, .51, night);
+    this.fill.color.copy(daylightFill).lerp(nightFill, night);
+    this.sun.intensity = T.MathUtils.lerp(1.75, .09, night);
+    for (const { light, intensity } of this.windows) {
+      light.intensity = intensity * T.MathUtils.lerp(1, .03, night);
+      light.color.copy(daylightWindow).lerp(sunsetWindow, warm).lerp(nightWindow, night);
+    }
+    for (const { light, intensity } of this.practicals)
+      light.intensity = intensity * T.MathUtils.lerp(.78, 1, night);
+  }
+
+  get lighting() {
+    return {
+      fill: this.fill.intensity, sun: this.sun.intensity,
+      windows: this.windows.map(({ light }) => light.intensity),
+      practicals: this.practicals.map(({ light }) => light.intensity),
+    };
+  }
+
   pick(raycaster) {
     const fixture = raycaster.intersectObjects(this.proxies, false)[0];
     if (fixture) return fixture.object.userData.target;
     const point = raycaster.ray.intersectPlane(floorPlane, this.point);
-    if (!point || Math.abs(point.x) > 2.65 || Math.abs(point.z) > 2.10) return null;
+    if (!point || Math.abs(point.x) > 3.0 || Math.abs(point.z) > 2.42) return null;
     return { kind: 'ground', x: point.x, z: point.z };
   }
 }

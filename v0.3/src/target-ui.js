@@ -2,6 +2,15 @@ import { actionIcon } from './action-icons.js';
 
 const byId = (id) => document.getElementById(id);
 
+export function lootDescription(loot) {
+  const quantities = items => items.map(({ count, name }) => `${count} ${name}`).join(', ');
+  const contents = quantities(loot.items);
+  const total = loot.items.reduce((sum, item) => sum + item.count, 0);
+  if (loot.takeable === 0) return `${contents}. Pack full.`;
+  if (loot.takeable === total) return `${contents}.`;
+  return `${contents}. ${loot.takeable} of ${total} fit in your pack. Take ${quantities(loot.takeableItems)} and leave the rest.`;
+}
+
 export function targetKey(hit) {
   if (hit?.doorId !== undefined) return 'door:' + hit.doorId;
   if (hit?.lootId !== undefined) return 'loot:' + hit.lootId;
@@ -80,14 +89,34 @@ export function projectStatus(structure, inventory) {
   const materials = projectMaterials(structure, inventory);
   const missing = materials.filter(item => item.missing > 0);
   const canBuild = structure.workDone < structure.workFunded;
+  const canSupplyAndBuild = structure.workDone < structure.workWithPack;
+  const action = canBuild ? cue('Build', 'build', 'build')
+    : canSupplyAndBuild ? cue('Supply and build', 'build', 'build')
+    : cue('Add materials', 'build', 'inventory');
   const work = 'Work ' + structure.workDone + ' / ' + structure.workRequired;
   const supplies = missing.length ? 'Needs ' + missing.map(item => item.missing + ' ' + item.name).join(' · ')
     : 'All materials delivered';
   return {
     materials, detail: work + ' · ' + supplies,
-    ...(canBuild ? cue('Build', 'build', 'build') : cue('Add materials', 'build', 'inventory')),
+    ...action,
     disabled: !canBuild && !missing.some(item => item.available > 0),
   };
+}
+
+export function campfireCooking(world) {
+  const recipe = world?.recipes.find(({ id }) => id === 'roast-rabbit');
+  if (!recipe || (!recipe.batch && !world.inventory.some(({ id, count }) => id === 'rabbit' && count > 0))) return null;
+  return {
+    ...cue(recipe.batch ? 'Resume cooking' : 'Roast rabbit', 'craft', 'craft'),
+    disabled: !recipe.canMake,
+    detail: recipe.block || (recipe.approaching ? 'Walking to a campfire.' : recipe.working ? 'Cooking now.' : ''),
+    cookAtCampfire: true,
+  };
+}
+
+export function resourceDetail(node) {
+  if (node.block) return node.block;
+  return `Next harvest: ${node.yield} ${node.output.toLowerCase()}`;
 }
 
 export function describeTarget(hit, state, world, siteName, activity = () => '', townSites = [], benchRestriction = '') {
@@ -104,18 +133,13 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
   if (hit.nodeId !== undefined) {
     const node = world.nodes.find(({ id }) => id === hit.nodeId);
     if (!node || node.stage === 'cleared') return null;
-    if (node.stage === 'stump') {
-      return { name: node.name, detail: 'Yields 1 timber', ...resourceCue(node) };
-    }
-    const needsPickaxe = node.slot === 'copper' && !world.inventory.some(({ id, count }) =>
-      id === 'pickaxe' && count > 0);
     return {
       name: node.name,
-      detail: !node.remaining ? 'Regrowing' : needsPickaxe ? 'Requires a stone pickaxe'
-        : node.remaining + ' of ' + node.capacity + ' remaining',
+      detail: resourceDetail(node),
       ...resourceCue(node),
-      disabled: !node.remaining || needsPickaxe,
-      meter: [node.remaining, node.capacity],
+      disabled: !!node.block,
+      previewDetails: node.remaining === 0 && (node.slot === 'rush' || node.slot === 'nettle'),
+      ...(node.stage !== 'stump' && { meter: [node.remaining, node.capacity] }),
     };
   }
   if (hit.placementId !== undefined) {
@@ -135,25 +159,35 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
     return {
       name: structure.name,
       detail: structure.slot === 'crate' ? (count ? count + (count === 1 ? ' item stored' : ' items stored') : 'Empty')
-        : structure.slot === 'campfire' ? 'Spend a Hit Die to heal. Long rest is in the journal.' : '',
+        : '',
       ...structureCue(structure.slot),
     };
   }
   const site = hit.site;
-  if (site === 2 && state.objective !== 2 && benchRestriction) {
+  if (site === 3 && !state.built) {
+    const missing = [state.timber <= 0 && '1 timber', !state.rope && '1 braided rope'].filter(Boolean);
+    return {
+      name: siteName(site),
+      detail: missing.length ? `Bring ${missing.join(' and ')}.` : 'Uses 1 timber and 1 braided rope.',
+      ...cue('Repair crossing', 'build', 'build'),
+      disabled: missing.length > 0,
+    };
+  }
+  if (site === 2 && benchRestriction) {
     return { name: siteName(site), detail: benchRestriction, ...cue('Workbench closed', 'craft', 'craft'), disabled: true };
   }
   const landmark = townSites.find((entry) => entry.site === site);
   if (landmark) {
     const [tone, icon] = townCues[site] ?? campaignCues[landmark.slot] ?? ['insight', 'inspect'];
-    return { name: landmark.name, detail: landmark.detail, ...cue(landmark.action, tone, icon), disabled: !landmark.enabled };
+    return { name: landmark.name, detail: landmark.detail, ...cue(landmark.action, tone, icon), disabled: !landmark.enabled,
+      restitutionQuote: landmark.restitutionQuote };
   }
   const detail = site === 5 || site === 6 ? activity(site) : '';
   const action = [
     state.timber || state.built ? inspect : resources.timber,
     state.rush || state.rope || state.built ? inspect : resources.rush,
     state.objective === 2 ? cue('Braid ferry rope', 'craft', 'rope') : cue('Open recipes', 'craft', 'craft'),
-    state.built ? inspect : cue('Repair crossing', 'build', 'build'),
+    inspect,
     state.bell ? inspect : cue('Ring the bell', 'record', 'bell'),
     talk,
     talk,
@@ -182,6 +216,15 @@ export function showTarget(info, shortcut = false) {
     action.setAttribute('aria-keyshortcuts', 'F E');
   } else action.removeAttribute('aria-keyshortcuts');
   action.disabled = !!info.disabled;
+  const secondary = byId('target-secondary');
+  secondary.hidden = !info.secondary;
+  if (info.secondary) {
+    secondary.dataset.actionTone = info.secondary.tone;
+    secondary.disabled = !!info.secondary.disabled;
+    secondary.title = info.secondary.detail ?? '';
+    secondary.replaceChildren(actionIcon(info.secondary.icon), info.secondary.action);
+  } else secondary.replaceChildren();
+  action.parentElement.hidden = !info.action && !info.secondary;
   const meter = byId('target-meter');
   meter.hidden = !info.meter;
   if (info.meter) {
@@ -191,17 +234,22 @@ export function showTarget(info, shortcut = false) {
   }
 }
 
-export function nearbyChoice(snapshot, describe, selected, hovered, objectiveSite) {
-  const kinds = ['site', 'nodeId', 'placementId'];
+export function chooseNearby(hits, describe, selected, hovered, objective) {
   const choices = [];
-  for (let i = 0; i < snapshot.length; i += 2) {
-    const hit = { [kinds[snapshot[i]]]: snapshot[i + 1] };
+  for (const hit of hits) {
     const info = describe(hit);
     if (info?.action && !info.disabled && info.action !== 'Inspect') choices.push({ hit, info, key: targetKey(hit) });
   }
   return choices.find(({ key }) => key === targetKey(selected)) ??
     choices.find(({ key }) => key === targetKey(hovered)) ??
-    choices.find(({ hit }) => hit.site !== undefined && hit.site === objectiveSite) ?? choices[0];
+    choices.find(({ key }) => key === targetKey(objective)) ?? choices[0];
+}
+
+export function nearbyTargets(snapshot) {
+  const kinds = ['site', 'nodeId', 'placementId'];
+  const hits = [];
+  for (let i = 0; i < snapshot.length; i += 2) hits.push({ [kinds[snapshot[i]]]: snapshot[i + 1] });
+  return hits;
 }
 
 export function showNearby(info) {
@@ -212,18 +260,28 @@ export function showNearby(info) {
   byId('nearby-icon').replaceChildren(actionIcon(info.icon));
   byId('nearby-verb').textContent = info.action;
   byId('nearby-name').textContent = info.name;
+  const detail = byId('nearby-detail');
+  detail.hidden = !info.previewDetails;
+  detail.textContent = info.previewDetails ? info.detail : '';
 }
 
-let hoverWidth, hoverHeight, hoverViewport;
+let hoverWidth, hoverHeight, hoverViewport, hoverSignature;
 
 export function showHover(info, pointer) {
   const label = byId('target-hover');
   const hidden = !info || !pointer;
-  const measure = !hidden && (label.hidden || label.textContent !== info.name || hoverViewport !== innerWidth);
+  const title = info?.previewDetails ? `${info.name} · ${info.action}` : info?.name;
+  const detail = info?.previewDetails ? info.detail : '';
+  const signature = `${title}|${detail}`;
+  const measure = !hidden && (label.hidden || hoverSignature !== signature || hoverViewport !== innerWidth);
   label.hidden = hidden;
   if (hidden) return;
   if (measure) {
-    label.textContent = info.name;
+    label.querySelector('strong').textContent = title;
+    const facts = label.querySelector('small');
+    facts.hidden = !detail;
+    facts.textContent = detail;
+    hoverSignature = signature;
     hoverWidth = label.offsetWidth;
     hoverHeight = label.offsetHeight;
     hoverViewport = innerWidth;

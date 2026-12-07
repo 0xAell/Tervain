@@ -25,6 +25,11 @@ internal static class ThreatSupportChecks
         var seed = original with { Built = true, X = 4, Z = 0, CombatSeed = 3,
             Residents = original.Residents with { RandomState = 4 } };
         var actor = Load(seed);
+        var distantScout = Load(seed with { X = -17, Z = 3 });
+        check(View(distantScout) is { CanInsight: false, Insight: null } distantView &&
+            distantView.InsightReason.Contains("hexes away. Move within 12 hexes") &&
+            !distantScout.TryEnemyInsight("sentinel"),
+            "scouting from outside the range explains both distances without rolling");
         check(View(actor, "torren") == null && View(actor, "not-a-target") == null && View(Load(original)) == null,
             "friendly residents, unknown ids and an absent sentinel cannot be assessed as enemies");
         check(!actor.TryRallyHelper("sentinel", "hunter") && !actor.SignalHelper("sentinel") &&
@@ -48,9 +53,34 @@ internal static class ThreatSupportChecks
             actor.ResidentPosition(5) == newAt && Vale.CanStand(newAt, true),
             "the same ferryman walks from the west bank into a real sentinel encounter");
         var beforeShot = Snapshot(actor);
-        check(View(actor).CanSignal && actor.SignalHelper("sentinel"), "a volunteer with a clear shot can respond to the traveler’s signal");
+        var preview = View(actor);
+        check(preview.CanSignal && preview.ShotPreview.Contains("Keeps your action.") && actor.SignalHelper("sentinel"),
+            "a volunteer with a clear shot previews range and can respond to the traveler’s signal");
+        var tooFar = Load(beforeShot with { ThreatSupport = beforeShot.ThreatSupport with {
+            Ally = beforeShot.ThreatSupport.Ally with { X = -20, Z = 0 },
+        } });
+        check(!View(tooFar).CanSignal && View(tooFar).SignalReason.Contains("Maximum range is 24") &&
+            !tooFar.SignalHelper("sentinel"), "an out-of-range sling names its limit and cannot spend the pledged shot");
+        foreach (var (from, target, cover) in new (Vector2, Vector2, int)[] {
+            (new(-10, -10), new(-2, -8), 2),
+            (new(-10, 4), new(-2, -4), 5),
+        })
+        {
+            var covered = Load(beforeShot with {
+                Combat = beforeShot.Combat with { GuardX = target.X, GuardZ = target.Y },
+                ThreatSupport = beforeShot.ThreatSupport with {
+                    Ally = beforeShot.ThreatSupport.Ally with { X = from.X, Z = from.Y },
+                },
+            });
+            var offer = View(covered);
+            check(offer.CanSignal && offer.ShotPreview.Contains($"+{cover} AC") && covered.SignalHelper("sentinel") &&
+                Snapshot(covered).Combat.Battle.Events.Any(e => e.Kind == "ally-sling" && e.TargetArmor == battle.Enemy.Ac + cover && e.CoverBonus == cover),
+                $"a volunteer fires against the previewed +{cover} cover AC");
+        }
         var result = Battle(actor);
         var shot = Snapshot(actor).Combat.Battle.Events.Single(e => e.Kind == "ally-sling");
+        check(preview.ShotPreview.Contains("gives disadvantage") == (shot.RollMode == -1),
+            "covering shot preview matches the attack’s actual disadvantage");
         check(shot.AllyId == "torren" && shot.Roll.HasValue && shot.Bonus == 3 && shot.TargetArmor == battle.Enemy.Ac &&
             result.Enemy.Hp == Math.Max(0, battle.Enemy.Hp - (shot.Damage ?? 0)) && result.Player.Action == battle.Player.Action &&
             result.Effects.Any(e => e.Actor == "torren" && e.OriginX == ally.X && e.OriginZ == ally.Z) &&
@@ -77,6 +107,20 @@ internal static class ThreatSupportChecks
 
         var hunterSave = refusedSave with { X = -18.8f, Z = 4.5f, Residents = original.Residents with { RandomState = 4 },
             ResidentClock = original.ResidentClock with { Hours = 7 + 52d / 60d } };
+        var walker = Load(hunterSave with { X = 1.5f, Z = 0,
+            ResidentClock = hunterSave.ResidentClock with { Hours = 8 + 12d / 60d } });
+        bool beganApproach = walker.ApproachVolunteer("sentinel", "hunter");
+        var firstDestination = walker.Destination;
+        bool rerouted = false;
+        for (int i = 0; i < 95; i++)
+        {
+            walker.Tick(.1f, 0, 0, false);
+            rerouted |= walker.Planned > 0 && Vector2.Distance(firstDestination, walker.Destination) > .65f;
+        }
+        var hunterOffer = View(walker).Helpers.Single(h => h.Id == "hunter");
+        check(beganApproach && rerouted && hunterOffer.Available && hunterOffer.Roll == null && Battle(walker) == null,
+            $"a volunteer approach follows Sorel as he moves and leaves Persuasion to the traveler (started {beganApproach}, rerouted {rerouted}, available {hunterOffer.Available})");
+
         var hunting = Load(hunterSave);
         check(hunting.TryRallyHelper("sentinel","hunter") && View(hunting).Ally is { Id: "hunter" },
             "an available Sorel on the commonwood road can pledge a shortbow");

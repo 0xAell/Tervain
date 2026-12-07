@@ -70,6 +70,45 @@ export class ResourceImpactEffects {
   }
 }
 
+const contactSounds = {
+  pine: { body: 108, grit: 1300, decay: 27, edge: .38, gain: .68, seed: 317 },
+  timber: { body: 145, grit: 1540, decay: 33, edge: .40, gain: .62, seed: 563 },
+  stone: { body: 272, grit: 2100, decay: 42, edge: .52, gain: .65, seed: 419 },
+  copper: { body: 365, grit: 2250, decay: 31, edge: .52, gain: .62, seed: 607 },
+  rush: { body: 240, grit: 2550, decay: 32, edge: .88, gain: .48, seed: 431 },
+  nettle: { body: 195, grit: 1850, decay: 38, edge: .82, gain: .47, seed: 971 },
+  'herb-crush': { body: 191, grit: 1050, decay: 27, edge: .55, gain: .31, seed: 769 },
+  'cloth-wrap': { body: 103, grit: 875, decay: 19, edge: .94, gain: .34, seed: 127 },
+  'reed-twist': { body: 227, grit: 1480, decay: 24, edge: .90, gain: .36, seed: 827 },
+  'loot-satchel': { body: 122, grit: 1060, decay: 23, edge: .84, gain: .42, seed: 482 },
+  'bread-tear': { body: 207, grit: 1180, decay: 38, edge: .84, gain: .33, seed: 738 },
+  'roast-sizzle': { body: 163, grit: 1130, decay: 20, edge: .95, gain: .33, seed: 452 },
+  'roast-bite': { body: 134, grit: 850, decay: 27, edge: .59, gain: .26, seed: 254 },
+  'door-latch': { body: 340, grit: 1360, decay: 57, edge: .60, gain: .42, seed: 553 },
+  'door-board': { body: 99, grit: 720, decay: 26, edge: .28, gain: .52, seed: 861 },
+  'hammer-wood': { body: 166, grit: 1340, decay: 43, edge: .29, gain: .60, seed: 743 },
+  'hammer-stone': { body: 238, grit: 1690, decay: 48, edge: .44, gain: .52, seed: 653 },
+  'rope-pull': { body: 119, grit: 1180, decay: 24, edge: .65, gain: .33, seed: 911 },
+};
+
+export function gatherContactSound(material, rate) {
+  const profile = contactSounds[material];
+  if (!profile) return null;
+  const { body, grit, decay, edge, gain, seed } = profile;
+  const samples = new Float32Array(Math.ceil(rate * .18));
+  const smoothing = 1 - Math.exp(-2 * Math.PI * grit / rate);
+  let noise = seed, texture = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    noise = (Math.imul(noise, 1664525) + 1013904223) >>> 0;
+    texture += (noise / 2147483648 - 1 - texture) * smoothing;
+    const envelope = Math.min(1, t / .004, (.18 - t) / .03) * Math.exp(-t * decay);
+    const resonance = Math.sin(2 * Math.PI * body * t) + .26 * Math.sin(2 * Math.PI * body * 2.39 * t);
+    samples[i] = envelope * gain * (edge * texture + (1 - edge) * resonance * .64);
+  }
+  return samples;
+}
+
 // Layer short wood fibers, leaf and soil texture, and a round low body with no sharp treble.
 export function woodcutSound(kind, rate) {
   const fall = kind === 'tree-fall';

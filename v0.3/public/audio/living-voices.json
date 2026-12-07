@@ -342,6 +342,938 @@
         "style": 0.08,
         "use_speaker_boost": true
       }
+    },
+    {
+      "actor": "wayfarer",
+      "cue": "loaf-received",
+      "clip": "vale-wayfarer-loaf-received",
+      "file": "voices/vale-wayfarer-loaf-received.m4a",
+      "text": "Merrit’s loaf was still warm in the cloth. Doesn’t fix the roof the flood took, but it gets a body through the afternoon.",
+      "voice": "Eric",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 7.0,
+      "sourceSha256": "f09c1f00f963b12c0119b38e6a7361bf866085c474654370d3e5e62152a13d34",
+      "releaseSha256": "f63d2291e187cf20f0ce60ed5a95114245f7d10f2029d26ca9c15e38f335025f",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "wayfarer",
+      "cue": "loaf-missed",
+      "clip": "vale-wayfarer-loaf-missed",
+      "file": "voices/vale-wayfarer-loaf-missed.m4a",
+      "text": "I came away without a loaf. I’ll mend two baskets by the fire and try again tomorrow.",
+      "voice": "Eric",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 4.6,
+      "sourceSha256": "900928ac616836e0a037ecbbd47edf254b62e4b26b6584eba11451614e8b07a1",
+      "releaseSha256": "81344424922586507da85f3aa15d9f6ca66d37a2087990e856293d62e3ed6b49",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "trader",
+      "cue": "trade-held",
+      "clip": "vale-trader-trade-held",
+      "file": "voices/vale-trader-trade-held.m4a",
+      "text": "I’m holding trade until the complaint is dealt with. You’ll find the record on the Westbank notice board.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 5.9,
+      "sourceSha256": "04fc9ccd9a0217f3d11e7a139832d6cecec179e850ced256e8f5a20fb1e7af9c",
+      "releaseSha256": "a91ce708837245e02f1c86a7d906e0033159bb194e2ea4e3742c3831d56b3caf",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "trader",
+      "cue": "setting-up",
+      "clip": "vale-trader-setting-up",
+      "file": "voices/vale-trader-setting-up.m4a",
+      "text": "Meet me at the counter. I need a moment to open the stall.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.3,
+      "sourceSha256": "3cd7f9c2ad0f50f6b9446c9327c7b7b846af5bfe0b63cb8dffbbdefebf3c5abd",
+      "releaseSha256": "fa62892953274ed3ab4a67253bbb7c26b91bde7e6a961d4c328c42d3bd7937a9",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "child",
+      "cue": "house-loaf",
+      "clip": "vale-child-house-loaf",
+      "file": "voices/vale-child-house-loaf.m4a",
+      "text": "I got the house loaf! Don’t bump my elbow. I might drop the crust.",
+      "voice": "Laura",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.7,
+      "sourceSha256": "38f31c9b09964866cf872612eb8a6c8fbd1d52b5438bf760f050a5d74ec61fce",
+      "releaseSha256": "c756104b18a73e0514909310b0915e3c645b2d03687b9d89d995289647235ec3",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "herbalist",
+      "cue": "fever",
+      "clip": "vale-herbalist-fever",
+      "file": "voices/vale-herbalist-fever.m4a",
+      "text": "Just a river chill. Stay back a pace so you don’t take it with you. Mint leaves are drying on the rack if you need them.",
+      "voice": "Alice",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 6.6,
+      "sourceSha256": "c2e1b184bc035160b6f892df4800cc353f2917aeb8e436742127d3522c1c62ee",
+      "releaseSha256": "463c2f3bd7bbf32ceaa483f842b3246a39f4e4f60648a37f3860c27289503d08",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "pilgrim",
+      "cue": "false-toll",
+      "clip": "vale-pilgrim-false-toll",
+      "file": "voices/vale-pilgrim-false-toll.m4a",
+      "text": "That road hawker took a penny for a ferry fee nobody wrote down. Still, cheaper than turning back hungry.",
+      "voice": "Brian",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 5.9,
+      "sourceSha256": "02593b73fd6e2be03ce3150012dd7888b048ad7fd2611976944a8bfc2ee79cb7",
+      "releaseSha256": "1e6c4c59d38ec3dc660faf3944e7c1b00dfe88144e1d3c60ebbad1c14c14f4ea",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "hunter",
+      "cue": "hearth",
+      "clip": "vale-hunter-hearth",
+      "file": "voices/vale-hunter-hearth.m4a",
+      "text": "Feet off the wet moss at last. Ruth keeps a steadier fire than half the inns on the salt road.",
+      "voice": "George",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 6.3,
+      "sourceSha256": "9537a31cbd890336d37217cb2841805300a55ac82c59ff45e3b72ab7172b0b74",
+      "releaseSha256": "d44d2758b9dae41019b299505ead0ad62693f37971d0542a3ab5f6e9a2866497",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "wayfarer",
+      "cue": "exchange-loaf-thanks",
+      "clip": "vale-wayfarer-exchange-loaf-thanks",
+      "file": "voices/vale-wayfarer-exchange-loaf-thanks.m4a",
+      "text": "I’ll bring the linen back, Nella. Thank you.",
+      "voice": "Eric",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 1.997,
+      "sourceSha256": "cc7f4102075f05cc38ebf2cd075d7df45f9ad16d4c303032b74220f7c0e332ad",
+      "releaseSha256": "fff393835a424917d75f8d195296694f03d3fd4e4b1c31b64cd1e89cad35f80d",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-loaf-answer",
+      "clip": "vale-trader-exchange-loaf-answer",
+      "file": "voices/vale-trader-exchange-loaf-answer.m4a",
+      "text": "Take your time, Ruth. The cloth can wait.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.09,
+      "sourceSha256": "96c0271ea900e0ff1e2f3e33f055cf2e56ca7e854af79c76a1db44af6892d6d3",
+      "releaseSha256": "ef10db95bd67c1fd86405b9d57850b75b10a719556685acb6f720ec542476142",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "wayfarer",
+      "cue": "exchange-loaf-ask",
+      "clip": "vale-wayfarer-exchange-loaf-ask",
+      "file": "voices/vale-wayfarer-exchange-loaf-ask.m4a",
+      "text": "Merrit said there might be a spare loaf?",
+      "voice": "Eric",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 1.997,
+      "sourceSha256": "f82a3a1e9b9172ccac1c67f9d7f94c420b9f51d0266658c10476e529d3c3fc36",
+      "releaseSha256": "66b1477ea21de3770a441c51da7d0f948436e547575e9b2c7185d86846d660cd",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-loaf-wait",
+      "clip": "vale-trader-exchange-loaf-wait",
+      "file": "voices/vale-trader-exchange-loaf-wait.m4a",
+      "text": "On the linen. Wait here and I’ll pass it over.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.554,
+      "sourceSha256": "c1bb172b4c300ce6193c3ad1dde1dd4d27e4ac303aecff5044347ee1e708cddd",
+      "releaseSha256": "c020cd4448756742f2a29503660a55ea472125305aa9f96da72ad3afb1c424e3",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "hunter",
+      "cue": "exchange-catch",
+      "clip": "vale-hunter-exchange-catch",
+      "file": "voices/vale-hunter-exchange-catch.m4a",
+      "text": "That’s the last of today’s catch, Nella.",
+      "voice": "George",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.229,
+      "sourceSha256": "18bde8c38a7659937b0aa2e0ce5ae47855a2bd3feccbab2d701c2c12a5529ec1",
+      "releaseSha256": "d0aceada02786a20d9a2f0a4b04fdc32627699fd27a08c404793ea0ff2e84fc2",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-catch-answer",
+      "clip": "vale-trader-exchange-catch-answer",
+      "file": "voices/vale-trader-exchange-catch-answer.m4a",
+      "text": "I’ll hang them in the shade. Your pennies are in the tin.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.926,
+      "sourceSha256": "ba66225d416d0bda6eaf9e895a1fd5c017e4f6060be613a9b947dc4e064c2706",
+      "releaseSha256": "e0c041cd7934ece82f5132dfc903a8f01663d82db207d2a2fc3b814d51007c63",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "weaver",
+      "cue": "exchange-supper",
+      "clip": "vale-weaver-exchange-supper",
+      "file": "voices/vale-weaver-exchange-supper.m4a",
+      "text": "That’ll make stew enough for both of us.",
+      "voice": "Charlotte",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.043,
+      "sourceSha256": "cb47a12b61b6d329c1cea8ddb823d0552c68e91d05baad4f2983163cd87cc171",
+      "releaseSha256": "66a20f6633b6b6b9f66d8a680662c13bb41eab062271a9739fe3f63b182e7ef8",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-supper-answer",
+      "clip": "vale-trader-exchange-supper-answer",
+      "file": "voices/vale-trader-exchange-supper-answer.m4a",
+      "text": "Wrap it in this, Siva. It’s a long walk to the loom.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.2,
+      "sourceSha256": "28b7f6f64ce376474e3a601f3ce6fcf11ea17f03aeafaf2cd7d6a91cd1f2c60b",
+      "releaseSha256": "0f8f82f3c6bc07865defc8df31e84acf7811e3baf72ffd537ec55200aa5ec0e6",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "child",
+      "cue": "exchange-loaf",
+      "clip": "vale-child-exchange-loaf",
+      "file": "voices/vale-child-exchange-loaf.m4a",
+      "text": "I’ve got the house loaf!",
+      "voice": "Laura",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 1.347,
+      "sourceSha256": "85f38137fdc56d1b4c2c91e3bb8868485434ef8f4e6c107736cf432b84a06004",
+      "releaseSha256": "5a6205095cd7081261b1cb0e90e8354e5e98f94aed457107e4e3ebc6c89c266a",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-house-loaf-answer",
+      "clip": "vale-trader-exchange-house-loaf-answer",
+      "file": "voices/vale-trader-exchange-house-loaf-answer.m4a",
+      "text": "Don’t eat the crust before you clear the lane, Pip.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.833,
+      "sourceSha256": "93b3ccaeb4ae71e5bc63381c84d70aec58edd0dbf233610062fad472c90b8d49",
+      "releaseSha256": "98c6f5b3995dc3b9370a9fd430cb2a215d5b98ecb95c50620771dc61fb6ddc02",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "baker",
+      "cue": "exchange-bread-check",
+      "clip": "vale-baker-exchange-bread-check",
+      "file": "voices/vale-baker-exchange-bread-check.m4a",
+      "text": "How’s the bread holding up this morning?",
+      "voice": "Matilda",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.043,
+      "sourceSha256": "f8a7a6210829838a321e52c2735054b13396a82d94d3bcc0ab50388562a5a91b",
+      "releaseSha256": "d3f481948d04052d6cd3b41aac3689ba402457619afa1b2cc8d2cef65d166c8b",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-bread-stock-answer",
+      "clip": "vale-trader-exchange-bread-stock-answer",
+      "file": "voices/vale-trader-exchange-bread-stock-answer.m4a",
+      "text": "I’ll tell you before the tray’s bare. The wood bin’s the worry.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.4,
+      "sourceSha256": "082d15c18bfca70428b27940c72b6a4c12af5b2b5362f6921d9ae8d0f1ba748e",
+      "releaseSha256": "95bee394288b5aca4fb21b9c6b191d6598df6de0a15d151a17de60d61122e75d",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "baker",
+      "cue": "exchange-bread-hot",
+      "clip": "vale-baker-exchange-bread-hot",
+      "file": "voices/vale-baker-exchange-bread-hot.m4a",
+      "text": "Mind the top loaf, Nella. It’s still hot.",
+      "voice": "Matilda",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.461,
+      "sourceSha256": "dc4f8664eae73717834cb25fb8322117d81f84f1f215e3e132a46b9fc2e39335",
+      "releaseSha256": "62b5d3e752ccb58f694a13a0c818d8af9cad472904fcd5ce01868f379205de5f",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-bread-hot-answer",
+      "clip": "vale-trader-exchange-bread-hot-answer",
+      "file": "voices/vale-trader-exchange-bread-hot-answer.m4a",
+      "text": "I’ll lay it flat. Save me a corner of the cloth for the next batch.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.8,
+      "sourceSha256": "75a1fd01bf448c4d441e8025addf8ff3d81cba6a7812cb57952524336364d9d3",
+      "releaseSha256": "27086e83f0dcc440baa4707d5664da2968ed07829d34e0c3e863f91a6a745d4c",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "hunter",
+      "cue": "exchange-catch-wait",
+      "clip": "vale-hunter-exchange-catch-wait",
+      "file": "voices/vale-hunter-exchange-catch-wait.m4a",
+      "text": "I can hold these a little longer.",
+      "voice": "George",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 1.765,
+      "sourceSha256": "240b5bcf24a08b241da737ad9132f36d17a7081e323c23304137283667de65e7",
+      "releaseSha256": "83e069d7a5c9d54e062db7226edb9ec32eba14bdd2baf641f93a346f4a179cf4",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-catch-room",
+      "clip": "vale-trader-exchange-catch-room",
+      "file": "voices/vale-trader-exchange-catch-room.m4a",
+      "text": "Wait till the space beside the hooks clears, Sorel.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.74,
+      "sourceSha256": "be3f6a9eff64f1fe34b7049c88a7ed2c5532241e672e8fc54c760ffbe18bcd69",
+      "releaseSha256": "4b49fa2dc2b045871d74f5b2559f0176fc6c3c03ab9b534860d9f76f89f69106",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "herbalist",
+      "cue": "exchange-mint-delivery",
+      "clip": "vale-herbalist-exchange-mint-delivery",
+      "file": "voices/vale-herbalist-exchange-mint-delivery.m4a",
+      "text": "The mint’s tied apart from the yarrow.",
+      "voice": "Alice",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.229,
+      "sourceSha256": "56c8124ef44179682744b2e400ecf09866c37ca1fff171d9c9bad73bcbf8e791",
+      "releaseSha256": "9f371abd86320d88e4c0b632597e66cad3411e038367bc272ad1882be9d16f92",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-mint-answer",
+      "clip": "vale-trader-exchange-mint-answer",
+      "file": "voices/vale-trader-exchange-mint-answer.m4a",
+      "text": "Good. Last time I took the yarrow home by mistake.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.3,
+      "sourceSha256": "ac07a289c8f215c87ad952bddd08f7bf7d18cc52d428e5e34a4e295c81b0f7fe",
+      "releaseSha256": "bcf1855fa7739730ac25f2923ae6eb9588d707b3005d59f70f5d3b586813b18c",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "weaver",
+      "cue": "exchange-supper-ask",
+      "clip": "vale-weaver-exchange-supper-ask",
+      "file": "voices/vale-weaver-exchange-supper-ask.m4a",
+      "text": "Can you take a bolt in exchange for supper?",
+      "voice": "Charlotte",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.322,
+      "sourceSha256": "106f6e71bcc97236bfe3de5f0ceb6894fbb70a043dd2584a14d5053d181363d8",
+      "releaseSha256": "c7e69096b3936b08d07304edbec7311e493148c6cec1182e174ef9508eeca696",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-supper-check",
+      "clip": "vale-trader-exchange-supper-check",
+      "file": "voices/vale-trader-exchange-supper-check.m4a",
+      "text": "Let me check what’s left on the hook first.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.09,
+      "sourceSha256": "3f78fbff31454196aef8f41d45f75781d97caab2c2443c86eadb4373f9d9d77f",
+      "releaseSha256": "0e0c74adf8a4509e98018471dc8088edd6b64cf1c8ae0008f0e622a4d1809a25",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "pilgrim",
+      "cue": "exchange-road-loaf-ask",
+      "clip": "vale-pilgrim-exchange-road-loaf-ask",
+      "file": "voices/vale-pilgrim-exchange-road-loaf-ask.m4a",
+      "text": "Have you a loaf for the road?",
+      "voice": "Brian",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 1.533,
+      "sourceSha256": "8005034598b8ce49bd43f08d7a40e8150b43f249c8c3689578cbec456d5ded5f",
+      "releaseSha256": "bbedf8fb9d0fbf854f0572eab19f30830751194114ad33b5e7ae1a6f4de76fd3",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-road-loaf-check",
+      "clip": "vale-trader-exchange-road-loaf-check",
+      "file": "voices/vale-trader-exchange-road-loaf-check.m4a",
+      "text": "Let me see what’s left on the tray.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 1.858,
+      "sourceSha256": "0eb8badd71dbdb7235dcbfadc2ebfd2c18841177d2255046804c8d5a15fe8349",
+      "releaseSha256": "b241700a00c876ed2e1623a087130bd44903e9d310c8725debc7825ac36633dc",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "pilgrim",
+      "cue": "exchange-shrine-loaf",
+      "clip": "vale-pilgrim-exchange-shrine-loaf",
+      "file": "voices/vale-pilgrim-exchange-shrine-loaf.m4a",
+      "text": "Thank you. I’ll eat it at the shrine.",
+      "voice": "Brian",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 1.997,
+      "sourceSha256": "7e2a93d05366f73dcf79d5a49366c1fa802474eaba57fccaaeb90523626e5509",
+      "releaseSha256": "5966bc8afeeed0fa314c2bae16e6228038dc9d497da543251a454185caf9e2a1",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-shrine-mud",
+      "clip": "vale-trader-exchange-shrine-mud",
+      "file": "voices/vale-trader-exchange-shrine-mud.m4a",
+      "text": "Mind the mud by the shrine grove, friend.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.368,
+      "sourceSha256": "ce9eb4fa772c807a631563400a0cbbe6605ebf76943a566ffbd4c9cfbefa2ca7",
+      "releaseSha256": "7163c49fe2e3145f05f714dbc1f547acdf11cdd0b91230839d92d39c835ae59e",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-shrine-planks",
+      "clip": "vale-trader-exchange-shrine-planks",
+      "file": "voices/vale-trader-exchange-shrine-planks.m4a",
+      "text": "Safe crossing over the new planks, Tavian.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.322,
+      "sourceSha256": "089774d6903155056f63a5d7395adfc64fa57c31a0d4e3a63eb4252b0e689118",
+      "releaseSha256": "3ca3ef8b1e4d0719b0fb7d71bd2c55ca4640812b57a08c427c8b2f57be1319fe",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "child",
+      "cue": "exchange-house-loaf-ask",
+      "clip": "vale-child-exchange-house-loaf-ask",
+      "file": "voices/vale-child-exchange-house-loaf-ask.m4a",
+      "text": "Merrit sent me to ask about the house loaf.",
+      "voice": "Laura",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.183,
+      "sourceSha256": "b4e5b92c6361075354491b6ab70fa6bd092570999f0e7f6d5ec14a78c87482a9",
+      "releaseSha256": "5cca5dec3efbbbc4b3b15da084a683cf1fb134b14cf19de797bfb2a8223af950",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-house-loaf-wait",
+      "clip": "vale-trader-exchange-house-loaf-wait",
+      "file": "voices/vale-trader-exchange-house-loaf-wait.m4a",
+      "text": "Wait here a moment, Pip.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 1.3,
+      "sourceSha256": "a6d0e96ac04b4a2990731ab1dace8746207223682726696ef91d1e2c483dc440",
+      "releaseSha256": "e09c97bc9760df518daf040c71d074868a013f4440509e9322c650dc109bbba3",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "wayfarer",
+      "cue": "exchange-spare-loaf-ask",
+      "clip": "vale-wayfarer-exchange-spare-loaf-ask",
+      "file": "voices/vale-wayfarer-exchange-spare-loaf-ask.m4a",
+      "text": "Did Merrit have a loaf to spare today?",
+      "voice": "Eric",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.043,
+      "sourceSha256": "ac444968c0a469d050cfac285555af1b6a9c0d052b75173fa81737c6c22851d0",
+      "releaseSha256": "7a5871ffb6a21d23b645d0c722c816ad3845363dc607073ab14f78f82ac93229",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "trader",
+      "cue": "exchange-spare-loaf-empty",
+      "clip": "vale-trader-exchange-spare-loaf-empty",
+      "file": "voices/vale-trader-exchange-spare-loaf-empty.m4a",
+      "text": "There’s nothing set aside, Ruth. Try the oven again tomorrow.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.2,
+      "sourceSha256": "2802bde7b05188ccb8e1fb659ff6acc7a68bda5a3fd6adf62467b44de94f5a53",
+      "releaseSha256": "4db39dbedd8248fd5ae6d5175714fd4b74e113a29e66ec84678e4ff4fa121f25",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "landlord",
+      "cue": "exchange-lease-tally",
+      "clip": "vale-landlord-exchange-lease-tally",
+      "file": "voices/vale-landlord-exchange-lease-tally.m4a",
+      "text": "Flue’s drawing clean today, Merrit. Lease tally’s up to date.",
+      "voice": "Chris",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.5,
+      "sourceSha256": "41b633ea4255565a0ad9ed50201be285112ebdf0d6886a1b40d4a9c1dafabc32",
+      "releaseSha256": "016c37ee71969c559b43a120a12bbf3eb36f70462365e42179745267da6bba3a",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "baker",
+      "cue": "exchange-lease-paid",
+      "clip": "vale-baker-exchange-lease-paid",
+      "file": "voices/vale-baker-exchange-lease-paid.m4a",
+      "text": "Two pennies on the stone, Idris. Now let me turn the dough.",
+      "voice": "Matilda",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.4,
+      "sourceSha256": "b403190705bd97ffa55462ab9532800111ae8e9445bca69dd7b7c9f0eb1310af",
+      "releaseSha256": "81151dcd511e7404be271ae6fe823d5a86bb1d0bc8047528166807b897c00142",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "baker",
+      "cue": "exchange-cold-ash",
+      "clip": "vale-baker-exchange-cold-ash",
+      "file": "voices/vale-baker-exchange-cold-ash.m4a",
+      "text": "Sweep the cold ash into Anwen’s pail, Pip—not my boots.",
+      "voice": "Matilda",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.6,
+      "sourceSha256": "f836915ec9fb9056aad1df6502f432449f57f11f13edced81bf805903b02abb7",
+      "releaseSha256": "fb3c43765e9bbb01aed8fce542da875ffd3414307c393cb747fee306fc089273",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "child",
+      "cue": "exchange-flour-boots",
+      "clip": "vale-child-exchange-flour-boots",
+      "file": "voices/vale-child-exchange-flour-boots.m4a",
+      "text": "Your boots were already flour-white, Merrit!",
+      "voice": "Laura",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.461,
+      "sourceSha256": "0e8a1e62b4b75cdba42659c27008ec3063783da4b8a304f70220f49bce724084",
+      "releaseSha256": "199944ff7d64f1c089300f9b6b7da31e15c8a2e801dcc67f6e284cf548406efb",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "baker",
+      "cue": "exchange-bell-list",
+      "clip": "vale-baker-exchange-bell-list",
+      "file": "voices/vale-baker-exchange-bell-list.m4a",
+      "text": "You’ve got the whole list, Pip. Take your time.",
+      "voice": "Matilda",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.601,
+      "sourceSha256": "522f7f632be61a9fdcd5fe6de1ee7b63b006695929a1dfbfc927f8dcf54c5e80",
+      "releaseSha256": "a440f82e112d5192bd0e9cd6ffc5609de3745731d24b4a3a1a9bfd73e39ad530",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "child",
+      "cue": "exchange-bell-names",
+      "clip": "vale-child-exchange-bell-names",
+      "file": "voices/vale-child-exchange-bell-names.m4a",
+      "text": "I left a line at the bottom. We don’t know everyone’s name yet.",
+      "voice": "Laura",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.3,
+      "sourceSha256": "ec005c63e66b4b2a7eaafea6e0e7523b4b6b0c6d2ec763576d31fd0817dc6e6e",
+      "releaseSha256": "7bc7ad6e90bbf1ed58afdda6517dc475ff7b91bc353701dd5926bdc00bb0fbd6",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "pilgrim",
+      "cue": "exchange-shrine-vow",
+      "clip": "vale-pilgrim-exchange-shrine-vow",
+      "file": "voices/vale-pilgrim-exchange-shrine-vow.m4a",
+      "text": "The stone feels steadier here under the trees, Mira.",
+      "voice": "Brian",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.694,
+      "sourceSha256": "e65d16f028f4df13fb4c0a82874b33b190ddcbd751cc27c4a710524158c3b544",
+      "releaseSha256": "a471456fa07aec2f498dfd10f2400485811026b1a450d2363b088a362040dfab",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "priest",
+      "cue": "exchange-shrine-quiet",
+      "clip": "vale-priest-exchange-shrine-quiet",
+      "file": "voices/vale-priest-exchange-shrine-quiet.m4a",
+      "text": "Quiet ground holds a vow better than market noise.",
+      "voice": "Adam",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.5,
+      "sourceSha256": "451fd2d2e6df7cb1abd50ce6516d4dceb70ebcb59db08f2179767a8e36ee3621",
+      "releaseSha256": "cb060d03efd51cb91cc1d7654e8fa663c169e7669a292b91daa4a942a9b3c3d4",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "hunter",
+      "cue": "exchange-hearth-wind",
+      "clip": "vale-hunter-exchange-hearth-wind",
+      "file": "voices/vale-hunter-exchange-hearth-wind.m4a",
+      "text": "Good fire tonight, Ruth. Wind’s turning off the water.",
+      "voice": "George",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.3,
+      "sourceSha256": "fd30ea386ffc880de80663198d5f3b13ea95eecce2825107cbb28457dd69987a",
+      "releaseSha256": "4d121e594022b50d64a4d916508c45dbc457a7d3f81fb49c6eb12412d5b32076",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
+    },
+    {
+      "actor": "wayfarer",
+      "cue": "exchange-hearth-room",
+      "clip": "vale-wayfarer-exchange-hearth-room",
+      "file": "voices/vale-wayfarer-exchange-hearth-room.m4a",
+      "text": "Pull up the log, Sorel. Plenty of heat for two.",
+      "voice": "Eric",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 2.508,
+      "sourceSha256": "41ad94d1b1b1cd4c60e85679f0013d588157ccd9dcc4b93a079e44ff72721108",
+      "releaseSha256": "eceef9c39d7342996d86e9be8969a8de06a7e8f92d39f27f0406175d9597a23c",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true,
+      "exchange": true
     }
   ]
 }

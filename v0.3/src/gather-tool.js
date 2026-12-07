@@ -1,5 +1,7 @@
 import * as T from 'three';
-import { material } from './models.js';
+import { box, material } from './models.js';
+
+export const hammerTool = 4;
 
 const bladeParts = new Set(['M_Tervain_bronze_aged', 'M_Tervain_steel_blade']);
 const toolAssets = ['field-hatchet', 'field-pickaxe', 'field-sickle'];
@@ -36,6 +38,12 @@ export class GatherTool {
       grip.add(tool);
       return tool;
     });
+    const hammer = new T.Group();
+    box(hammer, 'Wood', 0, .20, 0, .045, .40, .045);
+    box(hammer, 'IronDark', 0, .39, 0, .17, .078, .071);
+    hammer.visible = false;
+    grip.add(hammer);
+    this.models.push(hammer);
   }
 
   show(tool) {

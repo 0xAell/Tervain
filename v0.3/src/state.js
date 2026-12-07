@@ -1,3 +1,5 @@
+export const buildWorkCode = 10;
+
 // Bridge.State packs one numeric snapshot per frame across the WebAssembly boundary.
 export function unpackState(values) {
   const [
@@ -37,6 +39,8 @@ export function unpackState(values) {
     heldResident = -1,
     ownsPaddedCoat = 0,
     paddedCoatEquipped = 0,
+    workSubject = -1,
+    cookingFire = -1,
   ] = values;
   return {
     x,
@@ -75,5 +79,7 @@ export function unpackState(values) {
     heldResident,
     ownsPaddedCoat: !!ownsPaddedCoat,
     paddedCoatEquipped: !!paddedCoatEquipped,
+    workSubject,
+    cookingFire,
   };
 }

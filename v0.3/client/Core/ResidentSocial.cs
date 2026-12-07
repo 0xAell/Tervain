@@ -20,7 +20,10 @@ public sealed record SavedResidents(uint RandomState = 0, SavedResidentSocial[] 
 internal sealed record ResidentSocialView(int Site, string Disposition, int Trust, bool Charmed, string Status,
     bool HasProperty, string Property, string[] Actions, bool KnowsCharmed, int SpellSlots,
     double CharmExpiresInHours, double RecoveryInHours, bool Assaulted, bool ClaimExposed, double ClaimVerifyInHours,
-    bool WitnessedAssault, bool CrossingOpen, string ViolenceMemory, bool WitnessedKilling);
+    bool WitnessedAssault, bool CrossingOpen, string ViolenceMemory, bool WitnessedKilling, bool TheftUnsettled,
+    ResidentCheckPreview[] Checks);
+
+internal sealed record ResidentCheckPreview(string Action, string Skill, int? Modifier, bool Advantage = false, int SpellSlots = 0);
 
 internal sealed record ResidentSocialResult(string Code, ResidentSocialView State, SavedResidentRoll Roll = null, bool Close = false);
 
@@ -169,12 +172,28 @@ public sealed partial class Journey
         if (resident == null) return null;
         string disposition = resident.Hostile ? "hostile" : resident.Charmed || resident.Trust >= 2 ? "friendly" :
             resident.Trust < 0 ? "wary" : "neutral";
+        var actions = ResidentOptions(resident).ToArray();
+        var checks = actions.Select(action => PreviewResidentCheck(resident, action)).Where(check => check != null).ToArray();
         return new(resident.Site, disposition, resident.Trust, resident.Charmed, resident.Condition, resident.HasProperty,
-            resident.Property, ResidentOptions(resident).ToArray(), resident.KnowsCharmed, SharedSpellSlots,
+            resident.Property, actions, resident.KnowsCharmed, SharedSpellSlots,
             Math.Max(0, resident.CharmUntil - ResidentTimeHours), Math.Max(0, resident.RecoverAt - ResidentTimeHours),
             resident.Assaulted, resident.ClaimExposed, Math.Max(0, resident.VerifyClaimAt - ResidentTimeHours),
-            resident.WitnessedAssault, Bell, resident.ViolenceMemory, resident.WitnessedOutcome == KillingWitnessed);
+            resident.WitnessedAssault, Bell, resident.ViolenceMemory, resident.WitnessedOutcome == KillingWitnessed,
+            TheftComplaint(resident.Site) is { Settled: false }, checks);
     }
+
+    ResidentCheckPreview PreviewResidentCheck(ResidentState resident, string action) => action switch
+    {
+        "check" when resident.Rolls.TryGetValue(action, out var prior) => new(action, prior.Skill, prior.Modifier, prior.OtherRoll.HasValue),
+        "check" when resident.Site == 6 => new(action, "Insight", talkChecks.ContainsKey(resident.Site) ? 1 : 2),
+        "check" or "persuade" => new(action, "Persuasion", SocialPersuasion, resident.Charmed),
+        "deceive" => new(action, "Deception", SocialDeception, resident.Charmed),
+        "flirt" when resident.Trust is 0 or 1 => new(action, "Persuasion", SocialPersuasion),
+        "steal" => new(action, "Sleight of Hand", SocialSleightOfHand),
+        "grapple" => new(action, "Athletics", GripAthletics),
+        "charm" => new(action, "Wisdom save", null, SpellSlots: 1),
+        _ => null,
+    };
 
     public string ReadResidentSocial(int site)
     {
@@ -269,6 +288,7 @@ public sealed partial class Journey
                 EndResidentCharm(resident);
                 if (!steal.Success)
                 {
+                    resident.Apologized = false;
                     resident.Trust = Math.Max(-4, Math.Min(-2, resident.Trust - 2));
                     ScheduleWestbankReport(WestbankTheft, site, site);
                     return Reply("theft-caught", steal);
@@ -286,6 +306,11 @@ public sealed partial class Journey
                 return Reply(underThreat ? "property-returned-under-threat" : "property-returned");
             case "apologize":
                 resident.Apologized = true;
+                if (TheftComplaint(site) is { Settled: false })
+                {
+                    Changed();
+                    return Reply("apology-heard");
+                }
                 if (TheftComplaint(site) != null) RepairTrustAfterTheft(resident);
                 else ChangeResidentTrust(resident, 1);
                 Dirty = true;

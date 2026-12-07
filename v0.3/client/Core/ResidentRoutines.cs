@@ -11,7 +11,7 @@ public sealed partial class Journey
 {
     const double OpeningHour = 7.55;
     const double HoursPerSecond = 1d / 60d;
-    const double LongRestHours = 8;
+    const double ShortRestHours = 1, LongRestHours = 8;
     const int MaxRestHitDice = 1;
     const int RestDieSides = 8;
     const int RestConstitution = DndEncounter.PlayerMaxHp - RestDieSides;
@@ -74,6 +74,8 @@ public sealed partial class Journey
         var social = SocialResident(site);
         if (social == null) return 0;
         if (ResidentWillReport(site)) return ReportToWestbankPlan;
+        if (social.ViolenceMemory != null)
+            return ResidentNeedsShelter(site) ? 1 : 0;
         if (social.Hostile) return 1;
         if (site == 5 && social.VerifyClaimAt > ResidentTimeHours) return 2;
         if (site == 5 && hour is >= 7 and < 11 && social.Rolls.TryGetValue("persuade", out var help) && help.Success)
@@ -88,6 +90,20 @@ public sealed partial class Journey
         }
         return 0;
     }
+
+    bool ResidentNeedsShelter(int site)
+    {
+        if (SocialResident(site).ViolenceMemory == null) return false;
+        if (CombatLocked || !ResidentHasReturnedToWork(site)) return true;
+        if (IsIndoors) return false;
+        var stops = Schedule(site);
+        var stop = stops[ScheduledStop(stops, ResidentTimeHours % 24)];
+        var workplace = Bell && stop.AfterBell.HasValue ? stop.AfterBell.Value : stop.Position;
+        return TravelerThreatens(ResidentPosition(site)) || TravelerThreatens(workplace);
+    }
+
+    bool TravelerThreatens(Vector2 place) => Vector2.DistanceSquared(Player, place) < 9f &&
+        Vale.CombatLineOfSight(place, Player, Built, Blocks);
 
     static Vector2 PlanPosition(int plan, int site, Vector2 ordinary) => plan switch
     {
@@ -155,7 +171,7 @@ public sealed partial class Journey
         if (resident.FlightUntil > ResidentTimeHours) return resident.Moving ? "Running for shelter" : "Keeping clear of you";
         if (resident.Plan == ReportToWestbankPlan && ResidentWillReport(site))
             return resident.Moving ? "Carrying a complaint to the notice board" : "Putting a complaint in writing";
-        if (SocialResident(site).ViolenceMemory != null)
+        if (ResidentNeedsShelter(site))
             return resident.Moving ? "Getting to shelter" : "Keeping away from you";
         var stops = Schedule(site);
         int active = resident.Stop >= 0 ? resident.Stop : ScheduledStop(stops, ResidentTimeHours % 24);
@@ -182,9 +198,11 @@ public sealed partial class Journey
         return stops[active].Activity;
     }
 
-    public string ResidentClockLabel()
+    public string ResidentClockLabel() => ClockLabel(ResidentTimeHours);
+
+    static string ClockLabel(double hours)
     {
-        int minutes = (int)(ResidentTimeHours * 60);
+        int minutes = (int)(hours * 60);
         return $"Day {1 + minutes / 1440} · {minutes % 1440 / 60:00}:{minutes % 60:00}";
     }
 
@@ -199,10 +217,14 @@ public sealed partial class Journey
 
     internal void AdvanceResidentCombatClock() => UpdateResidentClock(6d / 3600d);
 
-    public void TickConversation(float dt, int site)
+    public bool TickConversation(float dt, int site)
     {
-        if (!IsResident(site)) return;
-        Tick(dt, 0, 0, false, site);
+        var resident = SocialResident(site);
+        bool CanContinue() => resident != null && !IsIndoors && !CombatLocked &&
+            resident.Condition == "well" && ResidentInReach(resident, "check");
+
+        Tick(dt, 0, 0, false, CanContinue() ? site : -1);
+        return CanContinue();
     }
 
     void TickResidents(float dt, int heldSite = -1, bool onlyRetreat = false, bool notifyReports = true)
@@ -219,7 +241,7 @@ public sealed partial class Journey
             }
             if (!onlyRetreat) FileWestbankReports(resident.Site, notifyReports && heldSite < 0);
             resident.Moving = false;
-            bool retreating = SocialResident(resident.Site).ViolenceMemory != null;
+            bool retreating = ResidentNeedsShelter(resident.Site);
             if (ResidentCondition(resident.Site) != "well" || onlyRetreat && (!retreating || resident.Site == heldSite)) continue;
             bool fleeing = ResolveFlight(resident);
             if (resident.Site == heldSite && (!retreating && !ResidentWillReport(resident.Site) || onlyRetreat) ||
@@ -348,6 +370,7 @@ public sealed partial class Journey
 
     void AdvanceWorldTime(double hours)
     {
+        AdvanceLivingVale();
         // Residents still have to reach their destinations during the skipped hours.
         double until = ResidentTimeHours + hours;
         while (until - ResidentTimeHours > 1e-6)
@@ -357,12 +380,65 @@ public sealed partial class Journey
             TickResidents(seconds, notifyReports: false);
         }
         ResidentTimeHours = until;
+        AdvanceLivingVale(timeSkipped: true);
+        if (marketArrivals != null) marketArrivals = [];
     }
 
-    bool CanRestInShelter() => battle == null && HeldResidentSite < 0 && Hp > 0 && (IsIndoors ||
-        structures.Exists(s => !s.Project && s.Recipe.Id == "campfire" && CanUse(s)));
+    public bool HasRestShelter() => IsIndoors ||
+        structures.Exists(s => !s.Project && s.Recipe.Id == "campfire" && CanUse(s));
 
-    public bool CanShortRest() => RestHitDice > 0 && Hp < FateRestHealth() && CanRestInShelter();
+    string ShelterRestBlock(bool shelterAvailable) => battle != null ? "End the encounter before resting." :
+        HeldResidentSite >= 0 ? "Release your hold before resting." :
+        Hp <= 0 ? "You are unable to rest." :
+        !shelterAvailable ? "Find shelter or a campfire before resting." : LodgingRestBlock();
+
+    string LodgingRestBlock()
+    {
+        int ownerSite = CurrentRoom switch { 0 => 5, 1 => 6, _ => -1 };
+        if (ownerSite >= 0)
+        {
+            var owner = SocialResident(ownerSite);
+            if (owner.Hostile && owner.Condition == "well")
+                return $"{ResidentShortName(ownerSite)} will not offer you a place to rest.";
+            if (owner.Condition != "well")
+                return $"Nobody here can give you permission to rest in {ResidentShortName(ownerSite)}’s home.";
+        }
+        if (CurrentRoom == 2 && HasOpenViolenceComplaint)
+            return "The waykeepers are withholding lodging while the violence complaint is open.";
+        return "";
+    }
+
+    public string RestPreview(bool longRest)
+    {
+        int health = FateRestHealth();
+        if (longRest)
+        {
+            string note = FateRestInterrupted ? " · Troubled rest" : "";
+            return $"{LongRestHours} hours · Wake at {health} HP · Restore Hit Die and spell slots{note} · Ends {ClockLabel(ResidentTimeHours + LongRestHours)}";
+        }
+        int missing = Math.Max(0, health - Hp);
+        int minimum = Math.Min(missing, 1 + RestConstitution);
+        int maximum = Math.Min(missing, RestDieSides + RestConstitution);
+        string healing = minimum == maximum ? minimum.ToString() : $"{minimum}–{maximum}";
+        return $"{ShortRestHours} hour · Spend a Hit Die · Recover {healing} HP · Ends {ClockLabel(ResidentTimeHours + ShortRestHours)}";
+    }
+
+    public string ShortRestBlock() => ShortRestBlock(HasRestShelter());
+
+    internal string CampfireRestBlock(int id) =>
+        IsIndoors || GetPlacement(id) is not { Project: false, Recipe.Id: "campfire" }
+            ? "Find a finished campfire."
+            : ShortRestBlock(shelterAvailable: true);
+
+    string ShortRestBlock(bool shelterAvailable)
+    {
+        var shelter = ShelterRestBlock(shelterAvailable);
+        if (shelter != "") return shelter;
+        if (Hp >= FateRestHealth()) return "You have no health to recover with a short rest.";
+        return RestHitDice > 0 ? "" : "No Hit Dice left. A long rest restores your Hit Die.";
+    }
+
+    public bool CanShortRest() => ShortRestBlock() == "";
 
     public bool ShortRest()
     {
@@ -373,13 +449,25 @@ public sealed partial class Journey
         int recovered = Math.Min(FateRestHealth() - Hp, rolled + RestConstitution);
         RestHitDice--;
         Hp += recovered;
-        AdvanceWorldTime(1);
-        Say("rest", $"Short rest · 1 hour. Hit Die {rolled} + {RestConstitution}. Recovered {recovered} HP.");
+        AdvanceWorldTime(ShortRestHours);
+        Say("rest", $"Short rest · 1 hour. Hit Die {rolled} + {RestConstitution}. Recovered {recovered} HP. "
+            + $"Rest ended {ClockLabel(ResidentTimeHours)}.");
         Changed();
         return true;
     }
 
-    public bool CanLongRest() => ResidentTimeHours + LongRestHours - lastLongRest >= 24 && CanRestInShelter();
+    public string LongRestBlock()
+    {
+        var shelter = ShelterRestBlock(HasRestShelter());
+        if (shelter != "") return shelter;
+        double hours = lastLongRest + 24 - LongRestHours - ResidentTimeHours;
+        if (hours <= 0) return "";
+        int minutes = (int)Math.Ceiling(hours * 60);
+        string remaining = minutes >= 60 ? $"{(minutes + 59) / 60} h" : $"{minutes} min";
+        return $"You can begin another long rest in {remaining}. Available {ClockLabel(lastLongRest + 24 - LongRestHours)}.";
+    }
+
+    public bool CanLongRest() => LongRestBlock() == "";
 
     public bool LongRest()
     {
@@ -390,8 +478,9 @@ public sealed partial class Journey
         RestHitDice = MaxRestHitDice;
         SharedSpellSlots = DndEncounter.MaxSpellSlots;
         Hp = FateRestHealth();
-        Say("rest", FateRestInterrupted ? "Long rest · 8 hours. The old hurt still weighs on you."
-            : "Long rest · 8 hours. Health, your Hit Die, and spells restored.");
+        string recovery = FateRestInterrupted ? $"The old hurt still weighs on you. Woke at {Hp} HP."
+            : "Health, your Hit Die, and spells restored.";
+        Say("rest", $"Long rest · 8 hours. {recovery} Rest ended {ClockLabel(ResidentTimeHours)}.");
         Changed();
         return true;
     }

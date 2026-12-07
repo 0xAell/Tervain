@@ -7,14 +7,18 @@ import { PracticalLights, waterLampCount } from './practical-lights.js';
 import { daylight, dressSurface, environment, paintGeometry, pigment } from './art.js';
 import { hexTerrain, WorldView } from './world-view.js';
 import { makeObjectHighlight, makeObjectiveChevron, makeTargetMark } from './target-mark.js';
-import { makeTownDressing, makeTownSite } from './town-scene.js';
+import { fitOvenCoolingTray, makeTownDressing, makeTownSite } from './town-scene.js';
 import { makeCampaignSite } from './campaign-scene.js';
 import { Wading, rippleCount, wadingUniforms } from './wading.js';
 import { CombatEffects } from './combat-effects.js';
 import { LivingCast } from './living-vale.js';
 import { ValeWildlife } from './vale-wildlife.js';
 import { InteriorView } from './interior.js';
-import { GatherTool } from './gather-tool.js';
+import { GatherTool, hammerTool } from './gather-tool.js';
+import { buildWorkCode } from './state.js';
+import { gatherFollowThrough, gatherWorkPhase } from './gather-motion.js';
+import { followCamera, leadCamera } from './camera-follow.js';
+import { footSurface } from './foot-surface.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
@@ -40,6 +44,7 @@ function addContactShadow(target, radius = 0.4) {
   disc.position.y = 0.025;
   disc.scale.setScalar(radius);
   disc.renderOrder = 1;
+  disc.userData.ignorePick = true;
   target.add(disc);
   return disc;
 }
@@ -94,7 +99,7 @@ function fitMasonryFooting(object, core) {
 }
 
 function visibleMeshes(object, target, meshes, targets) {
-  if (!object.visible) return;
+  if (!object.visible || object.userData.ignorePick) return;
   if (object.isMesh) {
     meshes.push(object);
     targets.set(object, target);
@@ -643,9 +648,7 @@ export class ValeScene {
     this.t = 0;
     this.zoom = 1;
     this.bearing = 0.48;
-    this.cameraBearing = this.bearing;
     this.tilt = 0.65;
-    this.cameraTilt = 0.51;
     this.sites = [];
     this.residents = new Map();
     this.residentProxies = new Map();
@@ -686,8 +689,6 @@ export class ValeScene {
     scene.background = new T.Color(environment.sky);
     scene.fog = new T.Fog(environment.mist, 0, 126);
     this.atmosphere = daylight(scene, r);
-    this.bellNight = false;
-    this.bellNightBlend = 0;
     this.lastSolarKey = '';
     this.pennants = [];
     this.stationFires = [];
@@ -695,8 +696,8 @@ export class ValeScene {
     this.ovenFire = null;
     this.shake = 0;
     this.hitPause = 0;
-    this.footStride = 0;
-    this.lastHeroPos = null;
+    this.dustAnchor = V();
+    this.dustSteps = 0;
     const { sun } = this.atmosphere;
     sun.castShadow = true;
     const shadowSize = this.softwareRenderer ? 512 : 2048;
@@ -722,6 +723,11 @@ export class ValeScene {
       return o;
     };
     const clearings = [];
+    const flightObstacles = [];
+    const reserveFlight = object => {
+      const bounds = new T.Box3().setFromObject(object);
+      if (!bounds.isEmpty() && bounds.max.y - bounds.min.y > 1.8) flightObstacles.push(bounds);
+    };
     const reserve = (x, z, radius) => clearings.push({ x, z, radius });
     const hasClearance = (x, z, gap) =>
       clearings.every((site) => (site.x - x) ** 2 + (site.z - z) ** 2 >= (site.radius + gap) ** 2);
@@ -735,9 +741,13 @@ export class ValeScene {
       reserve(x, z, footprint);
       settleScenery(object, core, footprint);
       if (building) fitMasonryFooting(object, core);
+      reserveFlight(object);
       if (dynamicStation) batch(object);
       if (building || slot === 'sign' || litStations.has(slot)) this.lighting.add(object);
-      if (object.userData.ovenFireGroup) this.ovenFire = object.userData.ovenFireGroup;
+      if (object.userData.ovenFireGroup) {
+        this.ovenFire = object.userData.ovenFireGroup;
+        this.ovenLoaves = fitOvenCoolingTray(object);
+      }
       if (dynamicStation) {
         object.traverse((child) => {
           if (child.userData.lightKind === 'fire') this.stationFires.push(child);
@@ -839,7 +849,8 @@ export class ValeScene {
           obj = set(key, x, z, 1, 0, scene);
           if (key === 'bell') fitMasonryFooting(obj, core);
         }
-        const bounds = town?.bounds ?? (i === 4 ? [2, 3.7, 2.1] : [2.3, 1.9, 2.1]);
+        const bounds = town?.bounds ?? (i === 4 ? [2, 3.7, 2.1]
+          : this.residents.has(i) ? [1.02, 1.9, .90] : [2.3, 1.9, 2.1]);
         const proxy = new T.Mesh(new T.BoxGeometry(...bounds));
         proxy.position.set(x, elevation + (town ? bounds[1] * .5 : i === 4 ? 1.75 : .77), z);
         proxy.visible = false;
@@ -848,13 +859,14 @@ export class ValeScene {
         this.pickables.push(proxy);
         if (this.residents.has(i)) this.residentProxies.set(i, proxy);
       }
+      if (!this.residents.has(i)) reserveFlight(obj);
       if (obj.userData.source === 'placeholder') batch(obj);
       if (key === 'bridgeBroken') batch(this.fixed);
       this.sites[i] = obj;
     };
-    const originalSites = ['timber', 'rush', 'bench', 'bridgeBroken', 'bell', 'ferryman', 'reeve'];
+    const originalSites = [null, null, 'bench', 'bridgeBroken', 'bell', 'ferryman', 'reeve'];
     const count = core.SiteCount();
-    for (let i = 0; i < count; i++) makeSite(i, originalSites[i]);
+    for (let i = 2; i < count; i++) makeSite(i, originalSites[i]);
     const petals = new T.IcosahedronGeometry(1, 0),
       flowerRng = core.Dressing(713, 840);
     for (let i = 0; i < 34; i++) {
@@ -881,7 +893,7 @@ export class ValeScene {
     }
     batch(decor);
     this.wind = grass(scene, core, road, hasClearance);
-    this.wildlife = new ValeWildlife(scene, core, { clearings, reduced: this.river.reduced });
+    this.wildlife = new ValeWildlife(scene, core, { clearings, flightObstacles, reduced: this.river.reduced });
     this.livingCast = new LivingCast(scene, core, models, this.residents.values());
     for (const town of this.townSites.values()) {
       if (!town.actor) continue;
@@ -959,18 +971,30 @@ export class ValeScene {
     this.guardPick.userData.guard = true;
     scene.add(this.guardPick);
     const groundAt = (x, z) => this.core.Height(x, z);
-    this.hoverMark = makeTargetMark(scene, groundAt, focusTones.hover, false);
-    this.selectedMark = makeTargetMark(scene, groundAt, focusTones.selected, true);
-    this.nearbyMark = makeTargetMark(scene, groundAt, focusTones.nearby, false);
+    const focusFloor = (x, z) => this.interior ? 0 : groundAt(x, z);
+    this.hoverMark = makeTargetMark(scene, focusFloor, focusTones.hover, false);
+    this.selectedMark = makeTargetMark(scene, focusFloor, focusTones.selected, true);
+    this.nearbyMark = makeTargetMark(scene, focusFloor, focusTones.nearby, false);
     this.nearbyMark.setOpacity(.52);
     this.objectHighlight = makeObjectHighlight(focusTones);
     this.destinationMark = makeTargetMark(scene, groundAt, environment.paper, false);
     this.combatArea = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({
-      color: pigment('Foam'), transparent: true, opacity: 0.36, depthWrite: false,
+      vertexColors: true, transparent: true, opacity: 0.36, depthWrite: false,
     }));
     this.combatArea.visible = false;
     this.combatArea.renderOrder = 2;
     scene.add(this.combatArea);
+    this.combatRoute = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({
+      transparent: true, opacity: .92, depthWrite: false,
+    }));
+    this.combatRoute.visible = false;
+    this.combatRoute.renderOrder = 3;
+    scene.add(this.combatRoute);
+    this.deliveryMarker = new T.LineLoop(new T.BufferGeometry(), new T.LineBasicMaterial({
+      color: environment.gold, transparent: true, opacity: .68, depthWrite: false,
+    }));
+    this.deliveryMarker.visible = false;
+    scene.add(this.deliveryMarker);
     this.marker = makeObjectiveChevron(scene, environment.gold);
     this.warning = new T.Mesh(
       new T.RingGeometry(1.46, 1.61, 48),
@@ -984,9 +1008,26 @@ export class ValeScene {
     this.warning.rotation.x = -Math.PI / 2;
     scene.add(this.warning);
     this.camera = new T.PerspectiveCamera(46, 1, 0.12, 150);
-    this.target = V(-0.25, 1.1, 1.45);
+    this.target = V();
+    this.targetVelocity = V();
+    this.previousCameraGoal = V();
+    this.cameraGoal = V();
+    this.cameraFocus = V();
+    this.cameraLead = V();
+    this.previousCameraHero = V();
+    const silhouette = new T.RingGeometry(.075, .13, 24);
+    this.hiddenTraveler = new T.Mesh(silhouette, new T.MeshBasicMaterial({
+      color: environment.paper, transparent: true, opacity: 0, toneMapped: false,
+      depthTest: false, depthWrite: false,
+    }));
+    this.hiddenTraveler.renderOrder = 10;
+    this.hiddenTraveler.visible = false;
+    scene.add(this.hiddenTraveler);
+    this.travelerSight = { ray: new T.Raycaster(), aim: V(), hits: [], next: 0, blocked: false };
     this.ray = new T.Raycaster();
     this.waterPlane = new T.Plane(V(0, 1, 0));
+    this.deckPlane = new T.Plane(V(0, 1, 0));
+    this.deckPoint = V();
     this.waterPoint = V();
     this.steeringPlane = new T.Plane(V(0, 1, 0));
     this.steeringPoint = V();
@@ -1000,7 +1041,9 @@ export class ValeScene {
   resize() {
     const w = this.canvas.clientWidth || innerWidth,
       h = this.canvas.clientHeight || innerHeight;
-    const pixelRatio = this.softwareRenderer ? Math.min(1, Math.sqrt(170000 / (w * h))) : 1.6;
+    // Keep high-DPR views within a pixel budget without reducing normal desktop resolution.
+    const pixelRatio = this.softwareRenderer ? Math.min(1, Math.sqrt(170000 / (w * h)))
+      : Math.max(1, Math.min(1.6, Math.sqrt(2200000 / (w * h))));
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
@@ -1011,13 +1054,15 @@ export class ValeScene {
     this.clearCombatEffects();
     this.hero.position.set(state.x, state.ground, state.z);
     this.wading.reset(state);
-    this.target.set(state.x, state.ground + 0.72, state.z);
+    this.dustSteps = 0;
+    for (const puff of this.footDust) { puff.age = puff.duration; puff.mesh.visible = false; }
+    this.gatherRecovery = null;
     this.hero.rotation.y = state.facing;
     this.hero.rotation.z = 0;
-    this.cameraRadius = undefined;
-    this.cameraBearing = this.bearing;
-    this.cameraTilt = this.tilt;
-    this.cameraPose(0, true);
+    this.cameraPose(0, true, null, state.ground);
+  }
+  finishGather(tool) {
+    if (tool >= 0) this.gatherRecovery = { tool, remaining: gatherFollowThrough };
   }
   syncRoom(state, playing) {
     const room = playing ? state.room : -1;
@@ -1037,13 +1082,23 @@ export class ValeScene {
       this.outsideCamera = null;
     }
     this.roomId = room;
+    const activeScene = this.interior?.scene ?? this.scene;
+    activeScene.add(this.marker, this.hiddenTraveler);
+    this.marker.visible = this.hiddenTraveler.visible = false;
+    this.hiddenTraveler.material.opacity = 0;
+    this.travelerSight.next = 0;
+    this.travelerSight.blocked = false;
+    this.marker.scale.setScalar(this.interior ? .82 : 1);
+    for (const mark of [this.selectedMark, this.hoverMark, this.nearbyMark]) mark.attach(activeScene);
+    this.updateFocus();
     this.arrive(state);
   }
   setZoom(value) {
     this.zoom = T.MathUtils.clamp(value, .70, this.interior ? 1.55 : 2.50);
   }
-  cameraPose(dt, playing, encounter) {
-    const widthAdjust = this.camera.aspect < 1 ? 1.27 : 1;
+  cameraPose(dt, playing, encounter, ground = 0) {
+    const compact = 1 - T.MathUtils.smoothstep(this.camera.aspect, .72, 1.10);
+    const widthAdjust = 1 + .27 * compact;
     const speaking = playing && this.dialogueFocus;
     const fighting = playing && encounter?.phase === 'active';
     const opponent = this.combatOpponent(encounter);
@@ -1051,39 +1106,47 @@ export class ValeScene {
     let range = playing ? 14.4 : 18.8;
     if (this.interior) range = 8.8;
     if (speaking) range = 9.4;
-    if (fighting) range = Math.max(12.6, separation * (this.camera.aspect < 1 ? 2.55 : 2));
+    if (fighting) range = Math.max(12.6, separation * (2 + .55 * compact));
     // At survey distance, pitch toward the map without adding a second zoom from camera height.
     const overview = playing && !this.interior ? T.MathUtils.smoothstep(this.zoom, 1.35, 2.50) : 0;
     const baseTilt = fighting ? Math.max(this.tilt, .78) : playing ? this.tilt : .51;
     const desiredTilt = Math.max(baseTilt, .34 + 1.20 * overview);
-    const distance = range * this.zoom * widthAdjust * Math.hypot(1, baseTilt) / Math.hypot(1, desiredTilt);
-    this.cameraRadius ??= distance;
-    this.cameraRadius += (distance - this.cameraRadius) * (1 - Math.exp(-10 * dt));
-    this.cameraTilt += (desiredTilt - this.cameraTilt) * (1 - Math.exp(-14 * dt));
-    const rotation = this.bearing - this.cameraBearing;
-    this.cameraBearing +=
-      Math.atan2(Math.sin(rotation), Math.cos(rotation)) * (1 - Math.exp(-18 * dt));
-    const goal = playing
-      ? V(this.hero.position.x, this.hero.position.y + 0.72, this.hero.position.z)
-      : V(-0.25, 1.1, 1.45);
+    const distance = range * this.zoom * widthAdjust * Math.hypot(1, baseTilt);
+    if (dt <= 0) {
+      this.cameraDistance = distance;
+      this.cameraOverview = overview;
+      this.cameraTilt = desiredTilt;
+      this.cameraBearing = this.bearing;
+      this.shake = 0;
+    } else {
+      const zoomBlend = 1 - Math.exp(-10 * dt);
+      this.cameraDistance += (distance - this.cameraDistance) * zoomBlend;
+      this.cameraOverview += (overview - this.cameraOverview) * zoomBlend;
+      this.cameraTilt += (desiredTilt - this.cameraTilt) * (1 - Math.exp(-14 * dt));
+      const rotation = this.bearing - this.cameraBearing;
+      this.cameraBearing += Math.atan2(Math.sin(rotation), Math.cos(rotation)) * (1 - Math.exp(-18 * dt));
+    }
+    const goal = this.cameraGoal;
+    if (playing) goal.set(this.hero.position.x, ground + .72, this.hero.position.z);
+    else goal.set(-.25, 1.1, 1.45);
+    leadCamera(this.cameraLead, this.previousCameraHero, this.hero.position, dt,
+      playing && !this.interior && !speaking && !fighting && !this.river.reduced.matches);
+    goal.addScaledVector(this.cameraLead, 1 - .38 * this.cameraOverview);
     if (this.interior) goal.set(goal.x * .34, .54, goal.z * .34 - .14);
-    if (speaking) goal.lerp(this.dialogueFocus.position.clone().add(V(0, 1.04, 0)), 0.55);
-    else if (fighting) goal.lerp(opponent.position.clone().add(V(0, 0.85, 0)), this.camera.aspect < 1 ? .5 : .35);
-    const follow = 1 - Math.exp(-5 * dt);
-    // Let the travel camera glide across hex elevation seams without slowing horizontal tracking.
-    this.target.x += (goal.x - this.target.x) * follow;
-    this.target.z += (goal.z - this.target.z) * follow;
-    this.target.y += (goal.y - this.target.y) * (1 - Math.exp(-(speaking || fighting ? 5 : 3.8) * dt));
-    const radius = this.cameraRadius;
-    this.camera.position
-      .copy(this.target)
-      .add(
-        V(
-          Math.sin(this.cameraBearing) * radius,
-          radius * this.cameraTilt,
-          Math.cos(this.cameraBearing) * radius,
-        ),
-      );
+    if (speaking || fighting) {
+      const focus = this.cameraFocus.copy(speaking ? this.dialogueFocus.position : opponent.position);
+      focus.y += speaking ? 1.04 : .85;
+      goal.lerp(focus, speaking ? .55 : .35 + .15 * compact);
+    }
+    // Follow the terrain independently from the traveler's visual pose.
+    followCamera(this.target, this.targetVelocity, this.previousCameraGoal, goal, dt, speaking || fighting ? 12 : 9);
+    // Project the eased distance onto the current pitch to keep the orbit scale steady.
+    const radius = this.cameraRadius = this.cameraDistance / Math.hypot(1, this.cameraTilt);
+    this.camera.position.set(
+      this.target.x + Math.sin(this.cameraBearing) * radius,
+      this.target.y + radius * this.cameraTilt,
+      this.target.z + Math.cos(this.cameraBearing) * radius,
+    );
     if (this.shake > 0.002 && !this.river.reduced.matches) {
       const s = this.shake;
       this.camera.position.x += Math.sin(this.t * 68) * s;
@@ -1103,12 +1166,23 @@ export class ValeScene {
   pick(clientX, clientY) {
     this.pointerRay(clientX, clientY);
     if (this.interior) return this.interior.pick(this.ray);
-    const ground = this.world.groundHit(this.ray);
+    let ground = this.world.groundHit(this.ray);
+    const deck = this.fixed.visible;
+    if (deck) {
+      this.deckPlane.constant = -this.core.LivingSurface(1.7, 0);
+      const point = this.ray.ray.intersectPlane(this.deckPlane, this.deckPoint);
+      if (point && this.core.DeckAt(point.x, point.z)) {
+        const distance = this.ray.ray.origin.distanceTo(point);
+        if (distance < (ground?.distance ?? Infinity))
+          ground = { point, distance, tile: this.tileBelow(point) };
+      }
+    }
     const meshes = [], targets = new Map();
     const activeGuard = this.guard.visible && this.guard.userData.alive && !this.guard.userData.released;
     for (const [site, object] of this.sites.entries()) {
+      if (!object) continue;
       if (this.townSites.get(site)?.floor !== undefined && !object.visible) continue;
-      visibleMeshes(site === 3 && this.fixed.visible ? this.fixed : object, { site }, meshes, targets);
+      if (site !== 3 || !deck) visibleMeshes(object, { site }, meshes, targets);
     }
     for (const entry of this.world.entries.values()) {
       if (entry.data.stage === 'cleared') continue;
@@ -1122,7 +1196,7 @@ export class ValeScene {
     const blocked = this.ray.intersectObjects(this.pickOccluders, true)[0];
     const limit = Math.min(ground?.distance ?? Infinity, blocked?.distance ?? Infinity);
     const exact = this.ray.intersectObjects(meshes, false)[0];
-    const axes = { q: ground?.tile.q, r: ground?.tile.r };
+    const axes = { q: ground?.tile?.q, r: ground?.tile?.r };
     const interactables = this.doors.filter(door => door.id === 0 || this.fixed.visible).map(door => door.marker);
     for (const { marker } of this.loot.values()) interactables.push(marker);
     const interactive = this.ray.intersectObjects(interactables, false)[0];
@@ -1133,8 +1207,9 @@ export class ValeScene {
     }
     // Small reeds, models with sparse silhouettes, and touch taps still have a generous
     // hit area. An actual visible target or intervening building takes precedence.
-    const proxies = this.pickables.filter(proxy => this.townSites.get(proxy.userData.site)?.floor === undefined
-      || this.sites[proxy.userData.site].visible).concat(this.world.pickers);
+    const proxies = this.pickables.filter(({ userData: { site } }) =>
+      (site !== 3 || !deck) && (this.townSites.get(site)?.floor === undefined || this.sites[site].visible))
+      .concat(this.world.pickers);
     if (activeGuard) proxies.push(this.guardPick);
     for (const entry of people) proxies.push(entry.proxy);
     const near = this.ray.intersectObjects(proxies, false)[0];
@@ -1148,12 +1223,15 @@ export class ValeScene {
       const surface = this.ray.ray.intersectPlane(this.waterPlane, this.waterPoint);
       if (surface && (!blocked || this.ray.ray.origin.distanceToSquared(surface) < blocked.distance ** 2)
         && this.core.WaterDepth(surface.x, surface.z, this.fixed.visible) > 0) {
-        this.bedRay.ray.origin.set(surface.x, 0.03, surface.z);
-        const tile = this.world.groundHit(this.bedRay)?.tile;
+        const tile = this.tileBelow(surface);
         return { kind: 'ground', water: true, q: tile?.q, r: tile?.r, x: surface.x, z: surface.z };
       }
     }
     return ground ? { kind: 'ground', ...axes, x: ground.point.x, z: ground.point.z } : null;
+  }
+  tileBelow(point) {
+    this.bedRay.ray.origin.set(point.x, point.y + .03, point.z);
+    return this.world.groundHit(this.bedRay)?.tile;
   }
   focusAnchor(target) {
     if (target?.kind === 'room-action') return target;
@@ -1212,6 +1290,7 @@ export class ValeScene {
 
   focusObject(anchor) {
     if (!anchor) return null;
+    if (anchor.roomAction) return this.interior?.actionObjects.get(anchor.roomAction);
     if (anchor.site !== undefined) return anchor.site === 3 && this.fixed.visible ? this.fixed : this.sites[anchor.site];
     if (anchor.guard) return this.guard;
     if (anchor.livingId) return this.livingCast.people.get(anchor.livingId)?.group;
@@ -1254,6 +1333,7 @@ export class ValeScene {
   }
   preview(clientX, clientY, recipeId = null, rotation = 0) {
     if (!recipeId) {
+      this.placementOverlay = undefined;
       const picked = this.pick(clientX, clientY);
       this.world.show(picked && this.world.tile(picked.q, picked.r), null);
       return picked;
@@ -1269,11 +1349,17 @@ export class ValeScene {
   }
   previewTile(x, z, recipeId, rotation = 0) {
     const placement = JSON.parse(this.core.CheckPlacement(recipeId, x, z, rotation));
-    const tile = this.world.tile(placement.q, placement.r);
-    this.world.show(tile, placement);
+    const tile = placement.slot ? this.world.tile(placement.q, placement.r) : null;
+    const previous = this.placementOverlay;
+    if (!previous || previous.tile !== tile || previous.ok !== placement.ok ||
+        previous.rotation !== placement.rotation || previous.slot !== placement.slot) {
+      this.world.show(tile, placement);
+      this.placementOverlay = { tile, ...placement };
+    }
     return { q: placement.q, r: placement.r, x, z, placement };
   }
   clearPreview() {
+    this.placementOverlay = undefined;
     this.world.clearPreview();
   }
   syncWorld(snapshot, immediate) {
@@ -1289,19 +1375,36 @@ export class ValeScene {
         const marker = new T.Mesh(new T.BoxGeometry(1.32, .58, 1.32));
         marker.visible = false;
         marker.userData.lootId = body.id;
-        entry = { marker };
+        const supplies = new T.Group();
+        const pouch = new T.Mesh(new T.IcosahedronGeometry(.23, 1),
+          new T.MeshStandardMaterial({ color: pigment('Leather'), roughness: .92, flatShading: true }));
+        pouch.scale.set(1.05, .64, .78);
+        pouch.position.y = .15;
+        pouch.rotation.y = .28;
+        pouch.castShadow = pouch.receiveShadow = true;
+        const tie = new T.Mesh(new T.BoxGeometry(.045, .032, .30),
+          new T.MeshStandardMaterial({ color: pigment('WoodLight'), roughness: .95 }));
+        tie.position.set(.015, .258, 0);
+        supplies.add(pouch, tie);
+        entry = { marker, supplies };
         this.loot.set(body.id, entry);
-        this.scene.add(marker);
+        this.scene.add(marker, supplies);
       }
       Object.assign(entry, body);
       entry.marker.position.set(body.x, body.surface + .25, body.z);
+      const offset = this.core.Height(body.x, body.z + .35);
+      entry.supplies.position.set(body.x, offset, body.z + .35);
       entry.marker.updateMatrixWorld(true);
     }
-    for (const [id, { marker }] of this.loot) {
+    for (const [id, { marker, supplies }] of this.loot) {
       if (active.has(id)) continue;
-      this.scene.remove(marker);
+      this.scene.remove(marker, supplies);
       marker.geometry.dispose();
       marker.material.dispose();
+      for (const mesh of supplies.children) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
       this.loot.delete(id);
     }
   }
@@ -1343,20 +1446,35 @@ export class ValeScene {
   }
   setCombatArea(cells) {
     const radius = this.core.HexRadius() * .83;
-    const positions = [];
-    for (const { x, z, surface } of cells) {
+    const positions = [], colors = [];
+    const safe = new T.Color(pigment('Foam')), risk = new T.Color(pigment('Bronze'));
+    for (const { x, z, surface, provokes } of cells) {
       for (let side = 0; side < 6; side++) {
         for (const edge of [side, side + 1]) {
           const angle = Math.PI / 2 + edge * Math.PI / 3;
           const px = x + Math.cos(angle) * radius, pz = z + Math.sin(angle) * radius;
           positions.push(px, Math.max(surface, this.core.Height(px, pz)) + .027, pz);
+          const color = provokes ? risk : safe;
+          colors.push(color.r, color.g, color.b);
         }
       }
     }
     this.combatArea.geometry.dispose();
     this.combatArea.geometry = new T.BufferGeometry();
     this.combatArea.geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    this.combatArea.geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     this.combatArea.visible = positions.length > 0;
+  }
+  setCombatRoute(cell, state) {
+    if (cell === this.previewedCombatCell) return;
+    this.previewedCombatCell = cell;
+    this.combatRoute.visible = !!cell?.route?.length;
+    if (!this.combatRoute.visible) return;
+    const path = [{ x: state.x, z: state.z }, ...cell.route];
+    const points = path.map(({ x, z }) => new T.Vector3(x, Math.max(0, this.core.Height(x, z)) + .11, z));
+    this.combatRoute.geometry.dispose();
+    this.combatRoute.geometry = new T.BufferGeometry().setFromPoints(points);
+    this.combatRoute.material.color.set(pigment(cell.provokes ? 'Bronze' : 'Foam'));
   }
   clearCombatEffects() {
     this.combatEffects.clear();
@@ -1432,21 +1550,18 @@ export class ValeScene {
         helper.userData.shotTime = .52;
       }
       this.combatEffects.play(effect, origin, foe);
-      if (effect.hit) this.impulse(effect.critical ? 0.18 : 0.09, effect.critical ? 0.06 : 0.032);
       return;
     }
     this.combatEffects.play(effect, effect.actor === 'player' ? player : foe,
       effect.target === 'player' ? player : foe);
-    if (effect.hit && effect.kind !== 'cure-wounds') {
-      this.impulse(effect.critical ? 0.20 : 0.10, effect.critical ? 0.065 : 0.038);
-    }
     if (effect.actor === 'enemy' && opponent !== this.guard) opponent.userData.strikeUntil = this.t + 0.42;
     if (effect.actor === 'player' && ['sacred-flame', 'guiding-bolt', 'cure-wounds'].includes(effect.kind)
       && !this.river.reduced.matches) this.castUntil = this.t + 0.64;
   }
-  syncResidents(values) {
+  syncResidents(values, restored = false) {
     for (let i = 0; i < values.length; i += 7) {
-      const [site, x, z, facing, activity, condition, ground] = values.slice(i, i + 7);
+      const site = values[i], x = values[i + 1], z = values[i + 2];
+      const facing = values[i + 3], activity = values[i + 4], condition = values[i + 5], ground = values[i + 6];
       const resident = this.residents.get(site);
       if (!resident) continue;
       const data = resident.userData;
@@ -1456,6 +1571,12 @@ export class ValeScene {
       data.condition = condition;
       this.siteWorld[site].set(x, ground, z);
       resident.position.copy(this.siteWorld[site]);
+      if (restored) {
+        resident.rotation.y = facing;
+        resident.rotation.z = condition ? -Math.PI * .5 : 0;
+        resident.position.y += condition ? .16 : 0;
+        data.settledPose = false;
+      }
       const proxy = this.residentProxies.get(site);
       if (proxy) {
         proxy.position.set(x, ground + (condition ? 0.28 : 0.77), z);
@@ -1490,24 +1611,135 @@ export class ValeScene {
   }
 
   updateObjectiveMarker(s, playing, encounter) {
-    const site = s.objective, at = this.siteWorld[site];
+    const bob = this.river.reduced.matches ? 0 : .055 * Math.sin(this.t * 2.3);
+    if (this.interior) {
+      const anchor = this.interior.proxies.find(proxy =>
+        proxy.userData.target.roomAction === s.objectiveRoomAction)?.userData.target;
+      this.marker.visible = playing && !!anchor;
+      if (this.marker.visible) {
+        this.marker.position.set(anchor.x, anchor.lift + .32 + bob, anchor.z);
+        this.marker.quaternion.copy(this.camera.quaternion);
+      }
+      return;
+    }
+    const site = s.objective, node = s.objectiveNode;
+    const at = node?.group.position ?? this.siteWorld[site];
     this.marker.visible = playing && !!at && encounter?.phase !== 'active';
     if (!this.marker.visible) return;
     const sentinel = site === 4 && s.guardHealth > 0 && !this.guard.userData.released;
     this.marker.position.copy(sentinel ? this.guard.position : at);
-    const height = sentinel ? 2.55 : this.townSites.get(site)?.height ?? siteMarkerHeight[site];
-    this.marker.position.y += height + (this.river.reduced.matches ? 0 : .055 * Math.sin(this.t * 2.3));
+    const height = node ? (node.data.slot === 'pine' ? 2.05 : 1.08)
+      : sentinel ? 2.55 : this.townSites.get(site)?.height ?? siteMarkerHeight[site];
+    this.marker.position.y += height + bob;
     this.marker.quaternion.copy(this.camera.quaternion);
   }
 
-  syncOvenFire(fuel) {
-    const lit = (fuel ?? 0) > 0;
+  updateHiddenTraveler(state, dt, playing) {
+    const marker = this.hiddenTraveler;
+    const sight = this.travelerSight;
+    if (!playing) {
+      marker.visible = false;
+      marker.material.opacity = 0;
+      sight.next = 0;
+      sight.blocked = false;
+      return;
+    }
+    if (this.t >= sight.next) {
+      const occluders = this.interior?.occluders ?? this.pickOccluders;
+      sight.next = this.t + .075;
+      // Both the chest and the head have to be hidden before the cue takes over.
+      sight.blocked = [.95, 1.49].every(lift => {
+        const direction = sight.aim.copy(this.hero.position);
+        direction.y += lift;
+        direction.sub(this.camera.position);
+        sight.ray.far = direction.length() - .06;
+        sight.ray.set(this.camera.position, direction.normalize());
+        sight.hits.length = 0;
+        sight.ray.intersectObjects(occluders, true, sight.hits);
+        return sight.hits.length > 0;
+      });
+    }
+    const opacity = sight.blocked ? .84 : 0;
+    marker.material.opacity = T.MathUtils.lerp(marker.material.opacity, opacity, 1 - Math.exp(-22 * dt));
+    marker.visible = marker.material.opacity > .015;
+    if (marker.visible) {
+      marker.position.copy(this.hero.position);
+      marker.position.y += 1.78;
+      marker.quaternion.copy(this.camera.quaternion);
+      marker.scale.setScalar(Math.max(1, this.cameraRadius / 16));
+    }
+  }
+
+  bootContact(state) {
+    const spot = this.dustAnchor.set(state.x, state.ground, state.z);
+    const foot = this.hero.userData.footContact;
+    if (foot != null) this.wading.feet[1 - foot]?.getWorldPosition(spot);
+    return spot;
+  }
+
+  updateFootDust(state, dt, playing) {
+    if (this.river.reduced.matches) {
+      for (const puff of this.footDust) { puff.age = puff.duration; puff.mesh.visible = false; }
+      return;
+    }
+    const contact = this.hero.userData.footContact;
+    if (playing && contact != null && state.speed > 2.6 && !this.wading.wet && !this.wadingEvent) {
+      const spot = this.bootContact(state);
+      const surface = footSurface(this.core, { x: spot.x, z: spot.z, built: state.built, room: state.room });
+      if (surface === 'earth' || surface === 'stone') {
+        const puff = this.footDust[this.dustCursor++ % this.footDust.length];
+        const backX = -Math.sin(state.facing), backZ = -Math.cos(state.facing);
+        puff.age = 0;
+        puff.mesh.position.set(spot.x, this.core.Height(spot.x, spot.z) + .035, spot.z);
+        puff.mesh.material.color.set(pigment(surface === 'stone' ? 'Sandstone' : 'Trail'));
+        puff.vx = backX * .45 + Math.sin(this.t * 17) * .12;
+        puff.vy = .38;
+        puff.vz = backZ * .45 + Math.cos(this.t * 13) * .12;
+        puff.mesh.visible = true;
+        this.dustSteps++;
+      }
+    }
+    for (const puff of this.footDust) {
+      if (puff.age >= puff.duration) {
+        puff.mesh.visible = false;
+        continue;
+      }
+      puff.age += dt;
+      const phase = Math.min(1, puff.age / puff.duration);
+      puff.mesh.position.x += puff.vx * dt;
+      puff.mesh.position.y += puff.vy * dt * (1 - phase * .7);
+      puff.mesh.position.z += puff.vz * dt;
+      const scale = .043 + phase * .090;
+      puff.mesh.scale.set(scale, scale * .7, scale);
+      puff.mesh.material.opacity = .32 * (1 - phase);
+    }
+  }
+
+  syncDeliverySpace(space) {
+    const marker = this.deliveryMarker;
+    marker.visible = !!space;
+    if (!space) return;
+    const key = `${space.x}|${space.z}|${space.radius}`;
+    if (marker.userData.berth === key) return;
+    marker.userData.berth = key;
+    marker.geometry.setFromPoints(Array.from({ length: 40 }, (_, index) => {
+      const angle = index * Math.PI / 20;
+      const x = space.x + Math.cos(angle) * space.radius;
+      const z = space.z + Math.sin(angle) * space.radius;
+      return V(x, this.core.Height(x, z) + .025, z);
+    }));
+    marker.geometry.computeBoundingSphere();
+  }
+
+  syncOven(lit, loaves) {
     if (!this.ovenFire) return;
     this.ovenFire.visible = lit;
     this.ovenFire.userData.disabled = !lit;
+    this.ovenLoaves.forEach((loaf, index) => { loaf.visible = index < loaves; });
   }
 
-  frame(s, dt, playing, encounter, hours = 7.55) {
+  frame(s, dt, playing, encounter, life) {
+    const hours = life?.hours ?? 7.55;
     this.t += dt;
     this.syncRoom(s, playing);
     if (this.interior) {
@@ -1515,29 +1747,31 @@ export class ValeScene {
       const turn = s.facing - this.hero.rotation.y;
       this.hero.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-17 * dt));
       this.gatherTool.show(-1);
-      this.hero.userData.animate?.(s.speed > .12 ? 'walk' : 'idle', dt);
+      this.hero.userData.animate?.(s.work >= 0 ? 'work' : s.speed > .12 ? 'walk' : 'idle', dt);
       this.wadingEvent = null;
+      this.interior.setSolarTime(hours);
+      this.updateFocus();
       this.cameraPose(dt, playing, null);
+      this.interior.updateCutaway(this.camera.position, this.target, dt, this.river.reduced.matches);
+      this.updateObjectiveMarker(s, playing, null);
+      this.updateHiddenTraveler(s, dt, playing);
       this.renderer.render(this.interior.scene, this.camera);
       return;
     }
+    this.world.updateCooking(s.cookingFire, s.workFraction, this.t);
     this.world.frame(dt);
     const uniforms = this.water.material.uniforms;
     uniforms.t.value = this.t;
     const hour = ((hours % 24) + 24) % 24;
-    const targetNight = this.bellNight ? 1 : 0;
-    if (this.bellNightBlend !== targetNight) {
-      const blended = T.MathUtils.damp(this.bellNightBlend, targetNight, 4.4, dt);
-      this.bellNightBlend = this.river.reduced.matches || Math.abs(blended - targetNight) < 0.002 ? targetNight : blended;
-    }
-    const solarKey = `${Math.round(hour * 120)}|${Math.round(this.bellNightBlend * 200)}`;
+    const solarKey = Math.round(hour * 120);
     if (solarKey !== this.lastSolarKey) {
       this.lastSolarKey = solarKey;
-      uniforms.dusk.value = this.atmosphere.setSolarTime(hour, this.bellNightBlend);
+      uniforms.dusk.value = this.atmosphere.setSolarTime(hour);
     }
     const landed = this.river.frame(this.t, dt);
     this.wildlife.frame(this.t, hours, s, playing);
     this.livingCast.frame(dt, s, this.river.reduced.matches, this.zoom, uniforms.dusk.value);
+    if (life) this.townSites.get(34)?.setStock(life.goods, life.commonLoafReserved, this.livingCast.transfers);
     this.wind.value = this.river.reduced.matches ? 0 : this.t;
     if (!this.river.reduced.matches) {
       for (const { mesh, phase } of this.pennants) {
@@ -1591,16 +1825,25 @@ export class ValeScene {
     for (const [site, resident] of this.residents) {
       const data = resident.userData;
       const fighting = encounter?.residentSite === site;
-      const facingPlayer = fighting || this.dialogueFocus === resident;
-      const shooting = data.shotTime > 0;
-      if (shooting) data.shotTime = Math.max(0, data.shotTime - dt);
-      const desired = shooting ? data.shotYaw : facingPlayer ? Math.atan2(s.x - resident.position.x, s.z - resident.position.z)
-        : data.facing ?? resident.rotation.y;
-      const delta = desired - resident.rotation.y;
-      resident.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-8 * dt));
       const down = data.condition || fighting && encounter.enemy.hp <= 0;
-      resident.rotation.z += ((down ? -Math.PI * .5 : 0) - resident.rotation.z) * (1 - Math.exp(-9 * dt));
+      const facingPlayer = !down && (fighting || this.dialogueFocus === resident);
+      const shooting = !down && data.shotTime > 0;
+      if (shooting) data.shotTime = Math.max(0, data.shotTime - dt);
+      if (!down) {
+        const desired = shooting ? data.shotYaw : facingPlayer ? Math.atan2(s.x - resident.position.x, s.z - resident.position.z)
+          : data.facing ?? resident.rotation.y;
+        const delta = desired - resident.rotation.y;
+        resident.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-8 * dt));
+      } else data.shotTime = 0;
+      const fall = down ? -Math.PI * .5 : 0;
+      resident.rotation.z += (fall - resident.rotation.z) * (this.river.reduced.matches ? 1 : 1 - Math.exp(-9 * dt));
       resident.position.y = this.siteWorld[site].y + Math.abs(Math.sin(resident.rotation.z)) * .16;
+      if (down && Math.abs(resident.rotation.z - fall) < .015) {
+        if (!data.settledPose) resident.userData.animate?.('idle', .14);
+        data.settledPose = true;
+        continue;
+      }
+      data.settledPose = false;
       let pose = 'idle';
       if (!down) {
         if (shooting) pose = 'release-shot';
@@ -1626,43 +1869,6 @@ export class ValeScene {
       }
     }
     this.hero.position.set(s.x, s.ground, s.z);
-    if (!this.river.reduced.matches) {
-      if (this.lastHeroPos) {
-        const moved = Math.hypot(s.x - this.lastHeroPos.x, s.z - this.lastHeroPos.z);
-        if (s.speed > 2.6 && s.waterDepth < 0.02 && moved < 1.5) {
-          this.footStride += moved;
-          if (this.footStride >= 0.68) {
-            this.footStride = 0;
-            const puff = this.footDust[this.dustCursor++ % this.footDust.length];
-            const backX = -Math.sin(s.facing), backZ = -Math.cos(s.facing);
-            puff.age = 0;
-            puff.mesh.position.set(s.x + backX * 0.14, s.ground + 0.06, s.z + backZ * 0.14);
-            puff.vx = backX * 0.45 + (Math.sin(this.t * 17) * 0.16);
-            puff.vy = 0.42;
-            puff.vz = backZ * 0.45 + (Math.cos(this.t * 13) * 0.16);
-            puff.mesh.visible = true;
-          }
-        }
-      }
-      this.lastHeroPos = { x: s.x, z: s.z };
-      for (const puff of this.footDust) {
-        if (puff.age >= puff.duration) {
-          puff.mesh.visible = false;
-          continue;
-        }
-        puff.age += dt;
-        const p = Math.min(1, puff.age / puff.duration);
-        puff.mesh.position.x += puff.vx * dt;
-        puff.mesh.position.y += puff.vy * dt * (1 - p * 0.7);
-        puff.mesh.position.z += puff.vz * dt;
-        const scale = 0.055 + p * 0.11;
-        puff.mesh.scale.set(scale, scale * 0.7, scale);
-        puff.mesh.material.opacity = 0.36 * (1 - p);
-      }
-    } else {
-      for (const puff of this.footDust) puff.mesh.visible = false;
-    }
-    this.gatherTool.show(playing ? s.gatherTool : -1);
     const prone = encounter?.player.prone || s.health <= 0;
     this.hero.rotation.z += ((prone ? -Math.PI * 0.5 : 0) - this.hero.rotation.z) * (1 - Math.exp(-10 * dt));
     this.hero.position.y += Math.abs(Math.sin(this.hero.rotation.z)) * 0.19;
@@ -1673,16 +1879,27 @@ export class ValeScene {
     this.hero.rotation.y += turn * (1 - Math.exp(-17 * dt));
     const wet = s.waterDepth > 0.027;
     const running = !wet && s.speed > (this.hero.userData.pose === 'run' ? 3.65 : 4);
+    const cast = this.t < this.castUntil;
+    if (!playing || encounter || prone || s.roll > 0 || s.strike > 0 || cast ||
+        s.speed > .12 || this.gatherRecovery?.remaining <= 0) this.gatherRecovery = null;
+    const followThrough = s.work < 0 && this.gatherRecovery;
+    const project = s.work === buildWorkCode ? this.world.entries.get('placement:' + s.workSubject)?.data : null;
+    const tool = project ? hammerTool : followThrough ? followThrough.tool : s.gatherTool;
     const pose = prone ? 'idle' : s.roll > 0 ? 'roll' : s.strike > 0 ? 'strike'
-      : this.t < this.castUntil ? 'cast' : s.work >= 0 ? 'work'
+      : cast ? 'cast' : s.work >= 0 || followThrough ? 'work'
       : running ? 'run' : s.speed > 0.12 ? 'walk' : 'idle';
+    this.gatherTool.show(playing && pose === 'work' ? tool : -1);
     let pace = 1;
     if (pose === 'run') pace = T.MathUtils.clamp(s.speed / 4.65, .84, 1.2);
     if (pose === 'walk') pace = T.MathUtils.clamp(s.speed / (wet ? 2.75 : 3.25), .43, 1.1);
-    // The Work clip lowers the hands halfway through. End each gather cycle at contact.
-    const workPhase = pose === 'work' && s.gatherTool >= 0 ? (s.workFraction + .5) % 1 : undefined;
+    const strokeProgress = project
+      ? T.MathUtils.clamp(s.workFraction * project.workRequired - project.workDone, 0, 1)
+      : followThrough ? 1 : s.workFraction;
+    const workPhase = pose === 'work' && tool >= 0 ? gatherWorkPhase(strokeProgress, tool) : undefined;
     this.hero.userData.animate?.(pose, dt * pace, workPhase);
-    this.wadingEvent = this.wading.frame(s, dt, playing);
+    if (this.gatherRecovery) this.gatherRecovery.remaining -= dt;
+    this.wadingEvent = this.wading.frame(s, dt, playing, this.hero.userData);
+    this.updateFootDust(s, dt, playing);
     const guardTravel = Math.hypot(
       this.guard.position.x - s.guardX,
       this.guard.position.z - s.guardZ,
@@ -1721,11 +1938,13 @@ export class ValeScene {
     if (this.hitPause > 0) {
       this.hitPause = Math.max(0, this.hitPause - dt);
     } else {
-      this.combatEffects.frame(dt);
+      this.combatEffects.frame(dt, critical => this.impulse(critical ? .20 : .10, critical ? .065 : .038));
     }
-    this.cameraPose(dt, playing, encounter);
+    this.cameraPose(dt, playing, encounter, s.ground);
+    this.updateHiddenTraveler(s, dt, playing);
     this.updateObjectiveMarker(s, playing, encounter);
-    this.lighting.frame(this.camera, this.target, this.t, dt, this.river.reduced.matches);
+    this.world.updateEmbers(this.t, this.hero.position, uniforms.dusk.value);
+    this.lighting.frame(this.camera, this.target, this.t, dt, this.river.reduced.matches, uniforms.dusk.value);
     if (this.softwareRenderer && this.shadowFrame++ % 4 === 0)
       this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);

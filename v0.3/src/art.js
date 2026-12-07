@@ -178,6 +178,14 @@ function createSkyDome(scene) {
   return { mesh, uniforms };
 }
 
+export function solarBands(hours) {
+  const hour = ((hours % 24) + 24) % 24;
+  const daylight = T.MathUtils.smoothstep(hour, 4.9, 7.2) * (1 - T.MathUtils.smoothstep(hour, 18.0, 20.4));
+  const dawn = T.MathUtils.smoothstep(hour, 4.7, 6.2) * (1 - T.MathUtils.smoothstep(hour, 6.5, 8.2));
+  const golden = T.MathUtils.smoothstep(hour, 15.6, 17.55) * (1 - T.MathUtils.smoothstep(hour, 18.1, 20.1));
+  return { night: 1 - daylight, dawn, golden };
+}
+
 // Preview turntables and the live Vale use the same exposure and light directions.
 export function daylight(scene, renderer) {
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -219,13 +227,8 @@ export function daylight(scene, renderer) {
       skyDome.uniforms.sunDir.value.copy(sun.position).normalize();
       skyDome.uniforms.night.value = amount;
     },
-    setSolarTime(hours, bellNight = 0) {
-      const hour = ((hours % 24) + 24) % 24;
-      const override = T.MathUtils.clamp(Number(bellNight) || 0, 0, 1);
-      const daylightBand = T.MathUtils.smoothstep(hour, 4.9, 7.2) * (1 - T.MathUtils.smoothstep(hour, 18.0, 20.4));
-      const night = Math.max(1 - daylightBand, override);
-      const dawn = (1 - override) * T.MathUtils.smoothstep(hour, 4.7, 6.2) * (1 - T.MathUtils.smoothstep(hour, 6.5, 8.2));
-      const golden = (1 - override) * T.MathUtils.smoothstep(hour, 15.6, 17.55) * (1 - T.MathUtils.smoothstep(hour, 18.1, 20.1));
+    setSolarTime(hours) {
+      const { night, dawn, golden } = solarBands(hours);
       const warm = Math.min(1, dawn + golden);
 
       scene.background.copy(daySky).lerp(dawnSky, dawn).lerp(goldSky, golden).lerp(duskSky, night);
