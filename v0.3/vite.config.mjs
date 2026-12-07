@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import art from './art/vale.json' with { type: 'json' };
 
@@ -15,8 +16,12 @@ export default defineConfig({
   plugins: [
     {
       name: 'vale-colors',
-      transformIndexHtml() {
-        return [{ tag: 'style', children: ':root{' + theme + '}', injectTo: 'head-prepend' }];
+      transformIndexHtml(_, context) {
+        const tags = [{ tag: 'style', children: ':root{' + theme + '}', injectTo: 'head-prepend' }];
+        const revision = process.env.TERVAIN_SOURCE_REVISION ?? process.env.GITHUB_SHA;
+        if (context.path.endsWith('/solo.html') && /^[0-9a-f]{7,40}$/.test(revision ?? ''))
+          tags.push({ tag: 'meta', attrs: { name: 'tervain-source-revision', content: revision }, injectTo: 'head' });
+        return tags;
       },
     },
   ],
@@ -25,6 +30,10 @@ export default defineConfig({
     chunkSizeWarningLimit: 750,
     // A material edit can reuse the browser's cached graphics engine.
     rolldownOptions: {
+      input: {
+        crossing: fileURLToPath(new URL('./index.html', import.meta.url)),
+        solo: fileURLToPath(new URL('./solo.html', import.meta.url)),
+      },
       output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] } },
     },
   },

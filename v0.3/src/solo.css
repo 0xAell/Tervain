@@ -1,0 +1,107 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color: #f6ecd4;
+  background: #91b9ab;
+  color-scheme: dark;
+  --muted: #b9c4ad;
+  --ink: #172921;
+  --panel: #19332deb;
+  --line: #e1c69048;
+  --gold: #f0d08d;
+  --pale: #d8e4bc;
+}
+* { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid #efcd87; outline-offset: 2px; }
+button:disabled { opacity: .56; cursor: default; }
+#solo-world { display: block; width: 100vw; height: 100dvh; touch-action: none; outline: 0; }
+#solo-hud { position: fixed; inset: 0; pointer-events: none; }
+.solo-surface, .solo-title-card {
+  color: #f6ecd4;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  box-shadow: 0 12px 28px #11241c32;
+}
+.solo-top { position: absolute; top: max(15px, env(safe-area-inset-top)); inset-inline: 19px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.solo-brand, .solo-nav { display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 10px; color: #f6ecd4; background: #1c342def; border: 1px solid var(--line); }
+.solo-brand strong { display: block; font: 600 28px/1.03 Georgia, serif; }
+.solo-brand small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.solo-emblem { display: grid; place-items: center; width: 37px; height: 37px; border: 1px solid var(--line); border-radius: 8px; font-size: 30px; line-height: 1; color: var(--gold); background: #f2d69313; }
+.solo-nav { gap: 3px; padding: 4px; pointer-events: auto; }
+.solo-nav button, #solo-mute, .solo-drawer header button, #solo-stop { border: 1px solid transparent; color: inherit; background: transparent; border-radius: 6px; }
+.solo-nav button { display: flex; align-items: center; gap: 6px; min-height: 39px; padding: 4px 9px; font-size: 12px; font-weight: 650; }
+.solo-nav button:hover, .solo-nav button[aria-pressed=true], .solo-drawer header button:hover, #solo-stop:hover { background: #e8dfb51b; border-color: var(--line); }
+.solo-nav img, #solo-mute img, .solo-guide img, .solo-target img { width: 22px; height: 22px; object-fit: contain; opacity: .9; }
+.solo-guide, .solo-target { position: absolute; left: 19px; max-width: min(312px, 55vw); padding: 10px 12px; }
+.solo-guide { top: 83px; }
+.solo-target { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 72px); }
+.solo-guide > div:first-child, .solo-target > div:first-child { display: flex; gap: 7px; align-items: center; }
+.solo-guide h2, .solo-target h2 { margin: 0; font-size: 14px; font-weight: 700; }
+.solo-guide p, .solo-target p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.solo-guide button, .solo-actions button, .solo-drawer button:not(header button) { color: var(--pale); border: 1px solid var(--line); background: #e1c6900d; border-radius: 6px; padding: 6px 9px; font-size: 12px; }
+.solo-guide button { margin-top: 7px; pointer-events: auto; }
+.solo-guide button:hover, .solo-drawer button:not(header button):hover { background: #e1c69021; }
+.solo-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; pointer-events: auto; }
+.solo-actions:empty { margin: 0; }
+.solo-actions button:first-child { background: var(--gold); color: #283129; font-weight: 700; }
+.solo-actions kbd { padding-left: 6px; }
+.solo-drawer { position: absolute; top: 73px; right: 19px; width: min(382px, calc(100vw - 38px)); pointer-events: auto; padding: 13px; max-height: calc(100dvh - 152px); overflow: auto; background: #19332df6; }
+.solo-drawer:has(#solo-chart:not([hidden])) { width: min(560px, calc(100vw - 38px)); }
+.solo-drawer header { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 7px; margin-bottom: 10px; }
+.solo-drawer h2 { font: 600 23px Georgia,serif; margin: 0; }
+.solo-drawer header button, #solo-stop { font-size: 20px; min-width: 28px; min-height: 27px; }
+.solo-drawer h3 { margin: 14px 0 5px; color: var(--gold); font-size: 13px; }
+.solo-drawer p, .solo-drawer li { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.solo-drawer p { margin: 5px 0 8px; }
+.solo-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 5px 0; border-bottom: 1px solid #e1c69029; }
+.solo-row:last-child { border-bottom: 0; }
+.solo-row > span { display: grid; gap: 2px; flex: 1; }
+.solo-row strong { font-size: 13px; }
+.solo-row small { color: var(--muted); font-size: 11px; }
+.solo-row > img { width: 22px; height: 22px; object-fit: contain; }
+.solo-row progress { accent-color: var(--gold); width: 85px; }
+.solo-feedback { position: absolute; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px); left: 50%; transform: translateX(-50%); width: min(306px, 48vw); display: grid; gap: 6px; }
+#solo-notice { padding: 7px 10px; margin: 0; font-size: 12px; text-align: center; }
+#solo-notice[data-error=true] { color: #ffc9a7; }
+#solo-work { display: grid; grid-template-columns: 1fr auto; padding: 6px 8px; gap: 3px 7px; align-items: center; }
+#solo-work label { font-size: 12px; }
+#solo-progress { grid-column: 1; width: 100%; height: 8px; accent-color: var(--gold); }
+#solo-stop { grid-column: 2; grid-row: 1 / span 2; pointer-events: auto; }
+.solo-bottom { position: absolute; inset: auto 19px max(16px, env(safe-area-inset-bottom)); display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+.solo-vitals { padding: 7px 9px; display: grid; gap: 3px; }
+.solo-vitals label { font-size: 11px; color: var(--pale); }
+.solo-vitals meter { width: 86px; height: 8px; }
+.solo-keys { padding: 5px 8px; font-size: 11px; color: var(--muted); }
+.solo-keys kbd { margin: 0 3px; color: var(--gold); }
+.solo-keys span { margin-left: 5px; }
+#solo-mute { padding: 6px; background: var(--panel); border-color: var(--line); pointer-events: auto; }
+#solo-chart { display: block; width: 100%; height: auto; border-radius: 5px; cursor: crosshair; }
+#solo-opening { position: fixed; inset: 0; display: grid; place-items: center; background: #102b2553; padding: 18px; }
+.solo-title-card { max-width: 440px; padding: clamp(20px, 4vw, 40px); text-align: center; border: 1px solid #dfbf806e; box-shadow: 0 18px 58px #122f2390; }
+.solo-kicker { color: var(--gold); font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.solo-title-card h1 { margin: 6px 0 12px; font: 600 clamp(36px, 9vw, 56px)/1 Georgia, serif; text-wrap: balance; }
+.solo-title-card p:not(.solo-kicker) { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.solo-primary { margin-top: 8px; padding: 9px 15px; border: 1px solid #f0d08d; border-radius: 7px; background: var(--gold); color: #23322a; font-size: 14px; font-weight: 750; }
+#solo-load-text { min-height: 20px; margin-bottom: 0; }
+.solo-seed { display: flex; gap: 7px; align-items: end; }
+.solo-seed label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.solo-seed input { width: min(145px, 34vw); border: 1px solid var(--line); background: #142820; color: #f6ecd4; border-radius: 5px; padding: 5px; }
+@media (max-width: 650px) {
+  .solo-top { inset-inline: 7px; top: max(7px, env(safe-area-inset-top)); gap: 4px; }
+  .solo-brand { padding: 6px; gap: 6px; }
+  .solo-brand strong { font-size: 21px; }
+  .solo-brand small { max-width: 104px; font-size: 10px; }
+  .solo-emblem { width: 25px; height: 29px; font-size: 23px; }
+  .solo-nav button { padding: 3px 4px; min-width: 29px; min-height: 34px; flex-direction: column; justify-content: center; gap: 1px; font-size: 9px; }
+  .solo-nav img { width: 17px; height: 17px; }
+  .solo-drawer { right: 7px; top: 59px; max-height: calc(100dvh - 128px); }
+  .solo-guide { top: 61px; left: 7px; max-width: min(292px, 81vw); }
+  .solo-target { left: 7px; max-width: min(246px, 57vw); }
+  .solo-bottom { inset-inline: 7px; }
+  .solo-keys { visibility: hidden; }
+  .solo-feedback { left: auto; right: 7px; transform: none; max-width: 43vw; }
+}
