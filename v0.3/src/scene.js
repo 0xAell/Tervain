@@ -7,7 +7,7 @@ import { PracticalLights, waterLampCount } from './practical-lights.js';
 import { daylight, dressSurface, environment, paintGeometry, pigment } from './art.js';
 import { hexTerrain, WorldView } from './world-view.js';
 import { makeObjectHighlight, makeObjectiveChevron, makeTargetMark } from './target-mark.js';
-import { makeTownDressing, makeTownSite } from './town-scene.js';
+import { fitOvenCoolingTray, makeTownDressing, makeTownSite } from './town-scene.js';
 import { makeCampaignSite } from './campaign-scene.js';
 import { Wading, rippleCount, wadingUniforms } from './wading.js';
 import { CombatEffects } from './combat-effects.js';
@@ -743,7 +743,10 @@ export class ValeScene {
       reserveFlight(object);
       if (dynamicStation) batch(object);
       if (building || slot === 'sign' || litStations.has(slot)) this.lighting.add(object);
-      if (object.userData.ovenFireGroup) this.ovenFire = object.userData.ovenFireGroup;
+      if (object.userData.ovenFireGroup) {
+        this.ovenFire = object.userData.ovenFireGroup;
+        this.ovenLoaves = fitOvenCoolingTray(object);
+      }
       if (dynamicStation) {
         object.traverse((child) => {
           if (child.userData.lightKind === 'fire') this.stationFires.push(child);
@@ -1672,10 +1675,11 @@ export class ValeScene {
     }
   }
 
-  syncOvenFire(lit) {
+  syncOven(lit, loaves) {
     if (!this.ovenFire) return;
     this.ovenFire.visible = lit;
     this.ovenFire.userData.disabled = !lit;
+    this.ovenLoaves.forEach((loaf, index) => { loaf.visible = index < loaves; });
   }
 
   frame(s, dt, playing, encounter, life) {

@@ -16,7 +16,7 @@ internal sealed record ValeLivingActor(string Id, string Name, string People, st
 internal sealed record ValeLivingGood(string Id, string Name, int Stock, bool CanBarter, string Barter, string Block, string Use, int InPack, bool LastInStock);
 internal sealed record ValeLivingEvent(double Hour, string Kind, string Actor, string Good, int Quantity, string Text);
 internal sealed record ValeLivingView(double Hours, int Day, double Hour, bool MarketOpen, float MarketX, float MarketZ,
-    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "", bool VendorAtCounter = true, bool RuthLoafFromTraveler = false, bool SalvageSackOnWagon = true, bool OvenHot = false);
+    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "", bool VendorAtCounter = true, bool RuthLoafFromTraveler = false, bool SalvageSackOnWagon = true, bool OvenHot = false, int OvenTrayLoaves = 0);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ValeLivingView))]
@@ -36,7 +36,7 @@ public sealed partial class Journey
     const int WagonGrainPickup = 7 * 60 + 15;
     const int FreightDelivery = 7 * 60 + 23;
     const int OvenStokeMinute = 6 * 60 + 42, OvenCoolMinute = 8 * 60 + 8;
-    const int BakeMinute = 7 * 60 + 25, BreadDeliveryMinute = 7 * 60 + 42;
+    const int BakeMinute = 7 * 60 + 25, BreadPickupMinute = 7 * 60 + 28, BreadDeliveryMinute = 7 * 60 + 42;
     const int CommonLoafReserveMinute = 13 * 60 + 13, CommonLoafCollectMinute = 13 * 60 + 23, RuthLeavesStall = 13 * 60 + 32;
 
     enum MarketGood { Rabbit, Bread, Herbs, Cloth, Stone }
@@ -102,7 +102,8 @@ public sealed partial class Journey
          At(16,56,-16.6f,2.48f,"Resting by the carters’ fire",facePoint:CampHearth), At(19,10,-16.6f,2.48f,"Going home"), At(19,19,-19.8f,4.5f,"At home",false)]),
         new("baker", "Merrit of the Ash Oven", "Human", "Baker", "Rented common oven", "Merrit pays to use the oven and puts aside one loaf for a traveler when there is enough.", "Steady",
         [At(0,0,-14.35f,-2.35f,"Sheltering by the oven",false), At(6,42,-14.35f,-2.35f,"Tending the oven fire",facePoint:CommonOven),
-         At(7,25,-14.35f,-2.35f,"Taking fresh bread to market",carry:"bread"), At(7,42,SupplierBerth.X,SupplierBerth.Y,"Setting bread on the stall"),
+         new(BakeMinute, new(-14.35f, -2.35f), "Cooling fresh loaves on the oven tray", FacePoint: CommonOven),
+         new(BreadPickupMinute, new(-14.35f, -2.35f), "Taking fresh bread to market", Carry: "bread"), At(7,42,SupplierBerth.X,SupplierBerth.Y,"Setting bread on the stall"),
          At(7,50,SupplierBerth.X,SupplierBerth.Y,"Returning to the oven"), At(8,8,-14.35f,-2.35f,"Mixing the next dough",facePoint:CommonOven), At(12,58,-14.35f,-2.35f,"Going to check for a spare loaf"),
          At(13,13,-14.62f,2.15f,"Putting a loaf aside for Ruth"), At(13,19,-14.62f,2.15f,"Going back to the oven"),
          At(13,36,-14.35f,-2.35f,"Cleaning the oven",facePoint:CommonOven), At(18,25,-14.35f,-2.35f,"At home",false)]),
@@ -1011,6 +1012,7 @@ public sealed partial class Journey
             _ when queued > 0 => "Waiting for room at the counter",
             Local.Hunter when stop.Carry == "rabbit" && count == 0 => "Walking in with an empty game hook",
             Local.Hunter when stop.Minute == HunterDelivery && LastCarry(local, "rabbit", "delivery", day) == 0 => "Talking with Nella",
+            Local.Baker when stop.Minute == BakeMinute && LastCarry(local, "bread", "bake", day) == 0 => "Checking the oven supplies",
             Local.Baker when stop.Carry == "bread" && count == 0 => "Going to the market empty-handed",
             Local.Baker when stop.Minute == BreadDeliveryMinute && LastCarry(local, "bread", "delivery", day) == 0 => "Checking when the oven can bake again",
             Local.Baker when stop.Minute == CommonLoafReserveMinute && !CommonLoafReserved(day) => "Checking a nearly empty bread shelf",
@@ -1059,7 +1061,8 @@ public sealed partial class Journey
             livingFuel, livingGrain, CommonLoafReserved(day), CurrentAllyView(), MarketTradeRestriction, MarketOpening, MarketClosing, OvenWaterSupply, AtMarketCounter(Local.Trader), RuthReceivedPlayerLoaf(day),
             !town.WagonFreed || town.WagonGrainDay > day || town.WagonGrainDay == day && minute < WagonGrainPickup,
             minute is >= OvenStokeMinute and < OvenCoolMinute &&
-                (minute < BakeMinute ? livingFuel > 0 : LastCarry(Local.Baker, "bread", "bake", day) > 0)),
+                (minute < BakeMinute ? livingFuel > 0 : LastCarry(Local.Baker, "bread", "bake", day) > 0),
+            minute is >= BakeMinute and < BreadPickupMinute ? LastCarry(Local.Baker, "bread", "bake", day) : 0),
             LivingValeDisplayContext.Default.ValeLivingView);
     }
 }

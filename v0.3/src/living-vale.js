@@ -81,6 +81,8 @@ function ware(kind) {
   return object;
 }
 
+export function makeBreadLoaf() { return ware('bread'); }
+
 export function makeValeMarket() {
   const object = new T.Group(), timber = new T.Group(), canopy = new T.Group(), tables = new T.Group();
   const back = { y: 2.33, z: -.70 }, front = { y: 1.94, z: .59 };

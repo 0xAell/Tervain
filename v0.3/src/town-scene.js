@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { beam, box, lantern, material, part } from './models.js';
-import { makeValeMarket } from './living-vale.js';
+import { makeBreadLoaf, makeValeMarket } from './living-vale.js';
 
 const root = () => new T.Group();
 const grain = new T.IcosahedronGeometry(1, 1);
@@ -210,6 +210,26 @@ const townSites = { 7: noticeBoard, 8: dispatchSatchel, 9: markerLamp, 10: wayst
 
 export function makeTownSite(id) {
   return townSites[id]?.();
+}
+
+export function fitOvenCoolingTray(oven) {
+  const tray = root();
+  tray.position.set(.10, 0, -.74);
+  box(tray, 'WoodLight', 0, .66, 0, .80, .075, .54);
+  for (const x of [-.32, .32]) {
+    for (const z of [-.19, .19]) box(tray, 'WoodDark', x, .32, z, .075, .64, .075);
+  }
+  const loaves = Array.from({ length: 12 }, (_, index) => {
+    const loaf = makeBreadLoaf();
+    loaf.position.set((index % 4 - 1.5) * .18, .746, (Math.floor(index / 4) - 1) * .16);
+    loaf.scale.setScalar(.47);
+    loaf.rotation.y = (index % 3 - 1) * .16;
+    loaf.visible = false;
+    tray.add(loaf);
+    return loaf;
+  });
+  oven.add(tray);
+  return loaves;
 }
 
 export function makeTownDressing(slot) {

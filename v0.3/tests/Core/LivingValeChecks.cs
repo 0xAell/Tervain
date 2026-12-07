@@ -296,7 +296,12 @@ internal static class LivingValeChecks
 
         const int bakeDay = 48;
         var beforeBake = At(bakeDay + 7.40);
-        var onTheWay = Advance(beforeBake, bakeDay + 7.50);
+        var cooling = Advance(beforeBake, bakeDay + 7 + 26d / 60);
+        var coolingView = Read(cooling);
+        check(coolingView.OvenTrayLoaves == 6 && Actor(coolingView, "baker") is { CarryCount: 0, Moving: false },
+            "the full batch sits at the oven before Merrit loads it for the market");
+        var onTheWay = Advance(cooling, bakeDay + 7.50);
+        check(Read(onTheWay).OvenTrayLoaves == 0, "the tray empties when the baker leaves with the loaves");
         var baker = Actor(Read(onTheWay), "baker");
         var oven = Read(Advance(onTheWay, bakeDay + 7.75));
         check(baker is { Carry: "bread", CarryCount: 6, Moving: true } && Good(Read(onTheWay), "bread").Stock == 0 &&
