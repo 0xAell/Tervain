@@ -2,6 +2,8 @@
 
 # TERVAIN
 
+[**Play the single-player settlement sandbox**](https://0xaell.github.io/Tervain/v0.3/solo.html)
+
 **A grounded, single-player 3D high-fantasy RPG with a living town simulation, strict 5e tactical hex combat, and a C# WebAssembly + Three.js engine.**
 
 [![Play Live](https://img.shields.io/badge/Play%20Live-Tervain%200.3.31-c87d2c?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.3/)

@@ -9,7 +9,8 @@
     "build": "npm run prepare:game && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "dotnet run --project tests/Core -c Release && node --test tests/*.test.mjs",
-    "test:browser": "node tools/play.mjs"
+    "test:browser": "node tools/play.mjs",
+    "test:solo": "node tools/solo-play.mjs"
   },
   "dependencies": {
     "three": "0.186.0"

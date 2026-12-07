@@ -14,6 +14,15 @@ The shipped cast has 158 recorded dialogue lines. Campaign witnesses, the travel
 
 ![The traveler on Bellwether Vale’s hex terrain with the ferry house and Rillford landing in view](docs/rillford-hex.webp)
 
+
+## Rillbank Commons
+
+[Play the single-player settlement sandbox](https://0xaell.github.io/Tervain/v0.3/solo.html). Walk with WASD or click a hex. Select a resource and use **F**, or right-click it to approach and gather. Open **Craft** for hand tools, **Build** to place a plan, and **Pack** to inspect your supplies. Speak to Elin at the commons for your bearings. The map shows the ground and project sites, and each world seed keeps a separate browser save.
+
+Start with a mallet and a claim stake. A funded project uses delivered materials to unlock construction strokes. Build a bench and kiln to work timber, clay, and copper, then add a storage chest, a shelter, and a garden. Craft batches reserve their inputs and can be resumed across reloads. A planted berry row matures on the simulation clock.
+
+The game adapts hex navigation, action timing, craft progression, inventory pockets, project work, profession experience, and terrain noise from Clockwork Labs’ Apache-licensed code. Rillbank’s world, recipes, presentation, and save format are Tervain’s. [Source and asset notes](licenses/README.md).
+
 ## The living Vale
 
 Browse the Westbank market or watch a day pass one hour at a time from the stall. The keeper stays behind the counter. Porters use the delivery side while the east approach stays open for customers. The courier posts letters at the board, Pip sorts sacks at the wagon, and Mira visits the bank households after sweeping the shrine. The hunter, baker, weaver, and herbalist bring goods that locals pay for with their own pennies. Trade timber for bread, rabbit, cloth, or herbs and fuel the oven with that trade. Supplies go into your pack. Eat a loaf when you need it, roast rabbit over a finished campfire, or make a dressing from cloth and river herbs. The market ledger shows deliveries, purchases, rent, and disruptions. Travelers follow the road and use the shrine, and the bridge changes traffic once it opens.

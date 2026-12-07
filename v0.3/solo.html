@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#213c33">
+  <title>Tervain — Settlement Playtest</title>
+  <link rel="icon" type="image/png" href="./icons/objective.png">
+</head>
+<body>
+  <main>
+    <canvas id="solo-world" aria-label="World view" tabindex="0"></canvas>
+    <div id="solo-hud" hidden>
+      <header class="solo-top">
+        <div class="solo-brand"><span class="solo-emblem" aria-hidden="true">◇</span><div><strong>Tervain</strong><small id="solo-region">Rillbank Commons</small></div></div>
+        <nav aria-label="Game controls" class="solo-nav">
+          <button data-drawer="pack" aria-pressed="false"><img src="./icons/inventory.png" alt="">Pack</button>
+          <button data-drawer="craft" aria-pressed="false"><img src="./icons/craft.png" alt="">Craft</button>
+          <button data-drawer="build" aria-pressed="false"><img src="./icons/build.png" alt="">Build</button>
+          <button data-drawer="map" aria-pressed="false"><img src="./icons/grid.png" alt="">Map</button>
+          <button data-drawer="menu" aria-label="Settings" aria-pressed="false"><img src="./icons/options.png" alt=""></button>
+        </nav>
+      </header>
+      <section class="solo-guide solo-surface" aria-label="Next step">
+        <div><img src="./icons/objective.png" alt=""><h2 id="solo-guide-title"></h2></div>
+        <p id="solo-guide-text"></p>
+        <button id="solo-guide-go" hidden></button>
+      </section>
+      <section id="solo-target" class="solo-target solo-surface" aria-label="Selected object" hidden>
+        <div><img id="solo-target-icon" alt=""><h2 id="solo-target-name"></h2></div>
+        <p id="solo-target-detail"></p>
+        <div id="solo-target-actions" class="solo-actions"></div>
+      </section>
+      <section id="solo-drawer" class="solo-drawer solo-surface" aria-labelledby="solo-drawer-title" hidden>
+        <header><h2 id="solo-drawer-title">Pack</h2><button id="solo-drawer-close" aria-label="Close panel">×</button></header>
+        <div id="solo-drawer-body"></div>
+        <canvas id="solo-chart" width="530" height="430" aria-label="Map of nearby hexes" hidden></canvas>
+      </section>
+      <div class="solo-feedback">
+        <p id="solo-notice" class="solo-surface" role="status" hidden></p>
+        <div id="solo-work" class="solo-surface" hidden>
+          <label id="solo-work-name" for="solo-progress"></label>
+          <progress id="solo-progress" value="0" max="1"></progress>
+          <button id="solo-stop" aria-label="Stop work">×</button>
+        </div>
+      </div>
+      <footer class="solo-bottom">
+        <div class="solo-vitals solo-surface">
+          <label for="solo-stamina">Stamina</label><meter id="solo-stamina" min="0" max="100" value="100"></meter>
+        </div>
+        <div class="solo-keys solo-surface"><kbd>WASD</kbd> Walk <kbd>F</kbd> Use <span>Right drag to orbit</span></div>
+        <button id="solo-mute" class="solo-surface" aria-label="Mute sound" aria-pressed="false"><img src="./icons/sound.png" alt=""></button>
+      </footer>
+    </div>
+    <section id="solo-opening" aria-label="Settlement playtest">
+      <div class="solo-title-card">
+        <p class="solo-kicker">Tervain</p>
+        <h1>Rillbank Commons</h1>
+        <p>Claim a patch of riverland, make your tools, and build a place to live.</p>
+        <button id="solo-start" class="solo-primary" disabled>Enter settlement</button>
+        <p id="solo-load-text" role="status">Preparing the world…</p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/src/solo.js"></script>
+</body>
+</html>

@@ -92,6 +92,7 @@ jobs:
             sleep 1
           done
           npm run test:browser -- http://127.0.0.1:4173/Tervain/v0.3/
+          npm run test:solo -- http://127.0.0.1:4173/Tervain/v0.3/solo.html
       - uses: actions/upload-artifact@v4
         with:
           name: tervain-0.3-web
