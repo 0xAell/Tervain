@@ -119,6 +119,7 @@ public static partial class Bridge
     [JSExport] public static string CheckPlacement(string id, double x, double z, int rotation) => game.PreviewPlacement(id, (float)x, (float)z, rotation);
     [JSExport] public static bool Place(string id, double x, double z, int rotation) => game.Place(id, (float)x, (float)z, rotation);
     [JSExport] public static bool Remove(int id) => game.Remove(id);
+    [JSExport] public static int TransferSpace(int id, string item, bool toCrate) => game.TransferSpace(id, item, toCrate);
     [JSExport] public static bool Transfer(int id, string item, int count) => game.Transfer(id, item, count);
     [JSExport] public static double HexRadius() => HexCoordinates.OuterRadius;
     [JSExport]

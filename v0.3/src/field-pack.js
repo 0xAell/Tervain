@@ -343,27 +343,41 @@ export function fieldPack(core, view, focusWorld) {
     }
     find('field-title').textContent = structure.name;
     bag.hidden = structure.slot !== 'crate';
+    const focusedTransfer = document.activeElement?.dataset.transfer;
     const transferList = (list, items, direction, heading) => {
       const section = document.createElement('li');
       section.className = 'field-caption';
       section.textContent = heading;
       list.replaceChildren(section);
+      const destination = direction > 0 ? 'crate' : 'pack';
       for (const item of items.filter(({ count, bound }) => count > 0 && !bound)) {
         const row = document.createElement('li');
         const label = (direction > 0 ? 'Store ' : 'Take ') + item.name + ' (' + item.count + ')';
+        const limit = Math.min(item.count, core.TransferSpace(structure.id, item.id, direction > 0));
+        const key = destination + ':' + item.id;
         const button = packButton(label, 'storage', direction > 0 ? 'storage' : 'inventory');
-        button.disabled = !reachable;
+        button.dataset.transfer = key;
+        button.disabled = !reachable || limit === 0;
         button.onclick = () => core.Transfer(structure.id, item.id, direction);
-        if (item.count > 1) {
+        if (limit > 1) {
           const actions = document.createElement('div');
           actions.className = 'field-recipe-actions';
-          const stack = packButton('Stack', 'storage', direction > 0 ? 'storage' : 'inventory');
-          stack.setAttribute('aria-label', 'Move stack of ' + item.name + (direction > 0 ? ' to crate' : ' to pack'));
+          const stack = packButton('Move ' + limit, 'storage', direction > 0 ? 'storage' : 'inventory');
+          stack.setAttribute('aria-label', 'Move ' + limit + ' × ' + item.name + ' to ' + destination);
+          stack.dataset.transfer = key + ':stack';
           stack.disabled = !reachable;
-          stack.onclick = () => core.Transfer(structure.id, item.id, direction * item.count);
+          stack.onclick = () => core.Transfer(structure.id, item.id, direction * limit);
           actions.append(button, stack);
           row.append(actions);
         } else row.append(button);
+        if (limit < item.count) {
+          const note = document.createElement('small');
+          note.id = 'transfer-room-' + destination + '-' + item.id;
+          note.textContent = limit ? `Only ${limit} of ${item.count} fit in the ${destination}.`
+            : `No room for more in the ${destination}.`;
+          button.setAttribute('aria-describedby', note.id);
+          row.append(note);
+        }
         list.append(row);
       }
       if (list.children.length === 1) {
@@ -376,6 +390,13 @@ export function fieldPack(core, view, focusWorld) {
     if (structure.slot === 'crate') {
       transferList(bag, data.inventory, 1, 'In your pack');
       transferList(recipes, structure.stored, -1, 'In the crate');
+      if (focusedTransfer) {
+        const controls = [...pack.querySelectorAll('[data-transfer]:enabled')];
+        const focus = controls.find(control => control.dataset.transfer === focusedTransfer)
+          ?? controls.find(control => control.dataset.transfer === focusedTransfer.replace(/:stack$/, ''))
+          ?? controls[0] ?? find('pack-close');
+        focus.focus({ preventScroll: true });
+      }
     }
     if (structure.slot === 'bench' || structure.slot === 'campfire') {
       const row = document.createElement('li');

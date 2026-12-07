@@ -84,7 +84,8 @@ static class BitCraftProjectChecks
         };
         var nearFull = data with { World = data.World with { Placements = [savedSite], Inventory = [new SavedStack("stone", 4)] } };
         game = Journey.Load(JsonSerializer.Serialize(nearFull, SaveContext.Default.Save));
-        check(game.Transfer(plan.Id, "stone", 4), "a stack transfer accepts the quantity that fits in the target crate");
+        check(game.TransferSpace(plan.Id, "stone", true) == 1 && game.Transfer(plan.Id, "stone", 4),
+            "a crate previews and accepts the same remaining stack space");
         check(Snapshot(game).Inventory.Single().Count == 3 && Snapshot(game).Placements.Single().Stored.Single().Count == 999,
             "a partial transfer debits only the accepted quantity");
         check(!game.Transfer(plan.Id, "stone", 1), "a full crate refuses further deposits");

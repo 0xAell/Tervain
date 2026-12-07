@@ -432,6 +432,14 @@ public sealed partial class Journey
 
     public bool CanUsePlacement(int id) => CanUse(GetPlacement(id));
 
+    public int TransferSpace(int placementId, string itemId, bool toCrate)
+    {
+        var crate = GetPlacement(placementId);
+        int item = Array.IndexOf(ItemIds, itemId);
+        if (item < 0 || crate is not { Project: false, Recipe.Id: "crate" }) return 0;
+        return (toCrate ? crate.Contents : inventory).RoomFor(item);
+    }
+
     public bool Transfer(int placementId, string itemId, int count)
     {
         if (CombatLocked) return false;
