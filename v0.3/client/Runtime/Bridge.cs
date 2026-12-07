@@ -53,7 +53,7 @@ public static partial class Bridge
     [JSExport] public static int RestHitDice() => game.RestHitDice;
     [JSExport] public static string Doors() => Journey.ReadDoors();
     [JSExport] public static int NearDoor() => game.NearDoor();
-    [JSExport] public static int NearRoomAction() => game.NearRoomAction();
+    [JSExport] public static int[] NearbyRoomActions() => game.NearbyRoomActions();
     [JSExport] public static bool VisitDoor(int id) => game.VisitDoor(id);
     [JSExport] public static bool UseRoomAction(int action) => game.UseRoomAction(action);
     [JSExport] public static string Loot() => game.ReadLoot();

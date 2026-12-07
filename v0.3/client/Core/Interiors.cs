@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -91,21 +92,17 @@ public sealed partial class Journey
         Changed();
     }
 
-    public int NearRoomAction()
-    {
-        if (!IsIndoors) return -1;
-        int nearest = -1;
-        float closest = RoomReach * RoomReach;
-        for (int i = 0; i < RoomStands.Length; i++)
-        {
-            if (!RoomOffersAction(i)) continue;
-            float distance = Vector2.DistanceSquared(Player, RoomStand(i));
-            if (distance > closest) continue;
-            closest = distance;
-            nearest = i;
-        }
-        return nearest;
-    }
+    public int NearRoomAction() => NearbyRoomActions().FirstOrDefault(-1);
+
+    public int[] NearbyRoomActions() => !IsIndoors ? [] :
+        Enumerable.Range(0, RoomStands.Length)
+            .Where(RoomOffersAction)
+            .Select(action => (Action: action, Distance: Vector2.DistanceSquared(Player, RoomStand(action))))
+            .Where(candidate => candidate.Distance <= RoomReach * RoomReach)
+            .OrderBy(candidate => candidate.Distance)
+            .ThenByDescending(candidate => candidate.Action)
+            .Select(candidate => candidate.Action)
+            .ToArray();
 
     public bool UseRoomAction(int action)
     {

@@ -220,17 +220,22 @@ export function showTarget(info, shortcut = false) {
   }
 }
 
-export function nearbyChoice(snapshot, describe, selected, hovered, objectiveSite) {
-  const kinds = ['site', 'nodeId', 'placementId'];
+export function chooseNearby(hits, describe, selected, hovered, objective) {
   const choices = [];
-  for (let i = 0; i < snapshot.length; i += 2) {
-    const hit = { [kinds[snapshot[i]]]: snapshot[i + 1] };
+  for (const hit of hits) {
     const info = describe(hit);
     if (info?.action && !info.disabled && info.action !== 'Inspect') choices.push({ hit, info, key: targetKey(hit) });
   }
   return choices.find(({ key }) => key === targetKey(selected)) ??
     choices.find(({ key }) => key === targetKey(hovered)) ??
-    choices.find(({ hit }) => hit.site !== undefined && hit.site === objectiveSite) ?? choices[0];
+    choices.find(({ key }) => key === targetKey(objective)) ?? choices[0];
+}
+
+export function nearbyChoice(snapshot, describe, selected, hovered, objective) {
+  const kinds = ['site', 'nodeId', 'placementId'];
+  const hits = [];
+  for (let i = 0; i < snapshot.length; i += 2) hits.push({ [kinds[snapshot[i]]]: snapshot[i + 1] });
+  return chooseNearby(hits, describe, selected, hovered, objective);
 }
 
 export function showNearby(info) {

@@ -12,7 +12,7 @@ import { sentinelVoice, voiceByClip } from './voice-lines.js';
 import { createCampaignPanel } from './campaign-panel.js';
 import { createStoryReader } from './story-reader.js';
 import { fieldPack } from './field-pack.js';
-import { describeTarget, lootDescription, nearbyChoice, showHover, showNearby, showTarget, targetKey } from './target-ui.js';
+import { chooseNearby, describeTarget, lootDescription, nearbyChoice, showHover, showNearby, showTarget, targetKey } from './target-ui.js';
 import { createCombatUI } from './combat-ui.js';
 import { createEnemyAssessment } from './enemy-assessment.js';
 import { createDialoguePanel } from './dialogue-panel.js';
@@ -862,22 +862,25 @@ function currentNearbyChoice() {
     const hit = { site: state.heldResident };
     return { hit, key: targetKey(hit), info: { name: core.SiteName(hit.site), action: 'Release hold', tone: 'control', icon: 'grapple' } };
   }
-  const local = [];
+  const objective = trackedObjective(town, trackedJob);
   if (state.room >= 0) {
-    const action = roomActions[core.NearRoomAction()]?.roomAction;
-    local.push(view.interior?.proxies.find(proxy => proxy.userData.target.roomAction === action)?.userData.target);
-  } else {
-    const body = core.NearLoot();
-    const door = core.NearDoor();
-    if (body >= 0) local.push({ lootId: body });
-    if (door >= 0) local.push({ doorId: door });
+    const targets = view.interior?.proxies.map(proxy => proxy.userData.target) ?? [];
+    const hits = Array.from(core.NearbyRoomActions(), index =>
+      targets.find(target => target.roomAction === roomActions[index]?.roomAction)).filter(Boolean);
+    const roomAction = indoorObjectiveAction(objective, objective?.site ?? state.objective, state.room);
+    return chooseNearby(hits, targetInfo, selected, hovered, roomAction ? { roomAction } : null);
   }
+  const body = core.NearLoot();
+  const door = core.NearDoor();
+  const local = [];
+  if (body >= 0) local.push({ lootId: body });
+  if (door >= 0) local.push({ doorId: door });
   for (const hit of local) {
     const info = targetInfo(hit);
     if (info?.action && !info.disabled) return { hit, info, key: targetKey(hit) };
   }
-  if (state.room >= 0) return null;
-  const siteChoice = nearbyChoice(core.Nearby(), targetInfo, selected, hovered, trackedObjective(town, trackedJob)?.site);
+  const objectiveHit = objective?.nodeId != null ? { nodeId: objective.nodeId } : { site: objective?.site };
+  const siteChoice = nearbyChoice(core.Nearby(), targetInfo, selected, hovered, objectiveHit);
   if (siteChoice) return siteChoice;
 
   let closest = 1.65, choice = null;
