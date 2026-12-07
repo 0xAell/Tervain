@@ -485,9 +485,13 @@ public sealed partial class Journey
         else
         {
             int delivered = Deliver(minute, handoff.Good, quantity, handoff.Person, handoff.Receipt);
-            if (handoff.Person == Local.Runner && delivered < quantity)
-                AddMarketEvent(minute, "delivery-return", Local.Runner, "stone", quantity - delivered,
-                    $"Nella can take {delivered} of the {quantity} stone. Rilo keeps the rest for the road back.");
+            if (delivered < quantity)
+            {
+                var good = LivingGoods[(int)handoff.Good];
+                string name = LivingPeople[(int)handoff.Person].Name.Split(' ')[0];
+                AddMarketEvent(minute, "delivery-return", handoff.Person, good.Id, quantity - delivered,
+                    $"Nella can take {delivered} of the {quantity} {good.Name.ToLowerInvariant()}. {name} keeps the rest.");
+            }
         }
     }
 
@@ -941,9 +945,11 @@ public sealed partial class Journey
         int waiting = shipment is { Kind: HandoffKind.Delivery } ? queued : 0;
         int missed = shipment is { Kind: HandoffKind.Delivery } && stop.Minute == shipment.Departure
             ? LastCarry(local, shipmentGood, "delivery-missed", day) : 0;
-        int unsoldStone = local == Local.Runner && stop.Minute is QuarryDelivery or QuarryLeavesStall
-            ? LastCarry(local, "stone", "delivery-return", day) : 0;
-        string carry = waiting + missed + unsoldStone > 0 ? shipmentGood : stop.Carry;
+        int unsold = shipment is { Kind: HandoffKind.Delivery } &&
+            (stop.Minute == shipment.Arrival || stop.Minute == shipment.Departure)
+            ? LastCarry(local, shipmentGood, "delivery-return", day) : 0;
+        int heldShipment = waiting + missed + unsold;
+        string carry = heldShipment > 0 ? shipmentGood : stop.Carry;
         if (local == Local.Weaver && stop.Minute is >= WeaverExchange and <= WeaverLeavesStall)
         {
             if (LastCarry(local, "rabbit", "purchase", day) > 0) carry = "rabbit";
@@ -954,7 +960,7 @@ public sealed partial class Journey
         if (carryingPlayerLoaf) carry = "bread";
         int count = local switch
         {
-            _ when waiting + missed + unsoldStone > 0 => waiting + missed + unsoldStone,
+            _ when heldShipment > 0 => heldShipment,
             Local.Hunter when carry == "rabbit" => HunterCatch(day),
             Local.Baker when stop.Carry == "bread" => LastCarry(local, "bread", "bake", day),
             Local.Herbalist when stop.Carry == "herbs" => 1 + DayChoice(day, 13, 3),
@@ -995,7 +1001,10 @@ public sealed partial class Journey
             Local.Baker when stop.Minute == CommonLoafReserveMinute && !CommonLoafReserved(day) => "Checking a nearly empty bread shelf",
             Local.Wayfarer when stop.Minute == CommonLoafCollectMinute && count == 0 => "Waiting by an empty shelf",
             Local.Wayfarer when stop.Minute == 13 * 60 + 36 && count == 0 => "Heading back without a loaf",
-            Local.Runner when stop.Minute == QuarryLeavesStall && unsoldStone + missed > 0 => "Carrying unsold stone back to the south road",
+            Local.Runner when stop.Minute == QuarryLeavesStall && unsold + missed > 0 => "Carrying unsold stone back to the south road",
+            Local.Hunter when stop.Minute == HunterLeavesStall && unsold + missed > 0 => "Taking the unsold catch back to the alder edge",
+            Local.Baker when stop.Minute == BreadLeavesStall && unsold + missed > 0 => "Taking unsold bread back to the common oven",
+            Local.Herbalist when stop.Minute == HerbsLeaveStall && unsold + missed > 0 => "Taking unsold herbs back to the bank garden",
             Local.Runner when stop.Minute == QuarryDelivery && LastCarry(local, "stone", "delivery", day) == 0 => "Checking whether Nella can take another shipment",
             _ => stop.Activity,
         };
