@@ -763,8 +763,9 @@ function targetInfo(hit) {
     }
     if (actor.id === 'wayfarer' && actor.condition === 'Hungry' &&
         world?.inventory.some(item => item.id === 'bread' && item.count > 0)) {
-      return { name: actor.name, detail: 'Ruth missed the common loaf today.', action: 'Offer an oat loaf',
-        tone: 'conversation', icon: 'talk', offerLoaf: true };
+      return { name: actor.name, detail: 'Ruth missed the common loaf today.', action: 'Talk',
+        tone: 'conversation', icon: 'talk',
+        secondary: { action: 'Offer an oat loaf', tone: 'recovery', icon: 'inventory', offerLoaf: true } };
     }
     return { name: actor.name, detail: `${actor.role} · ${actor.activity}`, action: 'Talk', tone: 'conversation', icon: 'talk' };
   }
@@ -1074,6 +1075,13 @@ el('to-title').onclick = () => {
 };
 el('sound').onclick = toggleSound;
 el('target-action').onclick = interact;
+el('target-secondary').onclick = () => {
+  if (!canInteractNearby() || !selected) return;
+  const action = targetInfo(selected)?.secondary;
+  if (!action) return;
+  useTarget(selected, action);
+  el('world').focus({ preventScroll: true });
+};
 el('work-stop').onclick = () => {
   if (!core.CancelAction()) return;
   clearTarget();

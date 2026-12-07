@@ -221,7 +221,7 @@ nav button,
 #placement button,
 .pack-pages button,
 .journal-options button,
-#target-action,
+:is(#target-action, #target-secondary),
 .primary {
   transition:
     background-color var(--vale-motion),
@@ -273,7 +273,7 @@ nav button {
 nav button,
 .pack-pages button,
 .journal-options button,
-#target-action,
+:is(#target-action, #target-secondary),
 #placement button,
 #pack-close,
 #target-close {
@@ -636,14 +636,19 @@ dialog .text {
   height: 4px;
   accent-color: var(--gold);
 }
-#target-action {
+.target-actions {
+  display: grid;
+  gap: .28rem;
+}
+.target-actions[hidden] { display: none; }
+:is(#target-action, #target-secondary) {
   min-height: 44px;
   padding: .25rem .48rem;
   border-radius: var(--vale-control-radius);
   font: 650 .82rem/1.14 system-ui, sans-serif;
 }
 #target-action:disabled { cursor: default; }
-#target:has(#target-action[hidden]) { grid-template-columns: minmax(0, 1fr) 44px; }
+#target:has(.target-actions[hidden]) { grid-template-columns: minmax(0, 1fr) 44px; }
 #nearby-action {
   display: inline-flex;
   align-items: center;
@@ -719,7 +724,7 @@ dialog .text {
   accent-color: var(--action-color, var(--gold));
 }
 @media (max-width: 420px) {
-  #target-action .action-icon { width: 1em; height: 1em; }
+  :is(#target-action, #target-secondary) .action-icon { width: 1em; height: 1em; }
 }
 #journal-detail, #journal-main-detail, #journal-crossing-supplies { color: var(--vale-muted); }
 #journal-main-lead {
@@ -783,7 +788,7 @@ dialog .text {
   .log button,
   #field-pack summary,
   #target-close,
-  #target-action,
+  :is(#target-action, #target-secondary),
   .pack-pages button,
   .journal-options button,
   #placement button,

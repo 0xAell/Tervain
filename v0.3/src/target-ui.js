@@ -191,6 +191,13 @@ export function showTarget(info, shortcut = false) {
     action.setAttribute('aria-keyshortcuts', 'F E');
   } else action.removeAttribute('aria-keyshortcuts');
   action.disabled = !!info.disabled;
+  const secondary = byId('target-secondary');
+  secondary.hidden = !info.secondary;
+  if (info.secondary) {
+    secondary.dataset.actionTone = info.secondary.tone;
+    secondary.replaceChildren(actionIcon(info.secondary.icon), info.secondary.action);
+  } else secondary.replaceChildren();
+  action.parentElement.hidden = !info.action && !info.secondary;
   const meter = byId('target-meter');
   meter.hidden = !info.meter;
   if (info.meter) {
