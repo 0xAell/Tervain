@@ -1,5 +1,5 @@
 import { actionIcon } from './action-icons.js';
-import { projectStatus, resourceCue, structureCue } from './target-ui.js';
+import { projectStatus, resourceCue, resourceDetail, structureCue } from './target-ui.js';
 
 const supplyIcons = { wood: 'timber', reeds: 'reeds', rope: 'rope', stone: 'stone', copper: 'ore', herb: 'reeds' };
 const gatheringTools = {
@@ -287,7 +287,8 @@ export function fieldPack(core, view, focusWorld) {
       const { action, tone, icon } = resourceCue(node);
       const button = packButton(action, tone, icon);
       const location = document.createElement('small');
-      location.textContent = node.name + ' · ' + Math.round(node.distance) + ' m';
+      location.textContent = node.name + ' · ' + Math.round(node.distance) + ' m · ' + resourceDetail(node);
+      button.disabled = !!node.block;
       button.append(location);
       button.dataset.resource = node.id;
       button.onclick = () => {

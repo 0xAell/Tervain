@@ -11,7 +11,7 @@ namespace Tervain;
 internal sealed record ItemAmount(string Id, string Name, int Count, bool Bound = false, int Recovery = 0, bool CanUse = false, int Healing = 0);
 internal sealed record RecipeView(string Id, string Name, string Kind, string Station, string Slot, ItemAmount[] Cost,
     bool CanMake, string Description, int MaxBatch, int Batch = 0, int Progress = 0, int WorkRequired = 0, string Block = "", bool Working = false);
-internal sealed record GatherView(int Id, string Slot, string Name, float X, float Z, int Remaining, int Capacity, float Reach, string Stage);
+internal sealed record GatherView(int Id, string Slot, string Name, float X, float Z, int Remaining, int Capacity, float Reach, string Stage, int Yield, string Output, string Block);
 internal sealed record PlacedView(int Id, string Slot, string Name, int Q, int R, float X, float Z, int Rotation, float Reach,
     ItemAmount[] Stored, bool Project, ItemAmount[] Cost, ItemAmount[] Delivered, int WorkDone, int WorkRequired, int WorkFunded);
 internal sealed record SkillView(string Id, string Name, int Level, int Xp, int Next);
@@ -189,8 +189,13 @@ public sealed partial class Journey
 
     public string ReadWorld() => JsonSerializer.Serialize(new WorldView(
         WorldRevision,
-        gathering.Select(n => new GatherView(n.Id, n.Slot, n.HasStump ? "Fir stump" : n.Name,
-            n.At.X, n.At.Y, n.Remaining, n.Capacity, n.Reach, n.Stage)).ToArray(),
+        gathering.Select(n =>
+        {
+            string block = GatherBlock(n, n.Work);
+            return new GatherView(n.Id, n.Slot, n.HasStump ? "Fir stump" : n.Name, n.At.X, n.At.Y,
+                n.Remaining, n.Capacity, n.Reach, n.Stage, block == null ? GatherHits(n, n.Work).Progress : 0,
+                ItemNames[(int)n.Output], block);
+        }).ToArray(),
         structures.Select(s => new PlacedView(s.Id, s.Recipe.Slot, s.Recipe.Name, s.Cell.X, s.Cell.Z,
             s.At.X, s.At.Y, s.Rotation, PlacementReach, Amounts(s.Contents), s.Project,
             s.Project ? s.Recipe.Cost.Select(cost => Amount(cost.Item, cost.Quantity)).ToArray() : [],
@@ -276,8 +281,19 @@ public sealed partial class Journey
     public void VisitNode(int id)
     {
         if (CombatLocked || IsIndoors || GetNode(id) is not Gathering { StumpCleared: false } node) return;
+        QueueGather(node);
+    }
+
+    bool QueueGather(Gathering node)
+    {
         var work = node.Work;
+        if (GatherBlock(node, work) is string block)
+        {
+            Say("hint", block);
+            return false;
+        }
         if (activeWork != work && arrivalAction != work) Approach(work, node.At, node.Reach);
+        return activeWork == work || arrivalAction == work;
     }
 
     public void VisitPlacement(int id, bool manage = false)
@@ -425,14 +441,19 @@ public sealed partial class Journey
         StartWork(target, node.At);
     }
 
+    (int Progress, int ExperienceHits) GatherHits(Gathering node, WorkTarget target)
+    {
+        int toolPower = node.Tool is Item tool && Count(tool) > 0 ? 2 : 1;
+        int available = Math.Min(target.Kind == ActionKind.Uproot ? 1 : node.Remaining, inventory.RoomFor((int)node.Output));
+        return ProfessionWork.Hits(available, toolPower, 0, 1);
+    }
+
     void Gather(Gathering node, WorkTarget target)
     {
         string reason = GatherBlock(node, target);
         if (reason != null) { Say("hint", reason); return; }
         bool uproot = target.Kind == ActionKind.Uproot;
-        int toolPower = node.Tool is Item tool && Count(tool) > 0 ? 2 : 1;
-        int available = Math.Min(uproot ? 1 : node.Remaining, inventory.RoomFor((int)node.Output));
-        var hit = ProfessionWork.Hits(available, toolPower, 0, 1);
+        var hit = GatherHits(node, target);
         int amount = hit.Progress;
         if (amount <= 0) return;
         Add(node.Output, amount);

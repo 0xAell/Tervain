@@ -86,8 +86,13 @@ static class WorldChecks
             !guest.CheckPlacement("crate", 0, 0, 0).Ok, "outdoor resource and construction actions cannot use a room’s local coordinates");
 
         game.VisitNode(copper.Id);
-        WaitForWork(game);
-        check(Count(game, "copper") == 0 && Snapshot(game).Nodes.Single(n => n.Id == copper.Id).Remaining == copper.Capacity, "copper seams require a pickaxe");
+        check(copper is { Yield: 0 } && copper.Block.Contains("pickaxe") && game.Planned == 0 &&
+            Count(game, "copper") == 0 && Snapshot(game).Nodes.Single(n => n.Id == copper.Id).Remaining == copper.Capacity,
+            "a missing pickaxe blocks copper before travel and the resource view explains why");
+        var crowded = Journey.Load("""{"Version":9,"X":-12,"Z":0,"Hp":12,"World":{"Inventory":[{"Id":"wood","Count":999},{"Id":"hatchet","Count":1}]}}""");
+        crowded.HarvestNode(wood.Id);
+        check(Snapshot(crowded).Nodes.Single(n => n.Id == wood.Id) is { Yield: 0, Block: "Make room in your pack first." } &&
+            crowded.Planned == 0, "a full pack blocks the gathering route and explains the capacity limit");
         game.VisitNode(wood.Id);
         game.Tick(.16f, 1, 0, false);
         WaitForWork(game);
@@ -157,9 +162,11 @@ static class WorldChecks
         game.Craft("pickaxe");
         WaitForWork(game);
         check(Count(game, "pickaxe") == 1 && Count(game, "stone") == 0, "tool crafting finds a workbench and consumes its recipe");
+        var ready = Snapshot(game).Nodes.Single(n => n.Id == copper.Id);
         game.VisitNode(copper.Id);
         WaitForWork(game);
-        check(Count(game, "copper") == 2, "the completed pickaxe unlocks mining with increased yield");
+        check(ready is { Yield: 2, Block: null } && Count(game, "copper") == ready.Yield,
+            "the completed pickaxe unlocks mining and the preview matches the credited yield");
 
         const string buildingSave = """{"Version":4,"X":-10,"Z":3,"Hp":3,"World":{"Inventory":[{"Id":"wood","Count":1},{"Id":"stone","Count":1}]}}""";
         game = Journey.Load(buildingSave);

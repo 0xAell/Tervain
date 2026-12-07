@@ -90,6 +90,11 @@ export function projectStatus(structure, inventory) {
   };
 }
 
+export function resourceDetail(node) {
+  if (node.block) return node.block;
+  return `Next harvest: ${node.yield} ${node.output.toLowerCase()}`;
+}
+
 export function describeTarget(hit, state, world, siteName, activity = () => '', townSites = [], benchRestriction = '') {
   if (!targetKey(hit)) return null;
   if (hit.guard) {
@@ -104,18 +109,12 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
   if (hit.nodeId !== undefined) {
     const node = world.nodes.find(({ id }) => id === hit.nodeId);
     if (!node || node.stage === 'cleared') return null;
-    if (node.stage === 'stump') {
-      return { name: node.name, detail: 'Yields 1 timber', ...resourceCue(node) };
-    }
-    const needsPickaxe = node.slot === 'copper' && !world.inventory.some(({ id, count }) =>
-      id === 'pickaxe' && count > 0);
     return {
       name: node.name,
-      detail: !node.remaining ? 'Regrowing' : needsPickaxe ? 'Requires a stone pickaxe'
-        : node.remaining + ' of ' + node.capacity + ' remaining',
+      detail: resourceDetail(node),
       ...resourceCue(node),
-      disabled: !node.remaining || needsPickaxe,
-      meter: [node.remaining, node.capacity],
+      disabled: !!node.block,
+      ...(node.stage !== 'stump' && { meter: [node.remaining, node.capacity] }),
     };
   }
   if (hit.placementId !== undefined) {

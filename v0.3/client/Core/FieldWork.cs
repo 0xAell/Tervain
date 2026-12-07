@@ -33,9 +33,7 @@ public sealed partial class Journey
     public void HarvestNode(int id)
     {
         if (CombatLocked || IsIndoors || GetNode(id) is not Gathering { StumpCleared: false } node) return;
-        var work = node.Work;
-        if (activeWork != work && arrivalAction != work) Approach(work, node.At, node.Reach);
-        repeatHarvest = work.Kind == ActionKind.Gather && (activeWork == work || arrivalAction == work);
+        if (QueueGather(node)) repeatHarvest = node.Work.Kind == ActionKind.Gather;
     }
 
     float GatherDuration(Gathering node)
