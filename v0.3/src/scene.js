@@ -1672,8 +1672,7 @@ export class ValeScene {
     }
   }
 
-  syncOvenFire(fuel) {
-    const lit = (fuel ?? 0) > 0;
+  syncOvenFire(lit) {
     if (!this.ovenFire) return;
     this.ovenFire.visible = lit;
     this.ovenFire.userData.disabled = !lit;

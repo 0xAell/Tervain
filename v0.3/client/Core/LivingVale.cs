@@ -16,7 +16,7 @@ internal sealed record ValeLivingActor(string Id, string Name, string People, st
 internal sealed record ValeLivingGood(string Id, string Name, int Stock, bool CanBarter, string Barter, string Block, string Use, int InPack, bool LastInStock);
 internal sealed record ValeLivingEvent(double Hour, string Kind, string Actor, string Good, int Quantity, string Text);
 internal sealed record ValeLivingView(double Hours, int Day, double Hour, bool MarketOpen, float MarketX, float MarketZ,
-    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "", bool VendorAtCounter = true, bool RuthLoafFromTraveler = false, bool SalvageSackOnWagon = true);
+    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "", bool VendorAtCounter = true, bool RuthLoafFromTraveler = false, bool SalvageSackOnWagon = true, bool OvenHot = false);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ValeLivingView))]
@@ -35,6 +35,7 @@ public sealed partial class Journey
     const string PriorComplaintPatrol = "After a complaint was posted, Ossa takes the morning watch between the board and the market.";
     const int WagonGrainPickup = 7 * 60 + 15;
     const int FreightDelivery = 7 * 60 + 23;
+    const int OvenStokeMinute = 6 * 60 + 42, OvenCoolMinute = 8 * 60 + 8;
     const int BakeMinute = 7 * 60 + 25, BreadDeliveryMinute = 7 * 60 + 42;
     const int CommonLoafReserveMinute = 13 * 60 + 13, CommonLoafCollectMinute = 13 * 60 + 23, RuthLeavesStall = 13 * 60 + 32;
 
@@ -373,15 +374,24 @@ public sealed partial class Journey
 
     int BakeForTheStall(int minute)
     {
-        int batch = DeliverySize(MarketGood.Bread, Math.Min(livingGrain * 2, livingFuel * 4));
+        int dough = livingGrain * 2, heat = livingFuel * 4;
+        int batch = DeliverySize(MarketGood.Bread, Math.Min(dough, heat));
         if (batch == 0)
         {
-            AddMarketEvent(minute, "bake-skipped", Local.Baker, "bread", 1, "Merrit leaves the oven idle for the morning.");
+            string reason = dough == 0 ? "there is no grain to mill" :
+                heat == 0 ? "the oven has no fuel" :
+                livingStock[(int)MarketGood.Bread] == StockLimit
+                    ? "the stall’s bread shelf is full" : "Nella cannot pay for a batch";
+            AddMarketEvent(minute, "bake-skipped", Local.Baker, "bread", 1, $"Merrit skips the morning bake because {reason}.");
             return 0;
         }
         livingGrain -= (batch + 1) / 2;
         livingFuel -= (batch + 3) / 4;
-        AddMarketEvent(minute, "bake", Local.Baker, "bread", batch, $"Merrit takes {batch} fresh oat loaves out of the oven.");
+        string limit = batch < Math.Min(dough, heat) ? " Merrit bakes only what the stall can take." :
+            heat < dough ? " The fuel on hand limits the batch." :
+            dough < heat ? " The grain on hand limits the batch." : "";
+        AddMarketEvent(minute, "bake", Local.Baker, "bread", batch,
+            $"Merrit takes {batch} fresh oat loaves out of the oven.{limit}");
         return batch;
     }
 
@@ -1047,7 +1057,9 @@ public sealed partial class Journey
             }).ToArray(),
             livingEvents.Select(action => new ValeLivingEvent(action.Minute / 60d, action.Kind, action.Actor, action.Good, action.Quantity, action.Text)).ToArray(),
             livingFuel, livingGrain, CommonLoafReserved(day), CurrentAllyView(), MarketTradeRestriction, MarketOpening, MarketClosing, OvenWaterSupply, AtMarketCounter(Local.Trader), RuthReceivedPlayerLoaf(day),
-            !town.WagonFreed || town.WagonGrainDay > day || town.WagonGrainDay == day && minute < WagonGrainPickup),
+            !town.WagonFreed || town.WagonGrainDay > day || town.WagonGrainDay == day && minute < WagonGrainPickup,
+            minute is >= OvenStokeMinute and < OvenCoolMinute &&
+                (minute < BakeMinute ? livingFuel > 0 : LastCarry(Local.Baker, "bread", "bake", day) > 0)),
             LivingValeDisplayContext.Default.ValeLivingView);
     }
 }

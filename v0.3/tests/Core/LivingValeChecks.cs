@@ -478,13 +478,17 @@ internal static class LivingValeChecks
             Campaign = new(Evidence: 7, Allocation: allocation),
             LivingVale = emptyOven,
         }), 24 + 7.75);
+        var milling = AfterWaterChoice("rillford");
+        check(Read(milling).OvenHot && !Read(Advance(milling, 24 + 8.2)).OvenHot,
+            "the oven stays visibly hot through the morning batch and cools after the baker returns");
         var millFirst = Read(AfterWaterChoice("rillford"));
         var quarryFirst = Read(AfterWaterChoice("quarry"));
         var shared = Read(AfterWaterChoice("rotation"));
         check(millFirst.Events.Any(e => e.Kind == "grain-cart" && e.Quantity == 4) &&
             shared.Events.Any(e => e.Kind == "grain-cart" && e.Quantity == 2) &&
             Good(millFirst, "bread").Stock > Good(shared, "bread").Stock && Good(shared, "bread").Stock > 0 &&
-            Good(quarryFirst, "bread").Stock == 0 && quarryFirst.WaterSupply.Contains("quarry"),
+            Good(quarryFirst, "bread").Stock == 0 && quarryFirst.WaterSupply.Contains("quarry") &&
+            !quarryFirst.OvenHot && quarryFirst.Events.Any(e => e.Kind == "bake-skipped" && e.Text.Contains("no grain")),
             "the council allocation changes physical grain deliveries and the loaves actually available for barter");
         var quarryWithStone = Advance(AfterWaterChoice("quarry"), 24 + 8.5);
         var quarryMarket = Read(quarryWithStone);
