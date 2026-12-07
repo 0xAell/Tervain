@@ -575,7 +575,15 @@ public sealed partial class Journey
             Say("build", structure.Recipe.Name + " complete.");
         }
         else if (next < cap) StartWork(new(ActionKind.Build, id), structure.At, scheduledEnd);
-        else Say("build", "Work saved. Bring more supplies to continue the " + structure.Recipe.Name + ".");
+        else
+        {
+            var missing = structure.Recipe.Cost
+                .Select(cost => Amount(cost.Item, cost.Quantity - structure.Delivered.Count((int)cost.Item)))
+                .Where(cost => cost.Count > 0)
+                .Select(cost => cost.Count + " × " + cost.Name);
+            Say("build", "Work saved. Still needed for the " + structure.Recipe.Name.ToLowerInvariant()
+                + ": " + string.Join(", ", missing) + ".");
+        }
     }
 
     SavedWorld SaveWorld() => new(Stacks(inventory),

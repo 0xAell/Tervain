@@ -92,6 +92,7 @@ let nextStoryLine = null;
 let pointer, doorwayReveal;
 // BitCraftPublic 2b54b028, PlayerActionController_Internals.cs. See licenses/README.md.
 const primaryHoldMs = 300;
+const buildWorkCode = 10;
 const workCues = {
   0: ['Gathering timber', 'gather'],
   1: ['Cutting rushes', 'gather'],
@@ -100,7 +101,7 @@ const workCues = {
   4: ['Ringing the bell', 'record'],
   7: ['Gathering', 'gather'],
   8: ['Crafting', 'craft'],
-  10: ['Building', 'build'],
+  [buildWorkCode]: ['Building', 'build'],
   11: ['Uprooting the stump', 'gather'],
 };
 const noticeCues = {
@@ -585,7 +586,10 @@ function refreshHud() {
     el('hearts').textContent = `${state.health} / 12 HP`;
     lastHud = sig;
   }
-  const workIdentity = `${state.work}:${state.workSubject}`;
+  const project = state.work === buildWorkCode
+    ? world?.placements.find(placement => placement.id === state.workSubject && placement.project)
+    : undefined;
+  const workIdentity = `${state.work}:${state.workSubject}:${project?.workFunded ?? ''}`;
   if (workIdentity !== lastWork) {
     lastWork = workIdentity;
     const card = el('work-card');
@@ -594,6 +598,16 @@ function refreshHud() {
       const [label, tone] = workCues[state.work] ?? ['Working', 'neutral'];
       el('work-label').textContent = core.WorkLabel() || label;
       card.dataset.actionTone = tone;
+    }
+    const funding = el('work-funding');
+    const partial = project && project.workFunded < project.workRequired;
+    funding.hidden = !partial;
+    if (partial) {
+      funding.textContent = `Supplies cover ${project.workFunded} of ${project.workRequired} steps`;
+      card.style.setProperty('--funded-work', `${project.workFunded / project.workRequired * 100}%`);
+      el('work').setAttribute('aria-describedby', 'work-funding');
+    } else {
+      el('work').removeAttribute('aria-describedby');
     }
   }
   if (state.work >= 0) el('work').value = state.workFraction;

@@ -724,8 +724,23 @@ dialog .text {
   font: 650 .77rem/1.2 system-ui, sans-serif;
 }
 #work-stop:hover { background: var(--vale-control-hover); }
+#work-funding,
+.work-track { grid-column: 1 / -1; }
+#work-funding {
+  color: var(--vale-muted);
+  font-size: .73rem;
+}
+.work-track { position: relative; }
+#work-card:has(#work-funding:not([hidden])) .work-track::after {
+  content: "";
+  position: absolute;
+  inset-block: -2px;
+  inset-inline-start: var(--funded-work);
+  width: 2px;
+  background: var(--paper);
+}
 #work {
-  grid-column: 1 / -1;
+  display: block;
   width: 100%;
   height: .32rem;
   accent-color: var(--action-color, var(--gold));
