@@ -453,7 +453,7 @@ export class Soundscape {
       gatherContacts: this.gatherContacts, gatherMaterial: this.gatherMaterial ?? null,
       craftContacts: this.craftContacts, craftMaterial: this.craftMaterial ?? null,
       buildContacts: this.buildContacts, buildMaterial: this.buildMaterial ?? null,
-      door: this.doorEffect ?? null,
+      door: this.doorEffect ?? null, provision: this.provisionEffect ?? null,
       last: this.lastEffect ?? null, loaded: [...this.recordings.values()].filter(Boolean).length,
     };
   }
@@ -799,6 +799,17 @@ export class Soundscape {
     this.buildContacts++;
     this.buildMaterial = material;
   }
+  provisionContact(item, floor) {
+    if (!this.ctx || this.muted || !this.playing) return;
+    const kind = { bread: 'bread-tear', 'roast-rabbit': 'roast-bite', dressing: 'cloth-wrap' }[item];
+    const buffer = this.materialContactBuffer(kind);
+    if (!buffer) return;
+    const bus = this.interiorFoley?.[floor] ?? this.gain;
+    this.playSample(buffer, { gain: .63, bus });
+    this.playSample(buffer, { gain: .30, bus, rate: .86, delay: .12 });
+    this.provisionEffect = kind;
+  }
+
   craftContact(material, floor) {
     if (!this.ctx || this.muted || !this.playing) return false;
     const buffer = this.materialContactBuffer(material);

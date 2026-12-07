@@ -294,6 +294,7 @@ dialog > button .action-icon {
   vertical-align: middle;
   margin-right: 0.45em;
 }
+#hearts.recovered { color: #c2e5ab; }
 .vitals {
   position: absolute;
   bottom: max(28px, env(safe-area-inset-bottom));

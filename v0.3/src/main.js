@@ -84,7 +84,7 @@ let life, lifePollAt = 0, heardLivingAt = 0, nextLivingStep = 0, nextWildlifeCue
 let lastLivingId, lastLivingClip, pendingListener;
 let nextNeighborChatAt = 0, pendingExchangeReply = null;
 const neighborhoodChats = new Map();
-let hitFlashAt = 0, hitFlashUntil = 0;
+let hitFlashAt = 0, hitFlashUntil = 0, recoveryUntil = 0;
 const lastInventoryCounts = new Map();
 const seenLivingEvents = new Set();
 let storyCaptionUntil = 0;
@@ -315,7 +315,7 @@ function start(fresh = false) {
   combatNumbers?.clear();
   pickupFeed?.clear();
   lastInventoryCounts.clear();
-  hitFlashUntil = 0;
+  hitFlashUntil = recoveryUntil = 0;
   heardLivingAt = performance.now() + 4200;
   nextNeighborChatAt = performance.now() + 9500;
   refreshLiving(true, true);
@@ -572,8 +572,10 @@ function refreshHud() {
       el('objective').animate([{ filter: 'brightness(1.45)' }, { filter: 'brightness(1)' }], { duration: 550 });
     lastObjective = objectiveKey;
   }
+  const showRecovery = performance.now() < recoveryUntil;
   const sig = [
     state.health,
+    showRecovery,
     site,
     title,
     objective?.nodeId,
@@ -593,7 +595,8 @@ function refreshHud() {
     control.querySelector('img').src = `${import.meta.env.BASE_URL}icons/${handCraft ? 'craft' : continuesOutside ? 'exit' : 'objective'}.png`;
     control.disabled = site < 0;
     control.parentElement.hidden = site < 0;
-    el('hearts').parentElement.hidden = state.health === 12;
+    el('hearts').parentElement.hidden = state.health === 12 && !showRecovery;
+    el('hearts').classList.toggle('recovered', showRecovery);
     el('hearts').textContent = `${state.health} / 12 HP`;
     lastHud = sig;
   }
@@ -1622,6 +1625,13 @@ function frame(now) {
         }
       }
       else if (type === 'craft-contact') sound.craftContact(text, state.room < 0 ? '' : surfaceAt(state));
+      else if (type === 'provision') {
+        const split = text.indexOf('|');
+        sound.provisionContact(text.slice(0, split), state.room < 0 ? '' : surfaceAt(state));
+        recoveryUntil = now + 1900;
+        refreshHud();
+        message(text.slice(split + 1), 'recover');
+      }
       else if (type === 'rest') {
         refreshLiving(true, true);
         revealWorld(580, .85);

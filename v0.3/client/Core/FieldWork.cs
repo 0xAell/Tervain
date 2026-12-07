@@ -120,7 +120,7 @@ public sealed partial class Journey
         Hp += recovered;
         Changed();
         string action = provision == Item.Dressing ? "You apply an herbal dressing." : $"You eat the {ItemNames[index].ToLowerInvariant()}.";
-        Say("store", $"{action} +{recovered} HP");
+        Say("provision", $"{item}|{action} +{recovered} HP");
         return true;
     }
 
