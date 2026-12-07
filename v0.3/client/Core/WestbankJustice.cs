@@ -180,6 +180,19 @@ public sealed partial class Journey
     bool ResidentWillReport(int site) => !CombatLocked && westbankReports.Any(report =>
         report.Reporter == site && !report.Filed && ResidentTimeHours >= report.ReportAt);
 
+    bool ResidentHasReturnedToWork(int site)
+    {
+        bool reported = false;
+        foreach (var report in westbankReports)
+        {
+            if (report.Crime == WestbankTheft || report.Victim != site && report.Reporter != site) continue;
+            double recovery = IsFatalReport(report) ? 8 : 2;
+            if (!report.Filed || ResidentTimeHours < report.ReportAt + recovery) return false;
+            reported = true;
+        }
+        return reported;
+    }
+
     void FileWestbankReports(int reporter, bool notify)
     {
         if (!ResidentWillReport(reporter) || ResidentCondition(reporter) != "well") return;

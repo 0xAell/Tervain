@@ -74,6 +74,8 @@ public sealed partial class Journey
         var social = SocialResident(site);
         if (social == null) return 0;
         if (ResidentWillReport(site)) return ReportToWestbankPlan;
+        if (social.ViolenceMemory != null)
+            return ResidentNeedsShelter(site) ? 1 : 0;
         if (social.Hostile) return 1;
         if (site == 5 && social.VerifyClaimAt > ResidentTimeHours) return 2;
         if (site == 5 && hour is >= 7 and < 11 && social.Rolls.TryGetValue("persuade", out var help) && help.Success)
@@ -88,6 +90,20 @@ public sealed partial class Journey
         }
         return 0;
     }
+
+    bool ResidentNeedsShelter(int site)
+    {
+        if (SocialResident(site).ViolenceMemory == null) return false;
+        if (CombatLocked || !ResidentHasReturnedToWork(site)) return true;
+        if (IsIndoors) return false;
+        var stops = Schedule(site);
+        var stop = stops[ScheduledStop(stops, ResidentTimeHours % 24)];
+        var workplace = Bell && stop.AfterBell.HasValue ? stop.AfterBell.Value : stop.Position;
+        return TravelerThreatens(ResidentPosition(site)) || TravelerThreatens(workplace);
+    }
+
+    bool TravelerThreatens(Vector2 place) => Vector2.DistanceSquared(Player, place) < 9f &&
+        Vale.CombatLineOfSight(place, Player, Built, Blocks);
 
     static Vector2 PlanPosition(int plan, int site, Vector2 ordinary) => plan switch
     {
@@ -155,7 +171,7 @@ public sealed partial class Journey
         if (resident.FlightUntil > ResidentTimeHours) return resident.Moving ? "Running for shelter" : "Keeping clear of you";
         if (resident.Plan == ReportToWestbankPlan && ResidentWillReport(site))
             return resident.Moving ? "Carrying a complaint to the notice board" : "Putting a complaint in writing";
-        if (SocialResident(site).ViolenceMemory != null)
+        if (ResidentNeedsShelter(site))
             return resident.Moving ? "Getting to shelter" : "Keeping away from you";
         var stops = Schedule(site);
         int active = resident.Stop >= 0 ? resident.Stop : ScheduledStop(stops, ResidentTimeHours % 24);
@@ -219,7 +235,7 @@ public sealed partial class Journey
             }
             if (!onlyRetreat) FileWestbankReports(resident.Site, notifyReports && heldSite < 0);
             resident.Moving = false;
-            bool retreating = SocialResident(resident.Site).ViolenceMemory != null;
+            bool retreating = ResidentNeedsShelter(resident.Site);
             if (ResidentCondition(resident.Site) != "well" || onlyRetreat && (!retreating || resident.Site == heldSite)) continue;
             bool fleeing = ResolveFlight(resident);
             if (resident.Site == heldSite && (!retreating && !ResidentWillReport(resident.Site) || onlyRetreat) ||

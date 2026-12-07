@@ -95,6 +95,24 @@ static class WestbankJusticeChecks
             State(Restore(Capture(reconciled)), Mara).Trust == -1,
             "paying restitution and acknowledging the theft can reopen wary conversation, and repair survives a reload");
 
+        var oldAssault = Capture(Fixture(1));
+        oldAssault = oldAssault with
+        {
+            X = -20, Z = 3,
+            Residents = new(1, Entries: [new(Mara, -3, 0, false, false, false, true, 0, false, null, [])],
+                Reports: [new(Mara, Mara, "assault", 5, Filed: true)]),
+        };
+        var backAtWork = Restore(oldAssault);
+        Tick(backAtWork, 720);
+        check(backAtWork.ResidentActivity(Mara) == "Counting the waiting carts" &&
+            State(backAtWork, Mara) is { ViolenceMemory: "assaulted", Disposition: "hostile" },
+            "after the shock passes, Mara returns to work and still remembers the assault");
+        var approached = At(backAtWork, backAtWork.ResidentPosition(Mara));
+        Tick(approached, 30);
+        check(approached.ResidentActivity(Mara).Contains("shelter") &&
+            !Reports(approached).Single().Settled,
+            "the traveler approaching Mara makes her step away without settling the public complaint");
+
         var sheltered = Restore(Capture(Fixture(1)) with { Hp = 7 });
         Choose(sheltered, "steal");
         Choose(sheltered, "apologize");
