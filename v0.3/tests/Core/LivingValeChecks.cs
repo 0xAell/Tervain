@@ -244,6 +244,9 @@ internal static class LivingValeChecks
         check(pursuit.ApproachNeighbor(new(-13.25f, 3.25f), retarget: false) && pursuit.Planned > 0,
             "approaching a resident uses a walkable destination inside speaking range");
         var firstApproach = pursuit.Destination;
+        var stillInEarshot = Vector2.Lerp(firstApproach, new(-13.25f, 3.25f), .85f);
+        check(pursuit.ApproachNeighbor(stillInEarshot, retarget: true) && pursuit.Destination == firstApproach,
+            "a moving neighbor who can still hear from the walking destination does not restart the route");
         check(pursuit.ApproachNeighbor(new(-16.15f, 3.55f), retarget: true) && pursuit.Destination != firstApproach,
             "a moving resident can change the endpoint of an existing approach");
         var movingApproach = pursuit.Destination;

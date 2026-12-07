@@ -893,6 +893,10 @@ function useTarget(hit, info) {
     pointer.checkHold = false;
     pointer.steering = false;
   }
+  if (pendingListener && hit.livingId !== pendingListener.id) {
+    pendingListener = undefined;
+    core.CancelAction();
+  }
   if (hit.doorId !== undefined) core.VisitDoor(hit.doorId);
   else if (hit.lootId !== undefined) core.VisitLoot(hit.lootId);
   else if (hit.roomAction) core.UseRoomAction(roomActions.findIndex(entry => entry.roomAction === hit.roomAction));

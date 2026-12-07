@@ -754,13 +754,17 @@ public sealed partial class Journey
     bool LivingBlocks(Vector2 point) => Blocks(point) || MathF.Abs(point.X - LivingMarket.X) < 4.5f
         && MathF.Abs(point.Y - LivingMarket.Y) < 3 && !Vale.HasFixtureClearance(point, .36f);
 
-    internal bool CanTalkToNeighbor(Vector2 point) => !IsIndoors &&
-        Vector2.DistanceSquared(Player, point) <= 2.2f * 2.2f && Vale.CombatLineOfSight(Player, point, Built, Blocks);
+    bool WithinNeighborEarshot(Vector2 from, Vector2 point, float reach) =>
+        Vector2.DistanceSquared(from, point) <= reach * reach && Vale.CombatLineOfSight(from, point, Built, Blocks);
+
+    internal bool CanTalkToNeighbor(Vector2 point) => !IsIndoors && WithinNeighborEarshot(Player, point, 2.2f);
 
     internal bool ApproachNeighbor(Vector2 point, bool retarget)
     {
         if (IsIndoors || CombatLocked || HeldResidentSite >= 0 || !float.IsFinite(point.X) || !float.IsFinite(point.Y))
             return false;
+        // Keep a usable waypoint when the neighbor makes a small move around a crowded lane.
+        if (retarget && Planned > 0 && WithinNeighborEarshot(Destination, point, 1.95f)) return true;
         var path = nav.Approach(Player, point, 1.7f, Built, TravelBlocks);
         if (path.Count == 0 || path[^1] == Player) return false;
         if (!retarget) Cancel();
