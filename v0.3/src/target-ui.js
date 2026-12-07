@@ -89,12 +89,16 @@ export function projectStatus(structure, inventory) {
   const materials = projectMaterials(structure, inventory);
   const missing = materials.filter(item => item.missing > 0);
   const canBuild = structure.workDone < structure.workFunded;
+  const canSupplyAndBuild = structure.workDone < structure.workWithPack;
+  const action = canBuild ? cue('Build', 'build', 'build')
+    : canSupplyAndBuild ? cue('Supply and build', 'build', 'build')
+    : cue('Add materials', 'build', 'inventory');
   const work = 'Work ' + structure.workDone + ' / ' + structure.workRequired;
   const supplies = missing.length ? 'Needs ' + missing.map(item => item.missing + ' ' + item.name).join(' · ')
     : 'All materials delivered';
   return {
     materials, detail: work + ' · ' + supplies,
-    ...(canBuild ? cue('Build', 'build', 'build') : cue('Add materials', 'build', 'inventory')),
+    ...action,
     disabled: !canBuild && !missing.some(item => item.available > 0),
   };
 }

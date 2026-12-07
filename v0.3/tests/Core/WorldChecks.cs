@@ -144,14 +144,13 @@ static class WorldChecks
         check(game.CheckPlacement("crate", at.X, at.Y, 2).Reason == "A structure or plan already occupies this hex.",
             "a blocked plan identifies the reserved hex even when rotated");
 
+        check(placed.WorkWithPack == placed.WorkRequired, "the plan previews the work the pack can fund");
         game.VisitPlacement(placed.Id);
-        WaitForWork(game);
+        for (int frame = 0; frame < 2400 && game.Work < 0 && game.Planned > 0; frame++)
+            game.Tick(1f / 60, 0, 0, false);
         var funded = Snapshot(game).Placements.Single();
-        check(funded.Project && funded.Delivered.Sum(item => item.Count) == 4
-            && Count(game, "wood") == 0 && Count(game, "rope") == 0, "visiting a plan delivers materials without building it instantly");
-
-        game.VisitPlacement(placed.Id);
-        check(game.Work >= 0 && Snapshot(game).Placements.Single().Project, "a funded plan begins timed work");
+        check(game.Work >= 0 && funded.Project && funded.WorkDone == 0 && funded.Delivered.Sum(item => item.Count) == 4
+            && Count(game, "wood") == 0 && Count(game, "rope") == 0, "one visit delivers materials and starts timed construction");
         game.Tick(.16f, 0, 0, false);
         float progress = game.WorkFraction;
         game.VisitPlacement(placed.Id);

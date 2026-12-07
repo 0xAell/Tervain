@@ -1681,13 +1681,7 @@ try {
   assert.equal(await findTarget(page, { node: stump }), null, 'The uprooted stump leaves no selectable object');
   await page.locator('#target').waitFor({ state: 'hidden' });
   await openCrate();
-  await page.getByRole('button', { name: 'Add materials', exact: true }).click();
-  await page.waitForFunction((id) => {
-    const p = tervainQA.world.placements.find((entry) => entry.id === id);
-    return p?.project && p.workFunded > 0 && p.workFunded < p.workRequired;
-  }, plan.id, { timeout: routeTimeout });
-  await openCrate();
-  await page.getByRole('button', { name: 'Build', exact: true }).click();
+  await page.getByRole('button', { name: 'Supply and build', exact: true }).click();
   await page.waitForFunction((id) => {
     const p = tervainQA.world.placements.find((entry) => entry.id === id);
     return p?.project && p.workDone > 0 && p.workDone === p.workFunded && tervainQA.state.work < 0;
@@ -1717,7 +1711,7 @@ try {
   await page.locator('#pack-close').click();
   await gather('Loose schist', 'stone', 1, 'stone');
   await openCrate();
-  await page.getByRole('button', { name: 'Add materials', exact: true }).click();
+  await page.getByRole('button', { name: 'Supply and build', exact: true }).click();
   await page.waitForFunction((id) => {
     const p = tervainQA.world.placements.find((entry) => entry.id === id);
     return p?.project && p.cost.every((cost) =>

@@ -14,7 +14,7 @@ internal sealed record RecipeView(string Id, string Name, string Kind, string St
     string CancelBlock = "", bool CancelSpendsMaterials = false);
 internal sealed record GatherView(int Id, string Slot, string Name, float X, float Z, int Remaining, int Capacity, float Reach, string Stage, int Yield, string Output, string Block);
 internal sealed record PlacedView(int Id, string Slot, string Name, int Q, int R, float X, float Z, int Rotation, float Reach,
-    ItemAmount[] Stored, bool Project, ItemAmount[] Cost, ItemAmount[] Delivered, int WorkDone, int WorkRequired, int WorkFunded);
+    ItemAmount[] Stored, bool Project, ItemAmount[] Cost, ItemAmount[] Delivered, int WorkDone, int WorkRequired, int WorkFunded, int WorkWithPack);
 internal sealed record SkillView(string Id, string Name, int Level, int Xp, int Next);
 internal sealed record WorldView(int Revision, GatherView[] Nodes, PlacedView[] Placements, ItemAmount[] Inventory, RecipeView[] Recipes, SkillView[] Skills);
 public sealed record PlacementCheck(bool Ok, string Reason, int Q, int R, float X, float Z, int Rotation, string Slot);
@@ -72,7 +72,9 @@ public sealed partial class Journey
         public bool Project { get; set; }
         public ItemPockets Delivered { get; } = NewPockets();
         public int WorkDone { get; set; }
-        public int WorkFunded => ProjectWork.FundedCap(Recipe.Cost.Sum(cost => Delivered.Count((int)cost.Item)),
+        public int WorkFunded => FundedWork(0);
+        public int FundedWork(int contribution) => ProjectWork.FundedCap(
+            Recipe.Cost.Sum(cost => Delivered.Count((int)cost.Item)) + contribution,
             Recipe.MaterialCount, Recipe.ConstructionActions);
     }
 
@@ -202,7 +204,8 @@ public sealed partial class Journey
             s.At.X, s.At.Y, s.Rotation, PlacementReach, Amounts(s.Contents), s.Project,
             s.Project ? s.Recipe.Cost.Select(cost => Amount(cost.Item, cost.Quantity)).ToArray() : [],
             s.Project ? Amounts(s.Delivered) : [], s.WorkDone, s.Recipe.ConstructionActions,
-            s.Project ? s.WorkFunded : s.Recipe.ConstructionActions)).ToArray(),
+            s.Project ? s.WorkFunded : s.Recipe.ConstructionActions,
+            s.Project ? s.FundedWork(s.Recipe.Cost.Sum(cost => AvailableContribution(s, cost))) : s.Recipe.ConstructionActions)).ToArray(),
         Amounts(inventory).Select(amount =>
         {
             int recovery = RecoveryFrom((Item)Array.IndexOf(ItemIds, amount.Id));
@@ -526,6 +529,9 @@ public sealed partial class Journey
         Say("structure", structure.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
+    int AvailableContribution(Structure structure, Cost cost) =>
+        Math.Min(inventory.Count((int)cost.Item), cost.Quantity - structure.Delivered.Count((int)cost.Item));
+
     void UseProject(Structure structure)
     {
         if (structure.WorkDone < structure.WorkFunded)
@@ -539,14 +545,18 @@ public sealed partial class Journey
         foreach (var cost in structure.Recipe.Cost)
         {
             int item = (int)cost.Item;
-            int amount = Math.Min(inventory.Count(item), cost.Quantity - structure.Delivered.Count(item));
+            int amount = AvailableContribution(structure, cost);
             if (amount > 0) contributed += inventory.TransferTo(structure.Delivered, item, amount);
         }
 
         if (contributed == 0) { Say("hint", "Bring the remaining supplies to this site."); return; }
         Changed();
-        Say("store", structure.WorkFunded > structure.WorkDone
-            ? "Supplies delivered. You can work on the plan." : "Supplies delivered. Bring more to start the next stage.");
+        if (structure.WorkFunded > structure.WorkDone)
+        {
+            StartWork(new(ActionKind.Build, structure.Id), structure.At);
+            Say("store", "Supplies delivered. Construction started.");
+        }
+        else Say("store", "Supplies delivered. Bring more to start the next stage.");
     }
 
     void CompleteConstruction(int id, double scheduledEnd)

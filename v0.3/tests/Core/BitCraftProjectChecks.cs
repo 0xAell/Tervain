@@ -34,12 +34,8 @@ static class BitCraftProjectChecks
         game.VisitPlacement(plan.Id);
         Finish(game);
         plan = Snapshot(game).Placements.Single();
-        check(plan.WorkDone == 0 && plan.WorkFunded == 1 && plan.WorkRequired == 3,
-            "one delivered timber unlocks the first of three fence strokes");
-        game.VisitPlacement(plan.Id);
-        Finish(game);
-        plan = Snapshot(game).Placements.Single();
-        check(plan.Project && plan.WorkDone == 1 && plan.Delivered.Single().Count == 1,
+        check(plan.Project && plan.WorkDone == 1 && plan.WorkFunded == 1 && plan.WorkRequired == 3
+            && plan.Delivered.Single().Count == 1,
             "a partially funded fence stops exactly at the paid work limit");
         game.VisitPlacement(plan.Id);
         Finish(game);
@@ -61,10 +57,6 @@ static class BitCraftProjectChecks
         var wood = Snapshot(game).Nodes.First(node => node.Slot == "pine");
         game.VisitNode(wood.Id);
         Finish(game);
-        game.VisitPlacement(plan.Id);
-        Finish(game);
-        plan = Snapshot(game).Placements.Single();
-        check(plan.WorkDone == 1 && plan.WorkFunded == 3, "a second material delivery unlocks the outstanding work");
         game.VisitPlacement(plan.Id);
         Finish(game);
         var built = Snapshot(game).Placements.Single();
