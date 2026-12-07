@@ -1,4 +1,5 @@
 import { rollText } from './check-result.js';
+import { hexDistance } from './wilderness-map.js';
 
 const el = id => document.getElementById(id);
 const icons = {
@@ -20,9 +21,10 @@ function image(role) {
 }
 
 export class RoadJournal {
-  constructor(action, visit) {
+  constructor(action, visit, visitIsland) {
     this.action = action;
     this.visit = visit;
+    this.visitIsland = visitIsland;
     this.opened = false;
     el('journal-toggle').onclick = () => this.toggle();
     el('journal-close').onclick = () => this.toggle(false);
@@ -38,9 +40,13 @@ export class RoadJournal {
   sync(state) {
     el('journal-toggle').hidden = !state.town;
     if (!state.town) return;
-    const { town, crew, voyage, trade } = state;
+    const { town, crew, voyage, trade, offshore } = state;
+    const offshoreTarget = offshore?.sites.find(site => site.id === offshore.target);
+    const offshoreIsland = offshore?.islands.find(island => island.id === offshoreTarget?.island);
+    const docked = offshoreIsland && state.q === offshoreIsland.waterQ && state.r === offshoreIsland.waterR && !voyage?.moving;
+    const onFoot = !state.interior && offshoreTarget && hexDistance(state, offshoreTarget) <= 16;
     const key = JSON.stringify([town.objective, town.detail, town.coins, town.animals, town.items, town.project,
-      !!state.interior, crew?.chartedPassage, crew?.wonders, crew?.people.map(person => [person.id, person.known, person.hired, person.trust, person.activity, person.bond, person.bondDetail]), voyage?.form, voyage?.pilot, trade?.stops.map(stop => [stop.id, stop.q, stop.r]), trade?.receipts.at(-1), trade?.contract?.stage, trade?.contract?.invoices]);
+      !!state.interior, crew?.chartedPassage, crew?.wonders, crew?.people.map(person => [person.id, person.known, person.hired, person.trust, person.activity, person.bond, person.bondDetail]), voyage?.form, voyage?.pilot, trade?.stops.map(stop => [stop.id, stop.q, stop.r]), trade?.receipts.at(-1), trade?.contract?.stage, trade?.contract?.invoices, offshore?.stage, offshore?.target, offshore?.clues, !!docked, !!onFoot]);
     if (key === this.key) return;
     this.key = key;
     const out = el('journal-content');
@@ -55,6 +61,28 @@ export class RoadJournal {
       if (town.items.length) charter.append(make('p', 'Guild locker · ' + town.items.map(item => `${item.count} ${item.name.toLowerCase()}`).join(' · '), 'road-detail'));
     }
     out.replaceChildren(charter);
+
+    if (offshore && offshore.stage !== 'available') {
+      const story = make('section', '', 'charter-log');
+      story.append(make('h3', 'The False Lantern'), make('p', offshore.detail));
+      if (offshoreTarget && offshoreIsland) {
+        if (state.interior && voyage?.form === 'ship') {
+          const button = make('button', docked ? 'Go ashore' : 'Chart to ' + offshoreIsland.name, 'road-compact');
+          button.onclick = () => { if (this.visitIsland(offshoreIsland)) this.toggle(false); };
+          story.append(button);
+        } else if (onFoot) {
+          const button = make('button', 'Investigate ' + offshoreTarget.name, 'road-compact');
+          button.onclick = () => { if (this.action('offshore-use', offshoreTarget.q, offshoreTarget.r)) this.toggle(false); };
+          story.append(button);
+        }
+      }
+      for (const clue of offshore.clues) {
+        const article = make('article');
+        article.append(make('strong', clue.title), make('p', clue.detail));
+        story.append(article);
+      }
+      out.append(story);
+    }
 
     const company = make('section');
     company.append(make('h3', 'Company'));
@@ -146,7 +174,8 @@ export class RoadDialogue {
 
   close() {
     if (!this.active) return;
-    this.action(this.type === 'crew' ? 'crew-end' : this.type === 'trade' ? 'trade-close' : 'town-close');
+    const commands = { crew: 'crew-end', trade: 'trade-close', town: 'town-close', offshore: 'offshore-close' };
+    this.action(commands[this.type]);
     this.onLeave();
   }
 
@@ -154,20 +183,21 @@ export class RoadDialogue {
     const crew = state.crew?.dialogue;
     const town = state.town?.dialogue;
     const market = state.trade?.dialogue;
-    const entry = market ?? crew ?? town;
+    const discovery = state.offshore?.dialogue;
+    const entry = market ?? discovery ?? crew ?? town;
     if (!entry) {
       this.dialog.hidden = true;
       this.key = this.speaker = null;
       return;
     }
-    const type = market ? 'trade' : crew ? 'crew' : 'town';
-    const speaker = market?.speaker ?? crew?.name ?? town.speaker;
+    const type = market ? 'trade' : discovery ? 'offshore' : crew ? 'crew' : 'town';
+    const speaker = entry.speaker ?? entry.name;
     const fresh = speaker !== this.speaker;
     this.type = type;
     this.speaker = speaker;
     this.dialog.hidden = false;
     if (el('road-speaker').textContent !== speaker) el('road-speaker').textContent = speaker;
-    el('road-role').textContent = market ? state.trade.stops.find(stop => stop.id === market.id)?.name ?? '' : crew?.role ?? '';
+    el('road-role').textContent = market ? state.trade.stops.find(stop => stop.id === market.id)?.name ?? '' : entry.role ?? '';
     if (el('road-line').textContent !== entry.line) el('road-line').textContent = entry.line;
     const result = el('road-roll');
     const raw = entry.roll;
@@ -186,7 +216,7 @@ export class RoadDialogue {
       result.dataset.outcome = raw.success ? 'success' : 'failure';
       result.textContent = rollText(raw, speaker);
     }
-    const key = JSON.stringify([type, speaker, market?.id ?? town?.site, entry.choices]);
+    const key = JSON.stringify([type, speaker, market?.id ?? discovery?.id ?? town?.site, entry.choices]);
     if (key === this.key) return;
     const prev = document.activeElement.dataset?.choice;
     this.key = key;

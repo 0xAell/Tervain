@@ -517,6 +517,7 @@ internal sealed partial class WildernessJourney
         var choices = new List<WildernessTownChoice>();
         var quotes = new List<WildernessTradeQuote>();
         if (FreightChoice(market) is { } freight) choices.Add(freight);
+        choices.AddRange(OffshoreClerkChoices(market.Stop.Id));
         foreach (var offer in CoastalMarketOpen(market) ? market.District.Offers : [])
         {
             int stock = market.Stock.Count(offer.Item);
@@ -534,7 +535,7 @@ internal sealed partial class WildernessJourney
             quotes.Add(new(TradeItemIds[demand.Item], TradeItemNames[demand.Item], 0, demand.Price, false, true, wanted));
         }
         choices.Add(new("trade-inquire", "Ask what the stop needs", "Learn who works here and where the supplies come from."));
-        return new(market.Stop.Id, market.District.Clerk, tradeLine ?? FreightClerkLine(market) ?? market.District.Greeting, choices.ToArray(), quotes.ToArray());
+        return new(market.Stop.Id, market.District.Clerk, tradeLine ?? OffshoreClerkLine(market.Stop.Id) ?? FreightClerkLine(market) ?? market.District.Greeting, choices.ToArray(), quotes.ToArray());
     }
 
     WildernessTradeView TradeView()

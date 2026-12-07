@@ -37,7 +37,8 @@ let api, scene, interior, state, atlas, drawer, selection, hover, placement, ins
 let lastInterior, lastContact, lastExterior, outsideView = false, cabinFoot = 0, refitBeat = 0;
 let running = false, mapExpanded = false, wholeRiver = false, lastFrame = 0, lastHud = 0, lastSave = 0, lastNotice, noticeUntil = 0;
 let paintKey, stockKey, targetKey, activeActions = [], footDistance = 0, stride = 0, workBeat = 0, shoreHex;
-let hearthKey;
+let hearthKey, marketPulse = 0;
+const nearbyMerchants = new Map();
 let pinchSpan, pinchOccurred = false, touched = false;
 
 function readStorage(key) {
@@ -187,6 +188,8 @@ function start(seed) {
   inspection = null;
   shoreHex = null;
   hearthKey = null;
+  marketPulse = 0;
+  nearbyMerchants.clear();
   footDistance = 0;
   workBeat = 0;
   lastFrame = 0;
@@ -227,6 +230,8 @@ function currentTarget() {
     if (!site) return null;
     if (type === 'stop') return { title: site.name, icon: 'storage', detail: site.description,
       actions: [defaultAction('Speak to the clerk', () => visitTradeStop(site), 'store')] };
+    if (type === 'offshore') return { title: site.name, icon: 'inspect', detail: site.detail,
+      actions: [defaultAction('Examine', () => action('offshore-use', site.q, site.r))] };
     const actionName = type === 'town' ? 'town-use' : type === 'crew' ? 'talk-crew' : 'survey';
     const verb = type === 'town' ? (site.kind === 'reeve' || site.kind === 'stockyard' || site.kind === 'wainwright' ? 'Speak' : 'Use station')
       : type === 'crew' ? 'Speak' : 'Investigate';
@@ -294,8 +299,8 @@ const cabinLabels = {
   bench: ['Tool bench', 'craft'],
 };
 const dialogue = new RoadDialogue(action, () => world.focus({ preventScroll: true }));
-const journal = new RoadJournal(action, stop => visitTradeStop(stop));
-const siteTypes = ['town', 'crew', 'wonder', 'stop'];
+const journal = new RoadJournal(action, stop => visitTradeStop(stop), island => visitIsland(island));
+const siteTypes = ['town', 'crew', 'wonder', 'stop', 'offshore'];
 
 function lookupSite(cell, type) {
   if (!cell) return null;
@@ -304,8 +309,10 @@ function lookupSite(cell, type) {
     crew: state.crew?.people.filter(person => person.present || state.interior && person.hired),
     wonder: state.crew?.wonders,
     stop: state.trade?.stops,
+    offshore: state.offshore?.sites,
   };
-  return sets[type]?.find(site => type === 'stop' && cell.stop ? site.id === cell.stop : site.q === cell.q && site.r === cell.r);
+  const id = type === 'stop' ? cell.stop : type === 'offshore' ? cell.offshoreSite : null;
+  return sets[type]?.find(site => id ? site.id === id : site.q === cell.q && site.r === cell.r);
 }
 
 function tradeAtBerth() {
@@ -325,6 +332,48 @@ function visitTradeStop(stop) {
     return false;
   }
   return action('vessel-plot', q, r);
+}
+
+function islandAtBerth(island) {
+  return state.interior && !state.voyage.moving && state.voyage.form === 'ship' &&
+    state.q === island.waterQ && state.r === island.waterR;
+}
+
+function visitIsland(island) {
+  if (islandAtBerth(island)) return action('interior-door');
+  if (state.interior) {
+    if (state.voyage.form === 'ship') return action('vessel-plot', island.waterQ, island.waterR);
+    showNotice('Take the ship to reach this island.', true);
+    return false;
+  }
+  if (hexDistance(state, island) < 16) return action('move', island.berthQ, island.berthR);
+  showNotice('Board your ship to chart a course to the island.', true);
+  return false;
+}
+
+function offshoreGuidance() {
+  const offshore = state.offshore;
+  if (!offshore || offshore.stage === 'available' || offshore.stage === 'complete') return null;
+  if (offshore.target === 'beaconfall') {
+    const beacon = state.trade?.stops.find(stop => stop.id === 'beaconfall');
+    if (beacon && (state.interior || hexDistance(state, beacon) <= 8)) {
+      const docked = state.interior ? tradeAtBerth()?.id === beacon.id : true;
+      return [offshore.title, offshore.detail, docked ? 'Speak to Nera' : 'Chart to Beaconfall', () => visitTradeStop(beacon)];
+    }
+  } else {
+    const site = offshore.sites.find(site => site.id === offshore.target);
+    const island = offshore.islands.find(island => island.id === site?.island);
+    if (island && state.interior && state.voyage.form === 'ship') {
+      return [offshore.title, offshore.detail, islandAtBerth(island) ? 'Go ashore' : 'Chart to ' + island.name,
+        () => visitIsland(island)];
+    }
+    if (site && island && hexDistance(state, island) <= 16) {
+      return [offshore.title, offshore.detail, 'Investigate', () => action('offshore-use', site.q, site.r)];
+    }
+  }
+  if (state.interior) return null;
+  return [offshore.title, offshore.detail, state.accessCargo ? 'Board ship' : 'Find home',
+    () => state.accessCargo ? action('board') : setSelection('caravan')];
 }
 
 function cabinTarget() {
@@ -347,6 +396,7 @@ function cabinTarget() {
   if (fixture === 'helm' || fixture === 'chart') {
     detail = voyage.pilot ? voyage.pilot + (voyage.moving ? ' is following your course.' : ' is ready for a destination.')
       : 'Hire a pilot to take the rig out.';
+    if (fixture === 'chart' && state.offshore?.soundingLead) detail += ' The keeper’s sounding lead is hung here.';
     if (state.interior.contact === fixture) {
       if (voyage.pilot) controls.push(defaultAction('Open chart', () => setMap(true)));
       const stop = tradeAtBerth();
@@ -408,8 +458,6 @@ function roadGuidance() {
     return call(town.objective, town.detail, target ? 'Follow lead' : null,
       target ? () => action(verb, target.q, target.r) : null);
   }
-  if (!room) return call('Board your travel home', 'Your pilot is ready to take orders from the chart table.',
-    'Find home', () => state.accessCargo ? action('board') : setSelection('caravan'));
   if (voyage.refitProgress != null) {
     const changes = ship ? ['Mooring the hull and rigging the cradle', 'Fitting axles and the cabin’s road frame', 'Harnessing Juniper and Flint']
       : ['Securing the team and cargo', 'Lowering the hull ribs and cabin panels', 'Setting the mast and checking the lashings'];
@@ -421,6 +469,10 @@ function roadGuidance() {
     const distance = voyage.remainingHexes < 10 ? voyage.remainingHexes : 5 * Math.ceil(voyage.remainingHexes / 5);
     return call(title, `${voyage.pilot} is steering. ${distance} ${distance === 1 ? 'hex' : 'hexes'} along the charted course.`);
   }
+  const offshore = offshoreGuidance();
+  if (offshore) return offshore;
+  if (!room) return call('Board your travel home', 'Your pilot is ready to take orders from the chart table.',
+    'Find home', () => state.accessCargo ? action('board') : setSelection('caravan'));
   if (!ship && voyage.canRefit) return call('Ready to launch', 'The crew can turn this home into a river ship.',
     'Rig for the river', () => action('refit'));
   if (!ship) {
@@ -444,7 +496,8 @@ function roadGuidance() {
     const docked = tradeAtBerth()?.id === contractStop.id;
     return call(contract.title,
       contract.paymentDue > 0 ? 'Collect the remaining pay from Nera when your purse has room.' :
-        'Trade with the fishing crews or take the ship beyond the bar.',
+        state.offshore?.stage === 'available' ? 'Nera wants to tell you what the fishing crews saw beyond the bar.' :
+          'Trade with the fishing crews or take the ship beyond the bar.',
       docked ? 'Visit sea market' : 'Chart to ' + contractStop.name, () => visitTradeStop(contractStop));
   }
   const firstLanding = state.trade?.stops.find(stop => stop.id === 'alderreach');
@@ -590,7 +643,8 @@ function paint(force = false) {
   const wagon = axial(state.caravan.x, state.caravan.z);
   const distance = hexDistance(state, wagon);
   const tile = scene.getCell(state.q, state.r);
-  const region = terrainNames[tile?.biome] ?? 'The Long Road';
+  const island = state.offshore?.islands.find(island => island.known && hexDistance(state, island) <= 10);
+  const region = island?.name ?? terrainNames[tile?.biome] ?? 'The Long Road';
   const hasMaterials = state.pack.some(Boolean) || state.cargo.some(Boolean) || state.placements.length;
   const camped = state.caravan.mode === 'camp';
   const guide = roadGuidance() ?? (!hasMaterials ? ['Gather your first supplies', 'Select timber, stone, or reeds and choose Gather.']
@@ -603,7 +657,7 @@ function paint(force = false) {
   go.onclick = guide[3] ?? null;
   if (signature !== paintKey) {
     paintKey = signature;
-    $('region').textContent = state.interior ? (state.voyage.form === 'ship' ? 'Aboard the river ship' : 'Inside the road cabin') : state.town && Math.max(Math.abs(state.q), Math.abs(state.r)) < 12 ? 'Greybank' : region;
+    $('region').textContent = state.interior ? (state.voyage.form === 'ship' ? island ? 'Aboard at ' + island.name : 'Aboard the ship' : 'Inside the road cabin') : state.town && Math.max(Math.abs(state.q), Math.abs(state.r)) < 12 ? 'Greybank' : region;
     $('hex').textContent = `${state.q}, ${state.r}`;
     $('wagon-mode').textContent = state.voyage ? (state.voyage.form === 'ship' ? 'River ship' : 'Travel home')
       : ({ hitched: 'Caravan · Following', parked: 'Caravan · Parked', camp: 'Caravan · Camp', unbuilt: 'Caravan yard' })[state.caravan.mode];
@@ -676,6 +730,8 @@ function useNearby() {
       return;
     }
   }
+  const closeEvidence = state.offshore?.sites.find(site => hexDistance(state, site) <= 1);
+  if (closeEvidence) { choose(closeEvidence, true); return; }
   if (state.accessCargo) {
     setSelection('caravan');
     return;
@@ -695,10 +751,17 @@ function useNearby() {
 }
 function updateAudio(dt, before) {
   if (!sound.ctx || sound.muted) return;
+  const coastal = state.trade?.stops.some(stop => stop.id === 'beaconfall' && hexDistance(state, stop) < 28) ||
+    state.offshore?.islands.some(island => hexDistance(state, island) < 36);
+  const hour = state.hour ?? 8;
   if (state.interior) {
     const ship = state.voyage.form === 'ship';
-    sound.setExteriorAcoustics(ship ? 1 : 35, true);
-    sound.updateLivingAudio({ hour: 11, activity: state.voyage.moving ? .26 : .08, indoors: true });
+    const sheltered = !outsideView;
+    sound.setExteriorAcoustics(ship ? 1 : 35, sheltered, ship && coastal);
+    sound.updateLivingAudio({ hour, coastal: ship && coastal, activity: state.voyage.moving ? .26 : .08, indoors: sheltered });
+    if (outsideView) playMarketAudio(dt);
+    shoreHex = null;
+    hearthKey = null;
     sound.setHearth({ distance: Math.hypot(state.interior.x + .85, state.interior.z + .9), strength: .42, pan: -.12 });
     if (before.interior) cabinFoot += Math.min(.27, Math.hypot(state.interior.x - before.interior.x, state.interior.z - before.interior.z));
     if (cabinFoot > .47) {
@@ -723,13 +786,16 @@ function updateAudio(dt, before) {
       const cell = scene.getCell(state.q + dq, state.r + dr);
       if (cell?.biome < 2) distance = Math.min(distance, hexDistance(state, cell));
     }
-    sound.setExteriorAcoustics(distance, false);
-    sound.updateLivingAudio({ hour: 11, activity: .12 });
+    sound.setExteriorAcoustics(distance, false, coastal);
   }
-  const nextHearthKey = `${state.q}:${state.r}:${state.placements.length}`;
+  const nearbyMarket = state.trade?.stops.some(stop => hexDistance(state, stop) <= 5);
+  sound.updateLivingAudio({ hour, coastal, activity: nearbyMarket ? .56 : .12 });
+  playMarketAudio(dt);
+  const refuge = state.offshore?.hearthLit && state.offshore.sites.find(site => site.kind === 'hearth');
+  const nextHearthKey = `${state.q}:${state.r}:${state.placements.length}:${!!refuge}`;
   if (nextHearthKey !== hearthKey) {
     hearthKey = nextHearthKey;
-    let nearest = 5;
+    let nearest = refuge ? Math.min(5, hexDistance(state, refuge)) : 5;
     for (const fire of state.placements) {
       if (fire.kind === 'campfire') nearest = Math.min(nearest, hexDistance(state, fire));
     }
@@ -765,6 +831,32 @@ function updateAudio(dt, before) {
     }
   }
 }
+function playMarketAudio(dt) {
+  marketPulse -= dt;
+  if (marketPulse > 0) return;
+  marketPulse = .29;
+  const bearing = scene.cameraBearing;
+  for (const person of state.trade?.merchants ?? []) {
+    const dx = person.x - state.x, dz = person.z - state.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance > 9) {
+      nearbyMerchants.delete(person.id);
+      continue;
+    }
+    const pan = (dx * Math.cos(bearing) - dz * Math.sin(bearing)) / 10;
+    const prior = nearbyMerchants.get(person.id);
+    let step = prior?.step ?? 0;
+    if (person.moving && prior) step += Math.hypot(person.x - prior.x, person.z - prior.z);
+    else step = 0;
+    if (step >= .48 && sound.playWorldCue('step-wood', { distance, pan, gain: .62, range: 9 })) step %= .48;
+    const arriving = person.activity === 'Unloading at berth' && prior?.activity !== person.activity;
+    const cargoSound = arriving || prior?.cargoSound;
+    const playedCargo = cargoSound && sound.playWorldCue('load', { distance, pan, gain: .58, range: 9 });
+    nearbyMerchants.set(person.id, { x: person.x, z: person.z, step: Math.min(.64, step), activity: person.activity,
+      cargoSound: !playedCargo && cargoSound && person.activity === 'Unloading at berth' });
+  }
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
   if (!state) return;
@@ -832,6 +924,11 @@ $('atlas').onclick = event => {
   if (!mapExpanded) { setMap(true); return; }
   const tile = atlas.pick(event);
   if (!tile) { showNotice('Select a named harbor on the river chart.'); return; }
+  if (tile.island) {
+    const island = state.offshore?.islands.find(island => island.id === tile.island);
+    if (island && visitIsland(island)) setMap(false);
+    return;
+  }
   if (state.interior) {
     const stop = lookupSite(tile, 'stop');
     if (stop ? visitTradeStop(stop) : action('vessel-plot', tile.q, tile.r)) setMap(false);

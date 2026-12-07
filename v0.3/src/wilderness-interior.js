@@ -412,6 +412,14 @@ function roomDressing(ship) {
     if (fixture === 'helm') interior.wheel = detail;
     fitBatch(p);
   }
+  interior.soundingLead = groupAt(interior.chart, .229, .678, .193);
+  box(interior.soundingLead, 'Iron', .021, .015, 0, .068, .032, .032);
+  const loop = new T.TorusGeometry(.030, .0055, 5, 12);
+  part(interior.soundingLead, loop, 'Linen', .061, -.021, 0).rotation.y = PI / 2;
+  beam(interior.soundingLead, 'Linen', [.061, -.044, 0], [.065, -.154, .012], .008);
+  part(interior.soundingLead, new T.CylinderGeometry(.029, .048, .102, 8), 'Bronze', .066, -.195, .013);
+  part(interior.soundingLead, new T.CylinderGeometry(.048, .012, .038, 8), 'Iron', .066, -.265, .013);
+  fitBatch(interior.soundingLead);
   const chest = INTERIOR_FIXTURES.chest;
   interior.freight = groupAt(interior.fixtures, chest.x + .04, .56, chest.z - .025);
   box(interior.freight, 'WoodLight', 0, .102, 0, .339, .199, .248);
@@ -590,6 +598,7 @@ export class WildernessInterior {
     const form = state.voyage?.form === 'ship' ? 'ship' : 'caravan';
     const dressing = this.prepare(form);
     dressing.freight.visible = (state.trade?.contract?.freight?.length ?? 0) > 0;
+    dressing.soundingLead.visible = !!state.offshore?.soundingLead;
     const changed = this.form !== form;
     this.form = form;
     for (const [key, object] of Object.entries(this.rooms)) object.root.visible = key === form;

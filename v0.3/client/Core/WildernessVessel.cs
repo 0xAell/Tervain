@@ -84,6 +84,13 @@ internal sealed partial class WildernessJourney
             if (ship && CartHex == wet) return land;
             if (!ship && CartHex == land) return wet;
         }
+        foreach (var island in OffshoreIslands)
+        {
+            var land = new HexCoordinates(island.BerthQ, island.BerthR);
+            var wet = new HexCoordinates(island.WaterQ, island.WaterR);
+            if (ship && CartHex == wet) return land;
+            if (!ship && CartHex == land) return wet;
+        }
         return null;
     }
 
@@ -158,7 +165,7 @@ internal sealed partial class WildernessJourney
             voyageDestination?.X, voyageDestination?.Z, CanRefit,
             IsAboard && voyageRoute.Count == 0 && !shoreRefit.HasValue && ExitTarget().HasValue,
             voyageRoute.Take(MaxRoute).SelectMany(cell => new[] { cell.X, cell.Z }).ToArray(), Launch().X, Launch().Z,
-            voyageRoute.Count, voyageDestination is { } target ? PortAtWater(target)?.Name : null)
+            voyageRoute.Count, voyageDestination is { } target ? HarborName(target) : null)
         : null;
 
     string VesselCommand(string kind, int q, int r)
@@ -411,7 +418,7 @@ internal sealed partial class WildernessJourney
     {
         if (!HasPilot) return "You need a hired pilot before you can set a course.";
         if (shoreRefit.HasValue) return "Wait for the crew to finish the refit.";
-        if (CartHex.DistanceTo(target) > MaxRoute && (!ship || PortAtWater(target) == null))
+        if (CartHex.DistanceTo(target) > MaxRoute && (!ship || HarborName(target) == null))
             return "Choose a charted harbor or plot a nearer leg.";
         if (ship ? !WaterVessel(target) : !LandVessel(target))
             return ship ? "Choose a water hex on the chart." : "Choose a clear land hex for the draft team.";
@@ -427,19 +434,20 @@ internal sealed partial class WildernessJourney
         if (!ship && mode == "camp") mode = "parked";
         if (!RouteVessel(target)) return ship ? "There is no continuous water route there." : "No clear road leads to that hex.";
         CancelTradeApproach();
-        Announce(ship && PortAtWater(target) is { } harbor ? $"The pilot sets a course for {harbor.Name}." :
+        Announce(ship && HarborName(target) is { } harbor ? $"The pilot sets a course for {harbor}." :
             ship ? "The pilot takes the tiller." : "The pilot calls to the draft team.");
         return "";
     }
 
-    WildernessRoadStop PortAtWater(HexCoordinates target) =>
-        RoadStops.FirstOrDefault(stop => stop.WaterQ == target.X && stop.WaterR == target.Z);
+    string HarborName(HexCoordinates target) =>
+        RoadStops.FirstOrDefault(stop => stop.WaterQ == target.X && stop.WaterR == target.Z)?.Name ??
+        OffshoreIslands.FirstOrDefault(island => island.WaterQ == target.X && island.WaterR == target.Z)?.Name;
 
     bool RouteVessel(HexCoordinates target)
     {
         var start = CartHex;
         bool longLeg = start.DistanceTo(target) > MaxRoute;
-        if (longLeg && (!ship || PortAtWater(target) == null)) return false;
+        if (longLeg && (!ship || HarborName(target) == null)) return false;
         if (ship ? !WaterVessel(target) : !LandVessel(target)) return false;
         var nextRoute = longLeg
             ? StitchSeaCourse(start, target) ?? FindVesselPath(start, target, maxNodes: 24000)
@@ -519,6 +527,27 @@ internal sealed partial class WildernessJourney
         }
     }
 
+    void RecoverOlderIslandVessel(WildernessSave saved)
+    {
+        if (saved.Offshore != null || saved.Vessel?.Form != "ship" || WaterVessel(CartHex)) return;
+        var oldHex = CartHex;
+        if (!OffshoreIslands.Any(island => oldHex.DistanceTo(new(island.Q, island.R)) <= 14)) return;
+        foreach (var water in WithinHexRadius(oldHex, 16))
+        {
+            if (!WaterVessel(water)) continue;
+            cart = water.Center();
+            if (saved.Vessel.Aboard) player = cart;
+            return;
+        }
+    }
+
+    float SailPace(HexCoordinates next)
+    {
+        bool cautious = !HasOffshoreSoundings && terrain.Get(next).Biome == WildernessTerrain.Shallows &&
+            OffshoreIslands.Any(island => next.DistanceTo(new(island.BerthQ, island.BerthR)) <= 12);
+        return 3.2f * PilotPace * (cautious ? .80f : 1);
+    }
+
     void CabinTick(float dt, Vector2 input)
     {
         if (shoreRefit is { } shore && time >= refitEndsAt)
@@ -552,7 +581,9 @@ internal sealed partial class WildernessJourney
                 var destination = next.Center();
                 var delta = destination - cart;
                 if (delta.LengthSquared() > .001f) cartFacing = MathF.Atan2(delta.X, delta.Y);
-                cart += Toward(cart, destination, dt * (ship ? 3.2f * PilotPace : (terrain.Get(CartHex).Biome == 1 ? 1.05f : 2.15f) * TeamsterPace));
+                float pace = ship ? SailPace(next) :
+                    (terrain.Get(CartHex).Biome == WildernessTerrain.Shallows ? 1.05f : 2.15f) * TeamsterPace;
+                cart += Toward(cart, destination, dt * pace);
                 if (Vector2.DistanceSquared(cart, destination) < .000001f)
                 {
                     voyageRoute.RemoveAt(0);

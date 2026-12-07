@@ -6,6 +6,7 @@ import { followCamera, leadCamera } from './camera-follow.js';
 import { makeTargetMark } from './target-mark.js';
 import { GreybankScenery, greybankRoad } from './wilderness-town-scene.js';
 import { RoadStopScenery } from './wilderness-stops-scene.js';
+import { OffshoreScenery } from './wilderness-offshore-scene.js';
 import { makeWildernessVessel } from './wilderness-interior.js';
 
 const size = 16;
@@ -28,6 +29,7 @@ const terrainColors = hue.map(color => new T.Color(color));
 const roadColor = new T.Color("#b49e73");
 const stopRoadColors = Object.fromEntries(Object.entries({
   quay: '#aa9880', market: '#ad9c70', kiln: '#a39b8a', reedgate: '#a39269', saltcross: '#c1baa9', beaconfall: '#b3aca1',
+  gullrest: '#aa9b79', tidevault: '#a9a39a',
 }).map(([key, color]) => [key, new T.Color(color)]));
 const tint = new T.Color();
 const key = (q, r) => q + ',' + r;
@@ -107,8 +109,16 @@ function lakeMaterial() {
         vec3 viewRay = cameraPosition - waterPoint;
         float fresnel = pow(1.-normalize(viewRay).y,3.);
         color = mix(color,sky,.32*fresnel);
-        color *= 1. + (phase*.076 + crossWave*.038 + chop*.024)*filterWave;
-        color = mix(color,shine,shore + crest*.27*filterWave);
+        // The outer sea has lower, broken swells. Keep the inland reflections up to the bar.
+        float sea = smoothstep(764., 790., abs(p.y));
+        float crossSea = sin(p.x*.49-p.y*.23+elapsed*.68);
+        float swell = sin(p.y*1.24+p.x*.70-elapsed*1.04+1.25*crossSea+.38*sin(p.x*1.92-p.y*.91));
+        float waveBreak = sin(p.x*.82+p.y*.53+sin(p.x*.36+p.y*.28)*1.7-elapsed*.46);
+        float brokenGlint = smoothstep(.79,.995,swell)*smoothstep(.40,.89,waveBreak);
+        float riverLight = phase*.076+crossWave*.038+chop*.024;
+        float seaLight = swell*.052+crossSea*.026+waveBreak*.024;
+        color *= 1. + mix(riverLight,seaLight,sea)*filterWave;
+        color = mix(color,shine,shore + mix(crest*.27,brokenGlint*.10,sea)*filterWave);
         color = mix(color,sky,smoothstep(18.,71.,length(viewRay))*.80);
         gl_FragColor = vec4(color,1.);
         #include <tonemapping_fragment>
@@ -463,7 +473,8 @@ export class WildernessScene {
     const at = (x, z) => this.heightAt(x, z);
     this.hoverRing = makeTargetMark(this.scene, at, '#e7efda', false);
     this.greybank = new GreybankScenery(this.scene, (q, r) => this.getCell(q, r));
-    this.roadStops = new RoadStopScenery(this.scene, (q, r) => this.getCell(q, r), (x, z) => this.heightAt(x, z));
+    this.roadStops = new RoadStopScenery(this.scene, (q, r) => this.getCell(q, r), at);
+    this.offshore = new OffshoreScenery(this.scene, (q, r) => this.getCell(q, r), at);
     this.expeditionVessel = makeWildernessVessel();
     this.expeditionVessel.group.scale.setScalar(.45);
     this.scene.add(this.expeditionVessel.group);
@@ -498,6 +509,8 @@ export class WildernessScene {
     this.pendingChunks = [];
     this.lastRoute = null;
     this.lastStops = null;
+    this.lastIslands = null;
+    this.offshore.reset();
     this.firstFrame = true;
     this.lastWagon = null;
     this.hover = this.selected = this.placement = null;
@@ -559,7 +572,9 @@ export class WildernessScene {
         if (cell.biome === 8) continue;
         const { x, z, height: y, biome, resource } = cell;
         const sample = seedAt(q, r), patch = seedAt(q >> 2, r >> 2);
-        const road = biome >= 2 && (this.roadStops.roadAt(q, r) || this.townActive && greybankRoad(q, r));
+        const island = this.offshore.reliefAt(q, r);
+        const road = biome >= 2 && (this.offshore.roadAt(q, r) || this.roadStops.roadAt(q, r) ||
+          this.townActive && greybankRoad(q, r));
         const verts = [[x, y, z], ...rim.map(([dx, dz], i) => [x + dx, this.rimHeight(cell, i), z + dz])];
         const offset = positions.length / 3;
         const floodOffset = water.length / 3;
@@ -567,7 +582,8 @@ export class WildernessScene {
         for (const [i, pos] of verts.entries()) {
           positions.push(...pos);
           edges.push(i === 0 ? 1 : 0);
-          tint.copy(road ? stopRoadColors[road] ?? roadColor : terrainColors[biome] ?? terrainColors[2]).multiplyScalar(.91 + .15 * sample + .04 * patch + (i ? 0 : .026));
+          tint.copy(road ? stopRoadColors[road] ?? roadColor : island?.tint ?? terrainColors[biome] ?? terrainColors[2]);
+          tint.multiplyScalar(.91 + .15 * sample + .04 * patch + (i ? 0 : .026));
           colors.push(tint.r, tint.g, tint.b);
           if (flood) {
             water.push(pos[0], .008, pos[2]);
@@ -580,7 +596,7 @@ export class WildernessScene {
         }
         const slot = resource === 1 ? (biome === 6 ? sample > .72 ? 2 : 7 : biome === 3 || sample < .45 ? 0 : 1)
           : resource === 2 ? 3 : resource === 3 ? 4 : resource === -1 ? 5
-          : resource === 0 && !road && biome >= 2 && y > .06 && sample < (biome === 5 ? .28 : .22)
+          : resource === 0 && !road && !island && biome >= 2 && y > .06 && sample < (biome === 5 ? .28 : .22)
             ? (biome === 2 || biome === 5) && sample < .067 ? 8 : 6 : -1;
         if (slot >= 0) plantGroups[slot].push(cell);
       }
@@ -755,6 +771,7 @@ export class WildernessScene {
     if (this.expeditionVessel.group.visible) occupied(this.expeditionVessel.group);
     this.greybank.pickInto(objects);
     this.roadStops.pickInto(objects);
+    this.offshore.pickInto(objects);
     for (const chunk of this.chunks.values()) {
       objects.push(chunk.land);
       for (const child of chunk.group.children) {
@@ -918,10 +935,19 @@ export class WildernessScene {
       this.lastStops = stopSignature;
       this.roadStops.setStops(stops);
     }
+    const islands = state.offshore?.islands ?? [];
+    const sites = state.offshore?.sites ?? [];
+    const islandSignature = [state.seed, islands.map(island => [island.id, island.q, island.r, island.berthQ, island.berthR]),
+      sites.map(site => [site.id, site.q, site.r, site.kind])].join('/');
+    if (islandSignature !== this.lastIslands) {
+      this.lastIslands = islandSignature;
+      this.offshore.setLayout(islands, sites);
+    }
     this.updateChunks(state.q, state.r, state.terrainRevision);
     this.updateStructures(state.placements ?? []);
     this.greybank.sync(state, dt);
     this.roadStops.sync(state, dt);
+    this.offshore.sync(state, dt);
     this.siteWork.visible = state.work?.kind.startsWith('build-') ?? false;
     if (this.siteWork.visible) {
       const plot = this.getCell(state.work.q, state.work.r);

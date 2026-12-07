@@ -278,22 +278,26 @@ internal sealed partial class WildernessJourney
 
     HexCoordinates[] FindOceanCourse(HexCoordinates from)
     {
-        const int oceanRow = 900;
         var navigator = new PathFinder<HexCoordinates>.PathFinderState();
         int direction = from.Z < 0 ? -1 : 1;
-        for (int bank = 0; bank < 2; bank++, direction = -direction)
+        int[][] rows = [[900, 925, 943, 960, 867], [975, 986, 997]];
+        // Keep the established outlet search for existing worlds. Some seeds have a
+        // shelf where 23 navigable hexes do not open until the very end of the channel.
+        foreach (var band in rows)
         {
-            foreach (int row in new[] { oceanRow, 925, 943, 960, 867 })
+            for (int bank = 0; bank < 2; bank++, direction = -direction)
             {
-                int r = row * direction;
-                // Beyond the mouth, verify an open stretch of water wider than the river.
-                var destination = new HexCoordinates(14 - r / 2, r);
-                if (!Enumerable.Range(destination.X - 11, 23).All(q => WaterVessel(new(q, r)))) continue;
-                float Heuristic(HexCoordinates hex) => hex.DistanceTo(destination) * 1.18f;
-                navigator.Reset();
-                var course = PathFinder<HexCoordinates>.ShortestPathToTarget(from, destination, Heuristic, SeaEdges,
-                    hex => hex != destination, navigator, maxNodes: 15_000, returnPathToClosestNode: false);
-                if (course != null) return course.ToArray();
+                foreach (int row in band)
+                {
+                    int r = row * direction;
+                    var destination = new HexCoordinates(14 - r / 2, r);
+                    if (!Enumerable.Range(destination.X - 11, 23).All(q => WaterVessel(new(q, r)))) continue;
+                    float Heuristic(HexCoordinates hex) => hex.DistanceTo(destination) * 1.18f;
+                    navigator.Reset();
+                    var course = PathFinder<HexCoordinates>.ShortestPathToTarget(from, destination, Heuristic, SeaEdges,
+                        hex => hex != destination, navigator, maxNodes: 15_000, returnPathToClosestNode: false);
+                    if (course != null) return course.ToArray();
+                }
             }
         }
         return [];

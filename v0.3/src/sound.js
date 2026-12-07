@@ -268,7 +268,7 @@ export class Soundscape {
     source.disconnect();
     this.riverSource = null;
   }
-  setExteriorAcoustics(distance, sheltered) {
+  setExteriorAcoustics(distance, sheltered, coastal = false) {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     if (sheltered !== this.sheltered) {
@@ -278,8 +278,9 @@ export class Soundscape {
       this.music.setShelter(sheltered);
       if (sheltered) this.stopWorldBark();
     }
-    const shoreLevel = sheltered ? .095 : .06 + .94 * Math.exp(-Math.max(0, distance) / 7);
-    const cutoff = sheltered ? 520 : 700 + 950 * shoreLevel;
+    const proximity = Math.exp(-Math.max(0, distance) / 7);
+    const shoreLevel = sheltered ? coastal ? .13 : .095 : coastal ? .05 + .62 * proximity : .06 + .94 * proximity;
+    const cutoff = sheltered ? (coastal ? 420 : 520) : coastal ? 510 + 510 * shoreLevel : 700 + 950 * shoreLevel;
     if (Math.abs((this.shoreLevel ?? -1) - shoreLevel) >= .012) {
       this.shoreLevel = shoreLevel;
       this.shore.gain.setTargetAtTime(shoreLevel, now, .26);

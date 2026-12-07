@@ -10,7 +10,7 @@ internal readonly record struct WildernessCell(float Height, int Biome, int Reso
     public bool Buildable => Walkable && Biome != WildernessTerrain.Shallows;
 }
 
-internal sealed class WildernessTerrain(int seed)
+internal sealed partial class WildernessTerrain(int seed)
 {
     public const int Radius = 1024;
     public const int DeepWater = 0, Shallows = 1, Meadow = 2, Pinewood = 3, Highland = 4,
@@ -68,7 +68,11 @@ internal sealed class WildernessTerrain(int seed)
         return node.Value.Cells.TryGetValue(hex, out var cell) ? cell : Outside;
     }
 
-    WildernessCell Generate(HexCoordinates hex)
+    WildernessCell Generate(HexCoordinates hex) =>
+        islandCells != null && Math.Abs(hex.Z) >= OffshoreMinRow && islandCells.TryGetValue(hex, out var island)
+            ? island : GenerateBase(hex);
+
+    WildernessCell GenerateBase(HexCoordinates hex)
     {
         Vector2 point = hex.Center();
         float broadLand = noise.Fractal(point, .0065f, 4, new(51, -97));

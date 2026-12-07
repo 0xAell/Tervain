@@ -120,7 +120,7 @@ internal sealed partial class WildernessJourney
 
     internal static bool IsCrewCommand(string kind) => kind is
         "talk-crew" or "survey" or "crew-listen" or "crew-proof" or "crew-retainer" or "crew-insight" or
-        "crew-persuade" or "crew-hire" or "crew-debrief" or "crew-chart" or "crew-bond" or "crew-share-meal" or "crew-coast-talk" or "crew-end";
+        "crew-persuade" or "crew-hire" or "crew-debrief" or "crew-chart" or "crew-bond" or "crew-share-meal" or "crew-coast-talk" or "crew-lantern-talk" or "crew-end";
 
     Companion ActivePilot
     {
@@ -236,6 +236,8 @@ internal sealed partial class WildernessJourney
             if (IsAboard && BondChoice(member) is { } choice) yield return choice;
             if (IsAboard && BeaconLit && member.Bond > 0 && !sharedCrewMemories.Contains("coast:" + person.Id))
                 yield return new("crew-coast-talk", CoastConversation(person.Id).Prompt);
+            else if (IsAboard && HasOffshoreSoundings && member.Bond > 0 && !sharedCrewMemories.Contains("lantern:" + person.Id))
+                yield return new("crew-lantern-talk", LanternConversation(person.Id).Prompt);
             if (!member.Debriefed && crewDiscoveries.Contains(person.Wonder))
                 yield return new("crew-debrief", "Ask what the marker tells us", "Discuss what you found together.");
             if (!chartedPassage && person.Pilot && crewDiscoveries.Count == CrewWonders.Length)
@@ -424,6 +426,12 @@ internal sealed partial class WildernessJourney
                 crewLine = CoastConversation(person.Id).Reply;
                 Announce("Journal updated · " + CoastConversation(person.Id).Memory);
                 break;
+            case "crew-lantern-talk":
+                RecordCrewMemory("lantern:" + person.Id);
+                var lantern = LanternConversation(person.Id);
+                crewLine = lantern.Reply;
+                Announce("Journal updated · " + lantern.Memory);
+                break;
             case "crew-debrief":
                 member = member with { Debriefed = true };
                 crewLine = person.Debrief;
@@ -490,8 +498,9 @@ internal sealed partial class WildernessJourney
         _ => null,
     };
 
-    string BondDetail(WildernessCrewMemberSave member) => sharedCrewMemories.Contains("coast:" + member.Id)
-        ? CoastConversation(member.Id).Detail : (member.Id, member.Bond) switch
+    string BondDetail(WildernessCrewMemberSave member) => sharedCrewMemories.Contains("lantern:" + member.Id)
+        ? LanternConversation(member.Id).Detail :
+        sharedCrewMemories.Contains("coast:" + member.Id) ? CoastConversation(member.Id).Detail : (member.Id, member.Bond) switch
     {
         ("leda", 0) when member.Hired => "Finish a river leg with Leda, then speak at the helm.",
         ("leda", 1) => "Leda knows how the hull responds to your crew. She makes better time on water.",
@@ -526,6 +535,21 @@ internal sealed partial class WildernessJourney
         _ => ("Help Sana copy the harbor chart",
             "Sana brings a second sheet to the chart table. “This copy goes in the lantern room for whoever comes in after us. The keeper asked me what to charge. I told her a name in the arrivals book would do.”",
             "A chart in the lantern room", "Sana left harbor soundings free to copy beside Beaconfall’s arrivals book."),
+    };
+
+    (string Prompt, string Reply, string Memory, string Detail) LanternConversation(string id) => id switch
+    {
+        "leda" => ("Use the old signal at watch change",
+            "Leda shades the cabin lantern twice, lower each time. “That was how you told the people behind you there was still a way through. I thought we’d lost the meaning. Teach it to whoever takes your watch.”",
+            "The low light", "Leda brought the old rescue signal back into use at the change of watch."),
+        "ori" => ("Show Ori how the sounding lead works",
+            "Ori tests the new line against the reach of his arm. “Means I can tell when the bottom’s coming up before it hits the boards. The team do better when I’m already beside them.” He knots the line where he can find it in the dark.",
+            "A knot above the shoal", "Ori marked the sounding line so the draft pair can be settled before a shoal crossing."),
+        _ => ("Help Sana enter the rescue account",
+            offshoreVerdict == "public"
+                ? "Sana copies the names beside the new chart. “People should know who came back for them. I’ll leave the next page blank for whatever the families want to add.”"
+                : "Sana writes the new soundings on one sheet and folds the other into an envelope. “A skipper needs the depths. The families can decide what happens to the rest.”",
+            "Sana’s second copy", "Sana kept the recorder’s promise while putting the new soundings into the crew’s own log."),
     };
 
     SavedResidentRoll RollCrewCheck(string kind, string skill, int modifier, int dc, bool advantage)
@@ -569,7 +593,8 @@ internal sealed partial class WildernessJourney
         chartedPassage = saved.Charted && crewDiscoveries.Count == CrewWonders.Length;
         foreach (var memory in saved.SharedMemories ?? [])
             if (memory is "sailed" or "team-road" or "order:alderreach" or "order:larkspur" or "order:kilnwatch"
-                or "order:reedgate" or "order:saltcross" or "order:beaconfall" or "coast:leda" or "coast:ori" or "coast:sana")
+                or "order:reedgate" or "order:saltcross" or "order:beaconfall" or "coast:leda" or "coast:ori" or "coast:sana"
+                or "offshore:false-lantern" or "lantern:leda" or "lantern:ori" or "lantern:sana")
                 sharedCrewMemories.Add(memory);
     }
 }

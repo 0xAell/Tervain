@@ -9,7 +9,7 @@ internal static class WildernessCoastChecks
     {
         var origin = new HexCoordinates(0, 0);
         string[] harborIds = ["reedgate", "saltcross", "beaconfall"];
-        foreach (int seed in new[] { 17392026, 7243, 7, -99999 })
+        foreach (int seed in new[] { 17392026, 7243, 7, -99999, 660522674, 1227410935 })
         {
             var game = new WildernessJourney(seed);
             game.BeginTown();
