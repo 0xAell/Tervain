@@ -647,9 +647,7 @@ export class ValeScene {
     this.t = 0;
     this.zoom = 1;
     this.bearing = 0.48;
-    this.cameraBearing = this.bearing;
     this.tilt = 0.65;
-    this.cameraTilt = 0.51;
     this.sites = [];
     this.residents = new Map();
     this.residentProxies = new Map();
@@ -1003,6 +1001,8 @@ export class ValeScene {
     this.target = V();
     this.targetVelocity = V();
     this.previousCameraGoal = V();
+    this.cameraGoal = V();
+    this.cameraFocus = V();
     this.ray = new T.Raycaster();
     this.waterPlane = new T.Plane(V(0, 1, 0));
     this.deckPlane = new T.Plane(V(0, 1, 0));
@@ -1038,10 +1038,7 @@ export class ValeScene {
     this.gatherRecovery = null;
     this.hero.rotation.y = state.facing;
     this.hero.rotation.z = 0;
-    this.cameraRadius = undefined;
-    this.cameraBearing = this.bearing;
-    this.cameraTilt = this.tilt;
-    this.cameraPose(0, true);
+    this.cameraPose(0, true, null, state.ground);
   }
   finishGather(tool) {
     if (tool >= 0) this.gatherRecovery = { tool, remaining: gatherFollowThrough };
@@ -1069,7 +1066,7 @@ export class ValeScene {
   setZoom(value) {
     this.zoom = T.MathUtils.clamp(value, .70, this.interior ? 1.55 : 2.50);
   }
-  cameraPose(dt, playing, encounter) {
+  cameraPose(dt, playing, encounter, ground = 0) {
     const widthAdjust = this.camera.aspect < 1 ? 1.27 : 1;
     const speaking = playing && this.dialogueFocus;
     const fighting = playing && encounter?.phase === 'active';
@@ -1084,30 +1081,34 @@ export class ValeScene {
     const baseTilt = fighting ? Math.max(this.tilt, .78) : playing ? this.tilt : .51;
     const desiredTilt = Math.max(baseTilt, .34 + 1.20 * overview);
     const distance = range * this.zoom * widthAdjust * Math.hypot(1, baseTilt) / Math.hypot(1, desiredTilt);
-    this.cameraRadius ??= distance;
-    this.cameraRadius += (distance - this.cameraRadius) * (1 - Math.exp(-10 * dt));
-    this.cameraTilt += (desiredTilt - this.cameraTilt) * (1 - Math.exp(-14 * dt));
-    const rotation = this.bearing - this.cameraBearing;
-    this.cameraBearing +=
-      Math.atan2(Math.sin(rotation), Math.cos(rotation)) * (1 - Math.exp(-18 * dt));
-    const goal = playing
-      ? V(this.hero.position.x, this.hero.position.y + 0.72, this.hero.position.z)
-      : V(-0.25, 1.1, 1.45);
+    if (dt <= 0) {
+      this.cameraRadius = distance;
+      this.cameraTilt = desiredTilt;
+      this.cameraBearing = this.bearing;
+      this.shake = 0;
+    } else {
+      this.cameraRadius += (distance - this.cameraRadius) * (1 - Math.exp(-10 * dt));
+      this.cameraTilt += (desiredTilt - this.cameraTilt) * (1 - Math.exp(-14 * dt));
+      const rotation = this.bearing - this.cameraBearing;
+      this.cameraBearing += Math.atan2(Math.sin(rotation), Math.cos(rotation)) * (1 - Math.exp(-18 * dt));
+    }
+    const goal = this.cameraGoal;
+    if (playing) goal.set(this.hero.position.x, ground + .72, this.hero.position.z);
+    else goal.set(-.25, 1.1, 1.45);
     if (this.interior) goal.set(goal.x * .34, .54, goal.z * .34 - .14);
-    if (speaking) goal.lerp(this.dialogueFocus.position.clone().add(V(0, 1.04, 0)), 0.55);
-    else if (fighting) goal.lerp(opponent.position.clone().add(V(0, 0.85, 0)), this.camera.aspect < 1 ? .5 : .35);
-    // Filter elevation a little more heavily when crossing ordinary terrain.
+    if (speaking || fighting) {
+      const focus = this.cameraFocus.copy(speaking ? this.dialogueFocus.position : opponent.position);
+      focus.y += speaking ? 1.04 : .85;
+      goal.lerp(focus, speaking ? .55 : this.camera.aspect < 1 ? .5 : .35);
+    }
+    // Follow the terrain independently from the traveler's visual pose.
     followCamera(this.target, this.targetVelocity, this.previousCameraGoal, goal, dt, speaking || fighting ? 12 : 9);
     const radius = this.cameraRadius;
-    this.camera.position
-      .copy(this.target)
-      .add(
-        V(
-          Math.sin(this.cameraBearing) * radius,
-          radius * this.cameraTilt,
-          Math.cos(this.cameraBearing) * radius,
-        ),
-      );
+    this.camera.position.set(
+      this.target.x + Math.sin(this.cameraBearing) * radius,
+      this.target.y + radius * this.cameraTilt,
+      this.target.z + Math.cos(this.cameraBearing) * radius,
+    );
     if (this.shake > 0.002 && !this.river.reduced.matches) {
       const s = this.shake;
       this.camera.position.x += Math.sin(this.t * 68) * s;
@@ -1817,7 +1818,7 @@ export class ValeScene {
     } else {
       this.combatEffects.frame(dt);
     }
-    this.cameraPose(dt, playing, encounter);
+    this.cameraPose(dt, playing, encounter, s.ground);
     this.updateObjectiveMarker(s, playing, encounter);
     this.lighting.frame(this.camera, this.target, this.t, dt, this.river.reduced.matches, uniforms.dusk.value);
     if (this.softwareRenderer && this.shadowFrame++ % 4 === 0)

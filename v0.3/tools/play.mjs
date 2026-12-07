@@ -258,6 +258,10 @@ async function checkShelterRest(hostile = false) {
     assert.equal(await short.count(), 0);
     await page.locator('#resume').click();
     await page.locator('#nearby-action').filter({ hasText: 'cottage' }).waitFor({ timeout: routeTimeout });
+    if (hostile) {
+      for (let i = 0; i < 6; i++) await page.keyboard.press('Minus');
+      await page.waitForFunction(() => tervainQA.zoom === 2.5 && tervainQA.cameraTilt > 1.53);
+    }
     await page.keyboard.press('f');
     await page.waitForFunction(() => tervainQA.state.room === 0 && tervainQA.worldAudio.sheltered &&
       tervainQA.worldAudio.shoreLevel < .1, null, { timeout: routeTimeout });
@@ -268,10 +272,23 @@ async function checkShelterRest(hostile = false) {
       assert.equal(await long.isDisabled(), true);
       assert.match(await page.locator('#long-rest-detail').textContent(), /Torren will not offer/);
       await page.locator('#resume').click();
+      await page.evaluate(() => {
+        window.firstOutdoorFrame = new Promise(resolve => {
+          function sample() {
+            const { state, zoom, cameraTilt } = tervainQA;
+            if (state.room >= 0) requestAnimationFrame(sample);
+            else resolve({ zoom, cameraTilt });
+          }
+          requestAnimationFrame(sample);
+        });
+      });
       await page.keyboard.press('f');
       await page.waitForFunction(() => tervainQA.state.room === -1 && !tervainQA.worldAudio.sheltered && tervainQA.state.health === 3,
         null, { timeout: routeTimeout });
-      console.log('Torren refuses lodging after an assault and the traveler can still leave the cottage.');
+      const first = await page.evaluate(() => window.firstOutdoorFrame);
+      assert.equal(first.zoom, 2.5);
+      assert.ok(first.cameraTilt > 1.53, `The first outdoor frame restores the survey angle (got ${first.cameraTilt})`);
+      console.log('Torren refuses lodging after an assault and the camera restores survey framing on the first outdoor frame.');
       return;
     }
     assert.match(await page.locator('#short-rest-detail').textContent(), /1 hour · Spend a Hit Die · Recover 5–9 HP/);
