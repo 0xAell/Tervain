@@ -285,7 +285,8 @@
 #hud .turn-combat .combat-emphasis:not(:disabled):hover { filter: brightness(1.08); }
 .combat-emphasis:not(:disabled) .combat-icon { filter: brightness(.33); }
 .combat-emphasis:not(:disabled) kbd { color: inherit; }
-.combat-actions.is-outcome > button { grid-column: 1 / -1; }
+.combat-actions.is-outcome > button,
+.combat-grapple-direct { grid-column: 1 / -1; }
 
 .combat-context {
   min-height: 1.35em;

@@ -14,8 +14,6 @@ const commands = [
 
 const grappleCommands = [
   ['grapple', 'Grapple', 'canGrapple', 'control', 'Spend your action to try to hold this opponent.'],
-  ['release', 'Release', 'holding', 'control', 'Release your hold for free.'],
-  ['escape', 'Break free', 'canEscape', 'defense', 'Spend your action to try to escape the hold.', 'break-free'],
   ['subdue', 'Subdue', 'canSubdue', 'control', 'Make a melee attack. A finishing blow leaves them unconscious.'],
 ];
 
@@ -214,9 +212,9 @@ function contextFor(encounter, playerTurn, move) {
     (move.provokes ? ' · Provokes a reaction attack' : '');
   if (hint) return hint;
   if (encounter.canWithdraw) return 'You can get away. Withdraw under Tactics.';
-  if (encounter.grappled) return encounter.canEscape ? 'Grappled. Break free under Tactics.' :
-    'Grappled. You need an action to break free.';
-  if (encounter.holding) return `Holding ${enemy.name}. Release is free.`;
+  if (encounter.grappled) return encounter.canEscape ? 'Grappled. Movement is 0. Breaking free costs your action.' :
+    'Grappled. Movement is 0. You need an action to break free.';
+  if (encounter.holding) return `Holding ${enemy.name}. Dragging costs 2 movement per hex. Release is free.`;
   if (player.prone) return `Prone. Stand costs ${encounter.standHexes} movement.`;
   if (!player.action) return player.remainingHexes > 0 ? 'Action spent. You can still move.' : 'Action spent. End your turn.';
   if (!canAttack) {
@@ -292,6 +290,9 @@ export function createCombatUI(root, { act, onInspectEnemy, previewEnemySpell })
   actions.retry = createAction('retry', 'Get back up', '', 'recovery', 'Time passes. Your wounds and spent magic remain.', act);
   actions.loot = createAction('loot', 'Loot', 'F', 'storage', 'Walk to the body and take what fits in your pack.', act, 'inventory');
   actions.withdraw = createAction('withdraw', 'Withdraw', '', 'movement', 'Fall back to safety to leave the encounter.', useTactic, 'exit');
+  actions.escape = createAction('escape', 'Break free', '', 'defense', 'Spend your action to contest the hold.', act, 'break-free');
+  actions.release = createAction('release', 'Release hold', '', 'control', 'Release your hold for free.', act);
+  for (const { button } of [actions.escape, actions.release]) button.classList.add('combat-grapple-direct');
   actions.retry.button.classList.add('combat-emphasis');
   const grappleActions = grappleCommands.map(([action, label, available, tone, help, icon]) => ({
     button: createAction(action, label, '', tone, help, useTactic, icon).button,
@@ -300,7 +301,8 @@ export function createCombatUI(root, { act, onInspectEnemy, previewEnemySpell })
   tacticList.append(...commands.slice(1).map(([id]) => actions[id].button),
     ...grappleActions.map(({ button }) => button), actions.withdraw.button, reactionStatus);
   tactics.append(tacticList);
-  actionBar.append(actions.attack.button, spellMenu.menu, tactics, actions.loot.button, actions.end.button, actions.retry.button);
+  actionBar.append(actions.attack.button, spellMenu.menu, tactics, actions.loot.button, actions.end.button,
+    actions.retry.button, actions.escape.button, actions.release.button);
 
   const context = element('p', 'combat-context');
   context.id = 'combat-context';
@@ -445,10 +447,15 @@ export function createCombatUI(root, { act, onInspectEnemy, previewEnemySpell })
     actionBar.classList.toggle('is-outcome', !active);
     actions.end.button.hidden = phase === 'defeat';
     actions.end.button.disabled = active && (!playerTurn || moving);
+    actions.escape.button.hidden = !active || !encounter.grappled;
+    actions.escape.button.disabled = !encounter.canEscape;
+    actions.escape.button.classList.toggle('combat-emphasis', !!encounter.canEscape);
+    actions.release.button.hidden = !active || !encounter.holding;
+    actions.release.button.disabled = moving;
     const recover = canAct && (encounter.canEscape || (player.prone && player.remainingHexes >= encounter.standHexes));
     const melee = canAct && canAttack && !recover;
     const cast = canAct && !melee && !recover && encounter.spells?.some(({ available }) => available);
-    tacticsToggle.classList.toggle('combat-emphasis', recover || encounter.canWithdraw);
+    tacticsToggle.classList.toggle('combat-emphasis', (recover && !encounter.canEscape) || encounter.canWithdraw);
     actions.attack.button.classList.toggle('combat-emphasis', melee);
     spellMenu.toggle.classList.toggle('combat-emphasis', !!cast);
     actions.end.button.classList.toggle('combat-emphasis', phase === 'victory' || (canAct && !player.action));
