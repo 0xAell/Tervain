@@ -97,6 +97,18 @@ export class WorldView {
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.impacts = new ResourceImpactEffects(scene, core);
     this.scenery = scenery;
+    this.emberPose = new T.Object3D();
+    this.emberColor = new T.Color();
+    this.embers = new T.InstancedMesh(
+      new T.OctahedronGeometry(1),
+      new T.MeshBasicMaterial({ toneMapped: false, depthWrite: false }),
+      24,
+    );
+    this.embers.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    this.embers.frustumCulled = false;
+    this.embers.count = 0;
+    this.embers.visible = false;
+    scene.add(this.embers);
     this.rootBedMaterial = new T.MeshLambertMaterial({
       color: pigment('WoodDark'), transparent: true, opacity: 0.26, depthWrite: false,
       polygonOffset: true, polygonOffsetFactor: -1,
@@ -532,6 +544,38 @@ export class WorldView {
       this.drawNode(entry);
     }
     this.impacts.frame(dt, this.reduced.matches);
+  }
+
+  updateEmbers(time, traveler, darkness) {
+    const mesh = this.embers;
+    mesh.count = 0;
+    mesh.visible = false;
+    if (this.reduced.matches) return;
+    const pose = this.emberPose;
+    for (const { data, group } of this.entries.values()) {
+      if (data.project || data.slot !== 'campfire' || group.position.distanceToSquared(traveler) > 169) continue;
+      for (let i = 0; i < 6 && mesh.count < 24; i++) {
+        const clock = time * (.36 + .035 * i) + data.id * .47 + i * .631;
+        const age = clock % 1;
+        const angle = i * 2.4 + Math.floor(clock) * 1.32;
+        const spread = .085 + age * .27;
+        const x = group.position.x + Math.cos(angle) * spread + age * age * .15;
+        const z = group.position.z + Math.sin(angle) * spread;
+        pose.position.set(x, group.position.y + .31 + age * (.57 + .07 * i), z);
+        pose.scale.setScalar((.014 + .011 * darkness) * Math.sin(Math.PI * age));
+        pose.rotation.set(0, angle, age * 5);
+        pose.updateMatrix();
+        mesh.setMatrixAt(mesh.count, pose.matrix);
+        mesh.setColorAt(mesh.count++, this.emberColor.setHex(i % 3 === 0 ? 0xffca78 : 0xe98953)
+          .multiplyScalar(1 - age * .32));
+      }
+      if (mesh.count === 24) break;
+    }
+    if (mesh.count > 0) {
+      mesh.visible = true;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
+    }
   }
 
   updateCooking(id, progress, time) {
