@@ -401,13 +401,272 @@ function project(root, progress) {
   if (progress > .67) box(root, plank, .101, .104, 0, .139, .053, .482);
 }
 
-export function structureModel(kind, stage = 'complete', progress = 0, plantState = 'growing') {
+const wheelRim = new T.TorusGeometry(.109, .014, 5, 12);
+const ropeCoil = new T.TorusGeometry(.047, .011, 5, 10);
+
+function wheel(root, x, y, z, turn) {
+  const rim = part(root, wheelRim, 'Driftwood', x, y, z);
+  rim.rotation.z = turn;
+  for (let i = 0; i < 4; i++) {
+    const a = turn + i * Math.PI / 4;
+    const dx = .102 * Math.cos(a), dy = .102 * Math.sin(a);
+    beam(root, 'Wood', [x - dx, y - dy, z], [x + dx, y + dy, z], .017, .027);
+  }
+  const hub = part(root, round, 'IronDark', x, y, z, .036, .043, .036);
+  hub.rotation.x = Math.PI / 2;
+}
+
+function wagonYard(root) {
+  for (const x of [-.302, .302]) {
+    box(root, 'Cobble', x, .022, -.274, .107, .123, .102);
+    beam(root, brace, [x,-.021,-.274], [x,1.410,-.274], .073, .065);
+    box(root, 'Cobble', x, .020, .120, .101, .116, .098);
+    beam(root, brace, [x,-.020,.120], [x,1.570,.120], .069, .062);
+    beam(root, plank, [x,1.405,-.295], [x,1.566,.175], .042);
+    beam(root, brace, [x,1.113,.124], [x,1.437,-.075], .047);
+  }
+  for (const z of [-.274, .12]) {
+    const y = z < 0 ? 1.396 : 1.553;
+    beam(root, 'Wood', [-.352,y,z], [.352,y,z], .069);
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = (i - 3) * .101;
+    box(root, ['Thatch','Canvas','Linen'][i % 3], x, 1.501 - .019 * Math.abs(x), -.086, .108, .043, .551)
+      .rotation.x = -.342;
+  }
+
+  // Open work face, with one wheel on the trestle and a stack of uncut rails to one side.
+  for (const x of [-.257,.116]) {
+    beam(root, brace, [x,-.027,-.128], [x,.529,-.038], .047);
+    beam(root, brace, [x,-.027,.067], [x,.529,-.038], .047);
+  }
+  box(root, plank, -.069, .519, -.038, .497, .062, .119);
+  wheel(root, -.224, .680, .003, .21);
+  box(root, 'Iron', .105, .564, -.039, .098, .025, .037).rotation.y = -.19;
+  beam(root, 'Leather', [.061,.568,.010], [.164,.568,.074], .017);
+  for (let i = 0; i < 3; i++) {
+    const x = .238 + (i % 2) * .061;
+    box(root, i === 1 ? 'Driftwood' : 'Wood', x, .043 + i * .045, -.119, .073, .045, .324)
+      .rotation.y = -.062 + i * .09;
+  }
+  const coil = part(root, ropeCoil, 'Rope', .244, .13, .195);
+  coil.rotation.x = -Math.PI / 2;
+  for (const [x,z] of [[-.365,.047],[-.273,.221],[.271,.181]])
+    part(root, boulder, 'Cobble', x, .024, z, .032, .034, .028);
+  lantern(root, -.298, 1.231, .151, .35);
+}
+
+function tiedYak(root, x, z, scale, wool, dark) {
+  const at = (dx, y, dz) => [x + dx * scale, y * scale, z + dz * scale];
+  const piece = (geo, color, dx, y, dz, a, b, c) =>
+    part(root, geo, color, ...at(dx, y, dz), a * scale, b * scale, c * scale);
+  for (const side of [-1,1]) for (const row of [-.153,.116]) {
+    beam(root, dark, at(side * .103,.334,row), at(side * .105,.082,row + .013), .054 * scale);
+    piece(boulder, 'IronDark', side * .106,.050,row + .017,.043,.045,.060);
+  }
+  piece(boulder, wool, 0,.379,-.031,.163,.201,.264).rotation.x = -.12;
+  piece(boulder, dark, 0,.443,.097,.151,.180,.197).rotation.x = .21;
+  piece(boulder, dark, 0,.465,.230,.103,.111,.121).rotation.x = -.21;
+  piece(boulder, 'Hide', 0,.385,.285,.089,.071,.079).rotation.x = -.22;
+  for (const side of [-1,1]) {
+    beam(root, 'Ivory', at(side * .065,.482,.257), at(side * .149,.560,.228), .026 * scale);
+    piece(boulder, dark, side * .107,.493,.193,.043,.027,.049).rotation.z = side * .49;
+    piece(boulder, 'Coal', side * .070,.476,.307,.017,.017,.012);
+  }
+  beam(root, dark, at(0,.419,-.266), at(.035,.188,-.310), .029 * scale);
+  const halter = piece(ropeCoil, 'Rope', 0,.425,.287,1.43,1.40,1);
+  halter.rotation.x = .13;
+  return at(0,.413,.319);
+}
+
+function stockyard(root) {
+  for (const x of [-.303,.303]) {
+    for (const z of [-.276,.229]) {
+      beam(root, 'Wood', [x,-.036,z], [x,.579,z], .055);
+      box(root, 'Driftwood', x, .578, z, .064, .061, .066).rotation.y = x * 1.3;
+    }
+    for (const y of [.276,.459]) beam(root, plank, [x,y,-.271],[x,y-.025,.203],.048);
+  }
+  for (const y of [.285,.473]) beam(root, plank, [-.286,y,.226],[.286,y,.210],.047);
+  const head1 = tiedYak(root, -.147, -.053, .82, 'Bark', 'Bristle');
+  const head2 = tiedYak(root, .147, -.035, .70, 'Hide', 'Leather');
+  beam(root, 'Rope', head1, [-.251,.331,.214], .015);
+  beam(root, 'Rope', head2, [.253,.307,.209], .015);
+  box(root, 'WoodDark', 0, .099, .269, .408, .124, .159);
+  box(root, 'Thatch', 0, .157, .270, .344, .042, .113);
+  for (const [x,z] of [[-.31,.103],[.315,-.125],[-.197,-.256],[.244,-.272]])
+    box(root, 'WheatStem', x, .035, z, .033, .049, .078).rotation.y = x * 7;
+}
+
+function shoreLanding(root, reedbridge) {
+  const deck = reedbridge ? 'Driftwood' : plank;
+  const width = reedbridge ? .414 : .53;
+  for (const side of [-1, 1]) {
+    const x = side * (width / 2 - .04);
+    beam(root, brace, [x,.010,-.330], [x,.025,.371], .065);
+    for (const z of [-.254,.290]) {
+      beam(root, 'Wood', [x,-.236,z], [x, z < 0 ? .210 : .302, z], .075);
+      box(root, 'Rope', x, z < 0 ? .145 : .225, z, .083, .039, .086);
+    }
+  }
+  for (let i = 0; i < 8; i++) {
+    const z = -.31 + i * .095;
+    const board = box(root, i % 3 === 1 ? 'Wood' : deck, 0, .077 - i * .003, z,
+      width - Math.max(0, i - 5) * .036, .052, .087);
+    board.rotation.y = reedbridge ? (i % 3 - 1) * .059 : 0;
+  }
+  if (reedbridge) {
+    beam(root, 'Rope', [-.180,.175,-.239], [-.165,.243,.290], .018);
+    const rope = part(root, ropeCoil, 'Rope', -.121, .081, .219);
+    rope.rotation.x = -Math.PI / 2;
+    for (const side of [-1,1]) for (let i = 0; i < 3; i++) {
+      const x = side * (.272 + i * .03), z = .112 - i * .105;
+      beam(root, 'Reed', [x,-.035,z], [x + side * .037,.267 + i * .066,z - .011], .012);
+      part(root, taper, 'Cattail', x + side * .037,.262 + i * .066,z - .011,.019,.063,.020);
+    }
+  } else {
+    for (const z of [-.178,.036,.210]) {
+      const roller = part(root, round, 'Driftwood', 0,.105,z,.035,.383,.035);
+      roller.rotation.z = Math.PI / 2;
+    }
+    beam(root, 'Wood', [-.312,-.052,-.061], [-.312,.728,-.061], .064);
+    beam(root, 'WoodDark', [-.311,.690,-.062], [-.209,.690,-.062], .037);
+    lantern(root, -.210,.645,-.063,.38);
+    const rope = part(root, ropeCoil, 'Rope', .135,.094,-.269,1.32,1.32,1);
+    rope.rotation.x = -Math.PI / 2;
+  }
+}
+
+function monumentBase(root, tint) {
+  const skirt = part(root, taper, 'Cobble', 0,.025,0,.335,.139,.302);
+  skirt.rotation.y = Math.PI / 8;
+  const block = box(root, tint, 0,.117,0,.459,.117,.342);
+  block.rotation.y = -.07;
+  for (const [x,z] of [[-.274,-.179],[.239,.204],[-.083,.286]]) {
+    part(root, boulder, 'Schist', x,.079,z,.058,.089,.052).rotation.y = z * 2.3;
+    part(root, boulder, 'Moss', x + .021,.053,z + .005,.048,.049,.040);
+  }
+}
+
+function bellbarrow(root) {
+  monumentBase(root, 'Sandstone');
+  for (const side of [-1,1]) {
+    box(root, 'Schist', side * .167,.407,0,.107,.498,.196).rotation.z = -side * .048;
+    box(root, 'Sandstone', side * .159,.686,0,.129,.122,.208).rotation.z = side * .09;
+    beam(root, 'SandstoneDeep', [side * .152,.734,.003], [side * .054,.862,.003], .112, .201);
+  }
+  box(root, 'Slate', 0,.875,0,.120,.092,.220).rotation.y = -.14;
+  beam(root, brace, [-.138,.683,.023], [.128,.683,.012], .046);
+  const bell = part(root, cone, 'Bronze', .019,.540,.028,.090,.183,.085);
+  bell.rotation.z = .12;
+  part(root, round, 'IronDark', .031,.464,.031,.090,.033,.089);
+  part(root, boulder, 'Gold', .034,.430,.033,.021,.023,.025);
+  box(root, 'WoodDark', -.114,.202,.160,.111,.055,.035).rotation.y = -.12;
+}
+
+function memoryVault(root) {
+  monumentBase(root, 'Slate');
+  box(root, 'StoneDark', 0,.319,0,.403,.372,.323).rotation.y = -.05;
+  box(root, 'Schist', 0,.503,0,.440,.105,.355).rotation.z = -.03;
+  box(root, 'SlateLight', 0,.375,.171,.274,.166,.027);
+  box(root, 'IronDark', 0,.366,.187,.233,.129,.024);
+  const plate = box(root, 'Verdigris', 0,.367,.205,.182,.099,.014);
+  plate.rotation.y = -.06;
+  for (const x of [-.053,.016,.068])
+    box(root, 'Quartz', x,.362 + (x > 0 ? .008 : 0),.218,.023,.050,.010).rotation.z = -.29;
+  for (const x of [-.132,.133]) box(root, 'Iron', x,.513,.130,.037,.031,.110);
+  beam(root, 'SlateLight', [-.165,.521,-.151], [-.165,.748,-.151], .064);
+  beam(root, 'SlateLight', [.143,.519,-.151], [.143,.713,-.151], .061);
+  box(root, 'Slate', -.012,.730,-.146,.370,.067,.139).rotation.z = -.11;
+}
+
+function saltwindWatch(root) {
+  monumentBase(root, 'Schist');
+  for (let i = 0; i < 4; i++) {
+    const tier = box(root, i % 2 ? 'Slate' : 'Stone', -.026 + i * .020,.225 + i * .133,-.014,
+      .314 - i * .027,.130,.230 - i * .014);
+    tier.rotation.y = -.19 + i * .105;
+  }
+  box(root, 'Driftwood', .017,.698,-.020,.239,.070,.204).rotation.y = -.18;
+  beam(root, brace, [.020,.707,-.027], [.046,1.262,-.028], .064);
+  beam(root, plank, [-.140,1.104,.004], [.229,1.154,-.010], .035);
+  const pennant = box(root, 'ClothBlue', .132,.995,.018,.212,.251,.027);
+  pennant.rotation.z = -.215;
+  pennant.rotation.y = -.18;
+  box(root, 'Linen', .146,1.030,.034,.119,.029,.016).rotation.z = -.215;
+  lantern(root, -.127,1.032,-.002,.31);
+}
+
+function waymark(root, id) {
+  if (id === 'memory-ledger') memoryVault(root);
+  else if (id === 'saltwind-watch') saltwindWatch(root);
+  else bellbarrow(root);
+}
+
+const villageClothes = {
+  cartwright: { coat:'Linen', vest:'Leather', accent:'Ochre', pants:'SlateWool', hair:'BarkPine' },
+  hearthkeeper: { coat:'ClothRed', vest:'SageCloth', accent:'Canvas', pants:'WoodDark', hair:'BirchBark' },
+  scout: { coat:'Cloak', vest:'SlateWool', accent:'SageCloth', pants:'WoodDark', hair:'Bark' },
+  surveyor: { coat:'ClothBlue', vest:'Ochre', accent:'Linen', pants:'SlateWool', hair:'Bristle' },
+};
+
+export function villageRoleFallback(kind) {
+  const root = new T.Group();
+  if (!Object.hasOwn(villageClothes, kind)) return root;
+  const dress = villageClothes[kind];
+  for (const side of [-1,1]) {
+    beam(root, 'Leather', [side*.070,.083,.056], [side*.075,.272,.004], .099, .110);
+    box(root, 'WoodDark', side*.070,.051,.058,.103,.069,.171);
+    beam(root, dress.pants, [side*.073,.226,.005], [side*.078,.677,.001], .096, .100);
+    beam(root, dress.coat, [side*.141,1.002,.001], [side*.231,.826,.031], .091, .087);
+    beam(root, dress.coat, [side*.231,.826,.031], [side*.202,.700,.101], .071, .078);
+    part(root, boulder, 'Skin', side*.201,.684,.108,.046,.068,.047);
+  }
+  part(root, taper, dress.coat, 0,.830,.009,.181,.572,.122);
+  part(root, taper, dress.vest, 0,.647,.017,.187,.265,.126);
+  box(root, 'Leather', 0,.759,.046,.338,.040,.181);
+  box(root, 'Bronze', .069,.755,.142,.047,.040,.017);
+  part(root, round,'Skin',0,1.077,.027,.053,.107,.053);
+  part(root, roughCircle,'Skin',0,1.213,.035,.101,.141,.112).rotation.y = -.12;
+  part(root, roughCircle,dress.hair,0,1.265,-.020,.117,.113,.121).rotation.x = -.28;
+  part(root, boulder,'Skin',.006,1.198,.137,.030,.029,.028);
+  for (const side of [-1,1]) part(root, boulder,'Coal',side*.039,1.227,.130,.011,.009,.010);
+  if (kind === 'cartwright') {
+    box(root, dress.vest, 0,.742,.123,.230,.377,.035);
+    beam(root, dress.accent, [-.119,1.026,.079], [-.079,.880,.145], .036);
+    beam(root, 'Wood', [.200,.623,.123], [.204,.830,.142], .024);
+    box(root, 'IronDark', .201,.837,.144,.111,.069,.065).rotation.z = -.16;
+  } else if (kind === 'hearthkeeper') {
+    box(root, dress.accent, 0,.702,.129,.226,.306,.027);
+    part(root, boulder, 'Canvas', .194,.658,.132,.066,.047,.060);
+    beam(root, 'WoodDark', [-.206,.658,.118], [-.204,.818,.148], .017);
+    part(root, boulder,'Wood',-.202,.819,.153,.035,.041,.025);
+  } else if (kind === 'scout') {
+    const mantle = box(root, dress.accent, .013,.924,-.116,.270,.355,.038);
+    mantle.rotation.x = -.19;
+    beam(root, 'Leather', [-.134,1.040,.097],[.120,.761,.156],.034);
+    box(root, 'Iron', .180,.645,.114,.031,.129,.020).rotation.z = -.18;
+  } else {
+    for (const z of [.063,-.068]) box(root, dress.accent, -.145,.904,z,.047,.261,.025);
+    box(root, 'WoodDark', .174,.722,.148,.130,.171,.042).rotation.set(-.15,.15,-.16);
+    box(root, 'Linen', .179,.735,.172,.110,.124,.018).rotation.set(-.15,.15,-.16);
+  }
+  bakeSceneObject(root);
+  return root;
+}
+
+export function structureModel(kind, stage = 'complete', progress = 0, plantState = 'growing', id = '') {
   const root = new T.Group();
   if (stage === 'project' && kind === 'trail') trailWork(root, progress);
   else if (stage === 'project') project(root, progress);
   else if (kind === 'bench' || kind === 'workbench') bench(root);
   else if (kind === 'kiln') kiln(root);
   else if (kind === 'market') marketStall(root);
+  else if (kind === 'yard') wagonYard(root);
+  else if (kind === 'stable') stockyard(root);
+  else if (kind === 'landing') shoreLanding(root, id === 'reedbridge-landing');
+  else if (kind === 'waymark') waymark(root, id);
+  else if (Object.hasOwn(villageClothes, kind)) return root;
   else if (kind === 'shelter') tent(root);
   else if (kind === 'storehouse' || kind === 'stash') stash(root, kind === 'storehouse');
   else if (kind === 'plot') plot(root, plantState);

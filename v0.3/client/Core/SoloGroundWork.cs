@@ -5,7 +5,7 @@ internal sealed partial class SoloJourney
     bool InsideClaim(HexCoordinates hex) => OwnClaim() is { } claim && Complete(claim) &&
         hex.DistanceTo(new(claim.Q, claim.R)) <= ClaimRadius;
 
-    bool LandOccupied(HexCoordinates hex) => hex == PlayerHex || Starter(hex) != null || projects.ContainsKey(hex);
+    bool LandOccupied(HexCoordinates hex) => hex == PlayerHex || caravan.Cell == hex || Starter(hex) != null || projects.ContainsKey(hex);
 
     static int GradeDirection(string id) => id switch
     {

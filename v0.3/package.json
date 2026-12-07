@@ -11,7 +11,8 @@
     "test": "dotnet run --project tests/Core -c Release && node --test tests/*.test.mjs",
     "test:browser": "node tools/play.mjs",
     "test:solo": "node tools/solo-play.mjs",
-    "test:solo-river": "node tools/solo-river-play.mjs"
+    "test:solo-river": "node tools/solo-river-play.mjs",
+    "test:solo-caravan": "node tools/solo-caravan-play.mjs"
   },
   "dependencies": {
     "three": "0.186.0"

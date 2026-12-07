@@ -62,6 +62,21 @@ internal sealed class SoloMarket
     int deliveryWindow;
 
     internal int Crowns { get; private set; }
+    internal int CrownRoom => WalletLimit - Crowns;
+    internal bool PayCrowns(int crowns)
+    {
+        if (crowns <= 0 || crowns > Crowns) return false;
+        Crowns -= crowns;
+        return true;
+    }
+
+    internal bool CreditCrowns(int crowns)
+    {
+        if (crowns <= 0 || crowns > CrownRoom) return false;
+        Crowns += crowns;
+        return true;
+    }
+
     internal SoloMarketReceipt LastReceipt => receipts.Count > 0 ? receipts[^1] : null;
 
     internal SoloMarket()

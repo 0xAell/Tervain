@@ -144,6 +144,7 @@ BitCraftMovementChecks.Run(Check);
 BitCraftPocketChecks.Run(Check);
 BitCraftProjectChecks.Run(Check);
 SoloJourneyChecks.Run(Check);
+SoloVoyageChecks.Run(Check);
 DndEncounterChecks.Run(Check);
 CombatReadinessChecks.Run(Check);
 ThreatSupportChecks.Run(Check);
