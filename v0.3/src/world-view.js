@@ -320,6 +320,11 @@ export class WorldView {
       Math.max(0.68, Math.min(1.76, size.y)),
       Math.max(0.78, Math.min(1.34, size.z)),
     );
+    // Leave the ground beside a slim, rotated fence available for click-to-walk.
+    if (data.slot === 'fence') {
+      proxy.rotation.y = group.rotation.y;
+      proxy.scale.set(.94, proxy.scale.y, .22);
+    }
     // A new object can be picked immediately before the next render traversal.
     proxy.updateMatrixWorld();
     if (stump) this.drawTree(entry);

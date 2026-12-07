@@ -72,6 +72,16 @@ public sealed partial class Journey
         public bool Project { get; set; }
         public ItemPockets Delivered { get; } = NewPockets();
         public int WorkDone { get; set; }
+        // The render model fits inside a .89 m diagonal. The thin rail follows local X.
+        readonly Vector2 rail = new(MathF.Cos(Rotation * MathF.PI / 3), -MathF.Sin(Rotation * MathF.PI / 3));
+        public bool Blocks(Vector2 point)
+        {
+            if (Recipe.Id != "fence") return Touches(point, At, Recipe.Radius);
+            var offset = point - At;
+            var nearest = rail * Math.Clamp(Vector2.Dot(offset, rail), -.36f, .36f);
+            return Vector2.DistanceSquared(offset, nearest) < .12f * .12f;
+        }
+
         public int WorkFunded => FundedWork(0);
         public int FundedWork(int contribution) => ProjectWork.FundedCap(
             Recipe.Cost.Sum(cost => Delivered.Count((int)cost.Item)) + contribution,
@@ -275,7 +285,7 @@ public sealed partial class Journey
     bool Blocks(Vector2 point)
     {
         var cell = HexCoordinates.FromPosition(point);
-        if (occupiedCells.TryGetValue(cell, out var objectAtCell) && Touches(point, objectAtCell.At, objectAtCell.Recipe.Radius))
+        if (occupiedCells.TryGetValue(cell, out var objectAtCell) && objectAtCell.Blocks(point))
             return true;
         foreach (var n in gathering)
         {

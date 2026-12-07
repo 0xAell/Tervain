@@ -64,6 +64,21 @@ static class BitCraftProjectChecks
             "the funded final stage completes the same structure and keeps its identity");
 
         var data = JsonSerializer.Deserialize(save, SaveContext.Default.Save);
+        foreach (int rotation in Enumerable.Range(0, 6))
+        {
+            var fence = data.World.Placements.Single() with { Rotation = rotation };
+            var layout = data with { World = data.World with { Placements = [fence] } };
+            var walkway = Journey.Load(JsonSerializer.Serialize(layout, SaveContext.Default.Save));
+            float yaw = rotation * MathF.PI / 3;
+            var rail = new Vector2(MathF.Cos(yaw), -MathF.Sin(yaw));
+            var side = new Vector2(-rail.Y, rail.X);
+            var railEnd = site + rail * .35f;
+            var besideRail = site + side * .28f;
+            check(!walkway.Go(railEnd.X, railEnd.Y)
+                && (walkway.Go(besideRail.X, besideRail.Y) || walkway.Go(2 * site.X - besideRail.X, 2 * site.Y - besideRail.Y)),
+                $"a fence at rotation {rotation} blocks its rail and leaves an approach along its side");
+        }
+
         var savedSite = data.World.Placements.Single() with {
             Recipe = "crate", Project = false, Contents = [new SavedStack("stone", 998)], Delivered = null
         };
