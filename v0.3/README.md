@@ -1,5 +1,18 @@
 # The Witness Roads · Tervain 0.3.31
 
+## 0.4 · The Long Road
+
+Open `wilderness.html` from the 0.3 browser build or [play the preview](https://0xaell.github.io/tervain-preview/wilderness.html). The preview and normal build store separate journeys, with one save per seed. The Reed Crossing story is also available from the title screen.
+
+The world is a radius-1,024 axial hex map of 3,148,801 cells. A seed determines the coasts, river fords, meadows, forests, moors, highlands and resource stands. The game renders nearby chunks and stores changes such as depleted sites, cargo, structures and tool upgrades. Click a hex or use WASD to travel, drag with the right mouse button to orbit, and scroll to zoom. Select a resource to gather it with `F`. Use **Pack** to move supplies between your pockets and the caravan.
+
+The caravan follows when hitched and keeps its cargo when parked. Make camp on clear dry ground to rest or refit tools. Use **Build** to leave a campfire, workbench or shelter on a dry hex. The trail map can set a local route or bring you back toward the caravan.
+
+The browser simulation ports BitCraft’s OpenSimplex world noise and uses the existing BitCraft-derived hex coordinates, dense hex index, path search, action timing, pocket inventory, and project funding code. The world, art and caravan are Tervain’s. See [adapted source notices](licenses/README.md).
+
+`npm run dev` starts the browser build. Use `npm test` for rules checks and `npm run test:wilderness -- http://localhost:5173/wilderness.html` for the muted browser playthrough.
+
+
 Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
 
 The old flood post names Sir Aldric Fen. Its watchword gives the traveler one History check to end his watch. If Aldric refuses, register the river dispatch and relight the ferry beacon or free the grain wagon. Those records satisfy his oath without a second roll. The waystation report opens **The Dry Bell**. Investigate the spring intake, cracked sluice and expired quarry permit. The water council can give either side first draw or record a witnessed rotation.

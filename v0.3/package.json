@@ -11,6 +11,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "dotnet run --project tests/Core -c Release && node --test tests/*.test.mjs",
     "test:browser": "node tools/play.mjs",
+    "test:wilderness": "node tools/wilderness-play.mjs",
     "test:hardware": "node tools/hardware-play.mjs"
   },
   "dependencies": {

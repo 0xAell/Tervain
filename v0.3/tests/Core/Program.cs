@@ -159,6 +159,8 @@ WestbankJusticeChecks.Run(Check);
 LivingValeChecks.Run(Check);
 SceneryChecks.Run(Check);
 WadeChecks.Run(Check);
+WildernessTerrainChecks.Run(Check);
+WildernessJourneyChecks.Run(Check);
 var g=new Journey();
 var conversation=new Journey();
 Travel(conversation,6);

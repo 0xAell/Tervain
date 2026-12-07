@@ -1,0 +1,110 @@
+const palette = ['#357375', '#689892', '#95ab72', '#4e7b59', '#9a9680', '#879c61', '#b09158', '#798783', '#223531'];
+const innerDiameter = .56 * .8660254 * 2;
+const rowHeight = .84;
+
+export function axial(x, z) {
+  const r = z / rowHeight;
+  const q = x / innerDiameter - r / 2;
+  let i = Math.round(q), j = Math.round(r);
+  const k = Math.round(-q - r);
+  if (Math.abs(i - q) >= Math.abs(j - r) && Math.abs(i - q) >= Math.abs(k + q + r)) i = -k - j;
+  else if (Math.abs(j - r) >= Math.abs(k + q + r)) j = -k - i;
+  return { q: i, r: j };
+}
+
+export function hexDistance(a, b) {
+  const dq = a.q - b.q, dr = a.r - b.r;
+  return Math.max(Math.abs(dq), Math.abs(dr), Math.abs(dq + dr));
+}
+
+export class WildernessMap {
+  constructor(canvas, getCell) {
+    this.canvas = canvas;
+    this.getCell = getCell;
+    this.ctx = canvas.getContext('2d');
+    this.land = document.createElement('canvas');
+  }
+
+  point(q, r) {
+    return [this.width / 2 + (q - this.q + (r - this.r) / 2) * this.scale * innerDiameter,
+      this.height / 2 + (r - this.r) * this.scale * rowHeight];
+  }
+
+  sync(state, expanded) {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpi = Math.min(2, window.devicePixelRatio || 1);
+    const width = Math.round(rect.width * dpi), height = Math.round(rect.height * dpi);
+    const scale = height / (expanded ? 97 : 33);
+    const q = state.q, r = state.r;
+    const landKey = [width, height, q, r, expanded, state.seed].join('/');
+    Object.assign(this, { width, height, scale, q, r });
+    if (this.key !== landKey) {
+      this.key = landKey;
+      this.land.width = this.canvas.width = width;
+      this.land.height = this.canvas.height = height;
+      const ctx = this.land.getContext('2d');
+      ctx.fillStyle = palette[8];
+      ctx.fillRect(0, 0, width, height);
+      // The wider view samples one cell per marker instead of keeping the entire world resident.
+      const stride = expanded ? 2 : 1;
+      const rows = Math.ceil(height / scale / rowHeight / 2) + stride;
+      const cols = Math.ceil(width / scale / innerDiameter / 2) + stride;
+      for (let dr = -rows; dr <= rows; dr += stride) {
+        const offset = Math.round(dr / 2);
+        for (let dq = -cols; dq <= cols; dq += stride) {
+          const tileQ = q + dq - offset, tileR = r + dr;
+          const [x, y] = this.point(tileQ, tileR);
+          const cell = this.getCell(tileQ, tileR);
+          if (!cell || cell.biome === 8) continue;
+          ctx.fillStyle = palette[cell.biome] ?? palette[2];
+          const radius = .56 * stride * scale + .35;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const angle = (i * 60 + 30) * Math.PI / 180;
+            const px = x + radius * Math.cos(angle), py = y + radius * Math.sin(angle);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    }
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(this.land, 0, 0);
+    if (state.route.length) {
+      ctx.beginPath();
+      ctx.moveTo(...this.point(q, r));
+      for (let i = 0; i < state.route.length; i += 2) ctx.lineTo(...this.point(state.route[i], state.route[i + 1]));
+      ctx.strokeStyle = '#ffe39edb';
+      ctx.lineWidth = 1.5 * dpi;
+      ctx.stroke();
+    }
+    for (const placement of state.placements) this.marker(placement, '#f6bb78', 2 * dpi);
+    const wagon = axial(state.caravan.x, state.caravan.z);
+    this.marker(wagon, '#ffab65', 4.2 * dpi);
+    this.marker({ q, r }, '#fff4be', 3.2 * dpi);
+  }
+
+  marker({ q, r }, fill, size) {
+    const [x, y] = this.point(q, r);
+    const ctx = this.ctx;
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, 2 * Math.PI);
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = '#293b2e';
+    ctx.lineWidth = 1;
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  pick(event) {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * this.width / rect.width - this.width / 2;
+    const y = (event.clientY - rect.top) * this.height / rect.height - this.height / 2;
+    const tile = axial(x / this.scale, y / this.scale);
+    return { q: this.q + tile.q, r: this.r + tile.r };
+  }
+}

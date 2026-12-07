@@ -91,6 +91,7 @@ jobs:
             if curl -fsS http://127.0.0.1:4173/Tervain/v0.3/ >/dev/null; then break; fi
             sleep 1
           done
+          npm run test:wilderness -- http://127.0.0.1:4173/Tervain/v0.3/wilderness.html
           npm run test:browser -- http://127.0.0.1:4173/Tervain/v0.3/
       - uses: actions/upload-artifact@v4
         with:

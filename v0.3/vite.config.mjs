@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import art from './art/vale.json' with { type: 'json' };
 
@@ -29,6 +30,10 @@ export default defineConfig({
     chunkSizeWarningLimit: 750,
     // A material edit can reuse the browser's cached graphics engine.
     rolldownOptions: {
+      input: {
+        index: fileURLToPath(new URL('./index.html', import.meta.url)),
+        wilderness: fileURLToPath(new URL('./wilderness.html', import.meta.url)),
+      },
       output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] } },
     },
   },
