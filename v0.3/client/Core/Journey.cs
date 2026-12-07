@@ -60,6 +60,14 @@ public sealed partial class Journey
         }
     }
     public int Work => activeWork is WorkTarget target ? target.Kind == ActionKind.Site ? target.Id : 6 + (int)target.Kind : -1;
+    internal int WorkSubject => activeWork?.Id ?? -1;
+    internal string WorkLabel => activeWork is WorkTarget target ? target.Kind switch
+    {
+        ActionKind.Gather => "Gathering " + ItemNames[(int)GetNode(target.Id).Output].ToLowerInvariant(),
+        ActionKind.Craft => "Crafting " + ItemNames[(int)Recipes[target.Id].Output.Value].ToLowerInvariant(),
+        ActionKind.Build => "Building " + GetPlacement(target.Id).Recipe.Name.ToLowerInvariant(),
+        _ => "",
+    } : "";
     public float Strike => strike;
     public float Roll => roll;
     public int GuardPhase => enemyFlash > 0 ? 2 : battle is { Outcome: DndOutcome.Ongoing, Turn: DndSide.Sentinel } && !CombatMoving ? 1 : 0;

@@ -146,6 +146,7 @@ public static partial class Bridge
         for (var i = 0; i < Math.Clamp(count, 0, 24000); i++) result.Add(rng.NextDouble01());
         return result.ToArray();
     }
+    [JSExport] public static string WorkLabel() => game.WorkLabel;
     [JSExport]
     public static double[] State() => [game.Player.X,game.Player.Y,game.Facing,game.Speed,
         game.Timber,game.Rush,game.Rope?1:0,game.Built?1:0,game.Bell?1:0,game.Hp,
@@ -153,5 +154,5 @@ public static partial class Bridge
         game.Work,game.WorkFraction,game.Nearest(),game.ObjectiveSite,game.Dirty?1:0,game.Planned,
         game.PlayerSurface,game.WorldRevision,game.IsIndoors?-1:game.NearNode(),game.IsIndoors?-1:game.NearPlacement(),
         game.WaterDepth,game.Destination.X,game.Destination.Y,game.DestinationSurface,game.CombatRevision,
-        game.GatherTool,game.CurrentRoom,game.HeldResidentSite,game.OwnsPaddedCoat?1:0,game.PaddedCoatEquipped?1:0];
+        game.GatherTool,game.CurrentRoom,game.HeldResidentSite,game.OwnsPaddedCoat?1:0,game.PaddedCoatEquipped?1:0,game.WorkSubject];
 }

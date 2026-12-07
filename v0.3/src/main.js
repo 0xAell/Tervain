@@ -74,7 +74,7 @@ const travelKeys = new Set([
 const sprintKeys = new Set(['ShiftLeft', 'ShiftRight']);
 const legacyCombatCues = new Set(['swing', 'hit', 'hurt', 'defeat']);
 const combatManeuvers = new Set(['dash', 'dodge', 'disengage', 'stand']);
-let lastHud = '', lastObjective = '', lastWork = -1;
+let lastHud = '', lastObjective = '', lastWork = '';
 let packOpened = false;
 let townContext, trackedJob, benchRestriction = '';
 let nearby, nearbySignature = '', nextNearby = 0;
@@ -556,13 +556,14 @@ function refreshHud() {
     el('hearts').textContent = `${state.health} / 12 HP`;
     lastHud = sig;
   }
-  if (state.work !== lastWork) {
-    lastWork = state.work;
+  const workIdentity = `${state.work}:${state.workSubject}`;
+  if (workIdentity !== lastWork) {
+    lastWork = workIdentity;
     const card = el('work-card');
     card.hidden = state.work < 0;
     if (!card.hidden) {
       const [label, tone] = workCues[state.work] ?? ['Working', 'neutral'];
-      el('work-label').textContent = label;
+      el('work-label').textContent = core.WorkLabel() || label;
       card.dataset.actionTone = tone;
     }
   }
@@ -1029,6 +1030,11 @@ el('to-title').onclick = () => {
 };
 el('sound').onclick = toggleSound;
 el('target-action').onclick = interact;
+el('work-stop').onclick = () => {
+  if (!core.CancelAction()) return;
+  clearTarget();
+  el('world').focus({ preventScroll: true });
+};
 el('nearby-action').onclick = interactNearby;
 el('target-close').onclick = () => { clearTarget(); el('world').focus(); };
 el('objective').onclick = () => {
@@ -1123,7 +1129,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (e.code === 'Escape') {
     e.preventDefault();
-    if (field.escape()) return;
+    if (e.target.id !== 'work-stop' && field.escape()) return;
     if (state.heldResident >= 0 && core.ReleaseResidentHold()) return;
     if (core.CancelAction()) { clearTarget(); return; }
     if (selected) clearTarget();
