@@ -1596,7 +1596,7 @@ function frame(now) {
       sound.setExteriorAcoustics(sheltered ? 0 : core.Bank(state.x, state.z), sheltered);
       const hearth = view.interior?.hearth;
       sound.setHearth(hearth ? worldSoundAt(hearth) : null);
-      if (room !== state.room) sound.cue(sheltered ? 'door-enter' : 'door-leave');
+      if (room !== state.room) sound.doorTransition(sheltered ? state.room : room, sheltered);
       view.lastWaterMix = now;
     }
     let gatheringContact = false;

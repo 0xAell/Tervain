@@ -80,6 +80,8 @@ const contactSounds = {
   'herb-crush': { body: 191, grit: 1050, decay: 27, edge: .55, gain: .31, seed: 769 },
   'cloth-wrap': { body: 103, grit: 875, decay: 19, edge: .94, gain: .34, seed: 127 },
   'reed-twist': { body: 227, grit: 1480, decay: 24, edge: .90, gain: .36, seed: 827 },
+  'door-latch': { body: 340, grit: 1360, decay: 57, edge: .60, gain: .42, seed: 553 },
+  'door-board': { body: 99, grit: 720, decay: 26, edge: .28, gain: .52, seed: 861 },
   'hammer-wood': { body: 166, grit: 1340, decay: 43, edge: .29, gain: .60, seed: 743 },
   'hammer-stone': { body: 238, grit: 1690, decay: 48, edge: .44, gain: .52, seed: 653 },
   'rope-pull': { body: 119, grit: 1180, decay: 24, edge: .65, gain: .33, seed: 911 },

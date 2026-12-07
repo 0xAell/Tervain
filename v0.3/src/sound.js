@@ -453,6 +453,7 @@ export class Soundscape {
       gatherContacts: this.gatherContacts, gatherMaterial: this.gatherMaterial ?? null,
       craftContacts: this.craftContacts, craftMaterial: this.craftMaterial ?? null,
       buildContacts: this.buildContacts, buildMaterial: this.buildMaterial ?? null,
+      door: this.doorEffect ?? null,
       last: this.lastEffect ?? null, loaded: [...this.recordings.values()].filter(Boolean).length,
     };
   }
@@ -771,6 +772,24 @@ export class Soundscape {
     this.gatherMaterial = material;
     return true;
   }
+  doorTransition(room, entering) {
+    if (!this.ctx || this.muted || !this.playing) return;
+    const key = entering ? 'door-enter' : 'door-leave';
+    const floor = room === 2 ? 'stone' : 'wood';
+    const bus = this.interiorFoley[floor];
+    const rate = [.92, 1.04, .97][room] ?? 1;
+    const recorded = this.playRecording(key, { bus, rate, gain: entering ? .80 : .69 });
+    if (!recorded) {
+      const latch = this.materialContactBuffer('door-latch');
+      const board = this.materialContactBuffer('door-board');
+      this.playSample(latch, { gain: .41, rate, bus, delay: entering ? 0 : .12 });
+      this.playSample(board, { gain: .56, rate, bus, delay: entering ? .055 : 0 });
+      this.synthesizedEffects++;
+      this.lastEffect = key;
+    }
+    this.doorEffect = { key, room, floor, recorded };
+  }
+
   buildContact(material, pan) {
     if (!this.ctx || this.muted || !this.playing) return;
     const buffer = this.materialContactBuffer(material);
