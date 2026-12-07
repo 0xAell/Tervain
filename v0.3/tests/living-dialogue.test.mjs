@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { neighborExchange, villagerReply } from '../src/living-dialogue.js';
 
 const baseLife = {
-  hour: 9,
+  hour: 9, hours: 9,
+  events: [{ actor: "landlord", kind: "rent", hour: 6.92 }],
   marketOpen: true,
   fuel: 3,
   grain: 3,
@@ -48,7 +49,7 @@ test('neighbor exchanges return distinct two-beat conversations for shared stati
     [{ id: 'baker', name: 'Merrit' }, { id: 'child', name: 'Pip' }],
     [{ id: 'baker', name: 'Merrit' }, { id: 'landlord', name: 'Idris' }],
     [{ id: 'pilgrim', name: 'Tavian' }, { id: 'priest', name: 'Mira' }],
-    [{ id: 'hunter', name: 'Sorel' }, { id: 'wayfarer', name: 'Ruth' }],
+    [{ id: 'hunter', name: 'Sorel', activity: 'Resting by the carters’ fire' }, { id: 'wayfarer', name: 'Ruth' }],
   ];
   for (const [a, b] of pairs) {
     const lines = neighborExchange(a, b, baseLife, { bell: 0 });
@@ -56,6 +57,8 @@ test('neighbor exchanges return distinct two-beat conversations for shared stati
     assert.notEqual(lines[0][0].id, lines[1][0].id);
     assert.ok(lines[0][1].length > 10 && lines[1][1].length > 10);
   }
+  assert.equal(neighborExchange({ id: 'baker' }, { id: 'landlord' }, { ...baseLife, events: [] }), null);
+  assert.equal(neighborExchange({ id: 'hunter', activity: 'Handing over the catch' }, { id: 'wayfarer' }, baseLife), null);
   assert.equal(neighborExchange({ id: 'bandit', name: 'Bandit' }, { id: 'child', name: 'Pip' }, baseLife, {}), null);
 });
 

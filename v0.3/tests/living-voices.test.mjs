@@ -72,20 +72,32 @@ test('resident captions remain readable through a delayed recording', () => {
   assert.ok(livingCaptionMs(line.text) > 5500);
 });
 
-test('the five voiced market exchanges match both authored speakers and the on-screen text', () => {
-  const cases = [
-    ['wayfarer', null, null],
-    ['wayfarer', 'gift', 'bread'],
-    ['hunter', 'delivery', 'rabbit'],
-    ['weaver', 'purchase', 'rabbit'],
-    ['child', 'purchase', 'bread'],
-  ];
-  for (const [id, kind, good] of cases) {
-    const events = kind ? [{ actor: id, kind, good, hour: 10 }] : [];
-    const lines = neighborExchange({ id }, trader, { ...stall(2, 1, true, events), hours: 10.01, commonLoafReserved: true });
-    for (const [person, text] of lines) {
-      assert.equal(livingExchangeLine(person.id, text)?.text, text);
-      assert.equal(livingExchangeLine(person.id, text + '!'), null);
+test('every authored neighbor exchange has a recording for each speaker and outcome', () => {
+  const pairs = ['baker+trader', 'hunter+trader', 'herbalist+trader', 'trader+weaver', 'pilgrim+trader',
+    'child+trader', 'trader+wayfarer', 'baker+landlord', 'baker+child', 'pilgrim+priest', 'hunter+wayfarer'];
+  const receipts = [
+    ['baker', 'delivery', 'bread'], ['hunter', 'delivery', 'rabbit'], ['herbalist', 'delivery', 'herbs'],
+    ['weaver', 'purchase', 'rabbit'], ['pilgrim', 'purchase', 'bread'], ['child', 'purchase', 'bread'],
+    ['wayfarer', 'gift', 'bread'], ['landlord', 'rent', ''],
+  ].map(([actor, kind, good]) => ({ actor, kind, good, hour: 10 }));
+  const played = new Set();
+  for (const pair of pairs) {
+    for (const activity of ['Resting by the hearth', 'At Bell Night']) {
+      const [a, b] = pair.split('+').map(id => ({ id, activity, carry: id === 'hunter' ? 'rabbit' : 'cloth' }));
+      for (const events of [[], receipts]) {
+        for (const bell of [false, true]) {
+          for (const commonLoafReserved of [false, true]) {
+            const life = { ...stall(2, 1, true, events), hours: 10.01, commonLoafReserved };
+            for (const [person, text] of neighborExchange(a, b, life, { bell }) ?? []) {
+              const line = livingExchangeLine(person.id, text);
+              assert.equal(line?.text, text, pair);
+              assert.equal(livingExchangeLine(person.id, text + '!'), null);
+              played.add(line.clip);
+            }
+          }
+        }
+      }
     }
   }
+  assert.equal(played.size, 39);
 });

@@ -181,6 +181,10 @@ export function neighborExchange(a, b, life, state = {}) {
     }
     return words ? [[visitor, words[0]], [resident('trader'), words[1]]] : null;
   }
+  if (pair === 'baker+landlord' && !life?.events?.some(event =>
+    event.actor === 'landlord' && event.kind === 'rent' && event.hour <= life.hours &&
+    Math.floor(event.hour / 24) === Math.floor(life.hours / 24))) return null;
+  if (pair === 'hunter+wayfarer' && !/fire|hearth/i.test(resident('hunter').activity ?? '')) return null;
   const exchanges = {
     'baker+landlord': [
       [a.id === 'landlord' ? a : b, 'Flue’s drawing clean today, Merrit. Lease tally’s up to date.'],
