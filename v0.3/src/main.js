@@ -89,7 +89,7 @@ const seenLivingEvents = new Set();
 let storyCaptionUntil = 0;
 let storyLead = null;
 let nextStoryLine = null;
-let pointer;
+let pointer, doorwayReveal;
 // BitCraftPublic 2b54b028, PlayerActionController_Internals.cs. See licenses/README.md.
 const primaryHoldMs = 300;
 const workCues = {
@@ -1529,7 +1529,14 @@ function frame(now) {
       pendingExchangeReply = null;
       field.reset();
       keys.clear();
+      pointer = undefined;
       view.syncRoom(state, true);
+      doorwayReveal?.cancel();
+      if (!view.river.reduced.matches) {
+        doorwayReveal = el('doorway-transition').animate(
+          [{ opacity: .76 }, { opacity: 0 }], { duration: 230, easing: 'ease-out' },
+        );
+      }
     }
     view.syncResidents(core.Residents());
     refreshLoot();

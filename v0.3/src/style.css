@@ -81,6 +81,13 @@ a:focus-visible {
   touch-action: none;
   outline: none;
 }
+#doorway-transition {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: var(--ink);
+  opacity: 0;
+}
 [hidden] {
   display: none !important;
 }
