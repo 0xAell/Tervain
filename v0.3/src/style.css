@@ -1031,3 +1031,8 @@ dialog .text {
   font-size: .84rem;
   line-height: 1.35;
 }
+
+.journal-find-person {
+  min-height: 44px;
+  margin-block-start: .2rem;
+}

@@ -934,7 +934,7 @@ function pause() {
   closeDialogue();
   sound.pause();
   el('journal-time').textContent = core.ResidentClock();
-  showTownJournal(town, trackedJob, trackTownJob, openWriting, life?.actors);
+  showCurrentTownJournal();
   const shelter = core.HasRestShelter();
   for (const [id, block, longRest] of [
     ['short-rest', core.ShortRestBlock(), false],
@@ -960,9 +960,23 @@ function storeTownPin(id) {
     // Tracking still works for the current session.
   }
 }
+function findableResident(id) {
+  const person = view.livingCast.people.get(id);
+  return state.room < 0 && id !== 'bandit' && person?.group.visible && !person.resting;
+}
+function showCurrentTownJournal() {
+  const people = life?.actors.map(actor => ({ ...actor, canFind: findableResident(actor.id) }));
+  showTownJournal(town, trackedJob, trackTownJob, openWriting, people, id => {
+    if (!findableResident(id)) return;
+    resume();
+    const hit = { livingId: id };
+    selectTarget(hit);
+    useTarget(hit);
+  });
+}
 function trackTownJob(id) {
   storeTownPin(trackedJob === id ? undefined : id);
-  showTownJournal(town, trackedJob, trackTownJob, openWriting, life?.actors);
+  showCurrentTownJournal();
   refreshHud();
   if (!id) el('journal-heading').focus({ preventScroll: true });
 }

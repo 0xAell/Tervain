@@ -90,7 +90,7 @@ function showFate(fate) {
   }));
 }
 
-function showPeople(actors) {
+function showPeople(actors, findPerson) {
   const section = document.getElementById('journal-people');
   const list = document.getElementById('journal-people-list');
   if (!section || !list) return;
@@ -108,20 +108,30 @@ function showPeople(actors) {
     const title = document.createElement('strong');
     title.textContent = `${actor.name} · ${actor.role}`;
     const status = document.createElement('small');
-    status.textContent = [actor.people, actor.activity, actor.condition].filter(Boolean).join(' · ');
+    status.textContent = [actor.people, actor.home, actor.activity, actor.condition].filter(Boolean).join(' · ');
     const bio = document.createElement('p');
     bio.textContent = actor.background || '';
     body.append(title, status, bio);
+    if (actor.canFind) {
+      const find = document.createElement('button');
+      find.type = 'button';
+      find.dataset.actionTone = 'conversation';
+      find.className = 'journal-find-person';
+      find.textContent = 'Find nearby';
+      find.setAttribute('aria-label', 'Find ' + actor.name);
+      find.onclick = () => findPerson(actor.id);
+      body.append(find);
+    }
     item.append(face, body);
     return item;
   }));
 }
 
-export function showTownJournal(town, pin, track, read, actors) {
+export function showTownJournal(town, pin, track, read, actors, findPerson) {
   showCampaign(town?.campaign);
   showFate(town?.fate);
   showWritings(town?.life?.writings, read);
-  showPeople(actors);
+  showPeople(actors, findPerson);
   const objective = trackedObjective(town, pin);
   const trackingJob = !!pin && objective?.id === pin;
   const lead = document.getElementById('journal');
