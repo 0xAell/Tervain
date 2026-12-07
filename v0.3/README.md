@@ -25,6 +25,9 @@ Mara trades from finite stock and buys for posted orders. Ferry consignments res
 
 Make a wooden spade at a bench to dig, fill, and level within your claim. The land keeps its new grade when you build over it. Gravel paths take fieldstone and labor. They let you walk faster and affect the route your character chooses.
 
+Build a reed punt at a bench and launch it from the Pack while standing on a low bank. Click the hull to board, then click the water to steer. A reed bundle lets you set a line in the deeper channel. Cook the catch at a finished shelter. The punt and its rider can be saved afloat, and the boat can be carried again after packing it from shore.
+
+
 The game adapts hex navigation, action timing, craft progression, inventory pockets, project work, profession experience, and terrain noise from Clockwork Labs’ Apache-licensed code. Rillbank’s world, recipes, presentation, and save format are Tervain’s. [Source and asset notes](licenses/README.md).
 
 ## The living Vale

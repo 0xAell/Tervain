@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "seed": 17392026,
+  "x": 23.278763,
+  "z": 3.3600001,
+  "facing": 0.5236194,
+  "clock": 271.0000116303563,
+  "stamina": 62.10496,
+  "pack": [
+    {"item":1,"count":1},
+    {"item":2,"count":1},
+    {"item":3,"count":3},
+    {"item":6,"count":6},
+    {"item":7,"count":1},
+    {"item":8,"count":1},
+    {"item":9,"count":1},
+    {"item":10,"count":1},
+    {"item":11,"count":1},
+    {"item":12,"count":2},
+    {"item":23,"count":1}
+  ],
+  "projects": [
+    {"id":"claim","kind":"claim","q":1,"r":-1,"delivered":[2,2,1],"labor":4,"cropReady":0},
+    {"id":"bench","kind":"bench","q":2,"r":-1,"delivered":[4,2,1],"labor":5,"cropReady":0},
+    {"id":"kiln","kind":"kiln","q":2,"r":-2,"delivered":[5,4],"labor":7,"cropReady":0},
+    {"id":"plot","kind":"plot","q":3,"r":-2,"delivered":[2,3,2],"labor":5,"cropReady":0},
+    {"id":"shelter","kind":"shelter","q":3,"r":-1,"delivered":[6,4,2],"labor":8,"cropReady":0}
+  ],
+  "stores": [
+    {"q":-2,"r":1,"items":[{"item":2,"count":1}]}
+  ],
+  "deposits": [
+    {"q":8,"r":3,"remaining":8,"recoverAt":273.78334208391607},
+    {"q":11,"r":4,"remaining":10,"recoverAt":310.35001003183424},
+    {"q":9,"r":5,"remaining":0,"recoverAt":271.2166752833873},
+    {"q":2,"r":-7,"remaining":6,"recoverAt":290.5166744645685}
+  ],
+  "experience": [560,448,448,1250,341,0,148],
+  "batch": null,
+  "market": {"version":1,"crowns":0,"reserve":124,"deliveryWindow":2,"lines":[{"item":1,"stock":2,"demand":8},{"item":2,"stock":2,"demand":8},{"item":3,"stock":2,"demand":6},{"item":4,"stock":0,"demand":6},{"item":6,"stock":0,"demand":6},{"item":7,"stock":3,"demand":4},{"item":11,"stock":4,"demand":6},{"item":12,"stock":0,"demand":4},{"item":16,"stock":2,"demand":2},{"item":17,"stock":3,"demand":4},{"item":20,"stock":0,"demand":4},{"item":5,"stock":0,"demand":3},{"item":13,"stock":0,"demand":2}],"receipts":[]},
+  "marketQ": -1,
+  "marketR": 4,
+  "passive": {"nextId":1,"jobs":[]},
+  "land": [],
+  "boat": null,
+  "boatFacing": 0
+}

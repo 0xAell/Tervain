@@ -7,7 +7,7 @@ namespace Tervain;
 internal sealed record SoloItem(int Id, string Name, string Kind, int Stack, int Tier = 1);
 internal readonly record struct SoloAmount(int Item, int Count);
 internal sealed record SoloRecipe(string Id, string Name, string Station, string Skill, int Level,
-    SoloAmount[] Inputs, SoloAmount Output, int Strokes, double Seconds);
+    SoloAmount[] Inputs, SoloAmount Output, int Strokes, double Seconds, int MaxBatch = 10);
 internal sealed record SoloPlan(string Id, string Name, string Description, SoloAmount[] Inputs,
     int Labor, bool ClaimRequired = true);
 
@@ -35,6 +35,9 @@ internal static class SoloCatalog
     internal const int WovenPanels = 20;
     internal const int Soil = 21;
     internal const int WoodenSpade = 22;
+    internal const int ReedPunt = 23;
+    internal const int RiverFish = 24;
+    internal const int CookedFish = 25;
     internal const int MaxLevel = 125;
 
     internal static readonly SoloItem[] Items =
@@ -61,6 +64,9 @@ internal static class SoloCatalog
         new(WovenPanels, "Woven Panels", "material", 12),
         new(Soil, "Soil", "resource", 24),
         new(WoodenSpade, "Wooden Spade", "tool", 1),
+        new(ReedPunt, "Reed Punt", "boat", 1),
+        new(RiverFish, "River Fish", "ingredient", 12),
+        new(CookedFish, "Cooked Fish", "food", 12),
     ];
 
     internal static readonly string[] Skills =
@@ -100,6 +106,10 @@ internal static class SoloCatalog
             [new(CopperIngot, 1), new(Planks, 1), new(Cord, 1)], new(CopperSickle, 1), 4, .88),
         new("spade", "Carve a Wooden Spade", "bench", "woodworking", 1,
             [new(Timber, 2), new(Cord, 1)], new(WoodenSpade, 1), 3, .77),
+        new("punt", "Build a Reed Punt", "bench", "woodworking", 1,
+            [new(Planks, 6), new(Reeds, 4), new(Cord, 2)], new(ReedPunt, 1), 5, .9, MaxBatch: 1),
+        new("cook-fish", "Cook River Fish", "shelter", "foraging", 1,
+            [new(RiverFish, 1), new(Timber, 1)], new(CookedFish, 1), 3, .75),
     ];
 
     internal static readonly SoloPlan[] Plans =

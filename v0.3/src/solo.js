@@ -118,6 +118,10 @@ function action(kind, tile = state.player, id = '', amount = 1) {
 function hint() {
   const claim = state.placements.find(site => site.kind === 'claim');
   const steward = state.sites.find(site => site.kind === 'stakekeeper');
+  if (state.boat?.aboard)
+    return ['On the water', 'Choose a water hex to move. Land beside a low bank, or set a line in the deeper channel.',
+      state.boat.canLand ? 'Step ashore' : 'Fish',
+      () => state.boat.canLand ? action('disembark', state.player, 'nearest') : action('fish')];
   if (!owned(8) && !claim)
     return ['Make your first tool', 'Gather timber and fieldstone, then carve a wooden mallet in Craft.', 'Speak to Elin', () => action('use', steward)];
   if (!claim)
@@ -132,6 +136,12 @@ function hint() {
 
 function objectAt(hit) {
   if (!hit) return null;
+  const boat = state.boat;
+  if (same(hit, boat)) return { title: 'Reed punt', icon: 'movement',
+    detail: boat.aboard ? 'Sail by clicking water. Fish in the deeper channel.' : 'Ready to board or pack from the dry bank.',
+    controls: boat.aboard ? [['Fish', () => action('fish')], ...(boat.canLand ?
+      [['Step ashore', () => action('disembark', state.player, 'nearest')]] : [])] :
+      [['Board', () => action('board', boat)], ['Pack punt', () => action('recover-boat', boat)]] };
   const project = projectAt(hit);
   if (project) {
     if (project.kind === 'trail' && project.stage === 'complete') return null;
@@ -195,8 +205,14 @@ function itemRows(items, holding, stash = false) {
   return items.length ? items.map(entry => {
     const data = item(entry.item);
     const controls = [];
-    if (holding && (entry.item === 6 || entry.item === 17))
+    if (holding && [6, 17, 25].includes(entry.item))
       controls.push(button('Eat', () => action('eat', state.player, '', entry.item)));
+    if (holding && entry.item === 23 && !stash) controls.push(button('Launch', () => {
+      setDrawer(null);
+      blueprint = { id: 'punt', name: 'Launch reed punt', vessel: true };
+      report('Choose water next to your dry bank.');
+      paint();
+    }));
     if (stash) controls.push(button(holding ? 'Stow' : 'Take', event =>
       action(holding ? 'deposit' : 'withdraw', state.player, entry.item, event.shiftKey ? entry.count : 1)));
     return row(data.name, null, [node('strong', String(entry.count)), ...controls],
@@ -239,14 +255,15 @@ function craftRows(kind, at = state.player) {
     }
   }
   for (const recipe of rules.recipes.filter(entry => entry.station === kind)) {
-    const inputs = recipe.inputs.map(input => `${owned(input.item)}/${input.count * craftQty} ${item(input.item).name.toLowerCase()}`);
+    const quantity = Math.min(craftQty, recipe.maxBatch);
+    const inputs = recipe.inputs.map(input => `${owned(input.item)}/${input.count * quantity} ${item(input.item).name.toLowerCase()}`);
     const skill = state.skills.find(entry => entry.id === recipe.skill);
     const locked = skill.level < recipe.level;
     const detail = [inputs.join(' · '), locked ? `${skill.name} ${recipe.level} required` : null].filter(Boolean).join(' · ');
-    const materialsReady = recipe.inputs.every(input => owned(input.item) >= input.count * craftQty);
-    const actions = [button('Craft', () => action('craft', at, recipe.id, craftQty), !!state.batch || locked || !materialsReady)];
+    const materialsReady = recipe.inputs.every(input => owned(input.item) >= input.count * quantity);
+    const actions = [button('Craft', () => action('craft', at, recipe.id, quantity), !!state.batch || locked || !materialsReady)];
     if (workshop?.recipes.includes(recipe.id))
-      actions.push(button('Queue', () => action('queue-craft', at, recipe.id + ':' + workshop.nextId, craftQty),
+      actions.push(button('Queue', () => action('queue-craft', at, recipe.id + ':' + workshop.nextId, quantity),
         workshop.jobs.length >= workshop.capacity || locked || !materialsReady));
     rows.push(row(recipe.name, detail, actions, 'craft'));
   }
@@ -303,7 +320,8 @@ function showStation() {
         row('Labor', `${project.labor}/${definition.labor} complete · ${project.funded} funded`,
           [button('Deliver supplies', () => action('supply', current)), button('Work project', () => action('build', current))])];
     }
-    case 'shelter': return [node('p', 'Rest under cover and restore your stamina.'), button('Rest inside', () => action('rest', current))];
+    case 'shelter': return [node('p', 'Rest under cover and restore your stamina.'),
+      button('Rest inside', () => action('rest', current)), ...craftRows('shelter', current)];
     case 'plot': return [node('p', project.harvestReady ? 'The berries are ripe.' : project.cropGrowing ? 'The seed row is still growing.' : 'Plant a pouch of berry seeds.'),
       button(project.harvestReady ? 'Harvest berries' : 'Sow berry seeds',
         () => action(project.harvestReady ? 'harvest' : 'sow', current), project.cropGrowing)];
@@ -446,10 +464,10 @@ function paintMap() {
 function canPlace(hit) {
   if (!hit || !blueprint) return false;
   const key = [blueprint.id, hit.q, hit.r, state.player.q, state.player.r, state.terrainRevision,
-    owned(21), owned(22), state.packUsed, state.stamina >= 4].join('/');
+    owned(21), owned(22), owned(23), state.boat?.q, state.boat?.r, state.packUsed, state.stamina >= 4].join('/');
   if (previewKey !== key) {
     previewKey = key;
-    previewClear = !api.Preview(blueprint.ground ? 'grade' : 'place', hit.q, hit.r, blueprint.id);
+    previewClear = !api.Preview(blueprint.vessel ? 'launch' : blueprint.ground ? 'grade' : 'place', hit.q, hit.r, blueprint.id);
   }
   return previewClear;
 }
@@ -457,11 +475,16 @@ function pick(hit, quick = false) {
   if (!hit) { chosen = null; return; }
   if (blueprint) {
     const selected = blueprint;
-    if (action(selected.ground ? 'grade' : 'place', hit, selected.id) && !selected.ground) {
+    if (action(selected.vessel ? 'launch' : selected.ground ? 'grade' : 'place', hit, selected.id) && !selected.ground) {
       blueprint = null;
       setDrawer(null);
       chosen = hit;
     }
+    return;
+  }
+  if (state.boat?.aboard && !same(hit, state.boat)) {
+    chosen = null;
+    action(tileAt(hit.q, hit.r).biome < 2 ? 'move' : 'disembark', hit);
     return;
   }
   const target = objectAt(hit);
@@ -479,7 +502,7 @@ function pick(hit, quick = false) {
 function updateSound(dt) {
   if (!sound.ctx || sound.muted) return;
   const player = state.player;
-  if (lastAudioPosition) {
+  if (lastAudioPosition && !state.boat?.aboard) {
     foot += Math.min(.3, Math.hypot(player.x - lastAudioPosition.x, player.z - lastAudioPosition.z));
     if (foot > .55) {
       foot = 0;
@@ -502,6 +525,7 @@ function updateSound(dt) {
     if (workSoundAt <= 0 && state.work.kind !== 'rest') {
       const target = tileAt(state.work.q, state.work.r);
       if (state.work.kind === 'gather') sound.gatherContact(target.resource === 1 ? 'pine' : target.resource === 3 ? 'rush' : 'stone', 0);
+      else if (state.work.kind === 'fish') sound.gatherContact('rush', .05);
       else sound.buildContact(state.work.kind === 'build' ? 'hammer-wood' : 'craft', .06);
       workSoundAt = .81;
     }
@@ -577,7 +601,9 @@ $('chart').onclick = event => {
   const x = (event.clientX - rect.left) / rect.width * $('chart').width - $('chart').width / 2;
   const y = (event.clientY - rect.top) / rect.height * $('chart').height - $('chart').height / 2;
   const r = Math.round(y / (chart.scale * .866)), q = Math.round(x / chart.scale - r / 2);
-  if (action('move', { q: chart.q + q, r: chart.r + r })) setDrawer(null);
+  const target = { q: chart.q + q, r: chart.r + r };
+  const kind = state.boat?.aboard && tileAt(target.q, target.r).biome >= 2 ? 'disembark' : 'move';
+  if (action(kind, target)) setDrawer(null);
 };
 canvas.addEventListener('contextmenu', event => event.preventDefault());
 canvas.addEventListener('wheel', event => { event.preventDefault(); scene?.zoom(event.deltaY); }, { passive: false });
@@ -617,10 +643,14 @@ window.addEventListener('keydown', event => {
     return;
   }
   if (event.repeat) return;
-  const handlers = { KeyF: () => activeUse?.(), KeyI: () => setDrawer(drawer === 'pack' ? null : 'pack'),
+  const handlers = { KeyF: () => {
+    if (activeUse) activeUse();
+    else if (state.boat?.aboard) action(state.boat.canLand ? 'disembark' : 'fish', state.player, 'nearest');
+  }, KeyI: () => setDrawer(drawer === 'pack' ? null : 'pack'),
     KeyC: () => setDrawer(drawer === 'craft' ? null : 'craft'), KeyB: () => setDrawer(drawer === 'build' ? null : 'build'),
     KeyM: () => setDrawer(drawer === 'map' ? null : 'map'), Escape: () => {
-      if (drawer) { if (state.station) action('close'); setDrawer(null); } else { chosen = null; action('stop'); }
+      if (drawer) { if (state.station) action('close'); setDrawer(null); }
+      else { chosen = blueprint = null; action('stop'); }
     } };
   if (handlers[event.code]) { event.preventDefault(); handlers[event.code](); }
 });
@@ -650,6 +680,7 @@ async function boot() {
   if (params.get('qa') === '1') window.tervainSoloQA = {
     get state() { return state; },
     project: (q, r, lift) => scene.project(q, r, lift),
+    projectBoat: lift => scene.projectBoat(lift),
     pick: (x, y) => scene.pick(x, y),
     tile: tileAt,
     preview: (kind, q, r, id) => api.Preview(kind, q, r, id),
