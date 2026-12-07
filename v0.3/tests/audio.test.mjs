@@ -207,8 +207,9 @@ test('wading steps put the ripple on the planted boot and leave idle water quiet
     foot.position.x = x;
     hero.add(foot);
   }
-  const wading = new Wading(new Scene(), { WaterDepth: () => .3 }, hero,
-    { material: { uniforms: wadingUniforms() } }, { matches: true });
+  const uniforms = wadingUniforms();
+  const wading = new Wading(new Scene(), { WaterDepth: () => .3, RiverCenter: z => z / 2 }, hero,
+    { material: { uniforms } }, { matches: true });
   const state = { x: 0, z: 0, speed: 2, facing: 0, waterDepth: .3 };
   assert.equal(wading.frame(state, 1 / 60, true)?.kind, 'enter');
   const gait = { animate() {}, plantedFoot: 1, footContact: null };
@@ -221,6 +222,13 @@ test('wading steps put the ripple on the planted boot and leave idle water quiet
   assert.equal(wading.frame({ ...state, z: .51 }, 1 / 60, true, gait).x, .16);
   assert.equal(wading.frame({ ...state, z: .51, speed: 0 }, 1 / 60, true, gait), null);
   assert.equal(wading.snapshot.steps, 2);
+  const initial = uniforms.wadeRipples.value[2].clone();
+  for (let frame = 0; frame < 25; frame++)
+    assert.equal(wading.frame({ ...state, z: .51, speed: 0 }, 1 / 60, true, gait), null);
+  const ripple = uniforms.wadeRipples.value[2];
+  assert.ok(ripple.x > initial.x && ripple.y > initial.y);
+  assert.ok(Math.abs((ripple.x - initial.x) / (ripple.y - initial.y) - .5) < .001);
+  assert.ok(uniforms.wader.value.z < 0 && uniforms.wader.value.w < 0, 'the wake trails downstream at rest');
 });
 
 test('gathering contact has distinct short, bounded sounds without a hard edge', async () => {
