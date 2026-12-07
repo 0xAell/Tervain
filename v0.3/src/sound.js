@@ -487,8 +487,8 @@ export class Soundscape {
     return this.ctx && this.playing && !this.muted && !this.sheltered && Number.isFinite(distance) && distance < range;
   }
   // Market and wildlife playback is independent of quest voice and player action QA counters.
-  playWorldCue(kind, { distance = 0, pan = 0, gain = 1, delay = 0 } = {}) {
-    if (!this.worldAudible(distance, 15) || gain <= 0) return false;
+  playWorldCue(kind, { distance = 0, pan = 0, gain = 1, delay = 0, range = 15, locate } = {}) {
+    if (!this.worldAudible(distance, range) || gain <= 0) return false;
     const now = this.ctx.currentTime;
     const foley = Object.hasOwn(livingFoley, kind) ? livingFoley[kind] : null;
     const recording = Object.hasOwn(livingRecordings, kind) ? livingRecordings[kind] : null;
@@ -497,16 +497,16 @@ export class Soundscape {
     // Locomotion, trade and wildlife can share a scene without silencing one another.
     const lane = footstep ? 'footsteps' : foley ? 'contacts' : 'wildlife';
     if (now < Math.max(this.localCueTimes.get(lane) ?? 0, this.localCueTimes.get(kind) ?? 0)) return false;
-    const mix = {
-      gain: clamp(gain, 0, 1) * (1 - clamp(distance, 0, 15) / 15) ** 2 * (foley ? .31 : .88),
-      pan: Number.isFinite(pan) ? pan : 0,
-      bus: this.worldGain,
-      delay,
-      rate: footstep ? .95 + (this.localCues * 7 % 11) * .01 : 1,
-    };
     const play = (buffer) => {
-      if (!buffer || !this.worldAudible(distance, 15)) return false;
-      this.playSample(buffer, mix);
+      const position = locate?.() ?? { distance, pan };
+      if (!buffer || !this.worldAudible(position.distance, range)) return false;
+      this.playSample(buffer, {
+        gain: clamp(gain, 0, 1) * (1 - clamp(position.distance, 0, 15) / 15) ** 2 * (foley ? .31 : .88),
+        pan: Number.isFinite(position.pan) ? position.pan : 0,
+        bus: this.worldGain,
+        delay,
+        rate: footstep ? .95 + (this.localCues * 7 % 11) * .01 : 1,
+      });
       this.localCues++;
       if (footstep) this.localFootsteps++;
       if (kind === 'trade' || kind.startsWith('trade-')) this.marketContacts++;

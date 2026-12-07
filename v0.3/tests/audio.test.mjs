@@ -413,3 +413,27 @@ test('outdoor footsteps do not swallow market and wildlife cues, and shelter gat
   assert.equal(audio.playWorldCue('step-earth', { distance: 2 }), false);
   assert.equal(hits.length, 4);
 });
+
+test('a delayed wildlife recording uses the current listener position and drops out of range calls', async () => {
+  const { Soundscape } = await import('../src/sound.js');
+  const hits = [];
+  const frog = {};
+  const audio = Object.assign(Object.create(Soundscape.prototype), {
+    ctx: { currentTime: 1 }, playing: true, muted: false, localCues: 0,
+    localCueTimes: new Map(), localRecordings: new Map([['frog', Promise.resolve(frog)]]),
+    playSample: (buffer, options) => hits.push({ buffer, ...options }),
+  });
+  let listener = { distance: 2, pan: -.5 };
+  const call = () => audio.playWorldCue('frog', { ...listener, range: 10, locate: () => listener });
+  assert.equal(call(), true);
+  listener = { distance: 8, pan: .75 };
+  await Promise.resolve();
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].pan, .75);
+  assert.ok(hits[0].gain < .25);
+  audio.ctx.currentTime = 5;
+  assert.equal(call(), true);
+  listener = { distance: 11, pan: .9 };
+  await Promise.resolve();
+  assert.equal(hits.length, 1);
+});

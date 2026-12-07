@@ -463,10 +463,14 @@ function updateLifeAudio(now) {
       nextLivingStep = now + 230;
   }
   if (!canInteractNearby()) return;
-  for (const animal of wildlife) if (now >= nextWildlifeCue) {
-    const pos = worldSoundAt(animal);
-    if (pos.distance < 10 && sound.playWorldCue(animal.kind, { ...pos, gain: .84 })) {
-      nextWildlifeCue = now + 3100;
+  if (now >= nextWildlifeCue) {
+    wildlife.sort((a, b) => a.distance - b.distance);
+    for (const animal of wildlife) {
+      const locate = () => worldSoundAt(animal);
+      if (sound.playWorldCue(animal.kind, { ...locate(), gain: .84, range: 10, locate })) {
+        nextWildlifeCue = now + 3100;
+        break;
+      }
     }
   }
   if (pendingListener) {
