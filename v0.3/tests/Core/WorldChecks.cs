@@ -159,6 +159,12 @@ static class WorldChecks
         check(game.Transfer(placed.Id, "stone", -2) && game.Remove(placed.Id) && game.Go(at.X, at.Y)
             && Count(game, "wood") == 3 && Count(game, "stone") == 3, "empty crate dismantle refunds materials and removes collision");
 
+        var remoteCrafter = Journey.Load("""{"Version":9,"X":-9.5,"Z":3,"Hp":12,"Town":{"Briefed":true},"World":{"Inventory":[{"Id":"wood","Count":2},{"Id":"stone","Count":2},{"Id":"rope","Count":1}]}}""");
+        remoteCrafter.Craft("hatchet");
+        check(Snapshot(remoteCrafter).Recipes.Single(r => r.Id == "hatchet") is { Approaching: true, CanMake: false, Batch: 0 } &&
+            Count(remoteCrafter, "stone") == 2, "a queued workbench approach is visible before any ingredients are charged");
+        check(remoteCrafter.CancelAction() && Snapshot(remoteCrafter).Recipes.Single(r => r.Id == "hatchet") is { Approaching: false, CanMake: true } &&
+            Count(remoteCrafter, "stone") == 2, "stopping a craft approach restores the recipe without taking materials");
         game.Craft("pickaxe");
         WaitForWork(game);
         check(Count(game, "pickaxe") == 1 && Count(game, "stone") == 0, "tool crafting finds a workbench and consumes its recipe");

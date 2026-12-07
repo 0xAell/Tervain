@@ -10,7 +10,7 @@ namespace Tervain;
 
 internal sealed record ItemAmount(string Id, string Name, int Count, bool Bound = false, int Recovery = 0, bool CanUse = false, int Healing = 0);
 internal sealed record RecipeView(string Id, string Name, string Kind, string Station, string Slot, ItemAmount[] Cost,
-    bool CanMake, string Description, int MaxBatch, int Batch = 0, int Progress = 0, int WorkRequired = 0, string Block = "", bool Working = false);
+    bool CanMake, string Description, int MaxBatch, int Batch = 0, int Progress = 0, int WorkRequired = 0, string Block = "", bool Working = false, bool Approaching = false);
 internal sealed record GatherView(int Id, string Slot, string Name, float X, float Z, int Remaining, int Capacity, float Reach, string Stage, int Yield, string Output, string Block);
 internal sealed record PlacedView(int Id, string Slot, string Name, int Q, int R, float X, float Z, int Rotation, float Reach,
     ItemAmount[] Stored, bool Project, ItemAmount[] Cost, ItemAmount[] Delivered, int WorkDone, int WorkRequired, int WorkFunded);
@@ -215,13 +215,15 @@ public sealed partial class Journey
         {
             var job = CraftJobFor(index);
             string station = r.Station switch { CraftStation.Bench => "bench", CraftStation.Fire => "fire", _ => "hand" };
-            bool working = activeWork == new WorkTarget(ActionKind.Craft, index);
+            var target = new WorkTarget(ActionKind.Craft, index);
+            bool working = activeWork == target;
+            bool approaching = arrivalAction == target;
             string block = r.Places ? "" : CraftAvailability(r, job);
             return new RecipeView(r.Id, r.Name, r.Places ? "place" : "craft", station,
                 r.Slot, r.Cost.Select(c => Amount(c.Item, c.Quantity)).ToArray(),
-                r.Places ? structures.Count < PlacementLimit : block.Length == 0 && !working,
+                r.Places ? structures.Count < PlacementLimit : block.Length == 0 && !working && !approaching,
                 r.Description, job == null && block.Length == 0 ? CraftLimit(r) : 0, job?.Count ?? 0, job?.Progress ?? 0,
-                job?.Required(CraftSteps(r)) ?? 0, block, working);
+                job?.Required(CraftSteps(r)) ?? 0, block, working, approaching);
         }).ToArray(),
         Enum.GetValues<Skill>().Select(SkillDisplay).ToArray()),
         WorldDisplayContext.Default.WorldView);

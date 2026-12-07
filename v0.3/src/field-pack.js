@@ -164,11 +164,13 @@ export function fieldPack(core, view, focusWorld) {
       return row;
     }));
     const focused = document.activeElement?.dataset;
+    const recipePriority = recipe => recipe.approaching || recipe.batch > 0 ? 0 : recipe.canMake ? 1 : 2;
     const availableRecipes = data.recipes.filter((recipe) => {
       if (recipe.kind !== tab) return false;
       const supply = recipe.id === 'roast-rabbit' ? 'rabbit' : recipe.id === 'dressing' ? 'cloth' : '';
       return !supply || recipe.batch > 0 || data.inventory.some((item) => item.id === supply && item.count > 0);
     });
+    if (tab === 'craft') availableRecipes.sort((a, b) => recipePriority(a) - recipePriority(b));
     recipes.replaceChildren(...availableRecipes.map((recipe) => {
       const row = document.createElement('li');
       const plan = tab === 'place';
@@ -176,6 +178,7 @@ export function fieldPack(core, view, focusWorld) {
       let label = plan ? 'Plan ' + recipe.name : recipe.id === 'rope' || recipe.station === 'fire' ? recipe.name : 'Make ' + product;
       if (recipe.batch > 0) label = (recipe.working ? 'Making ' :
         recipe.progress >= recipe.workRequired ? 'Collect ' : 'Resume making ') + product;
+      if (recipe.approaching) label = recipe.station === 'fire' ? 'Walking to a campfire' : 'Walking to a workbench';
       const button = packButton(label, plan ? 'build' : 'craft', plan ? 'build' : recipe.id === 'rope' ? 'rope' : 'craft');
       const cost = document.createElement('small');
       button.dataset.recipe = recipe.id;
@@ -191,6 +194,7 @@ export function fieldPack(core, view, focusWorld) {
       if (recipe.batch > 0) {
         cost.textContent = recipe.progress + ' / ' + recipe.workRequired + ' work steps · ' + recipe.batch + ' paid for';
       }
+      if (recipe.approaching) cost.textContent = product;
       if (recipe.block && recipe.block !== 'Missing materials.') cost.append(' · ' + recipe.block);
       button.append(cost);
       button.disabled = tab === 'craft' && !recipe.canMake;
@@ -198,14 +202,15 @@ export function fieldPack(core, view, focusWorld) {
         if (tab === 'place') begin(recipe);
         else core.Craft(recipe.id);
       };
-      if (recipe.batch > 0) {
+      if (recipe.approaching || recipe.batch > 0) {
         const actions = document.createElement('div');
         actions.className = 'field-recipe-actions';
-        const cancel = packButton('Cancel', 'neutral', 'back');
+        const cancel = packButton(recipe.approaching ? 'Stop' : 'Cancel', 'neutral', 'back');
         cancel.dataset.cancelRecipe = recipe.id;
-        cancel.setAttribute('aria-label', 'Cancel making ' + product);
-        cancel.title = 'Collect finished items and return materials for work that has not started.';
-        cancel.onclick = () => core.CancelCraft(recipe.id);
+        cancel.setAttribute('aria-label', recipe.approaching ? 'Stop walking to make ' + product : 'Cancel making ' + product);
+        cancel.title = recipe.approaching ? 'Stop walking and keep any paid work.' :
+          'Collect finished items and return materials for work that has not started.';
+        cancel.onclick = () => recipe.approaching ? core.CancelAction() : core.CancelCraft(recipe.id);
         actions.append(button, cancel);
         row.append(actions);
       } else if (tab === 'craft' && recipe.maxBatch > 1) {
@@ -219,7 +224,7 @@ export function fieldPack(core, view, focusWorld) {
         actions.append(button, batch);
         row.append(actions);
       } else row.append(button);
-      if (recipe.station === 'bench' || recipe.station === 'fire') {
+      if (!recipe.approaching && (recipe.station === 'bench' || recipe.station === 'fire')) {
         const label = document.createElement('small');
         label.textContent = recipe.station === 'bench' ? 'At a workbench' : 'At a campfire';
         row.append(label);
@@ -229,15 +234,14 @@ export function fieldPack(core, view, focusWorld) {
     find('field-note').textContent = tab === 'craft'
       ? ''
       : 'Stake a plan, then bring materials to build it.';
-    if (focused?.recipeBatch) {
-      const id = CSS.escape(focused.recipeBatch);
-      (recipes.querySelector('[data-recipe-batch="' + id + '"]') ??
-        recipes.querySelector('[data-recipe="' + id + '"]'))?.focus();
-    } else if (focused?.cancelRecipe) {
-      const id = CSS.escape(focused.cancelRecipe);
-      (recipes.querySelector('[data-cancel-recipe="' + id + '"]') ??
-        recipes.querySelector('[data-recipe="' + id + '"]'))?.focus();
-    } else if (focused?.recipe) recipes.querySelector('[data-recipe="' + CSS.escape(focused.recipe) + '"]')?.focus();
+    const focusedRecipe = focused?.recipeBatch ?? focused?.cancelRecipe ?? focused?.recipe;
+    if (focusedRecipe) {
+      const id = CSS.escape(focusedRecipe);
+      const attribute = focused.recipeBatch ? 'data-recipe-batch' : focused.cancelRecipe ? 'data-cancel-recipe' : 'data-recipe';
+      const replacement = recipes.querySelector(`[${attribute}="${id}"]:enabled`) ??
+        recipes.querySelector(`[data-recipe="${id}"]:enabled, [data-cancel-recipe="${id}"]:enabled`);
+      (replacement ?? tabs[tab]).focus({ preventScroll: true });
+    }
     if (find('field-resources').open && tab === 'craft') drawResources();
     if (find('field-structures').open && tab === 'place') drawStructures();
   }
