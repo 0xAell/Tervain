@@ -119,6 +119,7 @@ export class Soundscape {
     this.footsteps = 0;
     this.gatherContacts = 0;
     this.craftContacts = 0;
+    this.buildContacts = 0;
     this.oneShots = new Set();
     this.voiceBuffers = new Map();
     this.voiceLoads = new Map();
@@ -389,6 +390,7 @@ export class Soundscape {
       recorded: this.recordedEffects, synthesized: this.synthesizedEffects, footsteps: this.footsteps,
       gatherContacts: this.gatherContacts, gatherMaterial: this.gatherMaterial ?? null,
       craftContacts: this.craftContacts, craftMaterial: this.craftMaterial ?? null,
+      buildContacts: this.buildContacts, buildMaterial: this.buildMaterial ?? null,
       last: this.lastEffect ?? null, loaded: [...this.recordings.values()].filter(Boolean).length,
     };
   }
@@ -705,6 +707,15 @@ export class Soundscape {
     this.gatherContacts++;
     this.gatherMaterial = material;
     return true;
+  }
+  buildContact(material, pan) {
+    if (!this.ctx || this.muted || !this.playing) return;
+    const buffer = this.materialContactBuffer(material);
+    if (!buffer) return;
+    const rate = [1, .965, 1.035][this.buildContacts % 3];
+    this.playSample(buffer, { gain: .62, pan, rate });
+    this.buildContacts++;
+    this.buildMaterial = material;
   }
   craftContact(material, floor) {
     if (!this.ctx || this.muted || !this.playing) return false;

@@ -567,6 +567,7 @@ public sealed partial class Journey
         int next = ProjectWork.Advance(structure.WorkDone, cap, 1);
         if (next == structure.WorkDone) return;
         structure.WorkDone = next;
+        Say("build-contact", id.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Changed();
         if (next == structure.Recipe.ConstructionActions)
         {

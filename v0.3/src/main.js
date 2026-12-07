@@ -3,7 +3,8 @@ import { footSurface } from './foot-surface.js';
 import './action-colors.css';
 import { version } from '../package.json';
 import { actionIcon } from './action-icons.js';
-import { unpackState } from './state.js';
+import { buildWorkCode, unpackState } from './state.js';
+import { hammerTool } from './gather-tool.js';
 import { Models, fetchModelBytes } from './models.js';
 import { ValeScene } from './scene.js';
 import { Soundscape } from './sound.js';
@@ -92,7 +93,6 @@ let nextStoryLine = null;
 let pointer, doorwayReveal;
 // BitCraftPublic 2b54b028, PlayerActionController_Internals.cs. See licenses/README.md.
 const primaryHoldMs = 300;
-const buildWorkCode = 10;
 const workCues = {
   0: ['Gathering timber', 'gather'],
   1: ['Cutting rushes', 'gather'],
@@ -1593,6 +1593,15 @@ function frame(now) {
         const node = view.world.entries.get('node:' + text)?.data;
         gatheringContact = !!node && sound.gatherContact(node.slot, worldSoundAt(node).pan);
       }
+      else if (type === 'build-contact') {
+        const project = view.world.entries.get('placement:' + text)?.data;
+        if (project) {
+          const stone = project.slot === 'campfire';
+          view.finishGather(hammerTool);
+          view.world.impacts.burst(stone ? 'stone' : 'split', project.x, project.z);
+          sound.buildContact(stone ? 'hammer-stone' : 'hammer-wood', worldSoundAt(project).pan);
+        }
+      }
       else if (type === 'craft-contact') sound.craftContact(text, state.room < 0 ? '' : surfaceAt(state));
       else if (type === 'restitution') {
         refreshLiving(true);
@@ -1894,6 +1903,7 @@ async function open() {
       get failedModels() {
         return models.failures;
       },
+      get workTool() { return view.gatherTool.current; },
       get draws() {
         return view.renderer.info.render.calls;
       },

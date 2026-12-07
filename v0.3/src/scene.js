@@ -14,7 +14,8 @@ import { CombatEffects } from './combat-effects.js';
 import { LivingCast } from './living-vale.js';
 import { ValeWildlife } from './vale-wildlife.js';
 import { InteriorView } from './interior.js';
-import { GatherTool } from './gather-tool.js';
+import { GatherTool, hammerTool } from './gather-tool.js';
+import { buildWorkCode } from './state.js';
 import { gatherFollowThrough, gatherWorkPhase } from './gather-motion.js';
 import { followCamera, leadCamera } from './camera-follow.js';
 import { footSurface } from './foot-surface.js';
@@ -1844,7 +1845,8 @@ export class ValeScene {
     if (!playing || encounter || prone || s.roll > 0 || s.strike > 0 || cast ||
         s.speed > .12 || this.gatherRecovery?.remaining <= 0) this.gatherRecovery = null;
     const followThrough = s.work < 0 && this.gatherRecovery;
-    const tool = followThrough ? followThrough.tool : s.gatherTool;
+    const project = s.work === buildWorkCode ? this.world.entries.get('placement:' + s.workSubject)?.data : null;
+    const tool = project ? hammerTool : followThrough ? followThrough.tool : s.gatherTool;
     const pose = prone ? 'idle' : s.roll > 0 ? 'roll' : s.strike > 0 ? 'strike'
       : cast ? 'cast' : s.work >= 0 || followThrough ? 'work'
       : running ? 'run' : s.speed > 0.12 ? 'walk' : 'idle';
@@ -1852,8 +1854,10 @@ export class ValeScene {
     let pace = 1;
     if (pose === 'run') pace = T.MathUtils.clamp(s.speed / 4.65, .84, 1.2);
     if (pose === 'walk') pace = T.MathUtils.clamp(s.speed / (wet ? 2.75 : 3.25), .43, 1.1);
-    const workPhase = pose === 'work' && tool >= 0
-      ? gatherWorkPhase(followThrough ? 1 : s.workFraction, tool) : undefined;
+    const strokeProgress = project
+      ? T.MathUtils.clamp(s.workFraction * project.workRequired - project.workDone, 0, 1)
+      : followThrough ? 1 : s.workFraction;
+    const workPhase = pose === 'work' && tool >= 0 ? gatherWorkPhase(strokeProgress, tool) : undefined;
     this.hero.userData.animate?.(pose, dt * pace, workPhase);
     if (this.gatherRecovery) this.gatherRecovery.remaining -= dt;
     this.wadingEvent = this.wading.frame(s, dt, playing, this.hero.userData);

@@ -1,6 +1,6 @@
 // The traveler's Work clip reaches its lowest right-hand position at .5.
 // Each cycle starts there, lifts through the loop boundary, then returns to contact.
-const liftFractions = [.48, .61, .66, .43];
+const liftFractions = [.48, .61, .66, .43, .56];
 export const gatherFollowThrough = .092;
 
 export function gatherWorkPhase(progress, tool) {
