@@ -130,18 +130,22 @@ public static class HexWorld
                               + b * (tile.CornerElevation(next) - tile.Elevation);
     }
 
-    public static bool CanPlace(HexCoordinates coordinate, bool built)
+    public static bool CanPlace(HexCoordinates coordinate, bool built) => PlacementTerrainBlock(coordinate, built) == "";
+
+    internal static string PlacementTerrainBlock(HexCoordinates coordinate, bool built)
     {
-        if (!TryTile(coordinate, out var tile) || tile.Kind is HexGroundKind.Water or HexGroundKind.Bridge
-            || Vale.Deck(tile.Center, Radius) || Vale.NearLandmark(tile.Center, Radius)
-            || !Vale.HasFixtureClearance(tile.Center, Radius)) return false;
-        if (!Vale.CanBuildOn(tile.Center, built)) return false;
+        if (!TryTile(coordinate, out var tile)) return "Choose a hex inside the settlement area.";
+        if (tile.Kind == HexGroundKind.Bridge || Vale.Deck(tile.Center, Radius)) return "Keep the crossing clear.";
+        if (tile.Kind == HexGroundKind.Water) return "Build on dry land.";
+        if (Vale.NearLandmark(tile.Center, Radius)) return "Leave room around the landmark.";
+        if (!Vale.HasFixtureClearance(tile.Center, Radius)) return "Leave room around existing buildings and fixtures.";
+        if (!Vale.CanBuildOn(tile.Center, built)) return "Choose open ground away from the water’s edge.";
         for (var i = 0; i < 6; i++)
         {
             var corner = tile.Center + CornerOffset(i);
-            if (!Vale.CanBuildOn(corner, built) || MathF.Abs(tile.CornerElevation(i) - tile.Elevation) > .18f)
-                return false;
+            if (!Vale.CanBuildOn(corner, built)) return "Choose a hex with clear, dry ground all the way around.";
+            if (MathF.Abs(tile.CornerElevation(i) - tile.Elevation) > .18f) return "Choose a flatter hex.";
         }
-        return true;
+        return "";
     }
 }

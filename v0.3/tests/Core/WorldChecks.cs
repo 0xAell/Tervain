@@ -141,6 +141,9 @@ static class WorldChecks
             && Count(game, "wood") == 3 && Count(game, "rope") == 1
             && !game.Place("crate", at.X, at.Y, 1) && !game.Go(at.X, at.Y), "a plan reserves its hex without spending supplies");
 
+        check(game.CheckPlacement("crate", at.X, at.Y, 2).Reason == "A structure or plan already occupies this hex.",
+            "a blocked plan identifies the reserved hex even when rotated");
+
         game.VisitPlacement(placed.Id);
         WaitForWork(game);
         var funded = Snapshot(game).Placements.Single();

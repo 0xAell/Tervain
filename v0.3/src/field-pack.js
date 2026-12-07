@@ -486,13 +486,25 @@ export function fieldPack(core, view, focusWorld) {
 
   function refreshPlacement() {
     const result = tile?.placement;
-    status.textContent = !result ? 'Click an open hex to stake the plan.'
+    const message = !result ? 'Click an open hex to stake the plan.'
       : result.ok ? 'Click to stake the plan.'
       : result.reason || 'This hex is occupied.';
+    if (status.textContent !== message) status.textContent = message;
   }
 
+  let nextPlacementCheck = 0;
+  let lastPlacementState;
+
   function select(x, y) {
-    tile = { x, y, placement: view.preview(x, y, blueprint.id, rotation)?.placement };
+    tile = { placement: view.preview(x, y, blueprint.id, rotation)?.placement };
+    lastPlacementState = undefined;
+    refreshPlacement();
+  }
+
+  function recheckPlacement() {
+    const selected = tile?.placement;
+    if (!selected) return;
+    tile.placement = view.previewTile(selected.x, selected.z, blueprint.id, rotation).placement;
     refreshPlacement();
   }
 
@@ -508,11 +520,7 @@ export function fieldPack(core, view, focusWorld) {
 
   function rotate() {
     rotation = (rotation + 1) % 6;
-    if (tile?.placement) {
-      const selected = tile.placement;
-      tile.placement = view.previewTile(selected.x, selected.z, blueprint.id, rotation).placement;
-      refreshPlacement();
-    }
+    recheckPlacement();
   }
 
   function toggleGrid() {
@@ -528,10 +536,7 @@ export function fieldPack(core, view, focusWorld) {
     const selected = tile?.placement;
     if (!selected?.ok) return;
     if (core.Place(blueprint.id, selected.x, selected.z, rotation) !== false) cancelPlacement();
-    else {
-      tile.placement = view.previewTile(selected.x, selected.z, blueprint.id, rotation).placement;
-      refreshPlacement();
-    }
+    else recheckPlacement();
   }
   find('placement-rotate').onclick = rotate;
   find('placement-cancel').onclick = () => cancelPlacement();
@@ -558,8 +563,14 @@ export function fieldPack(core, view, focusWorld) {
     },
     openStructure,
     close,
-    checkReach() {
+    checkReach(state, now) {
       if (tab === 'structure' && core.CanUsePlacement(structureId) !== lastReach) draw();
+      if (!tile?.placement || now < nextPlacementCheck) return;
+      const stamp = [state.x, state.z, state.guardX, state.guardZ, state.worldRevision, state.combatRevision].join(',');
+      nextPlacementCheck = now + 100;
+      if (stamp === lastPlacementState) return;
+      lastPlacementState = stamp;
+      recheckPlacement();
     },
     reset() { close(); cancelPlacement(false); },
     escape() {

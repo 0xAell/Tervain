@@ -330,8 +330,9 @@ public sealed partial class Journey
         var recipe = Recipes[index];
         var cell = HexCoordinates.FromPosition(new(x, z));
         var at = cell.Center();
-        string reason = !HexWorld.CanPlace(cell, Built) ? "This hex cannot hold a structure."
-            : occupiedCells.ContainsKey(cell) || gathering.Any(n => n.Cell == cell) ? "This hex is occupied."
+        string reason = HexWorld.PlacementTerrainBlock(cell, Built);
+        if (reason.Length == 0) reason = occupiedCells.ContainsKey(cell) ? "A structure or plan already occupies this hex."
+            : gathering.Any(n => n.Cell == cell) ? "A resource occupies this hex."
             : !ValeScenery.HasVisualClearance(at, ValeScenery.StructureRadius) ? "Leave room around the trees and objects."
             : Touches(Player, at, .94f) || (Built && GuardHp > 0 && Touches(Guard, at, .94f)) ? "Stand clear of the hex."
             : !Touches(Player, at, PlacementRange + .01f) ? "Move closer to this hex."
