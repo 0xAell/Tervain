@@ -201,7 +201,7 @@ export function fieldPack(core, view, focusWorld) {
       if (recipe.batch > 0) {
         cost.textContent = recipe.progress + ' / ' + recipe.workRequired + ' work steps · ' + recipe.batch + ' paid for';
       }
-      if (recipe.approaching) cost.textContent = product;
+      if (recipe.approaching && recipe.batch === 0) cost.textContent = product;
       if (recipe.block && recipe.block !== 'Missing materials.') cost.append(' · ' + recipe.block);
       button.append(cost);
       button.disabled = tab === 'craft' && !recipe.canMake;
@@ -215,11 +215,22 @@ export function fieldPack(core, view, focusWorld) {
         const cancel = packButton(recipe.approaching ? 'Stop' : 'Cancel', 'neutral', 'back');
         cancel.dataset.cancelRecipe = recipe.id;
         cancel.setAttribute('aria-label', recipe.approaching ? 'Stop walking to make ' + product : 'Cancel making ' + product);
-        cancel.title = recipe.approaching ? 'Stop walking and keep any paid work.' :
-          'Collect finished items and return materials for work that has not started.';
+        const cancelDetail = recipe.approaching ? 'Stop walking and keep any paid work.' :
+          recipe.cancelBlock || (recipe.cancelSpendsMaterials
+            ? 'Cancelling spends the materials in the unfinished item.'
+            : 'Collect finished items and return materials for work that has not started.');
+        cancel.title = cancelDetail;
+        cancel.disabled = !recipe.approaching && Boolean(recipe.cancelBlock);
         cancel.onclick = () => recipe.approaching ? core.CancelAction() : core.CancelCraft(recipe.id);
         actions.append(button, cancel);
         row.append(actions);
+        if (!recipe.approaching && (recipe.cancelBlock || recipe.cancelSpendsMaterials)) {
+          const detail = document.createElement('small');
+          detail.id = `craft-cancel-${recipe.id}`;
+          detail.textContent = cancelDetail;
+          cancel.setAttribute('aria-describedby', detail.id);
+          row.append(detail);
+        }
       } else if (tab === 'craft' && recipe.maxBatch > 1) {
         const actions = document.createElement('div');
         const batch = packButton('×' + recipe.maxBatch, 'craft', 'craft');

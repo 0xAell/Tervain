@@ -224,16 +224,11 @@ public sealed partial class Journey
         int index = RecipeId(id);
         if (CombatLocked || HeldResidentSite >= 0 || !crafts.TryGetValue(index, out var job)) return false;
         var recipe = Recipes[index];
-        if (!AtCraftStation(recipe.Station, includeClosedPublic: true))
-        {
-            Say("hint", recipe.Station == CraftStation.Fire ? "Return to a campfire to cancel this batch." : "Return to a workbench to cancel this batch.");
-            return false;
-        }
         int steps = CraftSteps(recipe);
-        var returns = CraftMaterials(recipe, job.Refundable(steps)).Append(new((Item)recipe.Output, job.Completed(steps))).ToArray();
-        if (!CanStore(returns, inventory))
+        var returns = CraftCancellationReturns(recipe, job);
+        if (CraftCancellationBlock(recipe, returns) is { Length: > 0 } block)
         {
-            Say("hint", "Make room in your pack for the finished work and unused materials.");
+            Say("hint", block);
             return false;
         }
         if (activeWork == new WorkTarget(ActionKind.Craft, index) ||
@@ -245,6 +240,22 @@ public sealed partial class Journey
             ? "Batch cancelled. Finished work and unused supplies returned to your pack."
             : "Batch cancelled. Materials already worked into an unfinished item were spent.");
         return true;
+    }
+
+    static Cost[] CraftCancellationReturns(Recipe recipe, ProgressiveCraft job)
+    {
+        int steps = CraftSteps(recipe);
+        return CraftMaterials(recipe, job.Refundable(steps))
+            .Append(new((Item)recipe.Output, job.Completed(steps))).ToArray();
+    }
+
+    string CraftCancellationBlock(Recipe recipe, Cost[] returns)
+    {
+        if (CombatLocked || HeldResidentSite >= 0) return "Finish the confrontation before cancelling.";
+        if (!AtCraftStation(recipe.Station, includeClosedPublic: true))
+            return recipe.Station == CraftStation.Fire ? "Return to a campfire to cancel this batch." :
+                "Return to a workbench to cancel this batch.";
+        return CanStore(returns, inventory) ? "" : "Make room in your pack for the finished work and unused materials.";
     }
 
     static Cost[] CraftMaterials(Recipe recipe, int count) =>

@@ -10,7 +10,8 @@ namespace Tervain;
 
 internal sealed record ItemAmount(string Id, string Name, int Count, bool Bound = false, int Recovery = 0, bool CanUse = false, int Healing = 0, string UseBlock = "");
 internal sealed record RecipeView(string Id, string Name, string Kind, string Station, string Slot, ItemAmount[] Cost,
-    bool CanMake, string Description, int MaxBatch, int Batch = 0, int Progress = 0, int WorkRequired = 0, string Block = "", bool Working = false, bool Approaching = false);
+    bool CanMake, string Description, int MaxBatch, int Batch = 0, int Progress = 0, int WorkRequired = 0, string Block = "", bool Working = false, bool Approaching = false,
+    string CancelBlock = "", bool CancelSpendsMaterials = false);
 internal sealed record GatherView(int Id, string Slot, string Name, float X, float Z, int Remaining, int Capacity, float Reach, string Stage, int Yield, string Output, string Block);
 internal sealed record PlacedView(int Id, string Slot, string Name, int Q, int R, float X, float Z, int Rotation, float Reach,
     ItemAmount[] Stored, bool Project, ItemAmount[] Cost, ItemAmount[] Delivered, int WorkDone, int WorkRequired, int WorkFunded);
@@ -227,7 +228,9 @@ public sealed partial class Journey
                 r.Slot, r.Cost.Select(c => Amount(c.Item, c.Quantity)).ToArray(),
                 r.Places ? structures.Count < PlacementLimit : block.Length == 0 && !working && !approaching,
                 r.Description, job == null && block.Length == 0 ? CraftLimit(r) : 0, job?.Count ?? 0, job?.Progress ?? 0,
-                job?.Required(CraftSteps(r)) ?? 0, block, working, approaching);
+                job?.Required(CraftSteps(r)) ?? 0, block, working, approaching,
+                job is { } paid ? CraftCancellationBlock(r, CraftCancellationReturns(r, paid)) : "",
+                job is { } started && started.Progress % CraftSteps(r) != 0);
         }).ToArray(),
         Enum.GetValues<Skill>().Select(SkillDisplay).ToArray()),
         WorldDisplayContext.Default.WorldView);
