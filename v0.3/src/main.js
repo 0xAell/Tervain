@@ -770,7 +770,7 @@ function targetInfo(hit) {
     const loot = view.loot.get(hit.lootId);
     if (!loot) return null;
     return { name: loot.name, detail: lootDescription(loot),
-      action: 'Loot', disabled: loot.takeable === 0, tone: 'storage', icon: 'inventory' };
+      action: 'Loot', disabled: loot.takeable === 0, tone: 'storage', icon: 'loot', previewDetails: true };
   }
   if (hit?.roomAction) {
     if (state.room < 0) return null;
