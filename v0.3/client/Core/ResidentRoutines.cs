@@ -217,10 +217,14 @@ public sealed partial class Journey
 
     internal void AdvanceResidentCombatClock() => UpdateResidentClock(6d / 3600d);
 
-    public void TickConversation(float dt, int site)
+    public bool TickConversation(float dt, int site)
     {
-        if (!IsResident(site)) return;
-        Tick(dt, 0, 0, false, site);
+        var resident = SocialResident(site);
+        bool CanContinue() => resident != null && !IsIndoors && !CombatLocked &&
+            resident.Condition == "well" && ResidentInReach(resident, "check");
+
+        Tick(dt, 0, 0, false, CanContinue() ? site : -1);
+        return CanContinue();
     }
 
     void TickResidents(float dt, int heldSite = -1, bool onlyRetreat = false, bool notifyReports = true)

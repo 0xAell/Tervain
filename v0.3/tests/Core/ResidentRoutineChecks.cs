@@ -30,7 +30,7 @@ internal static class ResidentRoutineChecks
         check(spoke, "talk routes follow the resident's live position after the workday moves them");
 
         var talking = Journey.Load("""
-            {"Version":8,"X":-10,"Z":3,"Hp":12,"ResidentClock":{"Hours":8.4},
+            {"Version":8,"X":-5.9,"Z":-2.4,"Hp":12,"ResidentClock":{"Hours":8.4},
              "World":{"Harvest":[{"Id":3,"Remaining":0,"RecoverIn":0.25}]}}
             """);
         var speaker = talking.ResidentPosition(5);
@@ -40,6 +40,12 @@ internal static class ResidentRoutineChecks
         check(talking.ResidentPosition(5) == speaker && talking.ResidentTimeHours > beforeTalk &&
             talking.WorldRevision > beforeRecovery && talking.ReadCombat() == "null",
             "conversation holds the speaker while the clock and world resources continue in real time without initiative");
+
+        var distant = Journey.Load("""{"Version":9,"X":-2.1,"Z":4,"Hp":12,"ResidentClock":{"Hours":8.4}}""");
+        var beforeInterruption = distant.ResidentPosition(5);
+        bool continued = distant.TickConversation(.1f, 5);
+        check(!continued && distant.ResidentPosition(5) != beforeInterruption,
+            "an out-of-reach conversation closes and the resident continues their route");
 
         var reeve = Journey.Load("""{"Version":7,"X":-10,"Z":3,"Hp":12,"Built":true,"Bell":true,"GuardDown":true,"ResidentClock":{"Hours":11.6,"LastLongRest":-100}}""");
         TravelTime(reeve, 30);

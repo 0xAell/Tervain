@@ -1565,8 +1565,11 @@ function frame(now) {
     const steering = x || z ? null : steerPointer(now);
     if (x || z || steering) pendingListener = undefined;
     if (dialoguePanel.active) {
-      core.TalkTime(dt, dialogueSite);
-      dialoguePanel.sync(now);
+      if (core.TalkTime(dt, dialogueSite)) dialoguePanel.sync(now);
+      else {
+        closeDialogue();
+        el('world').focus({ preventScroll: true });
+      }
     } else if (campaignPanel.active || storyReader.active || marketPanel.active) core.Tick(dt, 0, 0, false);
     else core.Tick(
       dt,

@@ -40,7 +40,7 @@ public static partial class Bridge
     [JSExport] public static double[] Residents() => game.ResidentSnapshot();
     [JSExport] public static string ResidentActivity(int site) => game.ResidentActivity(site);
     [JSExport] public static string ResidentClock() => game.ResidentClockLabel();
-    [JSExport] public static void TalkTime(double dt, int site) => game.TickConversation((float)dt, site);
+    [JSExport] public static bool TalkTime(double dt, int site) => game.TickConversation((float)dt, site);
     [JSExport] public static bool HasRestShelter() => game.HasRestShelter();
     [JSExport] public static string ShortRestBlock() => game.ShortRestBlock();
     [JSExport] public static string LongRestBlock() => game.LongRestBlock();
