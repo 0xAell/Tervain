@@ -1,5 +1,5 @@
 import { actionIcon } from './action-icons.js';
-import { projectStatus, resourceCue, resourceDetail, structureCue } from './target-ui.js';
+import { campfireCooking, projectStatus, resourceCue, resourceDetail, structureCue } from './target-ui.js';
 
 const supplyIcons = { wood: 'timber', reeds: 'reeds', rope: 'rope', stone: 'stone', copper: 'ore', herb: 'reeds' };
 const gatheringTools = {
@@ -395,6 +395,18 @@ export function fieldPack(core, view, focusWorld) {
       };
       row.append(use);
       recipes.append(row);
+    }
+    if (structure.slot === 'campfire') {
+      const cooking = campfireCooking(data);
+      if (cooking) {
+        const row = document.createElement('li');
+        const cook = packButton(cooking.action, cooking.tone, cooking.icon);
+        cook.disabled = cooking.disabled;
+        cook.title = cooking.detail;
+        cook.onclick = () => { close(); focusWorld(); core.CookAtCampfire(structure.id); };
+        row.append(cook);
+        recipes.append(row);
+      }
     }
     const row = document.createElement('li');
     const remove = packButton(structure.slot === 'crate' ? 'Dismantle empty crate' : 'Dismantle', 'build', 'build');

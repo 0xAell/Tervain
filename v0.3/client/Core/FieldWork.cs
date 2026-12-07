@@ -133,20 +133,25 @@ public sealed partial class Journey
 
     public void Craft(string id) => CraftBatch(id, 1);
 
-    public void CraftBatch(string id, int quantity)
+    public void CookAtCampfire(int id) => CraftBatch("roast-rabbit", 1, id);
+    public void CraftBatch(string id, int quantity) => CraftBatch(id, quantity, null);
+
+    void CraftBatch(string id, int quantity, int? campfireId)
     {
         int index = RecipeId(id);
         if (CombatLocked || HeldResidentSite >= 0 || index < 0 || Recipes[index].Places || quantity <= 0) return;
         var work = new WorkTarget(ActionKind.Craft, index);
         if (activeWork == work || QueuedCraftRecipe(arrivalAction) == index) return;
         var recipe = Recipes[index];
+        var fire = campfireId.HasValue ? GetPlacement(campfireId.Value) : null;
+        if (campfireId.HasValue && fire is not { Project: false, Recipe.Id: "campfire" }) return;
         string block = CraftAvailability(recipe, CraftJobFor(index));
         if (block.Length > 0)
         {
             Say("hint", block);
             return;
         }
-        if (AtCraftStation(recipe.Station))
+        if (fire == null ? AtCraftStation(recipe.Station) : CanUse(fire))
         {
             Cancel();
             BeginCraft(work, quantity);
@@ -154,7 +159,7 @@ public sealed partial class Journey
         }
 
         var stations = recipe.Station == CraftStation.Fire
-            ? Campfires().Select(s => (s.At, Reach: PlacementReach))
+            ? Campfires().Where(s => fire == null || s.Id == fire.Id).Select(s => (s.At, Reach: PlacementReach))
             : structures.Where(s => !s.Project && s.Recipe.Id == "workbench").Select(s => (s.At, Reach: PlacementReach));
         if (recipe.Station == CraftStation.Bench && PublicBenchOpen) stations = stations.Append((Vale.Sites[2].At, Vale.Sites[2].Reach));
         foreach (var station in stations.OrderBy(s => Vector2.DistanceSquared(Player, s.At)))

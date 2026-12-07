@@ -103,6 +103,17 @@ export function projectStatus(structure, inventory) {
   };
 }
 
+export function campfireCooking(world) {
+  const recipe = world?.recipes.find(({ id }) => id === 'roast-rabbit');
+  if (!recipe || (!recipe.batch && !world.inventory.some(({ id, count }) => id === 'rabbit' && count > 0))) return null;
+  return {
+    ...cue(recipe.batch ? 'Resume cooking' : 'Roast rabbit', 'craft', 'craft'),
+    disabled: !recipe.canMake,
+    detail: recipe.block || (recipe.approaching ? 'Walking to a campfire.' : recipe.working ? 'Cooking now.' : ''),
+    cookAtCampfire: true,
+  };
+}
+
 export function resourceDetail(node) {
   if (node.block) return node.block;
   return `Next harvest: ${node.yield} ${node.output.toLowerCase()}`;
@@ -208,6 +219,8 @@ export function showTarget(info, shortcut = false) {
   secondary.hidden = !info.secondary;
   if (info.secondary) {
     secondary.dataset.actionTone = info.secondary.tone;
+    secondary.disabled = !!info.secondary.disabled;
+    secondary.title = info.secondary.detail ?? '';
     secondary.replaceChildren(actionIcon(info.secondary.icon), info.secondary.action);
   } else secondary.replaceChildren();
   action.parentElement.hidden = !info.action && !info.secondary;

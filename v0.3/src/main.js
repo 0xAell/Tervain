@@ -12,7 +12,7 @@ import { sentinelVoice, voiceByClip } from './voice-lines.js';
 import { createCampaignPanel } from './campaign-panel.js';
 import { createStoryReader } from './story-reader.js';
 import { fieldPack } from './field-pack.js';
-import { chooseNearby, describeTarget, lootDescription, nearbyChoice, showHover, showNearby, showTarget, targetKey } from './target-ui.js';
+import { campfireCooking, chooseNearby, describeTarget, lootDescription, nearbyChoice, showHover, showNearby, showTarget, targetKey } from './target-ui.js';
 import { createCombatUI } from './combat-ui.js';
 import { createEnemyAssessment } from './enemy-assessment.js';
 import { createDialoguePanel } from './dialogue-panel.js';
@@ -819,7 +819,7 @@ function targetInfo(hit) {
   const info = describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site), town?.sites, benchRestriction);
   if (info?.action === 'Short rest' && hit?.placementId !== undefined) {
     const block = core.CampfireRestBlock(hit.placementId);
-    return restTargetInfo(info, block, false);
+    return { ...restTargetInfo(info, block, false), secondary: campfireCooking(world) };
   }
   return info;
 }
@@ -1007,7 +1007,8 @@ function useTarget(hit, info) {
   } else if (hit.nodeId !== undefined) {
     core.HarvestNode(hit.nodeId);
   } else if (hit.placementId !== undefined) {
-    core.VisitPlacement(hit.placementId);
+    if (info.cookAtCampfire) core.CookAtCampfire(hit.placementId);
+    else core.VisitPlacement(hit.placementId);
   }
 }
 function openWorkplace(id) {
@@ -1132,7 +1133,7 @@ el('target-action').onclick = interact;
 el('target-secondary').onclick = () => {
   if (!canInteractNearby() || !selected) return;
   const action = targetInfo(selected)?.secondary;
-  if (!action) return;
+  if (!action || action.disabled) return;
   useTarget(selected, action);
   el('world').focus({ preventScroll: true });
 };
