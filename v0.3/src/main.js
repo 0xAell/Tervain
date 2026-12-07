@@ -17,7 +17,7 @@ import { createDialoguePanel } from './dialogue-panel.js';
 import { createGuidance } from './guidance.js';
 import { showTownJournal, trackedObjective } from './town-journal.js';
 import { createMarketPanel, marketTime } from './market-panel.js';
-import { livingCaptionMs, livingLine } from './living-voices.js';
+import { livingCaptionMs, livingExchangeLine, livingLine } from './living-voices.js';
 import { villagerReply, neighborExchange } from './living-dialogue.js';
 import { createLivingBubbles } from './living-bubbles.js';
 import { keepTouchRoute, createCombatNumbers } from './combat-feedback.js';
@@ -414,6 +414,20 @@ function neighborsCanTalk(a, b) {
   return a.position.distanceTo(b.position) <= range;
 }
 
+function speakNeighborLine(speaker, listener, text) {
+  const line = livingExchangeLine(speaker.id, text);
+  const duration = line ? livingCaptionMs(text, line) : 4000;
+  view.livingCast.exchange(speaker.id, listener.id, (duration + 100) / 1000);
+  livingBubbles.show(speaker.id, speaker.name, text, duration);
+  if (line) {
+    const person = view.livingCast.people.get(speaker.id);
+    void sound.worldBark(line.clip, () =>
+      canInteractNearby() && state.room < 0 && person?.group.visible ? worldSoundAt(person.position) : null,
+    { exchange: true });
+  }
+  return duration;
+}
+
 function updateLifeAudio(now) {
   if (!life) return;
   sound.trackWorldBark(state.room >= 0);
@@ -464,19 +478,20 @@ function updateLifeAudio(now) {
       }
     }
   }
-  if (pendingExchangeReply && now >= pendingExchangeReply.at) {
-    const { firstId, secondId, name, text } = pendingExchangeReply;
+  if (pendingExchangeReply && now >= pendingExchangeReply.at && !sound.worldSpeaking) {
+    const { firstId, secondId, firstText, text } = pendingExchangeReply;
     pendingExchangeReply = null;
     const first = view.livingCast.people.get(firstId);
     const second = view.livingCast.people.get(secondId);
     const stillTalking = first?.group.visible && second?.group.visible && !first.walking && !second.walking &&
       neighborsCanTalk(first, second) && worldSoundAt(second.position).distance < 11;
     if (stillTalking && !sound.speaking) {
-      view.livingCast.exchange(secondId, firstId, 4.2);
-      livingBubbles?.show(secondId, name, text, 4200);
+      const lines = neighborExchange(first.actor, second.actor, life, state);
+      if (lines?.[0][1] === firstText && lines[1][1] === text)
+        speakNeighborLine(second.actor, first.actor, text);
     }
   }
-  if (!pendingExchangeReply && now >= nextNeighborChatAt && !sound.speaking && livingBubbles && livingBubbles.count === 0) {
+  if (!pendingExchangeReply && now >= nextNeighborChatAt && !sound.speaking && !sound.worldSpeaking && livingBubbles && livingBubbles.count === 0) {
     const awake = neighbors.filter(({ person, distance }) =>
       distance < 10.5 && !person.walking && !/sleeping|fever|ill in bed/i.test(person.actor.activity));
     outer: for (let i = 0; i < awake.length; i++) {
@@ -488,9 +503,8 @@ function updateLifeAudio(now) {
         const lines = neighborExchange(a.actor, b.actor, life, state);
         if (!lines) continue;
         const [[first, firstText], [second, secondText]] = lines;
-        view.livingCast.exchange(first.id, second.id, 4.1);
-        livingBubbles.show(first.id, first.name, firstText, 4000);
-        pendingExchangeReply = { firstId: first.id, secondId: second.id, name: second.name, text: secondText, at: now + 4100 };
+        const duration = speakNeighborLine(first, second, firstText);
+        pendingExchangeReply = { firstId: first.id, secondId: second.id, firstText, text: secondText, at: now + duration + 100 };
         neighborhoodChats.set(pairKey, now + 95000);
         nextNeighborChatAt = now + 22000;
         break outer;

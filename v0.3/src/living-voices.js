@@ -6,6 +6,10 @@ for (const line of journal.recordings) {
   voices.get(line.actor).push(line);
 }
 
+export function livingExchangeLine(id, text) {
+  return voices.get(id)?.find(line => line.exchange && line.text === text) ?? null;
+}
+
 export function livingCaptionMs(text, recording) {
   // Playback may begin up to 1.5 seconds after the line is requested.
   return Math.max(3400, Math.min(12000, recording

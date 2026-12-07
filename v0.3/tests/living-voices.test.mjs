@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { livingCaptionMs, livingLine } from '../src/living-voices.js';
+import { livingCaptionMs, livingExchangeLine, livingLine } from '../src/living-voices.js';
+
+import { neighborExchange } from '../src/living-dialogue.js';
 
 const trader = { id: 'trader', visible: true, activity: 'Watching the stall' };
 const stall = (stock, grain, marketOpen = true, events = []) =>
@@ -68,4 +70,22 @@ test('resident captions remain readable through a delayed recording', () => {
   assert.ok(livingCaptionMs(line.text, line) - 550 >= (line.durationSeconds + 1.5) * 1000);
   assert.equal(livingCaptionMs('Hello.'), 3400);
   assert.ok(livingCaptionMs(line.text) > 5500);
+});
+
+test('the five voiced market exchanges match both authored speakers and the on-screen text', () => {
+  const cases = [
+    ['wayfarer', null, null],
+    ['wayfarer', 'gift', 'bread'],
+    ['hunter', 'delivery', 'rabbit'],
+    ['weaver', 'purchase', 'rabbit'],
+    ['child', 'purchase', 'bread'],
+  ];
+  for (const [id, kind, good] of cases) {
+    const events = kind ? [{ actor: id, kind, good, hour: 10 }] : [];
+    const lines = neighborExchange({ id }, trader, { ...stall(2, 1, true, events), hours: 10.01, commonLoafReserved: true });
+    for (const [person, text] of lines) {
+      assert.equal(livingExchangeLine(person.id, text)?.text, text);
+      assert.equal(livingExchangeLine(person.id, text + '!'), null);
+    }
+  }
 });

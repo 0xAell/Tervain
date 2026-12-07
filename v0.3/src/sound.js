@@ -368,6 +368,7 @@ export class Soundscape {
     this.updateFocusMix();
   }
   get speaking() { return !!this.voice; }
+  get worldSpeaking() { return !!this.localVoice || !!this.localVoiceRequest; }
   get voiceState() {
     const { speaker = null, text = null, clip = null } = this.voice ?? {};
     return { starts: this.voiceStarts, active: this.speaking, speaker, text, clip };
@@ -555,11 +556,11 @@ export class Soundscape {
     voice.level.gain.setTargetAtTime(barkGain(position.distance), now, .065);
     voice.stereo.pan.setTargetAtTime(stereoPan(position.pan), now, .065);
   }
-  async worldBark(clip, locate, { prompted = false } = {}) {
+  async worldBark(clip, locate, { prompted = false, exchange = false } = {}) {
     if (!this.worldAudible(locate()?.distance, barkRange) || typeof clip !== 'string' ||
         !/^[a-z0-9][a-z0-9-]{0,69}$/.test(clip) || this.voice || this.voiceRequest) return false;
     const now = this.ctx.currentTime;
-    if (!prompted && (this.localVoiceRequest || now < (this.nextWorldBark ?? 0))) return false;
+    if (!prompted && (this.worldSpeaking || (!exchange && now < (this.nextWorldBark ?? 0)))) return false;
     if (prompted) this.stopWorldBark();
     const request = { clip };
     this.localVoiceRequest = request;
