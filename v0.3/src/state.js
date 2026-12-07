@@ -40,6 +40,7 @@ export function unpackState(values) {
     ownsPaddedCoat = 0,
     paddedCoatEquipped = 0,
     workSubject = -1,
+    cookingFire = -1,
   ] = values;
   return {
     x,
@@ -79,5 +80,6 @@ export function unpackState(values) {
     ownsPaddedCoat: !!ownsPaddedCoat,
     paddedCoatEquipped: !!paddedCoatEquipped,
     workSubject,
+    cookingFire,
   };
 }

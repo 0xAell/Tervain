@@ -133,6 +133,14 @@ public sealed partial class Journey
 
     public void Craft(string id) => CraftBatch(id, 1);
 
+    int? requestedCampfireId;
+
+    internal int CookingFire => activeWork is { Kind: ActionKind.Craft } craft &&
+        Recipes[craft.Id].Station == CraftStation.Fire
+        ? requestedCampfireId ?? Campfires().Where(fire => CanUse(fire))
+            .MinBy(fire => Vector2.DistanceSquared(Player, fire.At))?.Id ?? -1
+        : -1;
+
     public void CookAtCampfire(int id) => CraftBatch("roast-rabbit", 1, id);
     public void CraftBatch(string id, int quantity) => CraftBatch(id, quantity, null);
 
@@ -154,6 +162,7 @@ public sealed partial class Journey
         if (fire == null ? AtCraftStation(recipe.Station) : CanUse(fire))
         {
             Cancel();
+            requestedCampfireId = fire?.Id;
             BeginCraft(work, quantity);
             return;
         }
@@ -166,6 +175,7 @@ public sealed partial class Journey
         {
             if (!RouteTo(work, nav.Approach(Player, station.At, station.Reach, Built, Blocks))) continue;
             requestedCrafts = quantity;
+            requestedCampfireId = fire?.Id;
             return;
         }
         Say("hint", recipe.Station == CraftStation.Fire ? "Build or reach a campfire to cook the rabbit." :
@@ -206,13 +216,14 @@ public sealed partial class Journey
     void TickCraftContacts(int index)
     {
         string recipe = Recipes[index].Id;
-        if (recipe is not ("dressing" or "rope") || craftContactStage >= 2) return;
+        if (recipe is not ("dressing" or "rope" or "roast-rabbit") || craftContactStage >= 2) return;
         float progress = workAction.Progress(simulationTime);
         int stage = progress >= .7f ? 2 : progress >= .28f ? 1 : 0;
         if (stage <= craftContactStage) return;
         craftContactStage = stage;
         Say("craft-contact", recipe == "dressing"
             ? stage == 1 ? "herb-crush" : "cloth-wrap"
+            : recipe == "roast-rabbit" ? "roast-sizzle"
             : stage == 1 ? "reed-twist" : "rope-pull");
     }
 

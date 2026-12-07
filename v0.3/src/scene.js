@@ -1758,6 +1758,7 @@ export class ValeScene {
       this.renderer.render(this.interior.scene, this.camera);
       return;
     }
+    this.world.updateCooking(s.cookingFire, s.workFraction, this.t);
     this.world.frame(dt);
     const uniforms = this.water.material.uniforms;
     uniforms.t.value = this.t;

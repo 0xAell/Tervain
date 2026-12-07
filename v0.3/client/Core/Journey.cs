@@ -132,6 +132,7 @@ public sealed partial class Journey
         workAction.Cancel();
         repeatHarvest = false;
         requestedCrafts = 0;
+        requestedCampfireId = null;
         Speed = 0;
     }
     public bool Go(float x, float z)

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { environment, pigment } from './art.js';
+import { box, part } from './models.js';
 import { ResourceImpactEffects, rootPullDuration, treeFallDuration, treeImpactTime } from './woodcut-effects.js';
 
 const tileStride = 12;
@@ -531,6 +532,35 @@ export class WorldView {
       this.drawNode(entry);
     }
     this.impacts.frame(dt, this.reduced.matches);
+  }
+
+  updateCooking(id, progress, time) {
+    const station = this.entries.get('placement:' + id);
+    if (!station || station.data.project) {
+      this.roastingSpit?.removeFromParent();
+      return;
+    }
+    if (!this.roastingSpit) {
+      const spit = this.roastingSpit = new T.Group();
+      for (const x of [-.37, .37]) {
+        box(spit, 'WoodDark', x, .28, 0, .052, .56, .063).rotation.z = x * .18;
+      }
+      const skewer = this.roastingSkewer = new T.Group();
+      skewer.position.y = .56;
+      const meat = new T.DodecahedronGeometry(1);
+      box(skewer, 'IronDark', 0, 0, 0, .86, .026, .026);
+      const roast = part(skewer, meat, 'Clay', 0, 0, 0, .185, .082, .094);
+      roast.material = roast.material.clone();
+      this.roast = roast;
+      this.rawRoast = roast.material.color.clone();
+      this.doneRoast = new T.Color(pigment('WoodDark'));
+      part(skewer, meat, 'Ivory', -.18, .006, 0, .045, .025, .035);
+      spit.add(skewer);
+    }
+    if (this.roastingSpit.parent !== station.group) station.group.add(this.roastingSpit);
+    this.roast.material.color.copy(this.rawRoast);
+    this.roast.material.color.lerp(this.doneRoast, Math.min(1, progress));
+    this.roastingSkewer.rotation.x = this.reduced.matches ? 0 : time * 2.3;
   }
 
   clearPreview() {
