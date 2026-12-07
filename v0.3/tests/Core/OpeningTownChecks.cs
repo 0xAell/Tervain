@@ -30,7 +30,7 @@ internal static class OpeningTownChecks
     {
         game.Visit(site);
         WaitForWork(game);
-        if (!game.CanReachSite(site)) throw new InvalidOperationException("Cannot reach " + Vale.Sites[site].Name);
+        if (site >= 2 && !game.CanReachSite(site)) throw new InvalidOperationException("Cannot reach " + Vale.Sites[site].Name);
     }
 
     public static void Run(Action<bool, string> check)
@@ -108,7 +108,9 @@ internal static class OpeningTownChecks
         Visit(game, Lamp);
         check(game.Rush == 0 && Job(game, "landing-marker").Status == "available", "the landing marker needs a timber before it can be lit");
         Visit(game, 0);
-        check(NearbySite(game, 0), "the original timber site remains a reachable close-range object");
+        check(game.Timber == 1 && !NearbySite(game, 0)
+            && game.NearbyInteractions().Chunk(2).Any(pair => pair[0] == 1),
+            "opening timber uses a finite resource that remains selectable through nearby interaction");
         Visit(game, Lamp);
         Visit(game, Lamp);
         check(game.Timber == 0 && game.Rush == 2 && Job(game, "landing-marker").Status == "complete" &&

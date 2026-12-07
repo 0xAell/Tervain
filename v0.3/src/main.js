@@ -1649,7 +1649,8 @@ function frame(now) {
     }
   }
   const objective = trackedObjective(town, trackedJob);
-  const guidanceSite = objective?.craftRecipe ? -1 : objective?.site ?? state.objective;
+  const waitingForSource = objective && (objective.site === 0 || objective.site === 1) && objective.nodeId == null;
+  const guidanceSite = objective?.craftRecipe || waitingForSource ? -1 : objective?.site ?? state.objective;
   const guideNode = objective?.nodeId != null ? view.world.entries.get('node:' + objective.nodeId) : null;
   if (!paused) {
     const visibleState = guidanceSite !== state.objective || guideNode

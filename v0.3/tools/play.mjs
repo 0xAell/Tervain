@@ -1533,12 +1533,7 @@ try {
   await snap(page, 'ferryman');
   await leaveDialogue(page);
   console.log('Dialogue presents voices and choices, shows d20 checks and keeps their result across reopening.');
-  const timber = await findTarget(page, { site: 0 });
-  assert.ok(timber, 'Site zero can be selected');
-  await page.mouse.click(...timber);
-  await page.locator('#target-action').filter({ hasText: 'Gather timber' }).waitFor();
-  await actionCues(page, [['#target-action', 'gather', 'timber']]);
-  await page.keyboard.press('f');
+  await page.locator('#objective').click();
   await page.getByRole('progressbar', { name: 'Gathering timber' }).waitFor({ timeout: routeTimeout });
   await page.locator('#target-action').waitFor({ state: 'hidden' });
   await page.waitForFunction(() => tervainQA.state.timber === 1, null, { timeout: routeTimeout });
@@ -2119,17 +2114,7 @@ try {
   await chooseDialogue(phone, 'history').tap();
   await waitForGuidance(phone, 0, 'Each cart belongs to a different household.');
   await leaveDialogue(phone, true);
-  await phone.waitForFunction(async () => {
-    const [x, y] = tervainQA.project(0, 0.5);
-    await new Promise(requestAnimationFrame);
-    await new Promise(requestAnimationFrame);
-    const [nextX, nextY] = tervainQA.project(0, 0.5);
-    return Math.hypot(nextX - x, nextY - y) < 0.35;
-  }, null, { timeout: routeTimeout });
-  const mobileTimber = await findMobileSite(0);
-  assert.ok(mobileTimber, 'A tap can select the timber pile');
-  await phone.touchscreen.tap(...mobileTimber);
-  await phone.locator('#target-action').filter({ hasText: 'Gather timber' }).tap();
+  await phone.locator('#objective').tap();
   await phone.waitForFunction(() => tervainQA.state.timber === 1, null, { timeout: routeTimeout });
   await phone.locator('#pause').tap();
   await phone.locator('#resume').tap();

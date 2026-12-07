@@ -864,9 +864,9 @@ export class ValeScene {
       if (key === 'bridgeBroken') batch(this.fixed);
       this.sites[i] = obj;
     };
-    const originalSites = ['timber', 'rush', 'bench', 'bridgeBroken', 'bell', 'ferryman', 'reeve'];
+    const originalSites = [null, null, 'bench', 'bridgeBroken', 'bell', 'ferryman', 'reeve'];
     const count = core.SiteCount();
-    for (let i = 0; i < count; i++) makeSite(i, originalSites[i]);
+    for (let i = 2; i < count; i++) makeSite(i, originalSites[i]);
     const petals = new T.IcosahedronGeometry(1, 0),
       flowerRng = core.Dressing(713, 840);
     for (let i = 0; i < 34; i++) {
@@ -1170,6 +1170,7 @@ export class ValeScene {
     const meshes = [], targets = new Map();
     const activeGuard = this.guard.visible && this.guard.userData.alive && !this.guard.userData.released;
     for (const [site, object] of this.sites.entries()) {
+      if (!object) continue;
       if (this.townSites.get(site)?.floor !== undefined && !object.visible) continue;
       if (site !== 3 || !deck) visibleMeshes(object, { site }, meshes, targets);
     }

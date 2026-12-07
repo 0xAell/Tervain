@@ -135,8 +135,8 @@ public sealed partial class Journey
             NoticeSite => "The notice by the Westbank track explains why the grain cannot reach Rillford.",
             0 when source != null => $"Harvest one timber from the {source.Name.ToLowerInvariant()}. " +
                 (Rope ? "You already have the rope for the crossing." : "You’ll also need rope to lash the span."),
-            0 when Rope => "You have the rope. Recover one sound timber behind Torren’s cottage to finish the crossing supplies.",
-            0 => "Recover one sound timber from the stormfall behind Torren’s cottage.",
+            0 => "West-bank timber sources are depleted. Wait for driftwood to wash ashore or for a fir to grow back.",
+            1 when source == null => "Wait for the rushes to regrow, or bring two stones to free the wagon and earn a spare rope.",
             1 when town.WagonFreed => "Cut rushes along the south bank and braid them into another rope.",
             1 => "Cut rushes along the south bank for a rope. If you find two stones, you can free the wagon and earn a spare instead.",
             2 when FerryRopeJobExists => "Finish the rope work you already paid for. You can braid it wherever you stand.",

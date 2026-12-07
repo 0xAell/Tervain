@@ -156,7 +156,7 @@ public sealed partial class Journey
     {
         if (IsIndoors) return -1;
         int best = -1; float closest = float.MaxValue;
-        for (int i = 0; i < Vale.Sites.Length; i++)
+        for (int i = 2; i < Vale.Sites.Length; i++)
         {
             if (i >= NoticeSite && !CanUseTownSite(i)) continue;
             var at = ResidentPosition(i);
@@ -193,6 +193,14 @@ public sealed partial class Journey
         {
             if (CurrentRoom == WaystationRoom && i == WaystationSite) UseRoomAction(LedgerRoomAction);
             else ApproachRoomAction(RoomStands.Length + i, 0);
+            return;
+        }
+        if (i is 0 or 1)
+        {
+            var source = OpeningGatherSource(i);
+            if (source != null) VisitNode(source.Id);
+            else Say("hint", i == 0 ? "The west-bank timber sources are depleted."
+                : "The west-bank rushes need time to regrow.");
             return;
         }
         var s = Vale.Sites[i];
@@ -349,8 +357,6 @@ public sealed partial class Journey
         }
         var text = i switch
         {
-            0 when Timber > 0 || Built => "There is more timber at the marked stands and driftwood piles.",
-            1 when Rush > 0 || Rope || Built => "Look along the banks for more bundles of rushes.",
             2 when Rush == 0 && !FerryRopeJobExists => "The ferryman braids his rope from river rushes.",
             3 when Built => "The timbers hold. Rillford lies across the river.",
             3 => CrossingRepairBlock() ?? "",
@@ -419,8 +425,6 @@ public sealed partial class Journey
         MarkTownBriefed();
         switch (target.Id)
         {
-            case 0: Add(Item.Wood, 1); Say("wood", "+1 Timber" + Award(Item.Wood, 1)); break;
-            case 1: Add(Item.Reeds, 1); Say("rush", "+1 Rushes" + Award(Item.Reeds, 1)); break;
             case 3:
                 if (Built) return;
                 if (CrossingRepairBlock() is { } missing)
