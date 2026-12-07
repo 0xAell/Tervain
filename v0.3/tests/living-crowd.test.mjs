@@ -203,7 +203,8 @@ test('a market pickup shows a single loaf until the handoff lands or the scene r
     actors: [{ ...villager('wayfarer', 0, 1.17, false), carry: 'bread', carryCount: 1 }] };
   crowd.update(market);
   crowd.frame(1 / 60, player);
-  const heldLoaf = crowd.people.get('wayfarer').ware;
+  const customer = crowd.people.get('wayfarer');
+  const heldLoaf = customer.ware;
   const pickup = { actor: 'wayfarer', kind: 'gift', good: 'bread' };
   const contacts = [];
   const onContact = point => contacts.push(point.clone());
@@ -211,19 +212,28 @@ test('a market pickup shows a single loaf until the handoff lands or the scene r
   assert.equal(heldLoaf.visible, false);
   assert.equal(crowd.transfers.length, 1);
   const destination = crowd.transfers[0].path.points.at(-1);
-  for (let frame = 0; frame < 36; frame++) crowd.frame(1 / 60, player);
+  for (let frame = 0; frame < 18; frame++) crowd.frame(1 / 60, player);
+  crowd.update({ ...market, hours: 13.41, actors: [
+    { ...market.actors[0], z: 2.05, moving: true, yaw: 0 },
+  ] });
+  for (let frame = 0; frame < 18; frame++) crowd.frame(1 / 60, player);
   assert.equal(contacts.length, 0);
-  for (let frame = 0; frame < 4; frame++) crowd.frame(1 / 60, player);
-  assert.deepEqual(contacts, [destination]);
+  for (let frame = 0; frame < 2; frame++) crowd.frame(1 / 60, player);
+  const hand = customer.group.localToWorld(customer.cargo.position.clone());
+  assert.equal(contacts.length, 1);
+  assert.ok(contacts[0].distanceTo(destination) > .1, 'a departing customer moved away from the original endpoint');
+  assert.ok(contacts[0].distanceTo(hand) < 1e-6, 'the prop and contact reach the live hand');
   assert.equal(crowd.transfers.length, 0);
   assert.equal(heldLoaf.visible, true);
 
-  crowd.moveWare(pickup, market, player, false, onContact);
+  crowd.update(market, true);
+  crowd.frame(1 / 60, player);
+  assert.ok(crowd.moveWare(pickup, market, player, false, onContact) > 0);
   crowd.update({ ...market, hours: 14.4 });
   assert.equal(crowd.transfers.length, 0);
   assert.equal(heldLoaf.visible, true);
 
-  assert.deepEqual(contacts, [destination], 'reset cancels the sound contact with the visual handoff');
+  assert.equal(contacts.length, 1, 'reset cancels the sound contact with the visual handoff');
   crowd.moveWare(pickup, market, player, true, onContact);
   assert.equal(heldLoaf.visible, true);
   assert.equal(crowd.transfers.length, 0);

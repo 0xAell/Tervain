@@ -179,6 +179,15 @@ function carryAnchor(entry, target) {
   return target;
 }
 
+function customerAnchor(person, player, target) {
+  if (person) return person.group.localToWorld(carryAnchor(person, target));
+  return target.set(
+    player.x + Math.sin(player.facing) * .27,
+    player.ground + .92,
+    player.z + Math.cos(player.facing) * .27,
+  );
+}
+
 // Handcrafted Vale-palette silhouettes so each resident reads at a glance across Westbank.
 function addRoleAccessory(actorId, rig) {
   const prop = new T.Group();
@@ -664,6 +673,7 @@ export class LivingCast {
     this.sampleAge = 0;
     this.transfers = [];
     this.transferPool = new Map();
+    this.transferHand = new T.Vector3();
     this.playerBody = { position: {}, radius: playerRadius };
   }
 
@@ -894,8 +904,18 @@ export class LivingCast {
       const transfer = this.transfers[i];
       transfer.age += dt;
       const phase = Math.min(1, transfer.age / transferSeconds);
+      if (transfer.recipient && !transfer.recipient.group.visible) {
+        this.finishTransfer(transfer);
+        this.transfers.splice(i, 1);
+        continue;
+      }
       if (phase === 1) transfer.mesh.position.copy(transfer.path.points.at(-1));
       else transfer.path.getPointAt(phase, transfer.mesh.position);
+      // Follow the receiving hand after clearing the stall posts.
+      if (transfer.pickup && phase > .58) {
+        const hand = customerAnchor(transfer.recipient, state, this.transferHand);
+        transfer.mesh.position.lerp(hand, T.MathUtils.smoothstep(phase, .58, 1));
+      }
       transfer.mesh.rotation.y += dt * 2.5;
       if (phase === 1) {
         this.finishTransfer(transfer);
@@ -930,8 +950,7 @@ export class LivingCast {
     const { x, z } = event.kind === 'gift' ? commonLoaf : wareDisplays[event.good];
     const stall = new T.Vector3(market.marketX + x, this.core.Height(market.marketX, market.marketZ) + trayY + .08,
       market.marketZ + z);
-    const customer = person ? person.group.localToWorld(carryAnchor(person, new T.Vector3())) : new T.Vector3(
-      player.x + Math.sin(player.facing) * .27, player.ground + .92, player.z + Math.cos(player.facing) * .27);
+    const customer = customerAnchor(person, player, new T.Vector3());
     const delivering = event.kind === 'delivery';
     if (stall.distanceTo(customer) > (delivering ? 2.65 : 1.85)) return;
     const across = customer.x - market.marketX, ahead = customer.z - market.marketZ;
@@ -954,13 +973,15 @@ export class LivingCast {
     const mesh = this.transferPool.get(event.good).pop() ?? ware(event.good);
     mesh.scale.setScalar(wareDisplays[event.good].scale);
     mesh.position.copy(points[0]);
+    mesh.rotation.y = 0;
     this.scene.add(mesh);
     // The carried model takes over when the moving prop reaches their hand.
     const receivedWare = !delivering && person?.carry === event.good && person.ware?.visible
       ? person.ware : null;
     if (receivedWare) receivedWare.visible = false;
     this.transfers.push({ mesh, path, age: 0, good: event.good, receivedWare,
-      deliveryQuantity: delivering ? event.quantity : 0, onContact });
+      deliveryQuantity: delivering ? event.quantity : 0, onContact,
+      pickup: !delivering, recipient: delivering ? null : person });
     return transferSeconds;
   }
 }
