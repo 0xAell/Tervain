@@ -1854,6 +1854,7 @@ async function open() {
       },
       get zoom() { return view.zoom; },
       get hiddenTravelerMarker() { return view.hiddenTraveler.visible; },
+      get cameraDistance() { return view.camera.position.distanceTo(view.target); },
       get cameraTilt() {
         return view.cameraTilt;
       },

@@ -1092,14 +1092,17 @@ export class ValeScene {
     const overview = playing && !this.interior ? T.MathUtils.smoothstep(this.zoom, 1.35, 2.50) : 0;
     const baseTilt = fighting ? Math.max(this.tilt, .78) : playing ? this.tilt : .51;
     const desiredTilt = Math.max(baseTilt, .34 + 1.20 * overview);
-    const distance = range * this.zoom * widthAdjust * Math.hypot(1, baseTilt) / Math.hypot(1, desiredTilt);
+    const distance = range * this.zoom * widthAdjust * Math.hypot(1, baseTilt);
     if (dt <= 0) {
-      this.cameraRadius = distance;
+      this.cameraDistance = distance;
+      this.cameraOverview = overview;
       this.cameraTilt = desiredTilt;
       this.cameraBearing = this.bearing;
       this.shake = 0;
     } else {
-      this.cameraRadius += (distance - this.cameraRadius) * (1 - Math.exp(-10 * dt));
+      const zoomBlend = 1 - Math.exp(-10 * dt);
+      this.cameraDistance += (distance - this.cameraDistance) * zoomBlend;
+      this.cameraOverview += (overview - this.cameraOverview) * zoomBlend;
       this.cameraTilt += (desiredTilt - this.cameraTilt) * (1 - Math.exp(-14 * dt));
       const rotation = this.bearing - this.cameraBearing;
       this.cameraBearing += Math.atan2(Math.sin(rotation), Math.cos(rotation)) * (1 - Math.exp(-18 * dt));
@@ -1109,7 +1112,7 @@ export class ValeScene {
     else goal.set(-.25, 1.1, 1.45);
     leadCamera(this.cameraLead, this.previousCameraHero, this.hero.position, dt,
       playing && !this.interior && !speaking && !fighting && !this.river.reduced.matches);
-    goal.addScaledVector(this.cameraLead, 1 - .38 * overview);
+    goal.addScaledVector(this.cameraLead, 1 - .38 * this.cameraOverview);
     if (this.interior) goal.set(goal.x * .34, .54, goal.z * .34 - .14);
     if (speaking || fighting) {
       const focus = this.cameraFocus.copy(speaking ? this.dialogueFocus.position : opponent.position);
@@ -1118,7 +1121,8 @@ export class ValeScene {
     }
     // Follow the terrain independently from the traveler's visual pose.
     followCamera(this.target, this.targetVelocity, this.previousCameraGoal, goal, dt, speaking || fighting ? 12 : 9);
-    const radius = this.cameraRadius;
+    // Project the eased distance onto the current pitch to keep the orbit scale steady.
+    const radius = this.cameraRadius = this.cameraDistance / Math.hypot(1, this.cameraTilt);
     this.camera.position.set(
       this.target.x + Math.sin(this.cameraBearing) * radius,
       this.target.y + radius * this.cameraTilt,
