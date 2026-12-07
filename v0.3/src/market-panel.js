@@ -47,7 +47,8 @@ export function createMarketPanel(host, { barter, wait, trackRecord, onClose }) 
     if (waitButton.textContent !== waitLabel) waitButton.textContent = waitLabel;
     const balance = `In your pack · ${timber} timber`;
     if (wallet.textContent !== balance) wallet.textContent = balance;
-    const notice = town.tradeRestriction || (town.marketOpen && !town.vendorAtCounter ? 'Nella is on her way to the counter.' : '');
+    const waitingForVendor = town.marketOpen && !town.vendorAtCounter;
+    const notice = town.tradeRestriction || (waitingForVendor ? 'Nella is on her way to the counter.' : '');
     if (restriction.textContent !== notice) restriction.textContent = notice;
     restriction.hidden = !notice;
     record.hidden = !town.tradeRestriction;
@@ -80,10 +81,14 @@ export function createMarketPanel(host, { barter, wait, trackRecord, onClose }) 
         rows.set(good.id, { detail, button });
       }
       const { detail, button } = rows.get(good.id);
-      detail.textContent = good.stock ? `${good.stock} on the stall · ${good.use}` : 'Sold out';
-      if (good.block && good.block !== notice && good.stock) detail.textContent += ' · ' + good.block;
+      const available = good.stock ? `${good.stock} on the stall` : 'Sold out';
+      const carried = good.inPack > 0 ? `${good.inPack} in your pack` : '';
+      const priceNote = good.lastInStock ? 'Last one costs 1 extra timber' : '';
+      const reason = good.stock && town.marketOpen && !waitingForVendor && good.block !== notice ? good.block : '';
+      detail.textContent = [available, carried, good.stock ? good.use : '', priceNote, reason]
+        .filter(Boolean).join(' · ');
       button.disabled = !good.canBarter;
-      button.textContent = good.stock ? `1 for ${good.barter}` : 'Unavailable';
+      button.textContent = good.stock ? `1 for ${good.barter}` : 'Sold out';
       button.setAttribute('aria-label', `Trade for ${good.name} · ${good.barter}`);
     }
     if (focusedTrade?.disabled) {

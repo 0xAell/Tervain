@@ -68,7 +68,8 @@ static class FieldWorkChecks
         check(!fullHealthLoaf.CanUse && fullHealthLoaf.Healing == 0 && fullHealthLoaf.Recovery > 0,
             "a full-health traveler sees a provision with no healing available");
         check(filledPack && game.Hp == DndEncounter.PlayerMaxHp && Count(game, "bread") == 1 && Count(game, "rabbit") == 1 &&
-            Count(game, "cloth") == 1 && Count(game, "herb") == 1 && after.Goods.Zip(before.Goods).All(pair => pair.First.Stock == pair.Second.Stock - 1) &&
+            Count(game, "cloth") == 1 && Count(game, "herb") == 1 && after.Goods.Zip(before.Goods).All(pair => pair.First.Stock == pair.Second.Stock - 1 &&
+                pair.First.InPack == pair.Second.InPack + 1 && pair.First.LastInStock == (pair.First.Stock == 1)) &&
             after.Fuel - before.Fuel == 15 - game.Timber && !game.UseProvision("bread") && Count(game, "bread") == 1,
             "a healthy traveler can take each market good to their pack, reducing stock and supplying fuel, without wasting a loaf");
 

@@ -13,7 +13,7 @@ public sealed record SavedLivingVale(int ThroughMinute, int Grain, int[] Stock, 
 
 internal sealed record ValeLivingActor(string Id, string Name, string People, string Role, string Home, string Background,
     string Condition, string Activity, string Carry, int CarryCount, float X, float Z, float Yaw, bool Moving, bool Visible, string SupportStage = null);
-internal sealed record ValeLivingGood(string Id, string Name, int Stock, bool CanBarter, string Barter, string Block, string Use);
+internal sealed record ValeLivingGood(string Id, string Name, int Stock, bool CanBarter, string Barter, string Block, string Use, int InPack, bool LastInStock);
 internal sealed record ValeLivingEvent(double Hour, string Kind, string Actor, string Good, int Quantity, string Text);
 internal sealed record ValeLivingView(double Hours, int Day, double Hour, bool MarketOpen, float MarketX, float MarketZ,
     ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "", bool VendorAtCounter = true);
@@ -923,10 +923,10 @@ public sealed partial class Journey
     void PrepareLivingRoutes()
     {
         // A new build changes ferry paths. Player construction can also close a walking lane.
-        if (livingPathBuilt != Built || livingPathStamp != WorldRevision)
+        if (livingPathBuilt != Built || livingPathStamp != walkGeometryRevision)
         {
             livingPathBuilt = Built;
-            livingPathStamp = WorldRevision;
+            livingPathStamp = walkGeometryRevision;
             livingWalks.Clear();
         }
     }
@@ -944,7 +944,8 @@ public sealed partial class Journey
                 var good = LivingGoods[i];
                 int cost = BarterTimber(i);
                 string block = BarterBlock(i, cost);
-                return new ValeLivingGood(good.Id, good.Name, livingStock[i], block.Length == 0, $"{cost} timber", block, good.Use);
+                return new ValeLivingGood(good.Id, good.Name, livingStock[i], block.Length == 0, $"{cost} timber", block, good.Use,
+                    Count(good.PackItem), livingStock[i] == 1);
             }).ToArray(),
             livingEvents.Select(action => new ValeLivingEvent(action.Minute / 60d, action.Kind, action.Actor, action.Good, action.Quantity, action.Text)).ToArray(),
             livingFuel, livingGrain, CommonLoafReserved(day), CurrentAllyView(), MarketTradeRestriction, MarketOpening, MarketClosing, OvenWaterSupply, AtMarketCounter(Local.Trader)),

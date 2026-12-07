@@ -39,6 +39,7 @@ public sealed partial class Journey
     const float PlacementRange = 4.05f;
     const float PlacementReach = 1.65f;
     const float RecoveryTime = 95f;
+    int walkGeometryRevision;
 
     enum Item { Wood, Reeds, Rope, Stone, Copper, Herb, Hatchet, Pickaxe, Sickle, Bread, Rabbit, Cloth, RoastRabbit, Dressing }
     enum CraftStation { Hand, Bench, Fire }
@@ -357,6 +358,7 @@ public sealed partial class Journey
     {
         structures.Add(structure);
         occupiedCells.Add(structure.Cell, structure);
+        walkGeometryRevision++;
     }
 
     bool CanUse(Structure structure, float reach = PlacementReach) =>
@@ -400,6 +402,7 @@ public sealed partial class Journey
         Cancel();
         structures.Remove(structure);
         occupiedCells.Remove(structure.Cell);
+        walkGeometryRevision++;
         foreach (var cost in refund) Add(cost.Item, cost.Quantity);
         Changed();
         string removal = structure.Project ? " plan cancelled." : " taken apart.";
@@ -415,6 +418,7 @@ public sealed partial class Journey
             node.RecoverIn = Math.Max(0, node.RecoverIn - dt);
             if (node.RecoverIn > 0 || node.StumpCleared && !CanRegrowFir(node)) continue;
             node.Remaining = node.Capacity;
+            if (node.StumpCleared) walkGeometryRevision++;
             node.StumpCleared = false;
             Changed();
         }
@@ -459,7 +463,11 @@ public sealed partial class Journey
         int amount = hit.Progress;
         if (amount <= 0) return;
         Add(node.Output, amount);
-        if (uproot) node.StumpCleared = true;
+        if (uproot)
+        {
+            node.StumpCleared = true;
+            walkGeometryRevision++;
+        }
         else node.Remaining -= amount;
         if (node.Remaining == 0 && !node.HasStump) node.RecoverIn = RecoveryTime;
         string learned = Award(node.Output, hit.ExperienceHits);
