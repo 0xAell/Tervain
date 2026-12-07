@@ -369,6 +369,26 @@ function plot(root, plantState) {
   }
 }
 
+function trailWork(root, progress) {
+  for (const side of [-1, 1]) {
+    const x = side * .286;
+    beam(root, 'Driftwood', [x,-.037,.081], [x,.155,.078], .026);
+    box(root, 'Ochre', x, .132, .082, .042, .049, .030);
+  }
+  for (let i=0; i<4; i++) {
+    const x = -.228 + (i % 2) * .059;
+    const z = -.219 + Math.floor(i/2) * .071;
+    const pebble = part(root, boulder, i % 2 ? 'Sandstone' : 'Cobble',
+      x,.028,z,.047,.049 - i * .005,.041);
+    pebble.rotation.y = i * 1.34;
+  }
+  if (progress > .25) {
+    const float = box(root, 'Driftwood', .178, .046, -.184, .236, .044, .039);
+    float.rotation.y = .76;
+    beam(root, brace, [.183,.069,-.187], [.152,.114,-.128], .022);
+  }
+}
+
 function project(root, progress) {
   for (const x of [-.27, .27]) {
     for (const z of [-.235, .235]) box(root, 'Wood', x, .128 + progress * .067, z, .059, .257 + progress * .154, .049);
@@ -383,7 +403,8 @@ function project(root, progress) {
 
 export function structureModel(kind, stage = 'complete', progress = 0, plantState = 'growing') {
   const root = new T.Group();
-  if (stage === 'project') project(root, progress);
+  if (stage === 'project' && kind === 'trail') trailWork(root, progress);
+  else if (stage === 'project') project(root, progress);
   else if (kind === 'bench' || kind === 'workbench') bench(root);
   else if (kind === 'kiln') kiln(root);
   else if (kind === 'market') marketStall(root);

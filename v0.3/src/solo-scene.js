@@ -50,16 +50,29 @@ function groundMaterial() {
   material.userData.grid = { value: .20 };
   material.onBeforeCompile = shader => {
     shader.uniforms.gridAmount = material.userData.grid;
-    shader.vertexShader = 'attribute float hexCenter; varying float cellCenter; varying vec3 worldGround;\n' + shader.vertexShader
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ncellCenter=hexCenter; worldGround=position;');
-    shader.fragmentShader = 'uniform float gridAmount; varying float cellCenter; varying vec3 worldGround;\n' + shader.fragmentShader
+    shader.vertexShader = 'attribute float hexCenter; attribute vec2 trailStyle; varying vec2 lane; varying float cellCenter; varying vec3 worldGround;\n' + shader.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ncellCenter=hexCenter; worldGround=position; lane=trailStyle;');
+    shader.fragmentShader = 'uniform float gridAmount; varying vec2 lane; varying float cellCenter; varying vec3 worldGround;\n' + shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         float aa = max(fwidth(cellCenter), .018);
         float border = (1. - smoothstep(.018, .018 + aa, cellCenter)) * gridAmount;
         float seed = sin(worldGround.x*7.9+sin(worldGround.z*1.2)*1.7)*cos(worldGround.z*6.7-worldGround.x*.81);
         float tuft = sin(worldGround.x*12.7+seed*2.) * cos(worldGround.z*17.5);
         float filtered = 1. - smoothstep(.19, .64, fwidth(worldGround.x * 12.7));
-        diffuseColor.rgb *= 1. + seed*.022 + filtered*tuft*.032 - border*.23;`);
+        diffuseColor.rgb *= 1. + seed*.022 + filtered*tuft*.032 - border*.23;
+        if (lane.y > 0.) {
+          vec2 p = worldGround.xz;
+          float scuff = sin(p.x*8.37 + p.y*3.24 + sin(p.y*6.2)*.92) * sin(p.y*11.23 - p.x*1.82);
+          float edge = smoothstep(.29,.58,lane.x + scuff*.061);
+          float grain = sin(p.x*24.+sin(p.y*18.)*1.9) * cos(p.y*27. + sin(p.x*21.)*.82);
+          float size = 1. - smoothstep(.22,1.3,length(fwidth(p))*27.);
+          float fleck = smoothstep(.40,.85,grain)*size;
+          vec3 soil = vec3(.427,.307,.189)*(1.+scuff*.09);
+          vec3 gravel = vec3(.464,.399,.302)*(1.+scuff*.11+size*grain*.107+fleck*.24);
+          float finished = smoothstep(.53,.98,lane.y);
+          vec3 bedding = mix(soil,gravel,finished)*(1.-border*.11);
+          diffuseColor.rgb = mix(diffuseColor.rgb,bedding,edge*mix(.74,1.,finished));
+        }`);
   };
   return material;
 }
@@ -171,6 +184,7 @@ export class SoloScene {
     this.chunks = new Map();
     this.data = new Map();
     this.structures = new Map();
+    this.trails = new Map();
     this.pending = [];
     this.falls = [];
     this.hits = [];
@@ -252,6 +266,8 @@ export class SoloScene {
     this.chunks.clear();
     this.data.clear();
     this.structures.clear();
+    this.trails.clear();
+    this.trailSignature = null;
     this.falls.length = 0;
     this.hits.length = 0;
     this.pending.length = 0;
@@ -309,14 +325,71 @@ export class SoloScene {
     return 0;
   }
 
+  setTrails(placements) {
+    const trails = placements.filter(item => item.kind === 'trail');
+    const signature = trails.map(({q,r,stage}) => q+','+r+','+stage).join('/');
+    if (signature === this.trailSignature) return;
+    this.trailSignature = signature;
+    const next = new Map(trails.map(trail => [key(trail.q,trail.r), trail.stage === 'complete']));
+    const dirty = new Set();
+    for (const id of new Set([...this.trails.keys(), ...next.keys()])) {
+      if (this.trails.get(id) === next.get(id)) continue;
+      const [q,r] = id.split(',').map(Number);
+      dirty.add(key(Math.floor(q/span),Math.floor(r/span)));
+      for (const [dq,dr] of directions)
+        dirty.add(key(Math.floor((q+dq)/span),Math.floor((r+dr)/span)));
+    }
+    this.trails = next;
+    for (const id of dirty) {
+      const chunk = this.chunks.get(id);
+      if (chunk) this.paintTrails(chunk);
+    }
+  }
+
+  setPropPose(mesh, index, cell, hidden) {
+    const roll = seedAt(cell.q-201,cell.r+307);
+    this.pose.position.set(cell.x,cell.height-(hidden ? .24 : .026),cell.z);
+    this.pose.rotation.set(0,roll*turn,0);
+    this.pose.scale.setScalar(hidden ? .002 : .88+.25*roll);
+    this.pose.updateMatrix();
+    mesh.setMatrixAt(index,this.pose.matrix);
+  }
+
+  paintTrails(chunk) {
+    const style = chunk.land.geometry.attributes.trailStyle;
+    for (const [i,{q,r}] of chunk.cells.entries()) {
+      const status = this.trails.get(key(q,r));
+      const kind = status === true ? 1 : status === false ? .53 : 0;
+      const vertex = i*13;
+      if (!kind && !style.getY(vertex)) continue;
+      style.setXY(vertex,kind ? 1 : 0,kind);
+      for (let j=0; j<6; j++) {
+        const direct = directions[j];
+        const adjacent = directions[(j+5)%6];
+        const atEdge = status === true && this.trails.get(key(q+direct[0],r+direct[1])) === true;
+        const atCorner = status === true && this.trails.get(key(q+adjacent[0],r+adjacent[1])) === true;
+        style.setXY(vertex+1+j*2,kind ? atEdge && atCorner ? .82 : atEdge || atCorner ? .40 : .05 : 0,kind);
+        style.setXY(vertex+2+j*2,kind ? atEdge ? 1 : .22 : 0,kind);
+      }
+    }
+    style.needsUpdate = true;
+    for (const mesh of chunk.group.children) {
+      if (!mesh.userData.decorations) continue;
+      for (const [i,cell] of mesh.userData.decorations.entries())
+        this.setPropPose(mesh,i,cell,this.trails.has(key(cell.q,cell.r)));
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
   buildChunk(cq, cr) {
     const group = new T.Group();
     const vertices = [], colors = [], centers = [], faces = [], wet = [], beds = [], stream = [];
-    const objects = new Map();
+    const objects = new Map(), cells = [];
     for (let r = cr*span; r < (cr+1)*span; r++) for (let q = cq*span; q < (cq+1)*span; q++) {
       const cell = this.getCell(q,r);
       const { x,z,height,biome } = cell;
       if (biome === 7) continue;
+      cells.push(cell);
       const sample = seedAt(q,r), patch = seedAt(q>>2,r>>2), offset = vertices.length/3;
       const points = [[x,height,z], ...edges.map(([dx,dz], i) => [x+dx,this.rimHeight(cell,i),z+dz])];
       const water = points.some(([,y]) => y < 0);
@@ -346,6 +419,7 @@ export class SoloScene {
     terrain.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
     terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));
     terrain.setAttribute('hexCenter',new T.Float32BufferAttribute(centers,1));
+    terrain.setAttribute('trailStyle',new T.BufferAttribute(new Float32Array(centers.length*2),2).setUsage(T.DynamicDrawUsage));
     terrain.setIndex(faces);
     terrain.computeVertexNormals();
     const land = new T.Mesh(terrain,this.land);
@@ -365,13 +439,8 @@ export class SoloScene {
         new T.InstancedMesh(this.contact.geometry,this.contact.material,cells.length) : null;
       for (const [i,cell] of cells.entries()) {
         const roll = seedAt(cell.q-201,cell.r+307);
-        const scale = .88+.25*roll;
         const { x,z,height } = cell;
-        this.pose.position.set(x,height-.026,z);
-        this.pose.rotation.set(0,roll*turn,0);
-        this.pose.scale.setScalar(scale);
-        this.pose.updateMatrix();
-        objects.setMatrixAt(i,this.pose.matrix);
+        this.setPropPose(objects,i,cell,false);
         objects.setColorAt(i,tint.setScalar(.89+roll*.18));
         if (shade) {
           this.pose.position.set(x,height+.018,z);
@@ -382,13 +451,16 @@ export class SoloScene {
         }
       }
       if (slot <= 7) objects.userData.targets = cells;
+      else objects.userData.decorations = cells;
       objects.receiveShadow = true;
       objects.computeBoundingSphere();
       group.add(objects);
       if (shade) group.add(shade);
     }
     this.world.add(group);
-    return { group,land,cq,cr };
+    const chunk = { group,land,cq,cr,cells };
+    if (this.trails.size) this.paintTrails(chunk);
+    return chunk;
   }
 
   releaseChunk(group) {
@@ -497,6 +569,7 @@ export class SoloScene {
       if (!this.chunks.has(key(Math.floor(q/span),Math.floor(r/span)))) continue;
       const id = item.id ?? key(q,r);
       const stage = item.stage ?? 'complete';
+      if (kind === 'trail' && stage === 'complete') continue;
       const progress = item.progress ?? 0;
       const version = stage === 'project' ? Math.min(3,Math.floor(progress*4)) : 4;
       const plant = item.harvestReady || item.cropRipe ? 'ripe' : item.cropGrowing === false ? 'empty' : 'growing';
@@ -702,6 +775,7 @@ export class SoloScene {
     this.elapsed += dt;
     this.water.uniforms.elapsed.value = this.reduced.matches ? 0 : this.elapsed;
     this.resize();
+    this.setTrails(state.placements ?? []);
     this.updateChunks(q,r,state.terrainRevision ?? state.worldRevision ?? 0);
     this.updateStructures(state,dt);
     this.updateEffects(state,player,y<-.026);

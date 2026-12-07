@@ -20,7 +20,12 @@ let api, scene, rules, state, running = false;
 let chosen, hover, blueprint, drawer, pointer, chart, dragged;
 let nextSave = 0, nextPaint = 0, lastFrame = 0, noticeId, noticeUntil = 0, revision;
 let drawerKey, targetKey, guideKey, activeUse, workSoundAt = 0, foot = 0, lastAudioPosition;
-let craftQty = 1, lastStation;
+let craftQty = 1, lastStation, previewKey, previewClear;
+const groundTools = [
+  { id: 'lower', name: 'Remove soil', text: 'Cut one layer and put the soil in your pack.', ground: true },
+  { id: 'raise', name: 'Add soil', text: 'Use one soil to raise the chosen hex.', ground: true },
+  { id: 'level', name: 'Level ground', text: 'Move one layer toward the surrounding grade.', ground: true },
+];
 
 const node = (tag, text, cls) => {
   const el = document.createElement(tag);
@@ -129,6 +134,7 @@ function objectAt(hit) {
   if (!hit) return null;
   const project = projectAt(hit);
   if (project) {
+    if (project.kind === 'trail' && project.stage === 'complete') return null;
     const planned = plan(project.kind);
     if (project.stage === 'project') {
       const amounts = planned.inputs.map((input, i) => `${project.delivered[i]}/${input.count} ${item(input.item).name.toLowerCase()}`);
@@ -354,12 +360,22 @@ function paintDrawer(force = false) {
   if (drawer === 'craft') children = craftRows('hand');
   if (drawer === 'station') children = showStation();
   if (drawer === 'menu') children = settings();
-  if (drawer === 'build') children = rules.plans.map(definition => row(definition.name,
-    definition.inputs.map(input => input.count + ' ' + item(input.item).name.toLowerCase()).join(' · '),
-    [button(blueprint?.id === definition.id ? 'Placing' : 'Place plan', () => {
+  if (drawer === 'build') {
+    const select = definition => {
       blueprint = blueprint?.id === definition.id ? null : definition;
       paint();
-    })], 'build'));
+    };
+    children = rules.plans.map(definition => row(definition.name,
+      definition.inputs.map(input => input.count + ' ' + item(input.item).name.toLowerCase()).join(' · '),
+      [button(blueprint?.id === definition.id ? 'Placing' : 'Place plan', () => select(definition))], 'build'));
+    if (state.placements.some(site => site.kind === 'claim' && site.stage === 'complete')) {
+      children.push(node('h3', 'Ground work'));
+      if (owned(22)) {
+        for (const tool of groundTools) children.push(row(tool.name, tool.text,
+          [button(blueprint?.id === tool.id ? 'Selected' : 'Select', () => select(tool))], 'craft'));
+      } else children.push(node('p', 'Make a wooden spade at a bench to work the ground within your claim.'));
+    }
+  }
   body.replaceChildren(...(children ?? []));
 }
 function paint() {
@@ -428,16 +444,24 @@ function paintMap() {
   ctx.fill();
 }
 function canPlace(hit) {
-  if (!hit || !blueprint || same(hit, state.player) || projectAt(hit) || starterAt(hit) || hexDist(hit, state.player) > 10) return false;
-  const tile = tileAt(hit.q, hit.r);
-  if (tile.biome < 2 || tile.biome > 6 || tile.resource !== 0) return false;
-  const claim = state.placements.find(project => project.kind === 'claim');
-  return blueprint.claimRequired ? claim?.stage === 'complete' && hexDist(hit, claim) <= state.claimRadius : !claim;
+  if (!hit || !blueprint) return false;
+  const key = [blueprint.id, hit.q, hit.r, state.player.q, state.player.r, state.terrainRevision,
+    owned(21), owned(22), state.packUsed, state.stamina >= 4].join('/');
+  if (previewKey !== key) {
+    previewKey = key;
+    previewClear = !api.Preview(blueprint.ground ? 'grade' : 'place', hit.q, hit.r, blueprint.id);
+  }
+  return previewClear;
 }
 function pick(hit, quick = false) {
   if (!hit) { chosen = null; return; }
   if (blueprint) {
-    if (action('place', hit, blueprint.id)) { blueprint = null; setDrawer(null); chosen = hit; }
+    const selected = blueprint;
+    if (action(selected.ground ? 'grade' : 'place', hit, selected.id) && !selected.ground) {
+      blueprint = null;
+      setDrawer(null);
+      chosen = hit;
+    }
     return;
   }
   const target = objectAt(hit);
@@ -518,7 +542,7 @@ function begin(seed) {
     if (Number.isFinite(timestamp) && timestamp > 0) api.AdvanceOffline((Date.now() - timestamp) / 1000);
   }
   chosen = hover = blueprint = drawer = chart = null;
-  drawerKey = targetKey = guideKey = null;
+  drawerKey = targetKey = guideKey = previewKey = null;
   noticeId = revision = undefined;
   stock.clear();
   scene.reset();
@@ -628,6 +652,7 @@ async function boot() {
     project: (q, r, lift) => scene.project(q, r, lift),
     pick: (x, y) => scene.pick(x, y),
     tile: tileAt,
+    preview: (kind, q, r, id) => api.Preview(kind, q, r, id),
   };
   requestAnimationFrame(frame);
 }

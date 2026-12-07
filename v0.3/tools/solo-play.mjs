@@ -206,9 +206,57 @@ try {
   const finished = await state(page);
   assert.equal(finished.pack.find(entry => entry.item === 11)?.count, 3);
   assert.equal(finished.workshop.jobs.length, 0);
+  console.log('PASS queued planks reserve supplies, mature across reload, and can be collected exactly once');
+
+  await page.getByRole('button', { name: 'Close panel', exact: true }).click();
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, 700);
+  await gather(page, { q: -5, r: 1, item: 1, heading: 'Standing timber', action: 'Gather timber' }, 2);
+  await gather(page, { q: 3, r: 3, item: 2, heading: 'Fieldstone outcrop', action: 'Gather fieldstone' }, 2);
+  await page.mouse.click(...await screenPosition(page, bench));
+  await target.getByRole('button', { name: 'Use bench', exact: true }).click();
+  await rowControl(page, 'Carve a Wooden Spade', 'Craft').click();
+  await waitForPack(page, 22, 1);
+  await page.getByRole('button', { name: 'Close panel', exact: true }).click();
+  const grade = await page.evaluate(() => {
+    const game = window.tervainSoloQA;
+    const { q, r } = game.state.player;
+    for (let ring = 2; ring <= 6; ring++) {
+      for (let dr = -ring; dr <= ring; dr++) for (let dq = -ring; dq <= ring; dq++) {
+        if (Math.max(Math.abs(dq), Math.abs(dr), Math.abs(dq + dr)) !== ring) continue;
+        const tile = game.tile(q + dq, r + dr);
+        if (!game.preview('grade', tile.q, tile.r, 'lower')) return { ...tile, ground: true };
+      }
+    }
+    return null;
+  });
+  assert.ok(grade, 'The nearby claim contains a workable dry grade');
+  await controls.getByRole('button', { name: 'Build', exact: true }).click();
+  await rowControl(page, 'Remove soil', 'Select').click();
+  await page.mouse.click(...await screenPosition(page, grade));
+  await waitForPack(page, 21, 1);
+  const cut = await page.evaluate(({ q, r }) => window.tervainSoloQA.tile(q, r).y, grade);
+  assert.ok(Math.abs(grade.y - cut - .16) < .0001, 'A spade stroke changes the terrain by one soil layer');
+  await rowControl(page, 'Gravel Path', 'Place plan').click();
+  await page.mouse.click(...await screenPosition(page, grade));
+  await page.waitForFunction(({ q, r }) => window.tervainSoloQA.state.placements.some(
+    site => site.kind === 'trail' && site.stage === 'project' && site.q === q && site.r === r
+  ), grade, { timeout });
+  await target.getByRole('button', { name: 'Deliver supplies', exact: true }).click();
+  await target.getByRole('button', { name: 'Work project', exact: true }).click();
+  await page.waitForFunction(({ q, r }) => window.tervainSoloQA.state.placements.some(
+    site => site.kind === 'trail' && site.stage === 'complete' && site.q === q && site.r === r
+  ), grade, { timeout });
+  await controls.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Save now', exact: true }).click();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await enter(page, 'Continue settlement');
+  const road = (await state(page)).placements.find(site => site.kind === 'trail');
+  assert.deepEqual([road.q, road.r, road.stage], [grade.q, grade.r, 'complete']);
+  assert.equal(await page.evaluate(({ q, r }) => window.tervainSoloQA.tile(q, r).y, grade), cut);
   await page.waitForLoadState('networkidle', { timeout });
   assert.deepEqual([...errors], [], 'The browser reports no script or network errors');
-  console.log('PASS queued planks reserve supplies, mature across reload, and can be collected exactly once');
+  console.log('PASS spade lowers actual terrain, soil enters the pack, and the graded gravel path survives reload');
 } catch (error) {
   if (page) {
     const detail = await page.evaluate(() => {

@@ -161,6 +161,7 @@ static class SoloJourneyChecks
         VerifyMarket(seed, check);
         VerifyWorkshop(seed, check);
         VerifyLegacyMarketLot(check);
+        VerifyGroundWorks(game, steward, check);
     }
 
     static void VerifyMarket(int seed, Action<bool, string> check)
@@ -311,6 +312,103 @@ static class SoloJourneyChecks
             "Mara's relocated stall remains usable and keeps its new position across saves");
     }
 
+    static void VerifyGroundWorks(SoloJourney game, HexCoordinates steward, Action<bool, string> check)
+    {
+        const double step = .16;
+        var bench = Cell(game.View().Sites.Single(site => site.Id == "settlement-bench"));
+        check(Project(game.View(), Claim).Stage == "complete" &&
+              game.Preview("grade", 0, 1, "lower").Contains("wooden spade", StringComparison.Ordinal),
+            "a finished claim still requires the player to make a spade before grading");
+        int wood = Pack(game, SoloCatalog.Timber);
+        int cord = Pack(game, SoloCatalog.Cord);
+        Craft(game, bench, "spade", SoloCatalog.WoodenSpade, 1, steward);
+        check(Pack(game, SoloCatalog.Timber) == wood - 2 && Pack(game, SoloCatalog.Cord) == cord - 1 &&
+              Pack(game, SoloCatalog.Soil) == 0,
+            "the common bench turns two carried timbers and one cord into a spade without creating soil");
+        RestIfNeeded(game, steward);
+        check(game.Preview("grade", steward.X, steward.Z, "lower").Contains("site", StringComparison.Ordinal) &&
+              game.Preview("grade", Stone.X, Stone.Z, "lower").Contains("deposit", StringComparison.Ordinal) &&
+              game.Preview("grade", 20, 0, "lower").Contains("claim", StringComparison.Ordinal),
+            "grading previews reject a commons fixture, a resource deposit, and land outside the claim");
+
+        var cut = LevelLots(game, "lower").First();
+        double cutHeight = ChunkSample(game, cut, 0);
+        int terrainBefore = game.View().TerrainRevision;
+        check(game.Preview("grade", cut.X, cut.Z, "raise").Contains("soil", StringComparison.Ordinal),
+            "raising a legal lot with an empty soil pocket is blocked");
+        Send(game, "grade", cut, "lower");
+        WaitFor(game, state => state.Work is { Kind: "grade" } work && work.Q == cut.X && work.R == cut.Z,
+            "begin a timed dig");
+        check(NearHeight(ChunkSample(game, cut, 0), cutHeight) && Pack(game, SoloCatalog.Soil) == 0 &&
+              game.View().TerrainRevision == terrainBefore,
+            "a timed dig neither changes the chunk nor transfers soil before finishing");
+        WaitFor(game, state => state.Work == null && Stack(state.Pack, SoloCatalog.Soil) == 1, "finish digging one soil");
+        check(NearHeight(ChunkSample(game, cut, 0), cutHeight - step) && game.View().TerrainRevision == terrainBefore + 1,
+            "the finished dig takes exactly 0.16 height from one hex and yields one soil");
+
+        game = Resume(game.Save());
+        check(NearHeight(ChunkSample(game, cut, 0), cutHeight - step) && Pack(game, SoloCatalog.Soil) == 1,
+            "a cut's chunk height and its one carried soil survive reload");
+        var fill = LevelLots(game, "raise").First(cell => cell.DistanceTo(cut) >= 2);
+        double fillHeight = ChunkSample(game, fill, 0);
+        Send(game, "grade", fill, "raise");
+        WaitFor(game, state => state.Work == null && Stack(state.Pack, SoloCatalog.Soil) == 0, "finish raising a second lot");
+        check(NearHeight(ChunkSample(game, fill, 0), fillHeight + step) &&
+              NearHeight(ChunkSample(game, cut, 0), cutHeight - step),
+            "raising a second lot uses the soil dug from the first and adds exactly 0.16 height");
+        Send(game, "grade", fill, "level");
+        WaitFor(game, state => state.Work == null && Stack(state.Pack, SoloCatalog.Soil) == 1, "finish leveling the raised lot");
+        check(NearHeight(ChunkSample(game, fill, 0), fillHeight) && Pack(game, SoloCatalog.Soil) == 1 &&
+              game.Preview("grade", fill.X, fill.Z, "level").Contains("already level", StringComparison.Ordinal),
+            "leveling brings the raised lot back toward its neighbors and returns exactly one soil");
+
+        if (Pack(game, SoloCatalog.Stone) < 2)
+            Gather(game, SecondStone, SoloCatalog.Stone, 2, steward);
+        var dirt = Resume(game.Save());
+        int fieldstone = Pack(game, SoloCatalog.Stone);
+        check(game.Preview("place", cut.X, cut.Z, "trail").Length == 0, "the lowered lot can be paved");
+        BuildProject(game, cut, "trail", steward);
+        var paved = Project(game.View(), cut);
+        check(paved is { Kind: "trail", Stage: "complete", Labor: 2, Funded: 2 } &&
+              paved.Delivered.SequenceEqual(new[] { 2 }) && Pack(game, SoloCatalog.Stone) == fieldstone - 2,
+            "a finished gravel path uses exactly two carried fieldstone and two labor");
+
+        game = Resume(game.Save());
+        check(Project(game.View(), cut).Stage == "complete" && NearHeight(ChunkSample(game, cut, 0), cutHeight - step) &&
+              NearHeight(ChunkSample(game, fill, 0), fillHeight) && Pack(game, SoloCatalog.Soil) == 1 &&
+              game.Preview("grade", cut.X, cut.Z, "raise").Contains("site", StringComparison.Ordinal),
+            "a reload preserves the lowered terrain underneath the finished path and protects it from further digging");
+
+        WalkTo(dirt, cut);
+        WalkTo(game, cut);
+        dirt.Tick(.1f, 1, 0);
+        game.Tick(.1f, 1, 0);
+        check(Player(game.View()) == cut && Player(dirt.View()) == cut && dirt.View().Player.Speed > 0 &&
+              game.View().Player.Speed > dirt.View().Player.Speed * 1.1f,
+            "normal navigation enters the gravel hex and foot movement there is faster than on the same unpaved lot");
+    }
+
+    static System.Collections.Generic.IEnumerable<HexCoordinates> LevelLots(SoloJourney game, string mode)
+    {
+        // Near-level parcels let us verify a single reversible leveling step on the generated terrain.
+        for (int r = -4; r <= 4; r++)
+        for (int q = -4; q <= 4; q++)
+        {
+            var cell = new HexCoordinates(q, r);
+            if (game.Preview("grade", q, r, mode).Length != 0) continue;
+            double surrounding = cell.ImmediateNeighbors().Average(neighbor => ChunkSample(game, neighbor, 0));
+            if (Math.Abs(ChunkSample(game, cell, 0) - surrounding) < .05) yield return cell;
+        }
+    }
+
+    static void WalkTo(SoloJourney game, HexCoordinates cell)
+    {
+        Send(game, "move", cell);
+        WaitFor(game, state => Player(state) == cell && state.Route.Length == 0, $"walk to {cell}");
+    }
+
+    static bool NearHeight(double actual, double expected) => Math.Abs(actual - expected) < .0001;
+
     static HexCoordinates Cell(SoloStarter site) => new(site.Q, site.R);
     static HexCoordinates Player(SoloState state) => new(state.Player.Q, state.Player.R);
     static SoloSiteView Project(SoloState state, HexCoordinates cell) =>
@@ -320,14 +418,16 @@ static class SoloJourneyChecks
     static string ItemId(int item) => item.ToString(CultureInfo.InvariantCulture);
     static SoloJourney Resume(string save) => SoloJourney.Load(save) ?? throw new Exception("Could not restore a normal solo save.");
 
-    static int Resource(SoloJourney game, HexCoordinates cell)
+    static int Resource(SoloJourney game, HexCoordinates cell) => (int)ChunkSample(game, cell, 2);
+
+    static double ChunkSample(SoloJourney game, HexCoordinates cell, int field)
     {
         const int chunkSize = 16;
         int chunkQ = (int)Math.Floor(cell.X / (double)chunkSize);
         int chunkR = (int)Math.Floor(cell.Z / (double)chunkSize);
         int q = cell.X - chunkQ * chunkSize;
         int r = cell.Z - chunkR * chunkSize;
-        return (int)game.Chunk(chunkQ, chunkR)[(r * chunkSize + q) * 3 + 2];
+        return game.Chunk(chunkQ, chunkR)[(r * chunkSize + q) * 3 + field];
     }
 
     static string Submit(SoloJourney game, string action, HexCoordinates cell, string id = null, int amount = 1) =>

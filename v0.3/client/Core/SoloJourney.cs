@@ -25,7 +25,7 @@ internal sealed record SoloState(int Seed, SoloPlayer Player, SoloStarter[] Site
     SoloSkillView[] Skills, float Stamina, float Hour, int ClaimRadius, string Notice, int NoticeId, int Crowns, SoloMarketView Market,
     SoloWorkshopView Workshop, SoloPassiveStationView[] PassiveStations);
 internal sealed record SoloSave(int Version, int Seed, float X, float Z, float Facing, double Clock, float Stamina,
-    SoloAmount[] Pack, SoloProject[] Projects, SoloStore[] Stores, SoloDeposit[] Deposits, long[] Experience, SoloBatch Batch, SoloMarketSave Market = null, int? MarketQ = null, int? MarketR = null, SoloPassiveSave Passive = null);
+    SoloAmount[] Pack, SoloProject[] Projects, SoloStore[] Stores, SoloDeposit[] Deposits, long[] Experience, SoloBatch Batch, SoloMarketSave Market = null, int? MarketQ = null, int? MarketR = null, SoloPassiveSave Passive = null, SoloLandEdit[] Land = null);
 internal sealed record SoloRules(SoloItem[] Items, SoloRecipe[] Recipes, SoloPlan[] Plans);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
@@ -52,6 +52,7 @@ internal sealed partial class SoloJourney
     readonly SoloTerrain terrain;
     SoloMarket market = new();
     SoloPassiveQueue passive = new();
+    SoloLandWorks land = new();
     SoloStarter[] sites;
     readonly ItemPockets pack = new(PackSize, StackLimits);
     readonly Dictionary<HexCoordinates, ItemPockets> stores = [];
@@ -122,13 +123,20 @@ internal sealed partial class SoloJourney
     int Resource(HexCoordinates hex, int original) =>
         original != 0 && deposits.TryGetValue(hex, out var state) && state.Remaining == 0 ? -original : original;
 
-    bool Ground(HexCoordinates hex) => terrain.Get(hex).Biome is >= 1 and <= 6;
+    SoloTile Tile(HexCoordinates hex)
+    {
+        var tile = terrain.Get(hex);
+        return tile with { Height = tile.Height + land.HeightDelta(hex) };
+    }
+
+    bool Ground(HexCoordinates hex) => Tile(hex).Biome is >= 1 and <= 6;
+    bool Paved(HexCoordinates hex) => projects.TryGetValue(hex, out var project) && project.Kind == "trail" && Complete(project);
 
     bool Walkable(HexCoordinates hex)
     {
         var tile = terrain.Get(hex);
         if (tile.Biome is < 1 or > 6) return false;
-        if (projects.TryGetValue(hex, out var project)) return project.Kind is "claim" or "plot";
+        if (projects.TryGetValue(hex, out var project)) return project.Kind is "claim" or "plot" or "trail";
         if (Starter(hex) != null) return false;
         return Resource(hex, tile.Resource) is not (Timber or Stone or Copper);
     }
@@ -136,7 +144,7 @@ internal sealed partial class SoloJourney
     internal SoloState View()
     {
         var hex = PlayerHex;
-        var ground = terrain.Get(hex);
+        var ground = Tile(hex);
         var active = work.Current;
         var inventory = station?.Kind is "stash" or "storehouse" ? stores.GetValueOrDefault(new(station.Q, station.R)) : null;
         return new(Seed, new(position.X, position.Y, Math.Max(0, ground.Height), facing, speed, hex.X, hex.Z),
@@ -175,7 +183,7 @@ internal sealed partial class SoloJourney
         for (int dq = 0; dq < ChunkSize; dq++)
         {
             var hex = new HexCoordinates(cq * ChunkSize + dq, cr * ChunkSize + dr);
-            var tile = terrain.Get(hex);
+            var tile = Tile(hex);
             cells[at++] = tile.Height;
             cells[at++] = tile.Biome;
             cells[at++] = Resource(hex, tile.Resource);
@@ -200,7 +208,7 @@ internal sealed partial class SoloJourney
             Interrupt();
             return Start(new("craft", PlayerHex, id, amount));
         }
-        if (kind is not ("move" or "use" or "gather" or "craft" or "supply" or "build" or "sow" or "harvest" or "rest"))
+        if (kind is not ("move" or "use" or "gather" or "craft" or "supply" or "build" or "sow" or "harvest" or "rest" or "grade"))
             return "That action is unavailable.";
         var order = new ActionOrder(kind, hex, id, amount);
         if (kind != "move" && PlayerHex.DistanceTo(hex) <= 1)
@@ -222,7 +230,7 @@ internal sealed partial class SoloJourney
         {
             if (!Walkable(goal)) continue;
             search.Reset();
-            var found = PathFinder<HexCoordinates>.ShortestPathToTarget(from, goal, cell => cell.DistanceTo(goal),
+            var found = PathFinder<HexCoordinates>.ShortestPathToTarget(from, goal, cell => cell.DistanceTo(goal) * .72f,
                 Edges, cell => cell != goal, search, 8000, returnPathToClosestNode: false);
             if (found == null) continue;
             Interrupt();
@@ -239,13 +247,13 @@ internal sealed partial class SoloJourney
 
     IEnumerable<PathFinder<HexCoordinates>.Edge> Edges(HexCoordinates from)
     {
-        var before = terrain.Get(from);
+        var before = Tile(from);
         foreach (var hex in from.ImmediateNeighbors())
         {
             if (!Walkable(hex)) continue;
-            var tile = terrain.Get(hex);
+            var tile = Tile(hex);
             float grade = Math.Abs(tile.Height - before.Height);
-            yield return new() { Value = hex, Distance = (tile.Biome == 1 ? 2.2f : 1) + grade * 1.4f };
+            yield return new() { Value = hex, Distance = (Paved(hex) ? .72f : tile.Biome == 1 ? 2.2f : 1) + grade * 1.4f };
         }
     }
 
@@ -293,7 +301,7 @@ internal sealed partial class SoloJourney
     {
         clock += dt;
         var previous = position;
-        float pace = terrain.Get(PlayerHex).Biome == 1 ? 1.86f : 3.45f;
+        float pace = Paved(PlayerHex) ? 4.05f : Tile(PlayerHex).Biome == 1 ? 1.86f : 3.45f;
         if (input.LengthSquared() > .002f)
         {
             if (points.Count > 0 || pending.HasValue || work.Current.HasValue || station != null) Interrupt();
@@ -350,7 +358,7 @@ internal sealed partial class SoloJourney
         var vendor = sites.FirstOrDefault(site => site.Id == SoloMarket.Id);
         var data = new SoloSave(1, Seed, position.X, position.Y, facing, clock, stamina, Contents(pack),
             projects.Values.ToArray(), stores.Select(entry => new SoloStore(entry.Key.X, entry.Key.Z, Contents(entry.Value))).ToArray(),
-            deposits.Values.ToArray(), experience, batch, market.Save(clock), vendor?.Q, vendor?.R, passive.Save());
+            deposits.Values.ToArray(), experience, batch, market.Save(clock), vendor?.Q, vendor?.R, passive.Save(), land.Save());
         return JsonSerializer.Serialize(data, SoloJson.Default.SoloSave);
     }
 
@@ -374,6 +382,8 @@ internal sealed partial class SoloJourney
                 for (int i = 0; i < Math.Min(data.Experience.Length, game.experience.Length); i++)
                     game.experience[i] = Math.Clamp(data.Experience[i], 0, MaxExperience);
             game.sites = game.terrain.Sites;
+            game.land = SoloLandWorks.Load(data.Land, game.terrain.Get);
+            if (game.land == null) return null;
             game.RestoreSettlement(data);
             game.LocateMarket(data.MarketQ is int marketQ && data.MarketR is int marketR && ValidCoordinates(marketQ, marketR) ?
                 new HexCoordinates(marketQ, marketR) : null);

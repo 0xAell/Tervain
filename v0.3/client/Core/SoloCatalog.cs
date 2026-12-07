@@ -33,6 +33,8 @@ internal static class SoloCatalog
     internal const int CopperSickle = 18;
     internal const int HearthTiles = 19;
     internal const int WovenPanels = 20;
+    internal const int Soil = 21;
+    internal const int WoodenSpade = 22;
     internal const int MaxLevel = 125;
 
     internal static readonly SoloItem[] Items =
@@ -57,6 +59,8 @@ internal static class SoloCatalog
         new(CopperSickle, "Copper Sickle", "tool", 1, 2),
         new(HearthTiles, "Hearth Tiles", "material", 12, 2),
         new(WovenPanels, "Woven Panels", "material", 12),
+        new(Soil, "Soil", "resource", 24),
+        new(WoodenSpade, "Wooden Spade", "tool", 1),
     ];
 
     internal static readonly string[] Skills =
@@ -94,6 +98,8 @@ internal static class SoloCatalog
             [new(CopperIngot, 2), new(Planks, 1), new(Cord, 1)], new(CopperPick, 1), 4, .94),
         new("copper-sickle", "Forge a Copper Sickle", "kiln", "smithing", 2,
             [new(CopperIngot, 1), new(Planks, 1), new(Cord, 1)], new(CopperSickle, 1), 4, .88),
+        new("spade", "Carve a Wooden Spade", "bench", "woodworking", 1,
+            [new(Timber, 2), new(Cord, 1)], new(WoodenSpade, 1), 3, .77),
     ];
 
     internal static readonly SoloPlan[] Plans =
@@ -110,9 +116,11 @@ internal static class SoloCatalog
             [new(Planks, 6), new(HearthTiles, 4), new(WovenPanels, 2)], 8),
         new("plot", "Garden Plot", "Plant saved berry seeds and tend a renewable food supply.",
             [new(Planks, 2), new(Clay, 3), new(Reeds, 2)], 5),
+        new("trail", "Gravel Path", "Pack gravel for a clear route through your homestead.",
+            [new(Stone, 2)], 2),
     ];
 
-    internal static SoloItem DescribeItem(int id) => id is >= Timber and <= WovenPanels
+    internal static SoloItem DescribeItem(int id) => id >= Timber && id <= Items.Length
         ? Items[id - 1]
         : new(id, "Unknown item", "unknown", 1);
 

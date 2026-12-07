@@ -23,6 +23,8 @@ Start with a mallet and a claim stake. A funded project uses delivered materials
 
 Mara trades from finite stock and buys for posted orders. Ferry consignments restock the stall and refresh demand. Workshops can reserve ingredients for queued orders. Leave the station or close the game and come back to collect the goods when they are ready.
 
+Make a wooden spade at a bench to dig, fill, and level within your claim. The land keeps its new grade when you build over it. Gravel paths take fieldstone and labor. They let you walk faster and affect the route your character chooses.
+
 The game adapts hex navigation, action timing, craft progression, inventory pockets, project work, profession experience, and terrain noise from Clockwork Labs’ Apache-licensed code. Rillbank’s world, recipes, presentation, and save format are Tervain’s. [Source and asset notes](licenses/README.md).
 
 ## The living Vale
