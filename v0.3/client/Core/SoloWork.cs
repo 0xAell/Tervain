@@ -13,6 +13,7 @@ internal sealed partial class SoloJourney
         "craft" => Recipe(order.Id).Name,
         "build" => "Building " + Plan(projects[order.Hex].Kind).Name.ToLowerInvariant(),
         "rest" => "Resting",
+        "grade" => order.Id switch { "raise" => "Raising the ground", "lower" => "Removing soil", _ => "Leveling the ground" },
         _ => order.Kind,
     };
 
@@ -50,18 +51,25 @@ internal sealed partial class SoloJourney
     string Place(HexCoordinates hex, string id)
     {
         var plan = Plan(id);
-        if (plan == null) return "Choose a structure from the build menu.";
-        if (PlayerHex.DistanceTo(hex) > 10) return "Walk nearer before staking the project.";
-        if (hex == PlayerHex) return "Choose a clear hex beside you.";
-        if (terrain.Get(hex) is not { Biome: >= 2 and <= 6, Resource: 0 } || Starter(hex) != null || projects.ContainsKey(hex))
-            return "The project needs a clear, dry hex.";
-        var claim = OwnClaim();
-        if (id == "claim" && claim != null) return "Your homestead already has a claim stake.";
-        if (plan.ClaimRequired && (claim == null || !Complete(claim) || hex.DistanceTo(new(claim.Q, claim.R)) > ClaimRadius))
-            return "Build within your completed claim.";
+        string failure = PlaceBlock(hex, plan);
+        if (failure.Length > 0) return failure;
         projects.Add(hex, new(plan.Id, plan.Id, hex.X, hex.Z, new int[plan.Inputs.Length], 0));
         revision++;
         Announce(plan.Name + " staked. Bring materials to start work.");
+        return "";
+    }
+
+    string PlaceBlock(HexCoordinates hex, SoloPlan plan)
+    {
+        if (plan == null) return "Choose a structure from the build menu.";
+        if (PlayerHex.DistanceTo(hex) > 10) return "Walk nearer before staking the project.";
+        if (LandOccupied(hex) || Tile(hex) is not { Biome: >= 2 and <= 6, Resource: 0 })
+            return "The project needs a clear, dry hex.";
+        if (plan.Id == "claim" && OwnClaim() != null) return "Your homestead already has a claim stake.";
+        if (plan.ClaimRequired && !InsideClaim(hex)) return "Build within your completed claim.";
+        if (plan.Id == "trail" && hex.ImmediateNeighbors().Any(neighbor =>
+            Math.Abs(Tile(hex).Height - Tile(neighbor).Height) > SoloLandWorks.MaxGrade))
+            return "Level the ground before setting gravel here.";
         return "";
     }
 
@@ -76,6 +84,7 @@ internal sealed partial class SoloJourney
             "supply" => Supply(order.Hex),
             "build" => Build(order),
             "rest" => Rest(order),
+            "grade" => StartGrade(order),
             "sow" => Sow(order.Hex),
             "harvest" => Harvest(order.Hex),
             _ => "That action is unavailable here.",
@@ -306,7 +315,7 @@ internal sealed partial class SoloJourney
             var after = project with { Labor = ProjectWork.Advance(project.Labor, Funded(project), 1) };
             projects[order.Hex] = after;
             stamina = Math.Max(0, stamina - 2.1f);
-            Award(project.Kind == "kiln" ? "masonry" : "woodworking", 35);
+            Award(project.Kind is "kiln" or "trail" ? "masonry" : "woodworking", 35);
             if (Complete(after))
             {
                 revision++;
@@ -315,6 +324,7 @@ internal sealed partial class SoloJourney
             }
             else Continue(order, Build);
         }
+        else if (order.Kind == "grade") FinishGrade(order);
         else if (order.Kind == "rest")
         {
             stamina = MaxStamina;
