@@ -2,6 +2,55 @@
 // inspired by Alabaster Dawn's Damage Study 2: separate, legible over the target,
 // fading smoothly as the impact burst recedes. Non-interactive (pointer-events: none).
 
+const effectNames = {
+  attack: 'Attack',
+  opportunity: 'Opportunity attack',
+  'ally-bow': 'Ally’s shortbow',
+  'ally-sling': 'Ally’s sling',
+  'sacred-flame': 'Sacred Flame',
+  'guiding-bolt': 'Guiding Bolt',
+  'cure-wounds': 'Cure Wounds',
+  grapple: 'Grapple',
+  escape: 'Break free',
+  release: 'Release',
+};
+
+function effectRollDetail(effect) {
+  const { roll, otherRoll, rollMode, total, targetArmor, saveDc, opposedTotal } = effect;
+  if (!Number.isInteger(total)) return '';
+  if (Number.isInteger(saveDc)) return `DEX save ${total} vs DC ${saveDc}`;
+  if (Number.isInteger(opposedTotal))
+    return `Contest ${total} vs ${opposedTotal}${total === opposedTotal ? ' · Tie, hold unchanged' : ''}`;
+  if (!Number.isInteger(targetArmor)) return '';
+  const kept = Number.isInteger(otherRoll)
+    ? rollMode > 0 ? Math.max(roll, otherRoll) : Math.min(roll, otherRoll)
+    : roll;
+  if (kept === 1) return 'Natural 1 · Automatic miss';
+  if (kept === 20) return 'Natural 20 · Automatic hit';
+  return `Attack ${total} vs AC ${targetArmor}`;
+}
+
+export function describeEffect(effect, healthChange, stopped = false) {
+  const { kind, actor, hit, critical } = effect;
+  const name = effectNames[kind];
+  if (!name) return null;
+  const source = actor === 'enemy' ? `Foe · ${name}` : name;
+  const detail = effectRollDetail(effect);
+  if (!hit) {
+    const result = { grapple: 'Failed', escape: 'Failed', 'sacred-flame': 'Evaded' }[kind] ?? 'Missed';
+    return { text: `${source} · ${result}`, tone: 'neutral', detail };
+  }
+  if (kind === 'release' || kind === 'escape' || kind === 'grapple') {
+    const result = { release: 'Released', escape: 'Escaped', grapple: 'Held' }[kind];
+    return { text: `${source} · ${result}`, tone: actor === 'enemy' ? 'offense' : 'control', detail };
+  }
+  if (kind === 'cure-wounds') return { text: `${source} · ${healthChange ? `+${healthChange} HP` : 'Healed'}`, tone: 'recovery' };
+  const change = healthChange ? ` · −${healthChange} HP` : '';
+  const interruption = stopped ? ' · Movement stopped' : '';
+  return { text: `${source} · ${critical ? 'Critical hit' : 'Hit'}${change}${interruption}`,
+    tone: actor === 'enemy' ? 'offense' : 'impact', detail };
+}
+
 const MAX_NUMBERS = 6;
 
 export function createCombatNumbers(host) {

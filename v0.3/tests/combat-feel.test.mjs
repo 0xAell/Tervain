@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createCombatNumbers, keepTouchRoute } from '../src/combat-feedback.js';
+import { createCombatNumbers, describeEffect, keepTouchRoute } from '../src/combat-feedback.js';
 
 function fakeElement(tag) {
   const el = {
@@ -74,4 +74,19 @@ test('a touch reaction preview survives a refresh only while the exact route rem
   assert.equal(keepTouchRoute(cell, previous, { ...refreshed, turn: 'enemy' }), null);
   refreshed.cells[0].route[0].z += 1;
   assert.equal(keepTouchRoute(cell, previous, refreshed), null);
+});
+
+test('combat feedback explains the decisive roll without opening the history', () => {
+  const attack = { kind: 'attack', actor: 'player', hit: false, roll: 15, total: 15, targetArmor: 16 };
+  assert.equal(describeEffect(attack, 0).detail, 'Attack 15 vs AC 16');
+  assert.equal(describeEffect({ ...attack, otherRoll: 1, rollMode: -1, total: 1 }, 0).detail,
+    'Natural 1 · Automatic miss');
+  const reaction = describeEffect({ ...attack, kind: 'opportunity', actor: 'enemy', hit: true,
+    critical: true, otherRoll: 20, rollMode: 1, total: 24 }, 4, true);
+  assert.match(reaction.text, /Critical hit.*4 HP.*Movement stopped/);
+  assert.equal(reaction.detail, 'Natural 20 · Automatic hit');
+  assert.equal(describeEffect({ kind: 'sacred-flame', hit: false, total: 14, saveDc: 11 }, 0).detail,
+    'DEX save 14 vs DC 11');
+  assert.equal(describeEffect({ kind: 'escape', hit: false, total: 13, opposedTotal: 13 }, 0).detail,
+    'Contest 13 vs 13 · Tie, hold unchanged');
 });

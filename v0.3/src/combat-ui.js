@@ -1,4 +1,5 @@
 import './combat-ui.css';
+import { describeEffect } from './combat-feedback.js';
 import { residents } from './resident-writing.js';
 import { portraitSvg } from './portraits.js';
 
@@ -26,37 +27,6 @@ const shortcuts = {
   Digit5: 'stand',
   Enter: 'end',
 };
-
-const effectNames = {
-  attack: 'Attack',
-  opportunity: 'Opportunity attack',
-  'ally-bow': 'Ally’s shortbow',
-  'ally-sling': 'Ally’s sling',
-  'sacred-flame': 'Sacred Flame',
-  'guiding-bolt': 'Guiding Bolt',
-  'cure-wounds': 'Cure Wounds',
-  grapple: 'Grapple',
-  escape: 'Break free',
-  release: 'Release',
-};
-
-function describeEffect(effect, healthChange) {
-  const { kind, actor, hit, critical } = effect;
-  const name = effectNames[kind];
-  if (!name) return null;
-  const source = actor === 'enemy' ? `Foe · ${name}` : name;
-  if (!hit) {
-    const result = { grapple: 'Failed', escape: 'Failed', 'sacred-flame': 'Evaded' }[kind] ?? 'Missed';
-    return { text: `${source} · ${result}`, tone: 'neutral' };
-  }
-  if (kind === 'release' || kind === 'escape' || kind === 'grapple') {
-    const result = { release: 'Released', escape: 'Escaped', grapple: 'Held' }[kind];
-    return { text: `${source} · ${result}`, tone: actor === 'enemy' ? 'offense' : 'control' };
-  }
-  if (kind === 'cure-wounds') return { text: `${source} · ${healthChange ? `+${healthChange} HP` : 'Healed'}`, tone: 'recovery' };
-  const change = healthChange ? ` · −${healthChange} HP` : '';
-  return { text: `${source} · ${critical ? 'Critical hit' : 'Hit'}${change}`, tone: actor === 'enemy' ? 'offense' : 'impact' };
-}
 
 function element(tag, className, text = '') {
   const node = document.createElement(tag);
@@ -338,7 +308,8 @@ export function createCombatUI(root, { act, onInspectEnemy, previewEnemySpell })
   latest.setAttribute('role', 'status');
   const spoken = element('span', 'combat-caption');
   const resultLabel = element('span', 'combat-resolution');
-  latest.append(spoken, resultLabel);
+  const resultDetail = element('span', 'combat-roll-detail');
+  latest.append(spoken, resultLabel, resultDetail);
   latest.hidden = true;
   initiative.append(latest);
   dock.append(header, actionBar, context);
@@ -388,6 +359,7 @@ export function createCombatUI(root, { act, onInspectEnemy, previewEnemySpell })
   function updateLatest() {
     write(spoken, caption);
     write(resultLabel, resolution?.text || '');
+    write(resultDetail, resolution?.detail || '');
     latest.dataset.resultTone = resolution?.tone || 'neutral';
     latest.hidden = !caption && !resolution;
   }
@@ -503,8 +475,11 @@ export function createCombatUI(root, { act, onInspectEnemy, previewEnemySpell })
       const fresh = (encounter.effects ?? []).filter(({ id }) => id > lastId);
       const effect = fresh.at(-1);
       if (effect) {
-        const change = fresh.length === 1 ? Math.abs(encounter[effect.target].hp - previous[effect.target].hp) : 0;
-        showResolution(describeEffect(effect, change));
+        const target = encounter[effect.target];
+        const previousTarget = previous[effect.target];
+        const change = fresh.length === 1 && target && previousTarget ? Math.abs(target.hp - previousTarget.hp) : 0;
+        const stopped = effect.kind === 'opportunity' && effect.hit && target?.hp === 0 && previousTarget?.hp > 0;
+        showResolution(describeEffect(effect, change, stopped));
       }
     }
 

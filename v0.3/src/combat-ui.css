@@ -182,6 +182,12 @@
 
 .combat-caption:not(:empty), .combat-resolution:not(:empty) { display: block; }
 .combat-caption { color: var(--paper); font-weight: 500; }
+.combat-roll-detail:not(:empty) {
+  display: block;
+  color: var(--paper);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
 .combat-caption:not(:empty) + .combat-resolution:not(:empty) { margin-top: 3px; }
 .combat-latest[data-result-tone='impact'] { --result-accent: var(--gold); }
 .combat-latest[data-result-tone='offense'] { --result-accent: var(--vale-hostile); }
