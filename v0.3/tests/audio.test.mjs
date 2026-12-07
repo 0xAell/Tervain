@@ -335,6 +335,26 @@ test('quick shoreline contacts blend and leave room for the first dry footfall',
   assert.equal(hits[4].gain, hits[0].gain);
 });
 
+test('river ambience loses brightness with distance while splash effects keep their own mix', async () => {
+  const { Soundscape } = await import('../src/sound.js');
+  const ramp = (values) => ({ setTargetAtTime: (value, time, fade) => values.push([value, time, fade]) });
+  const levels = [], cutoffs = [], splashes = [];
+  const audio = Object.assign(Object.create(Soundscape.prototype), {
+    ctx: { currentTime: 10 },
+    shore: { gain: ramp(levels) }, riverFilter: { frequency: ramp(cutoffs) },
+    waterEffects: { gain: ramp(splashes) }, softenWorld: { frequency: ramp([]) },
+    exteriorLeak: { gain: ramp([]) }, music: { setShelter() {} }, stopWorldBark() {},
+  });
+  audio.setExteriorAcoustics(18, false);
+  audio.setExteriorAcoustics(0, false);
+  audio.setExteriorAcoustics(0, false);
+  audio.setExteriorAcoustics(0, true);
+  assert.ok(levels[0][0] < levels[1][0]);
+  assert.ok(cutoffs[0][0] < cutoffs[1][0]);
+  assert.deepEqual(cutoffs.slice(1), [[1650, 10, .26], [520, 10, .26]]);
+  assert.deepEqual(splashes, []);
+});
+
 test('river ambience uses one sample-aligned loop and resumes its place after muting', async () => {
   const { Soundscape } = await import('../src/sound.js');
   const starts = [];

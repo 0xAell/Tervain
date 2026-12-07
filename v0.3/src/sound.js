@@ -147,7 +147,7 @@ export class Soundscape {
       this.gain.connect(this.master);
       const filter = this.riverFilter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 1380;
+      filter.frequency.value = 750;
       filter.Q.value = 0.55;
       const shelf = ctx.createBiquadFilter();
       shelf.type = 'highshelf';
@@ -155,15 +155,19 @@ export class Soundscape {
       shelf.gain.value = -6;
       this.waterGain = ctx.createGain();
       this.waterGain.gain.value = 0.41;
-      this.waterGain.connect(filter).connect(shelf).connect(this.master);
+      this.waterGain.connect(shelf).connect(this.master);
       this.waterEffects = ctx.createGain();
-      this.waterEffects.connect(this.waterGain);
+      const splashFilter = ctx.createBiquadFilter();
+      splashFilter.type = 'lowpass';
+      splashFilter.frequency.value = 1650;
+      splashFilter.Q.value = .55;
+      this.waterEffects.connect(splashFilter).connect(this.waterGain);
       this.shore = ctx.createGain();
-      this.shore.gain.value = 0.65;
+      this.shore.gain.value = 0;
       this.ambience = ctx.createGain();
       const riverLevel = ctx.createGain();
       riverLevel.gain.value = .76;
-      this.shore.connect(this.ambience).connect(riverLevel).connect(this.waterGain);
+      this.shore.connect(this.ambience).connect(riverLevel).connect(filter).connect(this.waterGain);
       this.dialogue = ctx.createGain();
       this.dialogue.gain.value = 0.46;
       this.dialogue.connect(this.master);
@@ -243,16 +247,21 @@ export class Soundscape {
     const now = this.ctx.currentTime;
     if (sheltered !== this.sheltered) {
       this.sheltered = sheltered;
-      this.riverFilter.frequency.setTargetAtTime(sheltered ? 520 : 1650, now, .20);
       this.softenWorld.frequency.setTargetAtTime(sheltered ? 880 : 3800, now, .075);
       this.exteriorLeak.gain.setTargetAtTime(sheltered ? .19 : 1, now, .095);
       this.music.setShelter(sheltered);
       if (sheltered) this.stopWorldBark();
     }
     const shoreLevel = sheltered ? .095 : .06 + .94 * Math.exp(-Math.max(0, distance) / 7);
-    if (Math.abs((this.shoreLevel ?? -1) - shoreLevel) < .012) return;
-    this.shoreLevel = shoreLevel;
-    this.shore.gain.setTargetAtTime(shoreLevel, now, .26);
+    const cutoff = sheltered ? 520 : 700 + 950 * shoreLevel;
+    if (Math.abs((this.shoreLevel ?? -1) - shoreLevel) >= .012) {
+      this.shoreLevel = shoreLevel;
+      this.shore.gain.setTargetAtTime(shoreLevel, now, .26);
+    }
+    if (Math.abs((this.riverCutoff ?? 0) - cutoff) >= 15) {
+      this.riverCutoff = cutoff;
+      this.riverFilter.frequency.setTargetAtTime(cutoff, now, .26);
+    }
   }
   sync() {
     if (!this.ctx) return;
@@ -471,7 +480,7 @@ export class Soundscape {
   }
   get worldAudio() {
     return { ...this.music?.state, cues: this.localCues, barks: this.localVoiceStarts,
-      sheltered: this.sheltered, shoreLevel: this.shoreLevel, footsteps: this.localFootsteps,
+      sheltered: this.sheltered, shoreLevel: this.shoreLevel, riverCutoff: this.riverCutoff, footsteps: this.localFootsteps,
       marketContacts: this.marketContacts, focus: this.audioFocus };
   }
   worldAudible(distance, range) {
