@@ -1015,6 +1015,7 @@ async function checkCrossingRepairSupplies() {
       } else {
         assert.equal(await page.locator('#target-detail').textContent(), 'Bring 1 braided rope.');
         assert.equal(await repair.isDisabled(), true);
+        await page.locator('#nearby-action').waitFor({ state: 'hidden' });
         await page.keyboard.press('f');
         await page.locator('#status').filter({ hasText: 'Bring 1 braided rope.' }).waitFor();
         assert.equal(await page.evaluate(() => tervainQA.state.planned), 0);

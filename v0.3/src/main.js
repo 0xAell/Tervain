@@ -815,7 +815,7 @@ function refreshNearby(now, force = false) {
     nextNearby = now + 85;
   }
   const info = nearby && targetInfo(selected);
-  const shown = state.heldResident < 0 && info?.action && !info.disabled ? null : nearby?.info;
+  const shown = state.heldResident < 0 && info?.action ? null : nearby?.info;
   const signature = shown ? `${nearby.key}|${shown.action}|${shown.name}` : '';
   if (signature !== nearbySignature) {
     nearbySignature = signature;
@@ -862,7 +862,8 @@ function interact() {
   }
   const info = targetInfo(selected);
   if (info?.action && !info.disabled) useTarget(selected, info);
-  else if (!interactNearby() && info?.disabled && info.detail) message(info.detail, 'hint');
+  else if (info?.disabled && info.detail) message(info.detail, 'hint');
+  else interactNearby();
 }
 function useTarget(hit, info) {
   if (pointer) {
