@@ -72,6 +72,8 @@ export function villagerReply(actor, life, state = {}) {
       if (actor.carry === 'herbs') return 'Picked before the sun boiled the dew off. Two bundles for Nella, and one kept back for whoever can’t pay.';
       return 'The bank plots look wild, I know, but every tuft earns its dirt. Mix river herbs with Siva’s cloth if the road cuts you.';
     case 'wayfarer':
+      if (life?.ruthLoafFromTraveler && !/sleeping/i.test(actor.activity))
+        return 'Thank you for the loaf. I can stay by the fire and finish this basket now.';
       if (/sleeping/i.test(actor.activity)) return 'Mmm… keep the fire banked, will you? River damp gets right through a blanket.';
       if (actor.condition === 'Relieved') return 'Merrit’s loaf was still warm in the cloth. Doesn’t fix the roof the flood took, but it gets a body through the afternoon.';
       if (actor.condition === 'Hungry') return 'I came away without a loaf. I’ll mend two baskets by the fire and try again tomorrow.';

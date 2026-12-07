@@ -9,14 +9,14 @@ namespace Tervain;
 
 public sealed record SavedLivingEvent(int Minute, string Kind, string Actor, string Good, int Quantity, string Text);
 public sealed record SavedMarketHandoff(int Minute, int Quantity);
-public sealed record SavedLivingVale(int ThroughMinute, int Grain, int[] Stock, int[] Purses, SavedLivingEvent[] Events, int CrossingDay = -1, int Fuel = 3, int PendingHunterDelivery = -1, SavedMarketHandoff[] PendingDeliveries = null, SavedMarketHandoff[] PendingHandoffs = null, int ComplaintWatchDay = -1);
+public sealed record SavedLivingVale(int ThroughMinute, int Grain, int[] Stock, int[] Purses, SavedLivingEvent[] Events, int CrossingDay = -1, int Fuel = 3, int PendingHunterDelivery = -1, SavedMarketHandoff[] PendingDeliveries = null, SavedMarketHandoff[] PendingHandoffs = null, int ComplaintWatchDay = -1, int RuthPlayerLoafMinute = -1);
 
 internal sealed record ValeLivingActor(string Id, string Name, string People, string Role, string Home, string Background,
     string Condition, string Activity, string Carry, int CarryCount, float X, float Z, float Yaw, bool Moving, bool Visible, string SupportStage = null);
 internal sealed record ValeLivingGood(string Id, string Name, int Stock, bool CanBarter, string Barter, string Block, string Use, int InPack, bool LastInStock);
 internal sealed record ValeLivingEvent(double Hour, string Kind, string Actor, string Good, int Quantity, string Text);
 internal sealed record ValeLivingView(double Hours, int Day, double Hour, bool MarketOpen, float MarketX, float MarketZ,
-    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "", bool VendorAtCounter = true);
+    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "", bool VendorAtCounter = true, bool RuthLoafFromTraveler = false);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ValeLivingView))]
@@ -265,7 +265,7 @@ public sealed partial class Journey
     readonly List<SavedMarketHandoff> pendingHandoffs = [];
     int livingThrough = -1, livingGrain, livingFuel, livingPathStamp = -1, livingCrossingDay = -1;
     bool livingPathBuilt;
-    int complaintWatchDay = -1;
+    int complaintWatchDay = -1, ruthPlayerLoafMinute = -1;
 
     static bool StallIsOpen(int minute) => minute is >= MarketOpening and < MarketClosing;
     int LivingMinute => (int)Math.Floor(ResidentTimeHours * 60);
@@ -293,7 +293,7 @@ public sealed partial class Journey
     SavedLivingVale CaptureLivingVale()
     {
         AdvanceLivingVale();
-        return new(livingThrough, livingGrain, (int[])livingStock.Clone(), (int[])livingPurses.Clone(), livingEvents.ToArray(), livingCrossingDay, livingFuel, PendingHandoffs: pendingHandoffs.ToArray(), ComplaintWatchDay: complaintWatchDay);
+        return new(livingThrough, livingGrain, (int[])livingStock.Clone(), (int[])livingPurses.Clone(), livingEvents.ToArray(), livingCrossingDay, livingFuel, PendingHandoffs: pendingHandoffs.ToArray(), ComplaintWatchDay: complaintWatchDay, RuthPlayerLoafMinute: ruthPlayerLoafMinute);
     }
 
     void LoadLivingVale(SavedLivingVale saved)
@@ -312,6 +312,8 @@ public sealed partial class Journey
         livingGrain = Math.Clamp(saved.Grain, 0, StockLimit);
         livingFuel = Math.Clamp(saved.Fuel, 0, StockLimit);
         livingCrossingDay = Math.Clamp(saved.CrossingDay, -1, LivingMinute / MinutesPerDay);
+        if (saved.RuthPlayerLoafMinute is >= 0 && saved.RuthPlayerLoafMinute <= livingThrough)
+            ruthPlayerLoafMinute = saved.RuthPlayerLoafMinute;
         for (int i = 0; i < saved.Stock.Length; i++) livingStock[i] = Math.Clamp(saved.Stock[i], 0, StockLimit);
         for (int i = 0; i < saved.Purses.Length; i++) livingPurses[i] = Math.Clamp(saved.Purses[i], 0, 999);
         livingEvents.AddRange((saved.Events ?? []).Where(action => action is { Minute: >= 0, Quantity: > 0, Text.Length: <= 200 }
@@ -647,6 +649,26 @@ public sealed partial class Journey
 
     bool NearLivingMarket => !IsIndoors && Vale.InReach(Player, LivingMarket, 1.72f, Built, Blocks);
 
+    bool RuthReceivedPlayerLoaf(int day) =>
+        ruthPlayerLoafMinute >= 0 && ruthPlayerLoafMinute / MinutesPerDay == day;
+
+    internal bool OfferRuthLoaf()
+    {
+        if (IsIndoors || CombatLocked || HeldResidentSite >= 0 || Count(Item.Bread) == 0) return false;
+        AdvanceLivingVale();
+        PrepareLivingRoutes();
+        int day = LivingMinute / MinutesPerDay;
+        int minute = LivingMinute % MinutesPerDay;
+        if (minute is < RuthLeavesStall or >= 20 * 60 || CommonLoafReserved(day)) return false;
+        var ruth = LivingActor(Local.Wayfarer, day, ResidentTimeHours * 60 % MinutesPerDay);
+        if (!ruth.Visible || ruth.Condition != "Hungry" || !CanTalkToNeighbor(new(ruth.X, ruth.Z))) return false;
+        Add(Item.Bread, -1);
+        ruthPlayerLoafMinute = LivingMinute;
+        AddMarketEvent(LivingMinute, "player-gift", Local.Wayfarer, "bread", 1, "Ruth accepts an oat loaf from the traveler.");
+        Changed();
+        return true;
+    }
+
     int BarterTimber(int index) => LivingGoods[index].Timber + (livingStock[index] == 1 ? 1 : 0);
 
     string MarketTradeRestriction => HasOpenViolenceComplaint
@@ -888,6 +910,9 @@ public sealed partial class Journey
             if (LastCarry(local, "rabbit", "purchase", day) > 0) carry = "rabbit";
             else carry = LastCarry(local, "cloth", "delivery", day) > 0 ? "" : "cloth";
         }
+        bool gifted = local == Local.Wayfarer && RuthReceivedPlayerLoaf(day);
+        bool carryingPlayerLoaf = gifted && LivingMinute - ruthPlayerLoafMinute < 18;
+        if (carryingPlayerLoaf) carry = "bread";
         int count = local switch
         {
             _ when waiting + missed > 0 => waiting + missed,
@@ -895,6 +920,7 @@ public sealed partial class Journey
             Local.Baker when stop.Carry == "bread" => LastCarry(local, "bread", "bake", day),
             Local.Herbalist when stop.Carry == "herbs" => 1 + DayChoice(day, 13, 3),
             Local.Pilgrim or Local.Child when stop.Carry == "bread" => LastCarry(local, "bread", "purchase", day),
+            Local.Wayfarer when carryingPlayerLoaf => 1,
             Local.Wayfarer when stop.Carry == "bread" => LastCarry(local, "bread", "gift", day),
             Local.Weaver when carry == "rabbit" => LastCarry(local, "rabbit", "purchase", day),
             Local.Weaver when carry == "cloth" => 1,
@@ -907,7 +933,7 @@ public sealed partial class Journey
         };
         string condition = local switch
         {
-            Local.Wayfarer when LastCarry(local, "bread", "gift", day) > 0 => "Relieved",
+            Local.Wayfarer when gifted || LastCarry(local, "bread", "gift", day) > 0 => "Relieved",
             Local.Pilgrim when livingEvents.Any(action => action.Kind == "fraud" && action.Minute / MinutesPerDay == day) => "Troubled",
             Local.Hunter when HunterCatch(day) == 0 => "Empty-handed",
             Local.Priest when stops == PriestAfterLoss && minute >= 11 * 60 + 37 => "In mourning",
@@ -915,7 +941,7 @@ public sealed partial class Journey
             Local.Weaver when DayChoice(day, 27, 7) == 0 => "Aching hands",
             Local.Herbalist when HerbalistHasFever(day) => "Feverish",
             Local.Baker when livingFuel == 0 => "Out of oven fuel",
-            Local.Wayfarer when minute > 13 * 60 + 25 => "Hungry",
+            Local.Wayfarer when minute is >= RuthLeavesStall and < 20 * 60 && !CommonLoafReserved(day) => "Hungry",
             _ => person.Condition,
         };
         string activity = local switch
@@ -965,7 +991,7 @@ public sealed partial class Journey
                     Count(good.PackItem), livingStock[i] == 1);
             }).ToArray(),
             livingEvents.Select(action => new ValeLivingEvent(action.Minute / 60d, action.Kind, action.Actor, action.Good, action.Quantity, action.Text)).ToArray(),
-            livingFuel, livingGrain, CommonLoafReserved(day), CurrentAllyView(), MarketTradeRestriction, MarketOpening, MarketClosing, OvenWaterSupply, AtMarketCounter(Local.Trader)),
+            livingFuel, livingGrain, CommonLoafReserved(day), CurrentAllyView(), MarketTradeRestriction, MarketOpening, MarketClosing, OvenWaterSupply, AtMarketCounter(Local.Trader), RuthReceivedPlayerLoaf(day)),
             LivingValeDisplayContext.Default.ValeLivingView);
     }
 }

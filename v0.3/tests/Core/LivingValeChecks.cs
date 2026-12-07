@@ -384,6 +384,29 @@ internal static class LivingValeChecks
             evening.Timber == afterPurchases.Timber,
             "after closing, a rejected barter spends no timber and does not heal the player");
 
+        var missedMeal = Snapshot(At(14.4));
+        missedMeal = missedMeal with
+        {
+            World = new SavedWorld([new("bread", 2)], [], []),
+            LivingVale = missedMeal.LivingVale with
+            {
+                Events = missedMeal.LivingVale.Events.Where(action => !action.Kind.StartsWith("gift")).ToArray(),
+            },
+        };
+        var donor = Restore(missedMeal);
+        var hungry = Actor(Read(donor), "wayfarer");
+        check(hungry.Condition == "Hungry" && !donor.OfferRuthLoaf(),
+            "an offer from across the village cannot take food from the pack");
+        donor = Restore(missedMeal with { X = hungry.X, Z = hungry.Z });
+        int stockBefore = Good(Read(donor), "bread").Stock;
+        check(donor.OfferRuthLoaf() && !donor.OfferRuthLoaf() &&
+            Actor(Read(donor), "wayfarer") is { Condition: "Relieved", Carry: "bread", CarryCount: 1 } &&
+            Good(Read(donor), "bread") is { InPack: 1 } remaining && remaining.Stock == stockBefore,
+            "Ruth accepts one carried loaf, holds it in the world, and leaves Nella’s stock alone");
+        var meal = Read(Advance(donor, 14.8));
+        check(meal.RuthLoafFromTraveler && Actor(meal, "wayfarer") is { Condition: "Relieved", CarryCount: 0 } &&
+            meal.Events.Count(e => e.Kind == "player-gift" && e.Actor == "wayfarer") == 1,
+            "after reload Ruth eats the offered loaf and stays relieved for the day");
         var late = At(48 + 20.5, market: true, bell: true);
         var theft = Read(late);
         var watch = Read(Advance(late, 72 + 7.6));

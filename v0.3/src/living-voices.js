@@ -22,6 +22,7 @@ function contextualCue(actor, life) {
     case 'trader':
       return life?.tradeRestriction ? 'trade-held' : life?.marketOpen && life.vendorAtCounter === false ? 'setting-up' : null;
     case 'wayfarer':
+      if (life?.ruthLoafFromTraveler) return 'traveler-loaf';
       return actor.condition === 'Relieved' ? 'loaf-received' : actor.condition === 'Hungry' ? 'loaf-missed' : null;
     case 'guard':
       if (life?.tradeRestriction) return 'complaint-open';

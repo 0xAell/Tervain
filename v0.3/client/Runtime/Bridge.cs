@@ -91,6 +91,7 @@ public static partial class Bridge
         game.LivingStep(new((float)x, (float)z), new((float)toX, (float)toZ));
     [JSExport] public static double[] LivingDetour(double x, double z, double toX, double toZ) =>
         game.LivingDetour(new((float)x, (float)z), new((float)toX, (float)toZ));
+    [JSExport] public static bool OfferRuthLoaf() => game.OfferRuthLoaf();
     [JSExport] public static bool Barter(string good) => game.BarterLivingVale(good);
     [JSExport] public static bool UseProvision(string item) => game.UseProvision(item);
     [JSExport] public static void GuideWestbankRecord() => game.GuideWestbankRecord();

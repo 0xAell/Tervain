@@ -364,6 +364,14 @@ function sayLiving(person, now, subtitle = false, event) {
     state.room < 0 && person.group.visible ? worldSoundAt(person.group.position) : null, { prompted: subtitle });
 }
 
+function greetNeighbor(person, now, offerLoaf = false) {
+  if (offerLoaf && core.OfferRuthLoaf()) {
+    refreshLiving(true);
+    sound.cue('store');
+  }
+  sayLiving(person, now, true);
+}
+
 function refreshLiving(force = false, fresh = false) {
   const now = performance.now();
   if (!force && now < lifePollAt) return;
@@ -471,7 +479,7 @@ function updateLifeAudio(now) {
       if (core.CanTalkToNeighbor(x, z)) {
         pendingListener = undefined;
         core.CancelAction();
-        sayLiving(person, now, true);
+        greetNeighbor(person, now, approach.offerLoaf);
       } else if (now >= approach.retryAt && (state.planned === 0 || Math.hypot(x - approach.x, z - approach.z) > .75)) {
         approach.retryAt = now + 350;
         if (core.ApproachNeighbor(x, z, true)) Object.assign(approach, { x, z });
@@ -753,6 +761,11 @@ function targetInfo(hit) {
     if (actor.id === 'trader' && life?.marketOpen && life.vendorAtCounter) {
       return { name: actor.name, detail: `${actor.role} · ${actor.activity}`, action: 'Trade', tone: 'storage', icon: 'inventory' };
     }
+    if (actor.id === 'wayfarer' && actor.condition === 'Hungry' &&
+        world?.inventory.some(item => item.id === 'bread' && item.count > 0)) {
+      return { name: actor.name, detail: 'Ruth missed the common loaf today.', action: 'Offer an oat loaf',
+        tone: 'conversation', icon: 'talk', offerLoaf: true };
+    }
     return { name: actor.name, detail: `${actor.role} · ${actor.activity}`, action: 'Talk', tone: 'conversation', icon: 'talk' };
   }
   if (hit?.guard && town?.campaign?.sentinelReleased) return null;
@@ -927,9 +940,9 @@ function useTarget(hit, info) {
     if (core.CanTalkToNeighbor(x, z)) {
       pendingListener = undefined;
       core.CancelAction();
-      sayLiving(person, performance.now(), true);
+      greetNeighbor(person, performance.now(), info?.offerLoaf);
     } else if (core.ApproachNeighbor(x, z, false)) {
-      pendingListener = { id: hit.livingId, x, z, retryAt: performance.now() + 350 };
+      pendingListener = { id: hit.livingId, x, z, offerLoaf: info?.offerLoaf, retryAt: performance.now() + 350 };
     } else {
       message("There’s no clear way to " + person.actor.name + " from here.", 'hint');
     }
