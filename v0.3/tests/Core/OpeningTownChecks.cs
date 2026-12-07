@@ -85,6 +85,16 @@ internal static class OpeningTownChecks
             new SavedWorld([new("wood", 1), new("stone", 1)], [], [])));
         check(Town(rushRoute).Objective is { Site: 1 } rushLead && rushLead.Detail.Contains("south bank"),
             "a traveler without enough chocks is sent straight to the rushes");
+        var diverted = Snapshot(rushRoute);
+        int markedId = Town(diverted).Objective.NodeId.Value;
+        var markedBed = ValeScenery.NodeCells[markedId - 1].Center();
+        diverted.SetFreightFootprint(markedBed, 0, true);
+        diverted.Visit(1);
+        int alternate = Town(diverted).Objective.NodeId.Value;
+        check(alternate != markedId && diverted.Planned > 0,
+            "when a delivery cart blocks the marked rush bed the objective finds another path and updates its marker");
+        WaitForWork(diverted);
+        check(diverted.Rush == 1, "the alternate rush bed supplies the same crossing objective");
         Visit(rushRoute, 1);
         var craftLead = Town(rushRoute).Objective;
         var beforeCraft = rushRoute.Player;

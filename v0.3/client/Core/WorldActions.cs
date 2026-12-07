@@ -300,12 +300,49 @@ public sealed partial class Journey
             Vale.InReach(Player, Vale.Sites[2].At, Vale.Sites[2].Reach + .02f, Built, Blocks)) ||
         structures.Any(s => !s.Project && s.Recipe.Id == "workbench" && CanUse(s));
 
-    Gathering OpeningGatherSource(int site)
+    int openingGatherNode;
+
+    IEnumerable<Gathering> OpeningGatherSources(int site)
     {
         var output = site == 0 ? Item.Wood : Item.Reeds;
         var landmark = Vale.Sites[site].At;
         return gathering.Where(node => node.Output == output && node.At.X < 0 && node.Remaining > 0)
-            .MinBy(node => Vector2.DistanceSquared(node.At, landmark));
+            .OrderBy(node => node.Id != openingGatherNode)
+            .ThenBy(node => Vector2.DistanceSquared(node.At, landmark));
+    }
+
+    Gathering OpeningGatherSource(int site) => OpeningGatherSources(site).FirstOrDefault();
+
+    void VisitOpeningResource(int site)
+    {
+        var sources = OpeningGatherSources(site).ToArray();
+        if (sources.Length == 0)
+        {
+            Say("hint", site == 0 ? "The west-bank timber sources are depleted."
+                : "The west-bank rushes need time to regrow.");
+            return;
+        }
+        if (GatherBlock(sources[0], sources[0].Work) is string block)
+        {
+            Say("hint", block);
+            return;
+        }
+        foreach (var source in sources)
+        {
+            if (FreightAt(source.At)) continue;
+            var target = source.Work;
+            if (activeWork == target || arrivalAction == target) return;
+            if (Vale.InReach(Player, source.At, source.Reach, Built, TravelBlocks))
+            {
+                Cancel();
+                Begin(target);
+            }
+            else if (!RouteTo(target, nav.Approach(Player, source.At, source.Reach, Built, TravelBlocks))) continue;
+            if (sources[0].Id != source.Id) WorldRevision++;
+            openingGatherNode = source.Id;
+            return;
+        }
+        Say("hint", "No route to the west-bank supplies. Move to open ground and try again.");
     }
 
     public void VisitNode(int id)

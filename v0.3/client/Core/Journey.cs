@@ -197,10 +197,7 @@ public sealed partial class Journey
         }
         if (i is 0 or 1)
         {
-            var source = OpeningGatherSource(i);
-            if (source != null) VisitNode(source.Id);
-            else Say("hint", i == 0 ? "The west-bank timber sources are depleted."
-                : "The west-bank rushes need time to regrow.");
+            VisitOpeningResource(i);
             return;
         }
         var s = Vale.Sites[i];

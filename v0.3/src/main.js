@@ -1129,7 +1129,7 @@ el('objective').onclick = () => {
       el('world').focus({ preventScroll: true });
     } else if (Number.isInteger(objective?.nodeId)) {
       if (state.room >= 0) core.UseRoomAction(0);
-      else core.VisitNode(objective.nodeId);
+      else core.Visit(site);
       el('world').focus({ preventScroll: true });
     } else if (Number.isInteger(objective?.doorId)) {
       if (state.room >= 0) core.UseRoomAction(0);
