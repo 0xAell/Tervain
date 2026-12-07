@@ -573,9 +573,9 @@ function refreshHud() {
   if (sig !== lastHud) {
     el('objective-text').textContent = title;
     const control = el('objective');
-    const handCraft = objective?.handCraft;
+    const handCraft = objective?.craftRecipe;
     control.dataset.actionTone = handCraft ? 'craft' : 'movement';
-    control.title = handCraft ? 'Open crafting in your pack' : 'Walk to this objective';
+    control.title = handCraft ? 'Braid rope where you stand' : 'Walk to this objective';
     control.querySelector('img').src = `${import.meta.env.BASE_URL}icons/${handCraft ? 'craft' : 'objective'}.png`;
     control.disabled = site < 0;
     control.parentElement.hidden = site < 0;
@@ -1105,9 +1105,9 @@ el('objective').onclick = () => {
     closeDialogue();
     campaignPanel.close();
     clearTarget();
-    if (objective?.handCraft) {
-      core.CancelAction();
-      openWorkplace();
+    if (objective?.craftRecipe) {
+      core.Craft(objective.craftRecipe);
+      el('world').focus({ preventScroll: true });
     } else if (trackedJob === 'westbank-justice') {
       if (state.room >= 0) message('Leave shelter to reach the Westbank notice board.', 'hint');
       else {
@@ -1614,7 +1614,7 @@ function frame(now) {
     }
   }
   const objective = trackedObjective(town, trackedJob);
-  const guidanceSite = objective?.handCraft ? -1 : objective?.site ?? state.objective;
+  const guidanceSite = objective?.craftRecipe ? -1 : objective?.site ?? state.objective;
   if (!paused) {
     const visibleState = guidanceSite !== state.objective ? { ...state, objective: guidanceSite } : state;
     const landed = view.frame(visibleState, dt, playing, encounter, life);

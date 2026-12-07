@@ -86,10 +86,14 @@ internal static class OpeningTownChecks
         check(Town(rushRoute).Objective is { Site: 1 } rushLead && rushLead.Detail.Contains("south bank"),
             "a traveler without enough chocks is sent straight to the rushes");
         Visit(rushRoute, 1);
-        Visit(rushRoute, 2);
-        check(rushRoute.Rope && Town(Snapshot(rushRoute)).Objective is { Site: 3 } bridge &&
+        var craftLead = Town(rushRoute).Objective;
+        var beforeCraft = rushRoute.Player;
+        check(craftLead is { Site: 2, CraftRecipe: "rope" }, "the rope objective offers handcrafting at the rush bed");
+        rushRoute.Craft(craftLead.CraftRecipe);
+        WaitForWork(rushRoute);
+        check(rushRoute.Player == beforeCraft && rushRoute.Rope && Town(Snapshot(rushRoute)).Objective is { Site: 3 } bridge &&
             bridge.Detail.Contains("You have the timber and rope"),
-            "the rushes and bench route updates the repair directions and survives reload");
+            "the rushes and handcraft route updates the repair directions and survives reload");
         game.HarvestNode(3);
         WaitForWork(game);
         int stone = Items(game, "stone");

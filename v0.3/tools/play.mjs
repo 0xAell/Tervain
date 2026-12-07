@@ -1071,7 +1071,7 @@ async function checkPaidCraftResume() {
     await page.goto(base.href);
     await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
     await page.locator('#pause').click();
-    await page.locator('#journal').filter({ hasText: 'Resume rope work at the bench' }).waitFor();
+    await page.locator('#journal').filter({ hasText: 'Resume braiding rope' }).waitFor();
     assert.match(await page.locator('#journal-crossing-supplies').textContent(), /Timber 1\/1 · Braided rope 0\/1/);
     await page.locator('#resume').click();
     await page.locator('#pack-toggle').click();

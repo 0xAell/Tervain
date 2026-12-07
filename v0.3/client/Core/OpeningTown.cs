@@ -8,7 +8,7 @@ namespace Tervain;
 public sealed record SavedOpeningTown(bool Briefed = false, bool DispatchRecovered = false,
     bool DispatchReturned = false, bool LandingLit = false, bool WagonFreed = false, bool WaystationReached = false, int WagonGrainDay = -1, int WagonGrainUnloadedDay = -1);
 
-internal sealed record TownObjectiveView(int Site, string Title, string Detail, TownSupplyView[] CrossingSupplies = null, bool HandCraft = false);
+internal sealed record TownObjectiveView(int Site, string Title, string Detail, TownSupplyView[] CrossingSupplies = null, string CraftRecipe = null);
 internal sealed record TownSupplyView(string Name, int InPack, int Required);
 internal sealed record TownJobView(string Id, string Title, string Detail, int Site, string Status,
     bool Expedition = false, TownSupplyView Supply = null);
@@ -133,11 +133,8 @@ public sealed partial class Journey
             0 => "Recover one sound timber from the stormfall behind Torren’s cottage.",
             1 when town.WagonFreed => "Cut rushes along the south bank and braid them into another rope.",
             1 => "Cut rushes along the south bank for a rope. If you find two stones, you can free the wagon and earn a spare instead.",
-            2 when !PublicBenchOpen => FerryRopeJobExists
-                ? "The ferrymen’s bench is closed. Open Craft in your pack to resume the rope work you already paid for."
-                : "The ferrymen’s bench is closed. Open Craft in your pack to braid rushes by hand, or help the stalled carters for their spare rope.",
-            2 when FerryRopeJobExists => "Return to the ferryman’s bench to pick up the rope work you already paid for.",
-            2 => "Take the cut rushes to the ferryman’s bench and braid them into rope.",
+            2 when FerryRopeJobExists => "Finish the rope work you already paid for. You can braid it wherever you stand.",
+            2 => "Braid one bundle of rushes into rope for the crossing. You can work wherever you stand.",
             WagonSite => "You have both stones. Chock the wagon wheel and use the carters’ spare rope to lash the crossing.",
             3 => "You have the timber and rope. Take them to the posts on the west bank to lash the crossing.",
             4 when AwaitingCoda => BellNightView().Detail,
@@ -147,7 +144,7 @@ public sealed partial class Journey
             WaystationSite => TownSiteDetail(WaystationSite),
             _ => site >= IntakeSite ? CampaignSiteDetail(site) : "The Assembly’s decision is recorded in the Waykeepers’ ledger.",
         }, !Built && site != NoticeSite ?
-            [new("Timber", Math.Min(Timber, 1), 1), new("Braided rope", Rope ? 1 : 0, 1)] : null, site == 2 && !PublicBenchOpen);
+            [new("Timber", Math.Min(Timber, 1), 1), new("Braided rope", Rope ? 1 : 0, 1)] : null, site == 2 ? "rope" : null);
         TownJobView[] jobs =
         [
             new("lost-dispatch", "Watermarked dispatch", town.DispatchReturned ? "The recovered dispatch is on dry ground for the runner." :

@@ -73,7 +73,7 @@ static class WorldChecks
         closedBench.Visit(2);
         check(closedBench.Planned == 0 && closedBench.Work < 0 && !closedBench.Rope &&
             closedBench.ReadNotice().Contains("withholding their tools") &&
-            JsonSerializer.Deserialize(closedBench.ReadTown(), TownDisplayContext.Default.TownView).Objective.HandCraft,
+            JsonSerializer.Deserialize(closedBench.ReadTown(), TownDisplayContext.Default.TownView).Objective.CraftRecipe == "rope",
             "a filed complaint closes the public bench during the crossing and redirects rope work to the pack");
         check(closedBench.ResidentCrossingAdvice(5).Contains("twist those rushes by hand") &&
             closedBench.ResidentCrossingAdvice(6).Contains("spare rope"),
