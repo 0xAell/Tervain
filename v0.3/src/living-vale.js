@@ -679,6 +679,16 @@ export class LivingCast {
     entry.barkTime = Math.max(entry.barkTime ?? 0, Math.min(3.2, duration));
   }
 
+  exchange(speakerId, listenerId, duration) {
+    const speaker = this.people.get(speakerId);
+    const listener = this.people.get(listenerId);
+    if (!speaker || !listener) return;
+    speaker.exchangePartner = listener;
+    listener.exchangePartner = speaker;
+    speaker.exchangeLookTime = listener.exchangeLookTime = duration;
+    speaker.barkTime = Math.max(speaker.barkTime ?? 0, 2.2);
+  }
+
   update(visit, reset = false) {
     const seen = new Set();
     const timeJump = this.lastHours !== undefined && Math.abs(visit.hours - this.lastHours) > .20;
@@ -747,6 +757,8 @@ export class LivingCast {
         entry.blockedPath = entry.noRoute = entry.walking = entry.settled = false;
         entry.strideDistance = entry.barkTime = entry.talkHold = entry.passHold = entry.sepCooldown = entry.stallTime = 0;
         entry.replan = 0;
+        entry.exchangePartner = null;
+        entry.exchangeLookTime = 0;
         entry.needsPlacement = true;
         if (entry.freight) {
           entry.freight.trail.length = 0;
@@ -831,10 +843,17 @@ export class LivingCast {
       const speed = dt > 0 ? displacement / dt : 0;
       const traveling = entry.walking = direction !== null && speed > .02;
       const { resting, working } = entry;
+      entry.exchangeLookTime = Math.max(0, (entry.exchangeLookTime ?? 0) - dt);
+      const partner = entry.exchangePartner;
+      if (entry.exchangeLookTime === 0 || !partner?.group.visible || actor.moving || partner.actor.moving)
+        entry.exchangePartner = null;
       let yaw = shooting ? group.userData.shotYaw : traveling ? direction : actor.yaw;
       if (!shooting && !traveling && !resting) {
         if (entry.talkHold > 0) {
           const look = entry.talkTarget ?? state;
+          yaw = Math.atan2(look.x - pos.x, look.z - pos.z);
+        } else if (entry.exchangePartner) {
+          const look = entry.exchangePartner.position;
           yaw = Math.atan2(look.x - pos.x, look.z - pos.z);
         } else if (actor.id === 'trader' && this.marketOpen && Math.hypot(state.x - pos.x, state.z - pos.z) < 2.6) {
           // Nella glances warmly toward a traveler browsing her stall.

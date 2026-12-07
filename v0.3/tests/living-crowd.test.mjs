@@ -240,3 +240,25 @@ test('a delivery joins the visible shelf stock only when its prop lands', () => 
   stall.setStock(goods, false, crowd.transfers);
   assert.equal(visibleProps(), before + 2);
 });
+
+test('neighbors turn toward their conversation partner without pinning their schedules', () => {
+  const crowd = cast();
+  const trader = villager('trader', 0, 0, false);
+  const shopper = villager('wayfarer', 0, -2.25, false);
+  const traveler = { ...player, x: 2, z: 0 };
+  const visit = { hours: 13.4, marketOpen: true, actors: [trader, shopper] };
+  crowd.update(visit);
+  crowd.frame(1 / 60, traveler);
+  const nella = crowd.people.get('trader'), ruth = crowd.people.get('wayfarer');
+  crowd.exchange('wayfarer', 'trader', 4.1);
+  for (let frame = 0; frame < 40; frame++) crowd.frame(1 / 60, traveler);
+  assert.ok(Math.cos(nella.group.rotation.y) < -.9, 'Nella faces Ruth ahead of the nearby player');
+  assert.ok(Math.cos(ruth.group.rotation.y) > .9);
+  assert.equal(nella.barkTime, 0);
+  assert.ok(ruth.barkTime > 0);
+
+  crowd.update({ ...visit, hours: 13.41, actors: [trader, { ...shopper, x: -3, moving: true }] });
+  for (let frame = 0; frame < 40; frame++) crowd.frame(1 / 60, traveler);
+  assert.equal(nella.exchangePartner, null);
+  assert.ok(ruth.position.x < -.5, 'Ruth can leave when her schedule asks her to move on');
+});

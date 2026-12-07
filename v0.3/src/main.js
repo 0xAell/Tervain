@@ -460,7 +460,7 @@ function updateLifeAudio(now) {
     const stillTalking = first?.group.visible && second?.group.visible && !first.walking && !second.walking &&
       neighborsCanTalk(first, second) && worldSoundAt(second.position).distance < 11;
     if (stillTalking && !sound.speaking) {
-      second.barkTime = Math.max(second.barkTime ?? 0, 2.2);
+      view.livingCast.exchange(secondId, firstId, 4.2);
       livingBubbles?.show(secondId, name, text, 4200);
     }
   }
@@ -476,8 +476,7 @@ function updateLifeAudio(now) {
         const lines = neighborExchange(a.actor, b.actor, life, state);
         if (!lines) continue;
         const [[first, firstText], [second, secondText]] = lines;
-        const firstEntry = view.livingCast.people.get(first.id);
-        if (firstEntry) firstEntry.barkTime = Math.max(firstEntry.barkTime ?? 0, 2.2);
+        view.livingCast.exchange(first.id, second.id, 4.1);
         livingBubbles.show(first.id, first.name, firstText, 4000);
         pendingExchangeReply = { firstId: first.id, secondId: second.id, name: second.name, text: secondText, at: now + 4100 };
         neighborhoodChats.set(pairKey, now + 95000);
