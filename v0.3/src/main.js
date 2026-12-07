@@ -1977,6 +1977,7 @@ async function open() {
       get failedModels() {
         return models.failures;
       },
+      resourceHeightScale(id) { return view.world.entries.get('node:' + id)?.model.scale.y; },
       get campfireEmbers() { return view.world.embers.count; },
       get roastingVisible() { return !!view.world.roastingSpit?.parent; },
       get workTool() { return view.gatherTool.current; },

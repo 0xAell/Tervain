@@ -138,6 +138,7 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
       detail: resourceDetail(node),
       ...resourceCue(node),
       disabled: !!node.block,
+      previewDetails: node.remaining === 0 && (node.slot === 'rush' || node.slot === 'nettle'),
       ...(node.stage !== 'stump' && { meter: [node.remaining, node.capacity] }),
     };
   }

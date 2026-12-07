@@ -80,6 +80,7 @@ export function hexTerrain(tileData, material, colorAt, radius) {
 }
 
 const scaleBySlot = { pine: 0.65, stone: 0.83, copper: 0.85, rush: 0.74, timber: 0.82, nettle: 1 };
+const isHarvestPlant = ({ slot }) => slot === 'rush' || slot === 'nettle';
 const treeStage = (data) => data.stage ?? (data.remaining > 0 ? 'standing' : 'stump');
 const hitForSlot = { stone: 'stone', copper: 'ore', timber: 'split', rush: 'reeds', nettle: 'herbs' };
 const contactDuration = 0.30;
@@ -427,9 +428,11 @@ export class WorldView {
   drawNode({ model, data, cut, contact }) {
     const scale = scaleBySlot[data.slot] ?? 1;
     const mineral = data.slot === 'stone' || data.slot === 'copper';
-    const left = 1 - cut * (mineral ? 0.37 : 0.65);
-    model.scale.set(scale, scale * left, scale);
-    model.position.y = -cut * 0.035;
+    const plant = isHarvestPlant(data);
+    const left = 1 - cut * (plant ? .90 : mineral ? .37 : .65);
+    const spread = plant ? 1 - cut * .23 : 1;
+    model.scale.set(scale * spread, scale * left, scale * spread);
+    model.position.y = plant ? 0 : -cut * .035;
     const impulse = contact / contactDuration;
     model.rotation.z = Math.sin(12 * (1 - impulse)) * impulse ** 2 * (mineral ? 0.045 : 0.14);
   }
@@ -536,7 +539,8 @@ export class WorldView {
       }
       const reduced = this.reduced.matches;
       entry.contact = reduced ? 0 : Math.max(0, entry.contact - dt);
-      entry.cut += (entry.target - entry.cut) * (1 - Math.exp(-9 * dt));
+      const growing = isHarvestPlant(entry.data) && entry.target < entry.cut;
+      entry.cut += (entry.target - entry.cut) * (1 - Math.exp(-(growing ? 2.8 : 9) * dt));
       if (reduced || Math.abs(entry.cut - entry.target) < 0.008) entry.cut = entry.target;
       if (entry.contact === 0 && entry.cut === entry.target) {
         this.moving.delete(entry);

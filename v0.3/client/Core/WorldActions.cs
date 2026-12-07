@@ -523,7 +523,9 @@ public sealed partial class Journey
     string GatherBlock(Gathering node, WorkTarget target)
     {
         if (node.Work != target || node.Remaining == 0 && !node.HasStump)
-            return "This source is depleted. Check it again later.";
+            return node.Slot is "rush" or "nettle"
+                ? "Cut back to the roots. Give the new shoots time to grow."
+                : "This source is depleted. Check it again later.";
         if (node.NeedsTool && node.Tool is Item tool && Count(tool) == 0) return "Make a stone pickaxe at a workbench to mine this seam.";
         return inventory.RoomFor((int)node.Output) == 0 ? "Make room in your pack first." : null;
     }
