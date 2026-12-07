@@ -30,6 +30,10 @@ const styles = {
   'charm-person': { length: 0.82, impact: 0.08, color: palette.charm },
 };
 
+export function combatContactTime(kind) {
+  return styles[kind]?.impact ?? 0;
+}
+
 function meshMaterial() {
   return new T.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide });
 }
@@ -119,10 +123,13 @@ export class CombatEffects {
     this.last = { kind: event.kind, hit: event.hit, critical: event.critical };
   }
 
-  frame(dt) {
+  frame(dt, contact) {
     for (const fx of this.slots) {
       if (!fx.group.visible) continue;
+      const previousAge = fx.age;
       fx.age += dt;
+      if (fx.hit && fx.kind !== 'cure-wounds' && fx.kind !== 'charm-person' &&
+          previousAge < fx.style.impact && fx.age >= fx.style.impact) contact?.(fx.critical);
       if (fx.age >= fx.style.length) fx.group.visible = false;
       else this.render(fx);
     }

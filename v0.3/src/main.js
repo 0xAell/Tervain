@@ -1,3 +1,4 @@
+import { combatContactTime } from './combat-effects.js';
 import { footSurface } from './foot-surface.js';
 import './action-colors.css';
 import { version } from '../package.json';
@@ -82,7 +83,7 @@ let life, lifePollAt = 0, heardLivingAt = 0, nextLivingStep = 0, nextWildlifeCue
 let lastLivingId, lastLivingClip, pendingListener;
 let nextNeighborChatAt = 0, pendingExchangeReply = null;
 const neighborhoodChats = new Map();
-let hitFlashUntil = 0;
+let hitFlashAt = 0, hitFlashUntil = 0;
 const lastInventoryCounts = new Map();
 const seenLivingEvents = new Set();
 let storyCaptionUntil = 0;
@@ -603,16 +604,21 @@ function refreshCombat({ restored = false } = {}) {
       const targetPos = effect.target === 'player'
         ? { x: state.x, z: state.z }
         : { x: point?.x ?? state.guardX, z: point?.z ?? state.guardZ };
+      const delayMs = view.river.reduced.matches ? 0 : combatContactTime(effect.kind) * 1000;
+      const number = { ...targetPos, delayMs };
       if (effect.kind === 'cure-wounds') {
-        combatNumbers?.spawn({ ...targetPos, text: effect.amount ? `+${effect.amount} HP` : '+HP', tone: 'heal' });
+        combatNumbers?.spawn({ ...number, text: `+${effect.amount ?? 0} HP`, tone: 'heal' });
       } else if (!effect.hit) {
-        combatNumbers?.spawn({ ...targetPos, text: 'MISS', tone: 'miss', durationMs: 900 });
-      } else {
-        const label = effect.critical
-          ? (effect.amount ? `CRIT -${effect.amount}!` : 'CRIT!')
-          : (effect.amount ? `-${effect.amount}` : 'HIT');
-        combatNumbers?.spawn({ ...targetPos, text: label, tone: effect.critical ? 'crit' : 'damage', critical: !!effect.critical });
-        if (effect.target === 'player') hitFlashUntil = performance.now() + 340;
+        const text = { 'sacred-flame': 'EVADED', grapple: 'SLIPPED', escape: 'HELD' }[effect.kind] ?? 'MISS';
+        combatNumbers?.spawn({ ...number, text, tone: 'miss', durationMs: 900 });
+      } else if (Number.isInteger(effect.amount)) {
+        const damage = `−${effect.amount}`;
+        combatNumbers?.spawn({ ...number, text: effect.critical ? `CRIT ${damage}` : damage,
+          tone: effect.critical ? 'crit' : 'damage', critical: effect.critical });
+        if (effect.target === 'player') {
+          hitFlashAt = performance.now() + delayMs;
+          hitFlashUntil = hitFlashAt + 340;
+        }
       }
       const audibleAt = effect.hit ? effect.target : effect.actor;
       const near = audibleAt === 'player';
@@ -1594,7 +1600,7 @@ function frame(now) {
   pickupFeed?.update(now);
   const hud = el('hud');
   if (hud) {
-    const hitFlash = String(playing && now < hitFlashUntil && !view.river.reduced.matches);
+    const hitFlash = String(playing && now >= hitFlashAt && now < hitFlashUntil && !view.river.reduced.matches);
     const lowHealth = String(playing && state.health > 0 && state.health <= 4);
     if (hud.dataset.hitFlash !== hitFlash) hud.dataset.hitFlash = hitFlash;
     if (hud.dataset.lowHealth !== lowHealth) hud.dataset.lowHealth = lowHealth;

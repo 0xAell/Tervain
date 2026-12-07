@@ -71,7 +71,7 @@ export function createCombatNumbers(host) {
     for (const entry of [...items]) remove(entry);
   }
 
-  function spawn({ x, z, lift = 1.65, text, tone = 'damage', critical = false, durationMs = 1150 }) {
+  function spawn({ x, z, lift = 1.65, text, tone = 'damage', critical = false, durationMs = 1150, delayMs = 0 }) {
     if (!text || !Number.isFinite(x) || !Number.isFinite(z)) return;
     if (items.length >= MAX_NUMBERS) remove(items[0]);
     const el = document.createElement('div');
@@ -79,6 +79,7 @@ export function createCombatNumbers(host) {
     el.dataset.tone = tone;
     if (critical) el.dataset.critical = 'true';
     el.textContent = text;
+    el.hidden = delayMs > 0;
     layer.append(el);
     const now = performance.now();
     // Stagger simultaneous numbers slightly so consecutive hits never stack on the exact same pixel.
@@ -89,7 +90,7 @@ export function createCombatNumbers(host) {
       z,
       lift: lift + sameSpot * 0.24,
       offsetX: (sameSpot % 2 === 0 ? 1 : -1) * Math.min(26, sameSpot * 14),
-      startedAt: now,
+      startedAt: now + delayMs,
       durationMs: critical ? Math.max(durationMs, 1350) : durationMs,
     });
   }
@@ -102,6 +103,7 @@ export function createCombatNumbers(host) {
     for (let i = items.length - 1; i >= 0; i--) {
       const entry = items[i];
       const t = (now - entry.startedAt) / entry.durationMs;
+      if (t < 0) continue;
       if (t >= 1) {
         remove(entry);
         continue;

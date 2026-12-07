@@ -42,13 +42,16 @@ test('createCombatNumbers spawns, projects, caps, and expires floating readouts 
     const view = { visibleScreenPoint: (x, z, lift) => [640 + x * 10, 360 - lift * 20] };
 
     numbers.spawn({ x: 1, z: 2, text: '-7', tone: 'damage' });
-    numbers.spawn({ x: 1, z: 2, text: 'CRIT -14!', tone: 'crit', critical: true });
+    numbers.spawn({ x: 1, z: 2, text: 'CRIT -14!', tone: 'crit', critical: true, delayMs: 120 });
     assert.equal(numbers.count, 2);
 
     const now = performance.now();
     numbers.update(now + 100, { visible: true, view, reduced: false });
     assert.equal(host.children[0].hidden, false);
     assert.equal(host.children[0].children.length, 2);
+    assert.equal(host.children[0].children[1].hidden, true);
+    numbers.update(now + 140, { visible: true, view, reduced: false });
+    assert.equal(host.children[0].children[1].hidden, false);
 
     // Cap at 6 concurrent floating numbers.
     for (let i = 0; i < 8; i++) numbers.spawn({ x: i, z: 0, text: `-${i}`, tone: 'damage' });

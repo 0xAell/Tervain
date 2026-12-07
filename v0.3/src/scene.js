@@ -1509,14 +1509,10 @@ export class ValeScene {
         helper.userData.shotTime = .52;
       }
       this.combatEffects.play(effect, origin, foe);
-      if (effect.hit) this.impulse(effect.critical ? 0.18 : 0.09, effect.critical ? 0.06 : 0.032);
       return;
     }
     this.combatEffects.play(effect, effect.actor === 'player' ? player : foe,
       effect.target === 'player' ? player : foe);
-    if (effect.hit && effect.kind !== 'cure-wounds') {
-      this.impulse(effect.critical ? 0.20 : 0.10, effect.critical ? 0.065 : 0.038);
-    }
     if (effect.actor === 'enemy' && opponent !== this.guard) opponent.userData.strikeUntil = this.t + 0.42;
     if (effect.actor === 'player' && ['sacred-flame', 'guiding-bolt', 'cure-wounds'].includes(effect.kind)
       && !this.river.reduced.matches) this.castUntil = this.t + 0.64;
@@ -1823,7 +1819,7 @@ export class ValeScene {
     if (this.hitPause > 0) {
       this.hitPause = Math.max(0, this.hitPause - dt);
     } else {
-      this.combatEffects.frame(dt);
+      this.combatEffects.frame(dt, critical => this.impulse(critical ? .20 : .10, critical ? .065 : .038));
     }
     this.cameraPose(dt, playing, encounter, s.ground);
     this.updateObjectiveMarker(s, playing, encounter);
