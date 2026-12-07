@@ -27,6 +27,9 @@ public sealed partial class Journey
     static readonly Vector2[] RoomStands =
         [new(0, 1.75f), new(-1.48f, -.92f), new(1.55f, -.92f), new(0, .60f), new(2.22f, -.35f)];
 
+    static int DoorExitAction => RoomStands.Length + Vale.Sites.Length;
+    static int RecordExitAction => DoorExitAction + Doorways.Length;
+
     bool RoomOffersAction(int action) => action switch
     {
         LedgerRoomAction => CurrentRoom == WaystationRoom,
@@ -64,6 +67,9 @@ public sealed partial class Journey
 
     public bool VisitDoor(int id)
     {
+        if (IsIndoors && !CombatLocked && HeldResidentSite < 0 && id >= 0 && id < Doorways.Length
+            && id != CurrentRoom && (id == 0 || Built))
+            return ApproachRoomAction(DoorExitAction + id, 0);
         if (!CanUseDoor(id)) return false;
         var door = Doorways[id];
         var target = new WorkTarget(ActionKind.Door, id);
@@ -148,7 +154,9 @@ public sealed partial class Journey
         Player = Vale.NearestStandable(door.Approach, Built, Blocks);
         Facing = 0;
         Changed();
-        if (action >= RoomStands.Length) Visit(action - RoomStands.Length);
+        if (action == RecordExitAction) GuideWestbankRecord();
+        else if (action >= DoorExitAction) VisitDoor(action - DoorExitAction);
+        else if (action >= RoomStands.Length) Visit(action - RoomStands.Length);
     }
 
     const float RoomBody = .16f;

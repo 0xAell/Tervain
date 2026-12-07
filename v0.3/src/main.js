@@ -579,10 +579,11 @@ function refreshHud() {
     const control = el('objective');
     const handCraft = objective?.craftRecipe;
     control.dataset.actionTone = handCraft ? 'craft' : 'movement';
+    const continuesOutside = state.room >= 0 && !handCraft && !(state.room === 2 && site === 10);
     control.title = handCraft ? 'Braid rope where you stand' :
-      objective?.nodeId != null ? (state.room >= 0 ? 'Leave shelter to gather supplies' : 'Walk to the source and harvest') :
-      Number.isInteger(objective?.doorId) && state.room >= 0 ? 'Leave this building' : 'Walk to this objective';
-    control.querySelector('img').src = `${import.meta.env.BASE_URL}icons/${handCraft ? 'craft' : 'objective'}.png`;
+      continuesOutside ? 'Leave this building and continue to the objective' :
+      objective?.nodeId != null ? 'Walk to the source and harvest' : 'Walk to this objective';
+    control.querySelector('img').src = `${import.meta.env.BASE_URL}icons/${handCraft ? 'craft' : continuesOutside ? 'exit' : 'objective'}.png`;
     control.disabled = site < 0;
     control.parentElement.hidden = site < 0;
     el('hearts').parentElement.hidden = state.health === 12;
@@ -1128,18 +1129,13 @@ el('objective').onclick = () => {
       core.Craft(objective.craftRecipe);
       el('world').focus({ preventScroll: true });
     } else if (Number.isInteger(objective?.nodeId)) {
-      if (state.room >= 0) core.UseRoomAction(0);
-      else core.Visit(site);
+      core.Visit(site);
       el('world').focus({ preventScroll: true });
     } else if (Number.isInteger(objective?.doorId)) {
-      if (state.room >= 0) core.UseRoomAction(0);
-      else core.VisitDoor(objective.doorId);
+      core.VisitDoor(objective.doorId);
     } else if (trackedJob === 'westbank-justice') {
-      if (state.room >= 0) message('Leave shelter to reach the Westbank notice board.', 'hint');
-      else {
-        core.GuideWestbankRecord();
-        selectTarget({ site });
-      }
+      core.GuideWestbankRecord();
+      if (state.room < 0) selectTarget({ site });
     } else core.Visit(site);
   }
 };

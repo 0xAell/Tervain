@@ -107,7 +107,7 @@ public sealed partial class Journey
         4 when AwaitingCoda => "Attend Bell Night",
         4 => "Ring the Rillford bell",
         WaystationSite when CurrentRoom == WaystationRoom => "Record the crossing in the ledger",
-        WaystationSite when IsIndoors => "Leave shelter for the waystation",
+        WaystationSite when IsIndoors => "Continue to Rillford waystation",
         WaystationSite => "Enter Rillford waystation",
         _ => town.WaystationReached ? CampaignObjectiveTitle(ObjectiveSite) : "The grain road is open",
     };

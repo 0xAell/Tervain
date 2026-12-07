@@ -148,7 +148,7 @@ public sealed partial class Journey
             WatchwordSite => TownSiteDetail(WatchwordSite),
             4 => "Ring the far-bank bell so the waiting teams know the road is safe.",
             WaystationSite when CurrentRoom == WaystationRoom => "Enter the bell and the repaired span in the road ledger on the central table.",
-            WaystationSite when IsIndoors => "Leave this shelter, then head to Rillford to file the report.",
+            WaystationSite when IsIndoors => "Follow the objective to leave this shelter and continue to the waystation ledger.",
             WaystationSite => "Enter the waystation and record the reopened crossing in its road ledger.",
             _ => site >= IntakeSite ? CampaignSiteDetail(site) : "The Assembly’s decision is recorded in the Waykeepers’ ledger.",
         }, !Built && site != NoticeSite ?

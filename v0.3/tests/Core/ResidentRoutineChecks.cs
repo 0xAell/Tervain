@@ -150,6 +150,20 @@ internal static class ResidentRoutineChecks
             Vector2.Distance(Journey.Load(cottage.SaveGame()).Player, cottage.Player) < .01f,
             "the cottage routes around the barrel and restores the reached position");
 
+        var indoors = Journey.Load("""
+            {"Version":9,"X":9.02,"Z":-6.66,"Hp":12,"Built":true,"GuardDown":true,"Bell":true,
+             "Town":{"Briefed":true},"Room":{"Id":1,"X":0,"Z":-1.2,"Facing":0}}
+            """);
+        check(indoors.CurrentRoom == 1 && indoors.VisitDoor(2) && indoors.Planned > 0,
+            "following the waystation objective from the Reedhouse queues an exit and onward travel");
+        indoors.Tick(.12f, 1, 0, false);
+        check(indoors.CurrentRoom == 1 && indoors.Planned == 0,
+            "manual movement cancels the queued indoor departure");
+        indoors.VisitDoor(2);
+        TravelTime(indoors, 24);
+        check(indoors.CurrentRoom == 2 && indoors.Objective == "Record the crossing in the ledger",
+            "one doorway request exits shelter and reaches the unfiled waystation ledger");
+
         var reporting = Journey.Load("""
             {"Version":9,"X":15.62,"Z":3.94,"Hp":12,"Built":true,"GuardDown":true,"Bell":true,
              "Town":{"Briefed":true}}

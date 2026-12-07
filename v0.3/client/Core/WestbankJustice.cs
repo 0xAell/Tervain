@@ -103,7 +103,12 @@ public sealed partial class Journey
 
     internal void GuideWestbankRecord()
     {
-        if (IsIndoors || CombatLocked || HeldResidentSite >= 0 || !HasWestbankJusticeNotice) return;
+        if (CombatLocked || HeldResidentSite >= 0 || !HasWestbankJusticeNotice) return;
+        if (IsIndoors)
+        {
+            ApproachRoomAction(RecordExitAction, 0);
+            return;
+        }
         var board = Vale.Sites[NoticeSite];
         if (Vale.InReach(Player, board.At, board.Reach, Built, Blocks)) return;
         var path = nav.Approach(Player, board.At, board.Reach, Built, TravelBlocks);
