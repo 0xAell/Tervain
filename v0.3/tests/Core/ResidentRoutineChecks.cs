@@ -117,6 +117,16 @@ internal static class ResidentRoutineChecks
         check(usedAisle && Vector2.Distance(waystation.Player, new(0, -1.35f)) < .08f,
             "the traveler follows a side aisle around the table and reaches the back of the waystation");
 
+        var cottage = Journey.Load("""
+            {"Version":9,"X":-12.02,"Z":-4.29,"Room":{"Id":0,"X":2.8,"Z":0}}
+            """);
+        check(cottage.IsIndoors && cottage.Player.X > 2.65f && !cottage.Go(-2.78f, .44f) &&
+            cottage.Go(-2.82f, -.38f), "the cottage uses its visible floor but blocks the barrel footprint");
+        TravelTime(cottage, 8);
+        check(Vector2.Distance(cottage.Player, new(-2.82f, -.38f)) < .08f &&
+            Vector2.Distance(Journey.Load(cottage.SaveGame()).Player, cottage.Player) < .01f,
+            "the cottage routes around the barrel and restores the reached position");
+
         var reporting = Journey.Load("""
             {"Version":9,"X":15.62,"Z":3.94,"Hp":12,"Built":true,"GuardDown":true,"Bell":true,
              "Town":{"Briefed":true}}

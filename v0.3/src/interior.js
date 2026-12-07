@@ -366,7 +366,7 @@ export class InteriorView {
     const fixture = raycaster.intersectObjects(this.proxies, false)[0];
     if (fixture) return fixture.object.userData.target;
     const point = raycaster.ray.intersectPlane(floorPlane, this.point);
-    if (!point || Math.abs(point.x) > 2.65 || Math.abs(point.z) > 2.10) return null;
+    if (!point || Math.abs(point.x) > 3.0 || Math.abs(point.z) > 2.42) return null;
     return { kind: 'ground', x: point.x, z: point.z };
   }
 }

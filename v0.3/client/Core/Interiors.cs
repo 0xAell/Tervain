@@ -131,22 +131,52 @@ public sealed partial class Journey
         if (action >= RoomStands.Length) Visit(action - RoomStands.Length);
     }
 
-    bool RoomStandable(Vector2 p)
+    const float RoomBody = .16f;
+    const float RoomHalfWidth = 3.0f;
+    const float RoomHalfDepth = 2.42f;
+
+    readonly record struct RoomObstacle(float Left, float Right, float Back, float Front)
     {
-        if (!(MathF.Abs(p.X) <= 2.65f && MathF.Abs(p.Y) <= 2.10f)) return false;
-        const float body = .16f;
-        float x = CurrentRoom == 1 ? -p.X : p.X;
-        bool seat = x > -2.44f - body && x < -1.36f + body && p.Y < -1.39f + body;
-        bool bed = x > 1.43f - body && x < 2.47f + body && p.Y < -1.31f + body;
-        bool recordsTable = CurrentRoom == 2 && MathF.Abs(x) < .70f + body &&
-            p.Y > -.48f - body && p.Y < .20f + body;
-        return !seat && !bed && !recordsTable;
+        public bool Blocks(Vector2 point) =>
+            point.X > Left - RoomBody && point.X < Right + RoomBody &&
+            point.Y > Back - RoomBody && point.Y < Front + RoomBody;
+
+        public Vector2[] Corners()
+        {
+            const float margin = RoomBody + .02f;
+            return [new(Left - margin, Back - margin), new(Right + margin, Back - margin),
+                new(Left - margin, Front + margin), new(Right + margin, Front + margin)];
+        }
+    }
+
+    // Ground footprints of the furniture drawn in interior.js, in room coordinates.
+    static readonly RoomObstacle[][] RoomFurniture = [
+        [new(-2.44f, -1.36f, -2.20f, -1.50f), new(1.43f, 2.47f, -2.70f, -1.28f),
+            new(-3.33f, -2.17f, -2.54f, -1.82f), new(-.54f, .78f, -2.75f, -2.19f),
+            new(-3.34f, -2.68f, .11f, .77f), new(-3.17f, -2.80f, 1.84f, 2.22f),
+            new(2.66f, 3.12f, -2.45f, -1.93f)],
+        [new(1.36f, 2.44f, -2.20f, -1.50f), new(-2.47f, -1.43f, -2.70f, -1.28f),
+            new(-2.76f, -2.34f, 1.41f, 1.69f), new(2.75f, 3.29f, -.69f, -.01f),
+            new(-3.25f, -2.79f, .04f, .87f), new(-3.25f, -2.79f, 1.20f, 1.66f),
+            new(-3.12f, -2.66f, -2.45f, -1.93f)],
+        [new(-2.44f, -1.36f, -2.20f, -1.50f), new(1.43f, 2.47f, -2.70f, -1.28f),
+            new(-.70f, .70f, -.48f, .20f), new(-.98f, .98f, -2.75f, -2.23f),
+            new(-3.27f, -2.77f, .33f, .83f), new(-3.27f, -2.77f, .95f, 1.45f),
+            new(-3.27f, -2.77f, 1.56f, 2.06f), new(2.66f, 3.12f, -2.45f, -1.93f)],
+    ];
+
+    bool RoomStandable(Vector2 point)
+    {
+        if (!(MathF.Abs(point.X) <= RoomHalfWidth && MathF.Abs(point.Y) <= RoomHalfDepth)) return false;
+        foreach (var furniture in RoomFurniture[CurrentRoom])
+            if (furniture.Blocks(point)) return false;
+        return true;
     }
 
     bool RoomSegment(Vector2 from, Vector2 to)
     {
         if (!RoomStandable(to)) return false;
-        int steps = Math.Max(1, (int)MathF.Ceiling(Vector2.Distance(from, to) / .12f));
+        int steps = Math.Max(1, (int)MathF.Ceiling(Vector2.Distance(from, to) / .035f));
         for (int i = 1; i < steps; i++)
             if (!RoomStandable(Vector2.Lerp(from, to, (float)i / steps))) return false;
         return true;
@@ -154,31 +184,45 @@ public sealed partial class Journey
 
     List<Vector2> InteriorRoute(Vector2 to)
     {
-        if (RoomSegment(Player, to)) return [to];
         if (!RoomStandable(to)) return [];
-        // Cross in front of the rear furniture, or take a side aisle around the waystation table.
-        Vector2[][] detours = [
-            [new(Player.X, -.79f), new(to.X, -.79f), to],
-            [new(-1.02f, Player.Y), new(-1.02f, to.Y), to],
-            [new(1.02f, Player.Y), new(1.02f, to.Y), to],
-        ];
-        List<Vector2> best = [];
-        float shortest = float.PositiveInfinity;
-        foreach (var route in detours)
+        if (RoomSegment(Player, to)) return [to];
+
+        // The rooms are small. Connect visible furniture corners and take the shortest walk.
+        List<Vector2> points = [Player, to];
+        foreach (var furniture in RoomFurniture[CurrentRoom])
+            foreach (var corner in furniture.Corners())
+                if (RoomStandable(corner)) points.Add(corner);
+
+        var distance = new float[points.Count];
+        Array.Fill(distance, float.PositiveInfinity);
+        distance[0] = 0;
+        var previous = new int[points.Count];
+        var settled = new bool[points.Count];
+        for (int step = 0; step < points.Count; step++)
         {
-            var from = Player;
-            float length = 0;
-            foreach (var step in route)
+            int current = -1;
+            for (int i = 0; i < points.Count; i++)
+                if (!settled[i] && float.IsFinite(distance[i]) && (current < 0 || distance[i] < distance[current]))
+                    current = i;
+            if (current < 0) return [];
+            if (current == 1)
             {
-                if (!RoomSegment(from, step)) { length = float.PositiveInfinity; break; }
-                length += Vector2.Distance(from, step);
-                from = step;
+                List<Vector2> route = [];
+                for (int i = 1; i != 0; i = previous[i]) route.Add(points[i]);
+                route.Reverse();
+                return route;
             }
-            if (length >= shortest) continue;
-            shortest = length;
-            best = [.. route];
+            settled[current] = true;
+            for (int next = 1; next < points.Count; next++)
+            {
+                if (settled[next]) continue;
+                float candidate = distance[current] + Vector2.Distance(points[current], points[next]);
+                if (candidate >= distance[next] || !RoomSegment(points[current], points[next])) continue;
+                distance[next] = candidate;
+                previous[next] = current;
+            }
         }
-        return best;
+        return [];
     }
 
     SavedRoom CaptureRoom() => IsIndoors ? new(CurrentRoom, Player.X, Player.Y, Facing) : null;
