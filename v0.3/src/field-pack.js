@@ -117,7 +117,14 @@ export function fieldPack(core, view, focusWorld) {
         use.dataset.provision = item.id;
         use.setAttribute('aria-label', `${verb} ${item.name}`);
         use.disabled = !item.canUse;
-        use.title = item.canUse ? `Recover up to ${item.recovery} HP.` : 'Use outside combat when injured and with your hands free.';
+        use.title = item.canUse ? `Recover up to ${item.recovery} HP.` : item.useBlock;
+        if (item.useBlock) {
+          const reason = document.createElement('small');
+          reason.id = `pack-use-${item.id}`;
+          reason.textContent = item.useBlock;
+          info.append(reason);
+          use.setAttribute('aria-describedby', reason.id);
+        }
         use.onclick = () => core.UseProvision(item.id);
         row.append(use);
       }

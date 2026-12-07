@@ -98,7 +98,10 @@ public sealed partial class Journey
         _ => 0,
     };
 
-    bool CanUseProvision => !CombatLocked && HeldResidentSite < 0 && Hp > 0 && Hp < DndEncounter.PlayerMaxHp;
+    string ProvisionBlock => Hp <= 0 ? "You cannot use supplies while down." :
+        CombatLocked ? "Use after combat." :
+        HeldResidentSite >= 0 ? "Release your hold first." :
+        Hp >= DndEncounter.PlayerMaxHp ? "Already at full health." : "";
 
     public bool UseProvision(string item)
     {
@@ -106,9 +109,9 @@ public sealed partial class Journey
         var provision = (Item)index;
         int recovery = RecoveryFrom(provision);
         if (recovery == 0 || Count(provision) <= 0) return false;
-        if (!CanUseProvision)
+        if (ProvisionBlock is { Length: > 0 } block)
         {
-            Say("hint", "Use provisions while injured, outside combat and with your hands free.");
+            Say("hint", block);
             return false;
         }
         Cancel();

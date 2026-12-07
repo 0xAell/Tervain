@@ -65,7 +65,8 @@ static class FieldWorkChecks
             game.BarterLivingVale("cloth") && game.BarterLivingVale("herbs");
         var after = Market(game);
         var fullHealthLoaf = Snapshot(game).Inventory.Single(item => item.Id == "bread");
-        check(!fullHealthLoaf.CanUse && fullHealthLoaf.Healing == 0 && fullHealthLoaf.Recovery > 0,
+        check(!fullHealthLoaf.CanUse && fullHealthLoaf.Healing == 0 && fullHealthLoaf.Recovery > 0 &&
+            fullHealthLoaf.UseBlock == "Already at full health.",
             "a full-health traveler sees a provision with no healing available");
         check(filledPack && game.Hp == DndEncounter.PlayerMaxHp && Count(game, "bread") == 1 && Count(game, "rabbit") == 1 &&
             Count(game, "cloth") == 1 && Count(game, "herb") == 1 && after.Goods.Zip(before.Goods).All(pair => pair.First.Stock == pair.Second.Stock - 1 &&
