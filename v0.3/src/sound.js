@@ -105,6 +105,30 @@ function wadeImpact(ctx, { duration, decay, pull, seed }) {
   return buffer;
 }
 
+function hearthBuffer(ctx) {
+  const rate = ctx.sampleRate, seconds = 8;
+  const buffer = ctx.createBuffer(1, Math.ceil(seconds * rate), rate);
+  const wave = buffer.getChannelData(0);
+  const lowCut = 1 - Math.exp(-2 * Math.PI * 180 / rate);
+  const popCut = 1 - Math.exp(-2 * Math.PI * 1050 / rate);
+  const pops = [[.47,.36], [1.31,.25], [1.54,.17], [2.44,.32], [3.27,.20], [4.60,.29],
+    [5.10,.17], [5.94,.27], [6.74,.20], [7.14,.34]];
+  let low = 0, soft = 0, seed = 613, pop = 0, envelope = 0;
+  const decay = Math.exp(-31 / rate);
+  for (let i = 0; i < wave.length; i++) {
+    const t = i / rate;
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const noise = seed / 2147483648 - 1;
+    low += (noise - low) * lowCut;
+    soft += (noise - soft) * popCut;
+    if (pop < pops.length && t >= pops[pop][0]) envelope += pops[pop++][1];
+    envelope *= decay;
+    const edge = Math.min(1, t * 15, (seconds - t) * 15);
+    wave[i] = edge * (low * .22 + (soft - low * .6) * envelope);
+  }
+  return buffer;
+}
+
 export class Soundscape {
   constructor() {
     this.splashCount = 0;
@@ -264,6 +288,43 @@ export class Soundscape {
       this.riverFilter.frequency.setTargetAtTime(cutoff, now, .26);
     }
   }
+  setHearth(position) {
+    const { ctx } = this;
+    if (!ctx) return;
+    const level = position && this.playing && !this.muted
+      ? .48 * Math.exp(-position.distance / 2.45) : 0;
+    if (level > 0 && !this.hearth) {
+      const source = ctx.createBufferSource();
+      source.buffer = this.embers ??= hearthBuffer(ctx);
+      source.loop = true;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      const pan = ctx.createStereoPanner();
+      source.connect(pan).connect(gain).connect(this.gain);
+      source.start();
+      this.hearth = { source, pan, gain, level: 0 };
+    }
+    const hearth = this.hearth;
+    if (!hearth) return;
+    if (level > 0) {
+      clearTimeout(this.hearthFade);
+      hearth.level = level;
+      hearth.gain.gain.setTargetAtTime(level, ctx.currentTime, .10);
+      hearth.pan.pan.setTargetAtTime(stereoPan(position.pan * 2.5), ctx.currentTime, .10);
+    } else if (hearth.level > 0) {
+      hearth.level = 0;
+      hearth.gain.gain.setTargetAtTime(0, ctx.currentTime, .055);
+      this.hearthFade = setTimeout(() => {
+        if (this.hearth !== hearth || hearth.level > 0) return;
+        hearth.source.stop();
+        hearth.source.disconnect();
+        hearth.pan.disconnect();
+        hearth.gain.disconnect();
+        this.hearth = null;
+      }, 270);
+    }
+  }
+
   sync() {
     if (!this.ctx) return;
     clearTimeout(this.fadeTimer);
@@ -284,6 +345,7 @@ export class Soundscape {
       this.music.start();
     } else {
       this.music.stop();
+      this.setHearth(null);
       this.stopWorldBark();
       for (const source of this.oneShots) source.stop(this.ctx.currentTime + 0.03);
       this.oneShots.clear();
@@ -483,7 +545,8 @@ export class Soundscape {
   get worldAudio() {
     return { ...this.music?.state, cues: this.localCues, barks: this.localVoiceStarts,
       sheltered: this.sheltered, shoreLevel: this.shoreLevel, riverCutoff: this.riverCutoff, footsteps: this.localFootsteps,
-      marketContacts: this.marketContacts, focus: this.audioFocus };
+      marketContacts: this.marketContacts, focus: this.audioFocus, hearthLevel: this.hearth?.level ?? 0,
+      hearthPlaying: !!this.hearth };
   }
   worldAudible(distance, range) {
     return this.ctx && this.playing && !this.muted && !this.sheltered && Number.isFinite(distance) && distance < range;

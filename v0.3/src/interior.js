@@ -283,6 +283,7 @@ const floorPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
 export class InteriorView {
   constructor(roomId, batch) {
     const style = styles[roomId] ?? styles[0];
+    this.hearth = roomId === 0 ? { x: .12, z: -2.47 } : null;
     const scene = this.scene = new T.Scene();
     scene.background = new T.Color(style.background);
     const fill = this.fill = new T.HemisphereLight('#d6e4f2', '#a77848', 1.28);
