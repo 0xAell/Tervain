@@ -1138,6 +1138,9 @@ el('world').addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch' && pointer.touch && (!pointer.pinch || pointer.pinch.size === 1)) {
       pointer.pinch ??= new Map([[pointer.id, { x: pointer.clientX, y: pointer.clientY }]]);
       pointer.pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const [a, b] = pointer.pinch.values();
+      pointer.pinchSpan = Math.hypot(a.x - b.x, a.y - b.y);
+      pointer.pinchZoom = view.zoom;
       pointer.consumed = true;
       pointer.checkHold = false;
       canvas.setPointerCapture(e.pointerId);
@@ -1186,16 +1189,19 @@ el('world').addEventListener('pointermove', (e) => {
   }
   if (pointer?.pinch) {
     const finger = pointer.pinch.get(e.pointerId);
-    if (finger && pointer.pinch.size === 2) {
+    if (!finger) return;
+    finger.x = e.clientX;
+    finger.y = e.clientY;
+    if (pointer.pinch.size === 2) {
       const [a, b] = pointer.pinch.values();
-      const before = Math.hypot(a.x - b.x, a.y - b.y);
-      finger.x = e.clientX;
-      finger.y = e.clientY;
-      const after = Math.hypot(a.x - b.x, a.y - b.y);
-      if (before > 8 && after > 8) view.setZoom(view.zoom * before / after);
-    } else if (finger) {
-      finger.x = e.clientX;
-      finger.y = e.clientY;
+      const span = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pointer.pinchSpan >= 8) {
+        // Keep the starting ratio even when the view reaches its zoom limit.
+        view.setZoom(pointer.pinchZoom * pointer.pinchSpan / Math.max(8, span));
+      } else if (span >= 8) {
+        pointer.pinchSpan = span;
+        pointer.pinchZoom = view.zoom;
+      }
     }
     return;
   }
@@ -1291,7 +1297,7 @@ function usePointer(event, act, press) {
 canvas.addEventListener('contextmenu', (e) => {
   if (!playing || paused) return;
   e.preventDefault();
-  if (!field.placing && !pointer?.pinch && !pointer?.drag && !pointer?.cameraOnly) {
+  if (e.pointerType !== 'touch' && !field.placing && !pointer?.touch && !pointer?.drag && !pointer?.cameraOnly) {
     usePointer(e, true);
     pointHover(e, true);
   }

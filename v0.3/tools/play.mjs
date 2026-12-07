@@ -2024,6 +2024,13 @@ try {
   await phone.waitForFunction(() => tervainQA.zoom > 1.9);
   await pinch(54, 110);
   await phone.waitForFunction(() => Math.abs(tervainQA.zoom - 1) < .01);
+  const contacts = span => [{ x: 195 - span, y: 420, id: 1 }, { x: 195 + span, y: 420, id: 2 }];
+  await touchSession.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: contacts(90) });
+  await touchSession.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: contacts(20) });
+  await phone.waitForFunction(() => Math.abs(tervainQA.zoom - 2.5) < .01);
+  await touchSession.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: contacts(90) });
+  await phone.waitForFunction(() => Math.abs(tervainQA.zoom - 1) < .01);
+  await touchSession.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   assert.deepEqual(await phone.evaluate(() => [tervainQA.state.x, tervainQA.state.z, tervainQA.state.planned, tervainQA.selected]), beforePinch);
   await touchSession.detach();
   const findMobileSite = async (site) => {
