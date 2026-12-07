@@ -62,3 +62,32 @@ test('a dog keeps its footing and steers around a structure placed on an existin
   }
   assert.equal(passed, true, 'the dog finds a route around the footprint');
 });
+
+test('birds climb before crossing a roof and return to their cruising height afterwards', () => {
+  const roof = { min: { x: -1, z: -5 }, max: { x: 1, y: 6, z: 0 } };
+  const core = { WaterDepth: () => 0, Height: () => .2 };
+  const world = new ValeWildlife(new Scene(), core, { flightObstacles: [roof] });
+  world.wildlife.find(animal => animal.habitat.id === 'southward-bird').clock = 0;
+  const player = { x: 0, z: -3, speed: 0 };
+  let previous;
+  let covered = 0;
+  let after = false;
+  for (let i = 0; i < 1200; i++) {
+    world.frame(i / 60, 8, player);
+    const bird = world.snapshot.find(animal => animal.id === 'southward-bird');
+    assert.ok(bird);
+    if (previous) assert.ok(Math.abs(bird.y - previous.y) < .075, 'the climb is spread over several frames');
+    if (Math.abs(bird.x) < 1.25) {
+      assert.ok(bird.y >= 6.54);
+      covered++;
+    }
+    if (bird.x > 5.5) {
+      after = true;
+      assert.ok(bird.y < 4.7, 'the bird descends after passing the roof');
+      break;
+    }
+    previous = bird;
+  }
+  assert.ok(covered > 60);
+  assert.equal(after, true);
+});

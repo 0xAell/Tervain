@@ -724,6 +724,11 @@ export class ValeScene {
       return o;
     };
     const clearings = [];
+    const flightObstacles = [];
+    const reserveFlight = object => {
+      const bounds = new T.Box3().setFromObject(object);
+      if (!bounds.isEmpty() && bounds.max.y - bounds.min.y > 1.8) flightObstacles.push(bounds);
+    };
     const reserve = (x, z, radius) => clearings.push({ x, z, radius });
     const hasClearance = (x, z, gap) =>
       clearings.every((site) => (site.x - x) ** 2 + (site.z - z) ** 2 >= (site.radius + gap) ** 2);
@@ -737,6 +742,7 @@ export class ValeScene {
       reserve(x, z, footprint);
       settleScenery(object, core, footprint);
       if (building) fitMasonryFooting(object, core);
+      reserveFlight(object);
       if (dynamicStation) batch(object);
       if (building || slot === 'sign' || litStations.has(slot)) this.lighting.add(object);
       if (object.userData.ovenFireGroup) this.ovenFire = object.userData.ovenFireGroup;
@@ -851,6 +857,7 @@ export class ValeScene {
         this.pickables.push(proxy);
         if (this.residents.has(i)) this.residentProxies.set(i, proxy);
       }
+      if (!this.residents.has(i)) reserveFlight(obj);
       if (obj.userData.source === 'placeholder') batch(obj);
       if (key === 'bridgeBroken') batch(this.fixed);
       this.sites[i] = obj;
@@ -884,7 +891,7 @@ export class ValeScene {
     }
     batch(decor);
     this.wind = grass(scene, core, road, hasClearance);
-    this.wildlife = new ValeWildlife(scene, core, { clearings, reduced: this.river.reduced });
+    this.wildlife = new ValeWildlife(scene, core, { clearings, flightObstacles, reduced: this.river.reduced });
     this.livingCast = new LivingCast(scene, core, models, this.residents.values());
     for (const town of this.townSites.values()) {
       if (!town.actor) continue;

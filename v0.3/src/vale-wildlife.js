@@ -391,12 +391,25 @@ function flight(t, style) {
   };
 }
 
+function flightHeight(sample, terrain, obstacles) {
+  const base = sample.y + Math.max(0, terrain);
+  let y = base;
+  for (const { min, max } of obstacles) {
+    const dx = Math.max(0, min.x - sample.x, sample.x - max.x);
+    const dz = Math.max(0, min.z - sample.z, sample.z - max.z);
+    const clearance = T.MathUtils.smoothstep(Math.hypot(dx, dz), .32, 4.2);
+    y = Math.max(y, T.MathUtils.lerp(max.y + .55, base, clearance));
+  }
+  return y;
+}
+
 const vocalIntervals = { cat: 26, dog: 22, bird: 12, frog: 17 };
 
 export class ValeWildlife {
-  constructor(scene, core, { clearings = [], reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') } = {}) {
+  constructor(scene, core, { clearings = [], flightObstacles = [], reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') } = {}) {
     this.core = core;
     this.reduced = reduced;
+    this.flightObstacles = flightObstacles;
     this.cues = [];
     this.wildlife = [];
     this.lastTime = undefined;
@@ -453,7 +466,8 @@ export class ValeWildlife {
       root.visible = distance < (kind === 'worm' ? 8 : kind === 'bird' ? 26 : 18);
       result.distance = distance;
       if (!root.visible) continue;
-      const ground = kind === 'bird' ? sample.y : this.core.Height(sample.x, sample.z);
+      const terrain = this.core.Height(sample.x, sample.z);
+      const ground = kind === 'bird' ? flightHeight(sample, terrain, this.flightObstacles) : terrain;
       const swimming = habitat.shore && ground < -.035;
       const surface = swimming ? Math.max(ground, kind === 'turtle' ? -.12 : -.075) : ground;
       const pace = animal.gaitClock * ({ dog: 10, cat: 9, turtle: 4, bird: 13, frog: 6 }[kind] ?? 15);
