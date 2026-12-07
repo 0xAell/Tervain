@@ -336,22 +336,7 @@ public sealed partial class Journey
             if (!SocialResident(i).Hostile) MarkTownBriefed();
             var toward = ResidentPosition(i) - Player;
             Facing = MathF.Atan2(toward.X, toward.Y);
-            if (i == 6)
-            {
-                var report = Bell ? "That’s the bell. I can send word to the carters. Three wagons of grain, and room for the miller’s boy." :
-                    Built ? (SentinelBlocksPassage ? "The deck held. The carters are waiting for the bell, but that guard is still on the road." : "I can see the rope on the far belfry. Ring it and the carters will know it’s safe.") :
-                    "Three grain carts on my ledger. All three stranded. Torren knows what the river left us for a new span.";
-                Speak(i, "Mara Venn", report, Bell ? "mara-after" : Built ? "" : "mara-intro");
-                return;
-            }
-            var line = Bell ? "Hear that? The grain carts can cross before sundown." :
-                Built ? (SentinelBlocksPassage ? "Aldric wore that mail on the old road. Read his oath at the flood post before you put a blade to it." : "Give the bell a pull. They’re waiting for us upriver.") :
-                Rope ? "Good rope. Lash the timbers to the posts on this bank." :
-                Rush > 0 ? "My bench is by the house. Twist those rushes tight." :
-                Timber > 0 ? "Cut the rushes south of my boat. The flood spared a good stand." :
-                "There’s sound timber on the track behind my house.";
-            string clip = Bell ? "torren-after" : !Built && Timber == 0 && Rush == 0 && !Rope ? "torren-intro" : "";
-            Speak(i, "Torren", line, clip);
+            Speak(i, i == 5 ? "Torren" : "Mara Venn", ResidentCrossingAdvice(i), "");
             return;
         }
         if (i == 2 && (!PublicBenchOpen || ObjectiveSite != 2))
@@ -380,6 +365,35 @@ public sealed partial class Journey
         }
         StartWork(new(ActionKind.Site, i), Vale.Sites[i].At);
     }
+    internal string ResidentCrossingAdvice(int site)
+    {
+        if (site == 6)
+        {
+            if (Bell) return "That’s the bell. I can send word to the carters. Three wagons of grain, and room for the miller’s boy.";
+            if (Built) return SentinelBlocksPassage
+                ? "The deck held. The carters are waiting for the bell, but that guard is still on the road."
+                : "I can see the rope on the far belfry. Ring it and the carters will know it’s safe.";
+            if (SocialResident(5).Dead)
+                return "Torren can’t tend the ferry now. The span still needs timber and rope. Read the notice if you need to know where to start.";
+            if (!PublicBenchOpen && !Rope)
+                return "The bench stays closed while the complaint stands. You can braid rushes by hand, or earn the carters’ spare rope by freeing their wagon.";
+            return "Three grain carts on my ledger. All three stranded. Torren knows what the river left us for a new span.";
+        }
+        if (site != 5) return "";
+        if (Bell) return "Hear that? The grain carts can cross before sundown.";
+        if (Built) return SentinelBlocksPassage
+            ? "Aldric wore that mail on the old road. Read his oath at the flood post before you put a blade to it."
+            : "Give the bell a pull. They’re waiting for us upriver.";
+        if (Timber == 0) return "There’s sound timber on the track behind my house.";
+        if (Rope) return "Good rope. Lash the timbers to the posts on this bank.";
+        if (FerryRopeJobExists)
+            return PublicBenchOpen ? "Your rope is started. Pick up where you left off at my bench." :
+                "You already started that rope. Finish it by hand. My bench stays closed while the complaint stands.";
+        if (Rush > 0) return PublicBenchOpen ? "My bench is by the house. Twist those rushes tight." :
+            "The bench stays closed while the complaint stands. You can still twist those rushes by hand, away from my tools.";
+        return "Cut the rushes south of my boat. The flood spared a good stand.";
+    }
+
     void Speak(int site, string name, string line, string clip) => Say("talk", $"{name}: {line}|{site}|{clip}");
     void Complete(WorkTarget target, double scheduledEnd)
     {

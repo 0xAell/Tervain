@@ -31,6 +31,7 @@ public static partial class Bridge
     [JSExport] public static bool SignalHelper(string target) => game.SignalHelper(target);
     [JSExport] public static int PreviewEnemySpell(int q, int r, string id) => game.PreviewEnemySpell(q, r, id);
     [JSExport] public static string Encounter() => game.ReadCombat();
+    [JSExport] public static string ResidentCrossingAdvice(int site) => game.ResidentCrossingAdvice(site);
     [JSExport] public static string RollDialogue(int site) => game.RollResidentCheck(site);
     [JSExport] public static string ReadResidentSocial(int site) => game.ReadResidentSocial(site);
     [JSExport] public static string ChooseResidentAction(int site, string action) => game.ChooseResidentAction(site, action);

@@ -1646,6 +1646,7 @@ async function open() {
     onSpeak: playDialogueVoice,
     onRoll({ site }) { return JSON.parse(core.RollDialogue(site)); },
     getResidentState(site) { return JSON.parse(core.ReadResidentSocial(site)); },
+    getCrossingAdvice(site) { return core.ResidentCrossingAdvice(site); },
     onResidentAction({ site, id }) {
       const result = JSON.parse(core.ChooseResidentAction(site, id));
       if (result?.roll) sound.cue('dice');

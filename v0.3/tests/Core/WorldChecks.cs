@@ -75,9 +75,13 @@ static class WorldChecks
             closedBench.ReadNotice().Contains("withholding their tools") &&
             JsonSerializer.Deserialize(closedBench.ReadTown(), TownDisplayContext.Default.TownView).Objective.HandCraft,
             "a filed complaint closes the public bench during the crossing and redirects rope work to the pack");
+        check(closedBench.ResidentCrossingAdvice(5).Contains("twist those rushes by hand") &&
+            closedBench.ResidentCrossingAdvice(6).Contains("spare rope"),
+            "both residents explain the alternate crossing routes when the public bench is closed");
         closedBench.Craft("rope");
         WaitForWork(closedBench);
-        check(closedBench.Rope && closedBench.ObjectiveSite == 3,
+        check(closedBench.Rope && closedBench.ObjectiveSite == 3 &&
+            closedBench.ResidentCrossingAdvice(5).Contains("Lash the timbers"),
             "hand-braiding can repair the crossing without restoring access to the public bench");
 
         game = new Journey();

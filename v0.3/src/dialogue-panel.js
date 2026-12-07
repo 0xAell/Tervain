@@ -58,7 +58,7 @@ function readRoll(value) {
   return { ...value, roll, modifier, dc, total, success };
 }
 
-export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, onResidentAction, getResidentState } = {}) {
+export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, onResidentAction, getResidentState, getCrossingAdvice } = {}) {
   const panel = document.createElement('dialog');
   panel.id = 'dialogue-panel';
   panel.className = 'vale-dialogue';
@@ -284,6 +284,7 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     turn.result = undefined;
     turn.playerLine = undefined;
     if (id === 'advice' || id === 'history' || id === 'backstory') {
+      if (id === 'advice') turn.guidance = getCrossingAdvice?.(site) || turn.guidance;
       turn.response = id === 'advice' ? turn.guidance : writing[id];
       const reply = id === 'advice' ? residentGuidanceVoice(site, turn.guidance) : residentVoice(site, id);
       deliverReply(turn, choiceVoice(turn, id), reply);
