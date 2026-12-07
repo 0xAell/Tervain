@@ -156,6 +156,9 @@ internal static class DndEncounterChecks
             !sacred.TryCastSpell(GuidingBolt, 25, true) && !sacred.TryCastSpell((DndSpell)4, 12, true) &&
             sacred.ActionAvailable && sacred.SpellSlots == 2 && sacred.Movement == 6,
             "range and line of sight rejections spend neither an action nor a slot");
+        check(sacred.SpellOutcomePreview(SacredFlame, 12, 5) == "50% chance to deal damage." &&
+            sacred.SpellOutcomePreview(CureWounds, 0, 0) == "Restores 0 HP here.",
+            "spell previews ignore half and three-quarters cover for Sacred Flame and show no healing at full health");
         check(sacred.TryCastSpell(SacredFlame, 12, true) && sacred.LastEvent is { Kind: "sacred-flame", Roll: 11,
                 Target: Sentinel, Total: 12, SaveDc: 12, Hit: false, Damage: null } && sacred.SentinelHp == 9 &&
             sacred.SpellSlots == 2 && !sacred.TryCastSpell(CureWounds, 0, true),
@@ -166,10 +169,15 @@ internal static class DndEncounterChecks
 
         var dodging = Script(12, 20, 1, 2, 12);
         check(dodging.EndTurn(Player) && dodging.TryAction(Sentinel, Dodge, false) && dodging.EndTurn(Sentinel) &&
+            dodging.SpellOutcomePreview(SacredFlame, 2, 0) == "25% chance to deal damage." &&
             dodging.TryCastSpell(SacredFlame, 2, true) && dodging.LastEvent is { RollMode: 1, OtherRoll: 12, Hit: false },
             "Dodge grants advantage on the Dexterity saving throw against Sacred Flame");
 
         var adjacent = Script(12, 20, 1, 20, 1);
+        check(adjacent.SpellOutcomePreview(GuidingBolt, 1, 0) == "36% chance to hit." &&
+            adjacent.SpellOutcomePreview(GuidingBolt, 2, 0) == "60% chance to hit." &&
+            adjacent.SpellOutcomePreview(GuidingBolt, 2, 5) == "35% chance to hit.",
+            "Guiding Bolt previews adjacent disadvantage and the target’s cover AC");
         check(adjacent.TryCastSpell(GuidingBolt, 1, true) && adjacent.LastEvent is { Kind: "guiding-bolt", RollMode: -1,
             Roll: 20, OtherRoll: 1, Hit: false, Critical: false } && adjacent.SpellSlots == 1 && adjacent.SentinelHp == 9,
             "an adjacent conscious hostile imposes disadvantage on Guiding Bolt and a miss still spends a slot");

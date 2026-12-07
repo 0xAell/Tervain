@@ -163,16 +163,37 @@ public sealed class DndEncounter
     public string TravelerEquipment => LegacyRules ? "Sword and armor"
         : (Hatchet ? "Stone hatchet" : "Improvised blade") + (Padded ? " · padded coat" : " · no armor");
     public string OpponentEquipment => stats.Equipment;
-    public int StrikeChance
+    public int StrikeChance => AttackChance(stats.Armor, AttackBonus, PlayerProne || SentinelDodge);
+
+    static int Percent(double chance) => (int)Math.Round(chance * 100, MidpointRounding.AwayFromZero);
+
+    int AttackChance(int armor, int bonus, bool disadvantage)
     {
-        get
+        // An attack always misses on a natural 1 and hits on a natural 20.
+        double chance = (1 + Math.Clamp(20 - Math.Max(2, armor - bonus), 0, 18)) / 20d;
+        bool advantage = guidingBoltExpiresRound != 0;
+        if (advantage && !disadvantage) chance = 1 - (1 - chance) * (1 - chance);
+        if (disadvantage && !advantage) chance *= chance;
+        return Percent(chance);
+    }
+
+    bool BoltDisadvantage(bool hostileAdjacent) => hostileAdjacent || PlayerProne || SentinelDodge;
+
+    internal string SpellOutcomePreview(DndSpell spell, int distance, int cover)
+    {
+        switch (spell)
         {
-            double chance = (1 + Math.Clamp(20 - Math.Max(2, stats.Armor - AttackBonus), 0, 18)) / 20d;
-            bool advantage = guidingBoltExpiresRound != 0;
-            bool disadvantage = PlayerProne || SentinelDodge;
-            if (advantage && !disadvantage) chance = 1 - (1 - chance) * (1 - chance);
-            if (disadvantage && !advantage) chance *= chance;
-            return (int)Math.Round(chance * 100, MidpointRounding.AwayFromZero);
+            case DndSpell.GuidingBolt:
+                return $"{AttackChance(stats.Armor + cover, SpellAttackBonus, BoltDisadvantage(distance == 1))}% chance to hit.";
+            case DndSpell.SacredFlame:
+                double fail = Math.Clamp(SpellSaveDc - stats.Dexterity - 1, 0, 20) / 20d;
+                return $"{Percent(SentinelDodge ? fail * fail : fail)}% chance to deal damage.";
+            case DndSpell.CureWounds:
+                int missing = PlayerMaxHp - PlayerHp;
+                int low = Math.Min(missing, 1 + SpellcastingModifier), high = Math.Min(missing, 8 + SpellcastingModifier);
+                return low == high ? $"Restores {high} HP here." : $"Restores {low}–{high} HP here.";
+            default:
+                return "";
         }
     }
     public bool PlayerHolding { get; private set; }
@@ -475,7 +496,7 @@ public sealed class DndEncounter
     void CastGuidingBolt(bool hostileAdjacent, int coverBonus)
     {
         int armor = stats.Armor + coverBonus;
-        var attack = RollAttack(SpendGuidingBolt(), hostileAdjacent || PlayerProne || SentinelDodge, SpellAttackBonus, armor);
+        var attack = RollAttack(SpendGuidingBolt(), BoltDisadvantage(hostileAdjacent), SpellAttackBonus, armor);
         int[] dice = attack.Hit ? new int[attack.Critical ? 8 : 4] : [];
         for (int i = 0; i < dice.Length; i++) dice[i] = Roll(6);
         int? damage = attack.Hit ? dice.Sum() : null;

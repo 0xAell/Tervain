@@ -626,6 +626,7 @@ public sealed partial class Journey
             string summary = spell.Summary;
             if (cover > 0 && spell.Spell == DndSpell.GuidingBolt)
                 summary += $" Target has {(cover == 5 ? "three-quarters" : "half")} cover (+{cover} AC).";
+            if (reason == null) summary += " " + battle.SpellOutcomePreview(spell.Spell, targetRangeHexes, cover);
             return new CombatSpellView(spell.Id, spell.Name, spell.Level, spell.RangeHexes,
                 spell.TargetsSelf ? "self" : "enemy", summary, reason == null, reason);
         }).ToArray();
