@@ -1599,12 +1599,14 @@ export class ValeScene {
   }
 
   updateObjectiveMarker(s, playing, encounter) {
-    const site = s.objective, at = this.siteWorld[site];
+    const site = s.objective, node = s.objectiveNode;
+    const at = node?.group.position ?? this.siteWorld[site];
     this.marker.visible = playing && !!at && encounter?.phase !== 'active';
     if (!this.marker.visible) return;
     const sentinel = site === 4 && s.guardHealth > 0 && !this.guard.userData.released;
     this.marker.position.copy(sentinel ? this.guard.position : at);
-    const height = sentinel ? 2.55 : this.townSites.get(site)?.height ?? siteMarkerHeight[site];
+    const height = node ? (node.data.slot === 'pine' ? 2.05 : 1.08)
+      : sentinel ? 2.55 : this.townSites.get(site)?.height ?? siteMarkerHeight[site];
     this.marker.position.y += height + (this.river.reduced.matches ? 0 : .055 * Math.sin(this.t * 2.3));
     this.marker.quaternion.copy(this.camera.quaternion);
   }

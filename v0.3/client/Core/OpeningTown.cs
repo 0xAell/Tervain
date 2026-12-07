@@ -8,7 +8,7 @@ namespace Tervain;
 public sealed record SavedOpeningTown(bool Briefed = false, bool DispatchRecovered = false,
     bool DispatchReturned = false, bool LandingLit = false, bool WagonFreed = false, bool WaystationReached = false, int WagonGrainDay = -1, int WagonGrainUnloadedDay = -1);
 
-internal sealed record TownObjectiveView(int Site, string Title, string Detail, TownSupplyView[] CrossingSupplies = null, string CraftRecipe = null, int? DoorId = null);
+internal sealed record TownObjectiveView(int Site, string Title, string Detail, TownSupplyView[] CrossingSupplies = null, string CraftRecipe = null, int? DoorId = null, int? NodeId = null);
 internal sealed record TownSupplyView(string Name, int InPack, int Required);
 internal sealed record TownJobView(string Id, string Title, string Detail, int Site, string Status,
     bool Expedition = false, TownSupplyView Supply = null);
@@ -125,6 +125,7 @@ public sealed partial class Journey
     public string ReadTown()
     {
         int site = ObjectiveSite;
+        var source = site is 0 or 1 ? OpeningGatherSource(site) : null;
         var objective = new TownObjectiveView(site, Objective, site switch
         {
             NoticeSite when Built && !Bell => "Take the sealed dispatch to the Westbank notice board. Aldric needs it entered on the crossing record.",
@@ -132,6 +133,8 @@ public sealed partial class Journey
             LampSite when Built && !Bell => $"{TownSiteDetail(LampSite)} The lit beacon and registered dispatch will satisfy Aldric.",
             WagonSite when Built && !Bell => "The dispatch is registered. Use both stones to free the wagon, then bring its record back to Aldric.",
             NoticeSite => "The notice by the Westbank track explains why the grain cannot reach Rillford.",
+            0 when source != null => $"Harvest one timber from the {source.Name.ToLowerInvariant()}. " +
+                (Rope ? "You already have the rope for the crossing." : "You’ll also need rope to lash the span."),
             0 when Rope => "You have the rope. Recover one sound timber behind Torren’s cottage to finish the crossing supplies.",
             0 => "Recover one sound timber from the stormfall behind Torren’s cottage.",
             1 when town.WagonFreed => "Cut rushes along the south bank and braid them into another rope.",
@@ -149,7 +152,7 @@ public sealed partial class Journey
             WaystationSite => "Enter the waystation and record the reopened crossing in its road ledger.",
             _ => site >= IntakeSite ? CampaignSiteDetail(site) : "The Assembly’s decision is recorded in the Waykeepers’ ledger.",
         }, !Built && site != NoticeSite ?
-            [new("Timber", Math.Min(Timber, 1), 1), new("Braided rope", Rope ? 1 : 0, 1)] : null, site == 2 ? "rope" : null, site == WaystationSite && CurrentRoom != WaystationRoom ? WaystationRoom : null);
+            [new("Timber", Math.Min(Timber, 1), 1), new("Braided rope", Rope ? 1 : 0, 1)] : null, site == 2 ? "rope" : null, site == WaystationSite && CurrentRoom != WaystationRoom ? WaystationRoom : null, source?.Id);
         TownJobView[] jobs =
         [
             new("lost-dispatch", "Watermarked dispatch", town.DispatchReturned ? "The recovered dispatch is on dry ground for the runner." :

@@ -571,6 +571,8 @@ function refreshHud() {
     state.health,
     site,
     title,
+    objective?.nodeId,
+    state.room,
   ].join(',');
   if (sig !== lastHud) {
     el('objective-text').textContent = title;
@@ -578,6 +580,7 @@ function refreshHud() {
     const handCraft = objective?.craftRecipe;
     control.dataset.actionTone = handCraft ? 'craft' : 'movement';
     control.title = handCraft ? 'Braid rope where you stand' :
+      objective?.nodeId != null ? (state.room >= 0 ? 'Leave shelter to gather supplies' : 'Walk to the source and harvest') :
       Number.isInteger(objective?.doorId) && state.room >= 0 ? 'Leave this building' : 'Walk to this objective';
     control.querySelector('img').src = `${import.meta.env.BASE_URL}icons/${handCraft ? 'craft' : 'objective'}.png`;
     control.disabled = site < 0;
@@ -1124,6 +1127,10 @@ el('objective').onclick = () => {
     if (objective?.craftRecipe) {
       core.Craft(objective.craftRecipe);
       el('world').focus({ preventScroll: true });
+    } else if (Number.isInteger(objective?.nodeId)) {
+      if (state.room >= 0) core.UseRoomAction(0);
+      else core.VisitNode(objective.nodeId);
+      el('world').focus({ preventScroll: true });
     } else if (Number.isInteger(objective?.doorId)) {
       if (state.room >= 0) core.UseRoomAction(0);
       else core.VisitDoor(objective.doorId);
@@ -1643,8 +1650,11 @@ function frame(now) {
   }
   const objective = trackedObjective(town, trackedJob);
   const guidanceSite = objective?.craftRecipe ? -1 : objective?.site ?? state.objective;
+  const guideNode = objective?.nodeId != null ? view.world.entries.get('node:' + objective.nodeId) : null;
   if (!paused) {
-    const visibleState = guidanceSite !== state.objective ? { ...state, objective: guidanceSite } : state;
+    const visibleState = guidanceSite !== state.objective || guideNode
+      ? { ...state, objective: guidanceSite, objectiveNode: guideNode }
+      : state;
     const landed = view.frame(visibleState, dt, playing, encounter, life);
     if (playing) updateLifeAudio(now);
     if (playing && landed) {
@@ -1684,7 +1694,9 @@ function frame(now) {
   guidance.update(state, {
     enabled: playing && state.room < 0,
     busy: !!encounter || paused || dialoguePanel.active || campaignPanel.active || storyReader.active || marketPanel.active || field.opened || field.placing,
-    objective: objective && guidanceSite >= 0 ? { site: guidanceSite, label: objective.title } : null,
+    objective: objective && guidanceSite >= 0
+      ? { site: guidanceSite, label: objective.title, point: guideNode?.group.position }
+      : null,
     landmarks: town?.sites,
     hours: life?.hours,
   });

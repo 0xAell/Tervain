@@ -300,6 +300,14 @@ public sealed partial class Journey
             Vale.InReach(Player, Vale.Sites[2].At, Vale.Sites[2].Reach + .02f, Built, Blocks)) ||
         structures.Any(s => !s.Project && s.Recipe.Id == "workbench" && CanUse(s));
 
+    Gathering OpeningGatherSource(int site)
+    {
+        var output = site == 0 ? Item.Wood : Item.Reeds;
+        var landmark = Vale.Sites[site].At;
+        return gathering.Where(node => node.Output == output && node.At.X < 0 && node.Remaining > 0)
+            .MinBy(node => Vector2.DistanceSquared(node.At, landmark));
+    }
+
     public void VisitNode(int id)
     {
         if (CombatLocked || IsIndoors || GetNode(id) is not Gathering { StumpCleared: false } node) return;

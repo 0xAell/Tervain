@@ -158,6 +158,7 @@ function drawPlayer(ctx, state, { at }) {
 
 function resolvePoint(view, marker) {
   if (marker?.guard) return view.guard?.position;
+  if (marker?.point) return marker.point;
   if (Number.isFinite(marker?.site) && view.siteWorld[marker.site]) return view.siteWorld[marker.site];
   if (Number.isFinite(marker?.x) && Number.isFinite(marker?.z)) return marker;
   return null;
