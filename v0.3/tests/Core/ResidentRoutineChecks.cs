@@ -105,6 +105,17 @@ internal static class ResidentRoutineChecks
         TravelTime(reedhouse, 4);
         check(reedhouse.Player.X > 0 && reedhouse.Hp > 3,
             "the Reedhouse bench is usable on the right side of the room");
+        var herbalist = Journey.Load("""
+            {"Version":9,"X":9.02,"Z":-6.66,"Hp":6,"Built":true,"Room":{"Id":1,"X":0,"Z":1.75},
+             "World":{"Inventory":[{"Id":"cloth","Count":1},{"Id":"herb","Count":1}]}}
+            """);
+        check(herbalist.UseRoomAction(4), "the Reedhouse table routes to the side aisle");
+        TravelTime(herbalist, 8);
+        var dressing = JsonSerializer.Deserialize(herbalist.ReadWorld(), WorldDisplayContext.Default.WorldView).Inventory;
+        check(herbalist.NearRoomAction() == 4 && dressing.Any(item => item is { Id: "dressing", Count: 1 }) &&
+            dressing.All(item => item.Id != "cloth" && item.Id != "herb") &&
+            Journey.Load(herbalist.SaveGame()).UseProvision("dressing"),
+            "the Reedhouse table spends the normal materials and the resulting dressing survives reload");
         var waystation = Waystation(false, false);
         check(waystation.VisitDoor(2) && !waystation.Go(0, -.14f) && waystation.Go(0, -1.35f),
             "the waystation table blocks clicks on its footprint and accepts a route around it");

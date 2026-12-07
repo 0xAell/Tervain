@@ -236,7 +236,11 @@ function reedStore(group, style) {
   }
   box(group, 'WoodLight', 3.02, .47, -.35, .53, .095, .67);
   box(group, 'Wood', 3.02, .23, -.35, .50, .46, .65);
-  crock(group, 3.03, .53, -.35, .73, 'Cinnabar');
+  part(group, jar, 'Schist', 3.02, .58, -.49, .31, .13, .31);
+  part(group, jar, 'Herb', 3.02, .65, -.49, .17, .025, .17);
+  beam(group, 'WoodLight', [2.96, .63, -.49], [3.13, .80, -.57], .045);
+  box(group, 'Linen', 3.02, .54, -.16, .30, .035, .16);
+  box(group, 'SageCloth', 3.01, .57, -.14, .22, .036, .12).rotation.y = .17;
 }
 
 function station(group, style) {
@@ -326,6 +330,7 @@ export class InteriorView {
       ['short-rest', roomId === 1 ? 1.90 : -1.90, -1.65, 1.08, .81, .72],
       ['long-rest', roomId === 1 ? -1.90 : 1.90, -1.65, 1.05, 1.06, .73],
       ...(roomId === 2 ? [['ledger', 0, -.14, 1.4, .68, .84]] : []),
+      ...(roomId === 1 ? [['bind-dressing', 3.02, -.35, .53, .67, .73]] : []),
     ].map(([roomAction, x, z, width, depth, lift]) => {
       const proxy = new T.Mesh(new T.BoxGeometry(width, lift + .16, depth));
       proxy.position.set(x, (lift + .16) / 2, z);

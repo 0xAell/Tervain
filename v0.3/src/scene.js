@@ -1679,7 +1679,7 @@ export class ValeScene {
       const turn = s.facing - this.hero.rotation.y;
       this.hero.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-17 * dt));
       this.gatherTool.show(-1);
-      this.hero.userData.animate?.(s.speed > .12 ? 'walk' : 'idle', dt);
+      this.hero.userData.animate?.(s.work >= 0 ? 'work' : s.speed > .12 ? 'walk' : 'idle', dt);
       this.wadingEvent = null;
       this.interior.setSolarTime(hours);
       this.cameraPose(dt, playing, null);

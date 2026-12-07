@@ -694,6 +694,7 @@ const roomActions = [
   { roomAction: 'short-rest', name: 'Bench', action: 'Short rest', tone: 'recovery', icon: 'camp', x: -1.9, z: -1.65, radius: .63, lift: .45 },
   { roomAction: 'long-rest', name: 'Bed', action: 'Long rest', tone: 'recovery', icon: 'camp', x: 1.9, z: -1.65, radius: .63, lift: .40 },
   { roomAction: 'ledger', name: 'Waystation ledger', action: 'Read ledger', tone: 'record', icon: 'history' },
+  { roomAction: 'bind-dressing', name: 'Herbalist’s table', action: 'Bind dressing', tone: 'gather', icon: 'craft' },
 ];
 function targetInfo(hit) {
   if (hit?.doorId !== undefined) {
@@ -716,6 +717,13 @@ function targetInfo(hit) {
     if (hit.roomAction === 'ledger') {
       const report = town?.sites.find(site => site.site === 10);
       return { ...action, action: report?.enabled ? 'Record the crossing' : 'Read ledger', detail: report?.detail };
+    }
+    if (hit.roomAction === 'bind-dressing') {
+      const recipe = world?.recipes.find(entry => entry.id === 'dressing');
+      const detail = 'Wrap crushed river herbs in woven cloth. Apply it from your pack to recover up to 3 HP.';
+      const block = recipe?.block === 'Missing materials.' ? 'Requires one river herb and one woven cloth.' : recipe?.block;
+      return { ...action, action: recipe?.batch ? 'Resume dressing' : action.action,
+        disabled: !!block || recipe?.working, detail: block || detail };
     }
     if (hit.roomAction === 'short-rest' || hit.roomAction === 'long-rest') {
       const longRest = hit.roomAction === 'long-rest';
@@ -806,7 +814,8 @@ function currentNearbyChoice() {
   }
   const local = [];
   if (state.room >= 0) {
-    local.push(view.interior?.proxies[core.NearRoomAction()]?.userData.target);
+    const action = roomActions[core.NearRoomAction()]?.roomAction;
+    local.push(view.interior?.proxies.find(proxy => proxy.userData.target.roomAction === action)?.userData.target);
   } else {
     const body = core.NearLoot();
     const door = core.NearDoor();
