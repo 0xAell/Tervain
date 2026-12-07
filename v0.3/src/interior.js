@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { solarBands } from './art.js';
 import { interiorFloor } from './foot-surface.js';
 import { box, beam, lantern, part } from './models.js';
 
@@ -18,6 +19,7 @@ function lamp(group, x, z, color, energy, range, y = 1.86) {
   const light = new T.PointLight(color, energy, range);
   light.position.set(x, y, z);
   group.add(light);
+  return light;
 }
 
 function crock(group, x, y, z, scale = 1, tone = 'Clay') {
@@ -97,7 +99,7 @@ function window(group, style, x, width) {
     const fold = box(group, style.accent, x + side * (width / 2 + .13), 1.37, -2.455, .21, .85, .08);
     fold.rotation.z = side * -.075;
   }
-  lamp(group, x, -2.23, '#c4e3ff', 4.2, 4.5, 1.56);
+  lamp(group, x, -2.23, '#c4e3ff', 4.2, 4.5, 1.56).name = 'window-light';
 }
 
 function shell(group, style, roomId) {
@@ -267,6 +269,11 @@ function station(group, style) {
 }
 
 const dressings = [waterman, reedStore, station];
+const daylightWindow = new T.Color('#c4e3ff');
+const sunsetWindow = new T.Color('#ffe1b4');
+const nightWindow = new T.Color('#8099c5');
+const daylightFill = new T.Color('#d6e4f2');
+const nightFill = new T.Color('#91a6c9');
 const floorPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
 
 export class InteriorView {
@@ -274,8 +281,8 @@ export class InteriorView {
     const style = styles[roomId] ?? styles[0];
     const scene = this.scene = new T.Scene();
     scene.background = new T.Color(style.background);
-    const fill = new T.HemisphereLight('#d6e4f2', '#a77848', 1.28);
-    const sun = new T.DirectionalLight('#fff0ce', 2.18);
+    const fill = this.fill = new T.HemisphereLight('#d6e4f2', '#a77848', 1.28);
+    const sun = this.sun = new T.DirectionalLight('#fff0ce', 2.18);
     sun.position.set(3.5, 6.8, 4.9);
     sun.castShadow = true;
     sun.shadow.mapSize.set(512, 512);
@@ -290,6 +297,13 @@ export class InteriorView {
     seat(fixtures, style, roomId);
     bed(fixtures, style, roomId);
     (dressings[roomId] ?? waterman)(fixtures, style);
+    this.windows = [];
+    this.practicals = [];
+    fixtures.traverse(object => {
+      if (!object.isPointLight) return;
+      const lights = object.name === 'window-light' ? this.windows : this.practicals;
+      lights.push({ light: object, intensity: object.intensity });
+    });
     if (batch) {
       batch(fixtures);
     } else {
@@ -321,6 +335,31 @@ export class InteriorView {
       };
       return proxy;
     });
+  }
+
+  setSolarTime(hours) {
+    const stamp = Math.round(hours * 120);
+    if (stamp === this.solarStamp) return;
+    this.solarStamp = stamp;
+    const { night, dawn, golden } = solarBands(hours);
+    const warm = Math.min(1, dawn + golden);
+    this.fill.intensity = T.MathUtils.lerp(.99, .51, night);
+    this.fill.color.copy(daylightFill).lerp(nightFill, night);
+    this.sun.intensity = T.MathUtils.lerp(1.75, .09, night);
+    for (const { light, intensity } of this.windows) {
+      light.intensity = intensity * T.MathUtils.lerp(1, .03, night);
+      light.color.copy(daylightWindow).lerp(sunsetWindow, warm).lerp(nightWindow, night);
+    }
+    for (const { light, intensity } of this.practicals)
+      light.intensity = intensity * T.MathUtils.lerp(.78, 1, night);
+  }
+
+  get lighting() {
+    return {
+      fill: this.fill.intensity, sun: this.sun.intensity,
+      windows: this.windows.map(({ light }) => light.intensity),
+      practicals: this.practicals.map(({ light }) => light.intensity),
+    };
   }
 
   pick(raycaster) {

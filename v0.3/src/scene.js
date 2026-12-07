@@ -1636,6 +1636,7 @@ export class ValeScene {
       this.gatherTool.show(-1);
       this.hero.userData.animate?.(s.speed > .12 ? 'walk' : 'idle', dt);
       this.wadingEvent = null;
+      this.interior.setSolarTime(hours);
       this.cameraPose(dt, playing, null);
       this.renderer.render(this.interior.scene, this.camera);
       return;

@@ -1768,6 +1768,7 @@ async function open() {
       get dustSteps() { return view.dustSteps; },
       get destination() { return view.destination; },
       get lighting() { return view.lighting.snapshot; },
+      get interiorLighting() { return view.interior?.lighting ?? null; },
       pick(x, y) { return view.pick(x, y); },
       get playing() {
         return playing;
