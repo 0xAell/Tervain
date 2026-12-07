@@ -246,18 +246,28 @@ export function showNearby(info) {
   byId('nearby-icon').replaceChildren(actionIcon(info.icon));
   byId('nearby-verb').textContent = info.action;
   byId('nearby-name').textContent = info.name;
+  const detail = byId('nearby-detail');
+  detail.hidden = !info.previewDetails;
+  detail.textContent = info.previewDetails ? info.detail : '';
 }
 
-let hoverWidth, hoverHeight, hoverViewport;
+let hoverWidth, hoverHeight, hoverViewport, hoverSignature;
 
 export function showHover(info, pointer) {
   const label = byId('target-hover');
   const hidden = !info || !pointer;
-  const measure = !hidden && (label.hidden || label.textContent !== info.name || hoverViewport !== innerWidth);
+  const title = info?.previewDetails ? `${info.name} · ${info.action}` : info?.name;
+  const detail = info?.previewDetails ? info.detail : '';
+  const signature = `${title}|${detail}`;
+  const measure = !hidden && (label.hidden || hoverSignature !== signature || hoverViewport !== innerWidth);
   label.hidden = hidden;
   if (hidden) return;
   if (measure) {
-    label.textContent = info.name;
+    label.querySelector('strong').textContent = title;
+    const facts = label.querySelector('small');
+    facts.hidden = !detail;
+    facts.textContent = detail;
+    hoverSignature = signature;
     hoverWidth = label.offsetWidth;
     hoverHeight = label.offsetHeight;
     hoverViewport = innerWidth;

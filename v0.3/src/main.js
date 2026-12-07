@@ -741,6 +741,10 @@ const roomActions = [
   { roomAction: 'ledger', name: 'Waystation ledger', action: 'Read ledger', tone: 'record', icon: 'history' },
   { roomAction: 'bind-dressing', name: 'Herbalist’s table', action: 'Bind dressing', tone: 'gather', icon: 'craft' },
 ];
+function restTargetInfo(info, block, longRest) {
+  return { ...info, disabled: !!block, detail: block || core.RestPreview(longRest), previewDetails: true };
+}
+
 function targetInfo(hit) {
   if (hit?.doorId !== undefined) {
     const door = view.doors[hit.doorId];
@@ -770,7 +774,7 @@ function targetInfo(hit) {
     if (hit.roomAction === 'short-rest' || hit.roomAction === 'long-rest') {
       const longRest = hit.roomAction === 'long-rest';
       const block = longRest ? core.LongRestBlock() : core.ShortRestBlock();
-      return { ...action, disabled: !!block, detail: block || core.RestPreview(longRest) };
+      return restTargetInfo(action, block, longRest);
     }
     return action;
   }
@@ -809,7 +813,7 @@ function targetInfo(hit) {
   const info = describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site), town?.sites, benchRestriction);
   if (info?.action === 'Short rest' && hit?.placementId !== undefined) {
     const block = core.CampfireRestBlock(hit.placementId);
-    return { ...info, disabled: !!block, detail: block || core.RestPreview(false) };
+    return restTargetInfo(info, block, false);
   }
   return info;
 }
@@ -908,7 +912,7 @@ function refreshNearby(now, force = false) {
   }
   const info = nearby && targetInfo(selected);
   const shown = state.heldResident < 0 && info?.action ? null : nearby?.info;
-  const signature = shown ? `${nearby.key}|${shown.action}|${shown.name}` : '';
+  const signature = shown ? `${nearby.key}|${shown.action}|${shown.name}|${shown.previewDetails ? shown.detail : ''}` : '';
   if (signature !== nearbySignature) {
     nearbySignature = signature;
     view.setNearby(shown ? nearby.hit : null);
