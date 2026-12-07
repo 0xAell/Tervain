@@ -13,6 +13,7 @@ const params = new URLSearchParams(location.search);
 const sandbox = params.get('sandbox') === '1';
 const storageKey = ['tervain:wilderness', import.meta.env.MODE === 'preview' ? 'preview' : null, sandbox ? 1 : 2].filter(Boolean).join(':');
 const activeView = () => state?.interior ? interior : scene;
+const exteriorView = () => outsideView || !!(state?.interior && state.trade?.dialogue);
 const terrainNames = ['Deep water', 'Shallows', 'Meadow', 'Pinewood', 'Highlands', 'Reedbank', 'Ochrewood', 'Moor', 'Map edge'];
 const terrainIcons = ['movement', 'movement', 'movement', 'timber', 'stone', 'reeds', 'timber', 'movement', 'grid'];
 const resources = [
@@ -33,7 +34,7 @@ const sound = new Soundscape({ preloadDialogue: false });
 const iconPath = icon => `./icons/${icon}.png`;
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] % 2147483647 + 1;
 let api, scene, interior, state, atlas, drawer, selection, hover, placement, inspection, pointer;
-let lastInterior, lastContact, outsideView = false, cabinFoot = 0, refitBeat = 0;
+let lastInterior, lastContact, lastExterior, outsideView = false, cabinFoot = 0, refitBeat = 0;
 let running = false, mapExpanded = false, lastFrame = 0, lastHud = 0, lastSave = 0, lastNotice, noticeUntil = 0;
 let paintKey, stockKey, targetKey, activeActions = [], footDistance = 0, stride = 0, workBeat = 0, shoreHex;
 let hearthKey;
@@ -100,7 +101,8 @@ function action(kind, q = 0, r = 0) {
   }
   state = loadState();
   if (kind !== 'move' && kind !== 'gather') {
-    sound.cue(kind === 'deposit' || kind === 'withdraw' ? 'store' : 'ui');
+    const exchange = kind === 'deposit' || kind === 'withdraw' || kind.startsWith('trade-buy-') || kind.startsWith('trade-sell-');
+    sound.cue(exchange ? 'store' : 'ui');
     writeSave();
   }
   paint(true);
@@ -170,7 +172,7 @@ function start(seed) {
   seenChunks.clear();
   scene.reset();
   interior.reset();
-  lastInterior = lastContact = null;
+  lastInterior = lastContact = lastExterior = null;
   outsideView = false;
   journal.toggle(false);
   state = JSON.parse(api.State());
@@ -215,10 +217,12 @@ function currentTarget() {
       actions: cell && !block && affordable ? [defaultAction('Build here', () => place(cell), 'build')] : [],
     };
   }
-  if (selection?.type === 'town' || selection?.type === 'crew' || selection?.type === 'wonder') {
+  if (siteTypes.includes(selection?.type)) {
     const { type, cell } = selection;
     const site = lookupSite(cell, type);
     if (!site) return null;
+    if (type === 'stop') return { title: site.name, icon: 'storage', detail: site.description,
+      actions: [defaultAction('Speak to the clerk', () => visitTradeStop(site), 'store')] };
     const actionName = type === 'town' ? 'town-use' : type === 'crew' ? 'talk-crew' : 'survey';
     const verb = type === 'town' ? (site.kind === 'reeve' || site.kind === 'stockyard' || site.kind === 'wainwright' ? 'Speak' : 'Use station')
       : type === 'crew' ? 'Speak' : 'Investigate';
@@ -286,7 +290,8 @@ const cabinLabels = {
   bench: ['Tool bench', 'craft'],
 };
 const dialogue = new RoadDialogue(action, () => world.focus({ preventScroll: true }));
-const journal = new RoadJournal(action);
+const journal = new RoadJournal(action, stop => visitTradeStop(stop));
+const siteTypes = ['town', 'crew', 'wonder', 'stop'];
 
 function lookupSite(cell, type) {
   if (!cell) return null;
@@ -294,8 +299,28 @@ function lookupSite(cell, type) {
     town: state.town?.sites,
     crew: state.crew?.people.filter(person => person.present || state.interior && person.hired),
     wonder: state.crew?.wonders,
+    stop: state.trade?.stops,
   };
-  return sets[type]?.find(site => site.q === cell.q && site.r === cell.r);
+  return sets[type]?.find(site => type === 'stop' && cell.stop ? site.id === cell.stop : site.q === cell.q && site.r === cell.r);
+}
+
+function tradeAtBerth() {
+  if (!state.interior || state.voyage?.moving || state.voyage?.refitProgress != null) return null;
+  const ship = state.voyage.form === 'ship';
+  return state.trade?.stops.find(stop => ship
+    ? stop.waterQ === state.q && stop.waterR === state.r
+    : hexDistance(state, stop) <= 2);
+}
+
+function visitTradeStop(stop) {
+  if (!state.interior || tradeAtBerth()?.id === stop.id) return action('trade-open', stop.q, stop.r);
+  const ship = state.voyage.form === 'ship';
+  const [q, r] = ship ? [stop.waterQ, stop.waterR] : [stop.berthQ ?? stop.road.at(-2), stop.berthR ?? stop.road.at(-1)];
+  if (q == null || r == null) {
+    showNotice('This stop has no mooring. Bring the road cabin or visit on foot.', true);
+    return false;
+  }
+  return action('vessel-plot', q, r);
 }
 
 function cabinTarget() {
@@ -320,6 +345,8 @@ function cabinTarget() {
       : 'Hire a pilot to take the rig out.';
     if (state.interior.contact === fixture) {
       if (voyage.pilot) controls.push(defaultAction('Open chart', () => setMap(true)));
+      const stop = tradeAtBerth();
+      if (stop) controls.push(defaultAction('Trade with ' + stop.name, () => visitTradeStop(stop), 'store'));
       if (voyage.moving) controls.push(defaultAction('Halt', () => action('vessel-stop')));
       if (voyage.canRefit) controls.push(defaultAction(voyage.form === 'ship' ? 'Rig for the road' : 'Rig for the river', () => action('refit'), 'build'));
       if (voyage.form === 'ship' && !voyage.moving) controls.push(defaultAction('Fish', () => action('fish')));
@@ -379,7 +406,12 @@ function roadGuidance() {
   }
   if (!room) return call('Board your travel home', 'Your pilot is ready to take orders from the chart table.',
     'Find home', () => state.accessCargo ? action('board') : setSelection('caravan'));
-  if (voyage.refitProgress != null) return call('Changing the rig', 'Your crew keeps the cargo and draft team safe during the refit.');
+  if (voyage.refitProgress != null) {
+    const changes = ship ? ['Mooring the hull and rigging the cradle', 'Fitting axles and the cabin’s road frame', 'Harnessing Juniper and Flint']
+      : ['Securing the team and cargo', 'Lowering the hull ribs and cabin panels', 'Setting the mast and checking the lashings'];
+    return call('Changing the rig', changes[Math.min(2, Math.floor(voyage.refitProgress * 3))],
+      outsideView ? 'Return to cabin' : 'Watch the refit', () => $('build-toggle').click());
+  }
   if (voyage.moving) return call(ship ? 'Under sail' : 'Under way',
     voyage.pilot + ' is steering. You can use the cabin while you travel.');
   if (!ship && voyage.canRefit) return call('Ready to launch', 'The crew can turn this home into a river ship.',
@@ -389,6 +421,14 @@ function roadGuidance() {
     return call('Set a course for Firstwater Slip', 'Meet the river at a launchable bank.',
       helm ? 'Plot course' : 'Walk to chart', helm ? () => action('vessel-go', voyage.launchQ, voyage.launchR) :
         () => { selection = { type: 'fixture', fixture: 'chart' }; action('interior-chart'); });
+  }
+  const firstLanding = state.trade?.stops.find(stop => stop.id === 'alderreach');
+  if (firstLanding && !state.trade.supplied.includes(firstLanding.id)) {
+    const docked = tradeAtBerth()?.id === firstLanding.id;
+    return call(docked ? 'Bring supplies to the landing' : 'Sail to Alderreach',
+      docked ? 'Speak to the clerk. Posted orders pay for materials they can use.' :
+        'The quay needs supplies. Follow the river to the charted mooring.',
+      docked ? 'Speak to the clerk' : 'Chart to Alderreach', () => visitTradeStop(firstLanding));
   }
   return call('Follow the old ferry road', 'Bring the rescue route to light by speaking with the crew and surveying the trail markers.',
     'Read trail notes', () => { if (drawer) setDrawer(null); if (mapExpanded) setMap(false); journal.toggle(true); });
@@ -553,7 +593,7 @@ function choose(cell, quick = false) {
   if (!cell) return;
   if (state.interior) { selectInterior(cell, quick); return; }
   if (placement) { place(cell); return; }
-  const siteType = ['town', 'crew', 'wonder'].find(type => lookupSite(cell, type));
+  const siteType = siteTypes.find(type => lookupSite(cell, type));
   if (siteType) {
     setSelection(siteType, cell);
     if (quick) activeActions[0]?.run();
@@ -580,7 +620,7 @@ function useNearby() {
   if (hover && !placement) {
     const tile = scene.getCell(hover.q, hover.r);
     const occupied = state.placements.some(p => p.q === hover.q && p.r === hover.r);
-    if (hexDistance(hover, axial(state.caravan.x, state.caravan.z)) === 0 && state.caravan.mode !== 'unbuilt' || tile?.resource > 0 || occupied || ['town','crew','wonder'].some(type => lookupSite(hover,type))) {
+    if (hexDistance(hover, axial(state.caravan.x, state.caravan.z)) === 0 && state.caravan.mode !== 'unbuilt' || tile?.resource > 0 || occupied || siteTypes.some(type => lookupSite(hover, type))) {
       choose(hover, true);
       return;
     }
@@ -589,7 +629,7 @@ function useNearby() {
     setSelection('caravan');
     return;
   }
-  const nearbySite = [...state.town?.sites ?? [], ...state.crew?.people.filter(person => person.present) ?? []]
+  const nearbySite = [...state.town?.sites ?? [], ...state.crew?.people.filter(person => person.present) ?? [], ...state.trade?.stops ?? []]
     .find(site => hexDistance(state, site) <= 1);
   if (nearbySite) { choose(nearbySite, true); return; }
   let nearby;
@@ -711,7 +751,10 @@ function frame(now) {
       valid: !inspectPlacement(hover) && placement.cost.every((cost, i) => state.pack[i] >= cost) } : null;
     paint();
   }
-  (outsideView ? scene : activeView()).render(state, dt);
+  const exterior = exteriorView();
+  if (exterior && !lastExterior) scene.firstFrame = true;
+  lastExterior = exterior;
+  (exterior ? scene : activeView()).render(state, dt);
 }
 
 $('pack-toggle').onclick = () => setDrawer('pack');
@@ -737,11 +780,12 @@ $('atlas').onclick = event => {
   if (!mapExpanded) { setMap(true); return; }
   const tile = atlas.pick(event);
   if (state.interior) {
-    if (action('vessel-go', tile.q, tile.r)) setMap(false);
+    const stop = lookupSite(tile, 'stop');
+    if (stop ? visitTradeStop(stop) : action('vessel-plot', tile.q, tile.r)) setMap(false);
     return;
   }
   if (state.caravan.mode !== 'unbuilt' && hexDistance(tile, axial(state.caravan.x, state.caravan.z)) === 0) { $('map-caravan-route').click(); return; }
-  if (['town','crew','wonder'].some(type => lookupSite(tile, type))) {
+  if (siteTypes.some(type => lookupSite(tile, type))) {
     setMap(false);
     choose(tile, true);
   } else if (action('move', tile.q, tile.r)) setMap(false);
@@ -767,7 +811,7 @@ window.addEventListener('keydown', event => {
   const commands = {
     KeyF: useNearby, KeyI: () => setDrawer('pack'), KeyB: () => $('build-toggle').click(), KeyM: toggleSound,
     KeyG: () => setMap(!mapExpanded), KeyJ: () => $('journal-toggle').click(),
-    Equal: () => (outsideView ? scene : activeView()).zoom(-130), Minus: () => (outsideView ? scene : activeView()).zoom(130),
+    Equal: () => (exteriorView() ? scene : activeView()).zoom(-130), Minus: () => (exteriorView() ? scene : activeView()).zoom(130),
     Escape: () => {
       if (dialogue.active) dialogue.close();
       else if (journal.opened) journal.toggle(false);
@@ -785,7 +829,7 @@ world.oncontextmenu = event => event.preventDefault();
 world.addEventListener('wheel', event => {
   if (!running) return;
   event.preventDefault();
-  (outsideView ? scene : activeView()).zoom(event.deltaY);
+  (exteriorView() ? scene : activeView()).zoom(event.deltaY);
 }, { passive: false });
 world.addEventListener('pointerdown', event => {
   if (!running || ![0, 1, 2].includes(event.button)) return;
@@ -808,7 +852,7 @@ world.addEventListener('pointermove', event => {
   if (touches.size >= 2) {
     const [a, b] = touches.values();
     const span = Math.hypot(a[0] - b[0], a[1] - b[1]);
-    if (span > 0 && pinchSpan > 0) (outsideView ? scene : activeView()).zoom(Math.log(pinchSpan / span) * 650);
+    if (span > 0 && pinchSpan > 0) (exteriorView() ? scene : activeView()).zoom(Math.log(pinchSpan / span) * 650);
     pinchSpan = span;
     return;
   }
@@ -817,11 +861,11 @@ world.addEventListener('pointermove', event => {
     if (pointer.dragged || Math.hypot(dx, dy) > 4) {
       pointer.dragged = true;
       pointer.x = event.clientX; pointer.y = event.clientY;
-      (outsideView ? scene : activeView()).orbit(dx, dy);
+      (exteriorView() ? scene : activeView()).orbit(dx, dy);
       return;
     }
   }
-  hover = outsideView ? null : activeView().pick(event.clientX, event.clientY);
+  hover = exteriorView() ? null : activeView().pick(event.clientX, event.clientY);
 });
 function endPointer(event, canceled) {
   const wasPinch = pinchOccurred;
@@ -830,8 +874,8 @@ function endPointer(event, canceled) {
   if (pointer?.id !== event.pointerId) return;
   const gesture = pointer;
   pointer = null;
-  if (!running || canceled || wasPinch || gesture.dragged || gesture.button === 1 || outsideView) return;
-  hover = outsideView ? null : activeView().pick(event.clientX, event.clientY);
+  if (!running || canceled || wasPinch || gesture.dragged || gesture.button === 1 || exteriorView()) return;
+  hover = exteriorView() ? null : activeView().pick(event.clientX, event.clientY);
   choose(hover, gesture.button === 2);
 }
 world.addEventListener('pointerup', event => endPointer(event, false));

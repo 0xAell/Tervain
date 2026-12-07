@@ -91,9 +91,33 @@ export class WildernessMap {
       this.marker(wonder, wonder.discovered ? '#ccd7a3' : '#efc17d', 2.85 * dpi);
     if (state.voyage?.launchQ != null && expanded && state.voyage.form !== 'ship')
       this.marker({ q: state.voyage.launchQ, r: state.voyage.launchR }, '#b7e0f1', 3 * dpi);
+    this.hitStops = [];
+    for (const stop of state.trade?.stops ?? []) {
+      const wet = state.voyage?.form === 'ship' && stop.waterQ != null;
+      const marker = wet ? { q: stop.waterQ, r: stop.waterR } : stop;
+      this.marker(marker, wet ? '#aee5f0' : '#f2ce8a', 3.6 * dpi);
+      if (expanded) this.label(marker, stop.name, dpi, stop.id);
+    }
     const wagon = axial(state.caravan.x, state.caravan.z);
     if (state.caravan.mode !== 'unbuilt') this.marker(wagon, '#ffab65', 4.2 * dpi);
     this.marker({ q, r }, '#fff4be', 3.2 * dpi);
+  }
+
+  label({ q, r }, name, dpi, stop) {
+    const [x, y] = this.point(q, r);
+    if (x < 0 || x > this.width || y < 0 || y > this.height) return;
+    const ctx = this.ctx;
+    ctx.font = `${11 * dpi}px system-ui`;
+    ctx.textBaseline = 'bottom';
+    const width = ctx.measureText(name).width;
+    const left = Math.max(2 * dpi, Math.min(this.width - width - 8 * dpi, x + 6 * dpi));
+    const top = Math.max(18 * dpi, y - 3 * dpi);
+    ctx.fillStyle = '#182b25d9';
+    ctx.fillRect(left - 2 * dpi, top - 14 * dpi, width + 5 * dpi, 16 * dpi);
+    ctx.fillStyle = '#f9eccc';
+    ctx.fillText(name, left, top);
+    this.hitStops.push({ q, r, stop, x, y, radius: 7 * dpi,
+      rect: [left - 2 * dpi, top - 14 * dpi, left + width + 3 * dpi, top + 2 * dpi] });
   }
 
   marker({ q, r }, fill, size) {
@@ -110,9 +134,13 @@ export class WildernessMap {
 
   pick(event) {
     const rect = this.canvas.getBoundingClientRect();
-    const x = (event.clientX - rect.left) * this.width / rect.width - this.width / 2;
-    const y = (event.clientY - rect.top) * this.height / rect.height - this.height / 2;
-    const tile = axial(x / this.scale, y / this.scale);
+    const x = (event.clientX - rect.left) * this.width / rect.width;
+    const y = (event.clientY - rect.top) * this.height / rect.height;
+    const marker = this.hitStops?.find(({ x: cx, y: cy, radius, rect: [left, top, right, bottom] }) =>
+      Math.hypot(x - cx, y - cy) <= radius ||
+      (x >= left && y >= top && x <= right && y <= bottom));
+    if (marker) return { q: marker.q, r: marker.r, stop: marker.stop };
+    const tile = axial((x - this.width / 2) / this.scale, (y - this.height / 2) / this.scale);
     return { q: this.q + tile.q, r: this.r + tile.r };
   }
 }

@@ -60,7 +60,7 @@ jobs:
   crossing:
     name: Tervain 0.3 desktop and touch playthrough
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 28
     permissions:
       contents: read
     defaults:
@@ -95,6 +95,7 @@ jobs:
           npm run test:greybank -- http://127.0.0.1:4173/Tervain/v0.3/wilderness.html
           npm run test:crew -- http://127.0.0.1:4173/Tervain/v0.3/wilderness.html
           npm run test:vessel -- http://127.0.0.1:4173/Tervain/v0.3/wilderness.html
+          npm run test:trade -- http://127.0.0.1:4173/Tervain/v0.3/wilderness.html
           npm run test:browser -- http://127.0.0.1:4173/Tervain/v0.3/
       - uses: actions/upload-artifact@v4
         with:

@@ -4,13 +4,15 @@
 
 Open `wilderness.html` from the 0.3 browser build or [play the preview](https://0xaell.github.io/tervain-preview/wilderness.html). The journey begins in Greybank. Meet Joren for a charter, learn Hesta's plans, gather timber and reeds, and use the sawmill, forge, loom and wainwright's bench. Deliver the crafted components and fund labor in the yard. Buy Juniper and Flint before commissioning the completed cabin. Existing prototype saves can still be opened with `?sandbox=1`. The Greybank start, prototype, and Reed Crossing each keep their own saves.
 
-A commissioned road home has a walkable interior with a bunk, cargo chest, workbench, galley and chart table. Leda, Ori and Sana have distinct stories, commitments and trail leads. Read a motive with Wisdom (Insight), make a Charisma (Persuasion) check, or earn their trust through a deed. The results survive reload. Recruit Leda to steer while you walk or work inside. Use Firstwater Slip to launch, sail a connected water route, fish while stopped, and convert back beside a clear bank. A refit keeps the crew, cargo, draft team and cabin stations with you.
+A commissioned road home has a walkable interior with a bunk, cargo chest, workbench, galley and chart table. Leda, Ori and Sana have distinct stories, commitments and trail leads. Read a motive with Wisdom (Insight), make a Charisma (Persuasion) check, or earn their trust through a deed. The results survive reload. Recruit Leda to steer while you walk or work inside. Use Firstwater Slip to launch, sail a connected water route, fish while stopped, and convert back beside a clear bank. A refit keeps the crew, cargo, draft team and cabin stations with you. Leda's first river passage, Ori's first road leg, and a meal shared with Sana open follow-up conversations. Their skills can improve river pace, draft pace, and cooking time.
+
+Alderreach Quay, Larkspur Exchange and Kilnwatch have fixed clerks, local buying orders, and separate stock brought by visible carriers. The map marks their markets and Alderreach’s water berth. Fill a posted order from your pack, a nearby stopped caravan, or the moored ship. A receipt records what changed, and the merchant’s stock and treasury persist while you travel.
 
 The wilderness is a radius-1,024 axial hex map of 3,148,801 cells. A seed determines coasts, river fords, meadows, forests, moors, highlands and resource stands. The game renders nearby chunks and stores changes such as depleted sites, cargo, structures and tool upgrades. Click a hex or use WASD to travel, drag with the right mouse button to orbit, and scroll to zoom. Select a resource to gather it with `F`.
 
 The C# browser simulation ports BitCraft’s OpenSimplex world noise and uses BitCraft-derived hex coordinates, dense indexing, path search, timed actions, progressive crafting, pocket inventories and funded project work. See [adapted source notices](licenses/README.md).
 
-Use `npm run dev` to start the browser build and `npm test` for rules checks. The `test:greybank`, `test:crew` and `test:vessel` scripts play through the new world, recruitment and cabin travel in muted Chrome. `test:wilderness` still tests the original sandbox loop.
+Use `npm run dev` to start the browser build and `npm test` for rules checks. The `test:greybank`, `test:crew`, `test:vessel` and `test:trade` scripts play through the new world, recruitment, cabin travel and dockside trade in muted Chrome. `test:wilderness` still tests the original sandbox loop.
 
 
 ## The living Vale

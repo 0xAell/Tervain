@@ -164,6 +164,8 @@ WildernessJourneyChecks.Run(Check);
 WildernessTownChecks.Run(Check);
 WildernessCrewChecks.Run(Check);
 WildernessVesselChecks.Run(Check);
+WildernessStopsChecks.Run(Check);
+WildernessTradeChecks.Run(Check);
 var g=new Journey();
 var conversation=new Journey();
 Travel(conversation,6);

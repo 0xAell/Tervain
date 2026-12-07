@@ -8,7 +8,7 @@ namespace Tervain;
 
 internal sealed record WildernessPersonView(string Id, string Name, string Role, int Q, int R,
     float X, float Z, float Height, bool Present, bool Hired, int Trust, bool Known, string Bio,
-    string Activity, float InteriorX, float InteriorZ);
+    string Activity, float InteriorX, float InteriorZ, string Bond, string BondDetail);
 internal sealed record WildernessWonderView(string Id, string Name, int Q, int R, bool Known,
     bool Discovered, string Detail);
 internal sealed record WildernessCrewChoice(string Id, string Label, string Detail = null, string Skill = null,
@@ -18,9 +18,9 @@ internal sealed record WildernessCrewDialogue(string Id, string Name, string Rol
 internal sealed record WildernessCrewView(WildernessPersonView[] People, WildernessWonderView[] Wonders,
     WildernessCrewDialogue Dialogue, string ActivePilot, bool ChartedPassage);
 internal sealed record WildernessCrewMemberSave(string Id, bool Heard, bool Promised, bool Proof, bool Hired,
-    bool Debriefed, SavedResidentRoll Insight, SavedResidentRoll Persuasion);
+    bool Debriefed, SavedResidentRoll Insight, SavedResidentRoll Persuasion, int Bond = 0);
 internal sealed record WildernessCrewSave(WildernessCrewMemberSave[] People, string[] Discovered,
-    string[] Rumors, ulong RandomX, ulong RandomY, bool Charted = false);
+    string[] Rumors, ulong RandomX, ulong RandomY, bool Charted = false, string[] SharedMemories = null);
 
 internal sealed partial class WildernessJourney
 {
@@ -105,6 +105,7 @@ internal sealed partial class WildernessJourney
     readonly Dictionary<string, WildernessCrewMemberSave> crewMembers = new(StringComparer.Ordinal);
     readonly HashSet<string> crewDiscoveries = new(StringComparer.Ordinal);
     readonly HashSet<string> crewRumors = new(StringComparer.Ordinal);
+    readonly HashSet<string> sharedCrewMemories = new(StringComparer.Ordinal);
     HexCoordinates[] crewHomes, wonderHomes;
     CommonRNG crewDice;
     bool chartedPassage;
@@ -119,7 +120,7 @@ internal sealed partial class WildernessJourney
 
     internal static bool IsCrewCommand(string kind) => kind is
         "talk-crew" or "survey" or "crew-listen" or "crew-proof" or "crew-retainer" or "crew-insight" or
-        "crew-persuade" or "crew-hire" or "crew-debrief" or "crew-chart" or "crew-end";
+        "crew-persuade" or "crew-hire" or "crew-debrief" or "crew-chart" or "crew-bond" or "crew-share-meal" or "crew-end";
 
     Companion ActivePilot
     {
@@ -184,7 +185,7 @@ internal sealed partial class WildernessJourney
 
     static int CrewTrust(WildernessCrewMemberSave member) =>
         (member.Heard ? 1 : 0) + (member.Proof ? 2 : 0) + (member.Promised ? 1 : 0) +
-        (member.Persuasion?.Success == true ? 1 : 0) + (member.Debriefed ? 1 : 0);
+        (member.Persuasion?.Success == true ? 1 : 0) + (member.Debriefed ? 1 : 0) + member.Bond;
 
     internal WildernessCrewView Crew()
     {
@@ -203,7 +204,7 @@ internal sealed partial class WildernessJourney
             var seat = CabinSeat(person);
             people[i] = new(person.Id, person.Name, person.Role, hex.X, hex.Z, at.X, at.Y, terrain.Get(hex).Height,
                 !record.Hired || !IsAboard && crewSpeaker == person.Id, record.Hired, CrewTrust(record), record.Heard, record.Heard ? person.Bio : null,
-                activity, seat.X, seat.Y);
+                activity, seat.X, seat.Y, BondTitle(record), BondDetail(record));
         }
 
         var wonders = new WildernessWonderView[CrewWonders.Length];
@@ -232,6 +233,7 @@ internal sealed partial class WildernessJourney
     {
         if (member.Hired)
         {
+            if (IsAboard && BondChoice(member) is { } choice) yield return choice;
             if (!member.Debriefed && crewDiscoveries.Contains(person.Wonder))
                 yield return new("crew-debrief", "Ask what the marker tells us", "Discuss what you found together.");
             if (!chartedPassage && person.Pilot && crewDiscoveries.Count == CrewWonders.Length)
@@ -369,6 +371,7 @@ internal sealed partial class WildernessJourney
             return "That choice isn’t available in this conversation.";
         if (kind == "crew-retainer" && !pack.Remove(person.RetainerItem, 2))
             return $"Bring 2 {Material[person.RetainerItem].ToLowerInvariant()} in your pack.";
+        if (kind == "crew-share-meal" && meals < 1) return "Cook a meal in the galley first.";
         crewRoll = null;
         switch (kind)
         {
@@ -403,6 +406,17 @@ internal sealed partial class WildernessJourney
                 crewLine = person.Enlist;
                 Announce($"{person.Name} joined the crew.");
                 break;
+            case "crew-share-meal":
+                meals--;
+                member = member with { Bond = 1 };
+                crewLine = "Sana takes the first bowl to the window. “The levy office made us eat at separate tables. You can tell a great deal about a crew by who gets a hot supper. Here, let me show you how I bank the stove so the next pot won’t take so long.”";
+                Announce("Sana banks the stove · Galley meals cook faster.");
+                break;
+            case "crew-bond":
+                member = member with { Bond = member.Bond + 1 };
+                crewLine = BondReply(member);
+                Announce("Journal updated · " + BondTitle(member));
+                break;
             case "crew-debrief":
                 member = member with { Debriefed = true };
                 crewLine = person.Debrief;
@@ -417,6 +431,80 @@ internal sealed partial class WildernessJourney
         crewView = null;
         return "";
     }
+
+    int SharedDeliveries => sharedCrewMemories.Count(memory => memory.StartsWith("order:", StringComparison.Ordinal));
+    float TeamsterPace => HasTeamster ? Member("ori").Bond >= 1 ? 1.18f : 1.08f : 1;
+    float PilotPace => ActivePilot?.Id == "leda" && Member("leda").Bond >= 1 ? 1.12f : 1;
+    bool BankedGalley => CrewHired("sana") && Member("sana").Bond >= 1;
+
+    void RecordCrewMemory(string memory)
+    {
+        if (TownEnabled && sharedCrewMemories.Add(memory)) crewView = null;
+    }
+
+    void NoteCrewDelivery(string stopId)
+    {
+        if (stopId is "alderreach" or "larkspur" or "kilnwatch") RecordCrewMemory("order:" + stopId);
+    }
+
+    void NoteCrewLeg(bool sailed, int hexes)
+    {
+        if (hexes < 4) return;
+        if (sailed && CrewHired("leda")) RecordCrewMemory("sailed");
+        if (!sailed && HasTeamster) RecordCrewMemory("team-road");
+    }
+
+    WildernessCrewChoice BondChoice(WildernessCrewMemberSave member) => (member.Id, member.Bond) switch
+    {
+        ("leda", 0) when sharedCrewMemories.Contains("sailed") => new("crew-bond", "Ask why she counted the steps",
+            "Talk about your first passage together."),
+        ("leda", 1) when SharedDeliveries >= 2 => new("crew-bond", "Open the rescue ledger again",
+            "You’ve answered more than one landing’s request."),
+        ("ori", 0) when sharedCrewMemories.Contains("team-road") => new("crew-bond", "Ask how he reads the team",
+            "Talk over a real leg of road with Juniper and Flint."),
+        ("ori", 1) when crewDiscoveries.Contains("red-nail") && SharedDeliveries >= 1 => new("crew-bond", "Offer a copy of his mother’s marks",
+            "The rescued load and the cairn tell the same story."),
+        ("sana", 0) when meals > 0 => new("crew-share-meal", "Share a hot supper with Sana",
+            "Serve one of your cooked meals."),
+        ("sana", 1) when chartedPassage => new("crew-bond", "Ask whose name goes on the chart",
+            "You’ve made the rescue route public together."),
+        _ => null,
+    };
+
+    static string BondTitle(WildernessCrewMemberSave member) => (member.Id, member.Bond) switch
+    {
+        ("leda", 1) => "The ninth step",
+        ("leda", 2) => "A ledger of arrivals",
+        ("ori", 1) => "The team’s pace",
+        ("ori", 2) => "His mother’s road",
+        ("sana", 1) => "A place at the table",
+        ("sana", 2) => "A chart for everyone",
+        _ => null,
+    };
+
+    string BondDetail(WildernessCrewMemberSave member) => (member.Id, member.Bond) switch
+    {
+        ("leda", 0) when member.Hired => "Finish a river leg with Leda, then speak at the helm.",
+        ("leda", 1) => "Leda knows how the hull responds to your crew. She makes better time on water.",
+        ("leda", 2) => "You carry both a delivery ledger and a list of people brought safely home.",
+        ("ori", 0) when member.Hired => "Travel overland with Ori and the draft pair, then talk aboard.",
+        ("ori", 1) => "Ori has tuned the harness and pace. The draft pair walk faster with the same load.",
+        ("ori", 2) => "Ori passed on the old marks to keep working teams away from the wash.",
+        ("sana", 0) when member.Hired => "Cook a meal in the galley and share it with Sana.",
+        ("sana", 1) => "Sana’s banked stove makes the next meal quicker to cook.",
+        ("sana", 2) => "Sana signed the chart on behalf of the crews who use it.",
+        _ => null,
+    };
+
+    static string BondReply(WildernessCrewMemberSave member) => (member.Id, member.Bond) switch
+    {
+        ("leda", 1) => "Leda keeps a hand on the rail. “I counted because I couldn’t bear to count the people until we were all off the water. Today I knew who’d be on the other end of the line. I can put more sail on her with a crew I trust.”",
+        ("leda", 2) => "Leda draws a line across the page. “These are the households that had enough after we came. Put their names on this side. Leave room for the next crew.”",
+        ("ori", 1) => "“Flint takes his time on the turn. Juniper listens for the other bell. Once I set the straps where they want them, we don’t need to fight every step.” Ori tucks the spare lash into your hand.",
+        ("ori", 2) => "Ori folds the tracing around a red nail. “Put this up at a stall where drivers stop. My mother didn’t keep it hidden. She wanted people to get through.”",
+        ("sana", 2) => "Sana leaves the name line empty until you hand her the pen. “Write ‘For the crew who needs it.’ Then make sure there’s a copy where the levy men would have put a price.”",
+        _ => "",
+    };
 
     SavedResidentRoll RollCrewCheck(string kind, string skill, int modifier, int dc, bool advantage)
     {
@@ -439,7 +527,7 @@ internal sealed partial class WildernessJourney
         Companions.Select(person => Member(person.Id)).ToArray(),
         CrewWonders.Where(wonder => crewDiscoveries.Contains(wonder.Id)).Select(wonder => wonder.Id).ToArray(),
         CrewWonders.Where(wonder => crewRumors.Contains(wonder.Id)).Select(wonder => wonder.Id).ToArray(),
-        crewDice?.x ?? 0, crewDice?.y ?? 0, chartedPassage);
+        crewDice?.x ?? 0, crewDice?.y ?? 0, chartedPassage, sharedCrewMemories.Order(StringComparer.Ordinal).ToArray());
 
     internal void RestoreCrew(WildernessCrewSave saved)
     {
@@ -447,7 +535,7 @@ internal sealed partial class WildernessJourney
         foreach (var person in Companions)
         {
             var member = saved.People?.FirstOrDefault(record => record?.Id == person.Id);
-            if (member != null) crewMembers[person.Id] = member;
+            if (member != null) crewMembers[person.Id] = member with { Bond = Math.Clamp(member.Bond, 0, 2) };
         }
         foreach (var wonder in CrewWonders)
         {
@@ -457,5 +545,8 @@ internal sealed partial class WildernessJourney
         if ((saved.RandomX | saved.RandomY) != 0)
             crewDice = new CommonRNG(Seed) { x = saved.RandomX, y = saved.RandomY };
         chartedPassage = saved.Charted && crewDiscoveries.Count == CrewWonders.Length;
+        foreach (var memory in saved.SharedMemories ?? [])
+            if (memory is "sailed" or "team-road" or "order:alderreach" or "order:larkspur" or "order:kilnwatch")
+                sharedCrewMemories.Add(memory);
     }
 }

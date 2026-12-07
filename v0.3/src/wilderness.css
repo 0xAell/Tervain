@@ -219,3 +219,14 @@ h1 { font: 600 clamp(38px,8vw,58px)/1.05 Georgia,serif; margin: 11px 0; text-wra
   #road-choices { grid-template-columns: 1fr; }
   .road-choice { padding: 5px 6px; }
 }
+
+#road-market {
+  color: var(--gold);
+  padding: 4px 8px;
+  margin-bottom: 7px;
+  font-size: 11px;
+  background: #bda16217;
+  border-radius: 4px;
+}
+.road-choice[data-tone=trade] { border-left: 2px solid var(--green); }
+#journal-content .bond-title { display: block; margin-top: 4px; color: var(--gold); font-size: 12px; }

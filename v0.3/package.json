@@ -15,6 +15,7 @@
     "test:greybank": "node tools/greybank-play.mjs",
     "test:crew": "node tools/crew-play.mjs",
     "test:vessel": "node tools/vessel-play.mjs",
+    "test:trade": "node tools/trade-play.mjs",
     "test:hardware": "node tools/hardware-play.mjs"
   },
   "dependencies": {

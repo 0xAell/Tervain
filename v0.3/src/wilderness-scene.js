@@ -5,6 +5,7 @@ import { paintGeometry } from './art.js';
 import { followCamera, leadCamera } from './camera-follow.js';
 import { makeTargetMark } from './target-mark.js';
 import { GreybankScenery, greybankRoad } from './wilderness-town-scene.js';
+import { RoadStopScenery } from './wilderness-stops-scene.js';
 import { makeWildernessVessel } from './wilderness-interior.js';
 
 const size = 16;
@@ -25,6 +26,9 @@ const sky = '#b9ced1';
 const hue = ['#405e63', '#a6a17c', '#91a26b', '#668676', '#959888', '#8b9462', '#a6a06f', '#989277'];
 const terrainColors = hue.map(color => new T.Color(color));
 const roadColor = new T.Color("#b49e73");
+const stopRoadColors = Object.fromEntries(Object.entries({
+  quay: '#aa9880', market: '#ad9c70', kiln: '#a39b8a',
+}).map(([key, color]) => [key, new T.Color(color)]));
 const tint = new T.Color();
 const key = (q, r) => q + ',' + r;
 const hexX = (q, r) => (q + r * .5) * spacing;
@@ -459,6 +463,7 @@ export class WildernessScene {
     const at = (x, z) => this.heightAt(x, z);
     this.hoverRing = makeTargetMark(this.scene, at, '#e7efda', false);
     this.greybank = new GreybankScenery(this.scene, (q, r) => this.getCell(q, r));
+    this.roadStops = new RoadStopScenery(this.scene, (q, r) => this.getCell(q, r), (x, z) => this.heightAt(x, z));
     this.expeditionVessel = makeWildernessVessel();
     this.expeditionVessel.group.scale.setScalar(.45);
     this.scene.add(this.expeditionVessel.group);
@@ -492,6 +497,7 @@ export class WildernessScene {
     this.chunkCenter = null;
     this.pendingChunks = [];
     this.lastRoute = null;
+    this.lastStops = null;
     this.firstFrame = true;
     this.lastWagon = null;
     this.hover = this.selected = this.placement = null;
@@ -553,7 +559,7 @@ export class WildernessScene {
         if (cell.biome === 8) continue;
         const { x, z, height: y, biome, resource } = cell;
         const sample = seedAt(q, r), patch = seedAt(q >> 2, r >> 2);
-        const road = this.townActive && biome >= 2 && greybankRoad(q, r);
+        const road = biome >= 2 && (this.roadStops.roadAt(q, r) || this.townActive && greybankRoad(q, r));
         const verts = [[x, y, z], ...rim.map(([dx, dz], i) => [x + dx, this.rimHeight(cell, i), z + dz])];
         const offset = positions.length / 3;
         const floodOffset = water.length / 3;
@@ -561,7 +567,7 @@ export class WildernessScene {
         for (const [i, pos] of verts.entries()) {
           positions.push(...pos);
           edges.push(i === 0 ? 1 : 0);
-          tint.copy(road ? roadColor : terrainColors[biome] ?? terrainColors[2]).multiplyScalar(.91 + .15 * sample + .04 * patch + (i ? 0 : .026));
+          tint.copy(road ? stopRoadColors[road] ?? roadColor : terrainColors[biome] ?? terrainColors[2]).multiplyScalar(.91 + .15 * sample + .04 * patch + (i ? 0 : .026));
           colors.push(tint.r, tint.g, tint.b);
           if (flood) {
             water.push(pos[0], .008, pos[2]);
@@ -748,6 +754,7 @@ export class WildernessScene {
     if (this.caravan.group.visible) occupied(this.caravan.group);
     if (this.expeditionVessel.group.visible) occupied(this.expeditionVessel.group);
     this.greybank.pickInto(objects);
+    this.roadStops.pickInto(objects);
     for (const chunk of this.chunks.values()) {
       objects.push(chunk.land);
       for (const child of chunk.group.children) {
@@ -877,6 +884,18 @@ export class WildernessScene {
     if (vessel.group.visible) {
       vessel.group.position.copy(cart.group.position);
       vessel.group.rotation.y = cart.group.rotation.y + Math.PI;
+      if (state.voyage.form === 'ship') {
+        const at = hexAt(cartPose.x, cartPose.z);
+        const mooring = !state.voyage.moving && state.trade?.stops.find(stop =>
+          stop.waterQ === at.q && stop.waterR === at.r && stop.berthQ != null);
+        if (mooring) {
+          const bank = this.getCell(mooring.berthQ, mooring.berthR);
+          const dx = cartPose.x - bank.x, dz = cartPose.z - bank.z;
+          const away = .39 / Math.max(.1, Math.hypot(dx, dz));
+          vessel.group.position.x += dx * away;
+          vessel.group.position.z += dz * away;
+        }
+      }
       vessel.sync(state, dt);
     }
   }
@@ -893,9 +912,16 @@ export class WildernessScene {
     dt = Math.max(0, Math.min(.1, dt));
     this.elapsed += dt;
     this.water.uniforms.elapsed.value = this.reduced.matches ? 0 : this.elapsed;
+    const stops = state.trade?.stops ?? [];
+    const stopSignature = state.seed + '/' + stops.map(stop => [stop.id, stop.q, stop.r, stop.berthQ, stop.waterQ].join(',')).join('/');
+    if (this.lastStops !== stopSignature) {
+      this.lastStops = stopSignature;
+      this.roadStops.setStops(stops);
+    }
     this.updateChunks(state.q, state.r, state.terrainRevision);
     this.updateStructures(state.placements ?? []);
     this.greybank.sync(state, dt);
+    this.roadStops.sync(state, dt);
     this.siteWork.visible = state.work?.kind.startsWith('build-') ?? false;
     if (this.siteWork.visible) {
       const plot = this.getCell(state.work.q, state.work.r);

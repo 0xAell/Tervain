@@ -11,7 +11,7 @@ internal sealed record WildernessVoyageView(string Form, bool Moving, string Pil
     float? RefitProgress, int? DestinationQ, int? DestinationR, bool CanRefit, bool CanDisembark, int[] Route, int? LaunchQ, int? LaunchR);
 internal sealed record WildernessVesselSave(bool Aboard, string Form, float X, float Z, float Facing, int Meals, int Fish,
     double RestedUntil, int? DestinationQ, int? DestinationR, int? RefitQ, int? RefitR, double RefitEndsAt,
-    string Duty, double DutyEndsAt);
+    string Duty, double DutyEndsAt, int LegHexes = 0);
 
 internal sealed partial class WildernessJourney
 {
@@ -40,7 +40,8 @@ internal sealed partial class WildernessJourney
     readonly PathFinder<HexCoordinates>.PathFinderState vesselSearch = new();
     List<HexCoordinates> voyageRoute = [];
     List<Vector2> cabinRoute = [];
-    HexCoordinates? shoreRefit, voyageDestination;
+    HexCoordinates? shoreRefit, voyageDestination, pendingChart;
+    int voyageLegLength;
     Vector2 cabinPosition;
     float cabinFacing, cabinSpeed;
     string cabinTask, interiorContact, cabinDuty;
@@ -53,7 +54,7 @@ internal sealed partial class WildernessJourney
     bool LandVessel(HexCoordinates hex)
     {
         var cell = terrain.Get(hex);
-        return cell.Walkable && !TownSolid(hex) && !placements.ContainsKey(hex) && !IsCrewHex(hex) &&
+        return cell.Walkable && !TownSolid(hex) && !RoadSolid(hex) && !placements.ContainsKey(hex) && !IsCrewHex(hex) &&
             Resource(hex, cell.Resource) is not (1 or 2);
     }
     bool WaterVessel(HexCoordinates hex)
@@ -66,7 +67,25 @@ internal sealed partial class WildernessJourney
     bool CanRefit => TownEnabled && HasTownCaravan && HasPilot && IsAboard && voyageRoute.Count == 0 &&
         !shoreRefit.HasValue && (ship || TownAnimals >= 2) && ShoreTarget().HasValue;
 
-    HexCoordinates? ShoreTarget() => ShoreTarget(CartHex);
+    HexCoordinates? ShoreTarget()
+    {
+        if (BerthCrossing() is { } berth && (ship ? IsDryShore(berth) : WaterVessel(berth))) return berth;
+        return ShoreTarget(CartHex);
+    }
+
+    HexCoordinates? BerthCrossing()
+    {
+        foreach (var stop in RoadStops)
+        {
+            if (stop.BerthQ is not int q || stop.BerthR is not int r ||
+                stop.WaterQ is not int wq || stop.WaterR is not int wr) continue;
+            var land = new HexCoordinates(q, r);
+            var wet = new HexCoordinates(wq, wr);
+            if (ship && CartHex == wet) return land;
+            if (!ship && CartHex == land) return wet;
+        }
+        return null;
+    }
 
     HexCoordinates? ShoreTarget(HexCoordinates from)
     {
@@ -77,8 +96,17 @@ internal sealed partial class WildernessJourney
         return null;
     }
 
+    void AlignToBank(HexCoordinates land)
+    {
+        var shore = land.Center() - cart;
+        var parallel = new Vector2(-shore.Y, shore.X);
+        if (Vector2.Dot(parallel, CartForward) < 0) parallel = -parallel;
+        if (parallel.LengthSquared() > .001f) cartFacing = MathF.Atan2(parallel.X, parallel.Y);
+    }
+
     HexCoordinates? ExitTarget()
     {
+        if (ship && BerthCrossing() is { } dock && IsDryShore(dock)) return dock;
         foreach (var cell in CartHex.ImmediateNeighbors().OrderBy(cell => Vector2.DistanceSquared(cell.Center(), cart - CartForward)))
         {
             if (IsDryShore(cell) && !CartPresent(cell)) return cell;
@@ -105,6 +133,7 @@ internal sealed partial class WildernessJourney
     HexCoordinates Launch()
     {
         if (firstLaunch is { } known) return known;
+        if (RoadLaunch is { } slip) return (firstLaunch = slip).Value;
         var yard = new HexCoordinates(7, 1);
         for (int distance = 5; distance <= 32; distance++)
         for (int r = -distance; r <= distance; r++)
@@ -133,7 +162,7 @@ internal sealed partial class WildernessJourney
 
     string VesselCommand(string kind, int q, int r)
     {
-        if (kind is not ("board" or "vessel-go" or "vessel-stop" or "refit" or "fish") &&
+        if (kind is not ("board" or "vessel-go" or "vessel-plot" or "vessel-stop" or "refit" or "fish") &&
             !kind.StartsWith("interior-", StringComparison.Ordinal)) return null;
         if (!TownEnabled || !HasTownCaravan) return "Finish commissioning a travel home at the outfitting yard.";
         if (kind == "board")
@@ -160,10 +189,22 @@ internal sealed partial class WildernessJourney
             return "";
         }
 
-        if (kind == "vessel-go")
+        if (kind is "vessel-go" or "vessel-plot")
         {
             if (!ValidAxes(q, r)) return "Choose a destination within the chart.";
-            return SetVoyage(new(q, r));
+            var target = new HexCoordinates(q, r);
+            if (kind == "vessel-go" || interiorContact is "helm" or "chart") return SetVoyage(target);
+            var block = VoyageBlock(target);
+            if (block.Length > 0) return block;
+            if (cabinDuty != null) return "Finish the current task first.";
+            CancelCrewApproach();
+            CancelTradeApproach();
+            cabinTask = "chart";
+            pendingChart = target;
+            interiorContact = null;
+            SetCabinPath(CabinStands["chart"]);
+            if (cabinTask == null) pendingChart = null;
+            return "";
         }
 
         if (kind == "refit")
@@ -191,7 +232,9 @@ internal sealed partial class WildernessJourney
         if (!CabinStands.TryGetValue(fixture, out var spot)) return "There is nothing to use there.";
         if (cabinDuty != null) return "Finish the current task first.";
         CancelCrewApproach();
+        CancelTradeApproach();
         cabinTask = fixture;
+        pendingChart = null;
         interiorContact = null;
         SetCabinPath(spot);
         return "";
@@ -251,7 +294,9 @@ internal sealed partial class WildernessJourney
     void CancelCabinAction()
     {
         CancelCrewApproach();
+        CancelTradeApproach();
         cabinRoute.Clear();
+        pendingChart = null;
         cabinTask = interiorContact = cabinDuty = null;
     }
 
@@ -272,6 +317,11 @@ internal sealed partial class WildernessJourney
                 else Announce("Moor next to a clear bank before stepping off.");
                 break;
             case "bunk": SendDuty("sleep"); break;
+            case "chart" when pendingChart is { } target:
+                pendingChart = null;
+                var reason = SetVoyage(target);
+                if (reason.Length > 0) Announce(reason);
+                break;
         }
     }
 
@@ -316,18 +366,20 @@ internal sealed partial class WildernessJourney
     string EatCabinMeal()
     {
         meals--;
+        crewView = null;
         restedUntil = Math.Max(time, restedUntil) + 150;
         Announce("A hot meal puts some strength back into your hands.");
         return "";
     }
 
-    static double DutyDuration(string duty) => duty switch
+    double DutyDuration(string duty) => duty switch
     {
-        "sleep" => 4, "cook" => 3.6, "fish" => 4.4, _ => 4.2,
+        "sleep" => 4, "cook" => BankedGalley ? 2.45 : 3.6, "fish" => 4.4, _ => 4.2,
     };
 
     void FinishCabinDuty()
     {
+        crewView = null;
         switch (cabinDuty)
         {
             case "fish":
@@ -354,17 +406,25 @@ internal sealed partial class WildernessJourney
         cabinDuty = null;
     }
 
-    string SetVoyage(HexCoordinates target)
+    string VoyageBlock(HexCoordinates target)
     {
         if (!HasPilot) return "You need a hired pilot before you can set a course.";
-        if (interiorContact is not ("helm" or "chart")) return "Walk to the helm or chart table to set a course.";
         if (shoreRefit.HasValue) return "Wait for the crew to finish the refit.";
         if (CartHex.DistanceTo(target) > MaxRoute) return "Chart a nearer leg first.";
         if (ship ? !WaterVessel(target) : !LandVessel(target))
             return ship ? "Choose a water hex on the chart." : "Choose a clear land hex for the draft team.";
         if (!ship && TownAnimals < 2) return "This home needs its pair of draft animals.";
+        return "";
+    }
+
+    string SetVoyage(HexCoordinates target)
+    {
+        var reason = VoyageBlock(target);
+        if (reason.Length > 0) return reason;
+        if (interiorContact is not ("helm" or "chart")) return "Walk to the helm or chart table to set a course.";
         if (!ship && mode == "camp") mode = "parked";
         if (!RouteVessel(target)) return ship ? "There is no continuous water route there." : "No clear road leads to that hex.";
+        CancelTradeApproach();
         Announce(ship ? "The pilot takes the tiller." : "The pilot calls to the draft team.");
         return "";
     }
@@ -378,6 +438,7 @@ internal sealed partial class WildernessJourney
         voyageRoute = PathFinder<HexCoordinates>.PathToNode(start, node, vesselSearch);
         if (voyageRoute.Count != 0 && Vector2.DistanceSquared(cart, start.Center()) < .005f) voyageRoute.RemoveAt(0);
         voyageDestination = voyageRoute.Count > 0 ? target : null;
+        voyageLegLength = start.DistanceTo(target);
         return true;
 
         IEnumerable<PathFinder<HexCoordinates>.Edge> Edges(HexCoordinates from)
@@ -399,8 +460,10 @@ internal sealed partial class WildernessJourney
             {
                 var delta = shore.Center() - cart;
                 if (delta.LengthSquared() > .001f) cartFacing = MathF.Atan2(delta.X, delta.Y);
+                var dryBank = CartHex;
                 cart = shore.Center();
                 ship = !ship;
+                if (ship) AlignToBank(dryBank);
                 Announce(ship ? "Hull afloat. The animals are secured below and your cargo is still stowed." :
                     "Road gear fitted. The draft pair is back in harness.");
             }
@@ -421,13 +484,15 @@ internal sealed partial class WildernessJourney
                 var destination = next.Center();
                 var delta = destination - cart;
                 if (delta.LengthSquared() > .001f) cartFacing = MathF.Atan2(delta.X, delta.Y);
-                cart += Toward(cart, destination, dt * (ship ? 3.2f : terrain.Get(CartHex).Biome == 1 ? 1.05f : 2.15f));
+                cart += Toward(cart, destination, dt * (ship ? 3.2f * PilotPace : (terrain.Get(CartHex).Biome == 1 ? 1.05f : 2.15f) * TeamsterPace));
                 if (Vector2.DistanceSquared(cart, destination) < .000001f)
                 {
                     voyageRoute.RemoveAt(0);
                     if (voyageRoute.Count == 0)
                     {
                         voyageDestination = null;
+                        NoteCrewLeg(ship, voyageLegLength);
+                        if (ship && BerthCrossing() is { } bank) AlignToBank(bank);
                         Announce(ship ? "The pilot brings the ship to rest." : "The draft team comes to a stop.");
                     }
                 }
@@ -465,14 +530,14 @@ internal sealed partial class WildernessJourney
 
     WildernessVesselSave SaveVessel() => TownEnabled && HasTownCaravan
         ? new(IsAboard, VesselForm, cabinPosition.X, cabinPosition.Y, cabinFacing, meals, fish, restedUntil,
-            voyageDestination?.X, voyageDestination?.Z, shoreRefit?.X, shoreRefit?.Z, refitEndsAt, cabinDuty, cabinDutyEndsAt)
+            voyageDestination?.X, voyageDestination?.Z, shoreRefit?.X, shoreRefit?.Z, refitEndsAt, cabinDuty, cabinDutyEndsAt, voyageLegLength)
         : null;
 
     void RestoreVessel(WildernessVesselSave saved)
     {
         if (saved is null || !TownEnabled || !HasTownCaravan) return;
         ship = saved.Form == "ship" && WaterVessel(CartHex);
-        IsAboard = saved.Aboard || ship;
+        IsAboard = saved.Aboard || ship && !terrain.Get(PlayerHex).Walkable;
         if (IsAboard) player = cart;
         var position = new Vector2(saved.X, saved.Z);
         cabinPosition = float.IsFinite(saved.X) && float.IsFinite(saved.Z) && CabinClear(position) ? position : CabinStands["door"];
@@ -480,9 +545,10 @@ internal sealed partial class WildernessJourney
         fish = Math.Clamp(saved.Fish, 0, 24);
         meals = Math.Clamp(saved.Meals, 0, 24);
         restedUntil = double.IsFinite(saved.RestedUntil) ? Math.Clamp(saved.RestedUntil, 0, time + 2000) : 0;
+        if (ship && saved.DestinationQ == null && BerthCrossing() is { } bank) AlignToBank(bank);
         if (!IsAboard) return;
-        if (saved.DestinationQ is int q && saved.DestinationR is int r && ValidAxes(q, r) && HasPilot)
-            RouteVessel(new(q, r));
+        if (saved.DestinationQ is int q && saved.DestinationR is int r && ValidAxes(q, r) && HasPilot && RouteVessel(new(q, r)))
+            voyageLegLength = Math.Max(voyageLegLength, Math.Clamp(saved.LegHexes, 0, MaxRoute));
         if (saved.RefitQ is int refitQ && saved.RefitR is int refitR && ValidAxes(refitQ, refitR) &&
             CartHex.DistanceTo(new(refitQ, refitR)) == 1 && double.IsFinite(saved.RefitEndsAt))
         {

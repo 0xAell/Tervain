@@ -830,6 +830,54 @@ function riggedSail(p) {
   return sail;
 }
 
+function exteriorPilot(parent, at, seated, cloth) {
+  const root = groupAt(parent, ...at);
+  if (!seated) root.rotation.y = Math.PI;
+  const torso = groupAt(root, 0, seated ? .38 : 1.02, .04);
+  part(torso, ball, cloth, 0, .04, .01, .56, .65, .38);
+  box(torso, 'Leather', 0, -.17, .015, .49, .075, .36);
+  const head = groupAt(torso, 0, .47, -.026);
+  part(head, ball, 'SkinTan', 0, 0, 0, .34, .36, .33);
+  part(head, ball, 'HairDark', 0, .066, .03, .36, .30, .30);
+  part(head, circ, cloth, 0, .21, .014, .43, .12, .39);
+  const arms = [];
+  for (const side of [-1, 1]) {
+    const arm = groupAt(torso, side * .25, .23, 0);
+    const hand = [side * .045, -.27, seated ? -.31 : -.27];
+    beam(arm, cloth, [0, 0, 0], [side * .05, -.20, -.092], .138);
+    beam(arm, 'Leather', [side * .05, -.20, -.092], hand, .10);
+    part(arm, ball, 'SkinTan', ...hand, .12, .13, .13);
+    fitBatch(arm);
+    arms.push(arm);
+    const knee = [side * .163, seated ? -.03 : .37, seated ? -.36 : -.012];
+    const toe = [side * .178, seated ? -.51 : -.01, seated ? -.43 : -.071];
+    beam(root, 'SlateWool', [side * .153, seated ? .068 : .69, .035], knee, .183);
+    beam(root, 'DarkLeather', knee, toe, .134);
+    box(root, 'DarkLeather', toe[0], toe[1], toe[2] - .05, .18, .14, .28);
+  }
+  fitBatch(head);
+  fitBatch(torso);
+  fitBatch(root);
+  return { root, torso, arms };
+}
+
+function refitCradle(parent) {
+  const root = groupAt(parent);
+  const ribs = [];
+  for (let n = 0; n < 4; n++) {
+    const rib = groupAt(root, (n - 1.5) * .67, .10, 2.6);
+    curvedTimber(rib, 'WoodLight', [[-.42, 0, -.62], [-.20, .20, -.23], [0, .33, .11], [.30, .48, .35]], .066);
+    fitBatch(rib);
+    ribs.push(rib);
+  }
+  for (const x of [-1.36, 1.36]) {
+    beam(root, 'Driftwood', [x, .03, -1.78], [x, .9, -.15], .122);
+    beam(root, 'Driftwood', [x, .03, 1.73], [x, .9, -.15], .122);
+  }
+  fitBatch(root);
+  return { root, ribs };
+}
+
 export function makeWildernessVessel() {
   const group = new T.Group();
   const coach = groupAt(group), boat = groupAt(group);
@@ -867,6 +915,10 @@ export function makeWildernessVessel() {
   }
   fitBatch(boat);
   fitBatch(boatHelm);
+  const wagonPilot = exteriorPilot(coach, [0, 1.27, -3.10], true, 'SageCloth');
+  const riverPilot = exteriorPilot(boat, [0, .37, 3.27], false, 'Cloak');
+  const cradle = refitCradle(group);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   coach.visible = true;
   boat.visible = false;
   let lastX, lastZ, roll = 0;
@@ -880,6 +932,21 @@ export function makeWildernessVessel() {
     [lastX, lastZ] = [x, z];
     const isMoving = distance > .002;
     roll += distance;
+    const refit = state.voyage?.refitProgress;
+    cradle.root.visible = refit != null;
+    const unfolded = refit == null ? 0 : Math.floor(refit * 4) + 1;
+    for (let n = 0; n < cradle.ribs.length; n++) {
+      const rib = cradle.ribs[n];
+      rib.visible = n < unfolded;
+      rib.position.z = 2.6 + n * .08;
+      rib.rotation.y = .12 - n * .30;
+    }
+    for (const pilot of [wagonPilot, riverPilot]) {
+      pilot.root.visible = !!state.voyage?.pilot && refit == null;
+      const stride = isMoving && !reduced.matches ? Math.sin(roll * (ship ? 2.5 : 5.5)) : 0;
+      pilot.torso.rotation.z = stride * .07;
+      pilot.arms.forEach((arm, n) => { arm.rotation.x = stride * (n ? -.09 : .09); });
+    }
     for (const wheel of wheels) wheel.rotation.x = roll / .52;
     const stock = state.voyage?.animals ?? state.town?.animals;
     let count = 2, horse = false;
