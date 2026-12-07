@@ -17,7 +17,7 @@ The shipped cast has 158 recorded dialogue lines. Campaign witnesses, the travel
 
 ## Rillbank Commons
 
-[Play the single-player settlement sandbox](https://0xaell.github.io/Tervain/v0.3/solo.html). Walk with WASD or click a hex. Select a resource and use **F**, or right-click it to approach and gather. Open **Craft** for hand tools, **Build** to place a plan, and **Pack** to inspect your supplies. Speak to Elin at the commons for your bearings. The map shows the ground and project sites, and each world seed keeps a separate browser save.
+[Play the single-player settlement sandbox](https://0xaell.github.io/Tervain/v0.3/solo.html). Walk with WASD or click a hex. Select a resource and use **F**, or right-click it to approach and gather. Open **Craft** for hand tools, **Build** to place a plan, and **Pack** to inspect your supplies. Speak to Elin at the commons for your bearings. The map shows the ground and project sites, and each world seed keeps a separate browser save. Main and preview save independently.
 
 Start with a mallet and a claim stake. A funded project uses delivered materials to unlock construction strokes. Build a bench and kiln to work timber, clay, and copper, then add a storage chest, a shelter, and a garden. Craft batches reserve their inputs and can be resumed across reloads. A planted berry row matures on the simulation clock.
 
