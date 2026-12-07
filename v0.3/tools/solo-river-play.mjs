@@ -124,6 +124,14 @@ try {
   await target.getByRole('button', { name: 'Pack punt', exact: true }).click();
   await page.waitForFunction(() => !window.tervainSoloQA.state.boat, null, { timeout });
   assert.equal((await state()).pack.find(stack => stack.item === 23)?.count, 1);
+  if (url.pathname.startsWith('/tervain-preview/')) {
+    const storage = await page.evaluate(s => ({
+      original: localStorage.getItem('tervain:solo:1:' + s),
+      preview: JSON.parse(localStorage.getItem('tervain:solo:preview:1:' + s)),
+    }), seed);
+    assert.equal(storage.original, JSON.stringify(fixture), 'The preview keeps the original save intact');
+    assert.ok(storage.preview.pack.some(stack => stack.item === 24), 'The caught fish is saved in the preview namespace');
+  }
   assert.deepEqual(errors, [], 'No browser scripts or assets failed');
   console.log('PASS restored the boat and catch while aboard, returned to shore, and recovered exactly one packed punt');
 } finally {

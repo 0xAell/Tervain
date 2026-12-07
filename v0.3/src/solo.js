@@ -6,7 +6,9 @@ const $ = id => document.getElementById('solo-' + id);
 const canvas = $('world');
 const sound = new Soundscape({ preloadDialogue: false });
 const params = new URLSearchParams(location.search);
-const saveRoot = 'tervain:solo:1';
+const legacySaveRoot = 'tervain:solo:1';
+const isolatedPreview = import.meta.env.MODE === 'preview' || location.pathname.startsWith('/tervain-preview/');
+const saveRoot = isolatedPreview ? 'tervain:solo:preview:1' : legacySaveRoot;
 const defaultSeed = 17392026;
 const icons = { 1: 'timber', 2: 'stone', 3: 'reeds', 4: 'stone', 5: 'ore', 6: 'camp' };
 const nav = { KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0], ArrowUp: [0, -1], ArrowLeft: [-1, 0],
@@ -48,6 +50,19 @@ function button(label, click, disabled = false) {
 }
 function safeRead(key) {
   try { return localStorage.getItem(key); } catch { return null; }
+}
+function savedWorld(seed) {
+  const key = saveRoot + ':' + seed;
+  const data = safeRead(key);
+  if (data || !isolatedPreview) return { data, key };
+  // Older preview builds used the original namespace. Read their data once and
+  // save it to the preview namespace without writing to the original key.
+  const oldKey = legacySaveRoot + ':' + seed;
+  return { data: safeRead(oldKey), key: oldKey };
+}
+function lastSeed() {
+  return seedOf(safeRead(saveRoot + ':last')) ??
+    (isolatedPreview ? seedOf(safeRead(legacySaveRoot + ':last')) : null);
 }
 function seedOf(value) {
   if (value == null || value === '') return null;
@@ -558,8 +573,7 @@ function frame(now) {
   scene.render(state, dt);
 }
 function begin(seed) {
-  const key = saveRoot + ':' + seed;
-  const data = safeRead(key);
+  const { data, key } = savedWorld(seed);
   if (!data || !api.Load(data)) api.New(seed);
   else {
     const timestamp = Number(safeRead(key + ':at'));
@@ -669,8 +683,8 @@ async function boot() {
   api = Tervain.SoloBridge;
   rules = JSON.parse(api.Rules());
   scene = new SoloScene(canvas, (q, r) => api.Chunk(q, r));
-  const seed = seedOf(params.get('seed')) ?? seedOf(safeRead(saveRoot + ':last')) ?? defaultSeed;
-  const existing = safeRead(saveRoot + ':' + seed);
+  const seed = seedOf(params.get('seed')) ?? lastSeed() ?? defaultSeed;
+  const { data: existing } = savedWorld(seed);
   if (!existing || !api.Load(existing)) api.New(seed);
   read();
   $('start').disabled = false;
