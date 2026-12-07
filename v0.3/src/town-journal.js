@@ -36,6 +36,13 @@ function showCampaign(campaign) {
     section.append(next);
   }
   if (!campaign.allocation) return;
+  if (campaign.waterDecision) {
+    const decision = document.createElement('p');
+    decision.textContent = "Water ruling · " + campaign.waterDecision;
+    const shipments = document.createElement('p');
+    shipments.textContent = campaign.waterShipments;
+    section.append(decision, shipments);
+  }
 
   const seals = document.createElement('p');
   seals.textContent = 'Witness Seals ' + campaign.seals + ' / 5';

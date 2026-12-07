@@ -420,13 +420,16 @@ public sealed partial class Journey
         _ => "",
     };
 
-    int GrainCartSupply(int day) => campaign.Allocation switch
+    static (int Grain, int Stone) WaterShipments(string allocation) => allocation switch
     {
-        "rillford" => 4,
-        "quarry" => 0,
-        "rotation" => 2,
-        _ => Bell ? 3 : day % 2,
+        "rillford" => (4, 0),
+        "quarry" => (0, 4),
+        "rotation" => (2, 2),
+        _ => (0, 0),
     };
+
+    int GrainCartSupply(int day) => campaign.Allocation.Length > 0
+        ? WaterShipments(campaign.Allocation).Grain : Bell ? 3 : day % 2;
 
     int AssemblyGrain(int day) => day < campaign.FreightFromDay ? 0 : campaign.Ending switch
     {
@@ -435,7 +438,7 @@ public sealed partial class Journey
         _ => 0,
     };
 
-    int QuarryShipment => campaign.Allocation switch { "quarry" => 4, "rotation" => 2, _ => 0 };
+    int QuarryShipment => WaterShipments(campaign.Allocation).Stone;
 
     bool BerthBlocked(Vector2 berth) => !IsIndoors && Vector2.DistanceSquared(Player, berth) < .85f * .85f;
 

@@ -13,7 +13,7 @@ public sealed record SavedCampaign(int Evidence = 0, int SluiceRoll = 0, string 
 internal sealed record CampaignChoice(string Id, string Label, string Voice, string Requirement = "", string Consequence = "");
 internal sealed record CampaignScene(int Site, string Title, string Voice, CampaignChoice[] Choices, string Evidence = "");
 internal sealed record CampaignStatus(string Chapter, int Seals, string Allocation, string Ending, string EndingTitle,
-    bool SentinelReleased, string[] Witnesses, string[] EvidenceNotes, bool ReadyForCouncil);
+    bool SentinelReleased, string[] Witnesses, string[] EvidenceNotes, bool ReadyForCouncil, string WaterDecision, string WaterShipments);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(CampaignScene))]
@@ -103,6 +103,12 @@ public sealed partial class Journey
         }
     }
 
+    static string DescribeWaterShipments(string allocation)
+    {
+        var (grain, stone) = WaterShipments(allocation);
+        return $"Daily shipments · {grain} grain to the oven · {stone} quarry stone to market, space permitting.";
+    }
+
     CampaignStatus CampaignProgress()
     {
         string chapter = !town.WaystationReached ? "The Reed Crossing" : campaign.Allocation == "" ? "The Dry Bell"
@@ -119,9 +125,11 @@ public sealed partial class Journey
                 ? "Cracked sluice · You found a fresh split in the support. The village side-channel draws from what remains."
                 : "Cracked sluice · Ila’s chalk marks show where the flood cracked the support. The village cut takes more of the flow.");
         if (HasEvidence(PermitEvidence)) notes.Add("Quarry permit · Darin admits the crew worked past the permit date. Their pay depended on it.");
+        var waterDecision = WaterDecisions.FirstOrDefault(choice => choice.Id == campaign.Allocation);
         return new(chapter, ExpeditionSeals, campaign.Allocation, campaign.Ending,
             NeonExpeditions.Endings.FirstOrDefault(choice => choice.Id == campaign.Ending)?.Label ?? "",
-            SentinelReleased, witnesses, notes.ToArray(), HasEvidence(AllEvidence) && campaign.Allocation == "");
+            SentinelReleased, witnesses, notes.ToArray(), HasEvidence(AllEvidence) && campaign.Allocation == "",
+            waterDecision?.Label ?? "", waterDecision == null ? "" : DescribeWaterShipments(waterDecision.Id));
     }
 
     string CampaignObjectiveTitle(int site) => site switch
@@ -312,7 +320,8 @@ public sealed partial class Journey
     {
         if (site == CouncilSite)
             return new(site, "The Dry Bell", "council-open", WaterDecisions.Select(choice =>
-                new CampaignChoice(choice.Id, choice.Label, choice.Voice + "-choice", Consequence: choice.Consequence)).ToArray(),
+                new CampaignChoice(choice.Id, choice.Label, choice.Voice + "-choice",
+                    Consequence: $"{choice.Consequence} {DescribeWaterShipments(choice.Id)}")).ToArray(),
                 writings.Contains("mara-ledger-margin")
                     ? "Mara’s ledger puts a name beside each household waiting for flour."
                     : "");
