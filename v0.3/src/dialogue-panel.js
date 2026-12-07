@@ -142,12 +142,14 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
   function renderChoices() {
     const view = topicView();
     const topics = view.topics ?? [];
-    const options = view.choices.map((id) => [id, optionLabel(id, current)]);
+    const options = view.choices.map((id) => [id, optionLabel(id, current),
+      current.state?.checks?.find((preview) => preview.action === id)]);
     const key = JSON.stringify([current.path, options, topics.map(({ id, label, tone, icon }) => [id, label, tone, icon])]);
     if (choicesKey !== key) {
       choicesKey = key;
       choices.setAttribute('aria-label', view.label ?? 'Dialogue choices');
-      const questions = options.map(([id, text]) => button(id, text, id === 'check' ? current.writing.check : undefined));
+      const questions = options.map(([id, text, preview]) =>
+        button(id, text, id === 'check' ? current.writing.check : undefined, preview));
       choices.replaceChildren(...questions);
       topicList.replaceChildren(...topics.map(topicButton));
     }
@@ -321,14 +323,18 @@ export function createDialoguePanel(root, { onLeave, onChoose, onSpeak, onRoll, 
     if (document.activeElement === document.body) focusChoice(id);
   }
 
-  function button(id, text, skill) {
+  function button(id, text, skill, preview) {
     const option = document.createElement('button');
     option.type = 'button';
     option.dataset.dialogueChoice = id;
     if (id === 'advice') option.classList.add('vale-dialogue-guide');
     const label = document.createElement('span');
     label.className = 'vale-dialogue-option-label';
-    const tagText = skill?.skill ?? (id === 'charm' ? '1 spell slot' : approachLabel[id]);
+    const modifier = preview?.modifier;
+    const rollLabel = Number.isInteger(modifier) ? ` ${modifier >= 0 ? '+' : '−'}${Math.abs(modifier)}` : '';
+    const tagText = preview ? preview.skill + rollLabel +
+      (preview.advantage ? ' · Advantage' : '') + (preview.spellSlots ? ' · 1 slot' : '')
+      : skill?.skill ?? (id === 'charm' ? '1 spell slot' : approachLabel[id]);
     if (tagText && tagText !== text) {
       const tag = document.createElement('strong');
       tag.className = 'vale-dialogue-skill';
