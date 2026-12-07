@@ -769,10 +769,13 @@ function targetInfo(hit) {
     }
     if (hit.roomAction === 'bind-dressing') {
       const recipe = world?.recipes.find(entry => entry.id === 'dressing');
-      const detail = 'Wrap crushed river herbs in woven cloth. Apply it from your pack to recover up to 3 HP.';
-      const block = recipe?.block === 'Missing materials.' ? 'Requires one river herb and one woven cloth.' : recipe?.block;
+      const materials = recipe?.cost.map(({ count, name }) => `${count} × ${name}`).join(' · ');
+      const block = recipe?.block === 'Missing materials.' ? `Requires ${materials}.` : recipe?.block;
+      const detail = recipe?.approaching ? 'Walking to the herbalist’s table.'
+        : recipe?.working ? 'Binding dressing.'
+        : recipe?.batch ? 'Resume with the materials already set aside.' : `${materials} · Recover up to 3 HP when applied.`;
       return { ...action, action: recipe?.batch ? 'Resume dressing' : action.action,
-        disabled: !!block || recipe?.working, detail: block || detail };
+        disabled: !recipe?.canMake, detail: block || detail, previewDetails: true };
     }
     if (hit.roomAction === 'short-rest' || hit.roomAction === 'long-rest') {
       const longRest = hit.roomAction === 'long-rest';

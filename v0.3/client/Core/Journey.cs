@@ -120,7 +120,7 @@ public sealed partial class Journey
     {
         route.Clear();
         next = 0;
-        if (arrivalAction is { Kind: ActionKind.Craft }) WorldRevision++;
+        if (QueuedCraftRecipe(arrivalAction) >= 0) WorldRevision++;
         arrivalAction = null;
         volunteerApproach = null;
         freightRouteRetryAt = 0;
@@ -230,7 +230,7 @@ public sealed partial class Journey
         Cancel();
         route = path;
         arrivalAction = target;
-        if (target.Kind == ActionKind.Craft) WorldRevision++;
+        if (QueuedCraftRecipe(target) >= 0) WorldRevision++;
         return true;
     }
     void Approach(WorkTarget target, Vector2 at, float reach)

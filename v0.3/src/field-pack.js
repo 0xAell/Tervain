@@ -189,7 +189,8 @@ export function fieldPack(core, view, focusWorld) {
       let label = plan ? 'Plan ' + recipe.name : recipe.id === 'rope' || recipe.station === 'fire' ? recipe.name : 'Make ' + product;
       if (recipe.batch > 0) label = (recipe.working ? 'Making ' :
         recipe.progress >= recipe.workRequired ? 'Collect ' : 'Resume making ') + product;
-      if (recipe.approaching) label = recipe.station === 'fire' ? 'Walking to a campfire' : 'Walking to a workbench';
+      if (recipe.approaching) label = recipe.id === 'dressing' ? 'Walking to the herbalist’s table'
+        : recipe.station === 'fire' ? 'Walking to a campfire' : 'Walking to a workbench';
       const button = packButton(label, plan ? 'build' : 'craft', plan ? 'build' : recipe.id === 'rope' ? 'rope' : 'craft');
       const cost = document.createElement('small');
       button.dataset.recipe = recipe.id;

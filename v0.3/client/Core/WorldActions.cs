@@ -235,7 +235,7 @@ public sealed partial class Journey
             string station = r.Station switch { CraftStation.Bench => "bench", CraftStation.Fire => "fire", _ => "hand" };
             var target = new WorkTarget(ActionKind.Craft, index);
             bool working = activeWork == target;
-            bool approaching = arrivalAction == target;
+            bool approaching = QueuedCraftRecipe(arrivalAction) == index;
             string block = r.Places ? "" : CraftAvailability(r, job);
             return new RecipeView(r.Id, r.Name, r.Places ? "place" : "craft", station,
                 r.Slot, r.Cost.Select(c => Amount(c.Item, c.Quantity)).ToArray(),

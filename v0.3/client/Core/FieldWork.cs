@@ -124,6 +124,13 @@ public sealed partial class Journey
         return true;
     }
 
+    int QueuedCraftRecipe(WorkTarget? target) => target switch
+    {
+        { Kind: ActionKind.Craft } craft => craft.Id,
+        { Kind: ActionKind.Room, Id: DressingRoomAction } => RecipeId("dressing"),
+        _ => -1,
+    };
+
     public void Craft(string id) => CraftBatch(id, 1);
 
     public void CraftBatch(string id, int quantity)
@@ -131,7 +138,7 @@ public sealed partial class Journey
         int index = RecipeId(id);
         if (CombatLocked || HeldResidentSite >= 0 || index < 0 || Recipes[index].Places || quantity <= 0) return;
         var work = new WorkTarget(ActionKind.Craft, index);
-        if (activeWork == work || arrivalAction == work) return;
+        if (activeWork == work || QueuedCraftRecipe(arrivalAction) == index) return;
         var recipe = Recipes[index];
         string block = CraftAvailability(recipe, CraftJobFor(index));
         if (block.Length > 0)

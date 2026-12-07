@@ -117,6 +117,11 @@ internal static class ResidentRoutineChecks
              "World":{"Inventory":[{"Id":"cloth","Count":1},{"Id":"herb","Count":1}]}}
             """);
         check(herbalist.UseRoomAction(4), "the Reedhouse table routes to the side aisle");
+        herbalist.Craft("dressing");
+        var queuedDressing = JsonSerializer.Deserialize(herbalist.ReadWorld(), WorldDisplayContext.Default.WorldView);
+        check(queuedDressing.Recipes.Single(recipe => recipe.Id == "dressing") is { Approaching: true, CanMake: false }
+            && queuedDressing.Inventory.Count(item => item.Id is "cloth" or "herb" && item.Count == 1) == 2,
+            "the table queues the same recipe in the pack and charges materials only on arrival");
         TravelTime(herbalist, 8);
         var dressing = JsonSerializer.Deserialize(herbalist.ReadWorld(), WorldDisplayContext.Default.WorldView).Inventory;
         check(herbalist.NearRoomAction() == 4 && dressing.Any(item => item is { Id: "dressing", Count: 1 }) &&

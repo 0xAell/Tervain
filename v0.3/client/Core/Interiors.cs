@@ -107,6 +107,18 @@ public sealed partial class Journey
     public bool UseRoomAction(int action)
     {
         if (!IsIndoors || !RoomOffersAction(action)) return false;
+        if (action == DressingRoomAction)
+        {
+            int recipe = RecipeId("dressing");
+            if (activeWork == new WorkTarget(ActionKind.Craft, recipe) || QueuedCraftRecipe(arrivalAction) == recipe)
+                return true;
+            string block = CraftAvailability(Recipes[recipe], CraftJobFor(recipe));
+            if (block.Length > 0)
+            {
+                Say("hint", block);
+                return false;
+            }
+        }
         return ApproachRoomAction(action, action);
     }
 
