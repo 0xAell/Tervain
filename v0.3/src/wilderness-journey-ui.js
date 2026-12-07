@@ -40,7 +40,7 @@ export class RoadJournal {
     if (!state.town) return;
     const { town, crew, voyage, trade } = state;
     const key = JSON.stringify([town.objective, town.detail, town.coins, town.animals, town.items, town.project,
-      !!state.interior, crew?.chartedPassage, crew?.wonders, crew?.people.map(person => [person.id, person.known, person.hired, person.trust, person.activity, person.bond, person.bondDetail]), voyage?.form, voyage?.pilot, trade?.stops.map(stop => [stop.id, stop.q, stop.r]), trade?.receipts.at(-1)]);
+      !!state.interior, crew?.chartedPassage, crew?.wonders, crew?.people.map(person => [person.id, person.known, person.hired, person.trust, person.activity, person.bond, person.bondDetail]), voyage?.form, voyage?.pilot, trade?.stops.map(stop => [stop.id, stop.q, stop.r]), trade?.receipts.at(-1), trade?.contract?.stage, trade?.contract?.invoices]);
     if (key === this.key) return;
     this.key = key;
     const out = el('journal-content');
@@ -82,7 +82,15 @@ export class RoadJournal {
         article.append(button);
         stops.append(article);
       }
-      const recent = trade.receipts.filter(row => row.direction !== 'freight').slice(-4).reverse();
+      const manifest = trade.contract;
+      if (manifest?.stage && manifest.stage !== 'available') {
+        const order = make('section', '', 'charter-log');
+        order.append(make('h3', manifest.title), make('p', manifest.detail));
+        for (const box of manifest.freight ?? []) order.append(make('p', `${box.count} × ${box.name}`, 'road-detail'));
+        for (const note of manifest.invoices ?? []) order.append(make('p', note.line, 'road-detail'));
+        out.append(order);
+      }
+      const recent = trade.receipts.filter(row => row.direction !== 'freight' && row.direction !== 'contract').slice(-4).reverse();
       if (recent.length) {
         const list = make('ul');
         for (const receipt of recent) list.append(make('li', receipt.line));

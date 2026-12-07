@@ -8,7 +8,7 @@ namespace Tervain;
 
 internal sealed record WildernessRoomView(float X, float Z, float Facing, float Speed, string Contact, float Progress);
 internal sealed record WildernessVoyageView(string Form, bool Moving, string Pilot, int Animals, int Meals, int Fish, bool Rested,
-    float? RefitProgress, int? DestinationQ, int? DestinationR, bool CanRefit, bool CanDisembark, int[] Route, int? LaunchQ, int? LaunchR);
+    float? RefitProgress, int? DestinationQ, int? DestinationR, bool CanRefit, bool CanDisembark, int[] Route, int? LaunchQ, int? LaunchR, int RemainingHexes, string DestinationName);
 internal sealed record WildernessVesselSave(bool Aboard, string Form, float X, float Z, float Facing, int Meals, int Fish,
     double RestedUntil, int? DestinationQ, int? DestinationR, int? RefitQ, int? RefitR, double RefitEndsAt,
     string Duty, double DutyEndsAt, int LegHexes = 0);
@@ -157,7 +157,8 @@ internal sealed partial class WildernessJourney
             shoreRefit.HasValue ? Math.Clamp(1 - (float)((refitEndsAt - time) / RefitDuration), 0, 1) : null,
             voyageDestination?.X, voyageDestination?.Z, CanRefit,
             IsAboard && voyageRoute.Count == 0 && !shoreRefit.HasValue && ExitTarget().HasValue,
-            voyageRoute.SelectMany(cell => new[] { cell.X, cell.Z }).ToArray(), Launch().X, Launch().Z)
+            voyageRoute.Take(MaxRoute).SelectMany(cell => new[] { cell.X, cell.Z }).ToArray(), Launch().X, Launch().Z,
+            voyageRoute.Count, voyageDestination is { } target ? PortAtWater(target)?.Name : null)
         : null;
 
     string VesselCommand(string kind, int q, int r)
@@ -410,7 +411,8 @@ internal sealed partial class WildernessJourney
     {
         if (!HasPilot) return "You need a hired pilot before you can set a course.";
         if (shoreRefit.HasValue) return "Wait for the crew to finish the refit.";
-        if (CartHex.DistanceTo(target) > MaxRoute) return "Chart a nearer leg first.";
+        if (CartHex.DistanceTo(target) > MaxRoute && (!ship || PortAtWater(target) == null))
+            return "Choose a charted harbor or plot a nearer leg.";
         if (ship ? !WaterVessel(target) : !LandVessel(target))
             return ship ? "Choose a water hex on the chart." : "Choose a clear land hex for the draft team.";
         if (!ship && TownAnimals < 2) return "This home needs its pair of draft animals.";
@@ -425,21 +427,36 @@ internal sealed partial class WildernessJourney
         if (!ship && mode == "camp") mode = "parked";
         if (!RouteVessel(target)) return ship ? "There is no continuous water route there." : "No clear road leads to that hex.";
         CancelTradeApproach();
-        Announce(ship ? "The pilot takes the tiller." : "The pilot calls to the draft team.");
+        Announce(ship && PortAtWater(target) is { } harbor ? $"The pilot sets a course for {harbor.Name}." :
+            ship ? "The pilot takes the tiller." : "The pilot calls to the draft team.");
         return "";
     }
+
+    WildernessRoadStop PortAtWater(HexCoordinates target) =>
+        RoadStops.FirstOrDefault(stop => stop.WaterQ == target.X && stop.WaterR == target.Z);
 
     bool RouteVessel(HexCoordinates target)
     {
         var start = CartHex;
-        vesselSearch.Reset();
-        var nodes = PathFinder<HexCoordinates>.Walk(start, cell => cell.DistanceTo(target), Edges, cell => cell != target, 6500, vesselSearch);
-        if (!nodes.TryGetValue(target, out var node)) return false;
-        voyageRoute = PathFinder<HexCoordinates>.PathToNode(start, node, vesselSearch);
+        bool longLeg = start.DistanceTo(target) > MaxRoute;
+        if (longLeg && (!ship || PortAtWater(target) == null)) return false;
+        if (ship ? !WaterVessel(target) : !LandVessel(target)) return false;
+        var nextRoute = longLeg
+            ? StitchSeaCourse(start, target) ?? FindVesselPath(start, target, maxNodes: 24000)
+            : FindVesselPath(start, target, maxNodes: 6500);
+        if (nextRoute == null) return false;
+        voyageRoute = nextRoute;
         if (voyageRoute.Count != 0 && Vector2.DistanceSquared(cart, start.Center()) < .005f) voyageRoute.RemoveAt(0);
         voyageDestination = voyageRoute.Count > 0 ? target : null;
         voyageLegLength = start.DistanceTo(target);
         return true;
+    }
+
+    List<HexCoordinates> FindVesselPath(HexCoordinates start, HexCoordinates target, int maxNodes)
+    {
+        vesselSearch.Reset();
+        return PathFinder<HexCoordinates>.ShortestPathToTarget(start, target, cell => cell.DistanceTo(target), Edges,
+            cell => cell != target, vesselSearch, maxNodes, returnPathToClosestNode: false);
 
         IEnumerable<PathFinder<HexCoordinates>.Edge> Edges(HexCoordinates from)
         {
@@ -447,6 +464,57 @@ internal sealed partial class WildernessJourney
             {
                 if (ship ? WaterVessel(hex) : LandVessel(hex))
                     yield return new() { Value = hex, Distance = ship ? 1 : terrain.Get(hex).Biome == 1 ? 2.8f : 1 };
+            }
+        }
+    }
+
+    List<HexCoordinates> StitchSeaCourse(HexCoordinates from, HexCoordinates to)
+    {
+        var course = RoadWaterCourse;
+        if (course.Length == 0) return null;
+        var (outbound, first) = Link(from);
+        var (inbound, last) = Link(to);
+        if (outbound == null || inbound == null) return null;
+
+        var result = new List<HexCoordinates>();
+        var visited = new Dictionary<HexCoordinates, int>();
+        foreach (var cell in outbound) Append(cell);
+        int direction = first <= last ? 1 : -1;
+        for (int i = first; i != last; i += direction) Append(course[i]);
+        Append(course[last]);
+        for (int i = inbound.Count - 2; i >= 0; i--) Append(inbound[i]);
+        return result;
+
+        (List<HexCoordinates> Path, int Index) Link(HexCoordinates point)
+        {
+            var candidates = Enumerable.Range(0, course.Length)
+                .Select(index => (Index: index, Distance: point.DistanceTo(course[index])))
+                .Where(item => item.Distance < 40)
+                .OrderBy(item => item.Distance)
+                .Take(6);
+            foreach (var candidate in candidates)
+            {
+                if (candidate.Distance == 0) return ([point], candidate.Index);
+                var path = FindVesselPath(point, course[candidate.Index], maxNodes: 1200);
+                if (path != null) return (path, candidate.Index);
+            }
+            return (null, -1);
+        }
+
+        void Append(HexCoordinates cell)
+        {
+            if (!visited.TryGetValue(cell, out int previous))
+            {
+                visited.Add(cell, result.Count);
+                result.Add(cell);
+                return;
+            }
+            // At a junction the local link may touch the main course before its final waypoint.
+            // Remove only the enclosed loop so every remaining step is still an adjacent water hex.
+            for (int index = result.Count - 1; index > previous; index--)
+            {
+                visited.Remove(result[index]);
+                result.RemoveAt(index);
             }
         }
     }
@@ -548,7 +616,7 @@ internal sealed partial class WildernessJourney
         if (ship && saved.DestinationQ == null && BerthCrossing() is { } bank) AlignToBank(bank);
         if (!IsAboard) return;
         if (saved.DestinationQ is int q && saved.DestinationR is int r && ValidAxes(q, r) && HasPilot && RouteVessel(new(q, r)))
-            voyageLegLength = Math.Max(voyageLegLength, Math.Clamp(saved.LegHexes, 0, MaxRoute));
+            voyageLegLength = Math.Max(voyageLegLength, Math.Clamp(saved.LegHexes, 0, WildernessTerrain.Radius * 2));
         if (saved.RefitQ is int refitQ && saved.RefitR is int refitR && ValidAxes(refitQ, refitR) &&
             CartHex.DistanceTo(new(refitQ, refitR)) == 1 && double.IsFinite(saved.RefitEndsAt))
         {

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
 using System.Text.Json;
@@ -33,6 +34,14 @@ public static partial class WildernessBridge
     [JSExport] public static string State() => JsonSerializer.Serialize(journey.State(), WildernessJson.Default.WildernessView);
 
     [JSExport] public static double[] Chunk(int chunkQ, int chunkR) => journey.Chunk(chunkQ, chunkR);
+
+    [JSExport]
+    public static int[] SeaChart()
+    {
+        var course = journey.RoadWaterCourse;
+        return course.Where((_, index) => index % 8 == 0 || index == course.Length - 1)
+            .SelectMany(hex => new[] { hex.X, hex.Z }).ToArray();
+    }
 
     [JSExport]
     public static string Inspect(int q, int r) =>

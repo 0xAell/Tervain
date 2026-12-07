@@ -14,9 +14,9 @@ internal sealed record WildernessTradeDialogue(string Id, string Speaker, string
 internal sealed record WildernessTradeReceipt(int Id, string Stop, string Line, string Item, int Quantity, int Coins,
     string Direction, int Minute);
 internal sealed record WildernessTradeView(WildernessRoadStop[] Stops, WildernessTradeMerchant[] Merchants,
-    WildernessTradeDialogue Dialogue, WildernessTradeReceipt[] Receipts, string[] Supplied);
+    WildernessTradeDialogue Dialogue, WildernessTradeReceipt[] Receipts, string[] Supplied, WildernessFreightView Contract);
 internal sealed record WildernessTradeMarketSave(string Id, int[] Stock, int[] Demand, int Treasury, long LastDelivery);
-internal sealed record WildernessTradeSave(WildernessTradeMarketSave[] Markets, WildernessTradeReceipt[] Receipts, int Serial, string[] Supplied = null);
+internal sealed record WildernessTradeSave(WildernessTradeMarketSave[] Markets, WildernessTradeReceipt[] Receipts, int Serial, string[] Supplied = null, WildernessFreightSave Contract = null);
 
 internal sealed partial class WildernessJourney
 {
@@ -49,8 +49,23 @@ internal sealed partial class WildernessJourney
             "Bera counts the quarry stone at the weigh berth. Nobody touches it until it's on the ground and she's signed it off.",
             [new(TradeStone, 1, 4, 3), new(TradeWood, 2, 2, 1)],
             [new(TradeReeds, 3, 4), new(TradeMeals, 3, 3)]),
+        new("reedgate", "Fen Brice", "Mave Holt",
+            "I check the tallies at the tide gauge. The loft sells reed and bank stone as the wet harvest comes in.",
+            "Mave cuts reed on the high bank, then checks stone from the old weir at our sorting berth.",
+            [new(TradeReeds, 2, 3, 3), new(TradeStone, 2, 2, 1)],
+            [new(TradeWood, 3, 4), new(TradeMeals, 3, 2)]),
+        new("saltcross", "Ivo Darn", "Bram Ellis",
+            "The salt sheds buy stone for counterweights and reed to pad the baskets. Wood and fish are on the wet side of the counter.",
+            "Bram sorts the fish on the causeway and brings the good dry wood down from the pile before the flood comes back.",
+            [new(TradeWood, 2, 2, 2), new(TradeFish, 1, 3, 3)],
+            [new(TradeStone, 3, 4), new(TradeReeds, 2, 3)]),
+        new("beaconfall", "Nera Sorn", "Cale Fen",
+            "The light keeps the outer channel marked. We buy timber and reeds for the repairs and sell what the fisheries can bring in.",
+            "Cale gathers the wet baskets at the harbor steps. The night crews put a fish supper in the locker when there is enough to spare.",
+            [new(TradeFish, 2, 2, 3), new(TradeMeals, 3, 2, 1), new(TradeStone, 2, 2, 1)],
+            [new(TradeWood, 3, 4), new(TradeReeds, 2, 4)]),
     ];
-    sealed record FreightRoute(Vector2[] Points, double Travel, double Offset);
+    sealed record FreightRoute(Vector2[] Points, float[] Distances, double Travel, double Offset);
     sealed class TradeMarket(WildernessRoadStop stop, TradeDistrict district, FreightRoute route)
     {
         public WildernessRoadStop Stop { get; } = stop;
@@ -94,19 +109,142 @@ internal sealed partial class WildernessJourney
 
     FreightRoute FreightTrack(WildernessRoadStop stop, int order)
     {
-        // The layout owns the road and reserves its final dry approach as the freight berth.
-        // Taking the actual last stretch keeps the same supplier visible all the way to unloading.
+        // Keep the freight track inside the reserved loading lane. Its shoulder leaves the
+        // middle of the walking route and both place-to-stand markers clear for passengers.
         var road = stop.Road;
-        var points = new List<Vector2>();
+        var cells = new List<HexCoordinates>();
         for (int i = Math.Max(0, road.Length - 26) & ~1; i + 1 < road.Length; i += 2)
         {
-            var point = new HexCoordinates(road[i], road[i + 1]).Center();
-            if (points.Count == 0 || points[^1] != point) points.Add(point);
+            var hex = new HexCoordinates(road[i], road[i + 1]);
+            if (cells.Count == 0 || cells[^1] != hex) cells.Add(hex);
         }
-        if (points.Count == 0) points.Add(new HexCoordinates(stop.Q, stop.R).Center());
+        var unloading = stop.Unloading.Center();
+        Vector2? berth = stop.BerthQ is int q && stop.BerthR is int r ? new HexCoordinates(q, r).Center() : null;
+        var points = FreightShoulder(cells, unloading, berth);
+        var distances = new float[points.Length];
+        for (int i = 1; i < points.Length; i++)
+            distances[i] = distances[i - 1] + Vector2.Distance(points[i - 1], points[i]);
         var seed = new CommonRNG(unchecked(Seed + 1973 * order));
-        double travel = Math.Max(2, (points.Count - 1) * .64);
-        return new(points.ToArray(), travel, seed.Float(0, 3f) + 6 * order);
+        // Keep the delivery window stable for stock already credited in an older save.
+        double travel = Math.Max(2, (cells.Count - 1) * .64);
+        return new(points, distances, travel, seed.Float(0, 3f) + 6 * order);
+    }
+
+    Vector2[] FreightShoulder(List<HexCoordinates> cells, Vector2 unloading, Vector2? berth)
+    {
+        const float shoulder = .45f, standingGap = .42f, walkingGap = .22f;
+        var reserved = cells.ToHashSet();
+        var centers = cells.Select(hex => hex.Center()).ToArray();
+
+        bool NearStandingPoint(Vector2 point) =>
+            Vector2.DistanceSquared(point, unloading) < standingGap * standingGap ||
+            berth.HasValue && Vector2.DistanceSquared(point, berth.Value) < standingGap * standingGap;
+
+        bool ClearPoint(Vector2 point, bool keepWalkingLane)
+        {
+            var hex = HexCoordinates.FromPosition(point);
+            if (NearStandingPoint(point) || !reserved.Contains(hex) || RoadSolid(hex) || !terrain.Get(hex).Walkable)
+                return false;
+            if (terrain.Get(hex).Buildable && HeightAt(point) < 0) return false;
+            if (keepWalkingLane)
+                for (int i = 1; i < centers.Length; i++)
+                    if (FreightLaneDistance(point, centers[i - 1], centers[i]) < walkingGap * walkingGap)
+                        return false;
+            return true;
+        }
+
+        bool ClearSegment(Vector2 from, Vector2 to, bool keepWalkingLane)
+        {
+            int steps = Math.Max(1, (int)MathF.Ceiling(Vector2.Distance(from, to) / .075f));
+            for (int step = 0; step <= steps; step++)
+                if (!ClearPoint(Vector2.Lerp(from, to, (float)step / steps), keepWalkingLane)) return false;
+            return true;
+        }
+
+        Vector2[] Sides(Vector2 center, float turn, bool keepWalkingLane)
+        {
+            var points = new List<Vector2>(12);
+            for (int i = 0; i < 12; i++)
+            {
+                int step = i % 2 == 0 ? i / 2 : -(i + 1) / 2;
+                float angle = turn + step * MathF.PI / 6;
+                var point = center + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * shoulder;
+                if (ClearPoint(point, keepWalkingLane)) points.Add(point);
+            }
+            return points.ToArray();
+        }
+
+        var candidates = new List<Vector2[]>();
+        for (int i = 0; i < centers.Length; i++)
+        {
+            var before = centers[Math.Max(0, i - 1)];
+            var after = centers[Math.Min(centers.Length - 1, i + 1)];
+            float angle = MathF.Atan2(after.Y - before.Y, after.X - before.X) + MathF.PI / 2;
+            candidates.Add(Sides(centers[i], angle, true));
+            if (i + 1 >= centers.Length) continue;
+            // The road is wider through a tile center than at its shared hex edge.
+            // Join the shoulders through actual dry points on that edge.
+            var along = Vector2.Normalize(centers[i + 1] - centers[i]);
+            var normal = new Vector2(-along.Y, along.X) * .25f;
+            var middle = (centers[i] + centers[i + 1]) / 2;
+            candidates.Add(new[] { middle + normal, middle - normal }.Where(point => ClearPoint(point, true)).ToArray());
+        }
+
+        var links = new int[candidates.Count][];
+        var lengths = new int[candidates.Count][];
+        for (int i = 0; i < candidates.Count; i++)
+        {
+            links[i] = new int[candidates[i].Length];
+            lengths[i] = new int[candidates[i].Length];
+            Array.Fill(links[i], -1);
+            for (int current = 0; current < candidates[i].Length; current++)
+            {
+                lengths[i][current] = 1;
+                if (i == 0) continue;
+                for (int prior = 0; prior < candidates[i - 1].Length; prior++)
+                {
+                    int length = lengths[i - 1][prior] + 1;
+                    if (length <= lengths[i][current] ||
+                        !ClearSegment(candidates[i - 1][prior], candidates[i][current], true)) continue;
+                    links[i][current] = prior;
+                    lengths[i][current] = length;
+                }
+            }
+        }
+
+        if (lengths.Length > 0 && lengths[^1].Length > 0)
+        {
+            int length = lengths[^1].Max();
+            if (length >= 3)
+            {
+                int last = Array.IndexOf(lengths[^1], length);
+                var path = new Vector2[length];
+                for (int layer = candidates.Count - 1, point = length - 1; point >= 0; layer--, point--)
+                {
+                    path[point] = candidates[layer][last];
+                    last = links[layer][last];
+                }
+                return path;
+            }
+        }
+
+        // A sharply turning, one-tile jetty might only have room for a local handoff.
+        // Use the clear side of its reserved service hex instead of the passenger's berth.
+        var stand = Sides(unloading, 0, false);
+        foreach (var home in stand)
+            foreach (var delivery in stand)
+                if (Vector2.DistanceSquared(home, delivery) > .04f && ClearSegment(home, delivery, false))
+                    return [home, delivery];
+        return [stand.FirstOrDefault(unloading)];
+    }
+
+    static float FreightLaneDistance(Vector2 point, Vector2 from, Vector2 to)
+    {
+        var segment = to - from;
+        float lengthSquared = segment.LengthSquared();
+        if (lengthSquared == 0) return Vector2.DistanceSquared(point, from);
+        float fraction = Math.Clamp(Vector2.Dot(point - from, segment) / lengthSquared, 0, 1);
+        return Vector2.DistanceSquared(point, from + segment * fraction);
     }
 
     string TradeCommand(string kind, int q, int r)
@@ -145,6 +283,9 @@ internal sealed partial class WildernessJourney
             tradeStamp = double.NaN;
             return "";
         }
+
+        if (kind.StartsWith("trade-contract-", StringComparison.Ordinal))
+            return ApplyFreightAction(open, kind);
 
         const string buyPrefix = "trade-buy-", sellPrefix = "trade-sell-";
         bool buy = kind.StartsWith(buyPrefix, StringComparison.Ordinal);
@@ -210,6 +351,7 @@ internal sealed partial class WildernessJourney
 
     string BuyBlock(TradeMarket market, TradeOffer offer)
     {
+        if (!CoastalMarketOpen(market)) return "The sea market opens when the beacon is lit.";
         if (market.Stock.Count(offer.Item) <= 0) return "Sold out. Wait for the next delivery.";
         if (townCoins < offer.Price) return $"Need {CrownPrice(offer.Price)}.";
         if (offer.Item >= TradeFish && !CargoForTrade(market)) return "Bring your stopped travel home to the berth for fresh provisions.";
@@ -219,6 +361,7 @@ internal sealed partial class WildernessJourney
 
     string SupplyBlock(TradeMarket market, TradeDemand demand)
     {
+        if (!CoastalMarketOpen(market)) return "The sea market opens when the beacon is lit.";
         if (market.Demand[demand.Item] == 0) return "This supply order is filled for now.";
         if (market.Treasury < demand.Price) return "The clerk is waiting on another payment.";
         if (townCoins > TradeWalletLimit - demand.Price) return "Spend a few crowns before taking payment.";
@@ -274,17 +417,22 @@ internal sealed partial class WildernessJourney
         return "";
     }
 
-    void TradeRecord(TradeMarket market, string text, int item, int quantity, int coins, string direction)
+    void TradeRecord(TradeMarket market, string text, int item, int quantity, int coins, string direction) =>
+        RecordTradeReceipt(market, text, TradeItemIds[item], quantity, coins, direction);
+
+    WildernessTradeReceipt RecordTradeReceipt(TradeMarket market, string text, string item, int quantity, int coins, string direction)
     {
+        var receipt = new WildernessTradeReceipt(++tradeSerial, market.Stop.Id, text, item, quantity, coins, direction,
+            (int)Math.Clamp(Math.Floor(time), 0, int.MaxValue));
         if (tradeReceipts.Count >= TradeReceiptLimit)
         {
             int freight = tradeReceipts.FindIndex(row => row.Direction == "freight");
-            if (freight < 0 && direction == "freight") return;
+            if (freight < 0 && direction == "freight") return receipt;
             tradeReceipts.RemoveAt(Math.Max(0, freight));
         }
-        tradeReceipts.Add(new(++tradeSerial, market.Stop.Id, text, TradeItemIds[item], quantity, coins, direction,
-            (int)Math.Clamp(Math.Floor(time), 0, int.MaxValue)));
+        tradeReceipts.Add(receipt);
         tradeStamp = double.NaN;
+        return receipt;
     }
 
     static long FreightDeliveryCycle(TradeMarket market, double clock)
@@ -297,6 +445,7 @@ internal sealed partial class WildernessJourney
     void TickTrade(float dt)
     {
         if (!TownEnabled) return;
+        TickFreight();
         var markets = Markets();
         if (tradeApproach != null && route.Count == 0)
         {
@@ -346,11 +495,14 @@ internal sealed partial class WildernessJourney
         double afterBerth = phase - route.Travel - UnloadingSeconds;
         bool returning = afterBerth >= 0 && afterBerth < route.Travel;
         var distance = outward ? phase / route.Travel : unloading ? 1 : returning ? 1 - afterBerth / route.Travel : 0;
-        float progress = (float)Math.Clamp(distance, 0, 1) * (route.Points.Length - 1);
-        int i = Math.Min((int)progress, Math.Max(0, route.Points.Length - 2));
+        float progress = (float)Math.Clamp(distance, 0, 1) * route.Distances[^1];
+        int i = 0;
+        while (i + 2 < route.Distances.Length && route.Distances[i + 1] < progress) i++;
+        int next = Math.Min(i + 1, route.Points.Length - 1);
         var from = route.Points[i];
-        var to = route.Points[Math.Min(i + 1, route.Points.Length - 1)];
-        var position = Vector2.Lerp(from, to, Math.Clamp(progress - i, 0, 1));
+        var to = route.Points[next];
+        float length = route.Distances[next] - route.Distances[i];
+        var position = length > 0 ? Vector2.Lerp(from, to, (progress - route.Distances[i]) / length) : from;
         var direction = returning ? from - to : to - from;
         var facing = MathF.Atan2(direction.X, direction.Y);
         string activity = outward ? "Hauling supplies" : unloading ? "Unloading at berth" :
@@ -364,7 +516,8 @@ internal sealed partial class WildernessJourney
     {
         var choices = new List<WildernessTownChoice>();
         var quotes = new List<WildernessTradeQuote>();
-        foreach (var offer in market.District.Offers)
+        if (FreightChoice(market) is { } freight) choices.Add(freight);
+        foreach (var offer in CoastalMarketOpen(market) ? market.District.Offers : [])
         {
             int stock = market.Stock.Count(offer.Item);
             choices.Add(new("trade-buy-" + TradeItemIds[offer.Item],
@@ -372,7 +525,7 @@ internal sealed partial class WildernessJourney
                 $"{stock} in stock", BuyBlock(market, offer)));
             quotes.Add(new(TradeItemIds[offer.Item], TradeItemNames[offer.Item], stock, offer.Price, true, false, 0));
         }
-        foreach (var demand in market.District.Demands)
+        foreach (var demand in CoastalMarketOpen(market) ? market.District.Demands : [])
         {
             int wanted = market.Demand[demand.Item];
             choices.Add(new("trade-sell-" + TradeItemIds[demand.Item],
@@ -381,7 +534,7 @@ internal sealed partial class WildernessJourney
             quotes.Add(new(TradeItemIds[demand.Item], TradeItemNames[demand.Item], 0, demand.Price, false, true, wanted));
         }
         choices.Add(new("trade-inquire", "Ask what the stop needs", "Learn who works here and where the supplies come from."));
-        return new(market.Stop.Id, market.District.Clerk, tradeLine ?? market.District.Greeting, choices.ToArray(), quotes.ToArray());
+        return new(market.Stop.Id, market.District.Clerk, tradeLine ?? FreightClerkLine(market) ?? market.District.Greeting, choices.ToArray(), quotes.ToArray());
     }
 
     WildernessTradeView TradeView()
@@ -397,7 +550,7 @@ internal sealed partial class WildernessJourney
             merchants[i * 2] = tradeClerks[markets[i].Stop.Id];
             merchants[i * 2 + 1] = FreightActor(markets[i]);
         }
-        return stampedTrade = new(RoadStops, merchants, open == null ? null : TradeDialogue(open), tradeReceipts.ToArray(), suppliedStops.Order().ToArray());
+        return stampedTrade = new(RoadStops, merchants, open == null ? null : TradeDialogue(open), tradeReceipts.ToArray(), suppliedStops.Order().ToArray(), FreightView(open));
     }
 
     WildernessTradeSave SaveTrade()
@@ -405,7 +558,7 @@ internal sealed partial class WildernessJourney
         if (!TownEnabled) return null;
         return new(Markets().Select(market => new WildernessTradeMarketSave(market.Stop.Id,
             Enumerable.Range(0, TradeItemIds.Length).Select(market.Stock.Count).ToArray(), (int[])market.Demand.Clone(),
-            market.Treasury, market.LastDelivery)).ToArray(), tradeReceipts.ToArray(), tradeSerial, suppliedStops.Order().ToArray());
+            market.Treasury, market.LastDelivery)).ToArray(), tradeReceipts.ToArray(), tradeSerial, suppliedStops.Order().ToArray(), SaveFreight());
     }
 
     void RestoreTrade(WildernessTradeSave data)
@@ -432,10 +585,11 @@ internal sealed partial class WildernessJourney
         }
         foreach (var receipt in (data.Receipts ?? []).TakeLast(TradeReceiptLimit))
             if (receipt is { Id: > 0 and < int.MaxValue - TradeReceiptLimit } && markets.Any(market => market.Stop.Id == receipt.Stop) &&
-                receipt.Direction is "purchase" or "supply" or "freight")
+                receipt.Direction is "purchase" or "supply" or "freight" or "contract")
                 tradeReceipts.Add(receipt);
         foreach (var stop in data.Supplied ?? tradeReceipts.Where(receipt => receipt.Direction == "supply").Select(receipt => receipt.Stop).ToArray())
             if (markets.Any(market => market.Stop.Id == stop)) suppliedStops.Add(stop);
         tradeSerial = Math.Max(Math.Clamp(data.Serial, 0, int.MaxValue - 200), tradeReceipts.Select(receipt => receipt.Id).DefaultIfEmpty().Max());
+        RestoreFreight(data.Contract);
     }
 }

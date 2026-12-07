@@ -412,6 +412,17 @@ function roomDressing(ship) {
     if (fixture === 'helm') interior.wheel = detail;
     fitBatch(p);
   }
+  const chest = INTERIOR_FIXTURES.chest;
+  interior.freight = groupAt(interior.fixtures, chest.x + .04, .56, chest.z - .025);
+  box(interior.freight, 'WoodLight', 0, .102, 0, .339, .199, .248);
+  box(interior.freight, 'WoodDark', 0, .199, 0, .351, .038, .259);
+  for (const x of [-.102, .102]) {
+    box(interior.freight, 'Linen', x, .221, 0, .025, .012, .267);
+    box(interior.freight, 'Linen', x, .113, .127, .025, .214, .011);
+  }
+  box(interior.freight, 'Ivory', 0, .224, .019, .11, .008, .087);
+  part(interior.freight, ball, 'Bronze', .033, .231, .046, .031, .011, .031);
+  fitBatch(interior.freight);
   lantern(interior.floor, -1.39, 1.43, 2.24, .72);
   lantern(interior.floor, -.53, 1.16, -2.83, .62);
   pointLight(interior.floor, '#ffb47a', -1.35, 1.45, 2.13, 3.2, 3.8);
@@ -578,6 +589,7 @@ export class WildernessInterior {
     if (!inside) return;
     const form = state.voyage?.form === 'ship' ? 'ship' : 'caravan';
     const dressing = this.prepare(form);
+    dressing.freight.visible = (state.trade?.contract?.freight?.length ?? 0) > 0;
     const changed = this.form !== form;
     this.form = form;
     for (const [key, object] of Object.entries(this.rooms)) object.root.visible = key === form;

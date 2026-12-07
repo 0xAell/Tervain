@@ -13,11 +13,20 @@ const actorSlots = {
   'campaign-joss': 1.928,
   'campaign-oren': 1.97,
   'campaign-sel': 1.823,
+  reeve: 1.78,
+  ferryman: 1.76,
 };
 const characters = {
   alderreach: ['campaign-sel', 'campaign-joss'],
   larkspur: ['campaign-ila', 'campaign-edda'],
   kilnwatch: ['campaign-oren', 'campaign-darin'],
+  reedgate: ['ferryman', 'campaign-edda'],
+  saltcross: ['campaign-darin', 'campaign-ila'],
+  beaconfall: ['reeve', 'campaign-oren'],
+};
+const landingArt = {
+  quay: ['ClothBlue', 'fish'], kiln: ['Ochre', 'stone'],
+  reedgate: ['SageCloth', 'reeds'], saltcross: ['Linen', 'salt'], beaconfall: ['Ochre', 'oil'],
 };
 const decals = new Map();
 
@@ -49,7 +58,9 @@ function bake(root) {
 function removeModel(root) {
   root.removeFromParent();
   root.traverse(object => {
-    if (object.isMesh && object.geometry.userData.stopOwned) object.geometry.dispose();
+    if (!object.isMesh) return;
+    if (object.geometry.userData.stopOwned) object.geometry.dispose();
+    if (object.material.userData?.stopOwned) object.material.dispose();
   });
 }
 
@@ -130,6 +141,10 @@ function bundle(root, kind, x = 0, y = 0, z = 0, scale = 1) {
     fish: ['Steel', 'SlateLight', 'Schist'],
     meal: ['Linen', 'Canvas', 'Thatch'],
     cloth: ['Linen', 'ClothRed', 'ClothBlue'],
+    salt: ['Linen', 'Quartz', 'Driftwood'],
+    pitch: ['IronDark', 'Coal', 'WoodDark'],
+    oil: ['Copper', 'Gold', 'Ochre'],
+    lamp: ['Copper', 'Gold', 'Ochre'],
   }[kind] ?? ['Linen', 'Canvas', 'WoodLight'];
   if (kind === 'wood' || kind === 'reeds') {
     for (let i = 0; i < 4; i++) {
@@ -139,6 +154,16 @@ function bundle(root, kind, x = 0, y = 0, z = 0, scale = 1) {
       item.rotation.x = Math.PI / 2;
     }
     box(root, 'Rope', x, y + .104 * scale, z, .21 * scale, .018 * scale, .041 * scale);
+  } else if (kind === 'salt') {
+    part(root, stone, 'Linen', x, y + .055 * scale, z, .119 * scale, .079 * scale, .135 * scale);
+    for (let i = 0; i < 3; i++) {
+      const crystal = box(root, 'Quartz', x + (i - 1) * .049 * scale, y + .12 * scale,
+        z + .024 * i * scale, .037 * scale, .042 * scale, .037 * scale);
+      crystal.rotation.y = i;
+    }
+  } else if (kind === 'oil' || kind === 'pitch' || kind === 'lamp') {
+    part(root, barrel, colors[0], x, y + .089 * scale, z, .096 * scale, .185 * scale, .095 * scale);
+    part(root, cylinder, colors[1], x, y + .194 * scale, z, .044 * scale, .043 * scale, .043 * scale);
   } else if (kind === 'stone') {
     for (let i = 0; i < 3; i++) part(root, stone, colors[i], x + (i - 1) * .076 * scale,
       y + .07 * scale, z, .081 * scale, .078 * scale, .085 * scale);
@@ -237,7 +262,214 @@ function storage(root) {
   bundle(root, 'reeds', .09, .10, .158, .79);
 }
 
+function netRack(root, compact = false) {
+  const width = compact ? .50 : .63;
+  const y = compact ? .82 : 1.03;
+  const z = .095;
+  for (const sign of [-1, 1]) {
+    beam(root, 'Driftwood', [sign * width * .5, .104, z + .10], [sign * width * .48, y, z], .042);
+    beam(root, 'Wood', [sign * width * .48, .11, z - .18], [sign * width * .46, y - .21, z], .037);
+  }
+  beam(root, 'WoodLight', [-width * .53, y - .012, z], [width * .53, y - .012, z], .045);
+  const mesh = new T.Group();
+  mesh.position.set(0, y - .033, z + .013);
+  const drop = compact ? .39 : .48;
+  for (let i = 0; i < 7; i++) {
+    const x = (i / 6 - .5) * width;
+    const sag = drop * (1 - .16 * Math.abs(i - 3));
+    beam(mesh, 'Rope', [x, 0, 0], [x * .73, -sag, .05], .009);
+    if (i % 2 === 0) part(mesh, stone, 'SandstoneDeep', x * .73, -sag, .05, .020, .029, .022);
+  }
+  for (let i = 1; i <= 4; i++) {
+    const t = i / 4;
+    const w = width * (.98 - t * .30) * .5;
+    const middle = -drop * t;
+    beam(mesh, 'Canvas', [-w, middle * .60, t * .04], [0, middle, t * .042], .008);
+    beam(mesh, 'Canvas', [0, middle, t * .042], [w, middle * .60, t * .04], .008);
+  }
+  bake(mesh);
+  mesh.userData.net = true;
+  root.add(mesh);
+}
+
+function reedHouse(root, footing) {
+  stones(root, 'SandstoneDeep', .69, .69, footing);
+  deck(root, .75, .71, .21, 'Driftwood');
+  for (const x of [-.28, .28]) for (const z of [-.27, .27])
+    beam(root, 'WoodDark', [x, .069, z], [x, 1.22, z], .067);
+  for (let i = 0; i < 5; i++) {
+    const y = .275 + i * .156;
+    box(root, i % 2 ? 'Reed' : 'Thatch', 0, y, -.27, .59, .135, .034);
+    box(root, 'SageCloth', -.275, y, -.081, .041, .145, .385);
+  }
+  gable(root, .87, .75, 1.21, .33, ['Reed', 'Thatch', 'RoofMoss']);
+  for (const x of [-.43, .43])
+    box(root, 'Thatch', x, 1.185, -.015, .062, .104, .749);
+  const bench = box(root, 'WoodLight', .125, .56, -.065, .32, .065, .28);
+  bench.rotation.y = .11;
+  bundle(root, 'reeds', .133, .598, -.061, .72);
+  bundle(root, 'fish', -.131, .248, .135, .71);
+  lantern(root, .287, .986, .281, .51);
+  flag(root, -.25, 1.21, .347, 'SageCloth', .31);
+}
+
+function saltPan(root, spare = false, footing = .19) {
+  stones(root, 'PlasterWarm', .70, .67, footing);
+  for (const sign of [-1, 1]) {
+    const x = sign * .155;
+    box(root, 'StoneDark', x, .112, -.015, .253, .073, .467);
+    box(root, sign < 0 ? 'Water' : 'SlateLight', x, .155, -.015, .217, .014, .429);
+    for (const edge of [-1, 1]) {
+      box(root, 'SandstoneDeep', x + edge * .123, .157, -.016, .043, .086, .487);
+      box(root, 'Sandstone', x, .152, -.016 + edge * .231, .252, .077, .035);
+    }
+    for (let i = 0; i < (spare ? 4 : 6); i++) {
+      const crystal = box(root, i % 2 ? 'Quartz' : 'Linen', x + (i % 2 ? .063 : -.081), .169,
+        -.211 + (i % 3) * .090, .049, .020, .078);
+      crystal.rotation.y = .39 * i;
+    }
+  }
+  if (!spare) bundle(root, 'salt', -.206, .199, .168, .60);
+}
+
+function saltShed(root, footing) {
+  stones(root, 'PlasterWarm', .75, .68, footing);
+  box(root, 'Plaster', 0, .54, -.23, .609, .89, .18);
+  for (const x of [-.296, .296]) {
+    box(root, 'PlasterWarm', x, .417, -.034, .107, .66, .49);
+    for (const z of [-.28, .24])
+      beam(root, 'WoodDark', [x, .106, z], [x, 1.14, z], .052);
+  }
+  leanRoof(root, .84, .74, 1.148, -.157, ['Shingle', 'ShingleLight', 'Ochre', 'Shingle']);
+  box(root, 'WoodLight', .045, .493, .015, .409, .046, .325);
+  bundle(root, 'salt', -.117, .129, -.054, .94);
+  bundle(root, 'salt', .17, .126, .045, .67);
+  bundle(root, 'salt', .011, .516, .005, .62);
+  cask(root, -.20, .108, .160, .60);
+  lantern(root, .29, .894, .266, .47);
+  flag(root, -.278, 1.112, .256, 'Linen', .25);
+}
+
+function beaconSweep() {
+  const geometry = new T.ConeGeometry(.43, 4.4, 10, 1, true);
+  geometry.rotateX(Math.PI / 2);
+  geometry.translate(0, 0, -2.20);
+  geometry.userData.stopOwned = true;
+  const material = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    blending: T.AdditiveBlending,
+    uniforms: { intensity: { value: 1 } },
+    vertexShader: `
+      varying vec3 pointOnBeam;
+      void main() {
+        pointOnBeam = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      uniform float intensity;
+      varying vec3 pointOnBeam;
+      void main() {
+        float approach = clamp(-pointOnBeam.z/4.4, 0., 1.);
+        float beam = (1.-smoothstep(.12,1.,approach))*smoothstep(.01,.13,approach);
+        gl_FragColor = vec4(1.,.75,.39,.12*beam*intensity);
+      }`,
+  });
+  material.userData.stopOwned = true;
+  const beam = new T.Mesh(geometry, material);
+  beam.renderOrder = 4;
+  beam.userData.ignorePick = true;
+  return beam;
+}
+
+function lighthouse(root, footing) {
+  const base = new T.CylinderGeometry(.355, .402, footing, 8);
+  const masonry = new T.CylinderGeometry(.254, .339, 1, 8);
+  part(root, base, 'StoneDark', 0, .108 - footing / 2, 0);
+  part(root, masonry, 'Plaster', 0, 1.20, 0, 1, 2.22, 1);
+  const courses = [[.15, .329, 'Schist'], [.41, .325, 'SandstoneDeep'], [.78, .309, 'Cobble'],
+    [1.17, .294, 'PlasterWarm'], [1.54, .280, 'PlasterWarm'], [1.89, .267, 'PlasterWarm']];
+  for (const [y, r, tone] of courses) {
+    const ring = new T.CylinderGeometry(r + .009, r + .012, .045, 8);
+    part(root, ring, tone, 0, y, 0);
+  }
+  box(root, 'WoodDark', 0, .323, .315, .239, .435, .066);
+  box(root, 'Cloak', 0, .327, .354, .156, .305, .039);
+  box(root, 'Stone', 0, .108, .393, .231, .104, .191);
+  box(root, 'Gold', .05, .325, .376, .018, .048, .019);
+  box(root, 'Schist', 0, 1.53, .267, .133, .284, .041);
+  box(root, 'IronDark', 0, 1.532, .293, .074, .191, .021);
+  part(root, new T.CylinderGeometry(.361, .289, .117, 8), 'StoneDark', 0, 2.309, 0);
+  part(root, new T.CylinderGeometry(.354, .354, .063, 8), 'Cobble', 0, 2.396, 0);
+  for (let i = 0; i < 8; i++) {
+    const a = Math.PI / 4 * i;
+    const x = Math.cos(a) * .269, z = Math.sin(a) * .269;
+    beam(root, 'IronDark', [x, 2.416, z], [x, 2.827, z], .037);
+    beam(root, 'Iron', [x, 2.426, z], [Math.cos(a + Math.PI / 4) * .269, 2.426,
+      Math.sin(a + Math.PI / 4) * .269], .029);
+  }
+  part(root, new T.CylinderGeometry(.050, .356, .329, 8), 'Slate', 0, 2.976, 0);
+  part(root, new T.CylinderGeometry(.004, .038, .163, 6), 'Copper', 0, 3.199, 0);
+  const lamp = new T.Group();
+  lamp.position.y = 2.620;
+  const mechanism = new T.Mesh(new T.CylinderGeometry(.106, .118, .19, 8), new T.MeshStandardMaterial({
+    color: '#796243', roughness: .79, emissive: '#f5b873', emissiveIntensity: 0,
+  }));
+  mechanism.geometry.userData.stopOwned = true;
+  mechanism.material.userData.stopOwned = true;
+  lamp.add(mechanism);
+  const pivot = new T.Group();
+  pivot.add(beaconSweep());
+  pivot.visible = false;
+  lamp.add(pivot);
+  const light = new T.PointLight('#ffb968', 0, 3.4, 2);
+  lamp.add(light);
+  root.add(lamp);
+  root.userData.beacon = { mechanism, pivot, light };
+}
+
+function signalStore(root, footing = .19) {
+  stones(root, 'StoneDark', .68, .64, footing);
+  box(root, 'PlasterWarm', 0, .38, -.051, .505, .59, .468);
+  gable(root, .66, .54, .69, .206, ['Slate', 'SlateLight', 'StoneDark']);
+  box(root, 'WoodDark', 0, .352, .201, .276, .486, .057);
+  for (const x of [-.102, .107]) box(root, 'WoodLight', x, .357, .236, .048, .449, .025);
+  beam(root, 'Copper', [.241, .136, -.21], [.241, 1.22, -.21], .038);
+  flag(root, .247, 1.176, -.21, 'Ochre', .23);
+  lantern(root, -.275, .633, .17, .44);
+}
+
+function lampRack(root, footing) {
+  stones(root, 'Schist', .68, .62, footing);
+  for (const x of [-.261, .261]) {
+    beam(root, 'Driftwood', [x, .102, -.188], [x, 1.116, -.188], .051);
+    beam(root, 'WoodDark', [x, .11, .175], [x, .858, .175], .048);
+  }
+  leanRoof(root, .69, .52, .998, -.237, ['Slate', 'SlateLight', 'IronDark', 'Slate']);
+  box(root, 'WoodDark', 0, .43, -.034, .526, .071, .383);
+  box(root, 'IronDark', 0, .459, .162, .532, .019, .046);
+  bundle(root, 'oil', -.15, .478, -.018, 1.16);
+  bundle(root, 'reeds', .118, .474, -.050, .60);
+  crate(root, -.11, .106, .111, .61);
+  part(root, cylinder, 'Iron', .161, .106, -.026, .096, .067, .094);
+}
+
 function annex(root, kind, footing) {
+  if (kind === 'reedgate-net-house') {
+    stones(root, 'SandstoneDeep', .70, .66, footing);
+    deck(root, .72, .66, .114, 'Driftwood');
+    netRack(root);
+    return;
+  }
+  if (kind === 'saltcross-shed') {
+    saltPan(root, true, footing);
+    return;
+  }
+  if (kind === 'beaconfall-lighthouse') {
+    signalStore(root, footing);
+    return;
+  }
   stones(root, kind === 'kiln-house' ? 'StoneDark' : 'SandstoneDeep', .74, .68, footing);
   if (kind === 'quay-shed') {
     deck(root, .70, .62, .112, 'Wood');
@@ -287,7 +519,7 @@ function marking(root, cloth) {
 
 function groundMarket(stop) {
   const root = new T.Group();
-  const cloth = stop.kind === 'quay' ? 'ClothBlue' : stop.kind === 'kiln' ? 'Ochre' : 'ClothRed';
+  const [cloth, good] = landingArt[stop.kind] ?? ['ClothRed', 'cloth'];
   // The clerk has a full standing space; the goods and sign sit to either side.
   box(root, 'Trail', 0, .020, 0, .73, .037, .66);
   box(root, 'SageCloth', -.235, .044, .031, .25, .023, .421);
@@ -297,14 +529,14 @@ function groundMarket(stop) {
   root.add(sign);
   bake(sign);
   crate(root, -.25, .038, -.14, .59);
-  bundle(root, stop.kind === 'quay' ? 'fish' : stop.kind === 'kiln' ? 'stone' : 'cloth',
-    -.229, .2, -.125, .51);
+  bundle(root, good, -.229, .2, -.125, .51);
   bake(root);
   return root;
 }
 
-function dockFacing(root, toward) {
-  deck(root, .73, .72, .10, 'Wood');
+function dockFacing(root, toward, kind) {
+  const plank = kind === 'saltcross' || kind === 'reedgate' ? 'Driftwood' : 'Wood';
+  deck(root, .73, .72, .10, plank);
   for (const x of [-.30, .30]) for (const z of [-.26, .28]) {
     box(root, 'WoodDark', x, -.07, z, .077, .31, .080);
   }
@@ -312,7 +544,12 @@ function dockFacing(root, toward) {
     box(root, 'WoodDark', x, .233, .194, .088, .288, .073);
     box(root, 'Rope', x, .283, .197, .094, .067, .085);
   }
-  box(root, 'WoodLight', 0, .151, .36, .76, .05, .041);
+  box(root, kind === 'beaconfall' ? 'StoneDark' : 'WoodLight', 0, .151, .36, .76, .05, .041);
+  if (kind === 'reedgate') {
+    bundle(root, 'reeds', -.244, .128, -.247, .41);
+  } else if (kind === 'saltcross' || kind === 'beaconfall') {
+    box(root, kind === 'saltcross' ? 'PlasterWarm' : 'Schist', 0, .042, -.35, .61, .075, .157);
+  }
   lantern(root, -.28, .39, -.207, .45);
   root.rotation.y = toward;
   bake(root);
@@ -407,7 +644,24 @@ export class RoadStopScenery {
     else if (prop.kind === 'market-canopy') canopy(model, footing);
     else if (prop.kind === 'kiln-house') kiln(model, footing);
     else if (prop.kind === 'trade-crates') storage(model);
-    else { marking(model, stop.kind === 'quay' ? 'ClothBlue' : 'Ochre'); }
+    else if (prop.kind === 'reedgate-net-house') reedHouse(model, footing);
+    else if (prop.kind === 'reedgate-rack') {
+      stones(model, 'Cobble', .63, .58, footing);
+      deck(model, .66, .58, .106, 'Driftwood');
+      netRack(model, true);
+      cask(model, -.18, .133, -.241, .67);
+    } else if (prop.kind === 'saltcross-shed') saltShed(model, footing);
+    else if (prop.kind === 'saltcross-pan') saltPan(model, false, footing);
+    else if (prop.kind === 'beaconfall-lighthouse') {
+      lighthouse(model, footing);
+      const beam = model.userData.beacon;
+      if (Number.isInteger(stop.waterQ) && Number.isInteger(stop.waterR)) {
+        const water = this.getCell(stop.waterQ, stop.waterR);
+        beam.heading = normalizeFacing(at, water) - model.rotation.y + Math.PI;
+      } else beam.heading = Math.PI;
+      parent.userData.beacon = beam;
+    } else if (prop.kind === 'beaconfall-signal-store') lampRack(model, footing);
+    else marking(model, landingArt[stop.kind]?.[0] ?? 'Ochre');
     bake(model);
     parent.add(model);
     for (let i = 0; i + 1 < footprint.length; i += 2) {
@@ -439,7 +693,7 @@ export class RoadStopScenery {
       const dock = new T.Group();
       dock.position.set(berth.x, berth.height, berth.z);
       dock.userData.targetCell = { q: stop.berthQ, r: stop.berthR, stop: stop.id, berth: true };
-      dockFacing(dock, normalizeFacing(berth, water));
+      dockFacing(dock, normalizeFacing(berth, water), stop.kind);
       group.add(dock);
     }
     this.structures.add(group);
@@ -509,8 +763,20 @@ export class RoadStopScenery {
         group = this.buildStop(stop);
         this.rendered.set(stop.id, group);
       }
+      const beacon = group.userData.beacon;
+      if (beacon) {
+        const contract = state.trade?.contract;
+        const lit = contract?.beaconLit === true;
+        const lighting = contract?.stage === 'lighting' ? contract.progress ?? 0 : 0;
+        const turn = this.reduced.matches ? 0 : this.time * .47;
+        beacon.pivot.visible = lit;
+        beacon.pivot.rotation.y = beacon.heading + turn;
+        beacon.mechanism.material.emissiveIntensity = lit ? 2.4 : .58 * lighting;
+        beacon.light.intensity = distance < 22 ? lit ? 3.6 : .62 * lighting : 0;
+      }
       if (distance < 23 && !this.reduced.matches) {
         group.traverse(object => {
+          if (object.userData.net) object.rotation.x = .082 * Math.sin(this.time * 1.4 + object.position.y);
           const wave = object.userData.banner;
           if (!wave) return;
           const pos = object.geometry.attributes.position;
@@ -531,7 +797,7 @@ export class RoadStopScenery {
 
   pickInto(objects) {
     this.root.traverseVisible(object => {
-      if (!object.isMesh) return;
+      if (!object.isMesh || object.userData.ignorePick) return;
       let owner = object.parent;
       while (owner && !owner.userData.targetCell) owner = owner.parent;
       if (!owner) return;

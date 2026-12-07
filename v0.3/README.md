@@ -8,11 +8,13 @@ A commissioned road home has a walkable interior with a bunk, cargo chest, workb
 
 Alderreach Quay, Larkspur Exchange and Kilnwatch have fixed clerks, local buying orders, and separate stock brought by visible carriers. The map marks their markets and Alderreach’s water berth. Fill a posted order from your pack, a nearby stopped caravan, or the moored ship. A receipt records what changed, and the merchant’s stock and treasury persist while you travel.
 
+Take the Beaconfall dispatch at Alderreach and follow the whole-river chart through Reedgate’s customs landing and Saltcross’s salt yards to Beaconfall on the open coast. The dispatch and the keeper’s oil occupy a cargo pocket, and the waybill records the handoffs. Supply timber and stone to restore the lighthouse and open the sea market. Once the light is running, crew members you have built a bond with have another conversation aboard. Long courses and in-progress harbor work survive a save and reload.
+
 The wilderness is a radius-1,024 axial hex map of 3,148,801 cells. A seed determines coasts, river fords, meadows, forests, moors, highlands and resource stands. The game renders nearby chunks and stores changes such as depleted sites, cargo, structures and tool upgrades. Click a hex or use WASD to travel, drag with the right mouse button to orbit, and scroll to zoom. Select a resource to gather it with `F`.
 
 The C# browser simulation ports BitCraft’s OpenSimplex world noise and uses BitCraft-derived hex coordinates, dense indexing, path search, timed actions, progressive crafting, pocket inventories and funded project work. See [adapted source notices](licenses/README.md).
 
-Use `npm run dev` to start the browser build and `npm test` for rules checks. The `test:greybank`, `test:crew`, `test:vessel` and `test:trade` scripts play through the new world, recruitment, cabin travel and dockside trade in muted Chrome. `test:wilderness` still tests the original sandbox loop.
+Use `npm run dev` to start the browser build and `npm test` for rules checks. The `test:greybank`, `test:crew`, `test:vessel`, `test:trade` and `test:coast` scripts cover Greybank, recruitment, cabin travel, dockside trade and the Beaconfall handoff in muted Chrome. `test:wilderness` still tests the original sandbox loop.
 
 
 ## The living Vale

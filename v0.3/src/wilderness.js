@@ -35,7 +35,7 @@ const iconPath = icon => `./icons/${icon}.png`;
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] % 2147483647 + 1;
 let api, scene, interior, state, atlas, drawer, selection, hover, placement, inspection, pointer;
 let lastInterior, lastContact, lastExterior, outsideView = false, cabinFoot = 0, refitBeat = 0;
-let running = false, mapExpanded = false, lastFrame = 0, lastHud = 0, lastSave = 0, lastNotice, noticeUntil = 0;
+let running = false, mapExpanded = false, wholeRiver = false, lastFrame = 0, lastHud = 0, lastSave = 0, lastNotice, noticeUntil = 0;
 let paintKey, stockKey, targetKey, activeActions = [], footDistance = 0, stride = 0, workBeat = 0, shoreHex;
 let hearthKey;
 let pinchSpan, pinchOccurred = false, touched = false;
@@ -128,12 +128,15 @@ function setDrawer(next) {
 }
 function setMap(expanded) {
   mapExpanded = expanded;
+  if (!expanded) wholeRiver = false;
   if (expanded && drawer) setDrawer(null);
   if (expanded) journal.toggle(false);
   $('map-card').classList.toggle('expanded', expanded);
   $('map-toggle').setAttribute('aria-pressed', String(expanded));
-  $('map-title').textContent = expanded ? 'Trail map' : 'Nearby';
-  atlas?.sync(state, expanded);
+  $('map-title').textContent = expanded ? wholeRiver ? 'River chart' : 'Trail map' : 'Nearby';
+  $('map-extent').hidden = !expanded || (atlas?.course?.length ?? 0) <= 1;
+  $('map-extent').textContent = wholeRiver ? 'Local map' : 'Whole river';
+  atlas?.sync(state, expanded, wholeRiver);
 }
 function updateSoundButton() {
   $('sound-toggle').setAttribute('aria-pressed', String(!sound.muted));
@@ -176,6 +179,7 @@ function start(seed) {
   outsideView = false;
   journal.toggle(false);
   state = JSON.parse(api.State());
+  atlas.setCourse(api.SeaChart());
   lastNotice = state.noticeSeq;
   selection = null;
   hover = null;
@@ -412,23 +416,49 @@ function roadGuidance() {
     return call('Changing the rig', changes[Math.min(2, Math.floor(voyage.refitProgress * 3))],
       outsideView ? 'Return to cabin' : 'Watch the refit', () => $('build-toggle').click());
   }
-  if (voyage.moving) return call(ship ? 'Under sail' : 'Under way',
-    voyage.pilot + ' is steering. You can use the cabin while you travel.');
+  if (voyage.moving) {
+    const title = voyage.destinationName ? `Under way to ${voyage.destinationName}` : ship ? 'Under sail' : 'Under way';
+    const distance = voyage.remainingHexes < 10 ? voyage.remainingHexes : 5 * Math.ceil(voyage.remainingHexes / 5);
+    return call(title, `${voyage.pilot} is steering. ${distance} ${distance === 1 ? 'hex' : 'hexes'} along the charted course.`);
+  }
   if (!ship && voyage.canRefit) return call('Ready to launch', 'The crew can turn this home into a river ship.',
     'Rig for the river', () => action('refit'));
   if (!ship) {
+    if (hexDistance(state, { q: voyage.launchQ, r: voyage.launchR }) > 80)
+      return call('Choose the next road leg', 'Select a clear land hex. To sail again, bring the cabin beside deep water.',
+        'Open trail map', () => setMap(true));
     const helm = room.contact === 'helm' || room.contact === 'chart';
     return call('Set a course for Firstwater Slip', 'Meet the river at a launchable bank.',
       helm ? 'Plot course' : 'Walk to chart', helm ? () => action('vessel-go', voyage.launchQ, voyage.launchR) :
         () => { selection = { type: 'fixture', fixture: 'chart' }; action('interior-chart'); });
   }
+  const contract = state.trade?.contract;
+  const contractStop = state.trade?.stops.find(stop => stop.id === contract?.target);
+  if (contractStop && contract.stage !== 'complete' && contract.stage !== 'available') {
+    if (contract.stage === 'lighting') return call(contract.title, contract.detail);
+    const docked = tradeAtBerth()?.id === contractStop.id;
+    return call(contract.title, contract.detail,
+      docked ? 'Speak to the clerk' : 'Chart to ' + contractStop.name, () => visitTradeStop(contractStop));
+  }
+  if (contract?.stage === 'complete' && contractStop && hexDistance(state, contractStop) <= 5) {
+    const docked = tradeAtBerth()?.id === contractStop.id;
+    return call(contract.title,
+      contract.paymentDue > 0 ? 'Collect the remaining pay from Nera when your purse has room.' :
+        'Trade with the fishing crews or take the ship beyond the bar.',
+      docked ? 'Visit sea market' : 'Chart to ' + contractStop.name, () => visitTradeStop(contractStop));
+  }
   const firstLanding = state.trade?.stops.find(stop => stop.id === 'alderreach');
-  if (firstLanding && !state.trade.supplied.includes(firstLanding.id)) {
+  if (contract?.stage === 'available' && firstLanding && !state.trade.supplied.includes(firstLanding.id)) {
     const docked = tradeAtBerth()?.id === firstLanding.id;
     return call(docked ? 'Bring supplies to the landing' : 'Sail to Alderreach',
       docked ? 'Speak to the clerk. Posted orders pay for materials they can use.' :
         'The quay needs supplies. Follow the river to the charted mooring.',
       docked ? 'Speak to the clerk' : 'Chart to Alderreach', () => visitTradeStop(firstLanding));
+  }
+  if (contractStop && contract.stage === 'available') {
+    const docked = tradeAtBerth()?.id === contractStop.id;
+    return call(contract.title, contract.detail,
+      docked ? 'Speak to the clerk' : 'Chart to Alderreach', () => visitTradeStop(contractStop));
   }
   return call('Follow the old ferry road', 'Bring the rescue route to light by speaking with the crew and surveying the trail markers.',
     'Read trail notes', () => { if (drawer) setDrawer(null); if (mapExpanded) setMap(false); journal.toggle(true); });
@@ -499,7 +529,8 @@ const recipeRows = recipes.map(recipe => {
 });
 function paintStock() {
   if (!drawer) return;
-  const sig = JSON.stringify([drawer, state.pack, state.cargo, state.stackLimit, state.accessCargo, placement?.id]);
+  const contract = state.trade?.contract;
+  const sig = JSON.stringify([drawer, state.pack, state.cargo, state.stackLimit, state.accessCargo, placement?.id, contract?.freight]);
   if (sig === stockKey) return;
   stockKey = sig;
   const paintRows = (rows, counts) => rows.forEach(({ count, transfer }, i) => {
@@ -508,7 +539,20 @@ function paintStock() {
   });
   const used = counts => counts.reduce((sum, count) => sum + Math.ceil(count / state.stackLimit), 0);
   $('pack-use').textContent = `${used(state.pack)} / ${state.packPockets} pockets`;
-  $('cargo-use').textContent = `${used(state.cargo)} / ${state.cargoPockets} pockets`;
+  $('cargo-use').textContent = `${used(state.cargo) + (contract?.cargoPocketsUsed ?? 0)} / ${state.cargoPockets} pockets`;
+  const manifest = $('contract-cargo');
+  manifest.hidden = !contract?.freight?.length;
+  if (!manifest.hidden) {
+    const heading = document.createElement('h3');
+    heading.textContent = 'Shore freight';
+    const list = document.createElement('ul');
+    for (const item of contract.freight) {
+      const row = document.createElement('li');
+      row.textContent = `${item.count} × ${item.name}`;
+      list.append(row);
+    }
+    manifest.replaceChildren(heading, list);
+  }
   $('cargo-note').textContent = state.accessCargo ? '' : 'Walk up to the caravan to transfer goods.';
   paintRows(packRows, state.pack);
   paintRows(cargoRows, state.cargo);
@@ -570,11 +614,18 @@ function paint(force = false) {
     $('build-toggle').querySelector('span').textContent = state.interior ? (outsideView ? 'Cabin' : 'Outside') : 'Build';
     $('guide-detail').textContent = guide[1];
   }
-  const cabinProgress = state.interior?.progress || state.voyage?.refitProgress;
-  const work = state.work ?? (cabinProgress != null ? { kind: 'cabin-duty', progress: cabinProgress } : null);
+  const dutyProgress = state.interior?.progress ?? 0;
+  const cabinProgress = state.voyage?.refitProgress ?? (dutyProgress > 0 ? dutyProgress : null);
+  const contract = state.trade?.contract;
+  const beaconfall = contract?.stage === 'lighting'
+    ? state.trade.stops.find(stop => stop.id === 'beaconfall') : null;
+  const fittingBeacon = beaconfall != null && hexDistance(state, beaconfall) <= 8;
+  const work = state.work ?? (cabinProgress != null ? { kind: 'cabin-duty', progress: cabinProgress } :
+    fittingBeacon ? { kind: 'fitting-beacon', progress: contract.progress ?? 0 } : null);
   $('work').hidden = !work;
+  $('work-cancel').hidden = work?.kind === 'fitting-beacon';
   if (work) {
-    $('work-name').textContent = work.kind === 'cabin-duty' ? state.voyage?.refitProgress != null ? 'Crew refitting the vessel' : 'Working aboard' :
+    $('work-name').textContent = work.kind === 'fitting-beacon' ? 'Fitting the harbor light' : work.kind === 'cabin-duty' ? state.voyage?.refitProgress != null ? 'Crew refitting the vessel' : 'Working aboard' :
       work.kind.startsWith('craft-') ? state.town?.recipes.find(recipe => recipe.id === work.kind)?.name : work.kind === 'town-build' ? 'Assembling the road cabin' :
       work.kind === 'town-use' ? 'Opening station' : work.kind === 'gather' ? 'Gathering' : work.kind === 'upgrade-tools' ? 'Upgrading tools' :
       work.kind === 'rest' ? 'Resting' : 'Building ' + (recipes.find(recipe => 'build-' + recipe.id === work.kind)?.name.toLowerCase() ?? '');
@@ -585,7 +636,7 @@ function paint(force = false) {
   paintTarget();
   if (force || journal.opened) journal.sync(state);
   if (force || performance.now() - lastHud >= 190) {
-    atlas.sync(state, mapExpanded);
+    atlas.sync(state, mapExpanded, wholeRiver);
     lastHud = performance.now();
   }
 }
@@ -766,6 +817,7 @@ $('build-toggle').onclick = () => {
 };
 $('drawer-close').onclick = () => setDrawer(drawer);
 $('map-toggle').onclick = () => setMap(!mapExpanded);
+$('map-extent').onclick = () => { wholeRiver = !wholeRiver; setMap(true); };
 $('sound-toggle').onclick = toggleSound;
 $('caravan-toggle').onclick = () => state.interior ? selectInterior({ fixture: 'chart' }) : setSelection(selection?.type === 'caravan' ? null : 'caravan');
 $('menu-toggle').onclick = openMenu;
@@ -779,6 +831,7 @@ $('map-caravan-route').onclick = () => {
 $('atlas').onclick = event => {
   if (!mapExpanded) { setMap(true); return; }
   const tile = atlas.pick(event);
+  if (!tile) { showNotice('Select a named harbor on the river chart.'); return; }
   if (state.interior) {
     const stop = lookupSite(tile, 'stop');
     if (stop ? visitTradeStop(stop) : action('vessel-plot', tile.q, tile.r)) setMap(false);

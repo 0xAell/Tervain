@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Numerics;
 using System.Text.Json;
 
 namespace Tervain;
@@ -8,11 +9,12 @@ internal static class WildernessTradeChecks
 {
     internal static void Run(Action<bool, string> check)
     {
+        CheckFreightLanes(check);
         var game = new WildernessJourney(17392026);
         game.BeginTown();
         var stops = game.State().Trade.Stops;
-        check(stops.Select(stop => stop.Id).Order().SequenceEqual(new[] { "alderreach", "kilnwatch", "larkspur" }) &&
-            game.State().Trade.Merchants.Length == 6, "three trading districts each have a clerk and a circulating supplier");
+        check(stops.Select(stop => stop.Id).Order().SequenceEqual(new[] { "alderreach", "beaconfall", "kilnwatch", "larkspur", "reedgate", "saltcross" }) &&
+            game.State().Trade.Merchants.Length == 12, "six trading districts each have a clerk and a circulating supplier");
 
         var quay = stops.Single(stop => stop.Id == "alderreach");
         WalkUpAndTrade(game, quay, check);
@@ -110,6 +112,33 @@ internal static class WildernessTradeChecks
         check(ship.State().Voyage.Fish == 1 && ship.State().Cargo.SequenceEqual(new[] { 1, 0, 1 }) &&
             ship.State().Trade.Receipts.Count(row => row.Direction is "supply" or "purchase") == 3,
             "ship cargo, provisions, funds and all three exchanges survive reload");
+    }
+
+    static void CheckFreightLanes(Action<bool, string> check)
+    {
+        foreach (var seed in new[] { 17392026, 7243, 42 })
+        {
+            var game = new WildernessJourney(seed);
+            game.BeginTown();
+            var stops = game.State().Trade.Stops.ToDictionary(stop => stop.Id);
+            var minimum = float.PositiveInfinity;
+            var serviced = new System.Collections.Generic.HashSet<string>();
+            for (int tick = 0; tick <= 408; tick++)
+            {
+                foreach (var merchant in game.State().Trade.Merchants.Where(row => row.Id.StartsWith("freight-", StringComparison.Ordinal)))
+                {
+                    var stop = stops[merchant.Stop];
+                    var at = new Vector2(merchant.X, merchant.Z);
+                    minimum = Math.Min(minimum, Vector2.Distance(at, stop.Unloading.Center()));
+                    if (stop.BerthQ is int q && stop.BerthR is int r)
+                        minimum = Math.Min(minimum, Vector2.Distance(at, new HexCoordinates(q, r).Center()));
+                    if (merchant.Activity == "Unloading at berth") serviced.Add(merchant.Stop);
+                }
+                game.Tick(.15f, 0, 0);
+            }
+            check(minimum >= .4f && serviced.Count == stops.Count,
+                $"seed {seed} delivers at every market while leaving the passenger and service stance centers clear");
+        }
     }
 
     static WildernessJourney StagedAtStop(WildernessJourney source, WildernessRoadStop stop, bool onShip, bool fullPack = false)

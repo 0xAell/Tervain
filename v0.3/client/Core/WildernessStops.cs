@@ -15,9 +15,10 @@ internal sealed record WildernessRoadStop(string Id, string Name, string Kind, s
 
 internal sealed partial class WildernessJourney
 {
-    sealed record StopPlan(string Id, string Name, string Kind, string Description, string Building, HexCoordinates Anchor);
+    sealed record StopPlan(string Id, string Name, string Kind, string Description, string Building, HexCoordinates Anchor,
+        string Extra = "trade-crates");
     sealed record RoadLayout(WildernessRoadStop[] Stops, HashSet<HexCoordinates> Reserved,
-        HashSet<HexCoordinates> Solid, HexCoordinates? Launch);
+        HashSet<HexCoordinates> Solid, HexCoordinates? Launch, HexCoordinates[] SeaCourse);
     sealed record StopFootprint(HexCoordinates Market, HexCoordinates[] Building,
         HexCoordinates Crates, int Rotation, List<HexCoordinates> Road, List<HexCoordinates> BerthRoad);
 
@@ -27,6 +28,12 @@ internal sealed partial class WildernessJourney
         "Canvas awnings shelter the weavers and meadow producers on the far side of the ford.", "market-canopy", new(30, 22));
     static readonly StopPlan Kilnwatch = new("kilnwatch", "Kilnwatch", "kiln",
         "A high-ground kiln and salvage exchange among the old ridge quarries.", "kiln-house", new(-37, -25));
+    static readonly StopPlan Reedgate = new("reedgate", "Reedgate", "reedgate",
+        "The first long-river market. Fishers stretch their nets here before the channel narrows.", "reedgate-net-house", default, "reedgate-rack");
+    static readonly StopPlan Saltcross = new("saltcross", "Saltcross", "saltcross",
+        "A midway depot where reed-barge crews shelter, repair their gear, and trade for salt.", "saltcross-shed", default, "saltcross-pan");
+    static readonly StopPlan Beaconfall = new("beaconfall", "Beaconfall", "beaconfall",
+        "A lighthouse and harbor exchange at the last dry landing before the sea.", "beaconfall-lighthouse", default, "beaconfall-signal-store");
     static readonly HexCoordinates RoadStart = new(0, 0);
     static readonly HashSet<HexCoordinates> StarterDeposits =
         [new(-3, 1), new(2, -3), new(-1, -3), new(4, 0), new(0, 3), new(2, 3)];
@@ -36,6 +43,7 @@ internal sealed partial class WildernessJourney
     RoadLayout Layout => roadLayout ??= MakeRoadLayout();
     internal WildernessRoadStop[] RoadStops => TownEnabled ? Layout.Stops : [];
     internal HexCoordinates? RoadLaunch => TownEnabled ? Layout.Launch : null;
+    internal HexCoordinates[] RoadWaterCourse => TownEnabled ? Layout.SeaCourse : [];
     internal WildernessRoadStop RoadStopAt(HexCoordinates hex) => RoadStops.FirstOrDefault(stop => stop.Market == hex);
     internal WildernessRoadStop RoadStopFor(string id) => RoadStops.FirstOrDefault(stop => stop.Id == id);
     internal bool RoadSolid(HexCoordinates hex) => TownEnabled && Layout.Solid.Contains(hex);
@@ -77,7 +85,7 @@ internal sealed partial class WildernessJourney
         blocked.UnionWith(StarterDeposits);
         var reserved = new HashSet<HexCoordinates>();
         var solid = new HashSet<HexCoordinates>();
-        var stops = new List<WildernessRoadStop>(3);
+        var stops = new List<WildernessRoadStop>(6);
         var navigator = new PathFinder<HexCoordinates>.PathFinderState();
         var orientation = new CommonRNG(unchecked(Seed ^ 1620334929));
         HexCoordinates? launch = null;
@@ -111,7 +119,7 @@ internal sealed partial class WildernessJourney
                 hex => hex != to, navigator, maxNodes: 5200, returnPathToClosestNode: false);
         }
 
-        StopFootprint Lot(HexCoordinates market, int startRotation, HexCoordinates? berth = null)
+        StopFootprint Lot(HexCoordinates market, int startRotation, HexCoordinates? berth = null, bool localRoad = false)
         {
             if (!ClearSolid(market) || market == berth) return null;
             for (int turn = 0; turn < 6; turn++)
@@ -132,6 +140,12 @@ internal sealed partial class WildernessJourney
                     berthRoad = FindRoad(approach, berth.Value, provisional);
                     if (berthRoad == null || berthRoad.Count > 8 || berthRoad.Any(hex => !terrain.Get(hex).Buildable)) continue;
                 }
+                if (localRoad)
+                {
+                    if (berthRoad == null) return null;
+                    berthRoad.Reverse();
+                    return new(market, building, crates, rotation, berthRoad, null);
+                }
                 var road = FindRoad(RoadStart, approach, provisional);
                 if (road != null) return new(market, building, crates, rotation, road, berthRoad);
             }
@@ -149,7 +163,7 @@ internal sealed partial class WildernessJourney
             var parts = new[]
             {
                 new WildernessRoadProp(type.Building, anchor.X, anchor.Z, lot.Rotation, FlattenRoad(lot.Building)),
-                new WildernessRoadProp("trade-crates", lot.Crates.X, lot.Crates.Z, lot.Rotation, [lot.Crates.X, lot.Crates.Z]),
+                new WildernessRoadProp(type.Extra, lot.Crates.X, lot.Crates.Z, lot.Rotation, [lot.Crates.X, lot.Crates.Z]),
             };
             solid.Add(lot.Market);
             solid.Add(lot.Crates);
@@ -220,7 +234,80 @@ internal sealed partial class WildernessJourney
                 break;
             }
         }
-        return new(stops.ToArray(), reserved, solid, launch);
+        HexCoordinates[] seaCourse = [];
+        var lowerQuay = stops.FirstOrDefault(stop => stop.Id == Alderreach.Id);
+        if (lowerQuay?.WaterQ is int q && lowerQuay?.WaterR is int r)
+        {
+            seaCourse = FindOceanCourse(new(q, r));
+            if (seaCourse.Length > 0)
+            {
+                var upstream = seaCourse[0];
+                var terminal = seaCourse[^1];
+                int nearDistance = Math.Min(115, 100 + upstream.DistanceTo(RoadStart));
+                int coastDistance = terminal.DistanceTo(RoadStart) - 33;
+                AddHarbor(Reedgate, nearDistance, 74, 160);
+                AddHarbor(Saltcross, 395, 340, 455);
+                AddHarbor(Beaconfall, coastDistance, 800, terminal.DistanceTo(RoadStart));
+            }
+        }
+        return new(stops.ToArray(), reserved, solid, launch, seaCourse);
+
+        void AddHarbor(StopPlan plan, int distance, int min, int max)
+        {
+            int rotation = orientation.Int(6);
+            var candidates = seaCourse
+                .Where(hex => hex.DistanceTo(RoadStart) >= min && hex.DistanceTo(RoadStart) <= max)
+                .OrderBy(hex => Math.Abs(hex.DistanceTo(RoadStart) - distance));
+            foreach (var wet in candidates)
+            {
+                foreach (var berth in wet.ImmediateNeighbors())
+                {
+                    if (!ClearLot(berth)) continue;
+                    foreach (var merchant in WithinHexRadius(berth, 4))
+                    {
+                        if (merchant.DistanceTo(berth) < 2) continue;
+                        var footprint = Lot(merchant, rotation, berth, localRoad: true);
+                        if (footprint == null) continue;
+                        AddStop(plan, footprint, berth, wet);
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    HexCoordinates[] FindOceanCourse(HexCoordinates from)
+    {
+        const int oceanRow = 900;
+        var navigator = new PathFinder<HexCoordinates>.PathFinderState();
+        int direction = from.Z < 0 ? -1 : 1;
+        for (int bank = 0; bank < 2; bank++, direction = -direction)
+        {
+            foreach (int row in new[] { oceanRow, 925, 943, 960, 867 })
+            {
+                int r = row * direction;
+                // Beyond the mouth, verify an open stretch of water wider than the river.
+                var destination = new HexCoordinates(14 - r / 2, r);
+                if (!Enumerable.Range(destination.X - 11, 23).All(q => WaterVessel(new(q, r)))) continue;
+                float Heuristic(HexCoordinates hex) => hex.DistanceTo(destination) * 1.18f;
+                navigator.Reset();
+                var course = PathFinder<HexCoordinates>.ShortestPathToTarget(from, destination, Heuristic, SeaEdges,
+                    hex => hex != destination, navigator, maxNodes: 15_000, returnPathToClosestNode: false);
+                if (course != null) return course.ToArray();
+            }
+        }
+        return [];
+    }
+
+    IEnumerable<PathFinder<HexCoordinates>.Edge> SeaEdges(HexCoordinates hex)
+    {
+        foreach (var offset in StopDirections)
+        {
+            var next = OffsetHex(hex, offset);
+            // This strip contains the generated channel and includes a wide section of the mouth.
+            if (next.Center().X is < -35 or > 68 || !WaterVessel(next)) continue;
+            yield return new() { Value = next, Distance = 1 };
+        }
     }
 
     HashSet<HexCoordinates> ConnectedRiver(HexCoordinates start)

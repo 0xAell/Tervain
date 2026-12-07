@@ -27,7 +27,7 @@
     <section id="map-card" class="map" aria-label="Trail map">
       <header><b id="map-title">Nearby</b><span id="hex"></span></header>
       <canvas id="atlas" aria-label="Trail map with your route and caravan"></canvas>
-      <footer id="map-legend"><span><i class="map-player"></i>You</span><span><i class="map-caravan"></i>Caravan</span><button id="map-caravan-route" type="button">Find caravan</button></footer>
+      <footer id="map-legend"><span><i class="map-player"></i>You</span><span><i class="map-caravan"></i>Caravan</span><button id="map-extent" type="button" hidden>Whole river</button><button id="map-caravan-route" type="button">Find caravan</button></footer>
     </section>
     <aside id="drawer" class="drawer" hidden aria-labelledby="drawer-title">
       <header><h2 id="drawer-title"></h2><button id="drawer-close" aria-label="Close panel" title="Close (Escape)">×</button></header>
@@ -36,7 +36,7 @@
         <div id="pack-items" class="items"></div>
         <div class="section-top cargo"><h3>Caravan cargo</h3><span id="cargo-use"></span></div>
         <p id="cargo-note" class="hint"></p>
-        <div id="cargo-items" class="items"></div>
+        <div id="cargo-items" class="items"></div><div id="contract-cargo" class="contract-cargo" hidden></div>
       </div>
       <div id="build-view" hidden>
         <div id="recipes" class="recipes"></div>

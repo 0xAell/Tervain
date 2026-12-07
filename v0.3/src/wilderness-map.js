@@ -30,7 +30,19 @@ export class WildernessMap {
       this.height / 2 + (r - this.r) * this.scale * rowHeight];
   }
 
-  sync(state, expanded) {
+  setCourse(course) {
+    this.course = [];
+    for (let i = 0; i + 1 < course.length; i += 2) this.course.push({ q: course[i], r: course[i + 1] });
+    this.chartKey = null;
+  }
+
+  sync(state, expanded, wholeRiver = false) {
+    if (expanded && wholeRiver && this.course?.length > 1) {
+      this.syncRiver(state);
+      return;
+    }
+    if (this.wholeRiver) this.key = null;
+    this.wholeRiver = false;
     const rect = this.canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const dpi = Math.min(2, window.devicePixelRatio || 1);
@@ -103,6 +115,79 @@ export class WildernessMap {
     this.marker({ q, r }, '#fff4be', 3.2 * dpi);
   }
 
+  syncRiver(state) {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpi = Math.min(2, window.devicePixelRatio || 1);
+    const width = Math.round(rect.width * dpi), height = Math.round(rect.height * dpi);
+    const stops = (state.trade?.stops ?? []).flatMap(stop =>
+      stop.waterQ == null || stop.waterR == null ? [] : [{ ...stop, q: stop.waterQ, r: stop.waterR }]);
+    const all = [...this.course, ...stops];
+    const columns = all.map(point => point.q + point.r / 2);
+    const rows = all.map(point => point.r);
+    const left = Math.min(...columns), right = Math.max(...columns);
+    const top = Math.min(...rows), bottom = Math.max(...rows);
+    const centerR = (top + bottom) / 2;
+    const scale = Math.min((width - 88 * dpi) / Math.max(1, (right - left) * innerDiameter),
+      (height - 64 * dpi) / Math.max(1, (bottom - top) * rowHeight));
+    Object.assign(this, { width, height, q: (left + right) / 2 - centerR / 2, r: centerR, scale, wholeRiver: true });
+    const key = [state.seed, width, height, this.course.length, stops.map(stop => [stop.q, stop.r])].join('/');
+    if (this.chartKey !== key || this.canvas.width !== width || this.canvas.height !== height) {
+      this.chartKey = key;
+      this.land.width = width;
+      this.land.height = height;
+      const ctx = this.land.getContext('2d');
+      ctx.fillStyle = '#243d36';
+      ctx.fillRect(0, 0, width, height);
+      ctx.strokeStyle = '#acc2a225';
+      ctx.lineWidth = dpi;
+      for (let x = 20 * dpi; x < width; x += 24 * dpi) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = 20 * dpi; y < height; y += 24 * dpi) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (const [index, point] of this.course.entries()) {
+        const pixel = this.point(point.q, point.r);
+        if (index === 0) ctx.moveTo(...pixel);
+        else ctx.lineTo(...pixel);
+      }
+      ctx.strokeStyle = '#1c6e75';
+      ctx.lineWidth = 12 * dpi;
+      ctx.stroke();
+      ctx.strokeStyle = '#8cc5c7';
+      ctx.lineWidth = 2.5 * dpi;
+      ctx.stroke();
+      ctx.font = `500 ${11 * dpi}px system-ui`;
+      ctx.fillStyle = '#e0e6cd';
+      ctx.textBaseline = 'top';
+      ctx.fillText('Charted waterways', 12 * dpi, 12 * dpi);
+    }
+    if (this.canvas.width !== width) this.canvas.width = width;
+    if (this.canvas.height !== height) this.canvas.height = height;
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(this.land, 0, 0);
+    this.hitStops = [];
+    for (const stop of stops) {
+      const isLead = state.trade?.contract?.target === stop.id;
+      this.marker(stop, isLead ? '#ffbc74' : '#b6e4e7', (isLead ? 4.8 : 3.2) * dpi);
+      this.label(stop, stop.name, dpi, stop.id);
+    }
+    const wagon = axial(state.caravan.x, state.caravan.z);
+    if (state.caravan.mode !== 'unbuilt') this.marker(wagon, '#ffab65', 4.2 * dpi);
+    if (!state.interior) this.marker(state, '#fff4be', 3.2 * dpi);
+  }
+
   label({ q, r }, name, dpi, stop) {
     const [x, y] = this.point(q, r);
     if (x < 0 || x > this.width || y < 0 || y > this.height) return;
@@ -140,6 +225,7 @@ export class WildernessMap {
       Math.hypot(x - cx, y - cy) <= radius ||
       (x >= left && y >= top && x <= right && y <= bottom));
     if (marker) return { q: marker.q, r: marker.r, stop: marker.stop };
+    if (this.wholeRiver) return null;
     const tile = axial((x - this.width / 2) / this.scale, (y - this.height / 2) / this.scale);
     return { q: this.q + tile.q, r: this.r + tile.r };
   }

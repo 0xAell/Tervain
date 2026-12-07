@@ -49,7 +49,7 @@ internal sealed partial class WildernessJourney
     readonly record struct Deposit(int Remaining, double RecoverAt);
     readonly WildernessTerrain terrain;
     readonly ItemPockets pack = new(PackSize, Limits);
-    readonly ItemPockets cargo = new(CargoSize, Limits);
+    readonly ItemPockets cargo = new(CargoSize, ContractCargoLimits);
     readonly Dictionary<HexCoordinates, WildernessPlace> placements = new();
     readonly Dictionary<HexCoordinates, Deposit> deposits = new();
     readonly PathFinder<HexCoordinates>.PathFinderState search = new();

@@ -27,7 +27,7 @@ const hue = ['#405e63', '#a6a17c', '#91a26b', '#668676', '#959888', '#8b9462', '
 const terrainColors = hue.map(color => new T.Color(color));
 const roadColor = new T.Color("#b49e73");
 const stopRoadColors = Object.fromEntries(Object.entries({
-  quay: '#aa9880', market: '#ad9c70', kiln: '#a39b8a',
+  quay: '#aa9880', market: '#ad9c70', kiln: '#a39b8a', reedgate: '#a39269', saltcross: '#c1baa9', beaconfall: '#b3aca1',
 }).map(([key, color]) => [key, new T.Color(color)]));
 const tint = new T.Color();
 const key = (q, r) => q + ',' + r;
