@@ -440,7 +440,7 @@ internal static class LivingValeChecks
         var blockingBaker = Restore(breadSave with { X = -14.62f, Z = 2.15f });
         blockingBaker = Advance(blockingBaker, 24 + 7 + 52d / 60);
         var lateBread = Read(blockingBaker);
-        check(lateBread.PlayerBlocksDelivery && Actor(lateBread, "baker") is { Carry: "bread", CarryCount: > 0 } &&
+        check(lateBread.PlayerBlocksDelivery && lateBread.BlockedDelivery is { X: -14.62f, Z: 2.15f, Radius: .85f } && Actor(lateBread, "baker") is { Carry: "bread", CarryCount: > 0 } &&
             !lateBread.Events.Any(e => e is { Kind: "delivery", Actor: "baker" } && e.Hour >= 24),
             "even after the old departure time the loaf delivery waits and identifies the blocked player berth");
         var clearBread = Restore(Snapshot(blockingBaker) with { X = -11.4f, Z = 2.4f });

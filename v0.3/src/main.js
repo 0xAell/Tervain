@@ -390,6 +390,7 @@ function refreshLiving(force = false, fresh = false) {
   view.townSites.get(33)?.setVigil(life.actors.some(actor => actor.id === 'priest' && actor.condition === 'In mourning'));
   view.townSites.get(11)?.setSalvageSack(life.salvageSackOnWagon);
   view.syncOven(life.ovenHot, life.ovenTrayLoaves);
+  view.syncDeliverySpace(life.blockedDelivery);
   marketPanel?.update(life, state.timber);
   const occurrences = new Map();
   for (const event of life.events) {
@@ -1783,6 +1784,7 @@ async function open() {
       get world() { return world; },
       get living() { return life; },
       get salvageSackVisible() { return view.townSites.get(11)?.salvageSackVisible; },
+      get deliveryMarkerVisible() { return view.deliveryMarker.visible; },
       get ovenTrayLoaves() { return view.ovenLoaves?.filter(loaf => loaf.visible).length ?? 0; },
       get ovenFireLit() { return !!view.ovenFire?.visible; },
       get vigilLit() { return !!view.townSites.get(33)?.vigilLit; },

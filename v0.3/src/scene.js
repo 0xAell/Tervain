@@ -988,6 +988,11 @@ export class ValeScene {
     this.combatRoute.visible = false;
     this.combatRoute.renderOrder = 3;
     scene.add(this.combatRoute);
+    this.deliveryMarker = new T.LineLoop(new T.BufferGeometry(), new T.LineBasicMaterial({
+      color: environment.gold, transparent: true, opacity: .68, depthWrite: false,
+    }));
+    this.deliveryMarker.visible = false;
+    scene.add(this.deliveryMarker);
     this.marker = makeObjectiveChevron(scene, environment.gold);
     this.warning = new T.Mesh(
       new T.RingGeometry(1.46, 1.61, 48),
@@ -1673,6 +1678,22 @@ export class ValeScene {
       puff.mesh.scale.set(scale, scale * .7, scale);
       puff.mesh.material.opacity = .32 * (1 - phase);
     }
+  }
+
+  syncDeliverySpace(space) {
+    const marker = this.deliveryMarker;
+    marker.visible = !!space;
+    if (!space) return;
+    const key = `${space.x}|${space.z}|${space.radius}`;
+    if (marker.userData.berth === key) return;
+    marker.userData.berth = key;
+    marker.geometry.setFromPoints(Array.from({ length: 40 }, (_, index) => {
+      const angle = index * Math.PI / 20;
+      const x = space.x + Math.cos(angle) * space.radius;
+      const z = space.z + Math.sin(angle) * space.radius;
+      return V(x, this.core.Height(x, z) + .025, z);
+    }));
+    marker.geometry.computeBoundingSphere();
   }
 
   syncOven(lit, loaves) {

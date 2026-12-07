@@ -15,8 +15,12 @@ internal sealed record ValeLivingActor(string Id, string Name, string People, st
     string Condition, string Activity, string Carry, int CarryCount, float X, float Z, float Yaw, bool Moving, bool Visible, string SupportStage = null, bool UnsoldCargo = false);
 internal sealed record ValeLivingGood(string Id, string Name, int Stock, bool CanBarter, string Barter, string Block, string Use, int InPack, bool LastInStock);
 internal sealed record ValeLivingEvent(double Hour, string Kind, string Actor, string Good, int Quantity, string Text);
+internal sealed record ValeDeliverySpace(float X, float Z, float Radius);
 internal sealed record ValeLivingView(double Hours, int Day, double Hour, bool MarketOpen, float MarketX, float MarketZ,
-    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "", bool VendorAtCounter = true, bool RuthLoafFromTraveler = false, bool SalvageSackOnWagon = true, bool OvenHot = false, int OvenTrayLoaves = 0, bool PlayerBlocksDelivery = false);
+    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "", bool VendorAtCounter = true, bool RuthLoafFromTraveler = false, bool SalvageSackOnWagon = true, bool OvenHot = false, int OvenTrayLoaves = 0, ValeDeliverySpace BlockedDelivery = null)
+{
+    public bool PlayerBlocksDelivery => BlockedDelivery != null;
+}
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ValeLivingView))]
@@ -452,7 +456,9 @@ public sealed partial class Journey
 
     int QuarryShipment => WaterShipments(campaign.Allocation).Stone;
 
-    bool BerthBlocked(Vector2 berth) => !IsIndoors && Vector2.DistanceSquared(Player, berth) < .85f * .85f;
+    const float DeliveryClearance = .85f;
+    bool BerthBlocked(Vector2 berth) => !IsIndoors &&
+        Vector2.DistanceSquared(Player, berth) < DeliveryClearance * DeliveryClearance;
 
     // The visible cast can lag behind its schedule while yielding to other people.
     string[] marketArrivals;
@@ -1046,6 +1052,8 @@ public sealed partial class Journey
         PrepareLivingRoutes();
         int day = LivingMinute / MinutesPerDay;
         double minute = ResidentTimeHours * 60 % MinutesPerDay;
+        var blocked = pendingHandoffs.Select(pending => HandoffFor(pending.Minute % MinutesPerDay))
+            .FirstOrDefault(delivery => delivery is { Kind: HandoffKind.Delivery } && BerthBlocked(delivery.Berth));
         return JsonSerializer.Serialize(new ValeLivingView(ResidentTimeHours, day + 1, minute / 60,
             StallIsOpen((int)minute), LivingMarket.X, LivingMarket.Y,
             Enumerable.Range(0, AssemblyGrain(day) > 0 ? LivingPeople.Length : (int)Local.Freighter).Select(i => DisplaySupporter(LivingActor((Local)i, day, minute))).ToArray(),
@@ -1063,8 +1071,7 @@ public sealed partial class Journey
             minute is >= OvenStokeMinute and < OvenCoolMinute &&
                 (minute < BakeMinute ? livingFuel > 0 : LastCarry(Local.Baker, "bread", "bake", day) > 0),
             minute is >= BakeMinute and < BreadPickupMinute ? LastCarry(Local.Baker, "bread", "bake", day) : 0,
-            pendingHandoffs.Any(pending => HandoffFor(pending.Minute % MinutesPerDay) is { Kind: HandoffKind.Delivery } delivery &&
-                BerthBlocked(delivery.Berth))),
+            blocked == null ? null : new(blocked.Berth.X, blocked.Berth.Y, DeliveryClearance)),
             LivingValeDisplayContext.Default.ValeLivingView);
     }
 }
