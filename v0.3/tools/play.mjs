@@ -695,7 +695,7 @@ async function checkCouncilTrade() {
       await stall.getByText('Today’s trade', { exact: true }).click();
       await stall.locator('#market-oven').filter({ hasText: explanation }).waitFor();
       const stock = await page.evaluate(() => Object.fromEntries(tervainQA.living.goods.map(good => [good.id, good.stock])));
-      const stone = stall.getByRole('button', { name: /Trade for Quarry stone/ });
+      const stone = stall.getByRole('button', { name: /Quarry stone/ });
       if (buysStone) {
         assert.ok(stock.stone > 0);
         await stone.click({ timeout: 10000 });

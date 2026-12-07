@@ -91,7 +91,7 @@ export function createMarketPanel(host, { barter, wait, trackRecord, onClose }) 
         .filter(Boolean).join(' · ');
       button.disabled = !good.canBarter;
       button.textContent = good.stock ? `1 for ${good.barter}` : 'Sold out';
-      button.setAttribute('aria-label', `Trade for ${good.name} · ${good.barter}`);
+      button.setAttribute('aria-label', good.stock ? `Trade for ${good.name} · ${good.barter}` : `${good.name} · Sold out`);
     }
     if (focusedTrade?.disabled) {
       const controls = [...stock.querySelectorAll('button[data-barter]')];

@@ -61,6 +61,15 @@ static class FieldWorkChecks
             World = new SavedWorld([new("wood", 15)], [], []), LivingVale = null,
         });
         var before = Market(game);
+        var nearlyFull = SaveOf(game);
+        nearlyFull.LivingVale.Stock[0] = 2;
+        var fuelLimited = Restore(nearlyFull with { LivingVale = nearlyFull.LivingVale with { Fuel = 11 } });
+        var rabbitQuote = Market(fuelLimited).Goods.Single(good => good.Id == "rabbit");
+        check(rabbitQuote is { CanBarter: false, Block: "The oven can take 1 timber, but this trade costs 2" } &&
+            !fuelLimited.BarterLivingVale("rabbit") && fuelLimited.Timber == 15 &&
+            Market(fuelLimited).Goods.Single(good => good.Id == "rabbit").Stock == 2,
+            "a bin with one space explains why a two-timber quote is refused without charging or removing stock");
+
         bool filledPack = game.BarterLivingVale("bread") && game.BarterLivingVale("rabbit") &&
             game.BarterLivingVale("cloth") && game.BarterLivingVale("herbs");
         var after = Market(game);

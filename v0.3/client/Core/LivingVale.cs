@@ -723,7 +723,9 @@ public sealed partial class Journey
         if (HasOpenViolenceComplaint) return MarketTradeRestriction;
         if (!AtMarketCounter(Local.Trader)) return "Wait for Nella to reach the counter";
         if (livingStock[index] == 0) return "Sold out";
-        if (livingFuel + cost > StockLimit) return "The oven’s fuel bin is full";
+        int fuelRoom = StockLimit - livingFuel;
+        if (fuelRoom == 0) return "The oven’s fuel bin is full. Try after the next bake";
+        if (cost > fuelRoom) return $"The oven can take {fuelRoom} timber, but this trade costs {cost}";
         if (Timber < cost) return $"Bring {cost - Timber} more timber";
         return inventory.RoomFor((int)LivingGoods[index].PackItem) == 0 ? "Make room in your pack" : "";
     }
