@@ -392,6 +392,8 @@ public sealed partial class Journey
                 "You already started that rope. Finish it by hand. My bench stays closed while the complaint stands.";
         if (Rush > 0) return PublicBenchOpen ? "My bench is by the house. Twist those rushes tight." :
             "The bench stays closed while the complaint stands. You can still twist those rushes by hand, away from my tools.";
+        if (WagonCanSupplyRope)
+            return "You’ve got two stones. The carters can use those for chocks, and they’ll give you a rope. Otherwise, cut rushes south of my boat.";
         return "Cut the rushes south of my boat. The flood spared a good stand.";
     }
 

@@ -62,7 +62,7 @@ public sealed partial class Journey
         NoticeSite when DispatchDue && inventory.RoomFor((int)Item.Stone) < 1 => "Make space for the stone chock before collecting the dispatch reward.",
         LampSite when !town.LandingLit && Timber == 0 => "The marker is dark. Bring one timber to brace the post. Dry rushes are stowed under it.",
         LampSite when !town.LandingLit && inventory.RoomFor((int)Item.Reeds) < 2 => "Make room in your pack for two bundles of dry rushes.",
-        WagonSite when !town.WagonFreed && Count(Item.Stone) < 2 => "The wheel is wedged in the rut. Gather two stone for chocks. The carters will trade a spare rope for help.",
+        WagonSite when !town.WagonFreed && Count(Item.Stone) < 2 => $"The wheel is wedged in the rut. Bring two stones for chocks ({Count(Item.Stone)}/2 in your pack). The carters will give you a spare rope.",
         WagonSite when !town.WagonFreed && inventory.RoomFor((int)Item.Rope) < 1 => "Make room in your pack for the carters’ spare rope.",
         _ => null,
     };
@@ -129,15 +129,17 @@ public sealed partial class Journey
         {
             NoticeSite or DispatchSite or LampSite when Built && !Bell => FordProofDetail,
             NoticeSite => "The notice by the Westbank track explains why the grain cannot reach Rillford.",
-            0 => "Recover the sound wood behind the cottage. Work the wagon if you want to earn a rope from the carters.",
-            1 => "Follow the south bank to the rushes, or free the stalled wagon for a spare rope.",
+            0 when Rope => "You have the rope. Recover one sound timber behind Torren’s cottage to finish the crossing supplies.",
+            0 => "Recover one sound timber from the stormfall behind Torren’s cottage.",
+            1 when town.WagonFreed => "Cut rushes along the south bank and braid them into another rope.",
+            1 => "Cut rushes along the south bank for a rope. If you find two stones, you can free the wagon and earn a spare instead.",
             2 when !PublicBenchOpen => FerryRopeJobExists
                 ? "The ferrymen’s bench is closed. Open Craft in your pack to resume the rope work you already paid for."
                 : "The ferrymen’s bench is closed. Open Craft in your pack to braid rushes by hand, or help the stalled carters for their spare rope.",
             2 when FerryRopeJobExists => "Return to the ferryman’s bench to pick up the rope work you already paid for.",
             2 => "Take the cut rushes to the ferryman’s bench and braid them into rope.",
-            WagonSite => "Use two stone to chock the grain wagon. The carters’ spare rope can repair the span.",
-            3 => "Bring the timber and rope to the broken crossing on the west bank.",
+            WagonSite => "You have both stones. Chock the wagon wheel and use the carters’ spare rope to lash the crossing.",
+            3 => "You have the timber and rope. Take them to the posts on the west bank to lash the crossing.",
             4 when AwaitingCoda => BellNightView().Detail,
             FloodPostSite => "Aldric is a trained guard in mail. Read the flood post on this bank to learn how to release him from his oath.",
             WatchwordSite => TownSiteDetail(WatchwordSite),
