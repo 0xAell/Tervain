@@ -347,11 +347,11 @@ public sealed partial class Journey
         if (reason.Length == 0) reason = occupiedCells.ContainsKey(cell) ? "A structure or plan already occupies this hex."
             : gathering.Any(n => n.Cell == cell) ? "A resource occupies this hex."
             : !ValeScenery.HasVisualClearance(at, ValeScenery.StructureRadius) ? "Leave room around the trees and objects."
-            : Touches(Player, at, .94f) || (Built && GuardHp > 0 && Touches(Guard, at, .94f)) ? "Stand clear of the hex."
+            : Touches(Player, at, .94f) ? "Stand clear of the hex."
             : !Touches(Player, at, PlacementRange + .01f) ? "Move closer to this hex."
             : !Vale.Segment(Player, at, Built, Blocks) ? "Reach this hex from open ground."
             : structures.Count >= PlacementLimit ? "Your settlement has reached its structure limit."
-            : "";
+            : PlacementTrafficBlock(at);
         return new(reason.Length == 0, reason, cell.X, cell.Z, at.X, at.Y, ((rotation % 6) + 6) % 6, recipe.Slot);
     }
 

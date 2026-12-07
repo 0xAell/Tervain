@@ -1569,7 +1569,7 @@ function frame(now) {
     refreshWorld();
     refreshTown();
     refreshLiving();
-    field.checkReach(state, now);
+    field.checkReach(now);
     if (field.opened && !packOpened) sound.cue('ui');
     packOpened = field.opened;
     refreshHud();

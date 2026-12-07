@@ -197,6 +197,23 @@ static class WorldChecks
         game = Journey.Load(buildingSave);
         var unfundedHex = HexWorld.Cells.OrderBy(t => Vector2.DistanceSquared(t.Center, game.Player))
             .First(t => game.CheckPlacement("crate", t.Center.X, t.Center.Y, 2).Ok).Center;
+        var waitingResidentSave = System.Text.Json.Nodes.JsonNode.Parse(buildingSave);
+        waitingResidentSave["ResidentClock"] = new System.Text.Json.Nodes.JsonObject
+        {
+            ["Hours"] = 7.6,
+            ["Locations"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject
+            {
+                ["Site"] = 5, ["X"] = unfundedHex.X, ["Z"] = unfundedHex.Y,
+            }),
+        };
+        var waitingResident = Journey.Load(waitingResidentSave.ToJsonString());
+        check(waitingResident.CheckPlacement("crate", unfundedHex.X, unfundedHex.Y, 2).Reason.Contains("the person")
+            && !waitingResident.Place("crate", unfundedHex.X, unfundedHex.Y, 2),
+            "placement protects a resident standing on an otherwise valid building hex");
+        game.SetFreightFootprint(unfundedHex, 0, true);
+        check(game.CheckPlacement("crate", unfundedHex.X, unfundedHex.Y, 2).Reason.Contains("delivery cart"),
+            "placement protects a delivery cart as it passes through a building hex");
+        game.SetFreightFootprint(unfundedHex, 0, false);
         check(game.Place("crate", unfundedHex.X, unfundedHex.Y, 2), "construction can be planned before supplies are gathered");
         int projectId = Snapshot(game).Placements.Single().Id;
         game.VisitPlacement(projectId);

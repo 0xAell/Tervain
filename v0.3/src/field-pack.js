@@ -495,18 +495,15 @@ export function fieldPack(core, view, focusWorld) {
   }
 
   let nextPlacementCheck = 0;
-  let lastPlacementState;
 
   function select(x, y) {
-    tile = { placement: view.preview(x, y, blueprint.id, rotation)?.placement };
-    lastPlacementState = undefined;
+    tile = view.preview(x, y, blueprint.id, rotation);
     refreshPlacement();
   }
 
   function recheckPlacement() {
-    const selected = tile?.placement;
-    if (!selected) return;
-    tile.placement = view.previewTile(selected.x, selected.z, blueprint.id, rotation).placement;
+    if (!tile) return;
+    tile = view.previewTile(tile.x, tile.z, blueprint.id, rotation);
     refreshPlacement();
   }
 
@@ -565,13 +562,10 @@ export function fieldPack(core, view, focusWorld) {
     },
     openStructure,
     close,
-    checkReach(state, now) {
+    checkReach(now) {
       if (tab === 'structure' && core.CanUsePlacement(structureId) !== lastReach) draw();
       if (!tile?.placement || now < nextPlacementCheck) return;
-      const stamp = [state.x, state.z, state.guardX, state.guardZ, state.worldRevision, state.combatRevision].join(',');
       nextPlacementCheck = now + 100;
-      if (stamp === lastPlacementState) return;
-      lastPlacementState = stamp;
       recheckPlacement();
     },
     reset() { close(); cancelPlacement(false); },

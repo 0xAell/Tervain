@@ -794,6 +794,28 @@ public sealed partial class Journey
 
     internal bool FreightAt(Vector2 point) => freightPresent && FreightClearance(point) < 0;
 
+    string PlacementTrafficBlock(Vector2 point)
+    {
+        const float personClearance = .74f;
+        if (freightPresent && FreightClearance(point) < ValeScenery.StructureRadius)
+            return "Wait for the delivery cart to pass.";
+        if (Built && GuardHp > 0 && Touches(Guard, point, personClearance) ||
+            residents.Any(resident => Touches(resident.Position, point, personClearance)))
+            return "Leave room for the person beside this hex.";
+
+        PrepareLivingRoutes();
+        int day = LivingMinute / MinutesPerDay;
+        double minute = ResidentTimeHours * 60 % MinutesPerDay;
+        int count = AssemblyGrain(day) > 0 ? LivingPeople.Length : (int)Local.Freighter;
+        for (int i = 0; i < count; i++)
+        {
+            var actor = DisplaySupporter(LivingActor((Local)i, day, minute));
+            if (actor.Visible && Touches(new(actor.X, actor.Z), point, personClearance))
+                return "Leave room for the person beside this hex.";
+        }
+        return "";
+    }
+
     bool TravelBlocks(Vector2 point) => Blocks(point) ||
         FreightAt(point) && FreightClearance(point) < FreightClearance(Player) - .0001f;
 

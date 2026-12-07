@@ -1321,6 +1321,7 @@ export class ValeScene {
   }
   preview(clientX, clientY, recipeId = null, rotation = 0) {
     if (!recipeId) {
+      this.placementOverlay = undefined;
       const picked = this.pick(clientX, clientY);
       this.world.show(picked && this.world.tile(picked.q, picked.r), null);
       return picked;
@@ -1336,11 +1337,17 @@ export class ValeScene {
   }
   previewTile(x, z, recipeId, rotation = 0) {
     const placement = JSON.parse(this.core.CheckPlacement(recipeId, x, z, rotation));
-    const tile = this.world.tile(placement.q, placement.r);
-    this.world.show(tile, placement);
+    const tile = placement.slot ? this.world.tile(placement.q, placement.r) : null;
+    const previous = this.placementOverlay;
+    if (!previous || previous.tile !== tile || previous.ok !== placement.ok ||
+        previous.rotation !== placement.rotation || previous.slot !== placement.slot) {
+      this.world.show(tile, placement);
+      this.placementOverlay = { tile, ...placement };
+    }
     return { q: placement.q, r: placement.r, x, z, placement };
   }
   clearPreview() {
+    this.placementOverlay = undefined;
     this.world.clearPreview();
   }
   syncWorld(snapshot, immediate) {
