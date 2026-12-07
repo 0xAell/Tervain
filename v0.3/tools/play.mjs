@@ -608,7 +608,8 @@ async function checkInteriorLayouts() {
       await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
       await page.locator('#nearby-action').filter({ hasText: site.name }).waitFor();
       await page.keyboard.press('f');
-      await page.waitForFunction(id => tervainQA.state.room === id, site.id);
+      await page.waitForFunction(id => tervainQA.state.room === id &&
+        tervainQA.audio.effects.last === 'door-enter', site.id);
       const footsteps = await page.evaluate(() => tervainQA.audio.effects.footsteps);
       await page.keyboard.down('w');
       try {

@@ -33,6 +33,8 @@ export const fieldSfx = Object.freeze({
   'build': audio('build', 0.7, 0.68, 'Two planks settle into place with a rounded wooden clunk and a very short creak, one hand-built construction finish.'),
   'place': audio('place', 0.5, 0.53, 'A small rough wooden stake is set into soft earth with one dull bump and brief dirt brush.'),
   'store': audio('store', 0.5, 0.57, 'A wrapped small object settles inside a shallow oak storage box, quiet fabric, low wooden click, very dry.'),
+  'door-enter': audio('door-enter', 0.85, 0.52, 'One gently lifted old iron thumb latch, a short low wooden hinge creak and a padded timber door opening a little. No footsteps.'),
+  'door-leave': audio('door-leave', 0.75, 0.53, 'One old wooden door swings softly into a timber jamb and a small iron latch drops into place. Restrained low contact without a slam. No footsteps.'),
   'rest': audio('rest', 0.85, 0.55, 'A calm quiet cloth settle followed by a brief warm firelike breath with two little low sparks.'),
   'bell': audio('bell', 2.0, 0.68, 'One small old cast-bronze bell struck at moderate force, round mellow body with natural low resonance, gentle fade.'),
   'charm': audio('charm', 0.70, 0.55, 'One subtle warm magical shimmer and soft air ripple, rounded glass overtones, unhurried and intimate.'),

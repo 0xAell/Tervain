@@ -10,7 +10,7 @@ const sfxAliases = {
   defeat: 'opponent-down', roll: 'roll', swing: 'blade-swing', hit: 'blade-hit', hurt: 'blade-hit',
   warn: 'encounter-ready', recover: 'rest',
 };
-const startingRecordings = ['step-grass', 'step-earth', 'ui', 'pickup-wood', 'pickup-reed', 'store', 'pickup-stone', 'encounter-ready'];
+const startingRecordings = ['step-grass', 'step-earth', 'door-enter', 'door-leave', 'ui', 'pickup-wood', 'pickup-reed', 'store', 'pickup-stone', 'encounter-ready'];
 const combatRecordings = [
   'blade-hit', 'blade-swing', 'cure-wounds', 'sacred-flame-hit', 'guiding-bolt-hit',
   'sacred-flame-miss', 'guiding-bolt-miss', 'grapple-hold', 'grapple-slip', 'escape-free',

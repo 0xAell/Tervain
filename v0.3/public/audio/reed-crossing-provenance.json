@@ -3297,6 +3297,24 @@
         "style": 0.12,
         "use_speaker_boost": true
       }
+    },
+    {
+      "file": "sfx/door-enter.m4a",
+      "kind": "effect",
+      "model": "ElevenLabs Sound Effects",
+      "prompt": "One gently lifted old iron thumb latch, a short low wooden hinge creak and a padded timber door opening a little. No footsteps. Isolated close-recorded game Foley, dry natural recording, quiet clean tail, no narration, music, room wash, or background sounds.",
+      "durationSeconds": 0.84,
+      "sourceSha256": "8ca9723e7a2df98d369e86bb0a998e1796f1af6fd0c0f1b835aa06a1d46266e0",
+      "releaseSha256": "6b148dedc2eb7c24f1c90a80d4e3a613c68ec354847c5ffeadc8f1baedfdd8b8"
+    },
+    {
+      "file": "sfx/door-leave.m4a",
+      "kind": "effect",
+      "model": "ElevenLabs Sound Effects",
+      "prompt": "One old wooden door swings softly into a timber jamb and a small iron latch drops into place. Restrained low contact without a slam. No footsteps. Isolated close-recorded game Foley, dry natural recording, quiet clean tail, no narration, music, room wash, or background sounds.",
+      "durationSeconds": 0.72,
+      "sourceSha256": "55971765bc22ced5692ae6e530bd0be9b250f24de8f8facc565204db26b2f491",
+      "releaseSha256": "77454154cc26d21244861e2eb0799e66509e925c4f63b402297a443ff2f23bed"
     }
   ],
   "additionalSession": {
