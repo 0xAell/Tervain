@@ -152,7 +152,7 @@ public sealed partial class Journey
         if (PublicBenchOpen) changes.Add("The ferrymen have reopened their bench.");
         if (marketWithheld && !HasOpenViolenceComplaint) changes.Add("Nella will trade with you again.");
         if (HasWestbankJusticeNotice) changes.Add("Other complaints remain on the board.");
-        Say("hint", string.Join(" ", changes));
+        Say("restitution", string.Join(" ", changes));
         Changed();
     }
 

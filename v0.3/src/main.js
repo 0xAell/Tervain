@@ -917,8 +917,10 @@ function useTarget(hit, info) {
     if (info.action === 'Strike') core.Attack();
     else core.Go(state.guardX, state.guardZ);
   } else if (hit.site !== undefined) {
-    if (Number.isInteger(info.restitutionQuote)) core.MakeWestbankRestitution(info.restitutionQuote);
-    else core.Visit(hit.site);
+    if (Number.isInteger(info.restitutionQuote)) {
+      core.MakeWestbankRestitution(info.restitutionQuote);
+      refreshLiving(true);
+    } else core.Visit(hit.site);
   } else if (hit.nodeId !== undefined) {
     core.HarvestNode(hit.nodeId);
   } else if (hit.placementId !== undefined) {
@@ -1514,6 +1516,10 @@ function frame(now) {
         view.finishGather(gatherTool);
         const node = view.world.entries.get('node:' + text)?.data;
         gatheringContact = !!node && sound.gatherContact(node.slot, worldSoundAt(node).pan);
+      }
+      else if (type === 'restitution') {
+        refreshLiving(true);
+        message(text, 'hint');
       }
       else if (type === 'talk') dialogue(text);
       else if (type === 'story') showStoryCue(text);
