@@ -175,6 +175,7 @@ async function checkWorkbenchApproach() {
     await page.locator('#field-pack').waitFor({ timeout: routeTimeout });
     assert.equal(await page.evaluate(() => tervainQA.state.planned), 0);
     assert.ok(await page.evaluate(() => Math.hypot(tervainQA.state.x + 8, tervainQA.state.z + 5) <= 2.13));
+    await page.locator('#supplies-toggle').click();
     const rope = page.locator('[data-recipe="rope"]');
     assert.equal(await rope.isDisabled(), true);
     assert.match(await rope.textContent(), /0\/1 Rushes/);
@@ -1046,6 +1047,7 @@ async function checkPaidCraftResume() {
     await page.goto(base.href);
     await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
     await page.locator('#pack-toggle').click();
+    await page.locator('#supplies-toggle').click();
     const rope = page.locator('[data-recipe="rope"]');
     await rope.filter({ hasText: 'Resume making rope' }).waitFor();
     assert.match(await rope.textContent(), /1 \/ 2 work steps · 2 paid for/);
@@ -1070,6 +1072,10 @@ async function checkPackProvisionPreview() {
     await page.goto(base.href);
     await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
     await page.locator('#pack-toggle').click();
+    assert.equal(await page.locator('#items-toggle').getAttribute('aria-pressed'), 'true');
+    await page.locator('#field-recipes').waitFor({ state: 'hidden' });
+    await page.locator('[data-pack-category="gear"]').click();
+    assert.equal(await page.locator('#field-empty').textContent(), 'Nothing in this category.');
     const filter = page.getByRole('button', { name: 'Provisions', exact: true });
     await filter.focus();
     await page.keyboard.press('Enter');
@@ -1566,6 +1572,7 @@ try {
         tervainQA.audio.effects.gatherContacts,
       ], item);
       await page.locator('#pack-toggle').click();
+      await page.locator('#supplies-toggle').click();
       if (!(await resources.evaluate((tag) => tag.parentElement.open))) await resources.click();
       await page.locator('#resource-list button').filter({ hasText: name }).click();
       await page.waitForFunction((contacts) => {
@@ -1651,6 +1658,7 @@ try {
   assert.ok(await page.evaluate(() => tervainQA.world.skills.find((s) =>
     s.id === 'woodcutting' && (s.level > 1 || s.xp > 0))));
   await page.locator('#pack-toggle').click();
+  await page.locator('#supplies-toggle').click();
   await page.locator('[data-recipe-batch="rope"]').click();
   await page.waitForFunction(() => tervainQA.world.recipes.some((r) => r.id === 'rope' && r.batch >= 3));
   await page.locator('#pause').click();
@@ -1663,6 +1671,7 @@ try {
   assert.ok(await page.evaluate(() => tervainQA.state.work < 0 &&
     tervainQA.world.recipes.some((r) => r.id === 'rope' && r.batch >= 3)), 'The paid batch reloads paused');
   await page.locator('#pack-toggle').click();
+  await page.locator('#supplies-toggle').click();
   await page.locator('[data-recipe="rope"]').filter({ hasText: 'Resume' }).click();
   await page.waitForFunction(() => tervainQA.state.work < 0 &&
     tervainQA.world.inventory.some((row) => row.id === 'rope' && row.count >= 3));

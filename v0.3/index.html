@@ -67,7 +67,11 @@
           </button>
         </header>
         <div class="pack-pages" role="group" aria-label="Pack pages">
-          <button id="supplies-toggle" aria-pressed="true" data-action-tone="craft">
+          <button id="items-toggle" aria-pressed="true" data-action-tone="storage">
+            <img class="action-icon" src="./icons/storage.png" alt="" aria-hidden="true" />
+            Items
+          </button>
+          <button id="supplies-toggle" aria-pressed="false" data-action-tone="craft">
             <img class="action-icon" src="./icons/craft.png" alt="" aria-hidden="true" />
             Craft
           </button>
@@ -76,6 +80,7 @@
             Build
           </button>
         </div>
+        <p id="field-empty" hidden></p>
         <ul id="field-inventory" aria-label="Carried items"></ul>
         <ul id="field-recipes" aria-label="Available recipes"></ul>
         <details id="field-skills">

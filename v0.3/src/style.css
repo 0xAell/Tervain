@@ -509,6 +509,7 @@ dialog .text {
   grid-column: 2;
   margin-top: 0;
 }
+#field-empty,
 #field-note {
   font-size: 12px;
   line-height: 1.45;

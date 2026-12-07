@@ -44,7 +44,7 @@ export function fieldPack(core, view, focusWorld) {
   const placement = find('placement');
   const status = find('placement-status');
   const packToggle = find('pack-toggle');
-  const tabs = { craft: find('supplies-toggle'), place: find('build-toggle') };
+  const tabs = { items: find('items-toggle'), craft: find('supplies-toggle'), place: find('build-toggle') };
   let data, context, tab, blueprint, tile, rotation, structureId, lastReach;
   let grid = false;
   let category = 'all';
@@ -56,6 +56,10 @@ export function fieldPack(core, view, focusWorld) {
 
   function draw() {
     if (!tab || !data) return;
+    const itemsPage = tab === 'items';
+    const empty = find('field-empty');
+    empty.hidden = true;
+    recipes.hidden = itemsPage;
     const focusedProvision = document.activeElement?.dataset.provision;
     const focusedFilter = document.activeElement?.dataset.packCategory;
     const focusedCoat = document.activeElement?.id === 'padded-coat';
@@ -68,9 +72,9 @@ export function fieldPack(core, view, focusWorld) {
       drawStructure();
       return;
     }
-    find('field-title').textContent = tab === 'craft' ? 'Pack' : 'Build';
+    find('field-title').textContent = 'Pack';
     const hasItems = context.ownsPaddedCoat || data.inventory.some(({ count }) => count > 0);
-    filterBar.hidden = tab !== 'craft' || !hasItems;
+    filterBar.hidden = !itemsPage || !hasItems;
     if (!filterBar.hidden) {
       filterBar.replaceChildren(...packCategories.map(({ id, label }) => {
         const btn = document.createElement('button');
@@ -86,8 +90,8 @@ export function fieldPack(core, view, focusWorld) {
       const filter = !filterBar.hidden && filterBar.querySelector(`[data-pack-category="${CSS.escape(focusedFilter)}"]`);
       (filter || find('pack-close')).focus({ preventScroll: true });
     }
-    bag.hidden = tab === 'place' || !hasItems;
-    const shownItems = data.inventory.filter((item) => item.count > 0 && matchesCategory(item, category));
+    bag.hidden = !itemsPage;
+    const shownItems = itemsPage ? data.inventory.filter((item) => item.count > 0 && matchesCategory(item, category)) : [];
     bag.replaceChildren(...shownItems.map((item) => {
       const row = document.createElement('li');
       const count = document.createElement('strong');
@@ -117,7 +121,7 @@ export function fieldPack(core, view, focusWorld) {
       const button = bag.querySelector(`[data-provision="${CSS.escape(focusedProvision)}"]:enabled`);
       (button ?? find('pack-close')).focus({ preventScroll: true });
     }
-    if (tab === 'craft' && context.ownsPaddedCoat && (category === 'all' || category === 'gear')) {
+    if (itemsPage && context.ownsPaddedCoat && (category === 'all' || category === 'gear')) {
       const row = document.createElement('li');
       const equipped = context.paddedCoatEquipped;
       const toggle = packButton(equipped ? 'Remove' : 'Wear', 'defense', 'armor-class');
@@ -134,6 +138,13 @@ export function fieldPack(core, view, focusWorld) {
       row.append(actionIcon('armor-class'), gearInfo, toggle);
       bag.append(row);
       if (focusedCoat) (toggle.disabled ? find('pack-close') : toggle).focus({ preventScroll: true });
+    }
+    if (itemsPage) {
+      empty.hidden = bag.childElementCount > 0;
+      empty.textContent = hasItems ? 'Nothing in this category.' : 'Your pack is empty.';
+      find('field-note').textContent = '';
+      recipes.replaceChildren();
+      return;
     }
     find('skill-list').replaceChildren(...(data.skills || []).map((skill) => {
       const row = document.createElement('li');
@@ -420,7 +431,7 @@ export function fieldPack(core, view, focusWorld) {
     open(next);
   }
 
-  function open(next) {
+  function open(next, focus = find('pack-close')) {
     cancelPlacement(false);
     tab = next;
     pack.hidden = false;
@@ -429,7 +440,7 @@ export function fieldPack(core, view, focusWorld) {
       button.setAttribute('aria-pressed', String(name === tab));
     }
     draw();
-    find('pack-close').focus();
+    focus.focus({ preventScroll: true });
   }
 
   function begin(recipe) {
@@ -501,11 +512,12 @@ export function fieldPack(core, view, focusWorld) {
   };
   find('pack-close').onclick = () => { close(); focusWorld(); };
   packToggle.onclick = () => {
-    if (tab === 'craft' || tab === 'place') { close(); focusWorld(); }
-    else open('craft');
+    if (tab && tab !== 'structure') { close(); focusWorld(); }
+    else open('items');
   };
-  tabs.craft.onclick = () => open('craft');
-  tabs.place.onclick = () => open('place');
+  for (const [name, button] of Object.entries(tabs)) {
+    button.onclick = () => open(name, button);
+  }
   find('grid-toggle').onclick = toggleGrid;
 
   return {

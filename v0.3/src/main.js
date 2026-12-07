@@ -1139,7 +1139,7 @@ addEventListener('keydown', (e) => {
       if (targetKey(hit)) selectTarget(hit);
       else clearTarget();
     },
-    KeyI: () => field.toggle('craft'),
+    KeyI: () => field.toggle('items'),
     KeyB: () => { if (state.room < 0 && state.heldResident < 0) field.toggle('place'); },
     KeyG: () => field.toggleGrid(),
     KeyR: () => field.turn(),
