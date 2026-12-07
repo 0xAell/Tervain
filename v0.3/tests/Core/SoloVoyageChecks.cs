@@ -203,6 +203,30 @@ static class SoloVoyageChecks
             "returning to Elin closes both the mystery and its guidance after reload");
 
         CheckAlternateSeeds(check);
+        CheckDenseRoads(check);
+    }
+
+    static void CheckDenseRoads(Action<bool, string> check)
+    {
+        foreach (int seed in new[] { -99, 99, 817104, 1254862297 })
+        {
+            var start = Snapshot(new SoloJourney(seed));
+            var game = Restore(start with { Pack = [new(SoloCatalog.Mallet, 1)] });
+            Open(game, "caravan-yard", "yard");
+            Send(game, "caravan-found");
+            var lot = Snapshot(game);
+            var point = lot.Caravan.Site.Value;
+            var center = new HexCoordinates(point.Q, point.R).Center();
+            var wagon = lot.Caravan with { Stage = 3, Delivered = [], Aboard = true,
+                Animals = ["yak-birch", "yak-moss"], FirstHitch = "yak-birch", SecondHitch = "yak-moss" };
+            game = Restore(lot with { X = center.X, Z = center.Y, Caravan = wagon,
+                Crew = lot.Crew with { Flags = ["hire:ida"] } });
+            var berth = Landing(game, "greywake-slip");
+            Route(game, berth.Id, berth.Land);
+            Arrive(game, berth.Id, "land");
+            check(Player(game.View()) == berth.Land,
+                $"the budgeted clearance search reaches Greywake from the actual new lot on seed {seed}");
+        }
     }
 
     static void CheckAlternateSeeds(Action<bool, string> check)

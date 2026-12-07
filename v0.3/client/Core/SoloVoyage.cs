@@ -365,13 +365,29 @@ internal sealed partial class SoloJourney
                 new[] { target };
         var mode = caravan.Mode;
         var radii = new Dictionary<HexCoordinates, float>();
+        HashSet<HexCoordinates> corridor = null;
+        bool weighClearance = mode == "land";
         foreach (var goal in destinations)
         {
             if (goal == origin) return "The caravan is already there.";
             if (!VoyageEdge(mode, goal, goal)) continue;
-            search.Reset();
-            var path = PathFinder<HexCoordinates>.ShortestPathToTarget(origin, goal, hex => hex.DistanceTo(goal) * .75f,
-                EdgesForCaravan, hex => hex != goal, search, 9000, returnPathToClosestNode: false);
+            var path = FindCourse(goal, 9000);
+            if (path == null && mode == "land")
+            {
+                // Very costly detours can exhaust the search in dense regions.
+                // Find a connected centerline, then keep the same footprint
+                // costs in a corridor broad enough to find a clearer approach.
+                weighClearance = false;
+                var centerline = FindCourse(goal, 9000);
+                weighClearance = true;
+                if (centerline != null)
+                {
+                    corridor = centerline.SelectMany(cell => WagonFootprintOffsets.Select(offset =>
+                        new HexCoordinates(cell.X + offset.X, cell.Z + offset.Z))).ToHashSet();
+                    path = FindCourse(goal, corridor.Count);
+                    corridor = null;
+                }
+            }
             if (path == null) continue;
             var result = caravan.SetRoute(path.Where((hex, index) => index != 0 || hex != origin).ToArray(), clock, VoyageEdge);
             return AnnounceSuccess(result, crew.HasDriver ? "Ida takes the helm and follows the plotted course." :
@@ -379,14 +395,21 @@ internal sealed partial class SoloJourney
         }
         return mode == "ship" ? "There is no connected channel to that waypoint." : "There is no safe wagon route to that waypoint.";
 
+        List<HexCoordinates> FindCourse(HexCoordinates goal, int budget)
+        {
+            search.Reset();
+            return PathFinder<HexCoordinates>.ShortestPathToTarget(origin, goal, hex => hex.DistanceTo(goal) * .75f,
+                EdgesForCaravan, hex => hex != goal, search, budget, returnPathToClosestNode: false);
+        }
+
         IEnumerable<PathFinder<HexCoordinates>.Edge> EdgesForCaravan(HexCoordinates from)
         {
             foreach (var next in from.ImmediateNeighbors())
-                if (VoyageEdge(mode, from, next))
+                if ((corridor == null || corridor.Contains(next)) && VoyageEdge(mode, from, next))
                 {
                     float walk = mode == "ship" ? 1 : (Paved(next) ? .76f : 1) +
                         Math.Abs(Tile(from).Height - Tile(next).Height) * 1.8f +
-                        35 * WagonClearance(from, next, radii);
+                        (weighClearance ? 35 * WagonClearance(from, next, radii) : 0);
                     yield return new() { Value = next, Distance = walk };
                 }
         }
