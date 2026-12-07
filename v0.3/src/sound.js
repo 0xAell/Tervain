@@ -108,6 +108,7 @@ function wadeImpact(ctx, { duration, decay, pull, seed }) {
 export class Soundscape {
   constructor() {
     this.splashCount = 0;
+    this.lastWadeAt = -Infinity;
     this.wadeCount = 0;
     this.combatBuffers = new Map();
     this.recordings = new Map();
@@ -564,8 +565,10 @@ export class Soundscape {
     const material = surfaceAt(state);
     const key = 'step-' + material;
     const variation = [1, 0.94, 1.035, 0.977, 1.06][this.footsteps++ % 5];
+    const sinceWater = this.ctx.currentTime - this.lastWadeAt;
+    const shoreContact = 0.64 + 0.36 * clamp(sinceWater / .22, 0, 1);
     const options = {
-      gain: clamp(state.speed / 4.55, 0.54, 1), rate: variation, pan: planted ? -0.075 : 0.075,
+      gain: clamp(state.speed / 4.55, 0.54, 1) * shoreContact, rate: variation, pan: planted ? -0.075 : 0.075,
       bus: state.room >= 0 ? this.interiorSteps[material] : this.gain,
     };
     if (this.playRecording(key, options)) return;
@@ -593,14 +596,19 @@ export class Soundscape {
     if (!this.ctx || this.muted || !this.playing) return;
     const effect = this.wadeBuffers.get(kind);
     if (!effect || !Number.isFinite(energy)) return;
+    const now = this.ctx.currentTime;
+    const spacing = clamp((now - this.lastWadeAt) / .24, 0, 1);
+    // A fast reversal at the waterline shares the previous boot wash.
+    const separation = .38 + .62 * spacing;
     const force = clamp(energy, 0, 1);
     const variation = [0.97, 1.035, 0.945, 1.07][this.wadeCount % 4];
     this.playSample(effect.buffer, {
-      gain: effect.gain * (0.46 + 0.54 * force),
+      gain: effect.gain * (0.46 + 0.54 * force) * separation,
       rate: variation * (1.02 - 0.07 * force),
       pan: clamp(pan, -.12, .12),
       bus: this.waterEffects,
     });
+    this.lastWadeAt = now;
     this.wadeCount++;
   }
   combatEffect(kind, hit = true, critical = false, pan = 0, gain = 1) {

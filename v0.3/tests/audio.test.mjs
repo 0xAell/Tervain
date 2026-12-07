@@ -292,3 +292,29 @@ test('a nearby line follows its speaker as the listener moves and stops out of r
   assert.deepEqual(ramps.slice(-2), [0, 'stop']);
   assert.equal(audio.localVoice, null);
 });
+
+test('quick shoreline contacts blend and leave room for the first dry footfall', async () => {
+  const { Soundscape } = await import('../src/sound.js');
+  const hits = [];
+  const water = {};
+  const audio = Object.assign(Object.create(Soundscape.prototype), {
+    ctx: { currentTime: 1 }, playing: true, muted: false, wadeCount: 0, footsteps: 0,
+    lastWadeAt: -Infinity,
+    wadeBuffers: new Map(['enter', 'exit'].map(kind => [kind, { gain: .2, buffer: water }])),
+    playSample: (buffer, options) => hits.push({ buffer, ...options }),
+    playRecording: (_key, options) => { hits.push(options); return true; },
+  });
+  const dryStep = () => audio.footfall({ speed: 4.55, room: -1 }, { footContact: 0 }, false, () => 'earth');
+  audio.wade('enter');
+  audio.ctx.currentTime = 1.06;
+  audio.wade('exit');
+  audio.ctx.currentTime = 1.10;
+  dryStep();
+  audio.ctx.currentTime = 1.5;
+  dryStep();
+  audio.wade('enter');
+  assert.ok(hits[1].gain < hits[0].gain * .6);
+  assert.ok(hits[2].gain < hits[3].gain * .8);
+  assert.equal(hits[3].gain, 1);
+  assert.equal(hits[4].gain, hits[0].gain);
+});
