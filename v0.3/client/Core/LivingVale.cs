@@ -16,7 +16,7 @@ internal sealed record ValeLivingActor(string Id, string Name, string People, st
 internal sealed record ValeLivingGood(string Id, string Name, int Stock, bool CanBarter, string Barter, string Block, string Use, int InPack, bool LastInStock);
 internal sealed record ValeLivingEvent(double Hour, string Kind, string Actor, string Good, int Quantity, string Text);
 internal sealed record ValeLivingView(double Hours, int Day, double Hour, bool MarketOpen, float MarketX, float MarketZ,
-    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "", bool VendorAtCounter = true, bool RuthLoafFromTraveler = false);
+    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "", bool VendorAtCounter = true, bool RuthLoafFromTraveler = false, bool SalvageSackOnWagon = true);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ValeLivingView))]
@@ -33,6 +33,7 @@ public sealed partial class Journey
     const int MinutesPerDay = 1440, StockLimit = 12, KeptMarketEvents = 24, MarketOpening = 7 * 60 + 25, MarketClosing = 17 * 60 + 25;
     const string ComplaintPatrol = "Ossa takes the morning watch between the notice board and the market while a violence complaint remains open.";
     const string PriorComplaintPatrol = "After a complaint was posted, Ossa takes the morning watch between the board and the market.";
+    const int WagonGrainPickup = 7 * 60 + 15;
     const int FreightDelivery = 7 * 60 + 23;
     const int BakeMinute = 7 * 60 + 25, BreadDeliveryMinute = 7 * 60 + 42;
     const int CommonLoafReserveMinute = 13 * 60 + 13, CommonLoafCollectMinute = 13 * 60 + 23, RuthLeavesStall = 13 * 60 + 32;
@@ -201,7 +202,7 @@ public sealed partial class Journey
         .. baker.TakeWhile(stop => stop.Minute < 7 * 60 + 3),
         At(7,3,-14.35f,-2.35f,"Going to collect the salvaged grain"),
         At(7,13,-15.7f,1.55f,"Lifting the grain off the wagon",faceSite:WagonSite),
-        At(7,15,-15.7f,1.55f,"Carrying salvaged grain to the oven",carry:"grain",count:2),
+        new(WagonGrainPickup, new(-15.7f, 1.55f), "Carrying salvaged grain to the oven", Carry: "grain", Count: 2),
         new(FreightDelivery, new(-14.35f,-2.35f),"Emptying the wagon sack into the oven’s grain bin",FacePoint:CommonOven),
         .. baker.SkipWhile(stop => stop.Minute <= FreightDelivery),
     ];
@@ -1017,7 +1018,8 @@ public sealed partial class Journey
                     Count(good.PackItem), livingStock[i] == 1);
             }).ToArray(),
             livingEvents.Select(action => new ValeLivingEvent(action.Minute / 60d, action.Kind, action.Actor, action.Good, action.Quantity, action.Text)).ToArray(),
-            livingFuel, livingGrain, CommonLoafReserved(day), CurrentAllyView(), MarketTradeRestriction, MarketOpening, MarketClosing, OvenWaterSupply, AtMarketCounter(Local.Trader), RuthReceivedPlayerLoaf(day)),
+            livingFuel, livingGrain, CommonLoafReserved(day), CurrentAllyView(), MarketTradeRestriction, MarketOpening, MarketClosing, OvenWaterSupply, AtMarketCounter(Local.Trader), RuthReceivedPlayerLoaf(day),
+            !town.WagonFreed || town.WagonGrainDay > day || town.WagonGrainDay == day && minute < WagonGrainPickup),
             LivingValeDisplayContext.Default.ValeLivingView);
     }
 }

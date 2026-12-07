@@ -121,7 +121,7 @@ function wagonWheel() {
 }
 
 function grainWagon() {
-  const object = root(), bed = root(), chocks = root();
+  const object = root(), bed = root(), chocks = root(), salvage = root();
   box(bed, 'WoodDark', -.08, .38, 0, .18, .17, 1.22);
   for (let row = 0; row < 4; row++)
     box(bed, 'WoodLight', 0, .52, -.33 + row * .22, 1.64, .12, .2);
@@ -132,8 +132,9 @@ function grainWagon() {
     beam(bed, 'WoodDark', [.54, .48, z * .61], [1.42, .54, z * .83], .073);
   }
   for (const [x, z, hue] of [[-.45, .1, 'Canvas'], [0, -.13, 'Wheat'], [.38, .12, 'Linen']]) {
-    part(bed, grain, hue, x, .74, z, .235, .19, .25).rotation.y = x * 2;
-    box(bed, 'Rope', x, .92, z, .052, .022, .064);
+    const load = hue === 'Canvas' ? salvage : bed;
+    part(load, grain, hue, x, .74, z, .235, .19, .25).rotation.y = x * 2;
+    box(load, 'Rope', x, .92, z, .052, .022, .064);
   }
   const left = wagonWheel(), right = wagonWheel();
   left.position.set(-.08, .34, -.6);
@@ -143,9 +144,11 @@ function grainWagon() {
   for (const side of [-1, 1])
     part(chocks, grain, 'Schist', -.36, .086, side * .6, .14, .104, .112);
   chocks.visible = false;
-  object.add(bed, left, right, chocks);
+  object.add(bed, left, right, chocks, salvage);
   return {
-    object, batches: [bed, left, right, chocks], radius: 1.12, height: 1.38, bounds: [2.34, 1.04, 1.56],
+    object, batches: [bed, left, right, chocks, salvage],
+    setSalvageSack(visible) { salvage.visible = visible; },
+    get salvageSackVisible() { return salvage.visible; }, radius: 1.12, height: 1.38, bounds: [2.34, 1.04, 1.56],
     update(town) {
       const fixed = jobStatus(town, 'stalled-wagon') === 'complete';
       right.position.set(fixed ? -.08 : -.27, fixed ? .34 : .305, fixed ? .6 : .64);

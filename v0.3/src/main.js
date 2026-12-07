@@ -383,6 +383,7 @@ function refreshLiving(force = false, fresh = false) {
   view.livingCast.update(life, fresh || state.room >= 0);
   view.equipSupporter(life.supporter?.id);
   view.townSites.get(33)?.setVigil(life.actors.some(actor => actor.id === 'priest' && actor.condition === 'In mourning'));
+  view.townSites.get(11)?.setSalvageSack(life.salvageSackOnWagon);
   view.syncOvenFire(life.fuel);
   marketPanel?.update(life, state.timber);
   const occurrences = new Map();
@@ -1762,6 +1763,7 @@ async function open() {
       },
       get world() { return world; },
       get living() { return life; },
+      get salvageSackVisible() { return view.townSites.get(11)?.salvageSackVisible; },
       get vigilLit() { return !!view.townSites.get(33)?.vigilLit; },
       livingTraffic(id) {
         const person = view.livingCast.people.get(id);

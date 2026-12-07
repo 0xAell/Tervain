@@ -79,6 +79,7 @@ public sealed partial class Journey
         LampSite => "Brace the post with one timber. Two bundles of dry rushes are stowed under it.",
         WagonSite when town.WagonFreed && town.WagonGrainDay >= 0 =>
             "The wheel is free. The carters will set aside two measures of salvaged grain for Merrit’s next morning bake.",
+        WagonSite when town.WagonGrainUnloadedDay >= 0 => "The wheel is chocked. Merrit took the salvaged sack to the oven.",
         WagonSite when town.WagonFreed => "The wheel is chocked and the load can move again.",
         WagonSite => "Spend two stone to chock the wheel. The carters will give you a spare rope for the span.",
         WaystationSite when town.WaystationReached => "The crossing report is entered in the road ledger.",
