@@ -389,23 +389,37 @@ public sealed partial class Journey
         return true;
     }
 
+    static Cost[] RemovalRefund(Structure structure) => structure.Project
+        ? structure.Recipe.Cost.Select(cost => new Cost(cost.Item, structure.Delivered.Count((int)cost.Item))).ToArray()
+        : structure.Recipe.Cost;
+
+    string RemovalBlock(Structure structure)
+    {
+        if (CombatLocked) return "Finish the encounter first.";
+        if (structure == null) return "This structure is gone.";
+        if (!CanUse(structure)) return structure.Project
+            ? "Stand beside the plan to cancel it." : "Stand beside the structure to dismantle it.";
+        if (PocketItems.Any(item => structure.Contents.Count(item) > 0)) return "Take everything out of the crate first.";
+        var shortage = RemovalRefund(structure)
+            .Select(cost => (Name: ItemNames[(int)cost.Item], Count: cost.Quantity - inventory.RoomFor((int)cost.Item)))
+            .Where(cost => cost.Count > 0)
+            .Select(cost => cost.Count + " × " + cost.Name);
+        string needed = string.Join(", ", shortage);
+        return needed.Length > 0 ? "Make room in your pack for " + needed + "." : "";
+    }
+
+    public string PlacementRemovalBlock(int id) => RemovalBlock(GetPlacement(id));
+
     public bool Remove(int placementId)
     {
-        if (CombatLocked) return false;
         var structure = GetPlacement(placementId);
-        if (!CanUse(structure))
+        string block = RemovalBlock(structure);
+        if (block.Length > 0)
         {
-            Say("hint", "Move closer to take this structure apart.");
+            Say("hint", block);
             return false;
         }
-        Cost[] refund = structure.Project
-            ? structure.Recipe.Cost.Select(cost => new Cost(cost.Item, structure.Delivered.Count((int)cost.Item))).ToArray()
-            : structure.Recipe.Cost;
-        if (PocketItems.Any(item => structure.Contents.Count(item) > 0) || !CanStore(refund, inventory))
-        {
-            Say("hint", "Empty the structure and make room for its materials.");
-            return false;
-        }
+        var refund = RemovalRefund(structure);
         Cancel();
         structures.Remove(structure);
         occupiedCells.Remove(structure.Cell);

@@ -333,7 +333,7 @@ export function fieldPack(core, view, focusWorld) {
     const reachable = core.CanUsePlacement(structure.id);
     lastReach = reachable;
     if (structure.project) {
-      drawProject(structure, reachable);
+      drawProject(structure);
       return;
     }
     find('field-title').textContent = structure.name;
@@ -393,7 +393,8 @@ export function fieldPack(core, view, focusWorld) {
     }
     const row = document.createElement('li');
     const remove = packButton(structure.slot === 'crate' ? 'Dismantle empty crate' : 'Dismantle', 'build', 'build');
-    remove.disabled = !reachable || structure.stored.some(({ count }) => count > 0);
+    const removalBlock = core.PlacementRemovalBlock(structure.id);
+    remove.disabled = !!removalBlock;
     remove.onclick = () => core.Remove(structure.id);
     row.append(remove);
     recipes.append(row);
@@ -404,12 +405,13 @@ export function fieldPack(core, view, focusWorld) {
       row.append(visit);
       recipes.prepend(row);
     }
-    find('field-note').textContent = reachable
-      ? structure.slot === 'crate' ? 'Move one item or as much of the stack as space allows.' : 'Dismantling returns the construction materials.'
-      : 'Move closer to use this structure.';
+    const note = structure.slot === 'crate'
+      ? 'Move one item or as much of the stack as space allows.'
+      : 'Dismantling returns the construction materials.';
+    find('field-note').textContent = removalBlock || note;
   }
 
-  function drawProject(structure, reachable) {
+  function drawProject(structure) {
     find('field-title').textContent = structure.name + ' plan';
     bag.hidden = false;
     const status = projectStatus(structure, data.inventory);
@@ -436,13 +438,13 @@ export function fieldPack(core, view, focusWorld) {
     work.append(use);
     const action = document.createElement('li');
     const cancel = packButton('Cancel plan', 'neutral', 'back');
-    cancel.disabled = !reachable;
+    const removalBlock = core.PlacementRemovalBlock(structure.id);
+    cancel.disabled = !!removalBlock;
     cancel.onclick = () => core.Remove(structure.id);
     action.append(cancel);
     recipes.replaceChildren(work, action);
     const funding = 'Materials on site cover ' + structure.workFunded + ' of ' + structure.workRequired + ' work steps. ';
-    find('field-note').textContent = funding + (reachable ? 'Cancelling returns delivered materials to your pack.'
-      : 'Stand beside the plan to cancel it.');
+    find('field-note').textContent = funding + (removalBlock || 'Cancelling returns delivered materials to your pack.');
   }
 
   function close() {

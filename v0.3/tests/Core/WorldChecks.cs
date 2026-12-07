@@ -169,7 +169,9 @@ static class WorldChecks
         check(Count(game, "stone") == 3 && !game.Transfer(placed.Id, "stone", 2), "storage interacts only in reach of its owning structure");
         game.VisitPlacement(placed.Id);
         WaitForWork(game);
-        check(game.Transfer(placed.Id, "stone", 2) && !game.Remove(placed.Id), "a crate stores supplies and protects them from demolition");
+        check(game.Transfer(placed.Id, "stone", 2)
+            && game.PlacementRemovalBlock(placed.Id) == "Take everything out of the crate first."
+            && !game.Remove(placed.Id), "a crate stores supplies and protects them from demolition");
         game = Journey.Load(game.SaveGame());
         var restored = Snapshot(game).Placements.Single();
         check(restored.Id == placed.Id && restored.Rotation == 5 && restored.Stored.Single().Count == 2
@@ -205,6 +207,16 @@ static class WorldChecks
         var project = Snapshot(game).Placements.Single();
         check(project.Project && project.Id == projectId && project.Rotation == 2 && project.Delivered.Single().Count == 1
             && Count(game, "wood") == 0, "a partially funded project restores without duplicating its resources");
+        string fundedSave = game.SaveGame();
+        var fullPackSave = System.Text.Json.Nodes.JsonNode.Parse(fundedSave);
+        fullPackSave["World"]["Inventory"].AsArray().Add(
+            System.Text.Json.Nodes.JsonNode.Parse("""{"Id":"wood","Count":999}"""));
+        var fullPack = Journey.Load(fullPackSave.ToJsonString());
+        fullPack.VisitPlacement(projectId, manage: true);
+        WaitForWork(fullPack);
+        check(fullPack.PlacementRemovalBlock(projectId).StartsWith("Make room in your pack for 1 × ")
+            && !fullPack.Remove(projectId) && Snapshot(fullPack).Placements.Single().Delivered.Single().Count == 1,
+            "a full pack prevents cancellation and names the space required for its refund");
         check(game.Remove(projectId) && Snapshot(game).Placements.Length == 0 && Count(game, "wood") == 1 && Count(game, "rope") == 0,
             "cancelling a project refunds exactly the supplies delivered");
 

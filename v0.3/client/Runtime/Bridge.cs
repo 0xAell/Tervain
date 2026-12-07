@@ -110,6 +110,7 @@ public static partial class Bridge
     [JSExport] public static void VisitPlacement(int id) => game.VisitPlacement(id);
     [JSExport] public static void ManagePlacement(int id) => game.VisitPlacement(id, manage: true);
     [JSExport] public static bool CanUsePlacement(int id) => game.CanUsePlacement(id);
+    [JSExport] public static string PlacementRemovalBlock(int id) => game.PlacementRemovalBlock(id);
     [JSExport] public static void Craft(string id) => game.Craft(id);
     [JSExport] public static void CraftBatch(string id, int quantity) => game.CraftBatch(id, quantity);
     [JSExport] public static bool CancelCraft(string id) => game.CancelCraft(id);
