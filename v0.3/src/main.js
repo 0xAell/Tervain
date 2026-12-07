@@ -90,7 +90,7 @@ const seenLivingEvents = new Set();
 let storyCaptionUntil = 0;
 let storyLead = null;
 let nextStoryLine = null;
-let pointer, doorwayReveal;
+let pointer, worldReveal;
 // BitCraftPublic 2b54b028, PlayerActionController_Internals.cs. See licenses/README.md.
 const primaryHoldMs = 300;
 const workCues = {
@@ -1097,10 +1097,15 @@ el('confirm').onclick = () => {
 el('keep').onclick = () => el('restart').close();
 el('pause').onclick = pause;
 el('resume').onclick = resume;
+function revealWorld(duration, opacity) {
+  worldReveal?.cancel();
+  if (!view.river.reduced.matches) worldReveal = el('doorway-transition').animate(
+    [{ opacity }, { opacity: 0 }], { duration, easing: 'ease-out' },
+  );
+}
+
 function finishRest(rest) {
-  if (!rest()) return;
-  save();
-  resume();
+  if (rest()) resume();
 }
 el('short-rest').onclick = () => finishRest(() => core.ShortRest());
 el('long-rest').onclick = () => finishRest(() => core.LongRest());
@@ -1569,12 +1574,7 @@ function frame(now) {
       keys.clear();
       pointer = undefined;
       view.syncRoom(state, true);
-      doorwayReveal?.cancel();
-      if (!view.river.reduced.matches) {
-        doorwayReveal = el('doorway-transition').animate(
-          [{ opacity: .76 }, { opacity: 0 }], { duration: 230, easing: 'ease-out' },
-        );
-      }
+      revealWorld(230, .76);
     }
     view.syncResidents(core.Residents());
     refreshLoot();
@@ -1618,6 +1618,14 @@ function frame(now) {
         }
       }
       else if (type === 'craft-contact') sound.craftContact(text, state.room < 0 ? '' : surfaceAt(state));
+      else if (type === 'rest') {
+        refreshLiving(true, true);
+        revealWorld(580, .85);
+        sound.cue('rest');
+        message(text, 'rest');
+        save();
+        saveAt = now;
+      }
       else if (type === 'restitution') {
         refreshLiving(true);
         message(text, 'hint');

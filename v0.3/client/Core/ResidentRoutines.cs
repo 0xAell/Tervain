@@ -446,7 +446,8 @@ public sealed partial class Journey
         RestHitDice--;
         Hp += recovered;
         AdvanceWorldTime(ShortRestHours);
-        Say("rest", $"Short rest · 1 hour. Hit Die {rolled} + {RestConstitution}. Recovered {recovered} HP.");
+        Say("rest", $"Short rest · 1 hour. Hit Die {rolled} + {RestConstitution}. Recovered {recovered} HP. "
+            + $"Rest ended {ClockLabel(ResidentTimeHours)}.");
         Changed();
         return true;
     }
@@ -473,8 +474,9 @@ public sealed partial class Journey
         RestHitDice = MaxRestHitDice;
         SharedSpellSlots = DndEncounter.MaxSpellSlots;
         Hp = FateRestHealth();
-        Say("rest", FateRestInterrupted ? "Long rest · 8 hours. The old hurt still weighs on you."
-            : "Long rest · 8 hours. Health, your Hit Die, and spells restored.");
+        string recovery = FateRestInterrupted ? $"The old hurt still weighs on you. Woke at {Hp} HP."
+            : "Health, your Hit Die, and spells restored.";
+        Say("rest", $"Long rest · 8 hours. {recovery} Rest ended {ClockLabel(ResidentTimeHours)}.");
         Changed();
         return true;
     }
