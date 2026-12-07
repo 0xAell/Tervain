@@ -6,10 +6,29 @@ for (const line of journal.recordings) {
   voices.get(line.actor).push(line);
 }
 
-export function livingLine(actor, event, last = '', life) {
+function contextualCue(actor, life) {
+  switch (actor.id) {
+    case 'trader':
+      return life?.tradeRestriction ? 'trade-held' : life?.marketOpen && life.vendorAtCounter === false ? 'setting-up' : null;
+    case 'wayfarer':
+      return actor.condition === 'Relieved' ? 'loaf-received' : actor.condition === 'Hungry' ? 'loaf-missed' : null;
+    case 'child':
+      return actor.carry === 'bread' ? 'house-loaf' : null;
+    case 'herbalist':
+      return actor.condition === 'Feverish' ? 'fever' : null;
+    case 'pilgrim':
+      return actor.condition === 'Troubled' ? 'false-toll' : null;
+    case 'hunter':
+      return /fire|wagon/i.test(actor.activity) ? 'hearth' : null;
+    default:
+      return null;
+  }
+}
+
+export function livingLine(actor, event, last = '', life, prompted = false) {
   if (life?.supporter?.id === actor.id || actor.condition === 'In mourning') return null;
   const lines = voices.get(actor.id === 'runner' ? 'laborer' : actor.id);
-  if (!lines?.length || !actor.visible || /sleeping|resting beside the garden|Bell Night/i.test(actor.activity)) return null;
+  if (!lines?.length || !actor.visible || /sleeping|Bell Night/i.test(actor.activity)) return null;
   const take = cue => lines.find(line => line.cue === cue) ?? null;
   if (event) {
     if (actor.id === 'trader' && event.good && ['purchase', 'barter'].includes(event.kind)) return take('sale');
@@ -18,22 +37,19 @@ export function livingLine(actor, event, last = '', life) {
     if (actor.id === 'hunter' && event.good === 'rabbit') return take(event.quantity === 4 ? 'delivery' : 'return');
     return null;
   }
+  const cue = contextualCue(actor, life);
+  if (cue) return prompted ? take(cue) : null;
+  if (/resting beside the garden/i.test(actor.activity)) return null;
   if (actor.id === 'trader') {
-    if (!life?.marketOpen || life.vendorAtCounter === false || life.tradeRestriction) return null;
+    if (!life?.marketOpen) return null;
     if (life.goods.some(good => good.id === 'bread' && good.stock > 0)) return take('open');
     const missedBake = life.events.some(action => action.kind === 'bake-skipped' && Math.floor(action.hour / 24) === life.day - 1);
     return life.grain === 0 && missedBake ? take('shortage') : null;
   }
-  // Specific changes in a resident’s day need their contextual reply, not a generic take.
-  if ((actor.id === 'wayfarer' && ['Relieved', 'Hungry'].includes(actor.condition)) ||
-      (actor.id === 'child' && actor.carry === 'bread') ||
-      (actor.id === 'herbalist' && actor.condition === 'Feverish') ||
-      (actor.id === 'pilgrim' && actor.condition === 'Troubled') ||
-      (actor.id === 'hunter' && /fire|wagon/i.test(actor.activity))) return null;
   if (actor.id === 'hunter') return take(actor.carry === 'rabbit' && actor.carryCount === 4 ? 'delivery' : 'return');
   if (actor.id === 'baker') return actor.carry === 'bread' ? take('delivery') : null;
   if (actor.id === 'pilgrim' && !actor.activity.startsWith('Coming down the west road')) return null;
   if (actor.id === 'guard' && (life?.hour >= 17 || life?.hour < 6)) return null;
   if (actor.id === 'weaver' && actor.carry !== 'cloth') return null;
-  return lines.find(line => line.clip !== last) ?? lines[0];
+  return lines.find(line => !line.contextual && line.clip !== last) ?? lines.find(line => !line.contextual) ?? null;
 }

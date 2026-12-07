@@ -42,3 +42,22 @@ test('recorded greetings yield to specific outcomes in a resident’s day', () =
   assert.equal(livingLine(trader, undefined, '', { ...stall(3, 2), vendorAtCounter: false }), null);
   assert.equal(livingLine(trader, undefined, '', { ...stall(3, 2), tradeRestriction: 'Trade suspended' }), null);
 });
+
+test('prompted conversations use the matching contextual recording', () => {
+  const visitor = { visible: true, activity: 'At the market' };
+  const samples = [
+    [{ ...visitor, id: 'wayfarer', condition: 'Relieved' }, 'loaf-received'],
+    [{ ...visitor, id: 'wayfarer', condition: 'Hungry' }, 'loaf-missed'],
+    [{ ...visitor, id: 'child', carry: 'bread' }, 'house-loaf'],
+    [{ ...visitor, id: 'herbalist', condition: 'Feverish', activity: 'Resting beside the garden' }, 'fever'],
+    [{ ...visitor, id: 'pilgrim', condition: 'Troubled' }, 'false-toll'],
+    [{ ...visitor, id: 'hunter', activity: 'Resting by the carters’ fire' }, 'hearth'],
+    [trader, 'setting-up', { ...stall(3, 2), vendorAtCounter: false }],
+    [trader, 'trade-held', { ...stall(3, 2), tradeRestriction: 'Trade suspended' }],
+  ];
+  for (const [actor, cue, life] of samples) {
+    assert.equal(livingLine(actor, undefined, '', life), null);
+    assert.equal(livingLine(actor, undefined, '', life, true)?.cue, cue);
+  }
+  assert.equal(livingLine({ ...visitor, id: 'wayfarer' }, undefined, 'vale-wayfarer-rest')?.cue, 'rest');
+});

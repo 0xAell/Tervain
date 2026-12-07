@@ -342,6 +342,158 @@
         "style": 0.08,
         "use_speaker_boost": true
       }
+    },
+    {
+      "actor": "wayfarer",
+      "cue": "loaf-received",
+      "clip": "vale-wayfarer-loaf-received",
+      "file": "voices/vale-wayfarer-loaf-received.m4a",
+      "text": "Merrit’s loaf was still warm in the cloth. Doesn’t fix the roof the flood took, but it gets a body through the afternoon.",
+      "voice": "Eric",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 7.0,
+      "sourceSha256": "f09c1f00f963b12c0119b38e6a7361bf866085c474654370d3e5e62152a13d34",
+      "releaseSha256": "f63d2291e187cf20f0ce60ed5a95114245f7d10f2029d26ca9c15e38f335025f",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "wayfarer",
+      "cue": "loaf-missed",
+      "clip": "vale-wayfarer-loaf-missed",
+      "file": "voices/vale-wayfarer-loaf-missed.m4a",
+      "text": "I came away without a loaf. I’ll mend two baskets by the fire and try again tomorrow.",
+      "voice": "Eric",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 4.6,
+      "sourceSha256": "900928ac616836e0a037ecbbd47edf254b62e4b26b6584eba11451614e8b07a1",
+      "releaseSha256": "81344424922586507da85f3aa15d9f6ca66d37a2087990e856293d62e3ed6b49",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "trader",
+      "cue": "trade-held",
+      "clip": "vale-trader-trade-held",
+      "file": "voices/vale-trader-trade-held.m4a",
+      "text": "I’m holding trade until the complaint is dealt with. You’ll find the record on the Westbank notice board.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 5.9,
+      "sourceSha256": "04fc9ccd9a0217f3d11e7a139832d6cecec179e850ced256e8f5a20fb1e7af9c",
+      "releaseSha256": "a91ce708837245e02f1c86a7d906e0033159bb194e2ea4e3742c3831d56b3caf",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "trader",
+      "cue": "setting-up",
+      "clip": "vale-trader-setting-up",
+      "file": "voices/vale-trader-setting-up.m4a",
+      "text": "Meet me at the counter. I need a moment to open the stall.",
+      "voice": "Lily",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.3,
+      "sourceSha256": "3cd7f9c2ad0f50f6b9446c9327c7b7b846af5bfe0b63cb8dffbbdefebf3c5abd",
+      "releaseSha256": "fa62892953274ed3ab4a67253bbb7c26b91bde7e6a961d4c328c42d3bd7937a9",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "child",
+      "cue": "house-loaf",
+      "clip": "vale-child-house-loaf",
+      "file": "voices/vale-child-house-loaf.m4a",
+      "text": "I got the house loaf! Don’t bump my elbow. I might drop the crust.",
+      "voice": "Laura",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 3.7,
+      "sourceSha256": "38f31c9b09964866cf872612eb8a6c8fbd1d52b5438bf760f050a5d74ec61fce",
+      "releaseSha256": "c756104b18a73e0514909310b0915e3c645b2d03687b9d89d995289647235ec3",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "herbalist",
+      "cue": "fever",
+      "clip": "vale-herbalist-fever",
+      "file": "voices/vale-herbalist-fever.m4a",
+      "text": "Just a river chill. Stay back a pace so you don’t take it with you. Mint leaves are drying on the rack if you need them.",
+      "voice": "Alice",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 6.6,
+      "sourceSha256": "c2e1b184bc035160b6f892df4800cc353f2917aeb8e436742127d3522c1c62ee",
+      "releaseSha256": "463c2f3bd7bbf32ceaa483f842b3246a39f4e4f60648a37f3860c27289503d08",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "pilgrim",
+      "cue": "false-toll",
+      "clip": "vale-pilgrim-false-toll",
+      "file": "voices/vale-pilgrim-false-toll.m4a",
+      "text": "That road hawker took a penny for a ferry fee nobody wrote down. Still, cheaper than turning back hungry.",
+      "voice": "Brian",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 5.9,
+      "sourceSha256": "02593b73fd6e2be03ce3150012dd7888b048ad7fd2611976944a8bfc2ee79cb7",
+      "releaseSha256": "1e6c4c59d38ec3dc660faf3944e7c1b00dfe88144e1d3c60ebbad1c14c14f4ea",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
+    },
+    {
+      "actor": "hunter",
+      "cue": "hearth",
+      "clip": "vale-hunter-hearth",
+      "file": "voices/vale-hunter-hearth.m4a",
+      "text": "Feet off the wet moss at last. Ruth keeps a steadier fire than half the inns on the salt road.",
+      "voice": "George",
+      "model": "eleven_multilingual_v2",
+      "durationSeconds": 6.3,
+      "sourceSha256": "9537a31cbd890336d37217cb2841805300a55ac82c59ff45e3b72ab7172b0b74",
+      "releaseSha256": "d44d2758b9dae41019b299505ead0ad62693f37971d0542a3ab5f6e9a2866497",
+      "voiceSettings": {
+        "stability": 0.58,
+        "similarity_boost": 0.74,
+        "style": 0.08,
+        "use_speaker_boost": true
+      },
+      "contextual": true
     }
   ]
 }

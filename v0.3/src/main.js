@@ -343,7 +343,7 @@ function worldSoundAt(point) {
 
 function sayLiving(person, now, subtitle = false, event) {
   if (subtitle) view.livingCast.greet(person.actor.id, state, 3.6);
-  const line = livingLine(person.actor, event, lastLivingClip, life);
+  const line = livingLine(person.actor, event, lastLivingClip, life, subtitle);
   const reply = subtitle ? villagerReply(person.actor, life, state) : '';
   const spoken = line?.text || reply;
   const detail = [person.actor.activity, person.actor.condition].filter(Boolean).join(' · ');
@@ -361,7 +361,7 @@ function sayLiving(person, now, subtitle = false, event) {
   heardLivingAt = now + (subtitle ? 12500 : 15000);
   person.barkTime = Math.min(3.2, line.durationSeconds);
   void sound.worldBark(line.clip, () =>
-    state.room < 0 && person.group.visible ? worldSoundAt(person.group.position) : null);
+    state.room < 0 && person.group.visible ? worldSoundAt(person.group.position) : null, { prompted: subtitle });
 }
 
 function refreshLiving(force = false, fresh = false) {

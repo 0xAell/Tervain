@@ -62,18 +62,18 @@ export function villagerReply(actor, life, state = {}) {
       if (bell) return 'Bridge is sound and the bell’s rung. That’ll ease tempers on both banks before sundown.';
       return 'Westbank households rotate the watch. Keep the walking lane clear and settle what you owe at the board.';
     case 'child':
-      if (actor.carry === 'bread') return 'Merrit gave me a penny and the heel of the first loaf! Don’t bump my elbow—I’ll drop the crust!';
+      if (actor.carry === 'bread') return 'I got the house loaf! Don’t bump my elbow. I might drop the crust.';
       if (/skipping/i.test(actor.activity)) return 'Seven dry stones in a row without touching mud! Bet the ferryman couldn’t do that in his big boots.';
       if (/sweeping/i.test(actor.activity)) return 'Ash goes in the garden bucket, never on the road. Aunt says if I save forty pennies I can rent half an oven.';
       return 'I’m counting sacks for the grain carters. One wheel’s stuck deep, though—they’ll need real stone chocks.';
     case 'herbalist':
-      if (actor.condition === 'Feverish') return 'Just a river chill—stay back a pace so you don’t take it with you. Mint leaves are drying on the rack if you need them.';
+      if (actor.condition === 'Feverish') return 'Just a river chill. Stay back a pace so you don’t take it with you. Mint leaves are drying on the rack if you need them.';
       if (actor.carry === 'herbs') return 'Picked before the sun boiled the dew off. Two bundles for Nella, and one kept back for whoever can’t pay.';
       return 'The bank plots look wild, I know, but every tuft earns its dirt. Mix river herbs with Siva’s cloth if the road cuts you.';
     case 'wayfarer':
       if (/sleeping/i.test(actor.activity)) return 'Mmm… keep the fire banked, will you? River damp gets right through a blanket.';
       if (actor.condition === 'Relieved') return 'Merrit’s loaf was still warm in the cloth. Doesn’t fix the roof the flood took, but it gets a body through the afternoon.';
-      if (actor.condition === 'Hungry') return 'Shelf was picked clean before I reached the front. I’ll mend two baskets by the fire and try again tomorrow.';
+      if (actor.condition === 'Hungry') return 'I came away without a loaf. I’ll mend two baskets by the fire and try again tomorrow.';
       if (bell) return 'If the grain teams are rolling again, they’ll need hands to unload sacks at Rillford. Best news all week.';
       return 'Lost my room when the creek rose. I mend willow baskets for copper—and I keep the carters’ fire alive while they wait.';
     case 'weaver':
@@ -87,7 +87,7 @@ export function villagerReply(actor, life, state = {}) {
     case 'pilgrim':
       if (actor.x > 8) return 'I prayed to cross before dusk, and the bell answered. Rillford’s wells will hear the Open Wells oath before nightfall.';
       if (/vigil/i.test(actor.activity)) return 'Nera remembers every ford kept open without a toll. Stand quiet a moment—Mira’s lantern makes the stone feel warm.';
-      if (actor.condition === 'Troubled') return 'That road hawker took a penny for a ferry fee nobody wrote down. Still—cheaper than turning back hungry.';
+      if (actor.condition === 'Troubled') return 'That road hawker took a penny for a ferry fee nobody wrote down. Still, cheaper than turning back hungry.';
       return built
         ? 'The planks hold! Once I finish my vows at the Threefold stone, I’ll take the east road toward Rillford.'
         : 'Walking the Open Wells route. A washed-out span slows the boots, not the vow.';

@@ -555,11 +555,12 @@ export class Soundscape {
     voice.level.gain.setTargetAtTime(barkGain(position.distance), now, .065);
     voice.stereo.pan.setTargetAtTime(stereoPan(position.pan), now, .065);
   }
-  async worldBark(clip, locate) {
+  async worldBark(clip, locate, { prompted = false } = {}) {
     if (!this.worldAudible(locate()?.distance, barkRange) || typeof clip !== 'string' ||
-        !/^[a-z0-9][a-z0-9-]{0,69}$/.test(clip) || this.voice || this.voiceRequest || this.localVoiceRequest) return false;
+        !/^[a-z0-9][a-z0-9-]{0,69}$/.test(clip) || this.voice || this.voiceRequest) return false;
     const now = this.ctx.currentTime;
-    if (now < (this.nextWorldBark ?? 0)) return false;
+    if (!prompted && (this.localVoiceRequest || now < (this.nextWorldBark ?? 0))) return false;
+    if (prompted) this.stopWorldBark();
     const request = { clip };
     this.localVoiceRequest = request;
     this.nextWorldBark = now + 2.3;
