@@ -16,7 +16,7 @@ import { ValeWildlife } from './vale-wildlife.js';
 import { InteriorView } from './interior.js';
 import { GatherTool } from './gather-tool.js';
 import { gatherFollowThrough, gatherWorkPhase } from './gather-motion.js';
-import { followCamera } from './camera-follow.js';
+import { followCamera, leadCamera } from './camera-follow.js';
 import { footSurface } from './foot-surface.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -1003,6 +1003,8 @@ export class ValeScene {
     this.previousCameraGoal = V();
     this.cameraGoal = V();
     this.cameraFocus = V();
+    this.cameraLead = V();
+    this.previousCameraHero = V();
     this.ray = new T.Raycaster();
     this.waterPlane = new T.Plane(V(0, 1, 0));
     this.deckPlane = new T.Plane(V(0, 1, 0));
@@ -1067,7 +1069,8 @@ export class ValeScene {
     this.zoom = T.MathUtils.clamp(value, .70, this.interior ? 1.55 : 2.50);
   }
   cameraPose(dt, playing, encounter, ground = 0) {
-    const widthAdjust = this.camera.aspect < 1 ? 1.27 : 1;
+    const compact = 1 - T.MathUtils.smoothstep(this.camera.aspect, .72, 1.10);
+    const widthAdjust = 1 + .27 * compact;
     const speaking = playing && this.dialogueFocus;
     const fighting = playing && encounter?.phase === 'active';
     const opponent = this.combatOpponent(encounter);
@@ -1075,7 +1078,7 @@ export class ValeScene {
     let range = playing ? 14.4 : 18.8;
     if (this.interior) range = 8.8;
     if (speaking) range = 9.4;
-    if (fighting) range = Math.max(12.6, separation * (this.camera.aspect < 1 ? 2.55 : 2));
+    if (fighting) range = Math.max(12.6, separation * (2 + .55 * compact));
     // At survey distance, pitch toward the map without adding a second zoom from camera height.
     const overview = playing && !this.interior ? T.MathUtils.smoothstep(this.zoom, 1.35, 2.50) : 0;
     const baseTilt = fighting ? Math.max(this.tilt, .78) : playing ? this.tilt : .51;
@@ -1095,11 +1098,14 @@ export class ValeScene {
     const goal = this.cameraGoal;
     if (playing) goal.set(this.hero.position.x, ground + .72, this.hero.position.z);
     else goal.set(-.25, 1.1, 1.45);
+    leadCamera(this.cameraLead, this.previousCameraHero, this.hero.position, dt,
+      playing && !this.interior && !speaking && !fighting && !this.river.reduced.matches);
+    goal.addScaledVector(this.cameraLead, 1 - .38 * overview);
     if (this.interior) goal.set(goal.x * .34, .54, goal.z * .34 - .14);
     if (speaking || fighting) {
       const focus = this.cameraFocus.copy(speaking ? this.dialogueFocus.position : opponent.position);
       focus.y += speaking ? 1.04 : .85;
-      goal.lerp(focus, speaking ? .55 : this.camera.aspect < 1 ? .5 : .35);
+      goal.lerp(focus, speaking ? .55 : .35 + .15 * compact);
     }
     // Follow the terrain independently from the traveler's visual pose.
     followCamera(this.target, this.targetVelocity, this.previousCameraGoal, goal, dt, speaking || fighting ? 12 : 9);

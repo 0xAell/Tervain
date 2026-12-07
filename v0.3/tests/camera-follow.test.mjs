@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
-import { followCamera } from '../src/camera-follow.js';
+import { followCamera, leadCamera } from '../src/camera-follow.js';
 
 function travel(framesPerSecond) {
   const target = new Vector3(), velocity = new Vector3(), previousGoal = new Vector3();
@@ -34,4 +34,23 @@ test('scene changes place the camera on the new framing and clear travel velocit
   assert.deepEqual(target.toArray(), roomGoal.toArray());
   assert.deepEqual(previousGoal.toArray(), roomGoal.toArray());
   assert.equal(velocity.length(), 0);
+});
+
+test('travel lead eases forward, stays bounded through a reversal, and clears when camera mode changes', () => {
+  const lead = new Vector3(), previous = new Vector3(), traveler = new Vector3();
+  leadCamera(lead, previous, traveler, 0, true);
+  for (let frame = 0; frame < 60; frame++) {
+    traveler.x += 6 / 60;
+    leadCamera(lead, previous, traveler, 1 / 60, true);
+  }
+  assert.ok(lead.x > .80 && lead.x < .82);
+  traveler.x -= 6 / 60;
+  leadCamera(lead, previous, traveler, 1 / 60, true);
+  assert.ok(lead.x > .5, 'the view does not snap across the traveler on the first frame of a turn');
+  for (let frame = 0; frame < 60; frame++) leadCamera(lead, previous, traveler, 1 / 60, true);
+  assert.ok(lead.length() < .001);
+  traveler.z += 4;
+  leadCamera(lead, previous, traveler, 1 / 60, false);
+  assert.equal(lead.length(), 0);
+  assert.deepEqual(previous.toArray(), traveler.toArray());
 });

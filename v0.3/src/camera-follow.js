@@ -19,3 +19,19 @@ export function followCamera(target, velocity, previousGoal, goal, dt, verticalR
   }
   previousGoal.copy(goal);
 }
+
+
+// Ease toward a short lead based on actual movement, including when a route bends.
+export function leadCamera(lead, previous, traveler, dt, active) {
+  if (dt <= 0 || !active) {
+    lead.set(0, 0, 0);
+  } else {
+    const x = traveler.x - previous.x, z = traveler.z - previous.z;
+    const distance = Math.hypot(x, z);
+    const scale = distance > 0 ? Math.min(.19 / dt, .82 / distance) : 0;
+    const blend = 1 - Math.exp(-9 * dt);
+    lead.x += (x * scale - lead.x) * blend;
+    lead.z += (z * scale - lead.z) * blend;
+  }
+  previous.copy(traveler);
+}
