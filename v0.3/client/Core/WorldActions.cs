@@ -347,6 +347,7 @@ public sealed partial class Journey
         if (reason.Length == 0) reason = occupiedCells.ContainsKey(cell) ? "A structure or plan already occupies this hex."
             : gathering.Any(n => n.Cell == cell) ? "A resource occupies this hex."
             : !ValeScenery.HasVisualClearance(at, ValeScenery.StructureRadius) ? "Leave room around the trees and objects."
+            : Vale.Track(at.X, at.Y) < FreightHalfWidth + ValeScenery.StructureRadius ? "Keep the road clear for wagons."
             : Touches(Player, at, .94f) ? "Stand clear of the hex."
             : !Touches(Player, at, PlacementRange + .01f) ? "Move closer to this hex."
             : !Vale.Segment(Player, at, Built, Blocks) ? "Reach this hex from open ground."

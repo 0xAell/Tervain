@@ -197,6 +197,11 @@ static class WorldChecks
         game = Journey.Load(buildingSave);
         var unfundedHex = HexWorld.Cells.OrderBy(t => Vector2.DistanceSquared(t.Center, game.Player))
             .First(t => game.CheckPlacement("crate", t.Center.X, t.Center.Y, 2).Ok).Center;
+        var roadHex = HexWorld.Cells
+            .Where(t => Vector2.DistanceSquared(t.Center, game.Player) < 16)
+            .First(t => game.CheckPlacement("crate", t.Center.X, t.Center.Y, 0).Reason == "Keep the road clear for wagons.");
+        check(!game.Place("crate", roadHex.Center.X, roadHex.Center.Y, 0)
+            && Snapshot(game).Placements.Length == 0, "an empty wagon lane rejects a new obstacle without reserving its hex");
         var waitingResidentSave = System.Text.Json.Nodes.JsonNode.Parse(buildingSave);
         waitingResidentSave["ResidentClock"] = new System.Text.Json.Nodes.JsonObject
         {

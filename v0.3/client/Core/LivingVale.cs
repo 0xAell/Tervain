@@ -783,13 +783,15 @@ public sealed partial class Journey
         freightForward = new(MathF.Sin(yaw), MathF.Cos(yaw));
     }
 
+    const float FreightHalfWidth = .68f;
+
     float FreightClearance(Vector2 point)
     {
         Vector2 delta = point - freightCenter;
         float across = MathF.Abs(delta.X * freightForward.Y - delta.Y * freightForward.X);
         float along = MathF.Abs(Vector2.Dot(delta, freightForward));
         // Wheel-to-wheel width and cart bed, with room for the traveler's body.
-        return Math.Max(across - .68f, along - .62f);
+        return Math.Max(across - FreightHalfWidth, along - .62f);
     }
 
     internal bool FreightAt(Vector2 point) => freightPresent && FreightClearance(point) < 0;
