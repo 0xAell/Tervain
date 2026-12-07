@@ -145,12 +145,15 @@ export class Wading {
       // The wake trails relative to the current, even when the traveler stands still.
       const travel = speed > .15 && dt > 0 ? 1 / dt : 0;
       const aheadX = dx * travel - slope * flowZ, aheadZ = dz * travel - flowZ;
-      const length = Math.hypot(aheadX, aheadZ);
       const direction = u.wader.value;
-      const blend = 1 - Math.exp(-14 * dt);
-      direction.set(x, z,
-        T.MathUtils.lerp(direction.z, length > .001 ? aheadX / length : direction.z, blend),
-        T.MathUtils.lerp(direction.w, length > .001 ? aheadZ / length : direction.w, blend));
+      let heading = Math.atan2(direction.w, direction.z);
+      if (Math.hypot(aheadX, aheadZ) > .001) {
+        const cross = direction.z * aheadZ - direction.w * aheadX;
+        const dot = direction.z * aheadX + direction.w * aheadZ;
+        // Rotate through the turn so an about-face cannot collapse the wake's axis.
+        heading += Math.atan2(cross, dot) * (1 - Math.exp(-14 * dt));
+      }
+      direction.set(x, z, Math.cos(heading), Math.sin(heading));
     }
     u.wadeWake.value = this.wake;
     let active = this.wake > 0.003;

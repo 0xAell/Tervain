@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import * as T from 'three';
 import { RiverLife } from '../src/river-life.js';
 import { riverTrout } from '../src/river-models.js';
+import { Wading, wadingUniforms } from '../src/wading.js';
 
 test('a breaching trout lands where its rings and spray begin', () => {
   const media = { matches: false };
@@ -55,4 +56,26 @@ test('a breaching trout lands where its rings and spray begin', () => {
     if (original) globalThis.matchMedia = original;
     else delete globalThis.matchMedia;
   }
+});
+
+test('a wading reversal steers the wake without shortening its axis', () => {
+  const uniforms = wadingUniforms();
+  const water = { material: { uniforms } };
+  const core = { WaterDepth: () => .3, RiverCenter: () => 0 };
+  const wading = new Wading(new T.Scene(), core, new T.Group(), water, { matches: false });
+  const state = { x: 0, z: 0, speed: 1, waterDepth: .3, facing: Math.PI };
+  wading.reset(state);
+  for (let i = 0; i < 30; i++) {
+    state.z -= 1 / 60;
+    wading.frame(state, 1 / 60, true);
+  }
+  assert.ok(uniforms.wader.value.w < -.99);
+  for (let i = 0; i < 30; i++) {
+    state.z += 1 / 60;
+    wading.frame(state, 1 / 60, true);
+    const { z, w } = uniforms.wader.value;
+    assert.ok(Math.abs(Math.hypot(z, w) - 1) < 1e-8);
+    if (i === 0) assert.ok(w < -.7, 'the first frame does not snap the wake around');
+  }
+  assert.ok(uniforms.wader.value.w > .99);
 });
