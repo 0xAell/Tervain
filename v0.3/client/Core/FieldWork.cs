@@ -186,6 +186,21 @@ public sealed partial class Journey
         else StartWork(work, Player, scheduledEnd);
     }
 
+    int craftContactStage;
+
+    void TickCraftContacts(int index)
+    {
+        string recipe = Recipes[index].Id;
+        if (recipe is not ("dressing" or "rope") || craftContactStage >= 2) return;
+        float progress = workAction.Progress(simulationTime);
+        int stage = progress >= .7f ? 2 : progress >= .28f ? 1 : 0;
+        if (stage <= craftContactStage) return;
+        craftContactStage = stage;
+        Say("craft-contact", recipe == "dressing"
+            ? stage == 1 ? "herb-crush" : "cloth-wrap"
+            : stage == 1 ? "reed-twist" : "rope-pull");
+    }
+
     void ClaimCraft(int index, ProgressiveCraft job)
     {
         var recipe = Recipes[index];

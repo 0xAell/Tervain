@@ -233,7 +233,7 @@ test('wading steps put the ripple on the planted boot and leave idle water quiet
 
 test('gathering contact has distinct short, bounded sounds without a hard edge', async () => {
   const { gatherContactSound } = await import('../src/woodcut-effects.js');
-  const profiles = ['pine', 'timber', 'stone', 'copper', 'rush', 'nettle'];
+  const profiles = ['pine', 'timber', 'stone', 'copper', 'rush', 'nettle', 'herb-crush', 'cloth-wrap', 'reed-twist', 'rope-pull'];
   const fingerprints = new Set();
   for (const material of profiles) {
     const contact = gatherContactSound(material, 48000);

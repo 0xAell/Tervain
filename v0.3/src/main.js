@@ -1537,6 +1537,7 @@ function frame(now) {
         const node = view.world.entries.get('node:' + text)?.data;
         gatheringContact = !!node && sound.gatherContact(node.slot, worldSoundAt(node).pan);
       }
+      else if (type === 'craft-contact') sound.craftContact(text, state.room < 0 ? '' : surfaceAt(state));
       else if (type === 'restitution') {
         refreshLiving(true);
         message(text, 'hint');

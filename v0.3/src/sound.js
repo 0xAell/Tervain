@@ -118,6 +118,7 @@ export class Soundscape {
     this.synthesizedEffects = 0;
     this.footsteps = 0;
     this.gatherContacts = 0;
+    this.craftContacts = 0;
     this.oneShots = new Set();
     this.voiceBuffers = new Map();
     this.voiceLoads = new Map();
@@ -174,7 +175,7 @@ export class Soundscape {
       softenWorld.Q.value = .42;
       this.exteriorLeak = ctx.createGain();
       this.worldGain.connect(softenWorld).connect(this.exteriorLeak).connect(this.master);
-      this.interiorSteps = Object.fromEntries([
+      this.interiorFoley = Object.fromEntries([
         ['wood', .018, .12, 1250],
         ['stone', .029, .20, 1950],
       ].map(([material, arrival, amount, cutoff]) => {
@@ -378,6 +379,7 @@ export class Soundscape {
     return {
       recorded: this.recordedEffects, synthesized: this.synthesizedEffects, footsteps: this.footsteps,
       gatherContacts: this.gatherContacts, gatherMaterial: this.gatherMaterial ?? null,
+      craftContacts: this.craftContacts, craftMaterial: this.craftMaterial ?? null,
       last: this.lastEffect ?? null, loaded: [...this.recordings.values()].filter(Boolean).length,
     };
   }
@@ -602,7 +604,7 @@ export class Soundscape {
     const shoreContact = 0.64 + 0.36 * clamp(sinceWater / .22, 0, 1);
     const options = {
       gain: clamp(state.speed / 4.55, 0.54, 1) * shoreContact, rate: variation, pan: planted ? -0.075 : 0.075,
-      bus: state.room >= 0 ? this.interiorSteps[material] : this.gain,
+      bus: state.room >= 0 ? this.interiorFoley[material] : this.gain,
     };
     if (this.playRecording(key, options)) return;
     let buffer = this.combatBuffers.get(key);
@@ -673,21 +675,35 @@ export class Soundscape {
     this.lastEffect = recording ?? kind;
     return true;
   }
-  gatherContact(material, pan) {
-    if (!this.ctx || this.muted || !this.playing) return false;
-    const key = 'gather-' + material;
+  materialContactBuffer(material) {
+    const key = 'material-' + material;
     let buffer = this.combatBuffers.get(key);
     if (!buffer) {
       const samples = gatherContactSound(material, this.ctx.sampleRate);
-      if (!samples) return false;
+      if (!samples) return null;
       buffer = this.ctx.createBuffer(1, samples.length, this.ctx.sampleRate);
       buffer.copyToChannel(samples, 0);
       this.combatBuffers.set(key, buffer);
     }
+    return buffer;
+  }
+  gatherContact(material, pan) {
+    if (!this.ctx || this.muted || !this.playing) return false;
+    const buffer = this.materialContactBuffer(material);
+    if (!buffer) return false;
     const rate = [.97, 1.025, 1, .955][this.gatherContacts % 4];
     this.playSample(buffer, { pan, rate });
     this.gatherContacts++;
     this.gatherMaterial = material;
+    return true;
+  }
+  craftContact(material, floor) {
+    if (!this.ctx || this.muted || !this.playing) return false;
+    const buffer = this.materialContactBuffer(material);
+    if (!buffer) return false;
+    this.playSample(buffer, { gain: .68, bus: this.interiorFoley?.[floor] ?? this.gain });
+    this.craftContacts++;
+    this.craftMaterial = material;
     return true;
   }
   cue(type, { pan = 0, delay = 0 } = {}) {

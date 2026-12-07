@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json;
@@ -116,6 +117,11 @@ internal static class ResidentRoutineChecks
             dressing.All(item => item.Id != "cloth" && item.Id != "herb") &&
             Journey.Load(herbalist.SaveGame()).UseProvision("dressing"),
             "the Reedhouse table spends the normal materials and the resulting dressing survives reload");
+        List<string> craftContacts = [];
+        for (string notice = herbalist.ReadNotice(); notice.Length > 0; notice = herbalist.ReadNotice())
+            if (notice.StartsWith("craft-contact|")) craftContacts.Add(notice);
+        check(craftContacts.SequenceEqual(["craft-contact|herb-crush", "craft-contact|cloth-wrap"]),
+            "the herbalist table plays two distinct contact cues during a completed work cycle");
         var waystation = Waystation(false, false);
         check(waystation.VisitDoor(2) && !waystation.Go(0, -.14f) && waystation.Go(0, -1.35f),
             "the waystation table blocks clicks on its footprint and accepts a route around it");

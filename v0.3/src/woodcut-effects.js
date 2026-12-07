@@ -77,6 +77,10 @@ const contactSounds = {
   copper: { body: 365, grit: 2250, decay: 31, edge: .52, gain: .62, seed: 607 },
   rush: { body: 240, grit: 2550, decay: 32, edge: .88, gain: .48, seed: 431 },
   nettle: { body: 195, grit: 1850, decay: 38, edge: .82, gain: .47, seed: 971 },
+  'herb-crush': { body: 191, grit: 1050, decay: 27, edge: .55, gain: .31, seed: 769 },
+  'cloth-wrap': { body: 103, grit: 875, decay: 19, edge: .94, gain: .34, seed: 127 },
+  'reed-twist': { body: 227, grit: 1480, decay: 24, edge: .90, gain: .36, seed: 827 },
+  'rope-pull': { body: 119, grit: 1180, decay: 24, edge: .65, gain: .33, seed: 911 },
 };
 
 export function gatherContactSound(material, rate) {

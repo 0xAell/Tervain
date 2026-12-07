@@ -265,6 +265,7 @@ public sealed partial class Journey
         var look = at - Player;
         if (look.LengthSquared() > .001f) Facing = MathF.Atan2(look.X, look.Y);
         workAction.Start(target, previousEnd ?? simulationTime, WorkDuration(target));
+        craftContactStage = 0;
         Speed = 0;
     }
     void Begin(WorkTarget target)
@@ -514,6 +515,7 @@ public sealed partial class Journey
         else if (activeWork is WorkTarget work)
         {
             walking = false;
+            if (work.Kind == ActionKind.Craft) TickCraftContacts(work.Id);
             if (workAction.Due(simulationTime) && workAction.TryConsume(work, simulationTime)) Complete(work, workAction.ScheduledEnd);
         }
         else if (next < route.Count)
