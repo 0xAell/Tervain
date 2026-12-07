@@ -17,7 +17,7 @@ import { createDialoguePanel } from './dialogue-panel.js';
 import { createGuidance } from './guidance.js';
 import { showTownJournal, trackedObjective } from './town-journal.js';
 import { createMarketPanel, marketTime } from './market-panel.js';
-import { livingLine } from './living-voices.js';
+import { livingCaptionMs, livingLine } from './living-voices.js';
 import { villagerReply, neighborExchange } from './living-dialogue.js';
 import { createLivingBubbles } from './living-bubbles.js';
 import { keepTouchRoute, createCombatNumbers } from './combat-feedback.js';
@@ -347,11 +347,10 @@ function sayLiving(person, now, subtitle = false, event) {
   const reply = subtitle ? villagerReply(person.actor, life, state) : '';
   const spoken = line?.text || reply;
   const detail = [person.actor.activity, person.actor.condition].filter(Boolean).join(' · ');
-  if (spoken && state.room < 0) {
-    const ms = Math.min(5400, Math.max(3400, (line?.durationSeconds ?? 4.2) * 1000));
-    livingBubbles?.show(person.actor.id, person.actor.name, spoken, ms);
-  }
-  if (subtitle) showStatus(`${person.actor.name} · ${spoken || detail || person.actor.background}`, 5200);
+  const caption = spoken || detail || person.actor.background;
+  const duration = livingCaptionMs(caption, line);
+  if (spoken && state.room < 0) livingBubbles?.show(person.actor.id, person.actor.name, spoken, duration);
+  if (subtitle) showStatus(`${person.actor.name} · ${caption}`, duration);
   if (!line) {
     if (subtitle) person.barkTime = Math.max(person.barkTime ?? 0, 2.5);
     return;

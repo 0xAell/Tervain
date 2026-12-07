@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { livingLine } from '../src/living-voices.js';
+import { livingCaptionMs, livingLine } from '../src/living-voices.js';
 
 const trader = { id: 'trader', visible: true, activity: 'Watching the stall' };
 const stall = (stock, grain, marketOpen = true, events = []) =>
@@ -60,4 +60,12 @@ test('prompted conversations use the matching contextual recording', () => {
     assert.equal(livingLine(actor, undefined, '', life, true)?.cue, cue);
   }
   assert.equal(livingLine({ ...visitor, id: 'wayfarer' }, undefined, 'vale-wayfarer-rest')?.cue, 'rest');
+});
+
+test('resident captions remain readable through a delayed recording', () => {
+  const line = livingLine({ id: 'wayfarer', visible: true, condition: 'Relieved', activity: 'Carrying bread' },
+    undefined, '', undefined, true);
+  assert.ok(livingCaptionMs(line.text, line) - 550 >= (line.durationSeconds + 1.5) * 1000);
+  assert.equal(livingCaptionMs('Hello.'), 3400);
+  assert.ok(livingCaptionMs(line.text) > 5500);
 });

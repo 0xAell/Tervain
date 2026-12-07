@@ -6,6 +6,13 @@ for (const line of journal.recordings) {
   voices.get(line.actor).push(line);
 }
 
+export function livingCaptionMs(text, recording) {
+  // Playback may begin up to 1.5 seconds after the line is requested.
+  return Math.max(3400, Math.min(12000, recording
+    ? (recording.durationSeconds + 2.1) * 1000
+    : text.length * (1000 / 18)));
+}
+
 function contextualCue(actor, life) {
   switch (actor.id) {
     case 'trader':
