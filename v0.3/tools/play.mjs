@@ -919,15 +919,23 @@ async function checkSocialRollReadout() {
       assert.ok(mara);
       await page.mouse.click(...mara, { button: 'right' });
       await page.locator('#dialogue-speaker').filter({ hasText: 'Mara Venn' }).waitFor();
+      const portrait = page.locator('dialog:has(#dialogue-speaker) .vale-portrait');
+      const originalPortrait = await portrait.innerHTML();
       const choice = (id) => page.locator(`[data-dialogue-choice="${id}"]`);
       await page.locator('[data-dialogue-topic="approach"]').click();
+      if (action === 'charm') assert.match(await choice(action).textContent(), /Wisdom save · 1 slot/);
       await choice(action).click();
       const row = page.locator('#dialogue-check');
       await row.filter({ hasText: expected }).waitFor();
       assert.equal(await row.getAttribute('data-outcome'), outcome);
+      if (action === 'charm') {
+        if (outcome === 'success') assert.match(await portrait.innerHTML(), /M28 38.5q4 3 8 0/);
+        else assert.equal(await portrait.innerHTML(), originalPortrait);
+      }
       if (seed === 1) {
         await choice('back-topic').click();
         await page.locator('[data-dialogue-topic="story"]').click();
+        assert.match(await choice('persuade').textContent(), /Persuasion \+2 · Advantage/);
         await choice('persuade').click();
         await row.filter({ hasText: 'Advantage (rolled' }).waitFor();
         const rolls = /d20 (\d+) \+ (\d+) = (\d+) · Advantage \(rolled (\d+) and (\d+)\)/.exec(await row.textContent());
@@ -937,6 +945,8 @@ async function checkSocialRollReadout() {
         assert.equal(total, kept + modifier);
         await snap(page, 'dialogue-advantage');
       }
+      await page.keyboard.press('KeyW');
+      await page.locator('dialog:has(#dialogue-speaker)').waitFor({ state: 'hidden' });
     } finally {
       await context.close();
     }
