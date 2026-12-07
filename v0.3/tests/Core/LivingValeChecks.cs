@@ -496,6 +496,15 @@ internal static class LivingValeChecks
             quarryMarket.Events.Any(e => e is { Actor: "runner", Good: "stone", Kind: "delivery" }) &&
             Good(Read(Restore(Snapshot(quarryWithStone))), "stone").Stock == Good(quarryMarket, "stone").Stock,
             "the quarry sends a visible courier whose stone joins market stock and persists through saves");
+        var almostFull = Snapshot(AfterWaterChoice("quarry"));
+        almostFull.LivingVale.Stock[4] = 11;
+        var afterPartialDelivery = Advance(Restore(almostFull), 24 + 8.65);
+        var returns = Read(Restore(Snapshot(afterPartialDelivery)));
+        check(Good(returns, "stone").Stock == 12 &&
+            returns.Events.Any(e => e is { Kind: "delivery", Actor: "runner", Quantity: 1 }) &&
+            returns.Events.Any(e => e is { Kind: "delivery-return", Actor: "runner", Quantity: 3 }) &&
+            Actor(returns, "runner") is { Carry: "stone", CarryCount: 3, Moving: true },
+            "when only one quarry stone fits, Rilo walks away with the other three even after reload");
         Journey AfterAssembly(string ending) => Advance(Restore(allocationStart with
         {
             Town = new(Briefed: true, WaystationReached: true),
