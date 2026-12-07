@@ -16,7 +16,7 @@ internal sealed record ValeLivingActor(string Id, string Name, string People, st
 internal sealed record ValeLivingGood(string Id, string Name, int Stock, bool CanBarter, string Barter, string Block, string Use, int InPack, bool LastInStock);
 internal sealed record ValeLivingEvent(double Hour, string Kind, string Actor, string Good, int Quantity, string Text);
 internal sealed record ValeLivingView(double Hours, int Day, double Hour, bool MarketOpen, float MarketX, float MarketZ,
-    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "", bool VendorAtCounter = true, bool RuthLoafFromTraveler = false, bool SalvageSackOnWagon = true, bool OvenHot = false, int OvenTrayLoaves = 0);
+    ValeLivingActor[] Actors, ValeLivingGood[] Goods, ValeLivingEvent[] Events, int Fuel, int Grain, bool CommonLoafReserved, AllyView Supporter = null, string TradeRestriction = "", int OpensAt = 0, int ClosesAt = 0, string WaterSupply = "", bool VendorAtCounter = true, bool RuthLoafFromTraveler = false, bool SalvageSackOnWagon = true, bool OvenHot = false, int OvenTrayLoaves = 0, bool PlayerBlocksDelivery = false);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ValeLivingView))]
@@ -42,7 +42,7 @@ public sealed partial class Journey
     enum MarketGood { Rabbit, Bread, Herbs, Cloth, Stone }
     enum Local { Trader, Hunter, Baker, Pilgrim, Guard, Child, Herbalist, Wayfarer, Hawker, Weaver, Landlord, Runner, Prowler, Priest, Bandit, Doomsayer, Freighter }
     const int HunterDelivery = 8 * 60 + 4, HunterLeavesStall = 8 * 60 + 12;
-    const int BreadLeavesStall = 7 * 60 + 50, HerbDelivery = 9 * 60 + 20, HerbsLeaveStall = 9 * 60 + 27;
+    const int BreadLeavesStall = 7 * 60 + 56, HerbDelivery = 9 * 60 + 20, HerbsLeaveStall = 9 * 60 + 27;
     const int QuarryLeavesStall = 8 * 60 + 35;
     static readonly Vector2 SupplierBerth = new(-14.62f, 2.15f), QuarryBerth = new(-11.15f, 2.52f);
 
@@ -104,7 +104,7 @@ public sealed partial class Journey
         [At(0,0,-14.35f,-2.35f,"Sheltering by the oven",false), At(6,42,-14.35f,-2.35f,"Tending the oven fire",facePoint:CommonOven),
          new(BakeMinute, new(-14.35f, -2.35f), "Cooling fresh loaves on the oven tray", FacePoint: CommonOven),
          new(BreadPickupMinute, new(-14.35f, -2.35f), "Taking fresh bread to market", Carry: "bread"), At(7,42,SupplierBerth.X,SupplierBerth.Y,"Setting bread on the stall"),
-         At(7,50,SupplierBerth.X,SupplierBerth.Y,"Returning to the oven"), At(8,8,-14.35f,-2.35f,"Mixing the next dough",facePoint:CommonOven), At(12,58,-14.35f,-2.35f,"Going to check for a spare loaf"),
+         new(BreadLeavesStall, SupplierBerth,"Returning to the oven"), At(8,8,-14.35f,-2.35f,"Mixing the next dough",facePoint:CommonOven), At(12,58,-14.35f,-2.35f,"Going to check for a spare loaf"),
          At(13,13,-14.62f,2.15f,"Putting a loaf aside for Ruth"), At(13,19,-14.62f,2.15f,"Going back to the oven"),
          At(13,36,-14.35f,-2.35f,"Cleaning the oven",facePoint:CommonOven), At(18,25,-14.35f,-2.35f,"At home",false)]),
         new("pilgrim", "Tavian", "Orc", "Pilgrim", "Saltward caravan route", "A witness to the Open Wells oath, Tavian walks to the Threefold shrine with a list of wells lost to tolls.", "Blessed",
@@ -1062,7 +1062,9 @@ public sealed partial class Journey
             !town.WagonFreed || town.WagonGrainDay > day || town.WagonGrainDay == day && minute < WagonGrainPickup,
             minute is >= OvenStokeMinute and < OvenCoolMinute &&
                 (minute < BakeMinute ? livingFuel > 0 : LastCarry(Local.Baker, "bread", "bake", day) > 0),
-            minute is >= BakeMinute and < BreadPickupMinute ? LastCarry(Local.Baker, "bread", "bake", day) : 0),
+            minute is >= BakeMinute and < BreadPickupMinute ? LastCarry(Local.Baker, "bread", "bake", day) : 0,
+            pendingHandoffs.Any(pending => HandoffFor(pending.Minute % MinutesPerDay) is { Kind: HandoffKind.Delivery } delivery &&
+                BerthBlocked(delivery.Berth))),
             LivingValeDisplayContext.Default.ValeLivingView);
     }
 }

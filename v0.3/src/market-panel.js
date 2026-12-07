@@ -50,7 +50,8 @@ export function createMarketPanel(host, { barter, wait, trackRecord, onClose }) 
     const balance = `In your pack · ${timber} timber`;
     if (wallet.textContent !== balance) wallet.textContent = balance;
     const waitingForVendor = town.marketOpen && !town.vendorAtCounter;
-    const notice = town.tradeRestriction || (waitingForVendor ? marketArrivalHint : '');
+    const notice = town.tradeRestriction || (waitingForVendor ? marketArrivalHint :
+      town.playerBlocksDelivery ? 'Step away from the delivery spot so the supplier can reach Nella.' : '');
     if (restriction.textContent !== notice) restriction.textContent = notice;
     restriction.hidden = !notice;
     record.hidden = !town.tradeRestriction;

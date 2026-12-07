@@ -436,6 +436,18 @@ internal static class LivingValeChecks
         var ordinaryBake = Read(Advance(At(18), 24 + 7.5)).Events.Single(e => e.Kind == "bake" && e.Hour >= 24);
         check(largerBake.Quantity > ordinaryBake.Quantity,
             "the salvaged grain lets Merrit bake more loaves when the oven has fuel");
+        var breadSave = Snapshot(Advance(grainDelivery, 24 + 7.55));
+        var blockingBaker = Restore(breadSave with { X = -14.62f, Z = 2.15f });
+        blockingBaker = Advance(blockingBaker, 24 + 7 + 52d / 60);
+        var lateBread = Read(blockingBaker);
+        check(lateBread.PlayerBlocksDelivery && Actor(lateBread, "baker") is { Carry: "bread", CarryCount: > 0 } &&
+            !lateBread.Events.Any(e => e is { Kind: "delivery", Actor: "baker" } && e.Hour >= 24),
+            "even after the old departure time the loaf delivery waits and identifies the blocked player berth");
+        var clearBread = Restore(Snapshot(blockingBaker) with { X = -11.4f, Z = 2.4f });
+        var receivedBread = Read(Advance(clearBread, 24 + 7 + 54d / 60));
+        check(!receivedBread.PlayerBlocksDelivery && receivedBread.Events.Count(e =>
+            e is { Kind: "delivery", Actor: "baker" } && e.Hour >= 24) == 1,
+            "clearing the berth near closing completes the loaf handoff once");
         var followingDay = Read(Advance(grainDelivery, 48 + 7.4));
         check(followingDay.Events.Count(e => e.Kind == "wagon-grain") <= 1 &&
             !followingDay.Events.Any(e => e.Kind == "wagon-grain" && e.Hour >= 48),
