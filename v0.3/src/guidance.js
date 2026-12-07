@@ -302,16 +302,30 @@ export function createGuidance(root, { core, view }) {
         drawGround(paperCtx, size, map, tiles, fixtures, terrain.radius, Boolean(state.built));
       }
       mapCtx.drawImage(paper, 0, 0, size.width, size.height);
+      const playerPin = map.at(state.x, state.z);
+      const objectivePin = position && map.at(position.x, position.z);
+      const destinationPin = enRoute && map.at(destinationX, destinationZ);
+      const reserved = [playerPin, objectivePin, destinationPin].filter(Boolean);
+      const optional = [];
       for (const landmark of landmarks) {
         if (landmark.enabled === false || landmark.site === target?.site) continue;
         const pin = resolvePoint(view, landmark);
-        if (pin) drawPin(mapCtx, ...map.at(pin.x, pin.z), false);
+        if (!pin) continue;
+        const at = map.at(pin.x, pin.z);
+        optional.push({ at, distance: Math.hypot(at[0] - playerPin[0], at[1] - playerPin[1]) });
       }
-      if (enRoute) {
+      // A cluster keeps its most useful nearby landmark without crowding the active route.
+      optional.sort((a, b) => a.distance - b.distance);
+      for (const { at } of optional) {
+        if (reserved.some(pin => Math.hypot(at[0] - pin[0], at[1] - pin[1]) < 8)) continue;
+        drawPin(mapCtx, ...at, false);
+        reserved.push(at);
+      }
+      if (destinationPin) {
         drawTravelRoute(mapCtx, state, map, core.TravelRoute());
-        drawDestination(mapCtx, ...map.at(destinationX, destinationZ));
+        drawDestination(mapCtx, ...destinationPin);
       }
-      if (position) drawPin(mapCtx, ...map.at(position.x, position.z), true);
+      if (objectivePin) drawPin(mapCtx, ...objectivePin, true);
       drawPlayer(mapCtx, state, map);
     }
 
