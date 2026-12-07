@@ -397,6 +397,15 @@ internal static class LivingValeChecks
             Actor(afterComplaint, "guard").Activity.Contains("complaints") &&
             !afterSettlement.Events.Any(e => e.Kind == "patrol" && e.Text.Contains("complaint")),
             "a filed, unsettled assault complaint brings Ossa onto the notice lane the next morning");
+        var stillOpen = Read(Advance(withComplaint, 48 + 7.60));
+        check(Actor(stillOpen, "guard").Activity.Contains("complaints"),
+            "an open violence complaint keeps the following morning's watch on the notice lane");
+        var duringWatch = Snapshot(Advance(withComplaint, 24 + 7.60));
+        var settledDuringWatch = Restore(duringWatch with { Residents = duringWatch.Residents with
+            { Reports = [new(6, 5, "assault", 17, Filed: true, Settled: true)] } });
+        check(Actor(Read(settledDuringWatch), "guard").Activity.Contains("complaints") &&
+            !Actor(Read(Advance(settledDuringWatch, 48 + 7.60)), "guard").Activity.Contains("complaints"),
+            "settlement lets the watch finish its current shift and changes the next day's assignment");
         var withLoss = Restore(dusk with { Residents = dusk.Residents with
             { Reports = [new(5, 6, "killing", 17, Filed: true)] } });
         var vigil = Advance(withLoss, 24 + 12);

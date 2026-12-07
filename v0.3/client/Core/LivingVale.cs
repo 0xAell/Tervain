@@ -9,7 +9,7 @@ namespace Tervain;
 
 public sealed record SavedLivingEvent(int Minute, string Kind, string Actor, string Good, int Quantity, string Text);
 public sealed record SavedMarketHandoff(int Minute, int Quantity);
-public sealed record SavedLivingVale(int ThroughMinute, int Grain, int[] Stock, int[] Purses, SavedLivingEvent[] Events, int CrossingDay = -1, int Fuel = 3, int PendingHunterDelivery = -1, SavedMarketHandoff[] PendingDeliveries = null, SavedMarketHandoff[] PendingHandoffs = null);
+public sealed record SavedLivingVale(int ThroughMinute, int Grain, int[] Stock, int[] Purses, SavedLivingEvent[] Events, int CrossingDay = -1, int Fuel = 3, int PendingHunterDelivery = -1, SavedMarketHandoff[] PendingDeliveries = null, SavedMarketHandoff[] PendingHandoffs = null, int ComplaintWatchDay = -1);
 
 internal sealed record ValeLivingActor(string Id, string Name, string People, string Role, string Home, string Background,
     string Condition, string Activity, string Carry, int CarryCount, float X, float Z, float Yaw, bool Moving, bool Visible, string SupportStage = null);
@@ -31,6 +31,8 @@ public sealed partial class Journey
     static readonly Vector2 HerbGarden = new(-6.35f, 6.45f);
     static readonly Vector2 CampHearth = new(-15.1f, 3.25f);
     const int MinutesPerDay = 1440, StockLimit = 12, KeptMarketEvents = 24, MarketOpening = 7 * 60 + 25, MarketClosing = 17 * 60 + 25;
+    const string ComplaintPatrol = "Ossa takes the morning watch between the notice board and the market while a violence complaint remains open.";
+    const string PriorComplaintPatrol = "After a complaint was posted, Ossa takes the morning watch between the board and the market.";
     const int FreightDelivery = 7 * 60 + 23;
     const int BakeMinute = 7 * 60 + 25, BreadDeliveryMinute = 7 * 60 + 42;
     const int CommonLoafReserveMinute = 13 * 60 + 13, CommonLoafCollectMinute = 13 * 60 + 23, RuthLeavesStall = 13 * 60 + 32;
@@ -63,7 +65,7 @@ public sealed partial class Journey
     ];
     static MarketHandoff HandoffFor(int minute) => Array.Find(MarketHandoffs, handoff => handoff.Arrival == minute);
 
-    enum MarketTask { Wages, Rent, Cart, Bake, Oven, Hunter, Pilgrim, Herbs, Child, Hawker, SetAsideLoaf, CollectLoaf, Weaver, Prowler, RoadRaid, Rumor, Vigil, Quarry }
+    enum MarketTask { Watch, Wages, Rent, Cart, Bake, Oven, Hunter, Pilgrim, Herbs, Child, Hawker, SetAsideLoaf, CollectLoaf, Weaver, Prowler, RoadRaid, Rumor, Vigil, Quarry }
 
     sealed record Good(string Id, string Name, int OrdinaryPrice, Item PackItem, int Timber, string Use);
     sealed record Stop(int Minute, Vector2 At, string Activity, bool Visible = true, string Carry = "", int Count = 0, int FaceSite = -1, Vector2? FacePoint = null);
@@ -227,7 +229,7 @@ public sealed partial class Journey
     static readonly Stop[] GuardAfterViolence =
     [
         .. LivingPeople[(int)Local.Guard].Stops.TakeWhile(stop => stop.Minute < 6 * 60 + 20),
-        At(6,20,-10.95f,2.74f,"Checking complaints at the notice board"),
+        At(6,20,-10.95f,2.74f,"Checking complaints at the notice board",faceSite:7),
         At(8,13,-10.95f,2.74f,"Walking the notice lane on watch"),
         At(8,55,-9.55f,1.25f,"Watching the lane between the market and notice board"),
         .. LivingPeople[(int)Local.Guard].Stops.SkipWhile(stop => stop.Minute < 12 * 60 + 10),
@@ -248,7 +250,7 @@ public sealed partial class Journey
 
     static readonly (int Minute, MarketTask Task)[] DayMarket =
     [
-        (390, MarketTask.Wages), (415, MarketTask.Rent), (FreightDelivery, MarketTask.Cart), (BakeMinute, MarketTask.Bake), (BreadDeliveryMinute, MarketTask.Oven),
+        (380, MarketTask.Watch), (390, MarketTask.Wages), (415, MarketTask.Rent), (FreightDelivery, MarketTask.Cart), (BakeMinute, MarketTask.Bake), (BreadDeliveryMinute, MarketTask.Oven),
         (HunterDelivery, MarketTask.Hunter), (QuarryDelivery, MarketTask.Quarry), (PilgrimPurchase, MarketTask.Pilgrim), (HerbDelivery, MarketTask.Herbs), (ChildPurchase, MarketTask.Child),
         (697, MarketTask.Vigil), (700, MarketTask.Hawker), (CommonLoafReserveMinute, MarketTask.SetAsideLoaf),
         (CommonLoafCollectMinute, MarketTask.CollectLoaf), (WeaverExchange, MarketTask.Weaver),
@@ -263,6 +265,7 @@ public sealed partial class Journey
     readonly List<SavedMarketHandoff> pendingHandoffs = [];
     int livingThrough = -1, livingGrain, livingFuel, livingPathStamp = -1, livingCrossingDay = -1;
     bool livingPathBuilt;
+    int complaintWatchDay = -1;
 
     static bool StallIsOpen(int minute) => minute is >= MarketOpening and < MarketClosing;
     int LivingMinute => (int)Math.Floor(ResidentTimeHours * 60);
@@ -290,7 +293,7 @@ public sealed partial class Journey
     SavedLivingVale CaptureLivingVale()
     {
         AdvanceLivingVale();
-        return new(livingThrough, livingGrain, (int[])livingStock.Clone(), (int[])livingPurses.Clone(), livingEvents.ToArray(), livingCrossingDay, livingFuel, PendingHandoffs: pendingHandoffs.ToArray());
+        return new(livingThrough, livingGrain, (int[])livingStock.Clone(), (int[])livingPurses.Clone(), livingEvents.ToArray(), livingCrossingDay, livingFuel, PendingHandoffs: pendingHandoffs.ToArray(), ComplaintWatchDay: complaintWatchDay);
     }
 
     void LoadLivingVale(SavedLivingVale saved)
@@ -315,6 +318,10 @@ public sealed partial class Journey
             && action.Minute <= livingThrough && (action.Actor == "player" || LivingPeople.Any(person => person.Id == action.Actor))
             && (action.Good is ("" or "grain") || LivingGoods.Any(good => good.Id == action.Good))).OrderBy(action => action.Minute).TakeLast(KeptMarketEvents));
         int day = livingThrough / MinutesPerDay;
+        complaintWatchDay = saved.ComplaintWatchDay == day || livingEvents.Any(action =>
+            action.Minute / MinutesPerDay == day && action.Kind == "patrol" &&
+            action.Actor == LivingPeople[(int)Local.Guard].Id && action.Text is ComplaintPatrol or PriorComplaintPatrol)
+            ? day : -1;
         // Older saves from the walk to market have not recorded the baked batch yet.
         if (livingThrough % MinutesPerDay is >= BakeMinute and < BreadDeliveryMinute &&
             LastCarry(Local.Baker, "bread", "bake", day) == 0 && LastCarry(Local.Baker, "bread", "bake-skipped", day) == 0)
@@ -515,8 +522,13 @@ public sealed partial class Journey
                 // Imported caravan spending and outside wages bring a small amount of currency into the village.
                 livingPurses[(int)Local.Pilgrim] = Math.Min(22, livingPurses[(int)Local.Pilgrim] + 3);
                 if (livingPurses[(int)Local.Baker] >= 1) TransferPennies(Local.Baker, Local.Child, 1);
-                if (GuardsWatchViolence(day)) AddMarketEvent(minute, "patrol", Local.Guard, "", 1,
-                    "After a complaint was posted, Ossa takes the morning watch between the board and the market.");
+                break;
+            case MarketTask.Watch:
+                if (GuardsWatchViolence(day))
+                {
+                    complaintWatchDay = day;
+                    AddMarketEvent(minute, "patrol", Local.Guard, "", 1, ComplaintPatrol);
+                }
                 else if (GuardsInvestigate(day)) AddMarketEvent(minute, "patrol", Local.Guard, "", 1,
                     "Ossa takes an extra morning shift after the theft.");
                 break;
@@ -816,7 +828,7 @@ public sealed partial class Journey
         action.Kind is ("theft" or "raid") && action.Minute / MinutesPerDay == day - 1);
 
     bool GuardsWatchViolence(int day) => westbankReports.Any(report => OpenWestbankReport(report) &&
-        (report.Crime == WestbankAssault || IsFatalReport(report)) && (int)(report.ReportAt / 24) == day - 1);
+        (report.Crime == WestbankAssault || IsFatalReport(report)) && (int)(report.ReportAt / 24) < day);
 
     SavedWestbankReport RememberedLoss(int day) => westbankReports.FirstOrDefault(report =>
         report.Filed && IsFatalReport(report) && (int)(report.ReportAt / 24) == day - 1);
@@ -830,7 +842,7 @@ public sealed partial class Journey
             Local.Baker when AwaitingCoda || day == bellNightDay => BellNightMerrit,
             Local.Child when AwaitingCoda || day == bellNightDay => BellNightPip,
             Local.Pilgrim when Bell && day > livingCrossingDay => EastPilgrim,
-            Local.Guard when GuardsWatchViolence(day) => GuardAfterViolence,
+            Local.Guard when complaintWatchDay == day => GuardAfterViolence,
             Local.Guard when GuardsInvestigate(day) => GuardAfterTheft,
             Local.Priest when RememberedLoss(day) != null => PriestAfterLoss,
             Local.Herbalist when HerbalistHasFever(day) => HerbalistSick,
