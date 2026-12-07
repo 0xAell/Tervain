@@ -478,10 +478,13 @@ export class Soundscape {
     const crossedContact = this.foot !== null && this.foot !== planted;
     this.foot = planted;
     if (!crossedContact) return;
-    const material = surfaceAt(state);
+    this.step(surfaceAt(state), state.speed, planted);
+  }
+  step(material, speed, planted) {
+    if (!this.ctx || this.muted || !this.playing) return;
     const key = 'step-' + material;
     const variation = [1, 0.94, 1.035, 0.977, 1.06][this.footsteps++ % 5];
-    const options = { gain: clamp(state.speed / 4.55, 0.54, 1), rate: variation, pan: planted ? 0.075 : -0.075 };
+    const options = { gain: clamp(speed / 4.55, 0.54, 1), rate: variation, pan: planted ? 0.075 : -0.075 };
     if (this.playRecording(key, options)) return;
     let buffer = this.combatBuffers.get(key);
     if (!buffer) {

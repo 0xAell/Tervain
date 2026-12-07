@@ -12,7 +12,8 @@ internal sealed partial class SoloJourney
         "gather" => "Gathering " + SoloCatalog.DescribeItem(terrain.Get(order.Hex).Resource).Name.ToLowerInvariant(),
         "craft" => Recipe(order.Id).Name,
         "build" => "Building " + Plan(projects[order.Hex].Kind).Name.ToLowerInvariant(),
-        "rest" => "Resting",
+        "rest" or "caravan-rest" => "Resting",
+        "caravan-fish" => "Fishing from the stern",
         "fish" => "Waiting for the line",
         "grade" => order.Id switch { "raise" => "Raising the ground", "lower" => "Removing soil", _ => "Leveling the ground" },
         _ => order.Kind,
@@ -80,6 +81,7 @@ internal sealed partial class SoloJourney
         return order.Kind switch
         {
             "use" => Use(order.Hex),
+            "caravan-enter" or "caravan-inspect" or "discover" => StartVoyageOrder(order),
             "board" or "recover-boat" => VesselAction(order.Kind, order.Hex.X, order.Hex.Z, order.Id),
             "gather" => Gather(order),
             "craft" => Craft(order),
@@ -99,6 +101,12 @@ internal sealed partial class SoloJourney
         {
             station = new(site.Kind, site.Name, hex.X, hex.Z);
             if (site.Kind == "stash") EnsureStore(hex);
+            if (site.Kind is "landing" or "waymark") return StartVoyageOrder(new("discover", hex, null));
+            if (ResidentFor(site) is { } resident)
+            {
+                if (resident == "wren") crew.Discover("stranded-surveyor");
+                return crew.Talk(resident, CrewAccess());
+            }
             return "";
         }
         if (projects.TryGetValue(hex, out var project))
@@ -152,7 +160,8 @@ internal sealed partial class SoloJourney
     {
         var recipe = Recipe(order.Id);
         if (recipe == null) return "Choose a recipe.";
-        if (recipe.Station != "hand" && StationKind(order.Hex) != recipe.Station)
+        bool galley = recipe.Station == "galley";
+        if (galley ? !AtFixture("galley") : recipe.Station != "hand" && StationKind(order.Hex) != recipe.Station)
             return "Use the station named in the recipe.";
         if (Level(recipe.Skill) < recipe.Level) return $"Requires {SoloCatalog.SkillName(recipe.Skill)} level {recipe.Level}.";
         if (stamina < 3) return "Rest or eat before doing more work.";
@@ -162,16 +171,16 @@ internal sealed partial class SoloJourney
             int count = Math.Clamp(order.Amount, 1, recipe.MaxBatch);
             if (recipe.Inputs.Any(input => pack.Count(input.Item) < input.Count * count)) return "You do not have the materials for that batch.";
             foreach (var input in recipe.Inputs) pack.Remove(input.Item, input.Count * count);
-            batch = new(recipe.Id, order.Hex.X, order.Hex.Z, count, 0);
+            batch = galley ? new(recipe.Id, 0, 0, count, 0) : new(recipe.Id, order.Hex.X, order.Hex.Z, count, 0);
         }
-        else if (batch.Id != recipe.Id || recipe.Station != "hand" && (batch.Q != order.Hex.X || batch.R != order.Hex.Z))
+        else if (batch.Id != recipe.Id || recipe.Station != "hand" && !galley && (batch.Q != order.Hex.X || batch.R != order.Hex.Z))
             return "Finish or cancel your reserved batch first.";
 
         var craft = new ProgressiveCraft(batch.Count, batch.Progress);
         if (craft.Refundable(recipe.Strokes) == 0 && craft.Required(recipe.Strokes) <= craft.Progress + 1 &&
             pack.RoomFor(recipe.Output.Item) < recipe.Output.Count) return "Free enough pack space for the finished item.";
         string name = Starter(order.Hex)?.Name ?? (recipe.Station == "hand" ? null : Plan(recipe.Station)?.Name);
-        station = recipe.Station == "hand" ? null : new(recipe.Station, name, order.Hex.X, order.Hex.Z);
+        if (!galley) station = recipe.Station == "hand" ? null : new(recipe.Station, name, order.Hex.X, order.Hex.Z);
         work.Start(order, clock, recipe.Seconds);
         return "";
     }
@@ -275,7 +284,9 @@ internal sealed partial class SoloJourney
 
     void Finish(ActionOrder order)
     {
-        if (!Nearby(order.Hex)) return;
+        if (FinishVoyageWork(order)) return;
+        bool galley = order.Kind == "craft" && Recipe(order.Id)?.Station == "galley";
+        if (galley ? !AtFixture("galley") : !Nearby(order.Hex)) return;
         if (order.Kind == "gather")
         {
             int item = terrain.Get(order.Hex).Resource;
@@ -373,7 +384,7 @@ internal sealed partial class SoloJourney
                 deposits.TryAdd(hex, deposit with { RecoverAt = Math.Min(clock + 105, deposit.RecoverAt) });
         }
         if (data.Batch is { Count: >= 1 and <= 10 } saved && Recipe(saved.Id) is { } recipe &&
-            ValidCoordinates(saved.Q, saved.R) && (recipe.Station == "hand" || StationKind(new(saved.Q, saved.R)) == recipe.Station) &&
+            ValidCoordinates(saved.Q, saved.R) && (recipe.Station is "hand" or "galley" || StationKind(new(saved.Q, saved.R)) == recipe.Station) &&
             saved.Count <= recipe.MaxBatch && saved.Progress >= 0 && saved.Progress < recipe.Strokes * saved.Count) batch = saved;
     }
 }

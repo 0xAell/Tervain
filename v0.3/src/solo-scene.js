@@ -3,7 +3,8 @@ import { Models } from './models.js';
 import { GatherTool } from './gather-tool.js';
 import { makeTargetMark } from './target-mark.js';
 import { makeReedPunt, puntWakeGLSL, puntWaterLevel } from './solo-boat-scene.js';
-import { marketClerkFallback, releaseSceneObject, sceneryTemplates, structureModel, syncMarketCounter } from './solo-scene-assets.js';
+import { caravanWakeGLSL, makeCaravanScene } from './solo-caravan-scene.js';
+import { marketClerkFallback, releaseSceneObject, sceneryTemplates, structureModel, syncMarketCounter, villageRoleFallback } from './solo-scene-assets.js';
 
 const span = 16, radius = .56, spacing = Math.sqrt(3) * radius, row = .84;
 const turn = 2 * Math.PI;
@@ -20,6 +21,7 @@ const hexX = (q, r) => (q + .5 * r) * spacing;
 const hexZ = r => r * row;
 const key = (q, r) => q + ',' + r;
 const sky = '#bbd3d4';
+const villageRoles = new Set(['cartwright','hearthkeeper','scout','surveyor']);
 const terrainColors = ['#4d7376', '#a5a589', '#91a77a', '#718e75', '#a1a396', '#b3a480', '#a6a17e']
   .map(color => new T.Color(color));
 const earth = new T.Color('#b4a17a');
@@ -28,6 +30,9 @@ const tint = new T.Color();
 const idleEmbers = new T.Color('#4f3526'), workingEmbers = new T.Color('#e7984f');
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 const waterSurface = puntWaterLevel;
+const commonsRoad = (x,z) =>
+  (x >= -13 && x < 34 && Math.abs(z-.55*Math.sin(x*.19)) < .49) ||
+  (z > -8 && z < 9 && Math.abs(x+.19*z) < .46);
 const duskSky = new T.Color('#718494'), daySky = new T.Color(sky);
 const waterPlane = new T.Plane(new T.Vector3(0, 1, 0), -waterSurface);
 
@@ -61,6 +66,21 @@ function groundMaterial() {
         float tuft = sin(worldGround.x*12.7+seed*2.) * cos(worldGround.z*17.5);
         float filtered = 1. - smoothstep(.19, .64, fwidth(worldGround.x * 12.7));
         diffuseColor.rgb *= 1. + seed*.022 + filtered*tuft*.032 - border*.23;
+        // Use the same two graded corridors as SoloTerrain.OnRoad.
+        vec2 road = worldGround.xz;
+        float east = abs(road.y-.55*sin(road.x*.19));
+        float north = abs(road.x+.19*road.y);
+        float eastReach = smoothstep(-13.,-12.2,road.x)*(1.-smoothstep(33.1,34.,road.x));
+        float northReach = smoothstep(-8.,-7.25,road.y)*(1.-smoothstep(8.25,9.,road.y));
+        float shoulder = .045*seed;
+        float nearestEdge = min(east-.03+(1.-eastReach),north+(1.-northReach));
+        float corridor = max(eastReach*(1.-smoothstep(.34,.49,east+shoulder)),
+          northReach*(1.-smoothstep(.32,.46,north+shoulder)));
+        float wheelRuts = 1.-smoothstep(.022,.089+fwidth(nearestEdge),abs(nearestEdge-.231));
+        float roadGrit = sin(road.x*27.1+sin(road.y*18.8))*cos(road.y*31.2);
+        float roadDetail = 1.-smoothstep(.18,1.15,length(fwidth(road))*25.);
+        vec3 dryRoad = vec3(.379,.283,.176)*(1.+.041*seed+.075*roadDetail*roadGrit-.078*wheelRuts);
+        diffuseColor.rgb = mix(diffuseColor.rgb,dryRoad,corridor*.86);
         if (lane.y > 0.) {
           vec2 p = worldGround.xz;
           float scuff = sin(p.x*8.37 + p.y*3.24 + sin(p.y*6.2)*.92) * sin(p.y*11.23 - p.x*1.82);
@@ -78,12 +98,12 @@ function groundMaterial() {
   return material;
 }
 
-function streamMaterial(puntWake) {
+function streamMaterial(puntWake,caravanWake) {
   return new T.ShaderMaterial({
     uniforms: {
       elapsed: { value: 0 }, shallow: { value: new T.Color('#77af9d') },
       deep: { value: new T.Color('#326474') }, shine: { value: new T.Color('#dceae0') },
-      horizon: { value: new T.Color(sky) }, puntWake,
+      horizon: { value: new T.Color(sky) }, puntWake, caravanWake,
     },
     vertexShader: `
       attribute float bed;
@@ -101,6 +121,7 @@ function streamMaterial(puntWake) {
       varying float depth;
       varying vec3 streamPoint;
       ${puntWakeGLSL}
+      ${caravanWakeGLSL}
       void main() {
         if (depth < .006) discard;
         vec2 p = streamPoint.xz;
@@ -116,7 +137,7 @@ function streamMaterial(puntWake) {
         vec3 color = mix(shallow,deep,smoothstep(.03,1.12,depth));
         color = mix(color,horizon,.32*fresnel);
         color *= 1. + (ribbon*.068+detail*.031+crossCurrent*.025)*filterWave;
-        color = mix(color,shine,shineBand+rim+soloPuntWake(p,elapsed));
+        color = mix(color,shine,shineBand+rim+soloPuntWake(p,elapsed)+soloCaravanWake(p,elapsed));
         color = mix(color,horizon,smoothstep(19.,64.,length(cameraRay))*.83);
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
@@ -178,9 +199,10 @@ export class SoloScene {
     this.scene.add(this.sun, this.sun.target);
     this.camera = new T.PerspectiveCamera(44, 1, .1, 97);
     this.land = groundMaterial();
+    this.caravan = makeCaravanScene(this.scene);
     this.punt = makeReedPunt();
     this.scene.add(this.punt.root);
-    this.water = streamMaterial(this.punt.wakeUniform);
+    this.water = streamMaterial(this.punt.wakeUniform,this.caravan.wakeUniform);
     this.contact = makeContact();
     this.templates = sceneryTemplates();
     this.world = new T.Group();
@@ -199,6 +221,7 @@ export class SoloScene {
     this.point = new T.Vector3();
     this.target = new T.Vector3();
     this.goal = new T.Vector3();
+    this.caravanAnchor = new T.Vector3();
     this.previous = new T.Vector3();
     this.velocity = new T.Vector3();
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -281,6 +304,7 @@ export class SoloScene {
     this.hover = this.selected = this.placement = null;
     this.firstFrame = true;
     this.lastRevision = null;
+    this.caravan.sync(null,0);
     this.punt.sync(null,0);
     this.punt.hull.userData.target = null;
     for (const wake of this.wakePool) wake.started = -10;
@@ -327,7 +351,7 @@ export class SoloScene {
   propSlot(cell, sample) {
     if (cell.resource === 1 && cell.biome !== 3 && sample > .57) return 7;
     if (cell.resource !== 0) return cell.resource;
-    if (cell.biome >= 2 && sample < .20) return sample < .085 ? 8 : 9;
+    if (cell.biome >= 2 && sample < .20 && !commonsRoad(cell.x,cell.z)) return sample < .085 ? 8 : 9;
     return 0;
   }
 
@@ -557,6 +581,13 @@ export class SoloScene {
 
   placePerson(group, kind) {
     if (group.userData.body) releaseSceneObject(group.userData.body);
+    if (villageRoles.has(kind)) {
+      const actor = villageRoleFallback(kind);
+      actor.rotation.y = -.38;
+      group.add(actor);
+      group.userData.body = actor;
+      return;
+    }
     const merchant = kind === 'market';
     const converted = merchant && this.models.templates.has('campaign-ila');
     const actor = merchant && !converted ? marketClerkFallback() :
@@ -585,11 +616,15 @@ export class SoloScene {
       if (!entry || entry.cache !== cache) {
         if (entry) releaseSceneObject(entry.group);
         const cell = this.getCell(q,r);
-        const group = kind === 'stakekeeper' ? new T.Group() : structureModel(kind,stage,progress,plant);
+        const person = kind === 'stakekeeper' || villageRoles.has(kind);
+        const group = person ? new T.Group() : structureModel(kind,stage,progress,plant,item.id);
         group.position.set(cell.x,cell.height,cell.z);
-        group.rotation.y = kind === 'claim' ? .02 : -.18+seedAt(q,r)*.20;
+        const landing = kind === 'landing' ? state.voyage?.landings?.find(stop => stop.id === item.id) : null;
+        if (landing) {
+          group.rotation.y = Math.atan2(hexX(landing.waterQ,landing.waterR)-cell.x,hexZ(landing.waterR)-cell.z);
+        } else group.rotation.y = kind === 'claim' ? .02 : -.18+seedAt(q,r)*.20;
         group.userData.target = {q,r};
-        if (kind === 'stakekeeper' || kind === 'market') this.placePerson(group,kind);
+        if (person || kind === 'market') this.placePerson(group,kind);
         this.scene.add(group);
         entry = {group,kind,cache};
         this.structures.set(id,entry);
@@ -682,7 +717,8 @@ export class SoloScene {
 
   updateMarks(state, player) {
     const mark = (ring, target) => {
-      if (!target || !Number.isInteger(target.q) || !Number.isInteger(target.r)) return ring.set(null);
+      if (!target || target.kind === 'deck' || target.kind === 'caravan-fixture' ||
+        !Number.isInteger(target.q) || !Number.isInteger(target.r)) return ring.set(null);
       const cell = this.getCell(target.q,target.r);
       ring.set(cell.biome===7 ? null : { x:cell.x,z:cell.z,radius:radius*.92,floor:waterSurface });
     };
@@ -691,8 +727,9 @@ export class SoloScene {
     mark(this.buildMark,this.placement?.valid ? this.placement : null);
     mark(this.denialMark,this.placement && !this.placement.valid ? this.placement : null);
     this.land.userData.grid.value = this.placement || this.grid ? .49 : .20;
-    const route = state.route ?? [];
-    const routeKey = route.join(',');
+    const caravan = state.caravan?.aboard ? state.caravan : null;
+    const route = (caravan ? caravan.route : state.route) ?? [];
+    const routeKey = (caravan?.mode ?? 'walk')+'/'+route.join(',');
     this.route.visible = route.length > 0;
     if (routeKey === this.lastRoute) return;
     this.lastRoute = routeKey;
@@ -749,6 +786,18 @@ export class SoloScene {
     return this.projectPoint(x,y+lift,z);
   }
 
+  projectCaravan(lift=.8) {
+    if (!this.caravan.root.visible) return null;
+    const {x,y,z} = this.caravan.exteriorPosition(lift,this.caravanAnchor);
+    return this.projectPoint(x,y,z);
+  }
+
+  projectCaravanDeck(deckX,deckZ,lift=.008) {
+    if (!this.caravan.root.visible) return null;
+    const {x,y,z} = this.caravan.deckPosition(deckX,deckZ,lift,this.caravanAnchor);
+    return this.projectPoint(x,y,z);
+  }
+
   pick(clientX,clientY) {
     const rect = this.canvas.getBoundingClientRect();
     if (!rect.width || !rect.height || clientX<rect.left || clientX>rect.right || clientY<rect.top || clientY>rect.bottom)
@@ -768,8 +817,10 @@ export class SoloScene {
       });
     }
     if (this.punt.root.visible) objects.push(this.punt.hull);
-    const hit = this.ray.intersectObjects(objects,false)[0];
+    const caravanMeshes = this.caravan.pickables();
+    const hit = this.ray.intersectObjects([...objects,...caravanMeshes],false)[0];
     if (!hit) return null;
+    if (caravanMeshes.includes(hit.object)) return this.caravan.describeIntersection(hit);
     const target = hit.object.userData.targets?.[hit.instanceId] ?? hit.object.userData.target;
     if (hit.object === this.punt.hull && target) return {q:target.q,r:target.r,kind:'boat'};
     if (target) return {q:target.q,r:target.r};
@@ -791,41 +842,53 @@ export class SoloScene {
     this.water.uniforms.elapsed.value = this.reduced.matches ? 0 : this.elapsed;
     this.resize();
     this.setTrails(state.placements ?? []);
-    this.updateChunks(q,r,state.terrainRevision ?? state.worldRevision ?? 0);
+    const caravan = state.caravan;
+    const inCabin = !!(caravan?.exists && caravan.aboard);
+    this.updateChunks(inCabin ? caravan.q : q,inCabin ? caravan.r : r,state.terrainRevision ?? state.worldRevision ?? 0);
     this.updateStructures(state,dt);
+    this.caravan.sync(caravan,dt,{voyage:state.voyage,crew:state.crew,heightAt:(px,pz)=>this.heightAt(px,pz),
+      reducedMotion:this.reduced.matches,snap:this.firstFrame,terrainRevision:state.terrainRevision,
+      focus:Number.isInteger(this.hover?.deckX) ? this.hover : this.selected});
     const boat = state.boat;
     this.punt.sync(boat,dt,{reducedMotion:this.reduced.matches,snap:this.firstFrame});
     this.punt.hull.userData.target = this.punt.root.visible ? {q:boat.q,r:boat.r} : null;
     const aboard = this.punt.root.visible && boat.aboard;
-    this.updateEffects(state,player,!aboard && y<-.026);
-    this.updateMarks(state,{x,y,z});
+    this.updateEffects(state,player,!inCabin && !aboard && y<-.026);
+    this.updateMarks(state,inCabin ? this.caravan.root.position : {x,y,z});
 
-    const heading = aboard ? this.punt.root.rotation.y : facing;
+    const heading = inCabin ? this.caravan.facing : aboard ? this.punt.root.rotation.y : facing;
     const angular = heading-this.hero.rotation.y;
     this.hero.rotation.y += Math.atan2(Math.sin(angular),Math.cos(angular))*(this.firstFrame?1:ease(17,dt));
-    if (aboard) this.punt.deckPosition(this.hero.position);
+    if (inCabin) this.caravan.travelerPosition(this.hero.position);
+    else if (aboard) this.punt.deckPosition(this.hero.position);
     else this.hero.position.set(x,y,z);
-    const pose = aboard ? 'idle' : state.work && speed<.13 ? 'work' :
-      speed>3.38 && y>=-.026 ? 'run' : speed>.13 ? 'walk' : 'idle';
+    const walking = inCabin ? this.caravan.walking : speed;
+    const pose = inCabin ? (walking>.13 ? 'walk' : 'idle') : aboard ? 'idle' :
+      state.work && speed<.13 ? 'work' : speed>3.38 && y>=-.026 ? 'run' : speed>.13 ? 'walk' : 'idle';
     if (this.tool) {
       const work = state.work;
       const resource = work?.kind === 'gather' ? Math.abs(this.getCell(work.q,work.r).resource) : 0;
       const held = resource === 1 ? 1 : resource === 2 || resource === 4 || resource === 5 ? 2 :
         resource === 3 || work?.kind === 'harvest' ? 3 : 0;
-      this.tool.show(aboard ? 0 : held);
+      this.tool.show(inCabin || aboard ? 0 : held);
     }
-    this.hero.userData.animate?.(pose,dt,state.work?.progress,Math.max(.52,Math.min(1.4,speed/2.65)));
+    this.hero.userData.animate?.(pose,dt,state.work?.progress,Math.max(.52,Math.min(1.4,walking/2.65)));
     this.footShade.position.set(x,y+.024,z);
-    this.footShade.visible = !aboard && y>=-.026;
+    this.footShade.visible = !inCabin && !aboard && y>=-.026;
     const blend = this.firstFrame ? 1 : ease(11,dt);
     this.cameraBearing += (this.bearing-this.cameraBearing)*blend;
-    const pitch = Math.max(this.pitch,.78+T.MathUtils.smoothstep(this.distance,17,31)*.45);
+    const pitch = Math.max(this.pitch,inCabin ? .90 : .78+T.MathUtils.smoothstep(this.distance,17,31)*.45);
     this.cameraPitch += (pitch-this.cameraPitch)*blend;
     const narrow = 1-T.MathUtils.smoothstep(this.camera.aspect,.52,1.06);
-    this.cameraDistance += (this.distance*(1+narrow*.19)-this.cameraDistance)*blend;
-    const lead = this.reduced.matches ? 0 : Math.min(.48,speed*.103);
-    const surface = aboard ? waterSurface : y;
-    this.goal.set(x+Math.sin(heading)*lead,Math.max(surface,-.10)+.70,z+Math.cos(heading)*lead);
+    const desiredDistance = this.distance*(inCabin ? .73 : 1)*(1+narrow*(inCabin ? .38 : .19));
+    this.cameraDistance += (desiredDistance-this.cameraDistance)*blend;
+    const lead = this.reduced.matches || inCabin ? 0 : Math.min(.48,speed*.103);
+    const surface = inCabin ? this.caravan.root.position.y : aboard ? waterSurface : y;
+    if (inCabin) {
+      this.caravan.deckPosition(0,0,.28,this.goal);
+      this.goal.x += .23*(this.hero.position.x-this.goal.x);
+      this.goal.z += .23*(this.hero.position.z-this.goal.z);
+    } else this.goal.set(x+Math.sin(heading)*lead,Math.max(surface,-.10)+.70,z+Math.cos(heading)*lead);
     followAxis(this.target,this.velocity,this.previous,this.goal,this.firstFrame?0:dt);
     const groundRadius = this.cameraDistance*Math.cos(this.cameraPitch);
     this.camera.position.set(this.target.x+Math.sin(this.cameraBearing)*groundRadius,
@@ -839,8 +902,10 @@ export class SoloScene {
     this.scene.background.copy(duskSky).lerp(daySky,day);
     this.scene.fog.color.copy(this.scene.background);
     this.water.uniforms.horizon.value.copy(this.scene.background);
-    this.sun.target.position.set(x,surface,z);
-    this.sun.position.set(x-7.5,surface+13,z+5.3);
+    const lightX = inCabin ? this.caravan.root.position.x : x;
+    const lightZ = inCabin ? this.caravan.root.position.z : z;
+    this.sun.target.position.set(lightX,surface,lightZ);
+    this.sun.position.set(lightX-7.5,surface+13,lightZ+5.3);
     this.firstFrame = false;
     this.renderer.render(this.scene,this.camera);
   }

@@ -105,3 +105,37 @@ button:disabled { opacity: .56; cursor: default; }
   .solo-keys { visibility: hidden; }
   .solo-feedback { left: auto; right: 7px; transform: none; max-width: 43vw; }
 }
+
+.solo-dialogue {
+  margin: .1rem 0 .85rem;
+  padding: .75rem 1rem;
+  border-inline-start: 2px solid #bca068;
+  background: #0d1f1b70;
+  color: #f3e7cc;
+  font: 1.04rem/1.5 Georgia, serif;
+}
+.solo-choice {
+  display: grid;
+  gap: .25rem;
+  margin-block: .38rem;
+}
+.solo-choice button { text-align: start; min-height: 2.25rem; padding-inline: .65rem; }
+.solo-choice small { padding-inline: .65rem; color: #d3d9c5; line-height: 1.35; }
+.solo-choice button[data-choice="check"] { border-inline-start: 2px solid #90c7c4; }
+.solo-choice button[data-choice="hire"] { border-inline-start: 2px solid #e6bf76; }
+.solo-roll { padding: .35rem .6rem; background: #101e1a; border-radius: .25rem; }
+.solo-roll.succeeded { color: #aee0ba; }
+.solo-roll.failed { color: #ffc0aa; }
+.solo-refit { color: #e4ca92; }
+@media (max-width: 650px) {
+  #solo-hud:has(#solo-drawer:not([hidden])) .solo-guide { display: none; }
+}
+@media (max-width: 375px) {
+  .solo-nav button { min-width: 27px; }
+  .solo-nav button span { display: none; }
+  .solo-brand { min-width: 0; flex: 0 1 auto; }
+  .solo-brand small { max-width: 94px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (pointer: coarse) {
+  #solo-target kbd { display: none; }
+}

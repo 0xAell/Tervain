@@ -2,7 +2,9 @@
 
 # TERVAIN
 
-[**Play the single-player settlement sandbox**](https://0xaell.github.io/Tervain/v0.3/solo.html)
+[**Play Rillbank Commons**](https://0xaell.github.io/Tervain/v0.3/solo.html) · [Latest browser preview](https://0xaell.github.io/tervain-preview/solo/)
+
+Start in Rillbank, work the commons, and build a wagon home. Hire a crew, explore the riverlands, and refit your caravan as a ship with the same cabin and cargo.
 
 **A grounded, single-player 3D high-fantasy RPG with a living town simulation, strict 5e tactical hex combat, and a C# WebAssembly + Three.js engine.**
 
@@ -11,7 +13,7 @@
 [![Combat](https://img.shields.io/badge/Combat-Strict%205e%20Hex-8957e5?style=for-the-badge)](v0.3/README.md)
 [![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial-444?style=for-the-badge)](LICENSE)
 
-[**▶ Play in Browser (No Install)**](https://0xaell.github.io/Tervain/v0.3/) · [Architecture & 0.3 Docs](v0.3/README.md) · [Unreal Engine Port Seed](docs/unreal/README.md) · [Documentation Index](docs/README.md)
+[Play Bellwether Vale](https://0xaell.github.io/Tervain/v0.3/) · [Architecture & 0.3 Docs](v0.3/README.md) · [Unreal Engine Port Seed](docs/unreal/README.md) · [Documentation Index](docs/README.md)
 
 <br />
 
