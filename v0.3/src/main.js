@@ -17,7 +17,7 @@ import { createEnemyAssessment } from './enemy-assessment.js';
 import { createDialoguePanel } from './dialogue-panel.js';
 import { createGuidance } from './guidance.js';
 import { showTownJournal, trackedObjective } from './town-journal.js';
-import { createMarketPanel, marketTime } from './market-panel.js';
+import { createMarketPanel, marketArrivalHint, marketTime } from './market-panel.js';
 import { livingCaptionMs, livingExchangeLine, livingLine } from './living-voices.js';
 import { villagerReply, neighborExchange } from './living-dialogue.js';
 import { createLivingBubbles } from './living-bubbles.js';
@@ -747,19 +747,21 @@ function targetInfo(hit) {
       detail: `Stall closed · Opens ${nextDay ? 'tomorrow ' : 'at '}${marketTime(life.opensAt)}`,
       tone: 'record', icon: 'inspect' };
   }
-  if (life?.marketOpen && life.tradeRestriction && (hit?.site === 34 || hit?.livingId === 'trader')) {
+  const traderServing = life?.marketOpen && life.vendorAtCounter;
+  const marketTarget = hit?.site === 34 || (hit?.livingId === 'trader' && traderServing);
+  if (marketTarget && life?.marketOpen && life.tradeRestriction) {
     return { name: 'Westbank market', action: 'Browse the stall',
       detail: `${life.tradeRestriction} See the Westbank notice board.`, tone: 'record', icon: 'inspect' };
   }
   if (hit?.site === 34 && life?.marketOpen && !life.vendorAtCounter) {
     return { name: 'Westbank market', action: 'Browse the stall',
-      detail: 'Nella is on her way to the counter.', tone: 'record', icon: 'inspect' };
+      detail: marketArrivalHint, tone: 'record', icon: 'inspect' };
   }
   if (hit?.livingId) {
     const entry = view.livingCast.people.get(hit.livingId);
     if (!entry?.group.visible) return null;
     const actor = entry.actor;
-    if (actor.id === 'trader' && life?.marketOpen && life.vendorAtCounter) {
+    if (actor.id === 'trader' && traderServing) {
       return { name: actor.name, detail: `${actor.role} · ${actor.activity}`, action: 'Trade', tone: 'storage', icon: 'inventory' };
     }
     if (actor.id === 'wayfarer' && actor.condition === 'Hungry' &&

@@ -1,5 +1,7 @@
 import './market-panel.css';
 
+export const marketArrivalHint = 'Trade begins when Nella reaches the counter. Keep the lane clear for her.';
+
 export function marketTime(minutes) {
   const hour = Math.floor(minutes / 60);
   const minute = minutes % 60;
@@ -48,7 +50,7 @@ export function createMarketPanel(host, { barter, wait, trackRecord, onClose }) 
     const balance = `In your pack · ${timber} timber`;
     if (wallet.textContent !== balance) wallet.textContent = balance;
     const waitingForVendor = town.marketOpen && !town.vendorAtCounter;
-    const notice = town.tradeRestriction || (waitingForVendor ? 'Nella is on her way to the counter.' : '');
+    const notice = town.tradeRestriction || (waitingForVendor ? marketArrivalHint : '');
     if (restriction.textContent !== notice) restriction.textContent = notice;
     restriction.hidden = !notice;
     record.hidden = !town.tradeRestriction;
