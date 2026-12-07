@@ -159,7 +159,9 @@ export class Soundscape {
       this.shore = ctx.createGain();
       this.shore.gain.value = 0.65;
       this.ambience = ctx.createGain();
-      this.shore.connect(this.ambience).connect(this.waterGain);
+      const riverLevel = ctx.createGain();
+      riverLevel.gain.value = .76;
+      this.shore.connect(this.ambience).connect(riverLevel).connect(this.waterGain);
       this.dialogue = ctx.createGain();
       this.dialogue.gain.value = 0.46;
       this.dialogue.connect(this.master);
@@ -188,16 +190,6 @@ export class Soundscape {
         return [material, direct];
       }));
       this.music = new ValeMusic(ctx, this.master);
-      this.loops = ['audio/ferry-current.m4a', 'audio/water.mp3'].map((url, i) => {
-        const media = new Audio();
-        media.preload = 'none';
-        media.loop = true;
-        media.src = new URL(url, document.baseURI).href;
-        const level = ctx.createGain();
-        level.gain.value = i ? 0.24 : 0.76;
-        ctx.createMediaElementSource(media).connect(level).connect(this.shore);
-        return media;
-      });
       this.splashBuffer = waterImpact(ctx);
       this.wadeBuffers = new Map(
         Object.entries(wadeProfiles).map(([kind, profile]) => [
@@ -209,6 +201,40 @@ export class Soundscape {
     this.playing = true;
     this.updateFocusMix();
     this.sync();
+  }
+  resumeRiver() {
+    if (!this.playing || this.muted || this.riverSource) return;
+    if (!this.riverBuffer) {
+      if (!this.riverLoad) {
+        const url = new URL('audio/ferry-current.m4a', document.baseURI);
+        this.riverLoad = fetch(url).then(response => {
+          if (!response.ok) throw Error('River ambience unavailable');
+          return response.arrayBuffer();
+        }).then(bytes => this.ctx.decodeAudioData(bytes)).then(buffer => {
+          this.riverBuffer = buffer;
+          this.resumeRiver();
+        }).catch(() => {}).finally(() => { this.riverLoad = null; });
+      }
+      return;
+    }
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.riverBuffer;
+    source.loop = true;
+    // The source is rendered as a 24-second cycle. Exclude any AAC padding.
+    source.loopEnd = Math.min(24, source.buffer.duration);
+    source.connect(this.shore);
+    this.riverStartedAt = this.ctx.currentTime;
+    source.start(this.riverStartedAt, this.riverOffset ?? 0);
+    this.riverSource = source;
+  }
+  pauseRiver() {
+    const source = this.riverSource;
+    if (!source) return;
+    const elapsed = this.ctx.currentTime - this.riverStartedAt;
+    this.riverOffset = ((this.riverOffset ?? 0) + elapsed) % source.loopEnd;
+    source.stop();
+    source.disconnect();
+    this.riverSource = null;
   }
   setExteriorAcoustics(distance, sheltered) {
     if (!this.ctx) return;
@@ -237,7 +263,7 @@ export class Soundscape {
     );
     if (audible) {
       void this.ctx.resume().catch(() => {});
-      for (const m of this.loops) void m.play().catch(() => {});
+      this.resumeRiver();
       this.warmEffects(recordingPriority);
       if (!this.openingVoicesWarmed) {
         this.openingVoicesWarmed = true;
@@ -251,7 +277,7 @@ export class Soundscape {
       this.oneShots.clear();
       this.stopVoice();
       this.fadeTimer = setTimeout(() => {
-        if (!this.playing || this.muted) for (const m of this.loops) m.pause();
+        if (!this.playing || this.muted) this.pauseRiver();
       }, 120);
     }
   }

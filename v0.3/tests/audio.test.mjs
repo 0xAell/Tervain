@@ -318,3 +318,36 @@ test('quick shoreline contacts blend and leave room for the first dry footfall',
   assert.equal(hits[3].gain, 1);
   assert.equal(hits[4].gain, hits[0].gain);
 });
+
+test('river ambience uses one sample-aligned loop and resumes its place after muting', async () => {
+  const { Soundscape } = await import('../src/sound.js');
+  const starts = [];
+  let stops = 0;
+  const ctx = {
+    currentTime: 10,
+    createBufferSource: () => ({
+      connect() {},
+      start: (time, offset) => starts.push([time, offset]),
+      stop: () => { stops++; },
+      disconnect() {},
+    }),
+  };
+  const audio = Object.assign(Object.create(Soundscape.prototype), {
+    ctx, riverBuffer: { duration: 24.04 }, playing: true, muted: true,
+  });
+  audio.resumeRiver();
+  assert.equal(starts.length, 0);
+  audio.muted = false;
+  audio.resumeRiver();
+  audio.resumeRiver();
+  assert.deepEqual(starts, [[10, 0]]);
+  assert.equal(audio.riverSource.loop, true);
+  assert.equal(audio.riverSource.loopEnd, 24);
+  ctx.currentTime = 37;
+  audio.pauseRiver();
+  audio.pauseRiver();
+  assert.equal(stops, 1);
+  ctx.currentTime = 40;
+  audio.resumeRiver();
+  assert.deepEqual(starts, [[10, 0], [40, 3]]);
+});
