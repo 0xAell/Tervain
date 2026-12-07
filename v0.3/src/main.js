@@ -109,7 +109,7 @@ const noticeCues = {
   wood: ['gather', 'timber'], rush: ['gather', 'reeds'], herb: ['gather', 'reeds'],
   stone: ['gather', 'stone'], copper: ['gather', 'ore'], 'tree-fall': ['gather', 'timber'],
   'stump-pull': ['gather', 'timber'], craft: ['craft', 'craft'], build: ['build', 'build'],
-  place: ['build', 'build'], store: ['storage', 'inventory'], loot: ['storage', 'loot'], rest: ['recovery', 'hit-points'],
+  place: ['build', 'build'], store: ['storage', 'inventory'], loot: ['storage', 'inventory'], rest: ['recovery', 'hit-points'],
   hint: ['insight', 'inspect'], fate: ['record', 'camp'], recover: ['recovery', 'hit-points'],
 };
 function showStatus(text, duration = 0, type) {
@@ -770,7 +770,7 @@ function targetInfo(hit) {
     const loot = view.loot.get(hit.lootId);
     if (!loot) return null;
     return { name: loot.name, detail: lootDescription(loot),
-      action: 'Loot', disabled: loot.takeable === 0, tone: 'storage', icon: 'loot', previewDetails: true };
+      action: 'Loot', disabled: loot.takeable === 0, tone: 'storage', icon: 'inventory', previewDetails: true };
   }
   if (hit?.roomAction) {
     if (state.room < 0) return null;

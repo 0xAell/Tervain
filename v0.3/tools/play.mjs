@@ -339,7 +339,7 @@ async function checkMarketRestitution() {
       await page.locator('#objective').click();
     };
     const stall = page.getByRole('dialog', { name: 'Westbank market' });
-    const bread = stall.getByRole('button', { name: /Trade for Oat loaves/ });
+    const bread = stall.locator('button[data-barter="bread"]');
     await page.waitForFunction(() => tervainQA.living?.tradeRestriction);
     const market = await findTarget(page, { site: 34 });
     assert.ok(market);
@@ -385,6 +385,7 @@ async function checkMarketRestitution() {
     await follow('Westbank market');
     await stall.waitFor({ timeout: routeTimeout });
     assert.equal(await restriction.isHidden(), true);
+    await page.waitForFunction(() => document.querySelector('button[data-barter="bread"]:enabled'), null, { timeout: routeTimeout });
     await bread.focus();
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => tervainQA.state.timber === 8 && tervainQA.world.inventory.some(row => row.id === 'bread'));
