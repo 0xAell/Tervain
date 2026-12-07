@@ -2155,10 +2155,12 @@ try {
   assert.match(await stall.locator('#market-wallet').textContent(), /9 timber/);
   const breadControl = await stall.getByRole('button', { name: /Trade for Oat loaves/ }).elementHandle();
   const beforeTrade = await market.evaluate(() => [tervainQA.living.fuel, tervainQA.living.goods.find(row => row.id === 'bread').stock]);
+  const contacts = await market.evaluate(() => tervainQA.worldAudio.marketContacts);
   await stall.getByRole('button', { name: /Trade for Oat loaves/ }).tap();
   await market.waitForFunction(([fuel, bread]) => tervainQA.state.health === 8 && tervainQA.living.fuel === fuel + 1 &&
     tervainQA.living.goods.find(row => row.id === 'bread').stock === bread - 1 &&
     tervainQA.world.inventory.some(row => row.id === 'bread' && row.count === 1), beforeTrade);
+  await market.waitForFunction(before => tervainQA.worldAudio.marketContacts > before, contacts, { timeout: routeTimeout });
   const footsteps = await market.evaluate(() => tervainQA.worldAudio.footsteps);
   await market.waitForFunction((count) => tervainQA.worldAudio.footsteps > count, footsteps, { timeout: routeTimeout });
   assert.match(await stall.locator('#market-wallet').textContent(), /8 timber/);

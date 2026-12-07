@@ -10,7 +10,7 @@ const sfxAliases = {
   defeat: 'opponent-down', roll: 'roll', swing: 'blade-swing', hit: 'blade-hit', hurt: 'blade-hit',
   warn: 'encounter-ready', recover: 'rest',
 };
-const startingRecordings = ['step-grass', 'step-earth', 'ui', 'pickup-wood', 'pickup-reed', 'encounter-ready'];
+const startingRecordings = ['step-grass', 'step-earth', 'ui', 'pickup-wood', 'pickup-reed', 'store', 'pickup-stone', 'encounter-ready'];
 const combatRecordings = [
   'blade-hit', 'blade-swing', 'cure-wounds', 'sacred-flame-hit', 'guiding-bolt-hit',
   'sacred-flame-miss', 'guiding-bolt-miss', 'grapple-hold', 'grapple-slip', 'escape-free',
@@ -126,6 +126,7 @@ export class Soundscape {
     this.localRustles = new Map();
     this.localCueTimes = new Map();
     this.localCues = 0;
+    this.marketContacts = 0;
     this.localFootsteps = 0;
     this.localVoiceStarts = 0;
     let muted = false;
@@ -468,7 +469,8 @@ export class Soundscape {
   }
   get worldAudio() {
     return { ...this.music?.state, cues: this.localCues, barks: this.localVoiceStarts,
-      sheltered: this.sheltered, shoreLevel: this.shoreLevel, footsteps: this.localFootsteps, focus: this.audioFocus };
+      sheltered: this.sheltered, shoreLevel: this.shoreLevel, footsteps: this.localFootsteps,
+      marketContacts: this.marketContacts, focus: this.audioFocus };
   }
   worldAudible(distance, range) {
     return this.ctx && this.playing && !this.muted && !this.sheltered && Number.isFinite(distance) && distance < range;
@@ -496,6 +498,7 @@ export class Soundscape {
       this.playSample(buffer, mix);
       this.localCues++;
       if (footstep) this.localFootsteps++;
+      if (kind === 'trade' || kind.startsWith('trade-')) this.marketContacts++;
       return true;
     };
     if (foley) {

@@ -385,17 +385,20 @@ function refreshLiving(force = false, fresh = false) {
     if (seenLivingEvents.has(key)) continue;
     seenLivingEvents.add(key);
     if (fresh || timeSkipped || life.hours - event.hour > .048) continue;
-    const transferTime = view.livingCast.moveWare(event, life, state, view.river.reduced.matches);
+    const marketTransfer = event.good && ['delivery', 'purchase', 'barter', 'gift'].includes(event.kind) && life.marketOpen;
+    const contact = marketTransfer ? (point) => {
+      if (state.room >= 0 || dialoguePanel.active || campaignPanel.active) return;
+      const cue = event.good === 'stone' ? 'trade-stone' : event.good === 'herbs' ? 'trade-herbs' : 'trade';
+      sound.playWorldCue(cue, { ...worldSoundAt(point), gain: .72 });
+    } : undefined;
+    const animated = view.livingCast.moveWare(event, life, state, view.river.reduced.matches, contact);
     const speaker = view.livingCast.people.get(['purchase', 'barter', 'gift'].includes(event.kind) ? 'trader' : event.actor);
     if (event.kind === 'assembly-freight' && speaker?.group.visible && state.room < 0)
       sound.playWorldCue('cart', { ...worldSoundAt(speaker.position), gain: .65 });
-    if (event.good && ['delivery', 'purchase', 'barter', 'gift'].includes(event.kind) && life.marketOpen && state.room < 0 &&
-        !dialoguePanel.active && !campaignPanel.active) {
+    if (marketTransfer && state.room < 0 && !dialoguePanel.active && !campaignPanel.active) {
       const location = { x: life.marketX, z: life.marketZ };
-      const cue = event.good === 'stone' ? 'trade-stone' : event.good === 'herbs' ? 'trade-herbs' : 'trade';
-      const mix = worldSoundAt(location);
-      sound.playWorldCue(cue, { ...mix, gain: .72, delay: transferTime ?? 0 });
-      const dist = mix.distance;
+      if (!animated) contact(location);
+      const dist = worldSoundAt(location).distance;
       if (speaker?.group.visible && dist < 9.5) {
         if (now >= heardLivingAt && livingLine(speaker.actor, event, '', life))
           sayLiving(speaker, now, false, event);

@@ -894,11 +894,13 @@ export class LivingCast {
       const transfer = this.transfers[i];
       transfer.age += dt;
       const phase = Math.min(1, transfer.age / transferSeconds);
-      transfer.path.getPointAt(phase, transfer.mesh.position);
+      if (phase === 1) transfer.mesh.position.copy(transfer.path.points.at(-1));
+      else transfer.path.getPointAt(phase, transfer.mesh.position);
       transfer.mesh.rotation.y += dt * 2.5;
       if (phase === 1) {
         this.finishTransfer(transfer);
         this.transfers.splice(i, 1);
+        transfer.onContact?.(transfer.mesh.position);
       }
     }
   }
@@ -920,7 +922,7 @@ export class LivingCast {
     return arrived.join(',');
   }
 
-  moveWare(event, market, player, reduced) {
+  moveWare(event, market, player, reduced, onContact) {
     if (reduced || this.transfers.length >= 4 || !Object.hasOwn(wareDisplays, event.good)) return;
     if (!['delivery', 'barter', 'purchase', 'theft', 'gift'].includes(event.kind)) return;
     const person = this.people.get(event.actor);
@@ -958,7 +960,7 @@ export class LivingCast {
       ? person.ware : null;
     if (receivedWare) receivedWare.visible = false;
     this.transfers.push({ mesh, path, age: 0, good: event.good, receivedWare,
-      deliveryQuantity: delivering ? event.quantity : 0 });
+      deliveryQuantity: delivering ? event.quantity : 0, onContact });
     return transferSeconds;
   }
 }

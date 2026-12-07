@@ -205,19 +205,26 @@ test('a market pickup shows a single loaf until the handoff lands or the scene r
   crowd.frame(1 / 60, player);
   const heldLoaf = crowd.people.get('wayfarer').ware;
   const pickup = { actor: 'wayfarer', kind: 'gift', good: 'bread' };
-  assert.ok(crowd.moveWare(pickup, market, player, false) > 0);
+  const contacts = [];
+  const onContact = point => contacts.push(point.clone());
+  assert.ok(crowd.moveWare(pickup, market, player, false, onContact) > 0);
   assert.equal(heldLoaf.visible, false);
   assert.equal(crowd.transfers.length, 1);
-  for (let frame = 0; frame < 40; frame++) crowd.frame(1 / 60, player);
+  const destination = crowd.transfers[0].path.points.at(-1);
+  for (let frame = 0; frame < 36; frame++) crowd.frame(1 / 60, player);
+  assert.equal(contacts.length, 0);
+  for (let frame = 0; frame < 4; frame++) crowd.frame(1 / 60, player);
+  assert.deepEqual(contacts, [destination]);
   assert.equal(crowd.transfers.length, 0);
   assert.equal(heldLoaf.visible, true);
 
-  crowd.moveWare(pickup, market, player, false);
+  crowd.moveWare(pickup, market, player, false, onContact);
   crowd.update({ ...market, hours: 14.4 });
   assert.equal(crowd.transfers.length, 0);
   assert.equal(heldLoaf.visible, true);
 
-  crowd.moveWare(pickup, market, player, true);
+  assert.deepEqual(contacts, [destination], 'reset cancels the sound contact with the visual handoff');
+  crowd.moveWare(pickup, market, player, true, onContact);
   assert.equal(heldLoaf.visible, true);
   assert.equal(crowd.transfers.length, 0);
 });
