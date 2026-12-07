@@ -1752,6 +1752,7 @@ export class ValeScene {
       this.interior.setSolarTime(hours);
       this.updateFocus();
       this.cameraPose(dt, playing, null);
+      this.interior.updateCutaway(this.camera.position, this.target, dt, this.river.reduced.matches);
       this.updateObjectiveMarker(s, playing, null);
       this.updateHiddenTraveler(s, dt, playing);
       this.renderer.render(this.interior.scene, this.camera);

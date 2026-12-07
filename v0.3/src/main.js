@@ -1901,6 +1901,7 @@ async function open() {
       get dustSteps() { return view.dustSteps; },
       get destination() { return view.destination; },
       get lighting() { return view.lighting.snapshot; },
+      get indoorWallOpacity() { return view.interior?.cutawayWalls.map(wall => wall.opacity) ?? []; },
       get indoorQuestMarker() {
         const { marker, interior } = view;
         return marker.visible && marker.parent === interior?.scene ? { x: marker.position.x, z: marker.position.z } : null;
