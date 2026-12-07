@@ -1061,9 +1061,14 @@ async function checkPaidCraftResume() {
     await page.addInitScript(() => localStorage.setItem('tervain:0.3:reed-crossing:1', JSON.stringify({
       Version: 9, X: -8, Z: -4.9, Hp: 12, Town: { Briefed: true },
       CraftJobs: [{ Recipe: 'rope', Count: 2, Progress: 1 }],
+      World: { Inventory: [{ Id: 'wood', Count: 1 }] },
     })));
     await page.goto(base.href);
     await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60000 });
+    await page.locator('#pause').click();
+    await page.locator('#journal').filter({ hasText: 'Resume rope work at the bench' }).waitFor();
+    assert.match(await page.locator('#journal-crossing-supplies').textContent(), /Timber 1\/1 · Braided rope 0\/1/);
+    await page.locator('#resume').click();
     await page.locator('#pack-toggle').click();
     await page.locator('#supplies-toggle').click();
     const rope = page.locator('[data-recipe="rope"]');

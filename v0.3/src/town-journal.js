@@ -147,6 +147,12 @@ export function showTownJournal(town, pin, track, read, actors, findPerson) {
     document.getElementById('journal-main-detail').textContent = town.objective.detail;
   }
 
+  const supplies = town?.objective?.crossingSupplies;
+  const crossing = document.getElementById('journal-crossing-supplies');
+  crossing.hidden = !supplies?.length;
+  crossing.textContent = crossing.hidden ? '' : 'Crossing supplies · ' +
+    supplies.map(({ name, inPack, required }) => `${name} ${inPack}/${required}`).join(' · ');
+
   const jobs = town?.jobs ?? [];
   const focused = document.activeElement?.dataset.trackJob;
   const renderJob = (job) => {

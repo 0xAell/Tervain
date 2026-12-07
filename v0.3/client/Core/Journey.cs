@@ -100,6 +100,7 @@ public sealed partial class Journey
         NoticeSite => "Read the Westbank notice",
         0 => "Gather stormfall timber",
         1 => "Cut rushes from the riverbank",
+        2 when FerryRopeJobExists => "Resume rope work at the bench",
         2 => "Braid a rope at the workbench",
         3 => "Repair the crossing",
         WagonSite => "Trade work for the carters’ rope",

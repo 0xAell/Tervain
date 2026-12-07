@@ -721,7 +721,7 @@ dialog .text {
 @media (max-width: 420px) {
   #target-action .action-icon { width: 1em; height: 1em; }
 }
-#journal-detail, #journal-main-detail { color: var(--vale-muted); }
+#journal-detail, #journal-main-detail, #journal-crossing-supplies { color: var(--vale-muted); }
 #journal-main-lead {
   border-inline-start: 2px solid var(--vale-glass-line);
   margin-block: .65rem;

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -7,7 +8,7 @@ namespace Tervain;
 public sealed record SavedOpeningTown(bool Briefed = false, bool DispatchRecovered = false,
     bool DispatchReturned = false, bool LandingLit = false, bool WagonFreed = false, bool WaystationReached = false);
 
-internal sealed record TownObjectiveView(int Site, string Title, string Detail);
+internal sealed record TownObjectiveView(int Site, string Title, string Detail, TownSupplyView[] CrossingSupplies = null);
 internal sealed record TownSupplyView(string Name, int InPack, int Required);
 internal sealed record TownJobView(string Id, string Title, string Detail, int Site, string Status,
     bool Expedition = false, TownSupplyView Supply = null);
@@ -126,6 +127,7 @@ public sealed partial class Journey
             NoticeSite => "The notice by the Westbank track explains why the grain cannot reach Rillford.",
             0 => "Recover the sound wood behind the cottage. Work the wagon if you want to earn a rope from the carters.",
             1 => "Follow the south bank to the rushes, or free the stalled wagon for a spare rope.",
+            2 when FerryRopeJobExists => "Return to the ferryman’s bench to pick up the rope work you already paid for.",
             2 => "Take the cut rushes to the ferryman’s bench and braid them into rope.",
             WagonSite => "Use two stone to chock the grain wagon. The carters’ spare rope can repair the span.",
             3 => "Bring the timber and rope to the broken crossing on the west bank.",
@@ -135,7 +137,8 @@ public sealed partial class Journey
             4 => "Ring the far-bank bell so the waiting teams know the road is safe.",
             WaystationSite => TownSiteDetail(WaystationSite),
             _ => site >= IntakeSite ? CampaignSiteDetail(site) : "The Assembly’s decision is recorded in the Waykeepers’ ledger.",
-        });
+        }, !Built && site != NoticeSite ?
+            [new("Timber", Math.Min(Timber, 1), 1), new("Braided rope", Rope ? 1 : 0, 1)] : null);
         TownJobView[] jobs =
         [
             new("lost-dispatch", "Watermarked dispatch", town.DispatchReturned ? "The recovered dispatch is on dry ground for the runner." :
