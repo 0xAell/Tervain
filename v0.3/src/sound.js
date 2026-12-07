@@ -292,7 +292,7 @@ export class Soundscape {
     const { ctx } = this;
     if (!ctx) return;
     const level = position && this.playing && !this.muted
-      ? .48 * Math.exp(-position.distance / 2.45) : 0;
+      ? .48 * (position.strength ?? 1) * Math.exp(-position.distance / 2.45) : 0;
     if (level > 0 && !this.hearth) {
       const source = ctx.createBufferSource();
       source.buffer = this.embers ??= hearthBuffer(ctx);

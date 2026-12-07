@@ -348,6 +348,18 @@ function worldSoundAt(point) {
   };
 }
 
+function nearestCampfireSound() {
+  let nearest = null;
+  const range = 5.5;
+  for (const fire of world?.placements ?? []) {
+    if (fire.project || fire.slot !== 'campfire') continue;
+    const position = worldSoundAt(fire);
+    if (position.distance >= (nearest?.distance ?? range)) continue;
+    nearest = { ...position, strength: .78 * Math.min(1, (range - position.distance) / 1.5) };
+  }
+  return nearest;
+}
+
 function sayLiving(person, now, subtitle = false, event) {
   if (subtitle) view.livingCast.greet(person.actor.id, state, 3.6);
   const line = livingLine(person.actor, event, lastLivingClip, life, subtitle);
@@ -1606,7 +1618,7 @@ function frame(now) {
       const sheltered = state.room >= 0;
       sound.setExteriorAcoustics(sheltered ? 0 : core.Bank(state.x, state.z), sheltered);
       const hearth = view.interior?.hearth;
-      sound.setHearth(hearth ? worldSoundAt(hearth) : null);
+      sound.setHearth(sheltered ? (hearth ? worldSoundAt(hearth) : null) : nearestCampfireSound());
       if (room !== state.room) sound.doorTransition(sheltered ? state.room : room, sheltered);
       view.lastWaterMix = now;
     }
