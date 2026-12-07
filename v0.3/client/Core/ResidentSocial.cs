@@ -269,6 +269,7 @@ public sealed partial class Journey
                 EndResidentCharm(resident);
                 if (!steal.Success)
                 {
+                    resident.Apologized = false;
                     resident.Trust = Math.Max(-4, Math.Min(-2, resident.Trust - 2));
                     ScheduleWestbankReport(WestbankTheft, site, site);
                     return Reply("theft-caught", steal);

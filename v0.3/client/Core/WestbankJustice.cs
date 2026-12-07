@@ -25,9 +25,21 @@ public sealed partial class Journey
     bool HasWestbankRecord => westbankReports.Any(report => report.Filed);
 
     string WestbankSettledEntries => string.Join(" ", westbankReports.Where(report => report.Filed && report.Settled)
-        .Select(report => report.Crime == WestbankAssault
-            ? $"{ResidentShortName(report.Victim)}’s assault complaint was settled for two stone."
-            : $"{ResidentShortName(report.Victim)}’s attempted-theft complaint was settled for one stone."));
+        .GroupBy(report => (report.Victim, report.Crime))
+        .Select(entries =>
+        {
+            string victim = ResidentShortName(entries.Key.Victim);
+            var entry = entries.First();
+            int count = entries.Count();
+            if (count > 1)
+            {
+                string crime = entry.Crime == WestbankAssault ? "assault" : "attempted-theft";
+                return $"{count} {crime} complaints involving {victim} were settled for {count * RestitutionStone(entry)} stone in total.";
+            }
+            return entry.Crime == WestbankAssault
+                ? $"{victim}’s assault complaint was settled for two stone."
+                : $"{victim}’s attempted-theft complaint was settled for one stone.";
+        }));
 
     string WestbankBenchClosedReason => SocialResident(5).Dead
         ? "Torren’s tools are unattended. Build a workbench of your own to make tools."
@@ -39,7 +51,7 @@ public sealed partial class Journey
         !(report.Crime == WestbankAssault && westbankReports.Any(fatal =>
             fatal.Victim == report.Victim && IsFatalReport(fatal) && OpenWestbankReport(fatal))));
 
-    SavedWestbankReport TheftComplaint(int victim) => westbankReports.FirstOrDefault(report =>
+    SavedWestbankReport TheftComplaint(int victim) => westbankReports.LastOrDefault(report =>
         report.Victim == victim && report.Crime == WestbankTheft);
 
     string DescribeWestbankCrime(SavedWestbankReport report)
@@ -132,7 +144,7 @@ public sealed partial class Journey
     void ScheduleWestbankReport(string crime, int victim, int reporter)
     {
         if (!IsResident(victim) || !IsResident(reporter) ||
-            westbankReports.Any(report => report.Victim == victim && report.Crime == crime)) return;
+            westbankReports.Any(report => report.Victim == victim && report.Crime == crime && !report.Settled)) return;
         westbankReports.Add(new(victim, reporter, crime, ResidentTimeHours + WalkOffShockHours));
         Dirty = true;
     }
@@ -234,13 +246,16 @@ public sealed partial class Journey
         {
             if (report == null || !IsResident(report.Victim) || !IsResident(report.Reporter) ||
                 report.Crime is not (WestbankTheft or WestbankAssault or WestbankKilling or WestbankDeathInquiry) ||
-                !double.IsFinite(report.ReportAt) ||
-                westbankReports.Any(existing => existing.Victim == report.Victim && existing.Crime == report.Crime)) continue;
-            westbankReports.Add(report with
+                !double.IsFinite(report.ReportAt)) continue;
+            var entry = report with
             {
                 ReportAt = Math.Clamp(report.ReportAt, 0, ResidentTimeHours + 1),
                 Settled = report.Filed && report.Settled && !IsFatalReport(report),
-            });
+            };
+            if (westbankReports.Any(existing => existing.Victim == entry.Victim && existing.Crime == entry.Crime &&
+                ((!existing.Settled && !entry.Settled) ||
+                 (existing.Settled && entry.Settled && existing.ReportAt == entry.ReportAt)))) continue;
+            westbankReports.Add(entry);
         }
         // Older apologies could reset trust while the report was still pending.
         foreach (var resident in socialResidents)

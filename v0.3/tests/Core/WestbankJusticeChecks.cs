@@ -112,6 +112,32 @@ static class WestbankJusticeChecks
         check(Reports(sheltered).Single().Settled && State(sheltered, Mara).Trust == -1,
             "acknowledgment before restitution has the same result as restitution before acknowledgment");
 
+        var firstIncident = Capture(Fixture(2));
+        var repeat = Restore(firstIncident with
+        {
+            Residents = firstIncident.Residents with
+            {
+                Reports = [new(Mara, Mara, "assault", 1, Filed: true, Settled: true)],
+            },
+        });
+        check(Choose(repeat, "fight").Code == "combat-started" &&
+            Reports(repeat).Count(report => !report.Settled && !report.Filed) == 1 &&
+            Reports(repeat).Count(report => report.Settled) == 1,
+            "another assault creates a fresh complaint even after restitution for the first one");
+        repeat = Restore(Capture(repeat) with { Combat = null });
+        Tick(repeat, 1860);
+        var repeatMarket = JsonSerializer.Deserialize(repeat.ReadLivingVale(), LivingValeDisplayContext.Default.ValeLivingView);
+        check(Reports(repeat).Length == 2 && Reports(repeat).Count(report => report.Filed && !report.Settled) == 1 &&
+            repeatMarket.TradeRestriction.Contains("violence complaint"),
+            "both incidents survive reload and the new public complaint closes trade again");
+        repeat = At(repeat, Vale.Sites[Notice].Approach);
+        int beforeSecondPayment = Count(repeat, "stone");
+        repeat.Visit(Notice);
+        repeat.Visit(Notice);
+        check(Count(repeat, "stone") == beforeSecondPayment - 2 && Reports(repeat).All(report => report.Settled) &&
+            Town(repeat).Jobs.Single(job => job.Id == "westbank-justice").Detail.Contains("settled for 4 stone in total"),
+            "the second complaint has one separate payment and the board shows the true total");
+
         var lethal = Fixture(2);
         var witness = new Vector2(-8.3f, 1.6f);
         lethal.SetResidentCombatPosition(Torren, witness);
