@@ -69,6 +69,17 @@ static class WorldChecks
         WaitForWork(game);
         check(game.CanReachSite(2) && game.ReadNotice() == "recipes|", "the public workbench opens its recipes when reached");
 
+        var closedBench = Journey.Load("""{"Version":9,"X":-8,"Z":-4.9,"Hp":12,"Town":{"Briefed":true},"World":{"Inventory":[{"Id":"wood","Count":1},{"Id":"reeds","Count":1}]},"Residents":{"Reports":[{"Victim":6,"Reporter":6,"Crime":"assault","ReportAt":7,"Filed":true}]}}""");
+        closedBench.Visit(2);
+        check(closedBench.Planned == 0 && closedBench.Work < 0 && !closedBench.Rope &&
+            closedBench.ReadNotice().Contains("withholding their tools") &&
+            JsonSerializer.Deserialize(closedBench.ReadTown(), TownDisplayContext.Default.TownView).Objective.HandCraft,
+            "a filed complaint closes the public bench during the crossing and redirects rope work to the pack");
+        closedBench.Craft("rope");
+        WaitForWork(closedBench);
+        check(closedBench.Rope && closedBench.ObjectiveSite == 3,
+            "hand-braiding can repair the crossing without restoring access to the public bench");
+
         game = new Journey();
         var nodes = Snapshot(game).Nodes;
         check(nodes.Length == 16 && nodes.All(n => n.Remaining == n.Capacity), "the authored resource stands are on valid hexes");

@@ -148,7 +148,7 @@ export function describeTarget(hit, state, world, siteName, activity = () => '',
       disabled: missing.length > 0,
     };
   }
-  if (site === 2 && state.objective !== 2 && benchRestriction) {
+  if (site === 2 && benchRestriction) {
     return { name: siteName(site), detail: benchRestriction, ...cue('Workbench closed', 'craft', 'craft'), disabled: true };
   }
   const landmark = townSites.find((entry) => entry.site === site);

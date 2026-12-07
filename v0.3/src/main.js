@@ -553,8 +553,13 @@ function refreshHud() {
   ].join(',');
   if (sig !== lastHud) {
     el('objective-text').textContent = title;
-    el('objective').disabled = site < 0;
-    el('objective').parentElement.hidden = site < 0;
+    const control = el('objective');
+    const handCraft = objective?.handCraft;
+    control.dataset.actionTone = handCraft ? 'craft' : 'movement';
+    control.title = handCraft ? 'Open crafting in your pack' : 'Walk to this objective';
+    control.querySelector('img').src = `${import.meta.env.BASE_URL}icons/${handCraft ? 'craft' : 'objective'}.png`;
+    control.disabled = site < 0;
+    control.parentElement.hidden = site < 0;
     el('hearts').parentElement.hidden = state.health === 12;
     el('hearts').textContent = `${state.health} / 12 HP`;
     lastHud = sig;
@@ -1041,12 +1046,16 @@ el('work-stop').onclick = () => {
 el('nearby-action').onclick = interactNearby;
 el('target-close').onclick = () => { clearTarget(); el('world').focus(); };
 el('objective').onclick = () => {
-  const site = trackedObjective(town, trackedJob)?.site ?? state.objective;
+  const objective = trackedObjective(town, trackedJob);
+  const site = objective?.site ?? state.objective;
   if (site >= 0) {
     closeDialogue();
     campaignPanel.close();
     clearTarget();
-    if (trackedJob === 'westbank-justice') {
+    if (objective?.handCraft) {
+      core.CancelAction();
+      openWorkplace();
+    } else if (trackedJob === 'westbank-justice') {
       if (state.room >= 0) message('Leave shelter to reach the Westbank notice board.', 'hint');
       else {
         core.GuideWestbankRecord();
@@ -1538,8 +1547,9 @@ function frame(now) {
     }
   }
   const objective = trackedObjective(town, trackedJob);
+  const guidanceSite = objective?.handCraft ? -1 : objective?.site ?? state.objective;
   if (!paused) {
-    const visibleState = objective && objective.site !== state.objective ? { ...state, objective: objective.site } : state;
+    const visibleState = guidanceSite !== state.objective ? { ...state, objective: guidanceSite } : state;
     const landed = view.frame(visibleState, dt, playing, encounter, life);
     if (playing) updateLifeAudio(now);
     if (playing && landed) {
@@ -1579,7 +1589,7 @@ function frame(now) {
   guidance.update(state, {
     enabled: playing && state.room < 0,
     busy: !!encounter || paused || dialoguePanel.active || campaignPanel.active || storyReader.active || marketPanel.active || field.opened || field.placing,
-    objective: objective?.site >= 0 ? { site: objective.site, label: objective.title } : null,
+    objective: objective && guidanceSite >= 0 ? { site: guidanceSite, label: objective.title } : null,
     landmarks: town?.sites,
     hours: life?.hours,
   });

@@ -8,7 +8,7 @@ namespace Tervain;
 public sealed record SavedOpeningTown(bool Briefed = false, bool DispatchRecovered = false,
     bool DispatchReturned = false, bool LandingLit = false, bool WagonFreed = false, bool WaystationReached = false);
 
-internal sealed record TownObjectiveView(int Site, string Title, string Detail, TownSupplyView[] CrossingSupplies = null);
+internal sealed record TownObjectiveView(int Site, string Title, string Detail, TownSupplyView[] CrossingSupplies = null, bool HandCraft = false);
 internal sealed record TownSupplyView(string Name, int InPack, int Required);
 internal sealed record TownJobView(string Id, string Title, string Detail, int Site, string Status,
     bool Expedition = false, TownSupplyView Supply = null);
@@ -127,6 +127,9 @@ public sealed partial class Journey
             NoticeSite => "The notice by the Westbank track explains why the grain cannot reach Rillford.",
             0 => "Recover the sound wood behind the cottage. Work the wagon if you want to earn a rope from the carters.",
             1 => "Follow the south bank to the rushes, or free the stalled wagon for a spare rope.",
+            2 when !PublicBenchOpen => FerryRopeJobExists
+                ? "The ferrymen’s bench is closed. Open Craft in your pack to resume the rope work you already paid for."
+                : "The ferrymen’s bench is closed. Open Craft in your pack to braid rushes by hand, or help the stalled carters for their spare rope.",
             2 when FerryRopeJobExists => "Return to the ferryman’s bench to pick up the rope work you already paid for.",
             2 => "Take the cut rushes to the ferryman’s bench and braid them into rope.",
             WagonSite => "Use two stone to chock the grain wagon. The carters’ spare rope can repair the span.",
@@ -138,7 +141,7 @@ public sealed partial class Journey
             WaystationSite => TownSiteDetail(WaystationSite),
             _ => site >= IntakeSite ? CampaignSiteDetail(site) : "The Assembly’s decision is recorded in the Waykeepers’ ledger.",
         }, !Built && site != NoticeSite ?
-            [new("Timber", Math.Min(Timber, 1), 1), new("Braided rope", Rope ? 1 : 0, 1)] : null);
+            [new("Timber", Math.Min(Timber, 1), 1), new("Braided rope", Rope ? 1 : 0, 1)] : null, site == 2 && !PublicBenchOpen);
         TownJobView[] jobs =
         [
             new("lost-dispatch", "Watermarked dispatch", town.DispatchReturned ? "The recovered dispatch is on dry ground for the runner." :

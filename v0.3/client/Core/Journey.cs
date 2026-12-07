@@ -100,6 +100,7 @@ public sealed partial class Journey
         NoticeSite => "Read the Westbank notice",
         0 => "Gather stormfall timber",
         1 => "Cut rushes from the riverbank",
+        2 when !PublicBenchOpen => FerryRopeJobExists ? "Resume rope work from your pack" : "Braid rope from your pack",
         2 when FerryRopeJobExists => "Resume rope work at the bench",
         2 => "Braid a rope at the workbench",
         3 => "Repair the crossing",
@@ -177,6 +178,11 @@ public sealed partial class Journey
     {
         if (CombatLocked || i < 0 || i >= Vale.Sites.Length) return;
         if (HeldResidentSite >= 0) { Say("hint", "Release your hold first."); return; }
+        if (i == 2 && !PublicBenchOpen)
+        {
+            Say("hint", BenchRestriction);
+            return;
+        }
         if (i == 3 && !Built && CrossingRepairBlock() is { } missing)
         {
             Say("hint", missing);
@@ -347,7 +353,7 @@ public sealed partial class Journey
             Speak(i, "Torren", line, clip);
             return;
         }
-        if (i == 2 && ObjectiveSite != 2)
+        if (i == 2 && (!PublicBenchOpen || ObjectiveSite != 2))
         {
             if (PublicBenchOpen) Say("recipes", "");
             else Say("hint", BenchRestriction);
