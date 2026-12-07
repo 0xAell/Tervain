@@ -1747,8 +1747,10 @@ try {
     return [crate.q, crate.r, crate.rotation, crate.stored[0].id];
   }), [crate.q, crate.r, 1, 'stone']);
   console.log('Felled a fir and uprooted its stump, restored crafting and project labor, then built the crate and saved its contents.');
-  await stage(() => tervainQA.state.objective === 14 &&
-    tervainQA.town.jobs.find(({ id }) => id === 'grain-road')?.status === 'complete');
+  await stage(() => tervainQA.state.room === 2);
+  await page.locator('#objective').filter({ hasText: 'Record the crossing in the ledger' }).click();
+  await page.waitForFunction(() => tervainQA.state.objective === 14 &&
+    tervainQA.town.jobs.find(({ id }) => id === 'grain-road')?.status === 'complete', null, { timeout: routeTimeout });
   assert.match(await page.locator('#objective').textContent(), /Sister Edda/);
   const margin = page.locator('#nearby-action').filter({ hasText: 'Read Mara’s ledger margin' });
   await margin.click({ timeout: routeTimeout });
