@@ -3195,6 +3195,108 @@
       "durationSeconds": 6.3,
       "sourceSha256": "e5816e5243bfb8a1c31d6e2bd682a4c52d54f35b0b25bf0d57a167c75d2b7cfd",
       "releaseSha256": "a8113bc737fa57ab646ad11eba0ffd4f595e8d326009767b944a0e2e83235d2e"
+    },
+    {
+      "file": "voices/mara-ferryman-lost.m4a",
+      "kind": "dialogue",
+      "model": "eleven_multilingual_v2",
+      "text": "Torren can’t tend the ferry now. The span still needs timber and rope. Read the notice if you need to know where to start.",
+      "durationSeconds": 7.8,
+      "sourceSha256": "998aacaeb029e7d902af4a7211922eeb4292fc693ccdba0117f4e8e190e4fed8",
+      "releaseSha256": "2dc56be4f179eaa19a729ef653c34735acaa71eb5077aa90c1805cc9df791ea2",
+      "voice": "Lily",
+      "voiceSettings": {
+        "stability": 0.52,
+        "speed": 0.97,
+        "similarity_boost": 0.72,
+        "style": 0.12,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "file": "voices/mara-bench-closed.m4a",
+      "kind": "dialogue",
+      "model": "eleven_multilingual_v2",
+      "text": "The bench stays closed while the complaint stands. You can braid rushes by hand, or earn the carters’ spare rope by freeing their wagon.",
+      "durationSeconds": 7.8,
+      "sourceSha256": "463d47a5c99f3cc032e3d624d2a4db74b80609001dd746f35a299c5ef8d9e2cf",
+      "releaseSha256": "d353caef3a0a35299dac01193a4ea4f7eeec2d95d634862516af3c6d2a6dcec5",
+      "voice": "Lily",
+      "voiceSettings": {
+        "stability": 0.52,
+        "speed": 0.97,
+        "similarity_boost": 0.72,
+        "style": 0.12,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "file": "voices/torren-flood-oath.m4a",
+      "kind": "dialogue",
+      "model": "eleven_multilingual_v2",
+      "text": "Aldric wore that mail on the old road. Read his oath at the flood post before you put a blade to it.",
+      "durationSeconds": 6.5,
+      "sourceSha256": "63710184daa616240bd021679ec69f185a09c241b4050db2a0490dd909a35532",
+      "releaseSha256": "424ba15b396e020fad328111e9b0b55f9784e8193304c870739150fa70ba6227",
+      "voice": "George",
+      "voiceSettings": {
+        "stability": 0.53,
+        "speed": 0.96,
+        "similarity_boost": 0.72,
+        "style": 0.12,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "file": "voices/torren-rope-resume.m4a",
+      "kind": "dialogue",
+      "model": "eleven_multilingual_v2",
+      "text": "Your rope is started. Pick up where you left off at my bench.",
+      "durationSeconds": 3.6,
+      "sourceSha256": "cc679470c2a16659887ac2000ccb25564b5e36c801640d0a00fd90eda85f764e",
+      "releaseSha256": "85f6488a276ac7adca027ebec2f7a5beb57a718c02611239ba74a288aa6ee136",
+      "voice": "George",
+      "voiceSettings": {
+        "stability": 0.53,
+        "speed": 0.96,
+        "similarity_boost": 0.72,
+        "style": 0.12,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "file": "voices/torren-rope-resume-by-hand.m4a",
+      "kind": "dialogue",
+      "model": "eleven_multilingual_v2",
+      "text": "You already started that rope. Finish it by hand. My bench stays closed while the complaint stands.",
+      "durationSeconds": 6.0,
+      "sourceSha256": "419f6437fdf4e3b4900e574937f53e3764899af581254c068be5786aaae434a8",
+      "releaseSha256": "b0487f99cf99bcb80ad31fc8c2d7ebe5b5c126cdfb0cb1a564690d36e56c0faf",
+      "voice": "George",
+      "voiceSettings": {
+        "stability": 0.53,
+        "speed": 0.96,
+        "similarity_boost": 0.72,
+        "style": 0.12,
+        "use_speaker_boost": true
+      }
+    },
+    {
+      "file": "voices/torren-bench-closed.m4a",
+      "kind": "dialogue",
+      "model": "eleven_multilingual_v2",
+      "text": "The bench stays closed while the complaint stands. You can still twist those rushes by hand, away from my tools.",
+      "durationSeconds": 7.2,
+      "sourceSha256": "412b193a8e1acc0b08036a8398e662245e5e913880e917d84ffb0a01868acfcf",
+      "releaseSha256": "07006fc3ef52840c1c41590697dcded6f160571c30fec0b842eb92697404eda7",
+      "voice": "George",
+      "voiceSettings": {
+        "stability": 0.53,
+        "speed": 0.96,
+        "similarity_boost": 0.72,
+        "style": 0.12,
+        "use_speaker_boost": true
+      }
     }
   ],
   "additionalSession": {
