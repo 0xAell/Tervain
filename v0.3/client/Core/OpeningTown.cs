@@ -127,7 +127,10 @@ public sealed partial class Journey
         int site = ObjectiveSite;
         var objective = new TownObjectiveView(site, Objective, site switch
         {
-            NoticeSite or DispatchSite or LampSite when Built && !Bell => FordProofDetail,
+            NoticeSite when Built && !Bell => "Take the sealed dispatch to the Westbank notice board. Aldric needs it entered on the crossing record.",
+            DispatchSite when Built && !Bell => "Recover the sealed dispatch from the south track and return it to the Westbank notice board.",
+            LampSite when Built && !Bell => $"{TownSiteDetail(LampSite)} The lit beacon and registered dispatch will satisfy Aldric.",
+            WagonSite when Built && !Bell => "The dispatch is registered. Use both stones to free the wagon, then bring its record back to Aldric.",
             NoticeSite => "The notice by the Westbank track explains why the grain cannot reach Rillford.",
             0 when Rope => "You have the rope. Recover one sound timber behind Torren’s cottage to finish the crossing supplies.",
             0 => "Recover one sound timber from the stormfall behind Torren’s cottage.",
