@@ -98,7 +98,8 @@ public sealed partial class Journey
 
     string ScoutBlock(Vector2 at)
     {
-        if (HexGap(Player, at) > ScoutHexes) return "Move within 12 hexes to read their intentions.";
+        int distance = HexGap(Player, at);
+        if (distance > ScoutHexes) return $"They’re {distance} hexes away. Move within {ScoutHexes} hexes to read their intentions.";
         if (!Vale.CombatLineOfSight(Player, at, Built, Blocks)) return "Find a clear view of your opponent.";
         return ActionBlock();
     }
@@ -234,8 +235,9 @@ public sealed partial class Journey
         if (target != "sentinel" || supporter is not { Returning: false }) return "Recruit a volunteer first.";
         if (battle is not { Outcome: DndOutcome.Ongoing, Opponent: DndOpponent.Sentinel })
             return "Your volunteer will cover you when the fight begins.";
-        if (CombatMoving || battle.Turn != DndSide.Player || battle.PlayerHp <= 0)
-            return "Signal on your turn once you have finished moving.";
+        if (battle.Turn != DndSide.Player || battle.PlayerHp <= 0)
+            return "Wait for your turn to signal.";
+        if (CombatMoving) return "Finish moving before you signal.";
         if (Willingness(target, VolunteerById(supporter.Id)) is { } refusal) return refusal;
         int range = HexGap(supporter.At, Guard);
         if (range > SupportMaxRange) return $"Aldric is {range} hexes from your volunteer. Maximum range is {SupportMaxRange}.";

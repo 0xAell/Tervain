@@ -47,6 +47,7 @@ export function createEnemyAssessment(core, onCheck) {
   insightRoll.setAttribute('aria-live', 'polite');
   helperRoll.setAttribute('aria-live', 'polite');
   const detail = node('p', 'assessment-reason');
+  detail.id = 'assessment-action-detail';
   const checks = node('details', 'assessment-checks');
   const checksLabel = node('summary', '');
   checksLabel.textContent = 'Earlier checks';
@@ -57,6 +58,7 @@ export function createEnemyAssessment(core, onCheck) {
   helpers.setAttribute('aria-label', 'Choose who to ask for help');
   const submit = node('button', 'assessment-action');
   submit.type = 'button';
+  submit.setAttribute('aria-describedby', detail.id);
   const label = node('span', '');
   actions.append(helpers, submit);
   panel.append(heading, position, insightRoll, clue, helperRoll, actions, detail, checks);
@@ -121,7 +123,8 @@ export function createEnemyAssessment(core, onCheck) {
       if (following && combat) {
         action('signal', 'Signal ' + view.ally.name, view.canSignal, 'influence', 'company');
       } else action(null);
-      const pledged = view.ally ? view.ally.name + ' has agreed to cover you. Signal during combat.' : '';
+      const pledged = following ? view.ally.name + ' has agreed to cover you. Signal during combat.' :
+        view.ally ? view.ally.name + ' has stood down and is returning to their routine.' : '';
       line(detail, view.shotText || (following && combat ? view.signalReason || view.shotPreview : pledged));
     } else if (asking && helper) {
       const firstName = helper.name.split(' ')[0];

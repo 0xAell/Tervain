@@ -25,6 +25,11 @@ internal static class ThreatSupportChecks
         var seed = original with { Built = true, X = 4, Z = 0, CombatSeed = 3,
             Residents = original.Residents with { RandomState = 4 } };
         var actor = Load(seed);
+        var distantScout = Load(seed with { X = -17, Z = 3 });
+        check(View(distantScout) is { CanInsight: false, Insight: null } distantView &&
+            distantView.InsightReason.Contains("hexes away. Move within 12 hexes") &&
+            !distantScout.TryEnemyInsight("sentinel"),
+            "scouting from outside the range explains both distances without rolling");
         check(View(actor, "torren") == null && View(actor, "not-a-target") == null && View(Load(original)) == null,
             "friendly residents, unknown ids and an absent sentinel cannot be assessed as enemies");
         check(!actor.TryRallyHelper("sentinel", "hunter") && !actor.SignalHelper("sentinel") &&
