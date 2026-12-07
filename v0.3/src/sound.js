@@ -130,7 +130,8 @@ function hearthBuffer(ctx) {
 }
 
 export class Soundscape {
-  constructor() {
+  constructor({ preloadDialogue = true } = {}) {
+    this.preloadDialogue = preloadDialogue;
     this.splashCount = 0;
     this.lastWadeAt = -Infinity;
     this.wadeCount = 0;
@@ -338,7 +339,7 @@ export class Soundscape {
       void this.ctx.resume().catch(() => {});
       this.resumeRiver();
       this.warmEffects(recordingPriority);
-      if (!this.openingVoicesWarmed) {
+      if (this.preloadDialogue && !this.openingVoicesWarmed) {
         this.openingVoicesWarmed = true;
         for (const clip of Object.keys(voiceLines)) this.warmVoice(clip);
       }

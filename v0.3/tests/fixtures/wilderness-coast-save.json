@@ -1,0 +1,416 @@
+{
+  "version": 1,
+  "seed": 17392026,
+  "x": -8.729523,
+  "z": 740.88,
+  "facing": 0,
+  "cartX": -8.729523,
+  "cartZ": 740.88,
+  "cartFacing": 0.5242582,
+  "mode": "parked",
+  "pack": [
+    0,
+    0,
+    0
+  ],
+  "cargo": [
+    1,
+    1,
+    0
+  ],
+  "toolLevel": 1,
+  "time": 273.9000142849982,
+  "placements": [],
+  "deposits": [],
+  "trail": [],
+  "campSide": -1,
+  "town": {
+    "coins": 20,
+    "charter": true,
+    "plans": true,
+    "stores": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "delivered": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "labor": 12,
+    "animals": 3,
+    "learned": 0,
+    "batches": []
+  },
+  "crew": {
+    "people": [
+      {
+        "id": "leda",
+        "heard": true,
+        "promised": false,
+        "proof": false,
+        "hired": true,
+        "debriefed": false,
+        "insight": null,
+        "persuasion": null,
+        "bond": 0
+      },
+      {
+        "id": "ori",
+        "heard": false,
+        "promised": false,
+        "proof": false,
+        "hired": false,
+        "debriefed": false,
+        "insight": null,
+        "persuasion": null,
+        "bond": 0
+      },
+      {
+        "id": "sana",
+        "heard": false,
+        "promised": false,
+        "proof": false,
+        "hired": false,
+        "debriefed": false,
+        "insight": null,
+        "persuasion": null,
+        "bond": 0
+      }
+    ],
+    "discovered": [],
+    "rumors": [],
+    "randomX": 0,
+    "randomY": 0,
+    "charted": false,
+    "sharedMemories": [
+      "order:reedgate",
+      "order:saltcross",
+      "sailed"
+    ]
+  },
+  "vessel": {
+    "aboard": true,
+    "form": "ship",
+    "x": 0.35,
+    "z": -2.1,
+    "facing": 2.976444,
+    "meals": 0,
+    "fish": 0,
+    "restedUntil": 0,
+    "destinationQ": null,
+    "destinationR": null,
+    "refitQ": null,
+    "refitR": null,
+    "refitEndsAt": 0,
+    "duty": null,
+    "dutyEndsAt": 0,
+    "legHexes": 55
+  },
+  "trade": {
+    "markets": [
+      {
+        "id": "alderreach",
+        "stock": [
+          0,
+          0,
+          8,
+          8,
+          0
+        ],
+        "demand": [
+          4,
+          3,
+          0,
+          0,
+          0
+        ],
+        "treasury": 24,
+        "lastDelivery": 4
+      },
+      {
+        "id": "larkspur",
+        "stock": [
+          0,
+          0,
+          10,
+          0,
+          7
+        ],
+        "demand": [
+          4,
+          0,
+          0,
+          3,
+          0
+        ],
+        "treasury": 24,
+        "lastDelivery": 4
+      },
+      {
+        "id": "kilnwatch",
+        "stock": [
+          7,
+          10,
+          0,
+          0,
+          0
+        ],
+        "demand": [
+          0,
+          0,
+          4,
+          0,
+          3
+        ],
+        "treasury": 24,
+        "lastDelivery": 4
+      },
+      {
+        "id": "reedgate",
+        "stock": [
+          0,
+          7,
+          10,
+          0,
+          0
+        ],
+        "demand": [
+          4,
+          0,
+          0,
+          0,
+          2
+        ],
+        "treasury": 24,
+        "lastDelivery": 4
+      },
+      {
+        "id": "saltcross",
+        "stock": [
+          10,
+          0,
+          0,
+          8,
+          0
+        ],
+        "demand": [
+          0,
+          4,
+          3,
+          0,
+          0
+        ],
+        "treasury": 24,
+        "lastDelivery": 4
+      },
+      {
+        "id": "beaconfall",
+        "stock": [
+          0,
+          7,
+          0,
+          8,
+          7
+        ],
+        "demand": [
+          4,
+          0,
+          4,
+          0,
+          0
+        ],
+        "treasury": 24,
+        "lastDelivery": 4
+      }
+    ],
+    "receipts": [
+      {
+        "id": 1,
+        "stop": "alderreach",
+        "line": "Nessa sealed one dispatch chest into your cargo. Reedgate has the first stamp.",
+        "item": "alder-dispatch",
+        "quantity": 1,
+        "coins": 0,
+        "direction": "contract",
+        "minute": 0
+      },
+      {
+        "id": 10,
+        "stop": "reedgate",
+        "line": "Fen took one bundle for the tide gauge and stamped the sealed dispatch.",
+        "item": "reeds",
+        "quantity": 1,
+        "coins": 0,
+        "direction": "contract",
+        "minute": 30
+      },
+      {
+        "id": 29,
+        "stop": "saltcross",
+        "line": "Ivo signed for the sealed dispatch and loaded the keeper's oil and wick crate.",
+        "item": "beacon-oil",
+        "quantity": 1,
+        "coins": 0,
+        "direction": "contract",
+        "minute": 119
+      },
+      {
+        "id": 41,
+        "stop": "kilnwatch",
+        "line": "Bera Cole unloaded 1 timber at Kilnwatch.",
+        "item": "wood",
+        "quantity": 1,
+        "coins": 0,
+        "direction": "freight",
+        "minute": 201
+      },
+      {
+        "id": 42,
+        "stop": "reedgate",
+        "line": "Mave Holt unloaded 1 stone at Reedgate.",
+        "item": "stone",
+        "quantity": 1,
+        "coins": 0,
+        "direction": "freight",
+        "minute": 201
+      },
+      {
+        "id": 43,
+        "stop": "saltcross",
+        "line": "Bram Ellis unloaded 2 timber at Saltcross.",
+        "item": "wood",
+        "quantity": 2,
+        "coins": 0,
+        "direction": "freight",
+        "minute": 207
+      },
+      {
+        "id": 44,
+        "stop": "beaconfall",
+        "line": "Cale Fen unloaded 1 cooked meal at Beaconfall.",
+        "item": "meal",
+        "quantity": 1,
+        "coins": 0,
+        "direction": "freight",
+        "minute": 213
+      },
+      {
+        "id": 45,
+        "stop": "beaconfall",
+        "line": "Cale Fen unloaded 1 stone at Beaconfall.",
+        "item": "stone",
+        "quantity": 1,
+        "coins": 0,
+        "direction": "freight",
+        "minute": 213
+      },
+      {
+        "id": 46,
+        "stop": "alderreach",
+        "line": "Tavin Beck unloaded 1 reeds at Alderreach Quay.",
+        "item": "reeds",
+        "quantity": 1,
+        "coins": 0,
+        "direction": "freight",
+        "minute": 247
+      },
+      {
+        "id": 47,
+        "stop": "larkspur",
+        "line": "Deryn Moss unloaded 1 cooked meal at Larkspur Exchange.",
+        "item": "meal",
+        "quantity": 1,
+        "coins": 0,
+        "direction": "freight",
+        "minute": 253
+      },
+      {
+        "id": 48,
+        "stop": "kilnwatch",
+        "line": "Bera Cole unloaded 1 timber at Kilnwatch.",
+        "item": "wood",
+        "quantity": 1,
+        "coins": 0,
+        "direction": "freight",
+        "minute": 259
+      },
+      {
+        "id": 49,
+        "stop": "reedgate",
+        "line": "Mave Holt unloaded 1 stone at Reedgate.",
+        "item": "stone",
+        "quantity": 1,
+        "coins": 0,
+        "direction": "freight",
+        "minute": 259
+      },
+      {
+        "id": 50,
+        "stop": "beaconfall",
+        "line": "Cale Fen unloaded 1 cooked meal at Beaconfall.",
+        "item": "meal",
+        "quantity": 1,
+        "coins": 0,
+        "direction": "freight",
+        "minute": 271
+      },
+      {
+        "id": 51,
+        "stop": "beaconfall",
+        "line": "Cale Fen unloaded 1 stone at Beaconfall.",
+        "item": "stone",
+        "quantity": 1,
+        "coins": 0,
+        "direction": "freight",
+        "minute": 271
+      }
+    ],
+    "serial": 51,
+    "supplied": [],
+    "contract": {
+      "stage": 3,
+      "crate": 1,
+      "finishAt": 0,
+      "paid": 0,
+      "invoices": [
+        {
+          "id": 1,
+          "stop": "alderreach",
+          "line": "Nessa sealed one dispatch chest into your cargo. Reedgate has the first stamp.",
+          "item": "alder-dispatch",
+          "quantity": 1,
+          "coins": 0,
+          "direction": "contract",
+          "minute": 0
+        },
+        {
+          "id": 10,
+          "stop": "reedgate",
+          "line": "Fen took one bundle for the tide gauge and stamped the sealed dispatch.",
+          "item": "reeds",
+          "quantity": 1,
+          "coins": 0,
+          "direction": "contract",
+          "minute": 30
+        },
+        {
+          "id": 29,
+          "stop": "saltcross",
+          "line": "Ivo signed for the sealed dispatch and loaded the keeper's oil and wick crate.",
+          "item": "beacon-oil",
+          "quantity": 1,
+          "coins": 0,
+          "direction": "contract",
+          "minute": 119
+        }
+      ]
+    }
+  }
+}

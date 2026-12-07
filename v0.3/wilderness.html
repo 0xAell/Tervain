@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#182925">
+  <title>Tervain 0.4 · The Long Road</title>
+  <link rel="icon" href="./icons/camp.png">
+</head>
+<body>
+  <canvas id="world" tabindex="0" aria-label="Wilderness. Use WASD to walk or click a hex to travel."></canvas>
+  <main id="hud" hidden>
+    <header class="top">
+      <div class="identity"><a class="mark" href="./wilderness.html" aria-label="Tervain wilderness"><img src="./icons/camp.png" alt=""></a><div><strong>Tervain</strong><span id="region">The Long Road</span></div></div>
+      <div class="toolbar" aria-label="Game panels">
+        <button id="map-toggle" aria-pressed="false" title="Trail map (G)"><img src="./icons/grid.png" alt=""><span>Map</span></button>
+        <button id="pack-toggle" aria-pressed="false" title="Pack and caravan cargo (I)"><img src="./icons/inventory.png" alt=""><span>Pack</span></button>
+        <button id="build-toggle" aria-pressed="false" title="Build on nearby hexes (B)"><img src="./icons/build.png" alt=""><span>Build</span></button>
+        <button id="journal-toggle" aria-pressed="false" title="Travel journal (J)" hidden><img src="./icons/history.png" alt=""><span>Journal</span></button>
+        <button id="sound-toggle" aria-pressed="false" title="Toggle sound (M)"><img src="./icons/sound.png" alt=""><span class="sr">Sound</span></button>
+      </div>
+    </header>
+    <section class="guide" aria-label="Next step">
+      <img id="guide-icon" src="./icons/objective.png" alt="">
+      <div><strong id="guide-title"></strong><p id="guide-detail"></p><button id="guide-go" class="road-compact" type="button" hidden></button></div>
+    </section>
+    <section id="map-card" class="map" aria-label="Trail map">
+      <header><b id="map-title">Nearby</b><span id="hex"></span></header>
+      <canvas id="atlas" aria-label="Trail map with your route and caravan"></canvas>
+      <footer id="map-legend"><span><i class="map-player"></i>You</span><span><i class="map-caravan"></i>Caravan</span><button id="map-extent" type="button" hidden>Whole river</button><button id="map-caravan-route" type="button">Find caravan</button></footer>
+    </section>
+    <aside id="drawer" class="drawer" hidden aria-labelledby="drawer-title">
+      <header><h2 id="drawer-title"></h2><button id="drawer-close" aria-label="Close panel" title="Close (Escape)">×</button></header>
+      <div id="pack-view" hidden>
+        <div class="section-top"><h3>On your person</h3><span id="pack-use"></span></div>
+        <div id="pack-items" class="items"></div>
+        <div class="section-top cargo"><h3>Caravan cargo</h3><span id="cargo-use"></span></div>
+        <p id="cargo-note" class="hint"></p>
+        <div id="cargo-items" class="items"></div><div id="contract-cargo" class="contract-cargo" hidden></div>
+      </div>
+      <div id="build-view" hidden>
+        <div id="recipes" class="recipes"></div>
+        <p class="hint">Choose a plan, then choose a dry hex. Materials come from your pack.</p>
+      </div>
+    </aside>
+    <aside id="journal" class="drawer journal" hidden aria-labelledby="journal-title">
+      <header><h2 id="journal-title">Travel journal</h2><button id="journal-close" aria-label="Close journal">×</button></header>
+      <div id="journal-content"></div>
+    </aside>
+    <section id="road-dialogue" class="road-dialogue" role="dialog" aria-labelledby="road-speaker" hidden>
+      <header><div><h2 id="road-speaker"></h2><span id="road-role"></span></div><button type="button" id="road-dialogue-close" aria-label="Leave conversation">×</button></header>
+      <p id="road-line" aria-live="polite"></p><p id="road-market" hidden></p><p id="road-roll" hidden></p>
+      <div id="road-choices"></div>
+    </section>
+    <section id="target" class="target" aria-live="polite" hidden>
+      <div class="target-heading"><img id="target-icon" src="./icons/objective.png" alt=""><div><b id="target-name"></b><p id="target-detail"></p></div></div>
+      <div id="target-actions"></div>
+    </section>
+    <div class="feedback">
+      <div id="notice" role="status" hidden></div>
+      <section id="work" hidden aria-label="Work in progress">
+        <span id="work-name"></span><progress id="work-progress" max="1" value="0" aria-label="Work progress"></progress>
+        <button id="work-cancel" aria-label="Cancel work" title="Cancel work">×</button>
+      </section>
+    </div>
+    <footer class="bottom">
+      <button id="caravan-toggle" class="wagon" title="Show caravan controls"><img src="./icons/camp.png" alt=""><span><b id="wagon-mode">Caravan</b><small id="wagon-distance"></small></span></button>
+      <p id="controls">WASD walk · Right drag orbit · Scroll zoom · F use</p>
+      <button id="menu-toggle" aria-label="Open journey menu" title="Journey menu (Esc)">☰</button>
+    </footer>
+  </main>
+  <dialog id="title" open aria-labelledby="journey-title">
+    <form id="journey">
+      <div class="emblem"><img src="./icons/camp.png" alt=""></div>
+      <span class="version">TERVAIN <span>0.4</span></span>
+      <h1 id="journey-title">The Long Road</h1>
+      <p>Chart the wilderness. Gather what you need, make camp, and take your home with you.</p>
+      <label for="seed">World seed</label>
+      <div class="seed-row"><input id="seed" name="seed" type="number" min="1" max="2147483647" step="1" inputmode="numeric" required><button type="button" id="randomize" aria-label="Randomize world seed" title="Randomize world seed">↻</button></div>
+      <div class="journey-options">
+        <button type="button" id="continue" hidden>Continue journey</button>
+        <button type="submit" id="start" disabled>Start a journey</button>
+      </div>
+      <p id="boot-status" role="status">Opening the trail…</p>
+      <div class="journey-links"><a href="./">Reed Crossing · 0.3</a><a href="./credits.html">Credits</a></div>
+    </form>
+  </dialog>
+  <script type="module" src="./src/wilderness.js"></script>
+</body>
+</html>
