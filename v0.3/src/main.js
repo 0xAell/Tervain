@@ -3,7 +3,7 @@ import './action-colors.css';
 import { version } from '../package.json';
 import { actionIcon } from './action-icons.js';
 import { unpackState } from './state.js';
-import { Models } from './models.js';
+import { Models, fetchModelBytes } from './models.js';
 import { ValeScene } from './scene.js';
 import { Soundscape } from './sound.js';
 import { sentinelVoice, voiceByClip } from './voice-lines.js';
@@ -1538,12 +1538,12 @@ function frame(now) {
 }
 async function open() {
   const runtimeUrl = new URL(`runtime/dotnet.js?v=${version}`, document.baseURI).href;
-  const [{ dotnet }, response] = await Promise.all([
+  const [{ dotnet }, catalogue] = await Promise.all([
     import(/* @vite-ignore */ runtimeUrl),
-    fetch(new URL('models.json', document.baseURI)),
+    fetchModelBytes(new URL('models.json', document.baseURI)),
   ]);
-  if (!response.ok) throw Error('The model catalogue could not load.');
-  models = new Models(await response.json());
+  if (!catalogue) throw Error('The model catalogue could not load.');
+  models = new Models(JSON.parse(new TextDecoder().decode(catalogue)));
   const [runtime] = await Promise.all([dotnet.create(), models.load()]);
   const assembly = await runtime.getAssemblyExports('Tervain.Client.dll');
   core = assembly.Tervain.Bridge;
@@ -1751,7 +1751,7 @@ async function open() {
           wadeCount: sound.wadeCount,
           voice: sound.voiceState,
           effects: sound.effectState,
-          streams: (sound.loops ?? []).map((m) => ({ ready: m.readyState, paused: m.paused })),
+          river: { ready: !!sound.riverBuffer, playing: !!sound.riverSource },
         };
       },
       project(i, lift = 0.5) {

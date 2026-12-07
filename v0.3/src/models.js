@@ -524,7 +524,7 @@ export function sampleFootContact(gait, locomotion) {
   gait.plantedFoot = planted;
 }
 
-async function modelBytes(url) {
+export async function fetchModelBytes(url) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
@@ -553,7 +553,7 @@ export class Models {
         .map(async ([key, v]) => {
           try {
             const url = new URL(v.url, document.baseURI);
-            const bytes = await modelBytes(url);
+            const bytes = await fetchModelBytes(url);
             if (!bytes) throw Error('Model download unavailable');
             const gltf = await loader.parseAsync(bytes, new URL('.', url).href);
             const shared = new Set();

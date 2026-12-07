@@ -1327,7 +1327,7 @@ try {
   await page.locator('#resume').click();
   await page.waitForFunction(() => {
     const a = tervainQA.audio;
-    return !a.muted && a.effects.loaded >= 5 && a.streams.length === 2 && a.streams.every((m) => m.ready >= 2 && !m.paused);
+    return !a.muted && a.effects.loaded >= 5 && a.river.ready && a.river.playing;
   });
   await page.keyboard.down('d');
   try {
@@ -1339,7 +1339,7 @@ try {
     await page.keyboard.up('d');
   }
   await page.keyboard.press('m');
-  await page.waitForFunction(() => tervainQA.audio.muted && tervainQA.audio.streams.every((m) => m.paused));
+  await page.waitForFunction(() => tervainQA.audio.muted && !tervainQA.audio.river.playing);
   const mutedEffects = await page.evaluate(() => tervainQA.audio.effects);
   const beforeDodge = await page.evaluate(() => [tervainQA.state.x, tervainQA.state.z]);
   await page.keyboard.press('Space');
@@ -2163,6 +2163,9 @@ try {
   const missing = ['guard', 'cottage'].filter((slot) => supplied.includes(slot));
   for (const slot of missing)
     await fallback.route('**/models/' + slot + '.glb', (route) => route.abort('failed'));
+  let catalogueRequests = 0;
+  await fallback.route('**/models.json', route => ++catalogueRequests === 1
+    ? route.fulfill({ status: 503 }) : route.continue());
   let hatchetRequests = 0;
   await fallback.route('**/models/field-hatchet.glb', route => ++hatchetRequests === 1
     ? route.fulfill({ status: 503 }) : route.continue());
@@ -2171,6 +2174,7 @@ try {
     .getByRole('button', { name: 'New Journey', exact: true })
     .click({ timeout: 60000 });
   assert.deepEqual((await fallback.evaluate(() => tervainQA.failedModels)).sort(), missing.sort());
+  assert.equal(catalogueRequests, 2);
   assert.equal(hatchetRequests, 2);
   assert.ok(await fallback.evaluate(() => tervainQA.loadedAssets.includes('field-hatchet')));
   assert.ok(await fallback.evaluate((slots) => tervainQA.playing &&
