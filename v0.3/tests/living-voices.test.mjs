@@ -29,3 +29,16 @@ test('sleepers and pilgrims already at the shrine stay quiet', () => {
   assert.equal(livingLine({ id: 'pilgrim', visible: true, activity: 'Keeping vigil at the shrine' }), null);
   assert.equal(livingLine({ id: 'pilgrim', visible: true, activity: 'Coming down the west road' }).cue, 'arrival');
 });
+
+test('recorded greetings yield to specific outcomes in a resident’s day', () => {
+  const visitor = { visible: true, activity: 'At the market' };
+  const ruth = { ...visitor, id: 'wayfarer' };
+  assert.ok(livingLine(ruth));
+  assert.equal(livingLine({ ...ruth, condition: 'Relieved' }), null);
+  assert.equal(livingLine({ ...ruth, condition: 'Hungry' }), null);
+  assert.equal(livingLine({ ...visitor, id: 'child', carry: 'bread' }), null);
+  assert.equal(livingLine({ ...visitor, id: 'herbalist', condition: 'Feverish' }), null);
+  assert.equal(livingLine({ ...visitor, id: 'hunter', activity: 'Resting by the carters’ fire' }), null);
+  assert.equal(livingLine(trader, undefined, '', { ...stall(3, 2), vendorAtCounter: false }), null);
+  assert.equal(livingLine(trader, undefined, '', { ...stall(3, 2), tradeRestriction: 'Trade suspended' }), null);
+});

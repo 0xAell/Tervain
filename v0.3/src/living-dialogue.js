@@ -33,6 +33,7 @@ export function villagerReply(actor, life, state = {}) {
         ? 'Grain for Merrit. I’ll put the sacks by the oven before the loaves go in.'
         : 'The sacks are down. I’ll check the bridge pins on my way back to Rillford.';
     case 'trader':
+      if (life?.tradeRestriction) return 'I’m holding trade until the complaint is dealt with. You’ll find the record on the Westbank notice board.';
       if (!open) return 'Tally’s shut for the evening. Bring dry timber at first light and I’ll hold an oat loaf for you.';
       if (life?.vendorAtCounter === false) return 'Meet me at the counter. I need a moment to open the stall.';
       if (bell) return bread > 0
@@ -40,8 +41,8 @@ export function villagerReply(actor, life, state = {}) {
         : 'With the crossing open, the grain carts will reach us by morning. Herbs and cloth are still on the counter.';
       if (bread === 0) return fuel === 0
         ? 'Bread shelf’s bare—Merrit ran out of oven wood. Trade me a timber and we’ll fire the stone again.'
-        : 'Last oat loaf went out before noon. Herbs, cloth, or a rabbit if Sorel had luck in the warrens.';
-      return 'Step up to the counter. I keep accounts in flour and firewood, not coin—one timber takes a warm loaf.';
+        : 'There’s no bread on the tray just now. Ask Merrit about the next batch. I can show you what else is on the stall.';
+      return 'Step up to the counter. I take firewood for a loaf. The price is marked on the tray.';
     case 'baker':
       if (fuel === 0) return 'Oven stone’s gone cold—not a stick left in the bin. Trade timber at Nella’s stall and I’ll have loaves by dawn.';
       if (grain === 0) return 'Scraping the bottom of the flour sack while those grain carts sit across the mud. Fix that span and we’ll bake double.';
