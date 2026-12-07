@@ -1,5 +1,7 @@
 import './wilderness.css';
 import { WildernessScene } from './wilderness-scene.js';
+import { WildernessInterior } from './wilderness-interior.js';
+import { RoadDialogue, RoadJournal } from './wilderness-journey-ui.js';
 import { WildernessMap, axial, hexDistance } from './wilderness-map.js';
 import { Soundscape } from './sound.js';
 
@@ -8,7 +10,9 @@ const world = $('world');
 const title = $('title');
 const seedField = $('seed');
 const params = new URLSearchParams(location.search);
-const storageKey = import.meta.env.MODE === 'preview' ? 'tervain:wilderness:preview:1' : 'tervain:wilderness:1';
+const sandbox = params.get('sandbox') === '1';
+const storageKey = ['tervain:wilderness', import.meta.env.MODE === 'preview' ? 'preview' : null, sandbox ? 1 : 2].filter(Boolean).join(':');
+const activeView = () => state?.interior ? interior : scene;
 const terrainNames = ['Deep water', 'Shallows', 'Meadow', 'Pinewood', 'Highlands', 'Reedbank', 'Ochrewood', 'Moor', 'Map edge'];
 const terrainIcons = ['movement', 'movement', 'movement', 'timber', 'stone', 'reeds', 'timber', 'movement', 'grid'];
 const resources = [
@@ -28,7 +32,8 @@ const seenChunks = new Map();
 const sound = new Soundscape({ preloadDialogue: false });
 const iconPath = icon => `./icons/${icon}.png`;
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] % 2147483647 + 1;
-let api, scene, state, atlas, drawer, selection, hover, placement, inspection, pointer;
+let api, scene, interior, state, atlas, drawer, selection, hover, placement, inspection, pointer;
+let lastInterior, lastContact, outsideView = false, cabinFoot = 0, refitBeat = 0;
 let running = false, mapExpanded = false, lastFrame = 0, lastHud = 0, lastSave = 0, lastNotice, noticeUntil = 0;
 let paintKey, stockKey, targetKey, activeActions = [], footDistance = 0, stride = 0, workBeat = 0, shoreHex;
 let hearthKey;
@@ -116,11 +121,13 @@ function setDrawer(next) {
   $('pack-toggle').setAttribute('aria-pressed', String(drawer === 'pack'));
   $('build-toggle').setAttribute('aria-pressed', String(drawer === 'build'));
   if (drawer && mapExpanded) setMap(false);
+  if (drawer) journal.toggle(false);
   paint(true);
 }
 function setMap(expanded) {
   mapExpanded = expanded;
   if (expanded && drawer) setDrawer(null);
+  if (expanded) journal.toggle(false);
   $('map-card').classList.toggle('expanded', expanded);
   $('map-toggle').setAttribute('aria-pressed', String(expanded));
   $('map-title').textContent = expanded ? 'Trail map' : 'Nearby';
@@ -145,6 +152,8 @@ function startSound() {
   try { sound.start(); } catch { /* The wilderness remains playable on devices without Web Audio. */ }
 }
 function openMenu() {
+  dialogue.close();
+  journal.toggle(false);
   writeSave();
   running = false;
   keys.clear();
@@ -157,9 +166,13 @@ function openMenu() {
 function start(seed) {
   if (!api || !seed) return;
   const save = readStorage(`${storageKey}:${seed}`);
-  if (!save || !api.Load(save)) api.New(seed);
+  if (!save || !api.Load(save)) (sandbox ? api.NewSandbox : api.New)(seed);
   seenChunks.clear();
   scene.reset();
+  interior.reset();
+  lastInterior = lastContact = null;
+  outsideView = false;
+  journal.toggle(false);
   state = JSON.parse(api.State());
   lastNotice = state.noticeSeq;
   selection = null;
@@ -189,6 +202,8 @@ function defaultAction(label, run, tone = 'use') {
   return { label, run, tone };
 }
 function currentTarget() {
+  if (dialogue.active) return null;
+  if (state.interior) return cabinTarget();
   const wagon = state.caravan;
   const at = axial(wagon.x, wagon.z);
   if (placement) {
@@ -200,11 +215,27 @@ function currentTarget() {
       actions: cell && !block && affordable ? [defaultAction('Build here', () => place(cell), 'build')] : [],
     };
   }
+  if (selection?.type === 'town' || selection?.type === 'crew' || selection?.type === 'wonder') {
+    const { type, cell } = selection;
+    const site = lookupSite(cell, type);
+    if (!site) return null;
+    const actionName = type === 'town' ? 'town-use' : type === 'crew' ? 'talk-crew' : 'survey';
+    const verb = type === 'town' ? (site.kind === 'reeve' || site.kind === 'stockyard' || site.kind === 'wainwright' ? 'Speak' : 'Use station')
+      : type === 'crew' ? 'Speak' : 'Investigate';
+    return { title: site.name, icon: type === 'wonder' ? 'inspect' : type === 'crew' ? 'talk' : 'craft',
+      detail: site.description ?? site.activity ?? site.detail, actions: [defaultAction(verb, () => action(actionName, site.q, site.r))] };
+  }
   if (selection?.type === 'caravan') {
     const mode = wagon.mode;
+    if (mode === 'unbuilt') {
+      const yard = state.town.sites.find(site => site.id === 'yard');
+      return { title: 'Travel home', icon: 'build', detail: 'Commission your cabin and draft team at Greybank’s caravan yard.',
+        actions: [defaultAction('Visit the yard', () => action('town-use', yard.q, yard.r))] };
+    }
     const controls = [];
     if (!state.accessCargo) controls.push(defaultAction('Walk to caravan', () => approachCaravan(at)));
     else {
+      if (state.voyage && mode !== 'hitched') controls.push(defaultAction('Enter cabin', () => action('board')));
       if (mode === 'hitched') controls.push(defaultAction('Park', () => action('park')));
       if (mode === 'parked') {
         controls.push(defaultAction('Hitch', () => action('hitch')));
@@ -221,7 +252,7 @@ function currentTarget() {
       : mode === 'hitched' ? 'Follows behind you. Park before making camp.'
       : mode === 'camp' ? 'Camp is set. Rest, upgrade tools, or move supplies.'
       : wagon.block || 'Ready to hitch or set up camp.';
-    return { title: 'Travel caravan', icon: 'camp', detail, actions: controls };
+    return { title: state.voyage ? 'Your travel home' : 'Travel caravan', icon: 'camp', detail, actions: controls };
   }
   if (selection?.type !== 'cell') return null;
   const cell = selection.cell;
@@ -247,6 +278,120 @@ function currentTarget() {
   }
   return { title: terrainNames[tile.biome], icon: terrainIcons[tile.biome],
     detail: tile.biome < 1 || tile.biome === 8 ? 'Impassable' : tile.biome === 1 ? 'Wade here. Caravan travel is slower.' : `Hex ${cell.q}, ${cell.r}`, actions: [] };
+}
+
+const cabinLabels = {
+  door: ['Rear hatch', 'exit'], helm: ['Helm', 'movement'], chart: ['Chart table', 'grid'],
+  galley: ['Galley', 'lantern'], bunk: ['Your bunk', 'camp'], chest: ['Cargo chest', 'inventory'],
+  bench: ['Tool bench', 'craft'],
+};
+const dialogue = new RoadDialogue(action, () => world.focus({ preventScroll: true }));
+const journal = new RoadJournal(action);
+
+function lookupSite(cell, type) {
+  if (!cell) return null;
+  const sets = {
+    town: state.town?.sites,
+    crew: state.crew?.people.filter(person => person.present || state.interior && person.hired),
+    wonder: state.crew?.wonders,
+  };
+  return sets[type]?.find(site => site.q === cell.q && site.r === cell.r);
+}
+
+function cabinTarget() {
+  const voyage = state.voyage;
+  const fixture = selection?.type === 'fixture' ? selection.fixture : state.interior.contact;
+  if (selection?.type === 'cabin-crew') {
+    const person = state.crew.people.find(person => person.id === selection.id);
+    if (person) return { title: person.name, icon: 'talk', detail: person.role,
+      actions: [defaultAction('Speak', () => action('talk-crew', person.q, person.r))] };
+  }
+  if (!fixture || !cabinLabels[fixture]) {
+    if (!voyage?.moving && voyage?.refitProgress == null) return null;
+    return { title: voyage.form === 'ship' ? 'Under sail' : 'On the road', icon: 'movement',
+      detail: voyage.refitProgress == null ? voyage.pilot + ' is steering. You can move about the cabin.' : 'Your crew is changing the rig.',
+      actions: voyage.moving ? [defaultAction('Halt the crew', () => action('vessel-stop'))] : [] };
+  }
+  const [title, icon] = cabinLabels[fixture];
+  const controls = [];
+  let detail = '';
+  if (fixture === 'helm' || fixture === 'chart') {
+    detail = voyage.pilot ? voyage.pilot + (voyage.moving ? ' is following your course.' : ' is ready for a destination.')
+      : 'Hire a pilot to take the rig out.';
+    if (state.interior.contact === fixture) {
+      if (voyage.pilot) controls.push(defaultAction('Open chart', () => setMap(true)));
+      if (voyage.moving) controls.push(defaultAction('Halt', () => action('vessel-stop')));
+      if (voyage.canRefit) controls.push(defaultAction(voyage.form === 'ship' ? 'Rig for the road' : 'Rig for the river', () => action('refit'), 'build'));
+      if (voyage.form === 'ship' && !voyage.moving) controls.push(defaultAction('Fish', () => action('fish')));
+    }
+  } else if (fixture === 'galley') {
+    detail = `${voyage.fish} fish · ${state.pack[2]} reeds for fuel · ${voyage.meals} hot meals`;
+    if (state.interior.contact === fixture) {
+      controls.push(defaultAction('Cook a fish', () => action('cabin-cook'), 'build'));
+      if (voyage.meals) controls.push(defaultAction('Eat a meal', () => action('cabin-eat')));
+    }
+  } else if (fixture === 'bunk') {
+    detail = voyage.rested ? 'You’re rested. Your next field jobs will go a little faster.' : 'Sleep here while moored or under way.';
+  } else if (fixture === 'chest') {
+    detail = 'Your stores travel with you through every refit.';
+    if (state.interior.contact === fixture) controls.push(defaultAction('Open cargo', () => setDrawer('pack'), 'store'));
+  } else if (fixture === 'bench') {
+    detail = state.toolLevel < 2 ? 'Upgrade with 2 timber and 2 stone from your pack.' : 'Your field tools are already refitted.';
+    if (state.interior.contact === fixture && state.toolLevel < 2)
+      controls.push(defaultAction('Refit tools', () => action('cabin-tools'), 'build'));
+  } else {
+    detail = voyage.canDisembark ? 'Step down to a clear bank.' : 'Moor beside a clear bank to disembark.';
+  }
+  if (!controls.length && (state.interior.contact !== fixture || fixture === 'door' || fixture === 'bunk'))
+    controls.push(defaultAction(fixture === 'door' ? 'Disembark' : fixture === 'bunk' ? 'Sleep' : 'Walk here',
+      () => action('interior-' + fixture)));
+  return { title, icon, detail, actions: controls };
+}
+
+function selectInterior(hit, quick = false) {
+  if (!hit) return;
+  if (hit.crew) {
+    const person = state.crew.people.find(person => person.id === hit.crew);
+    if (!person) return;
+    selection = { type: 'cabin-crew', id: person.id };
+    action('talk-crew', person.q, person.r);
+  } else if (hit.fixture) {
+    selection = { type: 'fixture', fixture: hit.fixture };
+    action('interior-' + hit.fixture);
+  } else {
+    selection = null;
+    const error = api.InteriorWalk(hit.x, hit.z);
+    if (error) showNotice(error, true);
+  }
+  if (quick) paint(true);
+}
+
+function roadGuidance() {
+  const { town, voyage, interior: room, crew } = state;
+  if (!town) return null;
+  const target = town.sites.find(site => site.id === town.target) ?? crew?.people.find(person => person.id === town.target);
+  const ship = voyage?.form === 'ship';
+  const call = (title, detail, label, run) => [title, detail, label, run];
+  if (!town.caravanReady || !voyage?.pilot) {
+    const verb = target && town.sites.some(site => site.id === target.id) ? 'town-use' : 'talk-crew';
+    return call(town.objective, town.detail, target ? 'Follow lead' : null,
+      target ? () => action(verb, target.q, target.r) : null);
+  }
+  if (!room) return call('Board your travel home', 'Your pilot is ready to take orders from the chart table.',
+    'Find home', () => state.accessCargo ? action('board') : setSelection('caravan'));
+  if (voyage.refitProgress != null) return call('Changing the rig', 'Your crew keeps the cargo and draft team safe during the refit.');
+  if (voyage.moving) return call(ship ? 'Under sail' : 'Under way',
+    voyage.pilot + ' is steering. You can use the cabin while you travel.');
+  if (!ship && voyage.canRefit) return call('Ready to launch', 'The crew can turn this home into a river ship.',
+    'Rig for the river', () => action('refit'));
+  if (!ship) {
+    const helm = room.contact === 'helm' || room.contact === 'chart';
+    return call('Set a course for Firstwater Slip', 'Meet the river at a launchable bank.',
+      helm ? 'Plot course' : 'Walk to chart', helm ? () => action('vessel-go', voyage.launchQ, voyage.launchR) :
+        () => { selection = { type: 'fixture', fixture: 'chart' }; action('interior-chart'); });
+  }
+  return call('Follow the old ferry road', 'Bring the rescue route to light by speaking with the crew and surveying the trail markers.',
+    'Read trail notes', () => { if (drawer) setDrawer(null); if (mapExpanded) setMap(false); journal.toggle(true); });
 }
 
 function paintTarget() {
@@ -364,29 +509,41 @@ function paint(force = false) {
   const region = terrainNames[tile?.biome] ?? 'The Long Road';
   const hasMaterials = state.pack.some(Boolean) || state.cargo.some(Boolean) || state.placements.length;
   const camped = state.caravan.mode === 'camp';
-  const guide = !hasMaterials ? ['Gather your first supplies', 'Select timber, stone, or reeds and choose Gather.']
+  const guide = roadGuidance() ?? (!hasMaterials ? ['Gather your first supplies', 'Select timber, stone, or reeds and choose Gather.']
     : !state.placements.length && !camped ? ['Set up for the trail', 'Build a campfire or make camp with your caravan.']
     : !camped && state.caravan.mode === 'hitched' ? ['Follow the Long Road', 'Pick a hex on the trail map and take your supplies with you.']
-    : ['Explore at your own pace', 'Pack your camp and hitch the caravan when you’re ready to move.'];
-  const signature = [region, state.q, state.r, state.caravan.mode, distance, guide[0]].join('/');
+    : ['Explore at your own pace', 'Pack your camp and hitch the caravan when you’re ready to move.']);
+  const signature = [region, state.q, state.r, state.caravan.mode, distance, ...guide.slice(0, 3), state.voyage?.form, !!state.interior, outsideView].join('/');
+  const go = $('guide-go');
+  go.hidden = !guide[2];
+  go.onclick = guide[3] ?? null;
   if (signature !== paintKey) {
     paintKey = signature;
-    $('region').textContent = region;
+    $('region').textContent = state.interior ? (state.voyage.form === 'ship' ? 'Aboard the river ship' : 'Inside the road cabin') : state.town && Math.max(Math.abs(state.q), Math.abs(state.r)) < 12 ? 'Greybank' : region;
     $('hex').textContent = `${state.q}, ${state.r}`;
-    $('wagon-mode').textContent = ({ hitched: 'Caravan · Following', parked: 'Caravan · Parked', camp: 'Caravan · Camp' })[state.caravan.mode];
-    $('wagon-distance').textContent = distance <= 2 ? 'Within reach' : distance + ' hexes away';
+    $('wagon-mode').textContent = state.voyage ? (state.voyage.form === 'ship' ? 'River ship' : 'Travel home')
+      : ({ hitched: 'Caravan · Following', parked: 'Caravan · Parked', camp: 'Caravan · Camp', unbuilt: 'Caravan yard' })[state.caravan.mode];
+    $('wagon-distance').textContent = state.caravan.mode === 'unbuilt' ? 'Commission your own' : state.voyage?.moving ? 'Under way' : state.interior ? 'Aboard' : distance <= 2 ? 'Within reach' : distance + ' hexes away';
     $('guide-title').textContent = guide[0];
+    go.textContent = guide[2] ?? '';
+    $('build-toggle').setAttribute('title', state.interior ? 'Look outside (B)' : 'Build on nearby hexes (B)');
+    $('build-toggle').querySelector('span').textContent = state.interior ? (outsideView ? 'Cabin' : 'Outside') : 'Build';
     $('guide-detail').textContent = guide[1];
   }
-  const work = state.work;
+  const cabinProgress = state.interior?.progress || state.voyage?.refitProgress;
+  const work = state.work ?? (cabinProgress != null ? { kind: 'cabin-duty', progress: cabinProgress } : null);
   $('work').hidden = !work;
   if (work) {
-    $('work-name').textContent = work.kind === 'gather' ? 'Gathering' : work.kind === 'upgrade-tools' ? 'Upgrading tools' :
+    $('work-name').textContent = work.kind === 'cabin-duty' ? state.voyage?.refitProgress != null ? 'Crew refitting the vessel' : 'Working aboard' :
+      work.kind.startsWith('craft-') ? state.town?.recipes.find(recipe => recipe.id === work.kind)?.name : work.kind === 'town-build' ? 'Assembling the road cabin' :
+      work.kind === 'town-use' ? 'Opening station' : work.kind === 'gather' ? 'Gathering' : work.kind === 'upgrade-tools' ? 'Upgrading tools' :
       work.kind === 'rest' ? 'Resting' : 'Building ' + (recipes.find(recipe => 'build-' + recipe.id === work.kind)?.name.toLowerCase() ?? '');
     $('work-progress').value = work.progress;
   }
   paintStock();
+  dialogue.sync(state);
   paintTarget();
+  if (force || journal.opened) journal.sync(state);
   if (force || performance.now() - lastHud >= 190) {
     atlas.sync(state, mapExpanded);
     lastHud = performance.now();
@@ -394,10 +551,17 @@ function paint(force = false) {
 }
 function choose(cell, quick = false) {
   if (!cell) return;
+  if (state.interior) { selectInterior(cell, quick); return; }
   if (placement) { place(cell); return; }
+  const siteType = ['town', 'crew', 'wonder'].find(type => lookupSite(cell, type));
+  if (siteType) {
+    setSelection(siteType, cell);
+    if (quick) activeActions[0]?.run();
+    return;
+  }
   const wagon = axial(state.caravan.x, state.caravan.z);
   const tile = scene.getCell(cell.q, cell.r);
-  if (wagon.q === cell.q && wagon.r === cell.r) setSelection('caravan');
+  if (state.caravan.mode !== 'unbuilt' && wagon.q === cell.q && wagon.r === cell.r) setSelection('caravan');
   else if (tile?.resource || state.placements.some(p => p.q === cell.q && p.r === cell.r) || (tile?.biome ?? 8) === 0) setSelection('cell', cell);
   else {
     setSelection(null);
@@ -407,11 +571,16 @@ function choose(cell, quick = false) {
   if (quick) activeActions[0]?.run();
 }
 function useNearby() {
+  if (dialogue.active) return;
   if (activeActions.length) { activeActions[0].run(); return; }
+  if (state.interior) {
+    if (hover?.fixture || hover?.crew) selectInterior(hover);
+    return;
+  }
   if (hover && !placement) {
     const tile = scene.getCell(hover.q, hover.r);
     const occupied = state.placements.some(p => p.q === hover.q && p.r === hover.r);
-    if (hexDistance(hover, axial(state.caravan.x, state.caravan.z)) === 0 || tile?.resource > 0 || occupied) {
+    if (hexDistance(hover, axial(state.caravan.x, state.caravan.z)) === 0 && state.caravan.mode !== 'unbuilt' || tile?.resource > 0 || occupied || ['town','crew','wonder'].some(type => lookupSite(hover,type))) {
       choose(hover, true);
       return;
     }
@@ -420,6 +589,9 @@ function useNearby() {
     setSelection('caravan');
     return;
   }
+  const nearbySite = [...state.town?.sites ?? [], ...state.crew?.people.filter(person => person.present) ?? []]
+    .find(site => hexDistance(state, site) <= 1);
+  if (nearbySite) { choose(nearbySite, true); return; }
   let nearby;
   let closest = 3;
   for (let dq = -2; dq <= 2; dq++) for (let dr = -2; dr <= 2; dr++) {
@@ -432,6 +604,25 @@ function useNearby() {
 }
 function updateAudio(dt, before) {
   if (!sound.ctx || sound.muted) return;
+  if (state.interior) {
+    const ship = state.voyage.form === 'ship';
+    sound.setExteriorAcoustics(ship ? 1 : 35, true);
+    sound.updateLivingAudio({ hour: 11, activity: state.voyage.moving ? .26 : .08, indoors: true });
+    sound.setHearth({ distance: Math.hypot(state.interior.x + .85, state.interior.z + .9), strength: .42, pan: -.12 });
+    if (before.interior) cabinFoot += Math.min(.27, Math.hypot(state.interior.x - before.interior.x, state.interior.z - before.interior.z));
+    if (cabinFoot > .47) {
+      cabinFoot = 0;
+      sound.footfall({ ...state.interior, room: 0 }, { footContact: stride++ % 2 }, false, () => 'wood');
+    }
+    if (state.voyage.refitProgress != null) {
+      refitBeat -= dt;
+      if (refitBeat <= 0) {
+        sound.buildContact(state.voyage.refitProgress > .6 ? 'hammer-stone' : 'hammer-wood', .08);
+        refitBeat = .72;
+      }
+    } else refitBeat = 0;
+    return;
+  }
   const tile = scene.getCell(state.q, state.r);
   const wet = tile?.biome === 1;
   if (state.q !== shoreHex?.q || state.r !== shoreHex?.r) {
@@ -491,31 +682,53 @@ function frame(now) {
   if (running && dt > 0) {
     const right = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
     const down = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp'));
-    const [x, z] = scene.direction(right, down);
+    const [x, z] = activeView().direction(right, down);
     const before = state;
     api.Tick(dt, x, z);
     state = loadState();
+    if (!!state.interior !== lastInterior) {
+      lastInterior = !!state.interior;
+      outsideView = false;
+      cabinFoot = 0;
+      shoreHex = hearthKey = null;
+      hover = selection = null;
+      if (state.interior) interior.reset();
+      if (drawer) setDrawer(null);
+      if (mapExpanded) setMap(false);
+    }
+    if (state.interior?.contact !== lastContact) {
+      lastContact = state.interior?.contact;
+      if (lastContact === 'chest' && drawer !== 'pack') setDrawer('pack');
+    }
     updateAudio(dt, before);
     if (now - lastSave > 2500) { writeSave(); lastSave = now; }
     if (now >= noticeUntil) $('notice').hidden = true;
     scene.hover = hover;
+    interior.hover = hover;
+    interior.selected = selection?.fixture ?? null;
     scene.selected = selection?.type === 'caravan' ? axial(state.caravan.x, state.caravan.z) : selection?.cell ?? null;
     scene.placement = placement && hover ? { ...hover, recipe: placement.id,
       valid: !inspectPlacement(hover) && placement.cost.every((cost, i) => state.pack[i] >= cost) } : null;
     paint();
   }
-  scene.render(state, dt);
+  (outsideView ? scene : activeView()).render(state, dt);
 }
 
 $('pack-toggle').onclick = () => setDrawer('pack');
-$('build-toggle').onclick = () => setDrawer('build');
+$('build-toggle').onclick = () => {
+  if (!state.interior) { setDrawer('build'); return; }
+  outsideView = !outsideView;
+  hover = null;
+  paint(true);
+};
 $('drawer-close').onclick = () => setDrawer(drawer);
 $('map-toggle').onclick = () => setMap(!mapExpanded);
 $('sound-toggle').onclick = toggleSound;
-$('caravan-toggle').onclick = () => setSelection(selection?.type === 'caravan' ? null : 'caravan');
+$('caravan-toggle').onclick = () => state.interior ? selectInterior({ fixture: 'chart' }) : setSelection(selection?.type === 'caravan' ? null : 'caravan');
 $('menu-toggle').onclick = openMenu;
-$('work-cancel').onclick = () => action('cancel');
+$('work-cancel').onclick = () => state.interior ? action('cabin-cancel') : action('cancel');
 $('map-caravan-route').onclick = () => {
+  if (state.interior) { setMap(false); selectInterior({ fixture: 'chart' }); return; }
   setSelection('caravan');
   if (state.accessCargo) setMap(false);
   else approachCaravan(axial(state.caravan.x, state.caravan.z));
@@ -523,8 +736,15 @@ $('map-caravan-route').onclick = () => {
 $('atlas').onclick = event => {
   if (!mapExpanded) { setMap(true); return; }
   const tile = atlas.pick(event);
-  if (hexDistance(tile, axial(state.caravan.x, state.caravan.z)) === 0) { $('map-caravan-route').click(); return; }
-  if (action('move', tile.q, tile.r)) setMap(false);
+  if (state.interior) {
+    if (action('vessel-go', tile.q, tile.r)) setMap(false);
+    return;
+  }
+  if (state.caravan.mode !== 'unbuilt' && hexDistance(tile, axial(state.caravan.x, state.caravan.z)) === 0) { $('map-caravan-route').click(); return; }
+  if (['town','crew','wonder'].some(type => lookupSite(tile, type))) {
+    setMap(false);
+    choose(tile, true);
+  } else if (action('move', tile.q, tile.r)) setMap(false);
 };
 $('randomize').onclick = () => { seedField.value = newSeed(); };
 $('journey').onsubmit = event => { event.preventDefault(); start(validSeed(seedField.value)); };
@@ -535,18 +755,24 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { key
 window.addEventListener('keyup', event => keys.delete(event.code));
 window.addEventListener('keydown', event => {
   if (!running || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (dialogue.active && !travelKeys.has(event.code) && event.code !== 'Escape' && event.code !== 'KeyM') return;
   if (travelKeys.has(event.code) && (!event.code.startsWith('Arrow') || document.activeElement === world)) {
+    if (dialogue.active) dialogue.close();
+    if (outsideView) outsideView = false;
     keys.add(event.code);
     event.preventDefault();
     return;
   }
   if (event.repeat) return;
   const commands = {
-    KeyF: useNearby, KeyI: () => setDrawer('pack'), KeyB: () => setDrawer('build'), KeyM: toggleSound,
-    KeyG: () => setMap(!mapExpanded),
-    Equal: () => scene.zoom(-130), Minus: () => scene.zoom(130),
+    KeyF: useNearby, KeyI: () => setDrawer('pack'), KeyB: () => $('build-toggle').click(), KeyM: toggleSound,
+    KeyG: () => setMap(!mapExpanded), KeyJ: () => $('journal-toggle').click(),
+    Equal: () => (outsideView ? scene : activeView()).zoom(-130), Minus: () => (outsideView ? scene : activeView()).zoom(130),
     Escape: () => {
-      if (placement) { placement = null; paint(true); }
+      if (dialogue.active) dialogue.close();
+      else if (journal.opened) journal.toggle(false);
+      else if (outsideView) outsideView = false;
+      else if (placement) { placement = null; paint(true); }
       else if (drawer) setDrawer(drawer);
       else if (mapExpanded) setMap(false);
       else if (selection) setSelection(null);
@@ -559,7 +785,7 @@ world.oncontextmenu = event => event.preventDefault();
 world.addEventListener('wheel', event => {
   if (!running) return;
   event.preventDefault();
-  scene.zoom(event.deltaY);
+  (outsideView ? scene : activeView()).zoom(event.deltaY);
 }, { passive: false });
 world.addEventListener('pointerdown', event => {
   if (!running || ![0, 1, 2].includes(event.button)) return;
@@ -582,7 +808,7 @@ world.addEventListener('pointermove', event => {
   if (touches.size >= 2) {
     const [a, b] = touches.values();
     const span = Math.hypot(a[0] - b[0], a[1] - b[1]);
-    if (span > 0 && pinchSpan > 0) scene.zoom(Math.log(pinchSpan / span) * 650);
+    if (span > 0 && pinchSpan > 0) (outsideView ? scene : activeView()).zoom(Math.log(pinchSpan / span) * 650);
     pinchSpan = span;
     return;
   }
@@ -591,11 +817,11 @@ world.addEventListener('pointermove', event => {
     if (pointer.dragged || Math.hypot(dx, dy) > 4) {
       pointer.dragged = true;
       pointer.x = event.clientX; pointer.y = event.clientY;
-      scene.orbit(dx, dy);
+      (outsideView ? scene : activeView()).orbit(dx, dy);
       return;
     }
   }
-  hover = scene.pick(event.clientX, event.clientY);
+  hover = outsideView ? null : activeView().pick(event.clientX, event.clientY);
 });
 function endPointer(event, canceled) {
   const wasPinch = pinchOccurred;
@@ -604,8 +830,8 @@ function endPointer(event, canceled) {
   if (pointer?.id !== event.pointerId) return;
   const gesture = pointer;
   pointer = null;
-  if (!running || canceled || wasPinch || gesture.dragged || gesture.button === 1) return;
-  hover = scene.pick(event.clientX, event.clientY);
+  if (!running || canceled || wasPinch || gesture.dragged || gesture.button === 1 || outsideView) return;
+  hover = outsideView ? null : activeView().pick(event.clientX, event.clientY);
   choose(hover, gesture.button === 2);
 }
 world.addEventListener('pointerup', event => endPointer(event, false));
@@ -622,11 +848,12 @@ async function boot() {
   const { Tervain } = await runtime.getAssemblyExports('Tervain.Client.dll');
   api = Tervain.WildernessBridge;
   scene = new WildernessScene(world, (q, r) => api.Chunk(q, r));
+  interior = new WildernessInterior(world, scene.renderer);
   atlas = new WildernessMap($('atlas'), mapCell);
   const saved = validSeed(readStorage(storageKey));
   const seed = validSeed(params.get('seed')) ?? saved ?? 17392026;
   seedField.value = seed;
-  api.New(seed);
+  (sandbox ? api.NewSandbox : api.New)(seed);
   state = JSON.parse(api.State());
   $('start').disabled = false;
   $('continue').hidden = !saved || !readStorage(`${storageKey}:${saved}`);
@@ -635,8 +862,8 @@ async function boot() {
     window.tervainWildernessQA = {
       get state() { return state; },
       get running() { return running; },
-      pick: (x, y) => scene.pick(x, y),
-      project: (q, r, lift) => scene.project(q, r, lift),
+      pick: (x, y) => activeView().pick(x, y),
+      project: (q, r, lift) => activeView().project(q, r, lift),
       cell: (q, r) => scene.getCell(q, r),
     };
   }

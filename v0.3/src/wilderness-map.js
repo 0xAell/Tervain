@@ -74,17 +74,25 @@ export class WildernessMap {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, width, height);
     ctx.drawImage(this.land, 0, 0);
-    if (state.route.length) {
+    const route = state.interior ? state.voyage?.route ?? [] : state.route;
+    if (route.length) {
       ctx.beginPath();
       ctx.moveTo(...this.point(q, r));
-      for (let i = 0; i < state.route.length; i += 2) ctx.lineTo(...this.point(state.route[i], state.route[i + 1]));
+      for (let i = 0; i < route.length; i += 2) ctx.lineTo(...this.point(route[i], route[i + 1]));
       ctx.strokeStyle = '#ffe39edb';
       ctx.lineWidth = 1.5 * dpi;
       ctx.stroke();
     }
     for (const placement of state.placements) this.marker(placement, '#f6bb78', 2 * dpi);
+    for (const station of state.town?.sites ?? []) this.marker(station, '#e8d6a0', 2.25 * dpi);
+    for (const person of state.crew?.people ?? []) if (person.present && (expanded || person.known))
+      this.marker(person, '#b5e2d9', 2.65 * dpi);
+    for (const wonder of state.crew?.wonders ?? []) if (wonder.known || wonder.discovered)
+      this.marker(wonder, wonder.discovered ? '#ccd7a3' : '#efc17d', 2.85 * dpi);
+    if (state.voyage?.launchQ != null && expanded && state.voyage.form !== 'ship')
+      this.marker({ q: state.voyage.launchQ, r: state.voyage.launchR }, '#b7e0f1', 3 * dpi);
     const wagon = axial(state.caravan.x, state.caravan.z);
-    this.marker(wagon, '#ffab65', 4.2 * dpi);
+    if (state.caravan.mode !== 'unbuilt') this.marker(wagon, '#ffab65', 4.2 * dpi);
     this.marker({ q, r }, '#fff4be', 3.2 * dpi);
   }
 

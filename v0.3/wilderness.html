@@ -16,12 +16,13 @@
         <button id="map-toggle" aria-pressed="false" title="Trail map (G)"><img src="./icons/grid.png" alt=""><span>Map</span></button>
         <button id="pack-toggle" aria-pressed="false" title="Pack and caravan cargo (I)"><img src="./icons/inventory.png" alt=""><span>Pack</span></button>
         <button id="build-toggle" aria-pressed="false" title="Build on nearby hexes (B)"><img src="./icons/build.png" alt=""><span>Build</span></button>
+        <button id="journal-toggle" aria-pressed="false" title="Travel journal (J)" hidden><img src="./icons/history.png" alt=""><span>Journal</span></button>
         <button id="sound-toggle" aria-pressed="false" title="Toggle sound (M)"><img src="./icons/sound.png" alt=""><span class="sr">Sound</span></button>
       </div>
     </header>
     <section class="guide" aria-label="Next step">
       <img id="guide-icon" src="./icons/objective.png" alt="">
-      <div><strong id="guide-title"></strong><p id="guide-detail"></p></div>
+      <div><strong id="guide-title"></strong><p id="guide-detail"></p><button id="guide-go" class="road-compact" type="button" hidden></button></div>
     </section>
     <section id="map-card" class="map" aria-label="Trail map">
       <header><b id="map-title">Nearby</b><span id="hex"></span></header>
@@ -42,6 +43,15 @@
         <p class="hint">Choose a plan, then choose a dry hex. Materials come from your pack.</p>
       </div>
     </aside>
+    <aside id="journal" class="drawer journal" hidden aria-labelledby="journal-title">
+      <header><h2 id="journal-title">Travel journal</h2><button id="journal-close" aria-label="Close journal">×</button></header>
+      <div id="journal-content"></div>
+    </aside>
+    <section id="road-dialogue" class="road-dialogue" role="dialog" aria-labelledby="road-speaker" hidden>
+      <header><div><h2 id="road-speaker"></h2><span id="road-role"></span></div><button type="button" id="road-dialogue-close" aria-label="Leave conversation">×</button></header>
+      <p id="road-line" aria-live="polite"></p><p id="road-roll" hidden></p>
+      <div id="road-choices"></div>
+    </section>
     <section id="target" class="target" aria-live="polite" hidden>
       <div class="target-heading"><img id="target-icon" src="./icons/objective.png" alt=""><div><b id="target-name"></b><p id="target-detail"></p></div></div>
       <div id="target-actions"></div>

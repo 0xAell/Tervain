@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:4173/wilderness.html');
 const seed = 7243;
 url.searchParams.set('qa', '1');
+url.searchParams.set('sandbox', '1');
 url.searchParams.set('mute', '1');
 url.searchParams.set('seed', String(seed));
 

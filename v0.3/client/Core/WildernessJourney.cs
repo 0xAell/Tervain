@@ -15,11 +15,12 @@ internal sealed record WildernessWork(string Kind, int Q, int R, float Progress)
 internal sealed record WildernessView(int Seed, float X, float Z, float Height, float Facing, float Speed, int Q, int R,
     WildernessCaravan Caravan, int[] Pack, int[] Cargo, WildernessPlace[] Placements, WildernessWork Work, int[] Route,
     int TerrainRevision, string Notice, int NoticeSeq, bool AccessCargo, int PackPockets, int CargoPockets,
-    int StackLimit, int ToolLevel);
+    int StackLimit, int ToolLevel, WildernessTownView Town, WildernessCrewView Crew, WildernessRoomView Interior, WildernessVoyageView Voyage);
 internal sealed record WildernessInspection(int Biome, int Resource, string Placement, string BuildBlock);
 internal sealed record WildernessSave(int Version, int Seed, float X, float Z, float Facing, float CartX, float CartZ,
     float CartFacing, string Mode, int[] Pack, int[] Cargo, int ToolLevel, double Time, WildernessPlace[] Placements,
-    WildernessDepletion[] Deposits, float[] Trail, int CampSide);
+    WildernessDepletion[] Deposits, float[] Trail, int CampSide, WildernessTownSave Town = null,
+    WildernessCrewSave Crew = null, WildernessVesselSave Vessel = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(WildernessSave))]
@@ -27,7 +28,7 @@ internal sealed record WildernessSave(int Version, int Seed, float X, float Z, f
 [JsonSerializable(typeof(WildernessInspection))]
 internal partial class WildernessJson : JsonSerializerContext;
 
-internal sealed class WildernessJourney
+internal sealed partial class WildernessJourney
 {
     internal const int ChunkSide = 16;
     internal const int MaxRoute = 96;
@@ -72,22 +73,25 @@ internal sealed class WildernessJourney
     internal int Seed { get; }
     HexCoordinates PlayerHex => HexCoordinates.FromPosition(player);
     HexCoordinates CartHex => HexCoordinates.FromPosition(cart);
-    bool AccessCargo => PlayerHex.DistanceTo(CartHex) <= 2;
+    bool AccessCargo => HasTownCaravan && (IsAboard || PlayerHex.DistanceTo(CartHex) <= 2);
     bool StandingAt(HexCoordinates target) => PlayerHex.DistanceTo(target) <= 1;
-    bool CartPresent(HexCoordinates hex) => hex == CartHex ||
-        mode == "camp" && (hex == CampFoot(campSide, -.39f) || hex == CampFoot(campSide, .39f));
+    bool CartPresent(HexCoordinates hex) => HasTownCaravan && (hex == CartHex ||
+        mode == "camp" && (hex == CampFoot(campSide, -.39f) || hex == CampFoot(campSide, .39f)));
 
     static int Capacity(int resource) => resource switch { 1 => 5, 2 => 4, 3 => 6, _ => 0 };
 
     int Resource(HexCoordinates hex) => Resource(hex, terrain.Get(hex).Resource);
 
-    int Resource(HexCoordinates hex, int resource) => resource != 0 &&
-        deposits.TryGetValue(hex, out var deposit) && deposit.Remaining == 0 ? -resource : resource;
+    int Resource(HexCoordinates hex, int resource)
+    {
+        resource = TownResource(hex, resource);
+        return resource != 0 && deposits.TryGetValue(hex, out var deposit) && deposit.Remaining == 0 ? -resource : resource;
+    }
 
     bool Passable(HexCoordinates hex)
     {
         var cell = terrain.Get(hex);
-        return cell.Walkable && !placements.ContainsKey(hex) && !CartPresent(hex) && Resource(hex, cell.Resource) is not (1 or 2);
+        return cell.Walkable && !TownSolid(hex) && !IsCrewHex(hex) && !placements.ContainsKey(hex) && !CartPresent(hex) && Resource(hex, cell.Resource) is not (1 or 2);
     }
 
     // The ground rises between adjacent hex centers. Each shared corner averages its three cells.
@@ -136,7 +140,7 @@ internal sealed class WildernessJourney
     {
         var cell = terrain.Get(hex);
         if (!cell.Buildable) return "Choose dry ground.";
-        if (cell.Resource != 0 || placements.ContainsKey(hex) || CartPresent(hex))
+        if (TownResource(hex, cell.Resource) != 0 || TownSolid(hex) || IsCrewHex(hex) || placements.ContainsKey(hex) || CartPresent(hex))
             return "That hex is occupied.";
         if (includePlayer && hex == PlayerHex) return "Choose an empty hex beside you.";
         if (hex.DistanceTo(PlayerHex) > MaxRoute) return "Travel nearer first.";
@@ -163,7 +167,7 @@ internal sealed class WildernessJourney
         bool Clear(HexCoordinates foot)
         {
             var ground = terrain.Get(foot);
-            return ground.Buildable && ground.Resource is not (1 or 2) && !placements.ContainsKey(foot);
+            return ground.Buildable && !TownSolid(foot) && !IsCrewHex(foot) && Resource(foot, ground.Resource) is not (1 or 2) && !placements.ContainsKey(foot);
         }
     }
 
@@ -177,7 +181,7 @@ internal sealed class WildernessJourney
     {
         var cell = terrain.Get(CartHex);
         if (!cell.Buildable) return "Move the caravan onto dry ground.";
-        if (cell.Resource != 0 || placements.ContainsKey(CartHex) || FindCampSide() == 0)
+        if (TownResource(CartHex, cell.Resource) != 0 || TownSolid(CartHex) || placements.ContainsKey(CartHex) || FindCampSide() == 0)
             return "Find a clear hex with room for the awning.";
         return "";
     }
@@ -196,14 +200,15 @@ internal sealed class WildernessJourney
         WildernessWork work = null;
         if (action.Current is Job job)
         {
-            int strokes = Recipes.TryGetValue(job.Kind, out var recipe) ? recipe.Strokes : 1;
-            work = new(job.Kind, job.Hex.X, job.Hex.Z, (completedStrokes + action.Progress(time)) / strokes);
+            int strokes = TownStrokes(job) ?? (Recipes.TryGetValue(job.Kind, out var recipe) ? recipe.Strokes : 1);
+            work = new(job.Kind, job.Hex.X, job.Hex.Z, TownProgress(job) ?? (completedStrokes + action.Progress(time)) / strokes);
         }
         return new(Seed, player.X, player.Y, HeightAt(player), facing, speed, hex.X, hex.Z,
-            new(cart.X, cart.Y, HeightAt(cart), cartFacing, mode, mode == "parked" ? CampBlock() : "", campSide), Counts(pack), Counts(cargo),
+            new(cart.X, cart.Y, ship ? 0 : HeightAt(cart), cartFacing, HasTownCaravan ? mode : "unbuilt", mode == "parked" && HasTownCaravan ? CampBlock() : "", campSide), Counts(pack), Counts(cargo),
             placements.Values.ToArray(), work,
             route.Skip(pathIndex).SelectMany(cell => new[] { cell.X, cell.Z }).ToArray(),
-            terrainRevision, notice, noticeSeq, AccessCargo, PackSize, CargoSize, StackSize, toolLevel);
+            terrainRevision, notice, noticeSeq, AccessCargo, PackSize, CargoSize, StackSize, toolLevel,
+            TownState(), TownEnabled ? Crew() : null, InteriorState(), VoyageState());
     }
 
     static int[] Counts(ItemPockets inventory) => [inventory.Count(0), inventory.Count(1), inventory.Count(2)];
@@ -213,6 +218,12 @@ internal sealed class WildernessJourney
 
     internal string Command(string kind, int q, int r)
     {
+        if (kind == null) return "Choose an action.";
+        if (VesselCommand(kind, q, r) is { } vesselResult) return vesselResult;
+        if (kind.StartsWith("cabin-", StringComparison.Ordinal)) return CabinStationCommand(kind);
+        if (TownEnabled && IsCrewCommand(kind)) return CrewCommand(kind, q, r);
+        if (IsAboard && kind is not ("withdraw" or "deposit")) return "Step onto the bank to use the world outside.";
+        if (TownCommand(kind, q, r) is { } townResult) return townResult;
         return kind switch
         {
             "cancel" => CancelCommand(),
@@ -232,6 +243,8 @@ internal sealed class WildernessJourney
 
     void CancelTravelAndWork()
     {
+        CancelCrewApproach();
+        CloseTownDialogue();
         route.Clear();
         pathIndex = 0;
         pending = null;
@@ -247,6 +260,8 @@ internal sealed class WildernessJourney
 
     string ChangeMode(string action)
     {
+        if (!HasTownCaravan) return "Commission a caravan at the outfitting yard first.";
+        if (ship) return "Refit the ship for overland travel first.";
         if (action != "park" && !AccessCargo) return "Move closer to the caravan.";
         switch (action)
         {
@@ -397,6 +412,12 @@ internal sealed class WildernessJourney
     void Step(float dt, Vector2 input)
     {
         time += dt;
+        if (IsAboard)
+        {
+            CabinTick(dt, input);
+            TickCrew();
+            return;
+        }
         var before = player;
         bool manual = input.LengthSquared() > .001f;
         float walkingSpeed = (mode == "hitched" ? 2.78f : 3.45f) *
@@ -438,6 +459,8 @@ internal sealed class WildernessJourney
         if (speed > .015f) facing = MathF.Atan2(moved.X, moved.Y);
         if (mode == "hitched") Follow(before, dt);
         if (action.Current is Job work && action.Due(time) && action.TryConsume(work, time)) CompleteStroke(work);
+        TickTown();
+        TickCrew();
     }
 
     bool TryStep(Vector2 motion)
@@ -489,6 +512,7 @@ internal sealed class WildernessJourney
     string WorkBlock(Job job, bool atSite)
     {
         if (atSite && !StandingAt(job.Hex)) return "Move closer to finish this work.";
+        if (TownWorkBlock(job) is { } townReason) return townReason;
         if (job.Kind == "gather")
         {
             var resource = Resource(job.Hex);
@@ -527,18 +551,20 @@ internal sealed class WildernessJourney
         completedStrokes = 0;
         var delta = job.Hex.Center() - player;
         if (delta.LengthSquared() > .001f) facing = MathF.Atan2(delta.X, delta.Y);
+        BeginTownWork(job);
         action.Start(job, time, Duration(job));
     }
 
-    float Duration(Job job) => job.Kind switch
+    float Duration(Job job) => TownDuration(job) ?? (job.Kind switch
     {
-        "gather" => ProfessionWork.ExtractionDuration(GatherSeconds, 1 + (toolLevel - 1) * .45f, 1),
+        "gather" => ProfessionWork.ExtractionDuration(GatherSeconds, 1 + (toolLevel - 1) * .45f, restedUntil > time ? 1.12f : 1),
         "rest" => 1.65f,
         _ => .72f,
-    };
+    });
 
     void CompleteStroke(Job job)
     {
+        if (CompleteTownStroke(job)) return;
         var block = WorkBlock(job, true);
         if (block.Length > 0)
         {
@@ -614,7 +640,7 @@ internal sealed class WildernessJourney
         var data = new WildernessSave(1, Seed, player.X, player.Y, facing, cart.X, cart.Y, cartFacing, mode,
             Counts(pack), Counts(cargo), toolLevel, time, placements.Values.ToArray(), deposits.Select(pair =>
             new WildernessDepletion(pair.Key.X, pair.Key.Z, pair.Value.Remaining, pair.Value.RecoverAt)).ToArray(),
-            trail.SelectMany(point => new[] { point.X, point.Y }).ToArray(), campSide);
+            trail.SelectMany(point => new[] { point.X, point.Y }).ToArray(), campSide, SaveTown(), SaveCrew(), SaveVessel());
         return JsonSerializer.Serialize(data, WildernessJson.Default.WildernessSave);
     }
 
@@ -634,6 +660,8 @@ internal sealed class WildernessJourney
                 time = saved.Time, mode = saved.Mode, toolLevel = Math.Clamp(saved.ToolLevel, 1, 2),
                 campSide = saved.CampSide == 1 ? 1 : -1,
             };
+            game.RestoreTown(saved.Town);
+            game.RestoreCrew(saved.Crew);
             RestorePockets(game.pack, saved.Pack);
             RestorePockets(game.cargo, saved.Cargo);
             foreach (var place in saved.Placements ?? [])
@@ -642,18 +670,19 @@ internal sealed class WildernessJourney
                     continue;
                 var hex = new HexCoordinates(place.Q, place.R);
                 var cell = game.terrain.Get(hex);
-                if (cell.Buildable && cell.Resource == 0) game.placements.TryAdd(hex, place);
+                if (cell.Buildable && game.TownResource(hex, cell.Resource) == 0 && !game.TownSolid(hex)) game.placements.TryAdd(hex, place);
             }
             foreach (var deposit in saved.Deposits ?? [])
             {
                 if (deposit == null || !ValidAxes(deposit.Q, deposit.R) || !double.IsFinite(deposit.RecoverAt)) continue;
                 var hex = new HexCoordinates(deposit.Q, deposit.R);
-                int available = Capacity(game.terrain.Get(hex).Resource);
+                int available = Capacity(game.TownResource(hex, game.terrain.Get(hex).Resource));
                 if (deposit.RecoverAt > saved.Time && deposit.Remaining >= 0 && deposit.Remaining < available)
                     game.deposits.TryAdd(hex, new(deposit.Remaining, deposit.RecoverAt));
             }
-            if (!game.terrain.Get(game.PlayerHex).Walkable || !game.terrain.Get(game.CartHex).Walkable)
-                return null;
+            game.RestoreVessel(saved.Vessel);
+            if ((!game.IsAboard || !game.ship) && (!game.terrain.Get(game.PlayerHex).Walkable ||
+                game.HasTownCaravan && !game.terrain.Get(game.CartHex).Walkable)) return null;
             if (game.mode == "hitched")
             {
                 var end = game.cart;

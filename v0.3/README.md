@@ -2,30 +2,16 @@
 
 ## 0.4 · The Long Road
 
-Open `wilderness.html` from the 0.3 browser build or [play the preview](https://0xaell.github.io/tervain-preview/wilderness.html). The preview and normal build store separate journeys, with one save per seed. The Reed Crossing story is also available from the title screen.
+Open `wilderness.html` from the 0.3 browser build or [play the preview](https://0xaell.github.io/tervain-preview/wilderness.html). The journey begins in Greybank. Meet Joren for a charter, learn Hesta's plans, gather timber and reeds, and use the sawmill, forge, loom and wainwright's bench. Deliver the crafted components and fund labor in the yard. Buy Juniper and Flint before commissioning the completed cabin. Existing prototype saves can still be opened with `?sandbox=1`. The Greybank start, prototype, and Reed Crossing each keep their own saves.
 
-The world is a radius-1,024 axial hex map of 3,148,801 cells. A seed determines the coasts, river fords, meadows, forests, moors, highlands and resource stands. The game renders nearby chunks and stores changes such as depleted sites, cargo, structures and tool upgrades. Click a hex or use WASD to travel, drag with the right mouse button to orbit, and scroll to zoom. Select a resource to gather it with `F`. Use **Pack** to move supplies between your pockets and the caravan.
+A commissioned road home has a walkable interior with a bunk, cargo chest, workbench, galley and chart table. Leda, Ori and Sana have distinct stories, commitments and trail leads. Read a motive with Wisdom (Insight), make a Charisma (Persuasion) check, or earn their trust through a deed. The results survive reload. Recruit Leda to steer while you walk or work inside. Use Firstwater Slip to launch, sail a connected water route, fish while stopped, and convert back beside a clear bank. A refit keeps the crew, cargo, draft team and cabin stations with you.
 
-The caravan follows when hitched and keeps its cargo when parked. Make camp on clear dry ground to rest or refit tools. Use **Build** to leave a campfire, workbench or shelter on a dry hex. The trail map can set a local route or bring you back toward the caravan.
+The wilderness is a radius-1,024 axial hex map of 3,148,801 cells. A seed determines coasts, river fords, meadows, forests, moors, highlands and resource stands. The game renders nearby chunks and stores changes such as depleted sites, cargo, structures and tool upgrades. Click a hex or use WASD to travel, drag with the right mouse button to orbit, and scroll to zoom. Select a resource to gather it with `F`.
 
-The browser simulation ports BitCraft’s OpenSimplex world noise and uses the existing BitCraft-derived hex coordinates, dense hex index, path search, action timing, pocket inventory, and project funding code. The world, art and caravan are Tervain’s. See [adapted source notices](licenses/README.md).
+The C# browser simulation ports BitCraft’s OpenSimplex world noise and uses BitCraft-derived hex coordinates, dense indexing, path search, timed actions, progressive crafting, pocket inventories and funded project work. See [adapted source notices](licenses/README.md).
 
-`npm run dev` starts the browser build. Use `npm test` for rules checks and `npm run test:wilderness -- http://localhost:5173/wilderness.html` for the muted browser playthrough.
+Use `npm run dev` to start the browser build and `npm test` for rules checks. The `test:greybank`, `test:crew` and `test:vessel` scripts play through the new world, recruitment and cabin travel in muted Chrome. `test:wilderness` still tests the original sandbox loop.
 
-
-Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
-
-The old flood post names Sir Aldric Fen. Its watchword gives the traveler one History check to end his watch. If Aldric refuses, register the river dispatch and relight the ferry beacon or free the grain wagon. Those records satisfy his oath without a second roll. The waystation report opens **The Dry Bell**. Investigate the spring intake, cracked sluice and expired quarry permit. The water council can give either side first draw or record a witnessed rotation.
-
-Follow the Hill Road to three independent expeditions for Alder Basin, Rimeward Heights and Saltward Expanse. Their landmarks sit within the current hex world. Read records, gather and spend supplies at worksites, and negotiate each region’s agreement. The journal records regional standing and the five Witness Seals. Once all three delegations are ready, Vespergate offers the Iron Charter, Open Ledger or Still Water. Still Water requires witnessed agreements in all three regions and at Rillford. Recovering Halvar’s oar-ring gives the traveler a reason to return to Torren. Sister Edda keeps the ring with the ferry register if Torren can no longer receive it. [Campaign bible](../docs/world/campaign-gothic3-structure.md) · [Neon Narrative PR](https://github.com/0xAell/Tervain/pull/985).
-
-The field journal keeps inscriptions, letters, rulings, and fragments of the Traveler’s memory as you find them. Read Mara’s ledger before the water council to put names to the households affected by your choice. The council and Assembly show what each decision will change. After the Assembly, return to Rillford to ring Bell Night or share a quiet farewell with Corvin at the Spire. Both visits use the same Vale map as the campaign. [Letters and found things](../docs/world/letters-and-found-things.md) · [Keeping the story human](../docs/design/narrative-soul.md).
-
-Mara Venn starts the day by the west road with a ledger of stranded grain carts. Torren starts at the landing where he watches the water. They walk between the cottage, workbench, abutment, and river as their work changes. Use the Camp journal to check the time. Reeds, schist and a moored skiff line the water. From the bridge, watch the trout breach and listen for the soft splash on the side where it lands. Press M or open **Controls and settings** in the journal to mute or enable all game audio.
-
-The shipped cast has 158 recorded dialogue lines. Campaign witnesses, the traveler’s spoken choices, Torren and Mara’s reactions, and Aldric’s watch all use local ElevenLabs recordings. Subtitles stay available when audio is muted. The road, bridge, and banks have different footsteps. Gathering, shaping supplies, spells, tactical actions, and the bell each have a sound tied to the action. [Recording credits](public/audio/reed-crossing-provenance.json).
-
-![The traveler on Bellwether Vale’s hex terrain with the ferry house and Rillford landing in view](docs/rillford-hex.webp)
 
 ## The living Vale
 

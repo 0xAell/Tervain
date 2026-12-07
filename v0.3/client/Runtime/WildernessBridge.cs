@@ -9,7 +9,16 @@ public static partial class WildernessBridge
 {
     static WildernessJourney journey = new(17392026);
 
-    [JSExport] public static void New(int seed) => journey = new(seed);
+    [JSExport]
+    public static void New(int seed)
+    {
+        journey = new(seed);
+        journey.BeginTown();
+    }
+
+    [JSExport] public static void NewSandbox(int seed) => journey = new(seed);
+
+    [JSExport] public static string InteriorWalk(double x, double z) => journey.InteriorWalk((float)x, (float)z);
 
     [JSExport]
     public static bool Load(string save)

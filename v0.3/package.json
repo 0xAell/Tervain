@@ -12,6 +12,9 @@
     "test": "dotnet run --project tests/Core -c Release && node --test tests/*.test.mjs",
     "test:browser": "node tools/play.mjs",
     "test:wilderness": "node tools/wilderness-play.mjs",
+    "test:greybank": "node tools/greybank-play.mjs",
+    "test:crew": "node tools/crew-play.mjs",
+    "test:vessel": "node tools/vessel-play.mjs",
     "test:hardware": "node tools/hardware-play.mjs"
   },
   "dependencies": {

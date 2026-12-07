@@ -4,6 +4,8 @@ import { beam, box, lantern, Models, part, placeholder } from './models.js';
 import { paintGeometry } from './art.js';
 import { followCamera, leadCamera } from './camera-follow.js';
 import { makeTargetMark } from './target-mark.js';
+import { GreybankScenery, greybankRoad } from './wilderness-town-scene.js';
+import { makeWildernessVessel } from './wilderness-interior.js';
 
 const size = 16;
 const radius = .56;
@@ -22,6 +24,7 @@ const rim = corners.flatMap(([x, z], i) => {
 const sky = '#b9ced1';
 const hue = ['#405e63', '#a6a17c', '#91a26b', '#668676', '#959888', '#8b9462', '#a6a06f', '#989277'];
 const terrainColors = hue.map(color => new T.Color(color));
+const roadColor = new T.Color("#b49e73");
 const tint = new T.Color();
 const key = (q, r) => q + ',' + r;
 const hexX = (q, r) => (q + r * .5) * spacing;
@@ -455,6 +458,10 @@ export class WildernessScene {
     this.scene.add(this.actorContact, this.wagonContact);
     const at = (x, z) => this.heightAt(x, z);
     this.hoverRing = makeTargetMark(this.scene, at, '#e7efda', false);
+    this.greybank = new GreybankScenery(this.scene, (q, r) => this.getCell(q, r));
+    this.expeditionVessel = makeWildernessVessel();
+    this.expeditionVessel.group.scale.setScalar(.45);
+    this.scene.add(this.expeditionVessel.group);
     this.selectedRing = makeTargetMark(this.scene, at, '#ebc17a', true);
     this.validRing = makeTargetMark(this.scene, at, '#bce7ae', true);
     this.blockedRing = makeTargetMark(this.scene, at, '#f1a182', true);
@@ -546,6 +553,7 @@ export class WildernessScene {
         if (cell.biome === 8) continue;
         const { x, z, height: y, biome, resource } = cell;
         const sample = seedAt(q, r), patch = seedAt(q >> 2, r >> 2);
+        const road = this.townActive && biome >= 2 && greybankRoad(q, r);
         const verts = [[x, y, z], ...rim.map(([dx, dz], i) => [x + dx, this.rimHeight(cell, i), z + dz])];
         const offset = positions.length / 3;
         const floodOffset = water.length / 3;
@@ -553,7 +561,7 @@ export class WildernessScene {
         for (const [i, pos] of verts.entries()) {
           positions.push(...pos);
           edges.push(i === 0 ? 1 : 0);
-          tint.copy(terrainColors[biome] ?? terrainColors[2]).multiplyScalar(.91 + .15 * sample + .04 * patch + (i ? 0 : .026));
+          tint.copy(road ? roadColor : terrainColors[biome] ?? terrainColors[2]).multiplyScalar(.91 + .15 * sample + .04 * patch + (i ? 0 : .026));
           colors.push(tint.r, tint.g, tint.b);
           if (flood) {
             water.push(pos[0], .008, pos[2]);
@@ -566,7 +574,7 @@ export class WildernessScene {
         }
         const slot = resource === 1 ? (biome === 6 ? sample > .72 ? 2 : 7 : biome === 3 || sample < .45 ? 0 : 1)
           : resource === 2 ? 3 : resource === 3 ? 4 : resource === -1 ? 5
-          : resource === 0 && biome >= 2 && y > .06 && sample < (biome === 5 ? .28 : .22)
+          : resource === 0 && !road && biome >= 2 && y > .06 && sample < (biome === 5 ? .28 : .22)
             ? (biome === 2 || biome === 5) && sample < .067 ? 8 : 6 : -1;
         if (slot >= 0) plantGroups[slot].push(cell);
       }
@@ -737,7 +745,9 @@ export class WildernessScene {
       });
     };
     for (const { model } of this.structures.values()) occupied(model);
-    occupied(this.caravan.group);
+    if (this.caravan.group.visible) occupied(this.caravan.group);
+    if (this.expeditionVessel.group.visible) occupied(this.expeditionVessel.group);
+    this.greybank.pickInto(objects);
     for (const chunk of this.chunks.values()) {
       objects.push(chunk.land);
       for (const child of chunk.group.children) {
@@ -822,14 +832,15 @@ export class WildernessScene {
 
   updateActors(state, dt) {
     const { x, z, height, facing = 0, speed = 0, work, caravan } = state;
-    this.traveler.position.set(x, height, z);
+    this.traveler.visible = !state.interior;
+    this.traveler.position.set(x, state.interior ? state.caravan.height : height, z);
     let angle = facing - this.traveler.rotation.y;
     this.traveler.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (this.firstFrame ? 1 : ease(16, dt));
     const wet = height < -.025;
     const pose = work && speed < .11 ? 'work' : speed > 3.45 && !wet ? 'run' : speed > .11 ? 'walk' : 'idle';
     this.traveler.userData.animate?.(pose, dt, work?.progress, Math.max(.53, Math.min(1.4, speed / 2.6)));
     this.actorContact.position.set(x, height + .027, z);
-    this.actorContact.visible = !wet;
+    this.actorContact.visible = !wet && !state.interior;
     if (wet && speed > .21 && !this.reduced.matches && this.elapsed >= this.nextWake) {
       const wake = this.wakes.reduce((old, next) => next.start < old.start ? next : old);
       wake.start = this.elapsed;
@@ -847,8 +858,8 @@ export class WildernessScene {
     }
     const cart = this.caravan;
     const cartPose = caravan ?? { x, z, height, facing, mode: 'parked' };
-    cart.group.visible = !!caravan;
-    this.wagonContact.visible = !!caravan && cartPose.height >= 0;
+    cart.group.visible = !!caravan && !state.town;
+    this.wagonContact.visible = !!caravan && caravan.mode !== "unbuilt" && cartPose.height >= 0;
     angle = cartPose.facing - cart.group.rotation.y;
     cart.group.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (this.firstFrame ? 1 : ease(11, dt));
     cart.group.position.set(cartPose.x, cartPose.height, cartPose.z);
@@ -861,17 +872,30 @@ export class WildernessScene {
       if (travel < 2) for (const wheel of cart.wheels) wheel.rotation.x = (wheel.rotation.x + travel / .25) % tau;
     }
     this.lastWagon = cartPose;
+    const vessel = this.expeditionVessel;
+    vessel.group.visible = !!state.voyage;
+    if (vessel.group.visible) {
+      vessel.group.position.copy(cart.group.position);
+      vessel.group.rotation.y = cart.group.rotation.y + Math.PI;
+      vessel.sync(state, dt);
+    }
   }
 
   render(state, dt = 0) {
     if (!state) return;
     if (state.seed !== this.seed) { this.reset(); this.seed = state.seed; }
+    const townActive = !!state.town;
+    if (this.townActive !== townActive) {
+      this.reset();
+      this.townActive = townActive;
+    }
     this.resize();
     dt = Math.max(0, Math.min(.1, dt));
     this.elapsed += dt;
     this.water.uniforms.elapsed.value = this.reduced.matches ? 0 : this.elapsed;
     this.updateChunks(state.q, state.r, state.terrainRevision);
     this.updateStructures(state.placements ?? []);
+    this.greybank.sync(state, dt);
     this.siteWork.visible = state.work?.kind.startsWith('build-') ?? false;
     if (this.siteWork.visible) {
       const plot = this.getCell(state.work.q, state.work.r);
