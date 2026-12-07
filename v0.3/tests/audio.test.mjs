@@ -83,6 +83,7 @@ test('spoken dialogue ducks the score while combat and victory schedule separate
   const music = Object.assign(Object.create(ValeMusic.prototype), {
     playing: true,
     mode: 'dawn',
+    sources: new Map(),
     ctx: { currentTime: 8 },
     next: 12,
     score: { gain },
@@ -95,8 +96,15 @@ test('spoken dialogue ducks the score while combat and victory schedule separate
   assert.ok(levels[3] < levels[0]);
   assert.equal(notes.length, 0);
 
-  music.update({ hour: 8, encounter: true });
-  music.update({ hour: 8, encounter: true, dialogue: true });
+  const stopped = [];
+  music.sources.set({ stop: at => stopped.push(at) }, { at: 10, end: 11 });
+  music.update({ hour: 22, encounter: true });
+  music.update({ hour: 22, encounter: true, dialogue: true });
+  assert.deepEqual(stopped, [8]);
+  assert.equal(levels.at(-2), 0, 'combat keeps the daytime nature bed silent at night');
+  assert.ok(levels.at(-1) > 0);
+  assert.ok(music.next < 8.6, 'the fight score replaces the queued exploration bar');
+
   assert.equal(notes.length, 2);
   assert.ok(notes.every(([, start]) => start < 8.2));
 

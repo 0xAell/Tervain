@@ -36,7 +36,7 @@ export class ValeMusic {
     this.natureFocus = ctx.createGain();
     this.nature.connect(soften).connect(this.natureFocus).connect(master);
     this.wave = ctx.createPeriodicWave(Float32Array.of(0, 0, 0, 0, 0), Float32Array.of(0, 1, .27, .14, .055));
-    this.sources = new Set();
+    this.sources = new Map();
     this.beds = ['forest-day', 'forest-night'].map((id) => {
       const media = new Audio();
       media.preload = 'none';
@@ -47,7 +47,7 @@ export class ValeMusic {
       ctx.createMediaElementSource(media).connect(level).connect(this.nature);
       return { media, level };
     });
-    this.bars = 0;
+    this.phraseBar = 0;
     this.notes = 0;
     this.mode = 'dawn';
   }
@@ -57,6 +57,7 @@ export class ValeMusic {
     if (this.playing) return;
     this.playing = true;
     this.mix = null;
+    this.phase = null;
     this.next = this.ctx.currentTime + .065;
     for (const { media } of this.beds) void media.play().catch(() => {});
   }
@@ -66,13 +67,13 @@ export class ValeMusic {
     this.playing = false;
     const t = this.ctx.currentTime;
     this.score.gain.setTargetAtTime(0, t, .04);
-    for (const note of this.sources) note.stop(t + .15);
+    for (const [note, voice] of this.sources) note.stop(Math.min(voice.end, t + .15));
     this.bedPause = setTimeout(() => {
       if (!this.playing) for (const { media } of this.beds) media.pause();
     }, 165);
   }
 
-  note(midi, at, length, velocity, soft = false) {
+  note(midi, at, length, velocity, soft = false, cue = false) {
     const osc = this.ctx.createOscillator(), env = this.ctx.createGain();
     if (soft) osc.type = 'sine';
     else osc.setPeriodicWave(this.wave);
@@ -82,15 +83,32 @@ export class ValeMusic {
     env.gain.exponentialRampToValueAtTime(Math.max(.0003, velocity * (soft ? .46 : .16)), at + length * .55);
     env.gain.exponentialRampToValueAtTime(.0001, at + length);
     osc.connect(env).connect(this.score);
-    this.sources.add(osc);
+    const end = at + length + .03;
+    this.sources.set(osc, { env, at, end, cue });
     osc.onended = () => {
       this.sources.delete(osc);
       osc.disconnect();
       env.disconnect();
     };
     osc.start(at);
-    osc.stop(at + length + .03);
+    osc.stop(end);
     this.notes++;
+  }
+
+  fadePhrase(now) {
+    for (const [note, voice] of this.sources) {
+      if (voice.cue || voice.end <= now) continue;
+      if (voice.at > now) {
+        voice.end = now;
+      } else {
+        const gain = voice.env.gain;
+        if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now);
+        else gain.cancelScheduledValues(now);
+        gain.setTargetAtTime(.0001, now, .045);
+        voice.end = Math.min(voice.end, now + .22);
+      }
+      note.stop(voice.end);
+    }
   }
 
   setShelter(sheltered) {
@@ -107,20 +125,27 @@ export class ValeMusic {
     const now = this.ctx.currentTime;
     const root = phrases[this.mode].chords[0][0];
     for (const [index, interval] of [0, 7, 12, 16].entries())
-      this.note(root + 12 + interval, now + .08 + index * .11, 1.35 - index * .12, .078, index === 0);
+      this.note(root + 12 + interval, now + .08 + index * .11, 1.35 - index * .12, .078, index === 0, true);
   }
 
   update({ hour, activity = 0, encounter = false, dialogue = false, indoors = false }) {
     if (!this.playing || !Number.isFinite(hour)) return;
     const now = this.ctx.currentTime;
-    const phase = encounter ? 'combat' : valeMusicMode(hour);
-    const busy = clamp(Number.isFinite(activity) ? activity : 0, 0, 1);
-    const mix = `${phase}|${Math.round(busy * 4)}|${encounter}|${dialogue}|${indoors}`;
-    if (encounter !== this.encounter) {
-      const entering = encounter && this.encounter === false;
-      this.encounter = encounter;
+    const daylight = valeMusicMode(hour);
+    const phase = encounter ? 'combat' : daylight;
+    const busy = Math.round(clamp(Number.isFinite(activity) ? activity : 0, 0, 1) * 4) / 4;
+    const mix = `${phase}|${daylight}|${busy}|${dialogue}|${indoors}`;
+    if (phase !== this.phase) {
+      const entering = encounter && this.phase !== 'combat';
+      const leaving = this.phase === 'combat' && !encounter;
+      if (entering || leaving) {
+        this.fadePhrase(now);
+        this.next = now + (entering ? .56 : 1.1);
+        this.phraseBar = 0;
+      }
+      this.phase = phase;
       if (entering) {
-        const root = phrases[phase].chords[0][0];
+        const root = phrases.combat.chords[0][0];
         this.note(root - 12, now + .015, .92, .12, true);
         this.note(root - 5, now + .17, .76, .075, true);
       }
@@ -128,13 +153,13 @@ export class ValeMusic {
     if (mix !== this.mix) {
       this.mix = mix;
       this.score.gain.setTargetAtTime((encounter ? .34 : indoors ? .36 : .44 + busy * .10) * (dialogue ? .47 : 1), now, dialogue || encounter ? .16 : .62);
-      this.beds[0].level.gain.setTargetAtTime(phase === 'night' ? 0 : .63 - busy * .22, now, .86);
-      this.beds[1].level.gain.setTargetAtTime(phase === 'night' ? .62 : 0, now, .86);
+      this.beds[0].level.gain.setTargetAtTime(daylight === 'night' ? 0 : .63 - busy * .22, now, .86);
+      this.beds[1].level.gain.setTargetAtTime(daylight === 'night' ? .62 : 0, now, .86);
     }
     if (this.next < now) this.next = now + .035;
     if (this.next > now + .48) return;
     const { tempo, chords, melody } = phrases[phase];
-    const beat = 60 / tempo, bar = this.bars++ % chords.length, chord = chords[bar];
+    const beat = 60 / tempo, bar = this.phraseBar++ % chords.length, chord = chords[bar];
     const at = this.next;
     this.mode = phase;
     this.note(chord[0] - 12, at, beat * (encounter ? 1.85 : 3.9), encounter ? .085 : .071, true);
