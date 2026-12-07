@@ -96,7 +96,10 @@ public sealed partial class Journey
             return;
         }
         Changed();
-        Say("store", $"Collected {string.Join(", ", received)}." + (body.HasItems ? " The rest stays here." : ""));
+        var remaining = Amounts(body.Items).Select(item => $"{item.Count} × {item.Name}");
+        string result = $"Collected {string.Join(", ", received)}.";
+        if (body.HasItems) result += $" Left here: {string.Join(", ", remaining)}.";
+        Say("loot", FormattableString.Invariant($"{body.At.X}|{body.At.Y}|{result}"));
     }
 
     SavedLoot[] SaveLoot() => loot.Values.OrderBy(body => body.Id)

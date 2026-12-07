@@ -80,6 +80,7 @@ const contactSounds = {
   'herb-crush': { body: 191, grit: 1050, decay: 27, edge: .55, gain: .31, seed: 769 },
   'cloth-wrap': { body: 103, grit: 875, decay: 19, edge: .94, gain: .34, seed: 127 },
   'reed-twist': { body: 227, grit: 1480, decay: 24, edge: .90, gain: .36, seed: 827 },
+  'loot-satchel': { body: 122, grit: 1060, decay: 23, edge: .84, gain: .42, seed: 482 },
   'bread-tear': { body: 207, grit: 1180, decay: 38, edge: .84, gain: .33, seed: 738 },
   'roast-sizzle': { body: 163, grit: 1130, decay: 20, edge: .95, gain: .33, seed: 452 },
   'roast-bite': { body: 134, grit: 850, decay: 27, edge: .59, gain: .26, seed: 254 },

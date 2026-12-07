@@ -109,7 +109,7 @@ const noticeCues = {
   wood: ['gather', 'timber'], rush: ['gather', 'reeds'], herb: ['gather', 'reeds'],
   stone: ['gather', 'stone'], copper: ['gather', 'ore'], 'tree-fall': ['gather', 'timber'],
   'stump-pull': ['gather', 'timber'], craft: ['craft', 'craft'], build: ['build', 'build'],
-  place: ['build', 'build'], store: ['storage', 'inventory'], rest: ['recovery', 'hit-points'],
+  place: ['build', 'build'], store: ['storage', 'inventory'], loot: ['storage', 'loot'], rest: ['recovery', 'hit-points'],
   hint: ['insight', 'inspect'], fate: ['record', 'camp'], recover: ['recovery', 'hit-points'],
 };
 function showStatus(text, duration = 0, type) {
@@ -1633,6 +1633,11 @@ function frame(now) {
         }
       }
       else if (type === 'craft-contact') sound.craftContact(text, state.room < 0 ? '' : surfaceAt(state));
+      else if (type === 'loot') {
+        const [x, z, result] = text.split('|', 3);
+        sound.lootContact(worldSoundAt({ x: Number(x), z: Number(z) }).pan);
+        message(result, 'loot');
+      }
       else if (type === 'provision') {
         const split = text.indexOf('|');
         sound.provisionContact(text.slice(0, split), state.room < 0 ? '' : surfaceAt(state));
