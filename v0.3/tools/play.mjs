@@ -2163,11 +2163,16 @@ try {
   const missing = ['guard', 'cottage'].filter((slot) => supplied.includes(slot));
   for (const slot of missing)
     await fallback.route('**/models/' + slot + '.glb', (route) => route.abort('failed'));
+  let hatchetRequests = 0;
+  await fallback.route('**/models/field-hatchet.glb', route => ++hatchetRequests === 1
+    ? route.fulfill({ status: 503 }) : route.continue());
   await fallback.goto(base.href);
   await fallback
     .getByRole('button', { name: 'New Journey', exact: true })
     .click({ timeout: 60000 });
   assert.deepEqual((await fallback.evaluate(() => tervainQA.failedModels)).sort(), missing.sort());
+  assert.equal(hatchetRequests, 2);
+  assert.ok(await fallback.evaluate(() => tervainQA.loadedAssets.includes('field-hatchet')));
   assert.ok(await fallback.evaluate((slots) => tervainQA.playing &&
     slots.every((slot) => !tervainQA.assets.includes(slot)), missing));
   assert.ok(

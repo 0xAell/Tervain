@@ -524,6 +524,20 @@ export function sampleFootContact(gait, locomotion) {
   gait.plantedFoot = planted;
 }
 
+async function modelBytes(url) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
+      if (response.ok) return await response.arrayBuffer();
+      if (response.status !== 408 && response.status !== 429 && response.status < 500) return null;
+    } catch (error) {
+      if (!(error instanceof TypeError) && error.name !== 'TimeoutError' && error.name !== 'AbortError') throw error;
+    }
+    if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 220));
+  }
+  return null;
+}
+
 export class Models {
   constructor(slots) {
     this.slots = slots;
@@ -538,7 +552,10 @@ export class Models {
         .filter(([, v]) => v.url)
         .map(async ([key, v]) => {
           try {
-            const gltf = await loader.loadAsync(new URL(v.url, document.baseURI).href);
+            const url = new URL(v.url, document.baseURI);
+            const bytes = await modelBytes(url);
+            if (!bytes) throw Error('Model download unavailable');
+            const gltf = await loader.parseAsync(bytes, new URL('.', url).href);
             const shared = new Set();
             gltf.scene.traverse((o) => {
               if (o.isMesh) for (const m of [].concat(o.material)) shared.add(m);
