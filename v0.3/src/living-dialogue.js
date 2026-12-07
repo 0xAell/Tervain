@@ -52,7 +52,7 @@ export function villagerReply(actor, life, state = {}) {
     case 'hunter':
       if (actor.condition === 'Empty-handed') return 'Left the south warren alone this morning—take every hare in spring and winter starves you.';
       if (/fire|wagon/i.test(actor.activity)) return 'Feet off the wet moss at last. Ruth keeps a steadier fire than half the inns on the salt road.';
-      if (actor.carry === 'rabbit') return 'Clean morning along the alder edge. Three brace for Nella’s hooks before the flies find them.';
+      if (actor.carry === 'rabbit') return 'Clean morning along the alder edge. These are for Nella’s hooks. Best get them out of the sun.';
       return 'Alder commonwood’s quiet today. If you’re facing armored steel at the bridge, keep your eyes on their footwork.';
     case 'guard':
       if (/complaints/i.test(actor.activity)) return 'There’s an open complaint pinned on that board. I ask twice before laying hands on anyone—don’t make me ask three times.';
@@ -125,36 +125,62 @@ export function neighborExchange(a, b, life, state = {}) {
     return null;
   }
   const bell = !!state.bell;
-  const bread = stockOf(life, 'bread');
+  const resident = id => a.id === id ? a : b;
+  if (a.id === 'trader' || b.id === 'trader') {
+    if (!life?.marketOpen || life.vendorAtCounter === false) return null;
+    const visitor = a.id === 'trader' ? b : a;
+    const recent = (kind, good) => life.events?.findLast(event => event.actor === visitor.id &&
+      event.kind === kind && event.good === good && event.hour <= life.hours && life.hours - event.hour < .2);
+    const accepted = visitor.id === 'weaver' && recent('purchase', 'rabbit');
+    let words;
+    switch (visitor.id) {
+      case 'baker':
+        words = recent('delivery', 'bread')
+          ? ['Mind the top loaf, Nella. It’s still hot.', 'I’ll lay it flat. Save me a corner of the cloth for the next batch.']
+          : ['How’s the bread holding up this morning?', 'I’ll tell you before the tray’s bare. The wood bin’s the worry.'];
+        break;
+      case 'hunter':
+        words = recent('delivery', 'rabbit')
+          ? ['That’s the last of today’s catch, Nella.', 'I’ll hang them in the shade. Your pennies are in the tin.']
+          : visitor.carry === 'rabbit'
+            ? ['I can hold these a little longer.', 'Wait till the space beside the hooks clears, Sorel.']
+            : null;
+        break;
+      case 'herbalist':
+        words = recent('delivery', 'herbs')
+          ? ['The mint’s tied apart from the yarrow.', 'Good. Last time I took the yarrow home by mistake.']
+          : null;
+        break;
+      case 'weaver':
+        words = accepted
+          ? ['That’ll make stew enough for both of us.', 'Wrap it in this, Siva. It’s a long walk to the loom.']
+          : visitor.carry === 'cloth'
+            ? ['Can you take a bolt in exchange for supper?', 'Let me check what’s left on the hook first.']
+            : null;
+        break;
+      case 'pilgrim':
+        words = recent('purchase', 'bread')
+          ? ['Thank you. I’ll eat it at the shrine.', bell ? 'Safe crossing over the new planks, Tavian.' : 'Mind the mud by the shrine grove, friend.']
+          : ['Have you a loaf for the road?', 'Let me see what’s left on the tray.'];
+        break;
+      case 'child':
+        words = recent('purchase', 'bread')
+          ? ['I’ve got the house loaf!', 'Don’t eat the crust before you clear the lane, Pip.']
+          : ['Merrit sent me to ask about the house loaf.', 'Wait here a moment, Pip.'];
+        break;
+      case 'wayfarer':
+        words = recent('gift', 'bread')
+          ? ['I’ll bring the linen back, Nella. Thank you.', 'Take your time, Ruth. The cloth can wait.']
+          : life.commonLoafReserved
+            ? ['Merrit said there might be a spare loaf?', 'On the linen. Wait here and I’ll pass it over.']
+            : ['Did Merrit have a loaf to spare today?', 'There’s nothing set aside, Ruth. Try the oven again tomorrow.'];
+        break;
+      default:
+        return null;
+    }
+    return words ? [[visitor, words[0]], [resident('trader'), words[1]]] : null;
+  }
   const exchanges = {
-    'baker+trader': [
-      [a.id === 'baker' ? a : b, bread > 0 ? 'Six oat loaves off the stone—still steaming.' : 'Check the fuel bin, Nella—stone’s cooling fast.'],
-      [a.id === 'trader' ? a : b, bread > 0 ? 'Set them on the front cloth. Tavian’s already eyeing them.' : 'First traveler with timber gets first loaf, promise.'],
-    ],
-    'hunter+trader': [
-      [a.id === 'hunter' ? a : b, 'Morning catch from the alder edge. Clean pelts.'],
-      [a.id === 'trader' ? a : b, 'Right on the hook, Sorel. Coin’s counted in the tin.'],
-    ],
-    'herbalist+trader': [
-      [a.id === 'herbalist' ? a : b, 'Fresh river mint and yarrow—dried clean before sunrise.'],
-      [a.id === 'trader' ? a : b, 'Smells better than wet mud, Anwen. Put them on the north tray.'],
-    ],
-    'trader+weaver': [
-      [a.id === 'weaver' ? a : b, 'One bolt of madder-border linen. Looking for a rabbit for stew.'],
-      [a.id === 'trader' ? a : b, 'Tightest weave on the west bank, Siva. Take the plump one.'],
-    ],
-    'pilgrim+trader': [
-      [a.id === 'pilgrim' ? a : b, 'One oat loaf for the shrine road, please.'],
-      [a.id === 'trader' ? a : b, bell ? 'Safe crossing over the new planks, Tavian.' : 'Mind the mud by the shrine grove, friend.'],
-    ],
-    'child+trader': [
-      [a.id === 'child' ? a : b, 'Merrit sent two pennies for the house loaf!'],
-      [a.id === 'trader' ? a : b, 'Don’t eat the crust before you clear the lane, Pip.'],
-    ],
-    'trader+wayfarer': [
-      [a.id === 'wayfarer' ? a : b, 'Merrit said there might be a spare loaf on the linen?'],
-      [a.id === 'trader' ? a : b, 'Right at the front, Ruth—saved it warm for you.'],
-    ],
     'baker+landlord': [
       [a.id === 'landlord' ? a : b, 'Flue’s drawing clean today, Merrit. Lease tally’s up to date.'],
       [a.id === 'baker' ? a : b, 'Two pennies on the stone, Idris. Now let me turn the dough.'],

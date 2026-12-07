@@ -72,3 +72,19 @@ test('Bell Night conversations stay with the gathering', () => {
   assert.match(neighborExchange(pip, merrit, baseLife)[1][1], /everyone’s name/);
   assert.equal(neighborExchange(pip, { id: 'trader', activity: 'Opening the stall' }, baseLife), null);
 });
+
+test('Westbank conversations distinguish pending, completed, and missed market handoffs', () => {
+  const nella = { id: 'trader' };
+  const ruth = { id: 'wayfarer' };
+  const sorel = { id: 'hunter', carry: 'rabbit' };
+  const atCounter = { ...baseLife, hours: 13.4, vendorAtCounter: true, commonLoafReserved: true };
+  assert.match(neighborExchange(nella, ruth, atCounter)[1][1], /Wait here/);
+  assert.equal(neighborExchange(nella, ruth, { ...atCounter, vendorAtCounter: false }), null);
+  assert.match(neighborExchange(nella, ruth, { ...atCounter, commonLoafReserved: false })[1][1], /nothing set aside/);
+  const gift = { actor: 'wayfarer', good: 'bread', kind: 'gift', hour: 13.37 };
+  assert.match(neighborExchange(nella, ruth, { ...atCounter, events: [gift], commonLoafReserved: false })[0][1], /linen back/);
+  assert.match(neighborExchange(nella, sorel, atCounter)[0][1], /hold these/);
+  const delivery = { actor: 'hunter', good: 'rabbit', kind: 'delivery', hour: 13.38 };
+  assert.match(neighborExchange(nella, sorel, { ...atCounter, events: [delivery] })[1][1], /pennies/);
+  assert.match(neighborExchange(nella, sorel, { ...atCounter, hours: 37.4, events: [delivery] })[0][1], /hold these/);
+});

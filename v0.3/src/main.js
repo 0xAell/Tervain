@@ -80,7 +80,8 @@ let townContext, trackedJob, benchRestriction = '';
 let nearby, nearbySignature = '', nextNearby = 0;
 let life, lifePollAt = 0, heardLivingAt = 0, nextLivingStep = 0, nextWildlifeCue = 0;
 let lastLivingId, lastLivingClip, pendingListener;
-let nextNeighborChatAt = 0, lastExchangePair = '', pendingExchangeReply = null;
+let nextNeighborChatAt = 0, pendingExchangeReply = null;
+const neighborhoodChats = new Map();
 let hitFlashUntil = 0;
 const lastInventoryCounts = new Map();
 const seenLivingEvents = new Set();
@@ -307,7 +308,7 @@ function start(fresh = false) {
   seenLivingEvents.clear();
   lastLivingId = lastLivingClip = pendingListener = undefined;
   pendingExchangeReply = null;
-  lastExchangePair = '';
+  neighborhoodChats.clear();
   livingBubbles?.clear();
   combatNumbers?.clear();
   pickupFeed?.clear();
@@ -409,6 +410,11 @@ function refreshLiving(force = false, fresh = false) {
   while (seenLivingEvents.size > 96) seenLivingEvents.delete(seenLivingEvents.values().next().value);
 }
 
+function neighborsCanTalk(a, b) {
+  const range = a.actor.id === 'trader' || b.actor.id === 'trader' ? 2.55 : 2.2;
+  return a.position.distanceTo(b.position) <= range;
+}
+
 function updateLifeAudio(now) {
   if (!life) return;
   sound.trackWorldBark(state.room >= 0);
@@ -447,37 +453,40 @@ function updateLifeAudio(now) {
     } else if (state.planned === 0) pendingListener = undefined;
   }
   if (pendingExchangeReply && now >= pendingExchangeReply.at) {
-    const { id, name, text } = pendingExchangeReply;
+    const { firstId, secondId, name, text } = pendingExchangeReply;
     pendingExchangeReply = null;
-    const replyPerson = view.livingCast.people.get(id);
-    if (replyPerson?.group.visible && worldSoundAt(replyPerson.group.position).distance < 11) {
-      replyPerson.barkTime = Math.max(replyPerson.barkTime ?? 0, 2.2);
-      livingBubbles?.show(id, name, text, 4200);
+    const first = view.livingCast.people.get(firstId);
+    const second = view.livingCast.people.get(secondId);
+    const stillTalking = first?.group.visible && second?.group.visible && !first.walking && !second.walking &&
+      neighborsCanTalk(first, second) && worldSoundAt(second.position).distance < 11;
+    if (stillTalking && !sound.speaking) {
+      second.barkTime = Math.max(second.barkTime ?? 0, 2.2);
+      livingBubbles?.show(secondId, name, text, 4200);
     }
   }
-  if (!pendingExchangeReply && now >= nextNeighborChatAt && livingBubbles && livingBubbles.count === 0) {
+  if (!pendingExchangeReply && now >= nextNeighborChatAt && !sound.speaking && livingBubbles && livingBubbles.count === 0) {
     const awake = neighbors.filter(({ person, distance }) =>
       distance < 10.5 && !person.walking && !/sleeping|fever|ill in bed/i.test(person.actor.activity));
     outer: for (let i = 0; i < awake.length; i++) {
       for (let j = i + 1; j < awake.length; j++) {
         const a = awake[i].person, b = awake[j].person;
-        if (Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z) > 2.2) continue;
+        if (!neighborsCanTalk(a, b)) continue;
         const pairKey = [a.actor.id, b.actor.id].sort().join('+');
-        if (pairKey === lastExchangePair) continue;
+        if ((neighborhoodChats.get(pairKey) ?? 0) > now) continue;
         const lines = neighborExchange(a.actor, b.actor, life, state);
         if (!lines) continue;
         const [[first, firstText], [second, secondText]] = lines;
         const firstEntry = view.livingCast.people.get(first.id);
         if (firstEntry) firstEntry.barkTime = Math.max(firstEntry.barkTime ?? 0, 2.2);
         livingBubbles.show(first.id, first.name, firstText, 4000);
-        pendingExchangeReply = { id: second.id, name: second.name, text: secondText, at: now + 2300 };
-        lastExchangePair = pairKey;
+        pendingExchangeReply = { firstId: first.id, secondId: second.id, name: second.name, text: secondText, at: now + 4100 };
+        neighborhoodChats.set(pairKey, now + 95000);
         nextNeighborChatAt = now + 22000;
         break outer;
       }
     }
   }
-  if (sound.muted || sound.speaking || now < heardLivingAt || keys.has('ShiftLeft') || keys.has('ShiftRight')) return;
+  if (sound.muted || sound.speaking || pendingExchangeReply || livingBubbles?.count || now < heardLivingAt || keys.has('ShiftLeft') || keys.has('ShiftRight')) return;
   const near = neighbors.find(({ person, distance }) => distance < 8 && person.actor.id !== lastLivingId &&
     livingLine(person.actor, undefined, '', life));
   if (near) sayLiving(near.person, now);
