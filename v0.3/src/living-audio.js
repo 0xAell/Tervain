@@ -57,7 +57,6 @@ export class ValeMusic {
     if (this.playing) return;
     this.playing = true;
     this.mix = null;
-    this.phase = null;
     this.next = this.ctx.currentTime + .065;
     for (const { media } of this.beds) void media.play().catch(() => {});
   }
@@ -67,7 +66,11 @@ export class ValeMusic {
     this.playing = false;
     const t = this.ctx.currentTime;
     this.score.gain.setTargetAtTime(0, t, .04);
-    for (const [note, voice] of this.sources) note.stop(Math.min(voice.end, t + .15));
+    for (const [note, voice] of this.sources) {
+      // Cancel unplayed notes so a quick resume cannot bring back the previous bar.
+      voice.end = Math.min(voice.end, voice.at > t ? t : t + .15);
+      note.stop(voice.end);
+    }
     this.bedPause = setTimeout(() => {
       if (!this.playing) for (const { media } of this.beds) media.pause();
     }, 165);

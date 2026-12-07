@@ -118,6 +118,29 @@ test('spoken dialogue ducks the score while combat and victory schedule separate
   assert.equal(notes.length, 6);
 });
 
+test('resuming an ongoing fight continues its score without another entrance cue', async () => {
+  const { ValeMusic } = await import('../src/living-audio.js');
+  const notes = [];
+  const stopped = [];
+  const gain = { setTargetAtTime() {} };
+  const bed = { level: { gain }, media: { play: async () => {}, pause() {} } };
+  const music = Object.assign(Object.create(ValeMusic.prototype), {
+    playing: true, mode: 'combat', phase: 'combat', phraseBar: 1,
+    ctx: { currentTime: 8 }, score: { gain }, beds: [bed, bed],
+    sources: new Map([[{ stop: at => stopped.push(at) }, { at: 8.05, end: 9 }]]),
+    note: (...note) => notes.push(note),
+  });
+
+  music.stop();
+  assert.deepEqual(stopped, [8]);
+  music.start();
+  music.update({ hour: 22, encounter: true });
+  assert.equal(music.phase, 'combat');
+  assert.equal(music.phraseBar, 2);
+  assert.equal(notes.length, 6, 'one regular combat bar with no additional entrance notes');
+  assert.equal(notes[0][1], 8.065);
+});
+
 test('village footsteps vary their recordings and keep their place in the stereo field', async () => {
   const { Soundscape } = await import('../src/sound.js');
   const hits = [];
