@@ -116,7 +116,12 @@ try {
     // Each spot at the asked hour: the run takes minutes of game time, and residents retire indoors after dark.
     await page.eval(`window.tervain.debugTime?.(${Number(spot.hour ?? args.hour ?? 11)}); return 1`);
     if (spot.hunt) {
-      const at = await page.eval(`const all = window.tervain.world.animals.snapshot(), a = all.find((s) => s.species === ${JSON.stringify(spot.hunt)} && s.state !== 'Dead'); window.__huntId = a?.id; return a ? [a.x, a.z] : all.map((s) => s.id + ':' + s.species).join(' ')`);
+      const at = await page.call(function (species) {
+        const all = window.tervain.world.animals.snapshot();
+        const animal = all.find((s) => s.species === species && s.state !== 'Dead');
+        window.__huntId = animal?.id;
+        return animal ? [animal.x, animal.z] : all.map((s) => s.id + ':' + s.species).join(' ');
+      }, spot.hunt);
       if (!Array.isArray(at)) { failures.push(`${id}: no ${spot.hunt} among ${at}`); continue; }
       spot.hero = [at[0], at[1] - 12, 0];
     }

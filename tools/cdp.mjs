@@ -191,6 +191,26 @@ export async function openPage(url = process.env.TERVAIN_URL ?? 'http://127.0.0.
       if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description ?? 'eval failed');
       return r.result?.result?.value;
     },
+    /** Pass data separately from the fixed function body, in the page's current context. */
+    async call(fn, ...args) {
+      const target = await send('Runtime.evaluate', { expression: 'globalThis', timeout: requestTimeoutMs });
+      const objectId = target.result?.result?.objectId;
+      if (!objectId) throw new Error('Page context unavailable');
+      try {
+        const reply = await send('Runtime.callFunctionOn', {
+          objectId,
+          functionDeclaration: Function.prototype.toString.call(fn),
+          arguments: args.map(value => ({ value })),
+          awaitPromise: true,
+          returnByValue: true,
+        });
+        const failure = reply.result?.exceptionDetails;
+        if (failure) throw new Error(failure.exception?.description ?? failure.text ?? 'Page function failed');
+        return reply.result?.result?.value;
+      } finally {
+        await send('Runtime.releaseObject', { objectId }).catch(() => {});
+      }
+    },
     async shot(file) {
       const r = await send('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(file, Buffer.from(r.result.data, 'base64'));

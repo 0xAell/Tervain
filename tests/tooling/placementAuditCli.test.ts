@@ -11,7 +11,13 @@ it('saves the served audit receipt and fails incomplete or unsupported builds wi
     for (const complete of [true, false]) {
       const out = join(dir, 'report.json');
       const receipt = { revision: 'abcdef0', complete, summary: { roots: 2, props: 3, candidates: 1 } };
-      writeFileSync(join(dir, 'cdp.mjs'), `export async function openPage(){return {eval: async s => s.includes('auditPlacement(') ? ${JSON.stringify(receipt)} : {loaded:true,supported:true,ready:true},close(){}}}`);
+      writeFileSync(join(dir, 'receipt.json'), JSON.stringify(receipt));
+      writeFileSync(join(dir, 'cdp.mjs'), `
+        import { readFileSync } from 'node:fs';
+        const receipt = JSON.parse(readFileSync(new URL('./receipt.json', import.meta.url), 'utf8'));
+        export async function openPage() {
+          return { eval: async s => s.includes('auditPlacement(') ? receipt : {loaded:true,supported:true,ready:true}, close(){} };
+        }`);
       const run = spawnSync(process.execPath, [join(dir, 'audit-placement.mjs'), '--out', out], { encoding: 'utf8', timeout: 10000 });
       expect(run.error).toBeUndefined(); expect(run.status).toBe(complete ? 0 : 2);
       expect(JSON.parse(readFileSync(out, 'utf8'))).toEqual(receipt);
