@@ -290,7 +290,8 @@ prop(home, 'fir', -1.98, -5.91, 0.28, 0.46, 0.3)
 add(home, 'bench', -2.1, 0.55)
 add(home, 'helm', 0, 5.85)
 add(home, 'cat', 1.8, 2.3)
-add(home, 'nest', -4.2, 1.9)
+add(home, 'nest', -4.2, 1.9, { station: 1 })
+for (const n of [0, 2, 3]) add(home, 'station', plans[n].x, plans[n].z, { station: n })
 add(home, 'fish', 5.79, 0.07)
 for (const [who, x, z] of [
   [0, -2.91, 3.62],

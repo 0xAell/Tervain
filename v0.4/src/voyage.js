@@ -101,7 +101,8 @@ export const price = (p) =>
 export class Voyage {
   constructor(s = fresh(), send = () => {}) {
     this.s = s
-    this.send = send
+    // Restore routing without sending a save through a partly constructed game.
+    this.send = () => {}
     this.tide = Number(s.ebb)
     this.water = low * this.tide
     this.speed = 0
@@ -122,6 +123,7 @@ export class Voyage {
       if (this.ship) this.sailTo(s.target)
       else if (this.deck && s.piloted) this.delegate()
     }
+    this.send = send
   }
   get ship() {
     return this.s.at === sea
@@ -136,7 +138,7 @@ export class Voyage {
     return site(this.s.at)
   }
   get reach() {
-    return this.deck ? 1.66 : 2.42
+    return this.deck ? 1.84 : 2.42
   }
   get port() {
     return islands.find((i) => dist(this.s.boat, i) < afloat(i) + 7)
@@ -157,7 +159,7 @@ export class Voyage {
             final: 0.96,
             fight: 0.96,
             garden: 1.62,
-            nest: 1.35,
+            // The garden already has a solid footprint through its building plan.
             helm: 0.81,
             note: 0.97,
           }[o.kind]
@@ -291,13 +293,12 @@ export class Voyage {
   active(o) {
     const s = this.s,
       i = o.site
+    if (o.station !== undefined && !s.built[o.station]) return false
     if (o.tide && (!s.ebb || this.tide < 0.7)) return false
     if (s.harvest[o.id] > s.time) return false
     switch (o.kind) {
       case 'npc':
         return i === -1 ? s.joined[o.who] : !s.joined[o.who]
-      case 'nest':
-        return s.built[1]
       case 'shell':
         return !s.tongue && !s.joined[0]
       case 'seed':
@@ -340,6 +341,9 @@ export class Voyage {
     return best
   }
   label(o) {
+    if (o.station === 0) return 'Plot a course'
+    if (o.station === 2) return 'Light the beacon'
+    if (o.station === 3) return this.s.gift ? 'Stew packed' : 'Cook sunpear stew'
     if (o.kind === 'merchant') return 'Trade with ' + people[o.who].name
     if (o.kind === 'npc') return 'Speak to ' + people[o.who].name
     if (o.kind === 'note') return 'Play ' + notes[o.note]
@@ -434,8 +438,36 @@ export class Voyage {
       this.board()
       return
     }
-    if (o.kind === 'bench') {
-      this.send({ type: 'panel', page: 'build' })
+    if (o.station === 2) {
+      this.effect('tide', o, 18)
+      this.sound('bell')
+      const nearest = shoals
+        .filter((p) => !(s.harvest[p.id] > s.time) && islands.every((i) => dist(p, i) > afloat(i)))
+        .sort((a, b) => dist(a, s.boat) - dist(b, s.boat))[0]
+      if (!nearest) {
+        this.message('The sea is clear')
+        return
+      }
+      this.board()
+      this.order(nearest)
+      this.message('Beacon · Following ' + where[nearest.kind].toLowerCase())
+      return
+    }
+    if (o.station === 3) {
+      if (s.gift) this.message('Stew packed · One extra heart in your next fight')
+      else if (!s.bag.fish || !s.bag.fruit) this.message('Stew needs a fish and a sunpear')
+      else {
+        s.bag.fish--
+        s.bag.fruit--
+        s.gift = true
+        this.sound('build')
+        this.message('Sunpear stew · One extra heart in your next fight')
+        this.commit()
+      }
+      return
+    }
+    if (o.kind === 'bench' || o.station === 0) {
+      this.send({ type: 'panel', page: o.station === 0 ? 'map' : 'build' })
       return
     }
     if (o.kind === 'cat') {
@@ -683,9 +715,15 @@ export class Voyage {
     if (this.route.length) {
       const a = this.route[0]
       const d = dist(p, a)
-      if (d < (ship ? 1.1 : 0.34) || (this.actions?.obj && dist(p, this.actions.obj) < this.reach * 0.82)) {
+      // The last step targets the edge of a solid prop. Allow just a little
+      // slack there, otherwise a large garden can be out of reach at arrival.
+      const lastStep = this.route.length === 1
+      const slack = ship ? 1.1 : this.deck && lastStep ? 0.08 : 0.34
+      const reached = this.actions?.obj && dist(p, this.actions.obj) < this.reach * 0.82
+      if (d < slack || reached) {
+        if ((lastStep || reached) && this.actions?.obj && this.lock > 0.15) return
         this.route.shift()
-        if (!this.route.length || (this.actions?.obj && dist(p, this.actions.obj) < this.reach * 0.82)) {
+        if (!this.route.length || reached) {
           const act = this.actions
           this.stop()
           this.speed = 0
@@ -708,7 +746,8 @@ export class Voyage {
     p.yaw += turn(p.yaw, bearing) * (1 - Math.exp(-dt * (ship ? 7.3 : 19)))
     const dir = moving ? bearing : p.yaw
     const old = point(p.x, p.z)
-    Object.assign(p, polar(p, dir, this.speed * dt))
+    const travel = this.route.length ? Math.min(this.speed * dt, dist(p, this.route[0])) : this.speed * dt
+    Object.assign(p, polar(p, dir, travel))
     resolve(p, this.zone)
     const moved = dist(old, p)
     if (this.route.length && moved < dt * 0.05) {

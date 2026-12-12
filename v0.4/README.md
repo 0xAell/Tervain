@@ -10,7 +10,7 @@ A flood scattered Tervain. Lark has climbed the Sunken Spire and is holding the 
 
 Start with **Begin voyage**. Sail north to Bellhaven or tap the gold marker to set a course. Steer at any time to take over. Land and speak to Iva. A chime changes the water level and exposes reefs around every island.
 
-Three other voices can join the voyage in any order. Find the shipwright at Cinder Quay, the gardener at Pearfall and the stargazer at Starling Rise. Once Nilo joins, plot a course and step onto the shell to let him steer. Collect salvage and build at the workshop. Wind, food and light will help on the way to the Spire.
+Three other voices can join the voyage in any order. Find the shipwright at Cinder Quay, the gardener at Pearfall and the stargazer at Starling Rise. Once Nilo joins, plot a course and step onto the shell to let him steer. Collect salvage and build at the workshop. Use the windmill to plot a course, harvest fruit from the garden, and light the beacon to seek salvage. Cook a fish and a sunpear in the galley for an extra heart in the next fight.
 
 You can seek three letters before the final choice. Ask the traders marked in coral on the compass for deliveries, cast a line by a blue flag, race through the hoops and listen at Mirror Shoal. The journal keeps track. You can sail on after making a choice.
 

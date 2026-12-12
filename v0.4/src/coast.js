@@ -183,7 +183,7 @@ export function token(o) {
       k.stone(noteColors[o.note], 0, 2.23, 0, 0.77, 1.06, 0.77)
       k.ring(light, 0, 2.11, 0, 0.89, 0.049, 0.48, 0.49)
     } else k.ring(gold, 0, 0.62, 0, 0.68, 0.1)
-  } else if (kind !== 'nest') {
+  } else if (o.station === undefined) {
     for (let j of [-1, 1]) {
       k.box(timber, 1.39 * j, 1.94, 0, 0.28, 3.88, 0.29)
       k.tube(0xd5a971, 1.39 * j, 0.29, 0, 0.38, 0.75, 0.33)

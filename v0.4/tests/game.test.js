@@ -332,3 +332,54 @@ test('the island trade circuit changes stock, delivers each job once and persist
   assert.equal(g.s.bag.fish, 0)
   assert.equal(g.s.bag.fruit, fruit + 3)
 })
+test('harvesting the garden works on the last step from every side of a full shell', () => {
+  for (let j = 0; j < 16; j++) {
+    const s = fresh()
+    s.at = -1
+    s.built.fill(true)
+    s.joined.fill(true)
+    Object.assign(s.feet, polar(home, (TAU * j) / 16, home.r * 0.76))
+    const g = new Voyage(s)
+    object(g, 'nest')
+    assert.equal(g.s.bag.fruit, 3, 'picked fruit from approach ' + j)
+    assert.ok(!g.active(home.objects.find((o) => o.kind === 'nest')))
+  }
+})
+test('restoring a course cannot overwrite either saved slot while loading', () => {
+  const s = fresh(),
+    events = []
+  s.target = 2
+  const g = new Voyage(s, (e) => events.push(e))
+  assert.ok(g.route.length)
+  assert.deepEqual(events, [])
+  arrive(g)
+  assert.equal(g.s.at, 2)
+})
+test('use the windmill, galley and beacon directly after building', () => {
+  const s = fresh(),
+    events = []
+  s.at = -1
+  s.joined[0] = true
+  s.built.fill(true)
+  s.bag.fruit = s.bag.fish = 2
+  const g = new Voyage(s, (e) => events.push(e))
+  const use = (n) => object(g, 'station', (p) => p.station === n)
+  use(0)
+  assert.ok(events.some((e) => e.page === 'map'))
+  use(3)
+  use(3)
+  assert.equal(s.bag.fruit, 1)
+  assert.equal(s.bag.fish, 1)
+  assert.ok(s.gift)
+  const beacon = home.objects.find((o) => o.station === 2)
+  g.order(beacon, { obj: beacon })
+  arrive(g)
+  assert.ok(g.ship)
+  assert.ok(Object.keys(s.harvest).length)
+  travel(g, 1)
+  task(g, 'npc')
+  talk(g, 1)
+  task(g, 'fight')
+  assert.equal(g.battle.max, 8)
+  assert.equal(s.gift, false)
+})

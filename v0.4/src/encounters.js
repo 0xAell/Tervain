@@ -4,7 +4,11 @@ import { resolve } from './navigation.js'
 
 export function begin(g) {
   const boss = g.s.at === 4
-  const max = 5 + 2 * Number(g.s.built[1])
+  const max = 5 + 2 * Number(g.s.built[1]) + Number(g.s.gift)
+  if (g.s.gift) {
+    g.s.gift = false
+    g.commit()
+  }
   g.battle = { max, hp: max, boss, wave: 0, enemies: [], rest: 1, shield: 0, pulse: 0, hits: 0 }
   g.message('Wait for the dive · Pulse when close')
   g.sound('danger')

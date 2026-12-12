@@ -327,7 +327,7 @@ export class View {
     if (!g.ship && !g.battle) {
       for (const { o, obj } of this.objects) {
         if (o.site !== g.s.at || !obj.visible || !g.active(o)) continue
-        const hits = ray.intersectObject(obj, true)
+        const hits = ray.intersectObject(o.station !== undefined ? this.buildings[o.station] : obj, true)
         if (hits.length) items.push({ o, d: hits[0].distance })
         else {
           const screen = this.project(this.world(g, o, o.site, 0.93))

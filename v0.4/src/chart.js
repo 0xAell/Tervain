@@ -67,7 +67,8 @@ export function mini(canvas, g, view) {
   c.scale(w / 110, w / 110)
   c.fillStyle = water
   c.fillRect(-55, -55, 110, 110)
-  c.rotate(view.rot)
+  const compassAngle = view.rot - (g.deck ? g.s.boat.yaw : 0)
+  c.rotate(compassAngle)
   const p = g.actor,
     s = g.s,
     k = g.ship ? 0.42 : g.deck ? 4.9 : 1.19
@@ -96,9 +97,9 @@ export function mini(canvas, g, view) {
     const q = Math.min(k, 44 / Math.max(0.01, dist(target, p)))
     dot(c, (target.x - p.x) * q, (target.z - p.z) * q, 3.6, bronze, '#53361d')
   }
-  turtle(c, 0, 0, p.yaw + (g.deck ? s.boat.yaw : 0), 6)
-  c.rotate(-view.rot)
-  const n = (g.deck ? s.boat.yaw : 0) - view.rot
+  turtle(c, 0, 0, p.yaw, 6)
+  c.rotate(-compassAngle)
+  const n = -view.rot
   c.fillStyle = paper
   c.font = 'bold 11px sans-serif'
   c.textAlign = 'center'

@@ -54,6 +54,7 @@ function handle(e) {
       view.effect(e, game)
       break
     case 'gain':
+      view.hover = null
       ui.gain(e.key, e.n)
       break
     case 'message':
