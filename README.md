@@ -2,6 +2,18 @@
 
 # TERVAIN
 
+## The Wandering Isle · 0.4
+
+[**Play The Wandering Isle**](https://0xaell.github.io/tervain-preview/isle/) · [Controls and development](v0.4/README.md)
+
+Your village sails on the back of a giant sea turtle. Ring a broken bell to pull back the tide, gather a crew and find your sister at the Sunken Spire.
+
+[![Tervain 0.4 running in a browser](v0.4/wandering-isle.jpg)](https://0xaell.github.io/tervain-preview/isle/)
+
+---
+
+## Earlier adventures · 0.3
+
 [**Play the single-player settlement sandbox**](https://0xaell.github.io/Tervain/v0.3/solo.html)
 
 **A grounded, single-player 3D high-fantasy RPG with a living town simulation, strict 5e tactical hex combat, and a C# WebAssembly + Three.js engine.**
@@ -21,7 +33,7 @@
 
 ---
 
-## About the Game
+## About Bellwether Vale
 
 **Tervain** is a single-player fantasy RPG built around a simple premise: *the first town should already feel like a place worth staying in.*
 

@@ -100,6 +100,49 @@ jobs:
           path: v0.3/dist/
           if-no-files-found: error
 
+  island:
+    name: The Wandering Isle desktop and touch voyage
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: v0.4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: v0.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: v0.4/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+      - name: Play Bellhaven and restore the deck save at the Pages path
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: |
+          stage=$(mktemp -d)
+          mkdir -p "$stage/Tervain"
+          ln -s "$PWD/dist" "$stage/Tervain/v0.4"
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory "$stage" >"$stage/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/Tervain/v0.4/ >/dev/null; then break; fi
+            sleep 1
+          done
+          npm run play -- http://127.0.0.1:4173/Tervain/v0.4/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tervain-0.4-web
+          path: v0.4/dist/
+          if-no-files-found: error
+
   # Every job has a time limit several times its usual length (most take one to four minutes). On 16 November 2026 a
   # checkout hung for 23 minutes until a later push cancelled the run; without a limit a hung job holds its run for six
   # hours. tests/tooling/jobTimeouts.test.ts holds every job in every workflow to having one.
@@ -108,7 +151,7 @@ jobs:
   # through a pull request whose tests ran here first; the tests still run on main below, alongside the publish.
   build:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
-    needs: [foundation, crossing]
+    needs: [foundation, crossing, island]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -130,6 +173,11 @@ jobs:
         with:
           name: tervain-0.3-web
           path: dist/v0.3/
+      - name: Include The Wandering Isle
+        uses: actions/download-artifact@v4
+        with:
+          name: tervain-0.4-web
+          path: dist/v0.4/
       - name: Upload site
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
