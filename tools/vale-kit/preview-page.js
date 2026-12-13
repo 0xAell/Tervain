@@ -1,7 +1,7 @@
 // Render the exported surfaces under the live crossing's daylight, or the grotto's own lamps.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { daylight, dressSurface, environment, pigment } from '../../v0.3/src/art.js';
+import { daylight, dressSurface, environment, pigment } from '../../v0.0.3/src/art.js';
 
 const loader = new GLTFLoader();
 const cache = new Map();

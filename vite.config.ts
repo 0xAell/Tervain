@@ -6,8 +6,8 @@ import { defineConfig } from 'vitest/config';
 import { gothic3LocalData } from './tools/gothic3LocalData.ts';
 import { hostedModelDelivery, productionModelAssetBase } from './tools/modelAssetDelivery.ts';
 
-if (!/^0\.1\.(?:0|[1-9]\d*)$/.test(packageJson.version)) {
-  throw new Error(`The root package builds Bellwether Vale 0.1.x (got ${packageJson.version}). Set the causeway version in v0.2/package.json.`);
+if (!/^0\.0\.(?:0|[1-9]\d*)$/.test(packageJson.version)) {
+  throw new Error(`The root package builds Bellwether Vale on the pre-0.1 0.0.x prototype line (got ${packageJson.version}).`);
 }
 
 if (packageLock.version !== packageJson.version || packageLock.packages[''].version !== packageJson.version) {

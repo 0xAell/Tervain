@@ -2,7 +2,7 @@ name: Check and publish the prototype
 
 on:
   push:
-    branches: [main, 'v0.2/**', 'v0.3/**']
+    branches: [main, 'v0.0.2/**', 'v0.0.3/**', 'v0.0.4/**']
   pull_request:
   workflow_dispatch:
 
@@ -17,21 +17,21 @@ concurrency:
 
 jobs:
   foundation:
-    name: Tervain 0.2 playable build
+    name: Tervain 0.0.2 playable build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     defaults:
       run:
-        working-directory: v0.2
+        working-directory: v0.0.2
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: v0.2/package-lock.json
+          cache-dependency-path: v0.0.2/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -41,41 +41,41 @@ jobs:
         run: |
           stage=$(mktemp -d)
           mkdir -p "$stage/Tervain"
-          ln -s "$PWD/dist" "$stage/Tervain/v0.2"
+          ln -s "$PWD/dist" "$stage/Tervain/v0.0.2"
           python3 -m http.server 4173 --bind 127.0.0.1 --directory "$stage" >"$stage/server.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/Tervain/v0.2/ >/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.2/ >/dev/null; then break; fi
             sleep 1
           done
-          npm run vale-qa -- http://127.0.0.1:4173/Tervain/v0.2/
+          npm run vale-qa -- http://127.0.0.1:4173/Tervain/v0.0.2/
       - name: Upload playable web build
         uses: actions/upload-artifact@v4
         with:
-          name: tervain-0.2-web
-          path: v0.2/dist/
+          name: tervain-0.0.2-web
+          path: v0.0.2/dist/
           if-no-files-found: error
 
   crossing:
-    name: Tervain 0.3 desktop and touch playthrough
+    name: Tervain 0.0.3 desktop and touch playthrough
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
       contents: read
     defaults:
       run:
-        working-directory: v0.3
+        working-directory: v0.0.3
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: v0.3/package-lock.json
+          cache-dependency-path: v0.0.3/package-lock.json
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: v0.3/global.json
+          global-json-file: v0.0.3/global.json
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -84,41 +84,41 @@ jobs:
           CHROME: /usr/bin/google-chrome
           SOFTWARE_GL: 1
         run: |
-          npm run preview -- --base /Tervain/v0.3/ --port 4173 --strictPort &
+          npm run preview -- --base /Tervain/v0.0.3/ --port 4173 --strictPort &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/Tervain/v0.3/ >/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.3/ >/dev/null; then break; fi
             sleep 1
           done
-          npm run test:browser -- http://127.0.0.1:4173/Tervain/v0.3/
-          npm run test:solo -- http://127.0.0.1:4173/Tervain/v0.3/solo.html
-          npm run test:solo-river -- http://127.0.0.1:4173/Tervain/v0.3/solo.html
+          npm run test:browser -- http://127.0.0.1:4173/Tervain/v0.0.3/
+          npm run test:solo -- http://127.0.0.1:4173/Tervain/v0.0.3/solo.html
+          npm run test:solo-river -- http://127.0.0.1:4173/Tervain/v0.0.3/solo.html
       - uses: actions/upload-artifact@v4
         with:
-          name: tervain-0.3-web
-          path: v0.3/dist/
+          name: tervain-0.0.3-web
+          path: v0.0.3/dist/
           if-no-files-found: error
 
   island:
-    name: The Wandering Isle desktop and touch voyage
+    name: Tervain 0.0.4 Wandering Isle desktop and touch voyage
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
       contents: read
     defaults:
       run:
-        working-directory: v0.4
+        working-directory: v0.0.4
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          sparse-checkout: v0.4
+          sparse-checkout: v0.0.4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: v0.4/package-lock.json
+          cache-dependency-path: v0.0.4/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
@@ -128,19 +128,19 @@ jobs:
         run: |
           stage=$(mktemp -d)
           mkdir -p "$stage/Tervain"
-          ln -s "$PWD/dist" "$stage/Tervain/v0.4"
+          ln -s "$PWD/dist" "$stage/Tervain/v0.0.4"
           python3 -m http.server 4173 --bind 127.0.0.1 --directory "$stage" >"$stage/server.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/Tervain/v0.4/ >/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.4/ >/dev/null; then break; fi
             sleep 1
           done
-          npm run play -- http://127.0.0.1:4173/Tervain/v0.4/
+          npm run play -- http://127.0.0.1:4173/Tervain/v0.0.4/
       - uses: actions/upload-artifact@v4
         with:
-          name: tervain-0.4-web
-          path: v0.4/dist/
+          name: tervain-0.0.4-web
+          path: v0.0.4/dist/
           if-no-files-found: error
 
   # Every job has a time limit several times its usual length (most take one to four minutes). On 16 November 2026 a
@@ -163,21 +163,23 @@ jobs:
       - run: npm ci
       - name: Typecheck and build
         run: npm run build
-      - name: Include Tervain 0.2 at its own address
+      - name: Include Tervain 0.0.2 at its own address
         uses: actions/download-artifact@v4
         with:
-          name: tervain-0.2-web
-          path: dist/v0.2/
-      - name: Include Tervain 0.3 at its own address
+          name: tervain-0.0.2-web
+          path: dist/v0.0.2/
+      - name: Include Tervain 0.0.3 at its own address
         uses: actions/download-artifact@v4
         with:
-          name: tervain-0.3-web
-          path: dist/v0.3/
-      - name: Include The Wandering Isle
+          name: tervain-0.0.3-web
+          path: dist/v0.0.3/
+      - name: Include Tervain 0.0.4 Wandering Isle at its own address
         uses: actions/download-artifact@v4
         with:
-          name: tervain-0.4-web
-          path: dist/v0.4/
+          name: tervain-0.0.4-web
+          path: dist/v0.0.4/
+      - name: Stage 0.0.1 alias and legacy path redirects
+        run: node tools/stage-edition-redirects.mjs dist
       - name: Upload site
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3

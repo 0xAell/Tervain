@@ -14,9 +14,9 @@ No contributor copyright assignment is recorded or created here. A contribution 
 
 ## Material expressly outside this license
 
-### Hollowmere foundation for Tervain 0.2
+### Hollowmere foundation for Tervain 0.0.2
 
-The fork under `v0.2/` includes third-party software from Hollowmere under its [Apache 2.0 license](v0.2/LICENSE) and [contributor notice](v0.2/NOTICE). Its models, sound recordings, textures and generated media have separate terms in the [asset register](v0.2/CREDITS.md). The shared Vale code in `src/core/` and `src/isometric/` continues under the Tervain source terms above. Reusing its assets from `public/vale/`, `public/valley/` and `public/assets/audio/` in the 0.2 build preserves their original media terms. The [playable credits](v0.2/tools/foundation-credits.html) identify both sources. Tervain names and narrative remain subject to the exclusions above.
+The fork under `v0.0.2/` includes third-party software from Hollowmere under its [Apache 2.0 license](v0.0.2/LICENSE) and [contributor notice](v0.0.2/NOTICE). Its models, sound recordings, textures and generated media have separate terms in the [asset register](v0.0.2/CREDITS.md). The shared Vale code in `src/core/` and `src/isometric/` continues under the Tervain source terms above. Reusing its assets from `public/vale/`, `public/valley/` and `public/assets/audio/` in the `0.0.2` build preserves their original media terms. The [playable credits](v0.0.2/tools/foundation-credits.html) identify both sources. Tervain names and narrative remain subject to the exclusions above.
 
 ### Gothic 3 references, study, and reconstruction
 
@@ -57,11 +57,15 @@ Provider terms reviewed on 25 November 2026. The following permissions concern T
 - **ElevenLabs speech and sound effects.** The Bellwether Vale production ledger records paid generation for character dialogue, narration, foley and ambience. ElevenLabs permits commercial use of eligible paid-plan output generated during the subscription, subject to the necessary rights, its terms and its use policy. Beta output is excluded from commercial and production use. For noncommercial publication of free or signed-out speech and effects, ElevenLabs requires `elevenlabs.io` or `11.ai` in the title. Six older hunting effects and seventeen water sounds have outstanding generation-plan evidence and remain uncleared for commercial use. [Vale production ledger](docs/engineering/spoken-vale.json) · [Historical exceptions](NOTICE) · [ElevenLabs publishing policy](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform).
 - **Eleven Music.** The three prerecorded cues for the title, river and hearth were generated with `music_v1`. The Music Terms permit eligible indie-game use on self-serve paid plans and reserve Studio Games for plans with the corresponding media rights. The Indie Game definition includes both lifetime game revenue and the developer’s or publisher’s annual games revenue. A change in eligibility starts a 60-day period to obtain the appropriate rights. Creating or supplying a music library requires written authorization. Free or signed-out music requires an Eleven Music credit on distribution. Tervain’s records establish paid generation for these cues. Commercial qualification of a future release depends on its actual publisher and distribution. [Track briefs](tools/world-audio/vale-score.json) · [Eleven Music Terms, §4 and Exhibit A](https://elevenlabs.io/music-terms).
 
-## The Reed Crossing 3D client
+## The Reed Crossing & Witness Roads 3D client (`v0.0.3`)
 
-Clockwork Labs’ source in `v0.3/client/Fork` keeps its Apache 2.0 terms. The playable 0.3 client uses Tervain and KayKit assets. The source snapshot preserves Clockwork’s separate notices and the product has its own media credits. [Source snapshot](https://github.com/0xAell/Tervain/tree/vendor/client-20261204) · [Client notices](v0.3/licenses/README.md) · [Playable credits](v0.3/public/credits.html).
+Clockwork Labs’ source in `v0.0.3/client/Fork` keeps its Apache 2.0 terms. The playable `0.0.3` client uses Tervain and KayKit assets. The source snapshot preserves Clockwork’s separate notices and the product has its own media credits. [Source snapshot](https://github.com/0xAell/Tervain/tree/vendor/client-20261204) · [Client notices](v0.0.3/licenses/README.md) · [Playable credits](v0.0.3/public/credits.html).
 
-The Reed Crossing 0.6.1 dialogue and effects were generated during an active paid ElevenLabs Creator subscription. The game distributes the edited takes under the existing media scope. [Recording and sound effects ledger](v0.3/public/audio/reed-crossing-provenance.json) · [ElevenLabs publishing policy](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform).
+The Witness Roads (`v0.0.3`) dialogue and effects were generated during an active paid ElevenLabs Creator subscription. The game distributes the edited takes under the existing media scope. [Recording and sound effects ledger](v0.0.3/public/audio/reed-crossing-provenance.json) · [ElevenLabs publishing policy](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform).
+
+## The Wandering Isle (`v0.0.4`)
+
+The standalone voyage prototype under `v0.0.4/` bundles local Fontsource typefaces (SIL OFL 1.1) and Three.js (MIT) alongside original code, synthesized Web Audio, and commissioned portrait sheets documented in [its credits register](v0.0.4/public/credits.txt).
 
 ## Commercial permissions
 

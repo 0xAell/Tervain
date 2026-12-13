@@ -1,0 +1,230 @@
+{
+  "traveler": {
+    "source": "v0.0.3/public/models/traveler.glb",
+    "height": 1.82,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "run": "Run",
+      "strike": "Cut",
+      "roll": "Slip",
+      "work": "Work"
+    }
+  },
+  "field-hatchet": {
+    "source": "assets/models/vale-kit/tools/axe.glb",
+    "height": 0.94
+  },
+  "field-pickaxe": {
+    "source": "assets/models/vale-kit/tools/pickaxe.glb",
+    "height": 0.90
+  },
+  "hunting-bow": {
+    "source": "assets/models/vale-kit/tools/bow.glb",
+    "height": 1.46
+  },
+  "field-sickle": {
+    "source": "assets/models/vale-kit/tools/sickle.glb",
+    "height": 0.55
+  },
+  "guard": {
+    "source": "v0.0.3/public/models/sentinel.glb",
+    "height": 2.14,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "brace": "Brace",
+      "strike": "Cut",
+      "down": "Fall"
+    }
+  },
+  "pine": {
+    "source": "v0.0.3/assets/models/glb/nature/tervain_silver_fir.glb",
+    "height": 6.15
+  },
+  "oak": {
+    "source": "v0.0.3/assets/models/glb/nature/tervain_ancient_oak.glb",
+    "height": 5.6
+  },
+  "stone": {
+    "source": "v0.0.3/assets/models/glb/nature/tervain_schist_outcrop.glb",
+    "height": 0.75
+  },
+  "barrel": {
+    "source": "assets/models/vale-kit/stations/barrel.glb",
+    "height": 0.93
+  },
+  "crate": {
+    "source": "assets/models/vale-kit/stations/crate.glb",
+    "height": 0.77
+  },
+  "bench": {
+    "source": "assets/models/vale-kit/stations/workbench.glb",
+    "height": 1.15
+  },
+  "cottage": {
+    "source": "v0.0.3/assets/models/glb/buildings/tervain_cottage_rillford.glb",
+    "height": 4.65,
+    "emitters": [
+      { "kind": "lantern", "position": [0.72, 2.3055, 3.12] },
+      { "kind": "window", "position": [-1.82, 2.08, 2.35], "outward": [0, 0, 1] },
+      { "kind": "window", "position": [1.82, 2.08, 2.35], "outward": [0, 0, 1] },
+      { "kind": "window", "position": [-2.81, 2.08, -0.95], "outward": [-1, 0, 0] },
+      { "kind": "window", "position": [-2.81, 2.08, 0.95], "outward": [-1, 0, 0] }
+    ]
+  },
+  "bell": {
+    "source": "v0.0.3/assets/models/glb/buildings/tervain_bell_belfry.glb",
+    "height": 4.0
+  },
+  "timber": {
+    "source": "assets/models/vale-kit/nature/log-fallen.glb",
+    "height": 0.94
+  },
+  "rush": {
+    "source": "assets/models/vale-kit/nature/reed-clump.glb",
+    "height": 1.2
+  },
+  "skiff": {
+    "source": null,
+    "height": 1.08
+  },
+  "bridgeBroken": {
+    "source": null,
+    "height": 1.2
+  },
+  "bridgeBuilt": {
+    "source": null,
+    "height": 1.6
+  },
+  "riverTrout": {
+    "source": null,
+    "height": 0.58,
+    "clips": {
+      "swim": "Swim"
+    }
+  },
+  "ferryman": {
+    "source": "v0.0.3/public/models/ferryman.glb",
+    "height": 1.76,
+    "clips": {
+      "idle": "Idle",
+      "talk": "Point"
+    }
+  },
+  "reeve": {
+    "source": "v0.0.3/assets/models/glb/cast/npcs/tervain_npc_mara_venn.glb",
+    "height": 1.78,
+    "clips": { "idle": "Idle", "talk": "Point", "walk": "Walk", "work": "Work" }
+  },
+  "reedhouse": {
+    "source": "assets/models/vale-kit/village/cottage-rillford.glb",
+    "height": 4.55,
+    "emitters": [
+      { "kind": "window", "position": [0.25, 1.90, 1.84], "outward": [0, 0, 1] },
+      { "kind": "window", "position": [1.60, 1.90, 1.84], "outward": [0, 0, 1] },
+      { "kind": "window", "position": [-2.34, 1.90, -0.85], "outward": [-1, 0, 0] },
+      { "kind": "window", "position": [2.34, 1.90, 0.80], "outward": [1, 0, 0] },
+      { "kind": "window", "position": [-0.30, 1.90, -1.84], "outward": [0, 0, -1] }
+    ]
+  },
+  "posthouse": {
+    "source": "v0.0.3/assets/models/glb/buildings/tervain_waystation_pavilion.glb",
+    "height": 3.58,
+    "emitters": [{ "kind": "lantern", "position": [1.35, 2.4085, 1.55] }]
+  },
+  "birch": {
+    "source": "v0.0.3/assets/models/glb/nature/tervain_coastal_birch.glb",
+    "height": 5.1
+  },
+  "shrub": {
+    "source": "assets/models/vale-kit/nature/bush-bramble.glb",
+    "height": 0.6
+  },
+  "sign": {
+    "source": "v0.0.3/assets/models/glb/props/tervain_road_fingerpost.glb",
+    "height": 1.86,
+    "emitters": [{ "kind": "lantern", "position": [0.52, 2.5676, 0] }]
+  },
+  "nettle": {
+    "source": "assets/models/vale-kit/nature/herb-patch.glb",
+    "height": 0.28
+  },
+  "copper": {
+    "source": "assets/models/vale-kit/nature/ore-copper.glb",
+    "height": 0.84
+  },
+  "stump": {
+    "source": "assets/models/vale-kit/nature/stump-oak.glb",
+    "height": 0.46
+  },
+  "campfire": {
+    "source": "assets/models/vale-kit/stations/campfire.glb",
+    "height": 0.56,
+    "emitters": [{ "kind": "fire", "position": [0.01, 0.42, 0] }]
+  },
+  "fence": {
+    "source": "assets/models/vale-kit/village/fence-section.glb",
+    "height": 0.86
+  },
+  "campaign-edda": {
+    "source": "v0.0.3/assets/models/glb/cast/npcs/tervain_npc_sister_edda.glb",
+    "height": 1.814,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "talk": "Point",
+      "work": "Work"
+    }
+  },
+  "campaign-ila": {
+    "source": "v0.0.3/assets/models/glb/cast/npcs/tervain_npc_ila_rusk.glb",
+    "height": 1.812,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "talk": "Point",
+      "work": "Work"
+    }
+  },
+  "campaign-darin": {
+    "source": "v0.0.3/assets/models/glb/cast/npcs/tervain_npc_darin_kest.glb",
+    "height": 1.915,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "talk": "Point",
+      "work": "Work"
+    }
+  },
+  "campaign-sel": {
+    "source": "v0.0.3/assets/models/glb/cast/npcs/tervain_npc_sel_anrit.glb",
+    "height": 1.823,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "talk": "Point",
+      "work": "Work"
+    }
+  },
+  "campaign-joss": {
+    "source": "v0.0.3/assets/models/glb/cast/npcs/tervain_npc_joss_merrin.glb",
+    "height": 1.928,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "talk": "Point",
+      "work": "Work"
+    }
+  },
+  "campaign-oren": {
+    "source": "v0.0.3/assets/models/glb/cast/npcs/tervain_npc_oren_halvek.glb",
+    "height": 1.97,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "talk": "Point",
+      "work": "Work"
+    }
+  }
+}

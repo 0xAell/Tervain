@@ -1,6 +1,6 @@
 # Tervain: Quest Compendium & Playable Dialogue Scripts
 
-> **Status:** PROPOSED full-campaign quest compendium expanding [quests-and-consequences.md](quests-and-consequences.md), [narrative.md](../world/narrative.md), and the live Reed Crossing slice in `v0.3/src/resident-writing.js` and `v0.3/client/Core/`. All skill checks follow fifth-edition SRD 5.1 math (`1d20 + ability/proficiency modifier vs. DC` or opposed check), honoring Tervain's implemented mechanics: **Charm Person** (WIS save, remembered afterward), **Claim Verification** (lies get checked after ~27 in-game minutes), **Witnessed Assault**, non-lethal **Subdue**, and **Caretaker Fallbacks** if a decision-maker dies.
+> **Status:** PROPOSED full-campaign quest compendium expanding [quests-and-consequences.md](quests-and-consequences.md), [narrative.md](../world/narrative.md), and the live Reed Crossing slice in `v0.0.3/src/resident-writing.js` and `v0.0.3/client/Core/`. All skill checks follow fifth-edition SRD 5.1 math (`1d20 + ability/proficiency modifier vs. DC` or opposed check), honoring Tervain's implemented mechanics: **Charm Person** (WIS save, remembered afterward), **Claim Verification** (lies get checked after ~27 in-game minutes), **Witnessed Assault**, non-lethal **Subdue**, and **Caretaker Fallbacks** if a decision-maker dies.
 
 ---
 

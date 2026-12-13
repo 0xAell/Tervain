@@ -505,9 +505,23 @@ export class Interface {
       })
     );
     content.append(choices);
+    const editions = el('nav', 'edition-links');
+    editions.setAttribute('aria-label', 'Prototype editions');
+    for (const [label, href] of [
+      ['0.0.2 Grey Strand', './v0.0.2/'],
+      ['0.0.3 Witness Roads', './v0.0.3/'],
+      ['0.0.3 Rillbank', './v0.0.3/solo.html'],
+      ['0.0.4 Wandering Isle', './v0.0.4/'],
+    ] as const) {
+      const link = document.createElement('a');
+      link.href = href;
+      link.textContent = label;
+      editions.append(link);
+    }
     screen.append(
       landscape,
       content,
+      editions,
       el('small', 'version', 'Grey Strand  /  v' + __GAME_VERSION__ + ' · ' + __SOURCE_REVISION__)
     );
     this.layer.append(screen);

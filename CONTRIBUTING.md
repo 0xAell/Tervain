@@ -5,13 +5,14 @@ Tervain is a playable browser prototype and the seed of an Unreal Engine port ([
 ## Read before working
 
 1. [Vision](docs/vision.md) for the intended experience.
-2. [Decision register](docs/decisions.md) for the distinction between accepted direction and working proposals.
-3. [Vertical slice](docs/production/vertical-slice.md) for the first bounded delivery.
-4. The relevant design document and its linked dependencies.
+2. [Pre-Alpha `0.0.x` Prototype Catalog](docs/production/editions.md) and [version policy](docs/production/versioning.md) for which folder owns each `0.0.x` prototype (`/` `0.0.1`, `v0.0.2/`, `v0.0.3/`, `v0.0.4/`).
+3. [Decision register](docs/decisions.md) for the distinction between accepted direction and working proposals.
+4. [Vertical slice](docs/production/vertical-slice.md) for the first bounded delivery required before moving to `0.1.0`.
+5. The relevant design document and its linked dependencies.
 
 ## Proposing a change
 
-For a 0.3 art PR, branch from `v0.3/vale-crossing` and target that branch while the release is in review. The model catalogue names each replaceable character, prop and building and sets its dimensions. [3D model contribution guide](v0.3/README.md#replace-a-model).
+For a `0.0.3` 3D art or gameplay PR, work under `v0.0.3/` against `main`. The model catalogue names each replaceable character, prop and building and sets its dimensions. [3D model contribution guide](v0.0.3/README.md#replace-a-model).
 
 Explain the player problem, the proposed behavior, the smallest useful implementation, and how we can evaluate it. For a narrative change, identify affected faction motives, quest evidence, and later consequences. For an asset change, identify its source, intended use, and verification state.
 

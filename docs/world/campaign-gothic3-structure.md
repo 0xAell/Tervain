@@ -1,6 +1,6 @@
 # Tervain: Campaign Architecture & Narrative Bible
 
-> **Status:** PROPOSED original campaign design and worldbuilding bible for Tervain. Built directly atop [vision](../vision.md), [setting](setting.md), [factions](factions.md), [narrative](narrative.md), [quests and consequences](../design/quests-and-consequences.md), the live fifth-edition hex combat and social systems in `v0.3/client/Core/`, and the [rigged cast roster](../../v0.3/assets/models/CAST.md). Every proper noun below beyond the approved game title and confirmed Hegemony affiliation of the Templars ([A21](../decisions.md)) is original working design material — zero third-party copyrighted names, characters, or prose are imported.
+> **Status:** PROPOSED original campaign design and worldbuilding bible for Tervain. Built directly atop [vision](../vision.md), [setting](setting.md), [factions](factions.md), [narrative](narrative.md), [quests and consequences](../design/quests-and-consequences.md), the live fifth-edition hex combat and social systems in `v0.0.3/client/Core/`, and the [rigged cast roster](../../v0.0.3/assets/models/CAST.md). Every proper noun below beyond the approved game title and confirmed Hegemony affiliation of the Templars ([A21](../decisions.md)) is original working design material — zero third-party copyrighted names, characters, or prose are imported.
 
 ---
 
@@ -99,7 +99,7 @@ flowchart TB
 
 ### Sub-Biome — The Under-Spring Grottoes (Beneath Alder Basin & Beyond)
 
-Directly anchored in the [`v0.3` Bioluminescent Under-Spring Grotto 3D pack](../../v0.3/assets/models/README.md):
+Directly anchored in the [`v0.3` Bioluminescent Under-Spring Grotto 3D pack](../../v0.0.3/assets/models/README.md):
 
 - **Landscape & Atmosphere:** Accessed through flooded quarry cuts, deep shrine well-stairs, and karst fissures beneath Bellwether Vale and the Basin rivers. Towering curved **cyan umbrella mushrooms**, **twilight-violet spireshrooms**, and warm **amber honeycaps** glow over mirror-black subterranean pools. Wooden **lantern skiffs** rock gently beside mossy oak piers.
 - **Why It Matters Narratively:** The Under-Spring is the literal circulatory system of the Accord of the Wells — the place where Year 0 waterkeepers first listened to the land's living presences before politics turned it into parchment.
@@ -184,7 +184,7 @@ In Gothic 3, reaching 75% town reputation unlocked the governor and let you trig
 
 ## 7. Voice, Humor & Melancholy Style Guide (For Writers & Voice Actors)
 
-Because Tervain's residents are voiced (`v0.3/src/voice-lines.js`), every line in the accompanying [Quest Compendium](../design/quest-compendium.md), [Hero Bible](cast-heroes.md), [NPC Bible](cast-npcs.md), and [Bestiary](bestiary-enemies.md) adheres to these audio-first standards:
+Because Tervain's residents are voiced (`v0.0.3/src/voice-lines.js`), every line in the accompanying [Quest Compendium](../design/quest-compendium.md), [Hero Bible](cast-heroes.md), [NPC Bible](cast-npcs.md), and [Bestiary](bestiary-enemies.md) adheres to these audio-first standards:
 
 - **Sentence Length:** Keep spoken lines under ~25–35 words per beat unless a character is genuinely telling a fireside story. Let pauses (`—`, `…`) carry emotion rather than exclamation marks.
 - **Regional Cadence (Distinct Without Caricature):**
