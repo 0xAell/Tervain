@@ -711,13 +711,13 @@ dialog .text {
   #target-action .action-icon { width: 1em; height: 1em; }
 }
 #journal-detail { color: var(--vale-muted); }
-:is(#town-jobs, #journal-settings, #journal-fate) {
+:is(#town-jobs, #journal-settings, #journal-fate, #journal-standing) {
   margin-block: .65rem;
   padding: .5rem .65rem;
   border: 1px solid var(--vale-glass-line);
   border-radius: var(--vale-control-radius);
 }
-:is(#town-jobs, #journal-settings, #journal-fate) > summary { color: var(--gold); cursor: pointer; font-weight: 650; }
+:is(#town-jobs, #journal-settings, #journal-fate, #journal-standing) > summary { color: var(--gold); cursor: pointer; font-weight: 650; }
 #town-job-list { margin: .35rem 0 0; padding: 0; list-style: none; }
 #town-job-list li { padding-block: .45rem; }
 #town-job-list li + li { border-top: 1px solid var(--vale-glass-line); }
@@ -1019,4 +1019,81 @@ dialog .text {
   margin: .2rem 0 0;
   font-size: .84rem;
   line-height: 1.35;
+}
+
+#reputation-toast {
+  position: fixed;
+  top: 3.65rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: .34rem .82rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gold) 52%, transparent);
+  background: rgba(20, 34, 31, .84);
+  backdrop-filter: blur(8px);
+  color: var(--gold);
+  font: 600 .82rem/1.25 system-ui, sans-serif;
+  letter-spacing: .015em;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+}
+
+#reputation-toast[data-positive='false'] {
+  color: #f0b199;
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+}
+
+#journal-standing-list {
+  list-style: none;
+  margin: .45rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: .52rem;
+}
+
+.journal-standing-item {
+  display: grid;
+  gap: .16rem;
+}
+
+.journal-standing-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .5rem;
+}
+
+.journal-standing-head strong {
+  font-size: .88rem;
+  color: var(--linen);
+}
+
+.journal-standing-tier {
+  font: 600 .76rem/1.2 system-ui, sans-serif;
+  color: var(--gold);
+}
+
+.journal-standing-item small {
+  color: var(--vale-muted);
+  font-size: .75rem;
+}
+
+.journal-standing-bar {
+  height: .36rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .10);
+  overflow: hidden;
+}
+
+.journal-standing-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5c8e78, var(--gold));
+  transition: width .24s ease-out;
+}
+
+.journal-standing-bar > span[data-complaint='true'] {
+  background: linear-gradient(90deg, #9c4d3f, #d9826c);
 }

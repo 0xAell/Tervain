@@ -18,7 +18,7 @@ Your village sails on the back of a giant sea turtle. Ring a broken bell to pull
 
 **A grounded, single-player 3D high-fantasy RPG with a living town simulation, strict 5e tactical hex combat, and a C# WebAssembly + Three.js engine.**
 
-[![Play Live](https://img.shields.io/badge/Play%20Live-Tervain%200.3.31-c87d2c?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.3/)
+[![Play Live](https://img.shields.io/badge/Play%20Live-Tervain%200.3.32-c87d2c?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.3/)
 [![Engine](https://img.shields.io/badge/Engine-C%23%20WASM%20%2B%20Three.js-1f6feb?style=for-the-badge)](v0.3/README.md)
 [![Combat](https://img.shields.io/badge/Combat-Strict%205e%20Hex-8957e5?style=for-the-badge)](v0.3/README.md)
 [![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial-444?style=for-the-badge)](LICENSE)
@@ -58,7 +58,7 @@ No class-picker gate. No static quest-dispensers glued to one tile. Preparation,
 - **A Living First Town (`LivingVale`)** — Residents follow time-of-day schedules across homes, craft stations, market stalls, and the river crossing, with personal spacing, conversation facing, and persistent memory of your actions.
 - **Real-Time Exploration, Strict 5e Tactical Combat** — Walk, talk, trade, steal, gather, and resolve peaceful checks in real time. Enter initiative-driven turn-based combat when hostilities break out, with **1 movement point per traversable hex**, attack/damage rolls, saving throws, and readable combat telemetry.
 - **Authoritative Hex World & Craft Economy** — Built on a deterministic hex coordinate and chunk model adapted from public BitCraft client primitives: terrain and water collision, reachable-neighbor pathing, timed gathering, recipes, storage, and inventory pockets.
-- **4-Phase Solar Atmosphere & Adaptive Audio** — Continuous dawn, midday, golden dusk, and lantern-lit night lighting with warm hearth/torch light pools, water shaders, and procedural environmental audio that crossfades by time and location.
+- **4-Phase Solar Atmosphere, Handheld Torch & 2026 Cutaway Shaders** — Drifting FBM cloud veils and Mie horizon scatter across dawn, midday, golden dusk, and night; velocity-trailing handheld pine-resin torch (`T`), interactive grass parting, screen-space Bayer dithered camera-to-hero canopy/roof cutaway, 3-biome micro-climate motes, and a 3-voice chamber-folk score ([28.7h Gothic 3 frame study](docs/art/studies/gothic3-fullgame-2026-12-13/README.md)).
 - **Cross-Platform Web & Unreal Port Seed** — Playable immediately on desktop and touch devices in any modern browser, backed by an engine-agnostic data/schema pipeline and an Unreal Engine 5.9 C++ source skeleton.
 
 ---
@@ -87,7 +87,7 @@ Tervain `0.3` runs a deterministic **C# / .NET 8 simulation core** compiled to *
 | Right Drag / `Q` `E` | Orbit camera |
 | Scroll Wheel | Zoom camera |
 | `E` / `Space` | Interact / Advance dialogue / End turn in combat |
-| `I` / `J` / `M` | Inventory / Journal / Map |
+| `I` / `J` / `M` / `T` | Inventory / Journal / Mute / Handheld Torch |
 
 ### Run Locally
 

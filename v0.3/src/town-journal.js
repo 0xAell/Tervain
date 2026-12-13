@@ -1,5 +1,6 @@
 import { writings } from './story-writings.js';
 import { portraitSvg } from './portraits.js';
+import { computeValeStanding } from './reputation.js';
 
 function canTrack(job) {
   return job.id !== 'grain-road' && job.site >= 0 && (job.status === 'available' || job.status === 'active');
@@ -99,8 +100,50 @@ function showPeople(actors) {
   }));
 }
 
-export function showTownJournal(town, pin, track, read, actors) {
+function showStanding(town, state) {
+  const section = document.getElementById('journal-standing');
+  const list = document.getElementById('journal-standing-list');
+  if (!section || !list) return;
+  if (!town) {
+    section.hidden = true;
+    return;
+  }
+  const standing = computeValeStanding(town, state);
+  const visible = standing.entries.filter((entry) => entry.unlocked);
+  section.hidden = visible.length === 0;
+  list.replaceChildren(...visible.map((entry) => {
+    const item = document.createElement('li');
+    item.className = 'journal-standing-item';
+    item.dataset.standingId = entry.id;
+    const head = document.createElement('div');
+    head.className = 'journal-standing-head';
+    const title = document.createElement('strong');
+    title.textContent = entry.name;
+    const badge = document.createElement('span');
+    badge.className = 'journal-standing-tier';
+    badge.textContent = `${entry.score}% · ${entry.tier}`;
+    head.append(title, badge);
+    const sub = document.createElement('small');
+    sub.textContent = entry.region;
+    const track = document.createElement('div');
+    track.className = 'journal-standing-bar';
+    track.setAttribute('role', 'progressbar');
+    track.setAttribute('aria-label', `${entry.name} standing`);
+    track.setAttribute('aria-valuemin', '0');
+    track.setAttribute('aria-valuemax', '100');
+    track.setAttribute('aria-valuenow', String(entry.score));
+    const fill = document.createElement('span');
+    fill.style.width = `${entry.score}%`;
+    if (standing.underComplaint && entry.id === 'westbank') fill.dataset.complaint = 'true';
+    track.append(fill);
+    item.append(head, sub, track);
+    return item;
+  }));
+}
+
+export function showTownJournal(town, pin, track, read, actors, state = {}) {
   showCampaign(town?.campaign);
+  showStanding(town, state);
   showFate(town?.fate);
   showWritings(town?.life?.writings, read);
   showPeople(actors);

@@ -4,6 +4,9 @@ import { paintWeights } from '../art/paint.mjs';
 
 export const environment = art.environment;
 export const pigment = (name) => art.swatches[name].color;
+// Screen-space dithered camera-to-hero cutaway: (heroPxX, heroPxY, heroDepth - margin, radiusPx).
+// Surpasses Gothic 3's foreground canopy/post camera blindness (bursts B06 & B07) at zero extra draw calls.
+export const heroOcclude = { value: new T.Vector4(0, 0, 0, 0) };
 
 export function finish(name) {
   const { color, finish, glow = 0 } = art.swatches[name];
@@ -72,7 +75,7 @@ const surfacePatterns = {
     diffuseColor.rgb*=1.+(.022*sin(sweep*4.2)+.014*stipple)*nearView;`,
 };
 
-export function dressSurface(material, roofed = false) {
+export function dressSurface(material, roofed = false, cutaway = false) {
   if (!material.isMeshStandardMaterial) return material;
   const s =
     material.userData.swatch ??
@@ -107,24 +110,45 @@ export function dressSurface(material, roofed = false) {
   )
     pattern = 'mineral';
   else if (['Plaster', 'PlasterWarm'].includes(s)) pattern = 'plaster';
-  if (!pattern) return material;
-  material.customProgramCacheKey = () => 'vale-' + pattern;
+  if (!pattern && !cutaway) return material;
+  const cacheTag = `vale-${pattern || 'plain'}${cutaway ? '-cut' : ''}`;
+  material.customProgramCacheKey = () => cacheTag;
   material.onBeforeCompile = (shader) => {
-    const varyings = 'varying vec3 valePoint, valeFace;\n';
-    shader.vertexShader =
-      varyings +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nvalePoint=position; valeFace=normal;',
-      );
-    shader.fragmentShader =
-      varyings +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        '#include <color_fragment>\n{ vec3 p=valePoint, face=normalize(valeFace);' +
-          surfacePatterns[pattern] +
-          '}',
-      );
+    if (cutaway) {
+      shader.uniforms.heroOcclude = heroOcclude;
+      shader.fragmentShader =
+        'uniform vec4 heroOcclude;\n' +
+        shader.fragmentShader.replace(
+          '#include <clipping_planes_fragment>',
+          `#include <clipping_planes_fragment>
+          if (heroOcclude.w > 0.0 && gl_FragCoord.w * heroOcclude.z > 1.0) {
+            vec2 occludeDelta = (gl_FragCoord.xy - heroOcclude.xy) * vec2(1.0, 0.82);
+            float occludeCover = 1.0 - smoothstep(0.30 * heroOcclude.w, heroOcclude.w, length(occludeDelta));
+            if (occludeCover > 0.02) {
+              vec2 bayerCell = mod(floor(gl_FragCoord.xy), 4.0);
+              float bayer = fract(dot(bayerCell, vec2(0.375, 0.125)) + 0.5 * mod(bayerCell.x + bayerCell.y, 2.0));
+              if (bayer < occludeCover * 0.88) discard;
+            }
+          }`,
+        );
+    }
+    if (pattern) {
+      const varyings = 'varying vec3 valePoint, valeFace;\n';
+      shader.vertexShader =
+        varyings +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvalePoint=position; valeFace=normal;',
+        );
+      shader.fragmentShader =
+        varyings +
+        shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          '#include <color_fragment>\n{ vec3 p=valePoint, face=normalize(valeFace);' +
+            surfacePatterns[pattern] +
+            '}',
+        );
+    }
   };
   return material;
 }
@@ -136,6 +160,7 @@ function createSkyDome(scene) {
     sunTint: { value: new T.Color(environment.sun) },
     sunDir: { value: new T.Vector3(-27, 48, 19).normalize() },
     night: { value: 0 },
+    time: { value: 0 },
   };
   const mat = new T.ShaderMaterial({
     side: T.BackSide,
@@ -151,19 +176,44 @@ function createSkyDome(scene) {
     `,
     fragmentShader: `
       uniform vec3 horizon, zenith, sunTint, sunDir;
-      uniform float night;
+      uniform float night, time;
       varying vec3 vDir;
+      float skyHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float skyNoise(vec2 p) {
+        vec2 i = floor(p), u = fract(p);
+        u = u * u * (3.0 - 2.0 * u);
+        return mix(
+          mix(skyHash(i), skyHash(i + vec2(1.0, 0.0)), u.x),
+          mix(skyHash(i + vec2(0.0, 1.0)), skyHash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
       void main() {
         vec3 d = normalize(vDir);
         float h = clamp(d.y * 1.45 + 0.08, 0.0, 1.0);
         vec3 sky = mix(horizon, zenith, pow(h, 0.72));
-        float sunDot = max(dot(d, normalize(sunDir)), 0.0);
+        vec3 sDir = normalize(sunDir);
+        float sunDot = max(dot(d, sDir), 0.0);
+        // Anisotropic Mie horizon scatter observed in Gothic 3 golden-hour ridges (burst B04).
+        float horizonBand = exp(-abs(d.y) * 5.2) * pow(sunDot, 3.4) * (0.24 - 0.14 * night);
         float halo = pow(sunDot, 10.0) * (0.28 - 0.16 * night);
         float disc = smoothstep(0.9965, 0.9985, sunDot) * (0.55 - 0.25 * night);
-        sky += sunTint * (halo + disc);
+        sky += sunTint * (horizonBand + halo + disc);
+        // Drifting two-octave high-altitude cloud veils with sunward silver-gold rim lighting.
+        if (d.y > 0.03) {
+          vec2 uv = d.xz / (d.y + 0.28) * 1.65 + vec2(time * 0.0055, -time * 0.0024);
+          float n1 = skyNoise(uv * 2.1);
+          float n2 = skyNoise(uv * 4.7 + vec2(3.1, -1.7) + time * 0.003);
+          float cloud = smoothstep(0.49, 0.84, n1 * 0.67 + n2 * 0.33) * smoothstep(0.03, 0.24, d.y);
+          vec3 cloudBase = mix(mix(horizon, vec3(0.97, 0.96, 0.94), 0.58), vec3(0.20, 0.27, 0.37), night * 0.82);
+          vec3 cloudRim = sunTint * (0.18 + 0.28 * pow(sunDot, 4.0)) * (1.0 - 0.55 * night);
+          sky = mix(sky, cloudBase + cloudRim, cloud * (0.36 - 0.14 * night));
+        }
         if (night > 0.2 && d.y > 0.08) {
           vec2 cell = floor(d.xz / (d.y + 0.35) * 42.0);
-          float rnd = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+          float rnd = skyHash(cell);
           float star = smoothstep(0.988, 0.999, rnd) * smoothstep(0.08, 0.35, d.y) * smoothstep(0.2, 0.85, night);
           sky += vec3(0.85, 0.91, 1.0) * star * 0.65;
         }
@@ -171,7 +221,7 @@ function createSkyDome(scene) {
       }
     `,
   });
-  const mesh = new T.Mesh(new T.SphereGeometry(118, 20, 12), mat);
+  const mesh = new T.Mesh(new T.SphereGeometry(118, 24, 14), mat);
   mesh.renderOrder = -10;
   mesh.frustumCulled = false;
   scene.add(mesh);
@@ -202,6 +252,9 @@ export function daylight(scene, renderer) {
   return {
     sun,
     skyDome: skyDome.mesh,
+    setTime(seconds) {
+      skyDome.uniforms.time.value = seconds;
+    },
     setDusk(amount) {
       scene.background.lerpColors(daySky, duskSky, amount);
       scene.fog.color.lerpColors(dayMist, duskMist, amount);

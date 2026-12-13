@@ -21,6 +21,7 @@ import { villagerReply, neighborExchange } from './living-dialogue.js';
 import { createLivingBubbles } from './living-bubbles.js';
 import { createCombatNumbers } from './combat-feedback.js';
 import { createPickupFeed } from './pickup-feed.js';
+import { computeValeStanding, standingChanges } from './reputation.js';
 
 const el = (id) => document.getElementById(id);
 const saveKey = 'tervain:0.3:reed-crossing:1';
@@ -79,6 +80,7 @@ let life, lifePollAt = 0, heardLivingAt = 0, nextLivingStep = 0, nextWildlifeCue
 let lastLivingId, lastLivingClip, pendingListener;
 let nextNeighborChatAt = 0, lastExchangePair = '', pendingExchangeReply = null;
 let hitFlashUntil = 0;
+let lastStanding = null, standingToastTimer = 0;
 const lastInventoryCounts = new Map();
 const seenLivingEvents = new Set();
 let storyCaptionUntil = 0;
@@ -577,12 +579,46 @@ function refreshLoot(force = false) {
   lootStamp = stamp;
   view.syncLoot(JSON.parse(core.Loot()));
 }
+function showStandingToast(text, positive = true) {
+  const toast = el('reputation-toast');
+  if (!toast) return;
+  toast.textContent = text;
+  toast.dataset.positive = positive ? 'true' : 'false';
+  toast.hidden = false;
+  clearTimeout(standingToastTimer);
+  standingToastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, 3400);
+}
+function syncTorchButton() {
+  const btn = el('torch-toggle');
+  const label = el('torch-label');
+  if (!btn || !label || !view?.torch) return;
+  const lit = view.torch.lit;
+  btn.setAttribute('aria-pressed', String(lit));
+  label.textContent = lit ? 'Douse torch' : 'Light torch';
+}
+function toggleTorch() {
+  if (!view?.torch) return;
+  const lit = view.torch.toggle();
+  syncTorchButton();
+  sound.cue(lit ? 'craft' : 'ui');
+  showStatus(lit ? 'Pine-resin torch lit' : 'Torch doused', 1800, 'recover');
+}
 function refreshTown(force = false) {
   const signature = [state.worldRevision, state.objective, state.guardHealth > 0, state.health, state.combatRevision].join(',');
   if (!force && signature === townContext) return;
   townContext = signature;
   town = JSON.parse(core.Town());
   view.syncTown(town);
+  const nextStanding = computeValeStanding(town, state);
+  if (!force && playing && lastStanding) {
+    for (const change of standingChanges(lastStanding, nextStanding)) {
+      const sign = change.delta > 0 ? '+' : '';
+      showStandingToast(`${change.name} ${sign}${change.delta}% · ${change.tier}`, change.delta > 0);
+    }
+  }
+  lastStanding = nextStanding;
 }
 let worldContext;
 function refreshWorld(force = false) {
@@ -821,7 +857,8 @@ function pause() {
   sound.pause();
   el('journal').textContent = core.Objective();
   el('journal-time').textContent = core.ResidentClock();
-  showTownJournal(town, trackedJob, trackTownJob, openWriting, life?.actors);
+  syncTorchButton();
+  showTownJournal(town, trackedJob, trackTownJob, openWriting, life?.actors, state);
   el('long-rest').hidden = !core.CanLongRest();
   el('short-rest').hidden = !core.CanShortRest();
   el('menu').showModal();
@@ -829,7 +866,7 @@ function pause() {
 }
 function trackTownJob(id) {
   trackedJob = trackedJob === id ? undefined : id;
-  showTownJournal(town, trackedJob, trackTownJob, openWriting, life?.actors);
+  showTownJournal(town, trackedJob, trackTownJob, openWriting, life?.actors, state);
   refreshHud();
 }
 function resume() {
@@ -865,6 +902,7 @@ el('to-title').onclick = () => {
   showTitle();
 };
 el('sound').onclick = toggleSound;
+if (el('torch-toggle')) el('torch-toggle').onclick = toggleTorch;
 el('target-action').onclick = interact;
 el('nearby-action').onclick = interactNearby;
 el('target-close').onclick = () => { clearTarget(); el('world').focus(); };
@@ -974,6 +1012,7 @@ addEventListener('keydown', (e) => {
     KeyI: () => field.toggle('craft'),
     KeyB: () => { if (state.room < 0 && state.heldResident < 0) field.toggle('place'); },
     KeyG: () => field.toggleGrid(),
+    KeyT: toggleTorch,
     KeyR: () => field.turn(),
     Space: () => core.Dodge(),
     KeyM: toggleSound,
@@ -1462,6 +1501,8 @@ async function open() {
       get wildlife() { return view.wildlife.snapshot; },
       get worldAudio() { return sound.worldAudio; },
       get nightBlend() { return view.water.material.uniforms.dusk.value; },
+      get torch() { return view.torch.state; },
+      get standing() { return computeValeStanding(town, state); },
       get town() { return town; },
       get nearby() { return nearby?.key ?? null; },
       get guide() { return trackedObjective(town, trackedJob); },

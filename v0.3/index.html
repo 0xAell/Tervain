@@ -35,7 +35,7 @@
         </button>
       </section>
       <footer>
-        <span>TERVAIN &nbsp; 0.3.31</span
+        <span>TERVAIN &nbsp; 0.3.32</span
         ><a href="credits.html" target="_blank" rel="noopener">Credits</a>
       </footer>
     </div>
@@ -116,6 +116,7 @@
         </div>
       </section>
       <div id="target-hover" aria-hidden="true" hidden></div>
+      <output id="reputation-toast" aria-live="polite" hidden></output>
       <div id="world-interaction">
         <output id="story-caption" aria-live="polite" hidden><strong></strong><span></span></output>
         <div id="status" role="status" aria-live="polite"></div>
@@ -148,6 +149,10 @@
       <p id="journal"></p>
       <p id="journal-detail" hidden></p>
       <section id="journal-campaign" hidden></section>
+      <details id="journal-standing" hidden>
+        <summary>Settlement and regional standing</summary>
+        <ul id="journal-standing-list"></ul>
+      </details>
       <details id="journal-writings" hidden>
         <summary>Field notes</summary>
         <ul id="journal-writing-list"></ul>
@@ -176,9 +181,13 @@
             <img class="action-icon" src="./icons/grid.png" alt="" aria-hidden="true" />
             <span id="grid-label">Show hex grid</span>
           </button>
+          <button id="torch-toggle" aria-pressed="false" data-action-tone="recovery">
+            <img class="action-icon" src="./icons/lantern.png" alt="" aria-hidden="true" />
+            <span id="torch-label">Light torch</span>
+          </button>
         </div>
         <p class="controls">
-          Click ground or use WASD to run. Hold Shift to sprint and drag to orbit. Scroll, pinch, or press + and − to zoom. Press 0 to reset the view distance. Select an object, then press F or tap
+          Click ground or use WASD to run. Hold Shift to sprint and drag to orbit. Scroll, pinch, or press + and − to zoom. Press 0 to reset the view distance. Press T to light or douse your handheld torch. Select an object, then press F or tap
           its action. Right-click acts immediately. I opens your pack and B opens building. In combat,
           click a marked hex to move, press F to attack, or Enter to end your turn.
         </p>

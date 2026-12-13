@@ -11,7 +11,7 @@ public enum DndOutcome { Ongoing, Victory, Defeat }
 public enum DndOpponent { Sentinel, Torren, Mara }
 
 [Flags]
-public enum DndReadiness { Untrained = 0, StoneHatchet = 1, Drilled = 2, PaddedCoat = 4 }
+public enum DndReadiness { Untrained = 0, StoneHatchet = 1, Drilled = 2, PaddedCoat = 4, HonedEdge = 8 }
 
 internal sealed record DndSpellDefinition(DndSpell Spell, string Id, string Name, int Level, int RangeHexes,
     string Summary)
@@ -122,7 +122,7 @@ public sealed class DndEncounter
         _ => legacy ? LegacySentinel : Sentinel,
     };
 
-    const DndReadiness ValidReadiness = DndReadiness.StoneHatchet | DndReadiness.Drilled | DndReadiness.PaddedCoat;
+    const DndReadiness ValidReadiness = DndReadiness.StoneHatchet | DndReadiness.Drilled | DndReadiness.PaddedCoat | DndReadiness.HonedEdge;
 
     readonly Func<int, int> testDie;
     readonly List<DndEvent> events = [];
@@ -132,6 +132,7 @@ public sealed class DndEncounter
     bool Hatchet => HasReadiness(DndReadiness.StoneHatchet);
     bool Drilled => HasReadiness(DndReadiness.Drilled);
     bool Padded => HasReadiness(DndReadiness.PaddedCoat);
+    bool Honed => Hatchet && HasReadiness(DndReadiness.HonedEdge);
     int AttackBonus => LegacyRules ? 5 : Hatchet && Drilled ? 2 : 0;
     int DamageDie => LegacyRules ? 8 : Hatchet ? 6 : 4;
     uint randomState;
@@ -160,7 +161,7 @@ public sealed class DndEncounter
         (actor == DndSide.Player ? Padded : Opponent == DndOpponent.Sentinel) ? SpeedHexes - 1 : SpeedHexes;
     public int TravelerStandHexes => (BaseMovement(DndSide.Player) + 1) / 2;
     public string TravelerEquipment => LegacyRules ? "Sword and armor"
-        : (Hatchet ? "Stone hatchet" : "Improvised blade") + (Padded ? " · padded coat" : " · no armor");
+        : (Honed ? "Honed stone hatchet" : Hatchet ? "Stone hatchet" : "Improvised blade") + (Padded ? " · padded coat" : " · no armor");
     public string OpponentEquipment => stats.Equipment;
     public int StrikeChance
     {
@@ -568,7 +569,7 @@ public sealed class DndEncounter
         int bonus = player ? AttackBonus : stats.AttackBonus;
         var (roll, other, mode, total, hit, naturalCritical) = RollAttack(advantage, disadvantage, bonus, armor);
         bool critical = hit && (naturalCritical || targetUnconscious);
-        int damageBonus = player ? LegacyRules ? 3 : 0 : stats.DamageBonus;
+        int damageBonus = player ? (LegacyRules ? 3 : Honed ? 1 : 0) : stats.DamageBonus;
         int faces = player ? DamageDie : stats.DamageDie;
         int? damageDie = hit ? Roll(faces) : null;
         int? extraDie = critical ? Roll(faces) : null;

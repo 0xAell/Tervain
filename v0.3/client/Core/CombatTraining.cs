@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Tervain;
 
-public sealed record SavedCombatTraining(bool Drilled = false, bool PaddedCoat = false, bool? CoatEquipped = null);
+public sealed record SavedCombatTraining(bool Drilled = false, bool PaddedCoat = false, bool? CoatEquipped = null, bool BladeHoned = false);
 
 public sealed partial class Journey
 {
@@ -14,7 +14,15 @@ public sealed partial class Journey
     // Older saves used ownership as the active equipment flag.
     public bool OwnsPaddedCoat => training.PaddedCoat;
     public bool PaddedCoatEquipped => OwnsPaddedCoat && training.CoatEquipped != false;
+    public bool BladeHoned => training.BladeHoned && Count(Item.Hatchet) > 0;
     public float TravelerMovementScale => PaddedCoatEquipped ? .80f : 1f;
+
+    internal void ConsumeHonedBlade()
+    {
+        if (!training.BladeHoned) return;
+        training = training with { BladeHoned = false };
+        Changed();
+    }
 
     public bool SetPaddedCoat(bool equipped)
     {
@@ -31,12 +39,15 @@ public sealed partial class Journey
 
     DndReadiness TravelerReadiness => (Count(Item.Hatchet) > 0 ? DndReadiness.StoneHatchet : DndReadiness.Untrained)
         | (training.Drilled ? DndReadiness.Drilled : DndReadiness.Untrained)
-        | (PaddedCoatEquipped ? DndReadiness.PaddedCoat : DndReadiness.Untrained);
+        | (PaddedCoatEquipped ? DndReadiness.PaddedCoat : DndReadiness.Untrained)
+        | (BladeHoned ? DndReadiness.HonedEdge : DndReadiness.Untrained);
 
     bool EarnedCartersCoat => town.WagonFreed && (town.LandingLit || town.DispatchReturned);
+    bool NeedsCartersCoat => !training.PaddedCoat && EarnedCartersCoat;
+    bool CanHoneAtWhetstone => training.Drilled && !NeedsCartersCoat && Count(Item.Hatchet) > 0 && !training.BladeHoned;
     bool CanUseCombatTrainingSite(int site) =>
         site == WagonSite && town.WagonFreed && !HasWestbankJusticeNotice &&
-        (!training.Drilled || (!training.PaddedCoat && EarnedCartersCoat));
+        (!training.Drilled || NeedsCartersCoat || CanHoneAtWhetstone);
 
     TownSiteView CombatTrainingSiteView(TownSiteView view)
     {
@@ -45,11 +56,15 @@ public sealed partial class Journey
         {
             Enabled = CanUseCombatTrainingSite(WagonSite),
             Action = !training.Drilled ? "Drill with the carters"
-                : training.PaddedCoat ? "Carters’ practice yard" : "Collect the padded coat",
+                : NeedsCartersCoat ? "Collect the padded coat"
+                : CanHoneAtWhetstone ? "Hone hatchet at the whetstone"
+                : "Carters’ practice yard",
             Detail = HasWestbankJusticeNotice ? "The carters are withholding help while the complaint stands. Read the Westbank notice."
                 : !training.Drilled ? "Spend an hour practicing footwork and using a hatchet. Training grants +2 Athletics and proficiency with your stone hatchet."
-                : training.PaddedCoat ? "Your padded coat trades speed for 1 Armor Class. Equip it in the pack."
-                : EarnedCartersCoat ? "The carters put aside a padded coat for you. It grants 1 Armor Class and slows your movement."
+                : NeedsCartersCoat ? "The carters put aside a padded coat for you. It grants 1 Armor Class and slows your movement."
+                : CanHoneAtWhetstone ? "Grind a keen edge on the carters’ sandstone whetstone (+1 melee damage for your next fight)."
+                : training.BladeHoned && Count(Item.Hatchet) > 0 ? "Your stone hatchet carries a fresh whetstone edge (+1 melee damage for your next fight)."
+                : training.PaddedCoat ? "Your padded coat trades speed for 1 Armor Class. Bring a stone hatchet to use the whetstone."
                 : "Relight the landing marker or return the missing dispatch to earn a padded coat.",
         };
     }
@@ -57,6 +72,13 @@ public sealed partial class Journey
     bool BeginCombatTrainingSite(int site)
     {
         if (!CanUseCombatTrainingSite(site)) return false;
+        if (CanHoneAtWhetstone)
+        {
+            training = training with { BladeHoned = true };
+            Changed();
+            Say("craft", "You hone your stone hatchet on the sandstone wheel. +1 melee damage for your next fight.");
+            return true;
+        }
         bool drills = !training.Drilled;
         bool coat = !training.PaddedCoat && EarnedCartersCoat;
         if (drills) AdvanceWorldTime(1);
@@ -77,5 +99,11 @@ public sealed partial class Journey
             : HasWestbankJusticeNotice ? "The carters will reconsider after the Westbank complaint is settled."
             : "The carters are willing to drill you at the wagon for an hour.", WagonSite,
             training.Drilled ? "complete" : HasWestbankJusticeNotice ? "waiting" : "available");
+        if (training.Drilled && Count(Item.Hatchet) > 0)
+            yield return new("whetstone-hone", "The carters’ whetstone",
+                training.BladeHoned ? "Your stone hatchet holds a keen whetstone edge (+1 melee damage)."
+                : HasWestbankJusticeNotice ? "Settle the Westbank complaint before using the carters’ wheel."
+                : "Hone your stone hatchet on the sandstone wheel beside the wagon (+1 melee damage).",
+                WagonSite, training.BladeHoned ? "complete" : HasWestbankJusticeNotice ? "waiting" : "available");
     }
 }

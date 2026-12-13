@@ -1,4 +1,4 @@
-# The Witness Roads · Tervain 0.3.31
+# The Witness Roads · Tervain 0.3.32
 
 Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
 
@@ -38,7 +38,7 @@ Cats, dogs, mice, rats, squirrels, frogs, turtles, birds, and an occasional worm
 
 ## Play
 
-Play the [0.3.31 preview](https://0xaell.github.io/tervain-preview/?v=0.3.31) or the [main release](https://0xaell.github.io/Tervain/v0.3/). Select **New Journey** or **Continue**. The preview keeps its own browser save. Point at an object to see its name. Select it and press F or tap its action to walk over and use it. Right-click acts in one step. When you have no selection, F uses the nearby prompt. Gathering shows what you are doing and what you collect in the same area. The minimap and arrows follow the main lead or a job you track from the journal. A pale ring marks your current travel destination on the map. Tap **Map** to open it on touch screens. Click ground to set a route, or hold the mouse down on ground to steer and release to stop. Routed travel and WASD share the same running pace. Roads speed you up slightly, and Shift gives you an extra push on dry ground. Select the objective to approach it. The journal saves your position, supplies and progress in this browser.
+Play the [0.3.32 preview](https://0xaell.github.io/tervain-preview/?v=0.3.32) or the [main release](https://0xaell.github.io/Tervain/v0.3/). Select **New Journey** or **Continue**. The preview keeps its own browser save. Point at an object to see its name. Select it and press F or tap its action to walk over and use it. Right-click acts in one step. When you have no selection, F uses the nearby prompt. Gathering shows what you are doing and what you collect in the same area. The minimap and arrows follow the main lead or a job you track from the journal. A pale ring marks your current travel destination on the map. Tap **Map** to open it on touch screens. Click ground to set a route, or hold the mouse down on ground to steer and release to stop. Routed travel and WASD share the same running pace. Roads speed you up slightly, and Shift gives you an extra push on dry ground. Select the objective to approach it. The journal saves your position, supplies and progress in this browser.
 
 Walk or click into the shallows along either bank. Deeper water drags on your stride and the current pulls gently downstream. Footsteps send out ripples and soft splashes. The deep channel still requires the bridge.
 
@@ -46,7 +46,9 @@ Click the door of the ferryman’s cottage, the reedhouse, or the Rillford wayst
 
 After a lethal victory, **Loot** or F takes what fits in your pack. You can also click the body later. Anything left on the body stays there across saves.
 
-Lanterns and campfires cast light onto nearby ground and objects. Cottage windows spill warm light outward, and the landing lamps and skiff light catch on the moving water.
+Lanterns and campfires cast light onto nearby ground and objects. Press **T** (or use **Controls and settings** in the Camp journal) to light or douse a handheld pine-resin torch whose flame trails with your stride and lights nearby stone and timber. Tall canopies and roofs between the camera and the traveler dither away cleanly so combat and footpaths stay unobstructed, and meadow grass parts around your boots. Cottage windows spill warm light outward, and the landing lamps and skiff light catch on the moving water.
+
+Freeing the stalled grain wagon opens the carters’ practice yard and sandstone whetstone wheel: drill for hatchet proficiency and Athletics, earn a padded coat, and hone a carried stone hatchet on the wheel for `+1` melee damage in your next fight. The Camp journal tracks **Settlement and regional standing** across Westbank, Alder Basin, Rimeward Heights, and Saltward Expanse as your deeds and witness reports accumulate. [Full-game Gothic 3 frame-by-frame study & 2026 translation](../docs/art/studies/gothic3-fullgame-2026-12-13/README.md).
 
 Gather fir, driftwood, rushes, schist and herbs. One interaction keeps working the stand until it runs out. Move or press Escape to stop. Use the action on a workbench or supply crate to walk over and open it on arrival. A stone pickaxe opens copper seams. Copper makes a sickle for cutting more rushes or herbs per harvest. Woodcutting, harvesting, and mining improve as you work. A crafting batch reserves supplies when work begins. Walk away to suspend it, then use **Resume** in the pack. Cancelling returns whole unworked inputs and collects finished items. Materials already worked into a partial item are spent.
 
@@ -61,7 +63,7 @@ Trees, rocks, and props leave room around their full silhouettes. The same scene
 | WASD or arrow keys, Shift | Move relative to the camera, run |
 | F, E, Q, Space | Use a nearby object, use the selected object, target under the cursor, roll while exploring |
 | F, 2, 3, 4, 5, Enter | Attack, Dash, Disengage, Dodge, Stand, End turn in combat |
-| I, B, G, R | Pack, construction, hex grid, rotate a selected plan |
+| I, B, G, T, R | Pack, construction, hex grid, handheld torch, rotate a selected plan |
 | Drag the view or middle mouse | Turn and tilt the camera |
 | Mouse wheel, pinch, or + / − | Zoom in and out, including during combat |
 | Escape, M | Cancel active travel or work, open the journal, toggle sound |

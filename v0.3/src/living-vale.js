@@ -133,9 +133,49 @@ function personScale(actor, rig) {
   if (actor.id === 'child') rig.scale.multiplyScalar(.68);
   else if (identity.includes('gnome')) rig.scale.multiplyScalar(.77);
   else if (identity.includes('goblin')) rig.scale.multiplyScalar(.84);
-  else if (identity.includes('orc')) rig.scale.multiply(new T.Vector3(1.14, 1.08, 1.12));
+  else if (identity.includes('orc')) rig.scale.multiply(new T.Vector3(1.15, 1.09, 1.13));
   else if (identity.includes('elf')) rig.scale.multiply(new T.Vector3(.92, 1.06, .94));
   return Object.entries(colorByOrigin).find(([people]) => identity.includes(people))?.[1] ?? defaultColor;
+}
+
+// Sculpted Gothic 3–inspired Tervain cultural silhouettes so Orcs and Elves read as distinct peoples in 3D,
+// matching our new highland iron, russet-wool mantle, bronze clasp, and groomed jawline-beard Orc design.
+function addOriginFeatures(actor, rig) {
+  const identity = actor.people.toLowerCase();
+  if (identity.includes('orc')) {
+    const kit = new T.Group();
+    kit.name = 'Orc cultural kit';
+    // Tailored russet-crimson wool shoulder cowl + braided cord & cast-bronze clasps.
+    box(kit, 'ClothRed', 0, 1.33, -.01, .46, .10, .31);
+    for (const side of [-1, 1]) {
+      box(kit, 'Bronze', side * .12, 1.32, .15, .042, .042, .022);
+      beam(kit, 'ClothRed', [side * .12, 1.31, .155], [side * .04, 1.18, .165], .018, .018);
+    }
+    // Blackened-iron lamellar chest plates over oiled hide + russet front waist tabard with ochre knotwork mark.
+    box(kit, 'IronDark', 0, 1.12, .135, .31, .24, .045);
+    box(kit, 'ClothRed', 0, .74, .148, .19, .26, .025);
+    box(kit, 'Ochre', 0, .72, .163, .085, .12, .012);
+    const head = rig.getObjectByName('Head');
+    const face = new T.Group();
+    // Groomed charcoal jawline beard, modest ivory lower tusks, and horizontal swept-back pointed ears.
+    const yBase = head ? .04 : 1.50;
+    const parent = head ?? kit;
+    box(face, 'Bristle', 0, yBase - .03, .105, .17, .095, .10);
+    for (const side of [-1, 1]) {
+      box(face, 'Bristle', side * .082, yBase, .05, .035, .09, .11);
+      beam(face, 'Ivory', [side * .042, yBase - .01, .142], [side * .046, yBase + .028, .152], .016, .016);
+      beam(face, 'Moss', [side * .095, yBase + .055, .01], [side * .165, yBase + .075, -.025], .024, .034);
+    }
+    parent.add(face);
+    rig.add(kit);
+  } else if (identity.includes('elf')) {
+    const head = rig.getObjectByName('Head');
+    const ears = new T.Group();
+    const yBase = head ? .08 : 1.55;
+    for (const side of [-1, 1])
+      beam(ears, 'Skin', [side * .085, yBase, .01], [side * .148, yBase + .035, -.03], .018, .026);
+    (head ?? rig).add(ears);
+  }
 }
 
 function cargoCount(group, count) {
@@ -588,6 +628,7 @@ export class LivingCast {
           mesh.material.color.multiply(tint);
         });
         const nightLantern = addRoleAccessory(actor.id, rig);
+        addOriginFeatures(actor, rig);
         const shadow = new T.Mesh(contactShadowGeo, contactShadowMat);
         shadow.position.y = .02;
         shadow.scale.set(.34 * rig.scale.x, 1, .34 * rig.scale.z);

@@ -210,7 +210,15 @@ try {
   assert.ok(await findTarget(page, { site: 7 }), 'The notice board has a selectable world model');
   await page.keyboard.press('f');
   await page.waitForFunction(() => tervainQA.state.objective === 0);
+  await page.keyboard.press('t');
+  await page.waitForFunction(() => tervainQA.torch?.lit && tervainQA.torch.active && tervainQA.torch.intensity > 1);
+  await page.keyboard.press('t');
+  await page.waitForFunction(() => !tervainQA.torch?.lit && !tervainQA.torch?.active);
+  assert.ok(await page.evaluate(() => tervainQA.standing?.westbank >= 16), 'Reading the Westbank notice updates settlement standing');
   await page.locator('#pause').click();
+  await page.locator('#journal-standing summary').click();
+  await page.locator('#journal-standing-list [data-standing-id="westbank"] [role="progressbar"]').waitFor();
+  await page.locator('#journal-standing summary').click();
   await page.locator('#town-jobs summary').click();
   await page.getByRole('button', { name: 'Track Watermarked dispatch', exact: true }).click();
   assert.equal(await page.evaluate(() => tervainQA.guide.site), 8);

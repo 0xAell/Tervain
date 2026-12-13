@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, beam, lantern, part } from './models.js';
 import { RiverLife, skiffMooring } from './river-life.js';
 import { PracticalLights, waterLampCount } from './practical-lights.js';
-import { daylight, dressSurface, environment, paintGeometry, pigment } from './art.js';
+import { daylight, dressSurface, environment, heroOcclude, paintGeometry, pigment } from './art.js';
 import { hexTerrain, WorldView } from './world-view.js';
 import { makeObjectHighlight, makeObjectiveChevron, makeTargetMark } from './target-mark.js';
 import { makeTownDressing, makeTownSite } from './town-scene.js';
@@ -15,6 +15,7 @@ import { LivingCast } from './living-vale.js';
 import { ValeWildlife } from './vale-wildlife.js';
 import { InteriorView } from './interior.js';
 import { GatherTool } from './gather-tool.js';
+import { HandheldTorch } from './handheld-torch.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
@@ -618,6 +619,7 @@ function grass(scene, core, road, hasClearance) {
   const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
   m.receiveShadow = true;
   const wind = { value: 0 };
+  const heroFoot = { value: new T.Vector4(0, -99, 0, 0) };
   m.material.onBeforeCompile = (shader) => {
     // Both sides of a thin leaf receive the sky above and the same canopy shadow.
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -625,15 +627,38 @@ function grass(scene, core, road, hasClearance) {
       '#include <normal_fragment_begin>\nnormal *= faceDirection;',
     );
     shader.uniforms.wind = wind;
+    shader.uniforms.heroFoot = heroFoot;
     shader.vertexShader =
-      'uniform float wind; attribute float tip;\n' +
+      'uniform float wind; uniform vec4 heroFoot; attribute float tip;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\n transformed.x += tip*.065*sin(wind*.9+position.x*.43+position.z*.32);',
+        `#include <begin_vertex>
+         transformed.x += tip*.065*sin(wind*.9+position.x*.43+position.z*.32);
+         if (heroFoot.w > 0.0) {
+           vec2 footDelta = position.xz - heroFoot.xz;
+           float footDist = length(footDelta);
+           float trample = (1.0 - smoothstep(0.14, 0.88, footDist)) * tip * heroFoot.w;
+           vec2 pushDir = footDist > 0.001 ? footDelta / footDist : vec2(1.0, 0.0);
+           transformed.xz += pushDir * trample * 0.24;
+           transformed.y -= trample * 0.075;
+         }`,
       );
   };
   scene.add(m);
-  return wind;
+  return { wind, heroFoot };
+}
+
+// Canon Traveler Wayfarer details (sanctuary teal-slate shoulder cowl clasp & brass-caged cyan spring-vial).
+function addTravelerWayfarerKit(hero) {
+  const kit = new T.Group();
+  kit.name = 'Traveler wayfarer kit';
+  box(kit, 'Cloak', 0, 1.29, -.01, .39, .085, .27);
+  for (const side of [-1, 1])
+    box(kit, 'Bronze', side * .065, 1.28, .135, .034, .034, .018);
+  // Corked brass-caged pale-cyan catchment spring-water vial clipped at the right belt hip.
+  box(kit, 'Brass', .18, .85, .10, .052, .092, .052);
+  box(kit, 'GlowCyan', .18, .845, .10, .038, .068, .038);
+  hero.add(kit);
 }
 export class ValeScene {
   constructor(canvas, core, models) {
@@ -880,7 +905,9 @@ export class ValeScene {
       }
     }
     batch(decor);
-    this.wind = grass(scene, core, road, hasClearance);
+    const grassField = grass(scene, core, road, hasClearance);
+    this.wind = grassField.wind;
+    this.grassFoot = grassField.heroFoot;
     this.wildlife = new ValeWildlife(scene, core, { clearings, reduced: this.river.reduced });
     this.livingCast = new LivingCast(scene, core, models, this.residents.values());
     for (const town of this.townSites.values()) {
@@ -944,8 +971,10 @@ export class ValeScene {
       };
     });
     this.hero = models.make('traveler', { animated: true });
+    addTravelerWayfarerKit(this.hero);
     addContactShadow(this.hero, 0.40);
     this.gatherTool = new GatherTool(this.hero, models);
+    this.torch = new HandheldTorch(scene, this.hero, this.river.reduced, this.softwareRenderer);
     this.wading = new Wading(scene, core, this.hero, water, this.river.reduced);
     this.guard = models.make('guard', { animated: true });
     this.guard.scale.multiplyScalar(1.06);
@@ -986,6 +1015,9 @@ export class ValeScene {
     this.camera = new T.PerspectiveCamera(46, 1, 0.12, 150);
     this.target = V(-0.25, 1.1, 1.45);
     this.ray = new T.Raycaster();
+    this._drawBuf = new T.Vector2();
+    this._heroCam = new T.Vector3();
+    this._heroClip = new T.Vector3();
     this.waterPlane = new T.Plane(V(0, 1, 0));
     this.waterPoint = V();
     this.steeringPlane = new T.Plane(V(0, 1, 0));
@@ -1099,6 +1131,19 @@ export class ValeScene {
     if (this.atmosphere.skyDome) this.atmosphere.skyDome.position.copy(this.camera.position);
     this.camera.lookAt(this.target);
     this.camera.updateMatrixWorld();
+    if (playing && !this.interior) {
+      this._heroCam.set(this.hero.position.x, this.hero.position.y + 0.92, this.hero.position.z);
+      this._heroClip.copy(this._heroCam).project(this.camera);
+      this._heroCam.applyMatrix4(this.camera.matrixWorldInverse);
+      const heroDepth = -this._heroCam.z;
+      this.renderer.getDrawingBufferSize(this._drawBuf);
+      const px = (this._heroClip.x * 0.5 + 0.5) * this._drawBuf.x;
+      const py = (this._heroClip.y * 0.5 + 0.5) * this._drawBuf.y;
+      const radiusPx = heroDepth > 1.8 ? Math.min(this._drawBuf.x, this._drawBuf.y) * 0.125 : 0;
+      heroOcclude.value.set(px, py, Math.max(0.5, heroDepth - 0.85), radiusPx);
+    } else {
+      heroOcclude.value.set(0, 0, 0, 0);
+    }
   }
   pick(clientX, clientY) {
     this.pointerRay(clientX, clientY);
@@ -1515,6 +1560,8 @@ export class ValeScene {
       const turn = s.facing - this.hero.rotation.y;
       this.hero.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-17 * dt));
       this.gatherTool.show(-1);
+      this.torch.frame(this.t, dt, s, { playing, indoors: true, dusk: 0 });
+      this.grassFoot.value.set(0, -99, 0, 0);
       this.hero.userData.animate?.(s.speed > .12 ? 'walk' : 'idle', dt);
       this.wadingEvent = null;
       this.cameraPose(dt, playing, null);
@@ -1524,6 +1571,7 @@ export class ValeScene {
     this.world.frame(dt);
     const uniforms = this.water.material.uniforms;
     uniforms.t.value = this.t;
+    if (!this.river.reduced.matches) this.atmosphere.setTime?.(this.t);
     const hour = ((hours % 24) + 24) % 24;
     const targetNight = this.bellNight ? 1 : 0;
     if (this.bellNightBlend !== targetNight) {
@@ -1572,16 +1620,34 @@ export class ValeScene {
     if (!this.river.reduced.matches) {
       const duskAmt = uniforms.dusk.value;
       const firefly = duskAmt > 0.28;
+      // Three-biome micro-climate particulates inspired by our Gothic 3 regional study:
+      // Rimeward Heights ridge (Nordmar frost glints, B08), Saltward Expanse ridge (Varant sand dust, B10),
+      // and Bellwether / Alder Basin (sunlit pollen by day, golden fireflies at dusk, B04).
+      const inRimeward = playing && s.x > 8.5 && s.z < -6.8;
+      const inSaltward = playing && s.x > 10.5 && s.z > 4.2;
       for (const m of this.ambientMotes) {
         m.mesh.visible = true;
-        const wx = s.x + m.ox + Math.sin(this.t * 0.45 + m.phase) * 1.1;
+        const driftY = inRimeward
+          ? 1.85 - ((this.t * 0.28 + m.phase * 0.37) % 1.65)
+          : inSaltward
+            ? 0.35 + ((this.t * 0.24 + m.phase * 0.31) % 1.45)
+            : m.oy + Math.sin(this.t * 1.1 + m.phase) * 0.22;
+        const wx = s.x + m.ox + Math.sin(this.t * (inSaltward ? 0.65 : 0.45) + m.phase) * 1.1;
         const wz = s.z + m.oz + Math.cos(this.t * 0.38 + m.phase * 1.2) * 1.1;
-        const wy = this.core.Height(wx, wz) + m.oy + Math.sin(this.t * 1.1 + m.phase) * 0.22;
+        const wy = this.core.Height(wx, wz) + driftY;
         m.mesh.position.set(wx, wy, wz);
         const pulse = 0.5 + 0.5 * Math.sin(this.t * (firefly ? 3.2 : 1.4) + m.phase * 2.1);
-        m.mesh.scale.setScalar(firefly ? 0.85 + pulse * 0.55 : 0.65);
-        m.mesh.material.color.set(firefly ? pigment('Flame') : environment.paper);
-        m.mesh.material.opacity = firefly ? 0.25 + pulse * 0.62 : 0.16 + pulse * 0.18;
+        m.mesh.scale.setScalar(inRimeward ? 0.72 : firefly ? 0.85 + pulse * 0.55 : 0.65);
+        m.mesh.material.color.set(
+          inRimeward ? '#d6ecff' : inSaltward ? pigment('Ochre') : firefly ? pigment('Flame') : environment.paper,
+        );
+        m.mesh.material.opacity = inRimeward
+          ? 0.28 + pulse * 0.32
+          : inSaltward
+            ? 0.22 + pulse * 0.26
+            : firefly
+              ? 0.25 + pulse * 0.62
+              : 0.16 + pulse * 0.18;
       }
     } else {
       for (const m of this.ambientMotes) m.mesh.visible = false;
@@ -1626,6 +1692,8 @@ export class ValeScene {
       }
     }
     this.hero.position.set(s.x, s.ground, s.z);
+    this.grassFoot.value.set(s.x, s.ground, s.z, playing && !this.river.reduced.matches ? 1 : 0);
+    this.torch.frame(this.t, dt, s, { playing, indoors: false, dusk: uniforms.dusk.value });
     if (!this.river.reduced.matches) {
       if (this.lastHeroPos) {
         const moved = Math.hypot(s.x - this.lastHeroPos.x, s.z - this.lastHeroPos.z);

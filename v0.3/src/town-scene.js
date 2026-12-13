@@ -120,8 +120,31 @@ function wagonWheel() {
   return wheel;
 }
 
+function whetstoneStand() {
+  // Gothic 3–inspired sandstone whetstone wheel on an oak trestle with water trough (burst B10).
+  const stand = root();
+  for (const x of [-.24, .24]) {
+    for (const z of [-.14, .14])
+      beam(stand, 'WoodDark', [x, 0, z], [x * .82, .56, z * .82], .052);
+    beam(stand, 'Wood', [x * .88, .22, -.14], [x * .88, .22, .14], .042);
+  }
+  box(stand, 'Wood', 0, .54, 0, .58, .065, .28);
+  // Water-cooling trough beneath the wheel.
+  box(stand, 'WoodDark', 0, .46, 0, .42, .12, .19);
+  const wheel = new T.CylinderGeometry(.22, .22, .085, 14);
+  wheel.rotateX(Math.PI / 2);
+  part(stand, wheel, 'Sandstone', 0, .60, 0);
+  const axle = new T.CylinderGeometry(.024, .024, .34, 6);
+  axle.rotateX(Math.PI / 2);
+  part(stand, axle, 'IronDark', 0, .60, 0);
+  // Iron hand-crank on the +Z cheek.
+  box(stand, 'Iron', 0, .65, .175, .028, .12, .024);
+  box(stand, 'WoodLight', 0, .70, .215, .026, .026, .08);
+  return stand;
+}
+
 function grainWagon() {
-  const object = root(), bed = root(), chocks = root();
+  const object = root(), bed = root(), chocks = root(), yardTools = root();
   box(bed, 'WoodDark', -.08, .38, 0, .18, .17, 1.22);
   for (let row = 0; row < 4; row++)
     box(bed, 'WoodLight', 0, .52, -.33 + row * .22, 1.64, .12, .2);
@@ -143,14 +166,20 @@ function grainWagon() {
   for (const side of [-1, 1])
     part(chocks, grain, 'Schist', -.36, .086, side * .6, .14, .104, .112);
   chocks.visible = false;
-  object.add(bed, left, right, chocks);
+  const whetstone = whetstoneStand();
+  whetstone.position.set(-.86, 0, -.68);
+  whetstone.rotation.y = .38;
+  yardTools.add(whetstone);
+  yardTools.visible = false;
+  object.add(bed, left, right, chocks, yardTools);
   return {
-    object, batches: [bed, left, right, chocks], radius: 1.12, height: 1.38, bounds: [2.34, 1.04, 1.56],
+    object, batches: [bed, left, right, chocks, yardTools], radius: 1.12, height: 1.38, bounds: [2.34, 1.04, 1.56],
     update(town) {
       const fixed = jobStatus(town, 'stalled-wagon') === 'complete';
       right.position.set(fixed ? -.08 : -.27, fixed ? .34 : .305, fixed ? .6 : .64);
       right.rotation.set(fixed ? 0 : .23, 0, fixed ? 0 : -.33);
       chocks.visible = fixed;
+      yardTools.visible = fixed;
     },
   };
 }
@@ -335,6 +364,18 @@ export function makeTownDressing(slot) {
       tongue.userData.tervainPart = false;
     }
     camp.add(fire);
+    // Suspended cast-iron tripod street cauldron over the live coals (Gothic 3 Cape Dun study burst B03).
+    for (let leg = 0; leg < 3; leg++) {
+      const a = .35 + (leg / 3) * Math.PI * 2;
+      beam(camp, 'IronDark', [Math.cos(a) * .37, .04, Math.sin(a) * .37], [0, .86, 0], .026);
+    }
+    beam(camp, 'Iron', [0, .84, 0], [0, .54, 0], .016);
+    part(camp, grain, 'IronDark', 0, .43, 0, .17, .14, .17);
+    const potRim = new T.TorusGeometry(.145, .018, 5, 10);
+    potRim.rotateX(Math.PI / 2);
+    part(camp, potRim, 'Iron', 0, .51, 0);
+    const broth = new T.CylinderGeometry(.13, .13, .02, 10);
+    part(camp, broth, 'Ochre', 0, .50, 0);
     // Split-log seat on the east side + woven wool-and-linen shelter mat on the west side for Ruth.
     beam(camp, 'Bark', [.46, .14, -.28], [.52, .14, .30], .13);
     box(camp, 'WoodLight', .49, .21, .01, .16, .05, .54).rotation.y = -.11;

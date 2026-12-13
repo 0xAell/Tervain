@@ -34,7 +34,25 @@ export class ValeMusic {
     soften.frequency.value = 2200;
     soften.Q.value = 0.35;
     this.nature.connect(soften).connect(master);
-    this.wave = ctx.createPeriodicWave(Float32Array.of(0, 0, 0, 0, 0), Float32Array.of(0, 1, .27, .14, .055));
+    // Chamber-folk harmonic voices calibrated to our Gothic 3 audio telemetry (~899 Hz warm centroid, -35 dB headroom):
+    // 1) Plucked gut-string lute/harp wave, 2) Warm bowed cello/viola fifth sustain, 3) Breath-softened wooden alto-flute.
+    this.wave = ctx.createPeriodicWave(
+      Float32Array.of(0, 0, 0, 0, 0, 0),
+      Float32Array.of(0, 1, .34, .18, .07, .025),
+    );
+    this.celloWave = ctx.createPeriodicWave(
+      Float32Array.of(0, 0, 0, 0, 0, 0, 0),
+      Float32Array.of(0, 1, .52, .31, .16, .08, .035),
+    );
+    this.fluteWave = ctx.createPeriodicWave(
+      Float32Array.of(0, 0, 0, 0),
+      Float32Array.of(0, 1, .14, .06),
+    );
+    this.celloBody = ctx.createBiquadFilter();
+    this.celloBody.type = 'lowpass';
+    this.celloBody.frequency.value = 940;
+    this.celloBody.Q.value = 0.65;
+    this.celloBody.connect(this.score);
     this.sources = new Set();
     this.beds = ['forest-day', 'forest-night'].map((id) => {
       const media = new Audio();
@@ -71,16 +89,26 @@ export class ValeMusic {
     }, 165);
   }
 
-  note(midi, at, length, velocity, soft = false) {
+  note(midi, at, length, velocity, soft = false, voice = null) {
     const osc = this.ctx.createOscillator(), env = this.ctx.createGain();
-    if (soft) osc.type = 'sine';
+    const timbre = voice ?? (soft ? 'cello' : 'lute');
+    if (timbre === 'cello') osc.setPeriodicWave(this.celloWave);
+    else if (timbre === 'flute') osc.setPeriodicWave(this.fluteWave);
+    else if (soft) osc.type = 'sine';
     else osc.setPeriodicWave(this.wave);
     osc.frequency.value = pitch(midi);
+    if (timbre === 'flute' && length > 0.35) {
+      // Subtle wooden-flute pitch breath settling onto the note center.
+      osc.frequency.setValueAtTime(pitch(midi) * 0.994, at);
+      osc.frequency.exponentialRampToValueAtTime(pitch(midi), at + 0.065);
+    }
+    const attack = timbre === 'cello' ? .14 : timbre === 'flute' ? .075 : .013;
+    const sustain = timbre === 'cello' ? .58 : timbre === 'flute' ? .52 : .14;
     env.gain.setValueAtTime(.0001, at);
-    env.gain.exponentialRampToValueAtTime(velocity, at + (soft ? .10 : .017));
-    env.gain.exponentialRampToValueAtTime(Math.max(.0003, velocity * (soft ? .46 : .16)), at + length * .55);
+    env.gain.exponentialRampToValueAtTime(velocity, at + Math.min(attack, length * .35));
+    env.gain.exponentialRampToValueAtTime(Math.max(.0003, velocity * sustain), at + length * .58);
     env.gain.exponentialRampToValueAtTime(.0001, at + length);
-    osc.connect(env).connect(this.score);
+    osc.connect(env).connect(timbre === 'cello' ? this.celloBody : this.score);
     this.sources.add(osc);
     osc.onended = () => {
       this.sources.delete(osc);
@@ -119,17 +147,20 @@ export class ValeMusic {
     const beat = 60 / tempo, bar = this.bars++ % chords.length, chord = chords[bar];
     const at = this.next;
     this.mode = phase;
-    this.note(chord[0] - 12, at, beat * (encounter ? 1.85 : 3.9), encounter ? .085 : .071, true);
-    if (encounter) this.note(chord[0] - 12, at + beat * 2, beat * 1.85, .072, true);
+    // Bowed cello root + gentle open-fifth drone harmonic, plucked lute arpeggio, and wooden alto-flute motif.
+    this.note(chord[0] - 12, at, beat * (encounter ? 1.85 : 3.9), encounter ? .088 : .072, true, 'cello');
+    if (!encounter && phase !== 'night')
+      this.note(chord[0] - 5, at + beat * .18, beat * 3.4, .034, true, 'cello');
+    if (encounter) this.note(chord[0] - 12, at + beat * 2, beat * 1.85, .076, true, 'cello');
     const arpeggio = phase === 'night'
       ? [[1, .75], [2, 2.55]]
       : encounter
         ? [[1, .5], [2, 1.5], [1, 2.5], [3, 3.5]]
         : [[1, .1], [2, .65], [3, 1.32], [2, 2.2], [1, 3.18]];
     for (const [interval, time] of arpeggio)
-      this.note(chord[interval], at + beat * time, beat * (encounter ? .95 : 1.8), .073 - interval * .007);
+      this.note(chord[interval], at + beat * time, beat * (encounter ? .95 : 1.8), .072 - interval * .007, false, 'lute');
     if (!encounter) for (const [i, note] of melody[bar].entries())
-      this.note(note, at + beat * (.51 + i * 1.12), beat * (phase === 'night' ? 2.8 : 1.44), .052);
+      this.note(note, at + beat * (.51 + i * 1.12), beat * (phase === 'night' ? 2.8 : 1.48), .054, false, 'flute');
     this.next += beat * 4;
   }
 

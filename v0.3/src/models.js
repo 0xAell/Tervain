@@ -537,8 +537,9 @@ export class Models {
               if (o.isMesh) for (const m of [].concat(o.material)) shared.add(m);
             });
             const roofed = ['cottage', 'reedhouse', 'bell', 'posthouse'].includes(key);
+            const cutaway = ['cottage', 'reedhouse', 'posthouse', 'oak', 'pine', 'birch'].includes(key);
             for (const m of shared) {
-              dressSurface(m, roofed);
+              dressSurface(m, roofed, cutaway);
               if (key === 'reedhouse' && m.name === 'Vale_Glass') {
                 m.emissive.copy(windowGlass.emissive);
                 m.emissiveIntensity = windowGlass.emissiveIntensity;

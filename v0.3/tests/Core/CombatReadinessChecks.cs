@@ -89,6 +89,19 @@ internal static class CombatReadinessChecks
             packedCoat.SetPaddedCoat(true) && Restore(Snapshot(packedCoat)).PaddedCoatEquipped,
             "the coat stays owned while packed and remembers both equipment choices across reload");
 
+        var honed = Script(DndReadiness.Drilled | DndReadiness.StoneHatchet | DndReadiness.HonedEdge,
+            DndOpponent.Sentinel, 20, 1, 15, 6);
+        check(honed.TravelerEquipment.StartsWith("Honed stone hatchet") &&
+            honed.TryAction(Player, Attack, true) && honed.LastEvent is { Bonus: 2, Total: 17, DamageBonus: 1, Damage: 7 },
+            "honing a stone hatchet at the whetstone adds +1 melee damage and labels the honed edge");
+
+        var withHatchet = Restore(learned with { World = new SavedWorld([new("hatchet", 1)], [], []) });
+        withHatchet.Visit(11);
+        for (int i = 0; i < 300 && Snapshot(withHatchet).Training?.BladeHoned != true; i++)
+            withHatchet.Tick(1f / 60, 0, 0, false);
+        check(withHatchet.BladeHoned && Restore(Snapshot(withHatchet)).BladeHoned,
+            "the carters’ whetstone hones a carried stone hatchet and persists across reload");
+
         var start = new HexCoordinates(-4, 6);
         var far = new HexCoordinates(-10, 6);
         var game = Restore(saved with { X = start.Center().X, Z = start.Center().Y,

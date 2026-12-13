@@ -259,6 +259,7 @@ public sealed partial class Journey
 
     void EndCombatAtCurrentPosition()
     {
+        ConsumeHonedBlade();
         battle = null;
         combatResidentSite = -1;
         residentResolutionReported = false;
@@ -328,6 +329,7 @@ public sealed partial class Journey
                 GuardHp = battle.OpponentHp;
                 if (won)
                 {
+                    ConsumeHonedBlade();
                     if (!battle.OpponentSubdued)
                     {
                         RecordFateDeed("killing", WatchwordSite);
