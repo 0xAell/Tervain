@@ -123,11 +123,15 @@ export function dressSurface(material, roofed = false, cutaway = false) {
           `#include <clipping_planes_fragment>
           if (heroOcclude.w > 0.0 && gl_FragCoord.w * heroOcclude.z > 1.0) {
             vec2 occludeDelta = (gl_FragCoord.xy - heroOcclude.xy) * vec2(1.0, 0.82);
-            float occludeCover = 1.0 - smoothstep(0.30 * heroOcclude.w, heroOcclude.w, length(occludeDelta));
-            if (occludeCover > 0.02) {
-              vec2 bayerCell = mod(floor(gl_FragCoord.xy), 4.0);
-              float bayer = fract(dot(bayerCell, vec2(0.375, 0.125)) + 0.5 * mod(bayerCell.x + bayerCell.y, 2.0));
-              if (bayer < occludeCover * 0.88) discard;
+            float occludeD2 = dot(occludeDelta, occludeDelta);
+            float occludeR2 = heroOcclude.w * heroOcclude.w;
+            if (occludeD2 < occludeR2) {
+              float occludeCover = 1.0 - smoothstep(0.30 * heroOcclude.w, heroOcclude.w, sqrt(occludeD2));
+              if (occludeCover > 0.02) {
+                vec2 bayerCell = mod(floor(gl_FragCoord.xy), 4.0);
+                float bayer = fract(dot(bayerCell, vec2(0.375, 0.125)) + 0.5 * mod(bayerCell.x + bayerCell.y, 2.0));
+                if (bayer < occludeCover * 0.88) discard;
+              }
             }
           }`,
         );
@@ -179,7 +183,9 @@ function createSkyDome(scene) {
       uniform float night, time;
       varying vec3 vDir;
       float skyHash(vec2 p) {
-        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
       }
       float skyNoise(vec2 p) {
         vec2 i = floor(p), u = fract(p);
@@ -222,7 +228,8 @@ function createSkyDome(scene) {
     `,
   });
   const mesh = new T.Mesh(new T.SphereGeometry(118, 24, 14), mat);
-  mesh.renderOrder = -10;
+  // Render after opaque terrain/buildings (renderOrder 0) and before transparent passes so Early-Z skips occluded sky pixels.
+  mesh.renderOrder = 1;
   mesh.frustumCulled = false;
   scene.add(mesh);
   return { mesh, uniforms };
