@@ -1,3 +1,4 @@
+import * as T from 'three'
 import {
   Paint,
   group,
@@ -166,17 +167,40 @@ export function mallow(root) {
       fins.push({ o, j, f })
     }
   }
-  return (time, speed) => {
-    const t = time * 1.6 + speed * 0.029
+  let headTurn = 0
+  return (time, speed, turnRate = 0, reduced = false) => {
+    if (reduced) {
+      for (const { o, j, f } of fins) {
+        o.rotation.set(0, j * (f < 0 ? 0.18 : -0.04), j * 0.04)
+        o.position.y = 0.21
+      }
+      for (const e of eyes) e.scale.y = 1
+      head.position.y = 1.24
+      head.rotation.set(0, 0, 0)
+      return
+    }
+    const swimFactor = Math.min(1, speed / 15)
+    const freq = 1.35 + swimFactor * 1.15
+    const t = time * freq + speed * 0.024
+    headTurn += (Math.max(-0.32, Math.min(0.32, turnRate * 0.42)) - headTurn) * 0.08
     for (const { o, j, f } of fins) {
-      o.rotation.z = j * (0.04 + Math.sin(t + f) * (0.14 + speed * 0.007))
-      o.rotation.y = j * (Math.cos(t + f) * 0.2 + (f < 0 ? 0.23 : -0.05))
-      o.position.y = 0.21 + 0.25 * Math.sin(t + f)
+      // Fore-flippers drive a figure-eight hydrofoil stroke; hind-flippers trail and rudder into turns.
+      const phase = t + (f > 0 ? 0 : -1.18)
+      const s = Math.sin(phase),
+        c = Math.cos(phase)
+      const amp = (f > 0 ? 0.16 : 0.11) + swimFactor * (f > 0 ? 0.20 : 0.12)
+      const rudder = f < 0 ? Math.max(-0.18, Math.min(0.18, turnRate * 0.25 * j)) : 0
+      o.rotation.order = 'YXZ'
+      o.rotation.z = j * (0.04 + s * amp)
+      o.rotation.y = j * (c * (0.16 + swimFactor * 0.14) + (f < 0 ? 0.23 : -0.05)) + rudder
+      o.rotation.x = (f > 0 ? -0.22 : -0.12) * c * (0.35 + 0.65 * swimFactor)
+      o.position.y = 0.21 + (0.18 + 0.12 * swimFactor) * s
     }
     for (const e of eyes) e.scale.y = 0.04 + 0.96 * Math.min(1, Math.abs(Math.sin(time * 0.72 + 0.45)) * 14)
-    head.position.y = 1.24 + 0.17 * Math.sin(time * 1.18)
-    head.rotation.x = 0.055 * Math.sin(time * 1.32)
-    head.rotation.y = 0.1 * Math.sin(time * 0.61)
+    head.position.y = 1.24 + 0.15 * Math.sin(time * 1.18) + swimFactor * 0.08
+    head.rotation.x = 0.052 * Math.sin(time * 1.32) - swimFactor * 0.04
+    head.rotation.y = 0.085 * Math.sin(time * 0.61) + headTurn
+    head.rotation.z = -headTurn * 0.28
   }
 }
 export function sailor(parent, n = -1) {
@@ -204,8 +228,6 @@ export function sailor(parent, n = -1) {
     k.oval(hair, j * 0.391, 1.68, 0.086, 0.093, 0.238, 0.131)
     k.oval(skin, j * 0.418, 1.59, 0.04, 0.075, 0.114, 0.084)
     if (n === 3) k.ring(gold, j * 0.176, 1.66, 0.479, 0.154, 0.025, 0)
-    k.line(coat, j * 0.29, 1.2, 0, j * 0.48, 0.79, 0.05, 0.16, 0.124)
-    k.oval(skin, j * 0.49, 0.723, 0.07, 0.128, 0.145, 0.131)
   }
   k.oval(skin, 0, 1.565, 0.47, 0.069, 0.06, 0.06)
   if (n === 3 || n === 7) k.oval(hair, 0, 1.346, 0.232, 0.391, 0.342, 0.34)
@@ -235,35 +257,154 @@ export function sailor(parent, n = -1) {
     legs.push(put(root, foot.mesh(), j * 0.165, 0.672, 0))
   }
   put(body, k.mesh())
+  const arms = []
+  for (let j of [-1, 1]) {
+    const limb = new Paint()
+    limb.line(coat, 0, 0, 0, j * 0.19, -0.41, 0.05, 0.16, 0.124)
+    limb.oval(skin, j * 0.2, -0.477, 0.07, 0.128, 0.145, 0.131)
+    arms.push(put(body, limb.mesh(), j * 0.29, 1.2, 0))
+  }
   const cloth = new Paint()
   cloth.box(red, 0, 0, -0.48, 0.18, 0.046, 0.971, 0.05)
   cloth.box(0xff743a, 0, 0.04, -1.13, 0.18, 0.046, 0.41, -0.09)
   const scarf = put(body, cloth.mesh(), -0.14, 1.29, -0.31)
   scarf.visible = n === -1
+  let lastYaw, bank = 0
   return {
     root,
-    pose(t, d, moving, dash) {
-      body.position.y = 0.04 * Math.sin(2.42 * t + n) + (moving ? 0.092 * Math.abs(Math.sin(d * 2.83)) : 0)
-      body.rotation.x = dash ? 0.39 : moving ? 0.14 : 0
-      legs.forEach((l, j) => (l.rotation.x = (j ? -1 : 1) * (moving ? 0.62 * Math.sin(d * 2.83) : 0)))
-      scarf.rotation.x = moving ? 0.18 + 0.165 * Math.sin(t * 12) : -0.56 + 0.12 * Math.sin(t * 3.65)
-      scarf.rotation.y = 0.32 * Math.sin(t * 4)
+    body,
+    arms,
+    legs,
+    scarf,
+    pose(t, d, moving, dash, opts = {}) {
+      const reduced = !!opts.reduced
+      const phase = n * 1.73
+      if (reduced) {
+        body.position.y = 0
+        body.rotation.set(0, 0, 0)
+        legs.forEach((l) => l.rotation.set(0, 0, 0))
+        arms.forEach((a, idx) => a.rotation.set(opts.fishing && idx === 1 ? -0.75 : 0, 0, 0))
+        scarf.rotation.set(-0.45, 0, 0)
+        return
+      }
+      const yaw = root.rotation.y
+      const turnDelta = lastYaw === undefined ? 0 : Math.atan2(Math.sin(yaw - lastYaw), Math.cos(yaw - lastYaw))
+      lastYaw = yaw
+      const targetBank = moving ? Math.max(-0.14, Math.min(0.14, -turnDelta * 2.2)) : 0
+      bank += (targetBank - bank) * 0.18
+
+      const stride = d * 2.83
+      const stepSin = Math.sin(stride)
+      const breath = Math.sin(2.42 * t + phase)
+      body.position.y = 0.036 * breath + (moving ? 0.094 * Math.abs(stepSin) : 0)
+      body.rotation.order = 'YXZ'
+      body.rotation.x = dash ? 0.39 : moving ? 0.14 : opts.talking ? 0.04 * Math.sin(t * 4.2 + phase) : 0.015 * breath
+      body.rotation.z = bank + (moving ? -0.045 * stepSin : 0.018 * Math.sin(t * 0.9 + phase))
+      body.rotation.y = moving ? 0.065 * stepSin : 0
+
+      legs.forEach((l, j) => {
+        const sign = j ? -1 : 1
+        l.rotation.x = moving ? sign * (dash ? 0.82 : 0.62) * stepSin : 0
+        l.rotation.z = bank * 0.35
+      })
+
+      const [armL, armR] = arms
+      if (dash) {
+        armL.rotation.set(0.58, 0, -0.18)
+        armR.rotation.set(0.58, 0, 0.18)
+      } else if (opts.strike) {
+        armL.rotation.set(-0.42, 0, -0.22)
+        armR.rotation.set(-1.35, 0, 0.25)
+      } else if (opts.fishing) {
+        const tug = opts.splash ? 0.28 * Math.sin(t * 16) : 0.05 * Math.sin(t * 2.6)
+        armR.rotation.set(-0.88 - tug, -0.1, 0.06)
+        armL.rotation.set(-0.26, 0.12, -0.05)
+      } else if (moving) {
+        // Opposite-phase arm swing counterbalances the legs.
+        armL.rotation.set(-0.52 * stepSin, 0, -0.04 - 0.03 * Math.abs(stepSin))
+        armR.rotation.set(0.52 * stepSin, 0, 0.04 + 0.03 * Math.abs(stepSin))
+      } else if (opts.talking) {
+        const g1 = Math.sin(t * 3.8 + phase),
+          g2 = Math.max(0, Math.sin(t * 2.3 + phase * 1.4))
+        armR.rotation.set(-0.48 - 0.26 * g1, -0.14 * g1, 0.12)
+        armL.rotation.set(-0.24 - 0.22 * g2, 0.12 * g2, -0.08)
+      } else if (opts.greeting) {
+        // Warm islander greeting wave as the Keeper approaches.
+        armR.rotation.set(-1.55, 0, 0.26 + 0.28 * Math.sin(t * 6.8 + phase))
+        armL.rotation.set(0.04 * breath, 0, -0.04)
+      } else if (opts.working) {
+        const w = Math.sin(t * 3.6 + phase)
+        armL.rotation.set(-0.52 + 0.18 * w, 0.14, -0.05)
+        armR.rotation.set(-0.52 - 0.18 * w, -0.14, 0.05)
+      } else {
+        armL.rotation.set(0.03 * breath, 0, -0.025 * (1 + breath))
+        armR.rotation.set(-0.03 * breath, 0, 0.025 * (1 + breath))
+      }
+
+      scarf.rotation.x = dash
+        ? 0.34 + 0.22 * Math.sin(t * 17)
+        : moving
+          ? 0.18 + 0.175 * Math.sin(t * 12)
+          : -0.56 + 0.12 * Math.sin(t * 3.65)
+      scarf.rotation.y = (moving ? 0.38 : 0.24) * Math.sin(t * (dash ? 9 : 4.2)) - bank * 1.4
     },
   }
 }
 export function ray(big = false) {
-  const k = new Paint()
-  const c = big ? 0x582069 : 0x233058
-  k.oval(c, 0, 0, 0, 0.95, 0.51, 1.56)
-  k.oval(0x776eff, 0, -0.18, 0.24, 0.77, 0.41, 1.29)
+  const root = new T.Group(),
+    core = new Paint(),
+    c = big ? 0x582069 : 0x233058
+  core.oval(c, 0, 0, 0, 0.95, 0.51, 1.56)
+  core.oval(0x776eff, 0, -0.18, 0.24, 0.77, 0.41, 1.29)
   for (let j of [-1, 1]) {
-    k.tri([j * 0.25, 0, 1.41], [j * 2.66, 0.56, -0.88], [j * 0.4, 0, -1.27], c, 0x9864f7, c)
-    k.line(0x9455ed, j * 0.37, 0, 1.08, j * 2.66, 0.56, -0.88, 0.17, 0.046)
-    k.oval(0xff4739, j * 0.41, 0.32, 0.76, 0.144, 0.14, 0.16)
-    if (big) k.line(gold, j * 0.46, 0.23, 0.54, j * 1.05, 1.4, -0.38, 0.21, 0.01)
+    core.oval(0xff4739, j * 0.41, 0.32, 0.76, 0.144, 0.14, 0.16)
+    if (big) core.line(gold, j * 0.46, 0.23, 0.54, j * 1.05, 1.4, -0.38, 0.21, 0.01)
   }
-  k.line(c, 0, 0, -0.4, 0, 0.54, -3, 0.19, 0.02)
-  return k.mesh()
+  const bodyMesh = put(root, core.mesh())
+  const wings = [-1, 1].map((j) => {
+    const w = new Paint()
+    w.tri([0, 0, 1.41], [j * 2.41, 0.56, -0.88], [j * 0.15, 0, -1.27], c, 0x9864f7, c)
+    w.line(0x9455ed, j * 0.12, 0, 1.08, j * 2.41, 0.56, -0.88, 0.17, 0.046)
+    const mesh = put(root, w.mesh(), j * 0.25, 0, 0)
+    return { mesh, j }
+  })
+  const tailPaint = new Paint()
+  tailPaint.line(c, 0, 0, 0, 0, 0.54, -2.6, 0.19, 0.02)
+  const tailMesh = put(root, tailPaint.mesh(), 0, 0, -0.4)
+  return {
+    root,
+    wings,
+    tail: tailMesh,
+    pose(t, phase, id, reduced = false) {
+      if (reduced) {
+        root.position.y = phase === 'dive' ? 0.94 : phase === 'stunned' ? 0.69 : 2.01
+        root.rotation.set(0, 0, 0)
+        for (const { mesh } of wings) mesh.rotation.set(0, 0, 0)
+        tailMesh.rotation.set(0, 0, 0)
+        return
+      }
+      const fast = phase === 'aim' ? 9.5 : phase === 'dive' ? 6.5 : phase === 'stunned' ? 2.4 : 4.2
+      const beat = t * fast + id * 1.7
+      const wave = Math.sin(beat)
+      root.position.y =
+        (phase === 'dive' ? 0.94 : phase === 'stunned' ? 0.69 : 2.01) + Math.sin(t * 4 + id) * (phase === 'stunned' ? 0.12 : 0.31)
+      root.rotation.z = Math.sin(t * 4 + id) * (phase === 'stunned' ? 0.32 : 0.16)
+      root.rotation.x = phase === 'dive' ? 0.18 : phase === 'aim' ? -0.14 : 0.05 * Math.cos(beat)
+      const amp = phase === 'aim' ? 0.38 : phase === 'dive' ? 0.18 : phase === 'stunned' ? 0.14 : 0.32
+      const liftBias = phase === 'aim' ? 0.24 : phase === 'dive' ? -0.08 : 0
+      for (const { mesh, j } of wings) {
+        mesh.rotation.z = j * (liftBias + wave * amp)
+        mesh.rotation.x = -0.12 * Math.cos(beat)
+      }
+      tailMesh.rotation.y = 0.22 * Math.sin(beat - 0.9)
+      tailMesh.rotation.x = -0.14 * wave
+    },
+    dispose() {
+      bodyMesh.geometry.dispose()
+      for (const { mesh } of wings) mesh.geometry.dispose()
+      tailMesh.geometry.dispose()
+    },
+  }
 }
 export function building(n) {
   const k = new Paint()

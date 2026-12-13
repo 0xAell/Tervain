@@ -420,11 +420,12 @@ export class WorldView {
     this.entries.delete(id);
   }
 
-  frame(dt) {
+  frame(dt, time = 0) {
+    const reduced = this.reduced.matches;
     for (const entry of this.moving) {
       if (entry.stump) {
         const motion = entry.motion;
-        if (motion && !this.reduced.matches) {
+        if (motion && !reduced) {
           const before = motion.elapsed;
           motion.elapsed += dt;
           if (motion.kind === 'fall' && before < treeImpactTime && motion.elapsed >= treeImpactTime) {
@@ -439,7 +440,6 @@ export class WorldView {
         this.drawTree(entry);
         continue;
       }
-      const reduced = this.reduced.matches;
       entry.contact = reduced ? 0 : Math.max(0, entry.contact - dt);
       entry.cut += (entry.target - entry.cut) * (1 - Math.exp(-9 * dt));
       if (reduced || Math.abs(entry.cut - entry.target) < 0.008) entry.cut = entry.target;
@@ -448,7 +448,23 @@ export class WorldView {
       }
       this.drawNode(entry);
     }
-    this.impacts.frame(dt, this.reduced.matches);
+    if (!reduced && time > 0) {
+      for (const entry of this.entries.values()) {
+        if (this.moving.has(entry) || entry.data.stage === 'cleared') continue;
+        const slot = entry.data.slot;
+        if (slot === 'rush' || slot === 'nettle') {
+          const phase = time * 1.85 + entry.data.x * 0.65 + entry.data.z * 0.48;
+          const amp = slot === 'rush' ? 0.042 : 0.028;
+          entry.model.rotation.z = Math.sin(phase) * amp;
+          entry.model.rotation.x = Math.cos(phase * 0.83) * amp * 0.6;
+        } else if (slot === 'pine' && treeStage(entry.data) === 'standing') {
+          const phase = time * 1.05 + entry.data.x * 0.31 + entry.data.z * 0.27;
+          entry.model.rotation.z = Math.sin(phase) * 0.012;
+          entry.model.rotation.x = Math.cos(phase * 0.77) * 0.009;
+        }
+      }
+    }
+    this.impacts.frame(dt, reduced);
   }
 
   clearPreview() {

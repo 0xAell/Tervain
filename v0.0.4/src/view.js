@@ -148,6 +148,9 @@ export class View {
     this.enemies = new Map()
     this.raycaster = new T.Raycaster()
     this.effects = []
+    this.reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false }
+    this.lastBoatYaw = undefined
+    this.boatTurnRate = 0
     this.resize()
   }
   resize() {
@@ -176,16 +179,27 @@ export class View {
       p = g.actor,
       boat = s.boat
     const l = g.tide,
-      drift = Math.sin(t * 0.97)
+      reduced = !!this.reduced.matches,
+      drift = reduced ? 0 : Math.sin(t * 0.97)
+    const activeBoatYaw = title ? -0.13 + (reduced ? 0 : 0.08 * Math.sin(t * 0.28)) : boat.yaw
+    if (this.lastBoatYaw !== undefined && dt > 0.0005 && !title) {
+      const rawTurn = turn(this.lastBoatYaw, activeBoatYaw) / dt
+      this.boatTurnRate = mix(this.boatTurnRate, clamp(rawTurn, -2.5, 2.5), 1 - Math.exp(-dt * 8))
+    } else {
+      this.boatTurnRate = mix(this.boatTurnRate, 0, 1 - Math.exp(-dt * 8))
+    }
+    this.lastBoatYaw = activeBoatYaw
+    const activeSpeed = g.ship ? g.speed : s.piloted ? 16 : 0
+    const turnRoll = reduced ? 0 : clamp(-this.boatTurnRate * 0.022 * clamp(activeSpeed / 14, 0, 1), -0.045, 0.045)
     shell.position.set(boat.x, g.water + 0.14 * drift, boat.z)
     shell.rotation.set(
-      0.013 * Math.sin(t * 0.96),
-      title ? -0.13 + 0.08 * Math.sin(t * 0.28) : boat.yaw,
-      0.017 * Math.sin(t * 0.84),
+      reduced ? 0 : 0.013 * Math.sin(t * 0.96) - clamp(activeSpeed / 18, 0, 1) * 0.012,
+      activeBoatYaw,
+      (reduced ? 0 : 0.017 * Math.sin(t * 0.84)) + turnRoll,
       'YXZ',
     )
     shell.updateMatrixWorld()
-    this.swim(t, g.ship ? g.speed : s.piloted ? 16 : 0)
+    this.swim(t, activeSpeed, this.boatTurnRate, reduced)
     this.buildings.forEach((b, j) => (b.visible = s.built[j]))
     const pos = this.world(g, p)
     const onFoot = !g.ship
@@ -204,7 +218,13 @@ export class View {
       if (!g.deck) hero.root.position.y = baseHeight(g, p)
       hero.root.rotation.y = p.yaw + (g.deck ? boat.yaw : 0)
     }
-    hero.pose(t, g.stride, onFoot && g.speed > 0.52, onFoot && g.dash > 0)
+    hero.pose(t, g.stride, onFoot && g.speed > 0.52, onFoot && g.dash > 0, {
+      reduced,
+      strike: onFoot && g.strike > 0,
+      fishing: !!g.fishing,
+      splash: !!g.fishing?.splash,
+      talking: !!g.dialog,
+    })
     if (this.flight) {
       const f = this.flight
       f.age = Math.min(1, f.age + dt * 1.44)
@@ -255,7 +275,7 @@ export class View {
     sun.position.copy(sun.target.position).add(v.set(-37, 61, 28))
     this.ocean(g, camera, t)
     for (const { root, i } of this.sites) root.visible = dist(camera.position, i) < 186 + i.r
-    for (const spinner of this.spinners) spinner.rotation.z = t * 0.79
+    for (const spinner of this.spinners) spinner.rotation.z = reduced ? 0 : t * 0.79
     for (const entry of this.objects) {
       const { obj, o, npc } = entry
       const d = dist(camera.position, o)
@@ -263,18 +283,35 @@ export class View {
       if (!obj.visible) continue
       if (npc) {
         const service = o.kind === 'merchant'
+        const nearHero = o.site === s.at && dist(p, o) < 6
         const working = service && dist(g.actor, o) > 3.4 && !g.dialog
-        const pace = Math.sin(t * 0.98 + o.who)
+        const talking = g.dialog?.who === o.who
+        const greeting = !talking && !working && nearHero && dist(p, o) < 4.4 && g.speed > 0.2
+        const pace = reduced ? 0 : Math.sin(t * 0.98 + o.who)
         if (service) {
-          obj.position.x = mix(obj.position.x, o.x + (working ? 0.54 * pace : 0), 1 - Math.exp(-dt * 5))
-          if (working) obj.rotation.y = Math.cos(t * 0.98 + o.who) * 1.4
+          obj.position.x = mix(obj.position.x, o.x + (working && !reduced ? 0.54 * pace : 0), 1 - Math.exp(-dt * 5))
+          if (working && !reduced) obj.rotation.y = Math.cos(t * 0.98 + o.who) * 1.4
         }
-        npc.pose(t + o.who * 4, pace * 1.25, working, false)
-        if (o.site === s.at && dist(p, o) < 6)
+        npc.pose(t + o.who * 4, pace * 1.25, working && !reduced && Math.abs(Math.cos(t * 0.98 + o.who)) > 0.35, false, {
+          reduced,
+          talking,
+          greeting,
+          working: working && !reduced,
+        })
+        if (nearHero)
           obj.rotation.y += turn(obj.rotation.y, Math.atan2(p.x - o.x, p.z - o.z)) * (1 - Math.exp(-dt * 6))
       }
-      if (o.kind === 'cat') obj.rotation.y = 0.45 * Math.sin(t * 0.78) + 0.22
-      if (o.kind === 'note') obj.rotation.y = t
+      if (o.kind === 'cat') {
+        const nearCat = o.site === s.at && dist(p, o) < 3.6
+        if (nearCat) {
+          obj.rotation.y += turn(obj.rotation.y, Math.atan2(p.x - o.x, p.z - o.z)) * (1 - Math.exp(-dt * 7))
+          obj.scale.y = reduced ? 1 : 1 + 0.045 * Math.sin(t * 5.2)
+        } else {
+          obj.rotation.y = reduced ? 0.22 : 0.45 * Math.sin(t * 0.78) + 0.22
+          obj.scale.y = reduced ? 1 : 1 + 0.022 * Math.sin(t * 2.3)
+        }
+      }
+      if (o.kind === 'note' && !reduced) obj.rotation.y = t
       if (o.kind === 'final' || o.kind === 'fight') {
         obj.position.y = mix(
           obj.position.y,
@@ -286,8 +323,8 @@ export class View {
     for (const { o, obj } of this.drift) {
       obj.visible = dist(camera.position, o) < 85 && !(s.harvest[o.id] > s.time)
       if (obj.visible) {
-        obj.position.y = waterY(g, o) + Math.sin(o.x + t * 2) * 0.08
-        obj.rotation.set(0.08 * Math.sin(t * 1.4 + o.x), o.x, 0.08 * Math.sin(t + o.z))
+        obj.position.y = waterY(g, o) + (reduced ? 0 : Math.sin(o.x + t * 2) * 0.08)
+        obj.rotation.set(reduced ? 0 : 0.08 * Math.sin(t * 1.4 + o.x), o.x, reduced ? 0 : 0.08 * Math.sin(t + o.z))
       }
     }
     const goal = g.goal()
@@ -303,10 +340,10 @@ export class View {
     }
     this.buoy.visible = !!g.event
     if (g.event) this.buoy.position.copy(this.world(g, race[g.event.idx], -2, 0.24))
-    this.updateEncounter(g, t)
+    this.updateEncounter(g, t, reduced)
     this.playFX(g, t, dt)
     this.harbor(g, t, dt, this.focus)
-    this.tackle(g, t, this.hero.root)
+    this.tackle(g, t, this.hero.root, reduced)
     const pp = hero.root.position.clone()
     pp.y += 1.09
     const screen = this.project(pp),
@@ -350,7 +387,7 @@ export class View {
       }
     return { obj: items.sort((a, b) => a.d - b.d)[0]?.o, p: point(p.x, p.z) }
   }
-  updateEncounter(g, t) {
+  updateEncounter(g, t, reduced = false) {
     this.defense.visible = this.arena.visible = !!g.battle
     if (g.battle) {
       this.defense.position.copy(this.world(g, g.actor, g.s.at, 0.18))
@@ -364,7 +401,7 @@ export class View {
     for (const [id, e] of this.enemies)
       if (!live.some((b) => b.id === id)) {
         this.scene.remove(e.root)
-        e.mesh.geometry.dispose()
+        e.actor.dispose()
         e.strip.geometry.dispose()
         e.strip.material.dispose()
         this.enemies.delete(id)
@@ -372,7 +409,8 @@ export class View {
     for (const b of live) {
       if (!this.enemies.has(b.id)) {
         const root = group(this.scene),
-          mesh = put(root, ray(b.leader), 0, 0, 0, b.leader ? 1.65 : 1)
+          actor = ray(b.leader)
+        put(root, actor.root, 0, 0, 0, b.leader ? 1.65 : 1)
         const strip = put(
           root,
           new T.Mesh(
@@ -383,17 +421,15 @@ export class View {
           0,
           8,
         )
-        this.enemies.set(b.id, { root, mesh, strip })
+        this.enemies.set(b.id, { root, actor, strip })
       }
-      const { root, mesh, strip } = this.enemies.get(b.id)
+      const { root, actor, strip } = this.enemies.get(b.id)
       root.position.copy(this.world(g, b, g.s.at, 0.22))
       root.rotation.y = b.yaw
-      mesh.position.y =
-        (b.phase === 'dive' ? 0.94 : b.phase === 'stunned' ? 0.69 : 2.01) + Math.sin(t * 4 + b.id) * 0.31
-      mesh.rotation.z = Math.sin(t * 4 + b.id) * 0.19
+      actor.pose(t, b.phase, b.id, reduced)
       strip.visible = b.phase === 'aim'
       strip.position.y = 2.52 - root.position.y
-      strip.material.opacity = 0.38 + 0.18 * Math.sin(t * 19)
+      strip.material.opacity = reduced ? 0.48 : 0.38 + 0.18 * Math.sin(t * 19)
     }
   }
   effect(e, g) {

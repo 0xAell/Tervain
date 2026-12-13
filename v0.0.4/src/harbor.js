@@ -267,9 +267,10 @@ export function tackle(scene, shell) {
     ),
   )
   circle.rotation.x = -Math.PI / 2
-  return (g, t, hero) => {
+  return (g, t, hero, reduced = false) => {
     const f = g.fishing
     flag.visible = g.s.jobs.every((j) => j === 2)
+    if (flag.visible) flag.rotation.y = reduced ? 0 : 0.16 * Math.sin(t * 2.4) + 0.06 * Math.sin(t * 5.3)
     bob.visible = line.visible = circle.visible = !!f
     if (!f) return
     const p = g.actor,

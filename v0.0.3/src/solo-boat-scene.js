@@ -192,16 +192,20 @@ function deckFittings(art) {
     art.rod('rope',[-.125+Math.cos(a)*ring,.235,-.848+Math.sin(a)*ring],
       [-.125+Math.cos(b)*ring,.235,-.848+Math.sin(b)*ring],.020);
   }
-  const pole = [.307,.259,-.906], blade = [.316,.266,.826];
-  art.rod('ash',pole,blade,.034,.030);
-  art.plank('deck',.316,.268,.779,.059,.056,.206,0,-.045);
-  art.plank('iron',.314,.271,.879,.053,.046,.019,0,-.045);
   for (const z of [-.57,.43])
     art.plank('rope',.301,.273,z,.066,.022,.046,0,.25);
   art.piece(faceted,'straw',-.211,.259,.772,.114,.072,.129,0,-.42);
   art.rod('line',[-.210,.302,.673],[-.200,.298,.849],.016);
   art.piece(cylinder,'brass',-.231,.317,.463,.050,.049,.047,0,0,.041);
   art.piece(cylinder,'cap',-.232,.351,.463,.044,.039,.045);
+}
+
+function puntPoleGeometry() {
+  const art = assembling();
+  art.rod('ash', [0, 0, -.92], [0, 0, .82], .034, .030);
+  art.plank('deck', 0, .002, .773, .059, .056, .206, 0, -.045);
+  art.plank('iron', 0, .005, .873, .053, .046, .019, 0, -.045);
+  return art.finish();
 }
 
 export function makeReedPunt() {
@@ -217,12 +221,16 @@ export function makeReedPunt() {
   hullSides(draw);
   deckFittings(draw);
   const geometry = draw.finish();
+  const poleGeo = puntPoleGeometry();
   const material = new T.MeshStandardMaterial({ vertexColors:true,roughness:.92,flatShading:true,side:T.DoubleSide });
   const hull = new T.Mesh(geometry,material);
   hull.castShadow = hull.receiveShadow = true;
-  model.add(hull);
+  const pole = new T.Mesh(poleGeo, material);
+  pole.castShadow = pole.receiveShadow = true;
+  pole.position.set(.311, .263, -.02);
+  model.add(hull, pole);
   root.visible = false;
-  let lastX, lastZ, angle = 0, seconds = 0, motion = 0;
+  let lastX, lastZ, angle = 0, seconds = 0, motion = 0, polePhase = 0;
   const wakeUniform = { value: new T.Vector4(0,0,0,0) };
 
   function sync(boat, dt, { reducedMotion = false, snap = false } = {}) {
@@ -252,6 +260,31 @@ export function makeReedPunt() {
     // Apply a few degrees of roll to the model only so feet remain easy to align.
     model.rotation.z = reducedMotion ? 0 : Math.sin(seconds*1.87)*(.015+.028*motion);
     model.rotation.x = reducedMotion ? 0 : Math.sin(seconds*2.36+.8)*(.011+.022*motion);
+    const poling = !!boat.aboard && !reducedMotion && motion > .03;
+    if (poling) {
+      polePhase += delta * (1.6 + motion * 2.4);
+      const s = Math.sin(polePhase);
+      const c = Math.cos(polePhase);
+      const active = T.MathUtils.clamp(motion * 1.4, 0, 1);
+      pole.position.set(
+        T.MathUtils.lerp(.311, .245, active),
+        T.MathUtils.lerp(.263, .52 - .14 * Math.max(0, s), active),
+        T.MathUtils.lerp(-.02, .06 - .28 * s, active),
+      );
+      pole.rotation.set(
+        T.MathUtils.lerp(-.004, .52 + .24 * s, active),
+        T.MathUtils.lerp(-.005, -.10 * c, active),
+        T.MathUtils.lerp(0, -.18, active),
+      );
+    } else {
+      const relax = jump || reducedMotion ? 1 : 1 - Math.exp(-9 * delta);
+      pole.position.x += (.311 - pole.position.x) * relax;
+      pole.position.y += (.263 - pole.position.y) * relax;
+      pole.position.z += (-.02 - pole.position.z) * relax;
+      pole.rotation.x += (-.004 - pole.rotation.x) * relax;
+      pole.rotation.y += (-.005 - pole.rotation.y) * relax;
+      pole.rotation.z += (0 - pole.rotation.z) * relax;
+    }
     wakeUniform.value.set(boat.x,boat.z,angle,reducedMotion ? 0 : motion);
   }
 
@@ -262,9 +295,10 @@ export function makeReedPunt() {
   function dispose() {
     root.removeFromParent();
     geometry.dispose();
+    poleGeo.dispose();
     material.dispose();
     wakeUniform.value.w = 0;
   }
 
-  return { root, hull, wakeUniform, sync, deckPosition, dispose };
+  return { root, hull, pole, wakeUniform, sync, deckPosition, dispose, get motion() { return motion; } };
 }

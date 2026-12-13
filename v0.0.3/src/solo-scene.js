@@ -252,6 +252,14 @@ export class SoloScene {
     this.chips.count = 0;
     this.chips.frustumCulled = false;
     this.scene.add(this.chips);
+    this.smokeMat = new T.MeshLambertMaterial({ color:'#e5ded1', transparent:true, opacity:.28, depthWrite:false });
+    this.kilnSmoke = new T.InstancedMesh(this.chipGeometry, this.smokeMat, 8);
+    this.kilnSmoke.count = 0;
+    this.kilnSmoke.frustumCulled = false;
+    this.scene.add(this.kilnSmoke);
+    this._heroExtras = { lookTarget: { x:0, y:0, z:0 } };
+    this.heroSlope = 0;
+    this.lastHeroPos = null;
     this.wakePool = Array.from({ length:5 }, () => {
       const wake = new T.Mesh(new T.RingGeometry(.88, 1, 18).rotateX(-Math.PI / 2),
         new T.MeshBasicMaterial({ color:'#e9f6e2', transparent:true, depthWrite:false, opacity:.18 }));
@@ -275,6 +283,9 @@ export class SoloScene {
     this.falls.length = 0;
     this.hits.length = 0;
     this.pending.length = 0;
+    this.kilnSmoke.count = 0;
+    this.lastHeroPos = null;
+    this.heroSlope = 0;
     this.center = null;
     this.lastRoute = null;
     this.previousWork = null;
@@ -563,6 +574,7 @@ export class SoloScene {
       this.models.make(merchant ? 'campaign-ila' : 'reeve', { animated:true, tracked:false });
     actor.scale.setScalar(merchant && !converted ? 1.11 : .78);
     actor.rotation.y = merchant ? -.22 : -.68;
+    actor.userData.baseYaw = actor.rotation.y;
     if (merchant) actor.position.set(.250,0,.012);
     group.add(actor);
     group.userData.body = actor;
@@ -570,6 +582,10 @@ export class SoloScene {
 
   updateStructures(state, dt) {
     const present = new Set();
+    const player = state.player ?? state;
+    const activeKilns = [];
+    this.nearestNpc = null;
+    let nearestNpcDist = 4.2;
     for (const item of [...state.sites ?? [], ...state.placements ?? []]) {
       const {q,r,kind} = item;
       if (!this.chunks.has(key(Math.floor(q/span),Math.floor(r/span)))) continue;
@@ -597,7 +613,50 @@ export class SoloScene {
       if (kind === 'stakekeeper' || kind === 'market') {
         const speaking = kind === 'market' ? !!state.market :
           !!state.dialogue && (state.dialogue.site === item.id || state.dialogue.speaker === item.name);
-        entry.group.userData.body?.userData.animate?.(speaking ? 'talk' : 'idle',dt);
+        const actor = entry.group.userData.body;
+        if (actor) {
+          const gPos = entry.group.position;
+          const dx = (player.x ?? 0) - gPos.x, dz = (player.z ?? 0) - gPos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < nearestNpcDist) {
+            nearestNpcDist = dist;
+            this.nearestNpc = gPos;
+          }
+          const attentive = speaking || dist < 3.9;
+          const baseYaw = actor.userData.baseYaw ?? (kind === 'market' ? -.22 : -.68);
+          let desiredYaw = baseYaw;
+          if (attentive && dist > .15) {
+            const localToPlayer = Math.atan2(dx, dz) - entry.group.rotation.y;
+            if (kind === 'market') {
+              const offset = Math.atan2(Math.sin(localToPlayer - baseYaw), Math.cos(localToPlayer - baseYaw));
+              desiredYaw = baseYaw + T.MathUtils.clamp(offset, -.58, .58);
+            } else {
+              desiredYaw = localToPlayer;
+            }
+          }
+          const deltaYaw = desiredYaw - actor.rotation.y;
+          actor.rotation.y += Math.atan2(Math.sin(deltaYaw), Math.cos(deltaYaw)) * (this.firstFrame ? 1 : ease(7.5, dt));
+          actor.userData.motionExtras ??= { lookTarget: { x:0, y:0, z:0 } };
+          const extras = actor.userData.motionExtras;
+          extras.reduced = this.reduced.matches;
+          extras.conversing = speaking;
+          extras.workStyle = !speaking && kind === 'market' ? 'ledger' : null;
+          if (attentive && dist > .15) {
+            const cos = Math.cos(-entry.group.rotation.y), sin = Math.sin(-entry.group.rotation.y);
+            extras.lookTarget.x = dx * cos + dz * sin;
+            extras.lookTarget.y = 1.24;
+            extras.lookTarget.z = -dx * sin + dz * cos;
+            extras.lookAt = extras.lookTarget;
+          } else {
+            extras.lookAt = null;
+          }
+          const npcPose = speaking ? 'talk' : kind === 'market' && !attentive ? 'work' : 'idle';
+          if (actor.userData.animate) {
+            actor.userData.animate(npcPose, dt, undefined, 1, extras);
+          } else if (!this.reduced.matches) {
+            actor.position.y = .008 * Math.sin(this.elapsed * 2.1 + q);
+          }
+        }
       }
       if (kind === 'market') syncMarketCounter(entry.group, state.market);
       if (entry.group.userData.embers) {
@@ -605,7 +664,34 @@ export class SoloScene {
           state.work?.kind === 'craft' && state.work.q === q && state.work.r === r;
         const heat = live ? .84 + (this.reduced.matches ? 0 : .14 * Math.sin(this.elapsed * 8.7 + q)) : 0;
         entry.group.userData.embers.material.color.copy(idleEmbers).lerp(workingEmbers, heat);
+        if (live && !this.reduced.matches && activeKilns.length < 2) activeKilns.push(entry.group);
       }
+    }
+    if (activeKilns.length && !this.reduced.matches) {
+      let idx = 0;
+      for (const kilnGroup of activeKilns) {
+        const gy = kilnGroup.rotation.y;
+        const fx = kilnGroup.position.x + Math.cos(gy) * .059 - Math.sin(gy) * .095;
+        const fz = kilnGroup.position.z - Math.sin(gy) * .059 - Math.cos(gy) * .095;
+        const fy = kilnGroup.position.y + 1.15;
+        for (let p = 0; p < 4 && idx < 8; p++) {
+          const cycle = (this.elapsed * .34 + p * .25 + idx * .13) % 1;
+          const size = .036 + cycle * .085;
+          this.pose.position.set(
+            fx + cycle * .26 + Math.sin(this.elapsed * 1.4 + p) * .05 * cycle,
+            fy + cycle * 1.05,
+            fz - cycle * .14 + Math.cos(this.elapsed * 1.1 + p) * .04 * cycle,
+          );
+          this.pose.rotation.set(cycle * 2, this.elapsed * .6 + p, 0);
+          this.pose.scale.set(size, size * .82, size).multiplyScalar(Math.sin(cycle * Math.PI));
+          this.pose.updateMatrix();
+          this.kilnSmoke.setMatrixAt(idx++, this.pose.matrix);
+        }
+      }
+      this.kilnSmoke.count = idx;
+      this.kilnSmoke.instanceMatrix.needsUpdate = true;
+    } else {
+      this.kilnSmoke.count = 0;
     }
     for (const [id,entry] of this.structures) {
       if (present.has(id)) continue;
@@ -805,16 +891,45 @@ export class SoloScene {
     this.hero.rotation.y += Math.atan2(Math.sin(angular),Math.cos(angular))*(this.firstFrame?1:ease(17,dt));
     if (aboard) this.punt.deckPosition(this.hero.position);
     else this.hero.position.set(x,y,z);
-    const pose = aboard ? 'idle' : state.work && speed<.13 ? 'work' :
+    if (!this.reduced.matches && !aboard && this.lastHeroPos) {
+      const moved = Math.hypot(x - this.lastHeroPos.x, z - this.lastHeroPos.z);
+      if (moved > .006 && moved < 1.5) {
+        const grade = T.MathUtils.clamp((y - this.lastHeroPos.y) / moved, -.35, .35);
+        this.heroSlope = T.MathUtils.damp(this.heroSlope, grade, 10, dt);
+      } else {
+        this.heroSlope = T.MathUtils.damp(this.heroSlope, 0, 8, dt);
+      }
+    } else {
+      this.heroSlope = 0;
+    }
+    this.lastHeroPos = { x, y, z };
+    const work = state.work;
+    const pose = aboard ? (work?.kind === 'fish' ? 'work' : 'idle') : work && speed<.13 ? 'work' :
       speed>3.38 && y>=-.026 ? 'run' : speed>.13 ? 'walk' : 'idle';
+    let held = 0;
     if (this.tool) {
-      const work = state.work;
       const resource = work?.kind === 'gather' ? Math.abs(this.getCell(work.q,work.r).resource) : 0;
-      const held = resource === 1 ? 1 : resource === 2 || resource === 4 || resource === 5 ? 2 :
+      held = resource === 1 ? 1 : resource === 2 || resource === 4 || resource === 5 || work?.kind === 'grade' ? 2 :
         resource === 3 || work?.kind === 'harvest' ? 3 : 0;
       this.tool.show(aboard ? 0 : held);
     }
-    this.hero.userData.animate?.(pose,dt,state.work?.progress,Math.max(.52,Math.min(1.4,speed/2.65)));
+    this._heroExtras.reduced = this.reduced.matches;
+    this._heroExtras.waterDepth = !aboard && y < -.01 ? Math.min(.36, -y) : 0;
+    this._heroExtras.slope = this.heroSlope;
+    this._heroExtras.boatMotion = aboard ? this.punt.motion : 0;
+    this._heroExtras.conversing = !!(state.dialogue || state.market);
+    this._heroExtras.workStyle = aboard && work?.kind !== 'fish' ? 'punt' :
+      pose === 'work' ? (held === 1 || work?.kind === 'build' ? 'chop' : held === 2 ? 'mine' :
+        held === 3 || work?.kind === 'fish' ? 'reap' : work?.kind === 'craft' ? 'knead' : null) : null;
+    if (this.nearestNpc && !aboard) {
+      this._heroExtras.lookTarget.x = this.nearestNpc.x;
+      this._heroExtras.lookTarget.y = this.nearestNpc.y + 1.25;
+      this._heroExtras.lookTarget.z = this.nearestNpc.z;
+      this._heroExtras.lookAt = this._heroExtras.lookTarget;
+    } else {
+      this._heroExtras.lookAt = null;
+    }
+    this.hero.userData.animate?.(pose,dt,work?.progress,Math.max(.52,Math.min(1.4,speed/2.65)),this._heroExtras);
     this.footShade.position.set(x,y+.024,z);
     this.footShade.visible = !aboard && y>=-.026;
     const blend = this.firstFrame ? 1 : ease(11,dt);

@@ -251,18 +251,29 @@ export class CombatEffects {
 export function castGesture(rig) {
   const arm = rig.getObjectByName('UpperArmL') ?? rig.getObjectByName('UpperArm.L');
   const forearm = rig.getObjectByName('ForearmL') ?? rig.getObjectByName('Forearm.L');
+  const chest = rig.getObjectByName('Chest');
   if (!arm || !forearm) return null;
   const start = arm.quaternion.clone();
   const up = unitY.clone().applyQuaternion(start);
-  const aim = new T.Vector3(-0.18, 0.25, 1).normalize();
+  const coilAim = new T.Vector3(-0.34, -0.15, 0.72).normalize();
+  const aim = new T.Vector3(-0.16, 0.32, 1).normalize();
+  const coiled = new T.Quaternion().setFromUnitVectors(up, coilAim).multiply(start);
   const raised = new T.Quaternion().setFromUnitVectors(up, aim).multiply(start);
   const loose = forearm.quaternion.clone();
-  const bent = loose.clone().multiply(new T.Quaternion().setFromAxisAngle(unitX, -0.64));
-  const times = [0, 0.16, 0.34, 0.64];
+  const gathered = loose.clone().multiply(new T.Quaternion().setFromAxisAngle(unitX, -0.92));
+  const extended = loose.clone().multiply(new T.Quaternion().setFromAxisAngle(unitX, -0.22));
+  const times = [0, 0.12, 0.28, 0.44, 0.64];
   const track = (joint, poses) => new T.QuaternionKeyframeTrack(joint.name + '.quaternion', times,
     poses.flatMap((rotation) => rotation.toArray()));
-  return new T.AnimationClip('Cast', 0.64, [
-    track(arm, [start, start.clone().slerp(raised, 0.69), raised, start]),
-    track(forearm, [loose, bent, loose.clone().slerp(bent, 0.51), loose]),
-  ]);
+  const tracks = [
+    track(arm, [start, coiled, raised, start.clone().slerp(raised, 0.68), start]),
+    track(forearm, [loose, gathered, extended, loose.clone().slerp(gathered, 0.35), loose]),
+  ];
+  if (chest) {
+    const restChest = chest.quaternion.clone();
+    const windChest = restChest.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(-0.06, -0.22, 0, 'YXZ')));
+    const releaseChest = restChest.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(0.08, 0.18, 0, 'YXZ')));
+    tracks.push(track(chest, [restChest, windChest, releaseChest, restChest.clone().slerp(releaseChest, 0.42), restChest]));
+  }
+  return new T.AnimationClip('Cast', 0.64, tracks);
 }

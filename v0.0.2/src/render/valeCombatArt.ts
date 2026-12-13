@@ -1,5 +1,6 @@
 // Small native-pixel attachments for the Vale's existing figures and their weapon poses.
 import { Atlas } from '../../../src/isometric/atlas'
+import { project } from '../../../src/isometric/projection'
 import { facing } from '../../../src/isometric/simulation'
 import type { Stamp } from '../../../src/isometric/reflections'
 import type { Valley } from '../../../src/isometric/simulation'
@@ -71,11 +72,20 @@ export function prepareCombatArt(a: Atlas) {
   }
 }
 
-export function combatHero(sim: Sim, valley: Valley, atlas: Atlas, at: { x: number; z: number }, walking: boolean, counter: number): Stamp {
+export function combatHero(
+  sim: Sim,
+  valley: Valley,
+  atlas: Atlas,
+  at: { x: number; z: number },
+  walking: boolean,
+  counter: number,
+  reduced = false
+): Stamp {
   const face = facing(sim.faceX, sim.faceZ)
   const side = face.replace('west', 'east')
   let key = 'hero-' + face
-  let frame = 0, width = 38, flip = false
+  let frame = 0, width = 38, flip = false, sway = 0
+  const screenFacing = Math.sign(project(sim.faceX, sim.faceZ).x) || 1
   const fraction = (key: string, amount: number) => Math.min(atlas.frameCount(key) - 1,
     Math.max(0, Math.floor(amount * atlas.frameCount(key))))
   if (valley.activity || valley.swimming) return { ...at, ...heroPose(valley, atlas, width) }
@@ -84,11 +94,19 @@ export function combatHero(sim: Sim, valley: Valley, atlas: Atlas, at: { x: numb
     return { ...at, key, width, frame: 0, fall: -1.16 }
   }
   if (sim.dodgeT >= 0) {
-    key = 'hero-' + facing(sim.dodgeDX, sim.dodgeDZ) + '--walk'
-    frame = fraction(key, sim.dodgeT / PLAYER.dodgeTime)
+    const dodgeFace = facing(sim.dodgeDX, sim.dodgeDZ)
+    const dashKey = 'hero-' + dodgeFace + '--dash'
+    key = atlas.has(dashKey) ? dashKey : 'hero-' + dodgeFace + '--walk'
+    const progress = sim.dodgeT / PLAYER.dodgeTime
+    frame = fraction(key, progress)
+    if (!reduced) {
+      const dodgeScreen = Math.sign(project(sim.dodgeDX, sim.dodgeDZ).x) || screenFacing
+      sway = dodgeScreen * Math.sin(progress * Math.PI) * 0.42
+    }
   } else if (counter < 0.2 || sim.parryT >= 0) {
     key += counter < 0.2 ? '--sword-counter' : '--sword-guard'; width *= 1.5
     frame = fraction(key, counter < 0.2 ? counter / 0.2 : sim.parryT / PLAYER.parryWindow)
+    if (!reduced && counter < 0.2) sway = screenFacing * 0.28 * (1 - counter / 0.2)
   } else if (sim.atk !== 'idle') {
     if (sim.cls.melee) {
       key += '--sword-attack'; width *= 1.5
@@ -96,6 +114,13 @@ export function combatHero(sim: Sim, valley: Valley, atlas: Atlas, at: { x: numb
         : sim.atk === 'active' ? 0.44 + 0.33 * sim.atkT / sim.cls.active
         : 0.77 + 0.23 * sim.atkT / sim.cls.recover
       frame = fraction(key, amount)
+      if (!reduced) {
+        sway = sim.atk === 'windup'
+          ? -screenFacing * 0.22 * (sim.atkT / sim.cls.windup)
+          : sim.atk === 'active'
+            ? screenFacing * 0.34
+            : screenFacing * 0.16 * (1 - sim.atkT / sim.cls.recover)
+      }
     } else {
       const clip = sim.atk === 'windup' ? 'draw' : 'loose'
       key = 'hero-' + side + '--' + clip; width *= 1.5; flip = face.includes('west')
@@ -112,25 +137,42 @@ export function combatHero(sim: Sim, valley: Valley, atlas: Atlas, at: { x: numb
     key += walking ? '--walk' : '--idle'
     frame = walking ? Math.floor(valley.gait.phase * atlas.frameCount(key) * 0.5) : Math.floor(valley.time * 5)
   }
-  return { ...at, key, frame, width, flip }
+  return { ...at, key, frame, width, flip, ...(sway ? { sway } : {}) }
 }
 
 export function enemyStamp(e: Enemy, sim: Sim, at: { x: number; z: number }, reduced: boolean): Stamp | undefined {
-  if (e.state === 'dead' && e.t >= 0.4) return
+  if (e.state === 'dead' && e.t >= 0.46) return
   const body = e.pocket === 'cut' ? 'thornback' : { husk: 'bandit', warden: 'ford-warden', wight: 'ford-wight', barrow: 'ford-knight' }[e.kind]
   const moving = e.state === 'chase' || e.state === 'return'
   const attack = e.state === 'windup' || e.state === 'active' || e.state === 'recover' && e.t >= 0
   const action = attack ? 'attack' : moving ? 'walk' : 'idle'
-  let frame = Math.floor(sim.time * (moving ? 8 : 4.5) + e.id)
+  let frame = Math.floor(sim.time * (moving ? 8 : 4.5) + e.id * 1.37)
+  let sway = 0
+  const enemyScreenDir = Math.sign(project(e.faceX, e.faceZ).x) || 1
   if (attack) {
     const timing = enemyAttackTiming(e, sim)
     frame = e.state === 'windup' ? Math.min(3, Math.floor(4 * e.t / timing.windup))
       : e.state === 'active' ? 4 : Math.min(6, 5 + Math.floor(2 * e.t / timing.recover))
+    if (!reduced) {
+      sway = e.state === 'windup'
+        ? -enemyScreenDir * 0.24 * Math.min(1, e.t / Math.max(0.01, timing.windup))
+        : e.state === 'active'
+          ? enemyScreenDir * 0.36
+          : enemyScreenDir * 0.14 * Math.max(0, 1 - e.t / Math.max(0.01, timing.recover))
+    }
   }
   const dead = e.state === 'dead'
+  const recoilDir = Math.sign(project(e.x - sim.px, e.z - sim.pz).x) || 1
+  const hurtPulse = !reduced && !dead && e.hurtT > 0 ? Math.round(Math.sin((e.hurtT / 0.14) * Math.PI) * 2) * recoilDir : 0
+  const fallProgress = dead ? Math.min(1, e.t / 0.22) : 0
   return { ...at, key: body + '--' + action, frame, flip: e.faceX < e.faceZ,
     width: (e.pocket === 'cut' ? 48 : e.kind === 'barrow' ? 48 : 34) * (e.elite ? 1.11 : 1), wakeId: 'encounter-' + e.id, moving,
-    reflect: !dead, alpha: dead ? Math.max(0, 1 - e.t / 0.4) : 1,
-    fall: dead && !reduced ? Math.min(1.15, e.t * 5) : 0,
+    reflect: !dead, alpha: dead ? Math.max(0, 1 - Math.max(0, e.t - 0.16) / 0.30) : 1,
+    fall: dead && !reduced ? fallProgress * 1.15 : 0,
+    lift: dead && !reduced && fallProgress < 1 ? Math.round(Math.sin(fallProgress * Math.PI) * 5) : 0,
+    airborne: dead && !reduced && fallProgress > 0 && fallProgress < 1,
+    settleAge: dead && !reduced ? e.t - 0.20 : undefined,
+    ...(sway ? { sway } : {}),
+    ...(hurtPulse ? { impact: { x: hurtPulse, y: 0 } } : {}),
     tint: !reduced && e.hurtT > 0.09 ? '#fff0d5' : undefined }
 }

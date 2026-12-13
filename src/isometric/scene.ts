@@ -94,6 +94,9 @@ export class Scene {
   private lead = { x: 0, y: 0 };
   private lastFocus = { x: 0, y: 0 };
   private kick = { x: 0, y: 0 };
+  private wasAirborne = false;
+  private landingAt = -Infinity;
+  private landingPos = { x: 0, z: 0 };
   private ambientOffset = 0;
   private sluiceNotch?: number;
   private lastRoom?: string;
@@ -484,7 +487,7 @@ export class Scene {
         lift: p.id === 'wreck_blade' ? 4 : 0,
       });
     }
-    for (const resident of AMBIENT_RESIDENTS) {
+    for (const [residentIndex, resident] of AMBIENT_RESIDENTS.entries()) {
       const traveller = strandResident(resident, hour);
       if (traveller.stand > 0) {
         stamps.push({ x: resident.x, z: resident.z, key: 'furniture_stool', width: 12, alpha: traveller.stand });
@@ -498,12 +501,13 @@ export class Scene {
         elapsed -= c[1];
         return elapsed < 0;
       })?.[0];
+      const rate = posture === 'work' ? 5.2 : posture === 'sit' ? 3.1 : 4;
       stamps.push({
         ...resident,
         key: this.motion(resident.id, posture === 'work' ? 'work' : posture === 'sit' ? 'rest' : 'idle'),
         width: resident.id === 'keeper' ? 30 : 28,
         alpha: 1 - traveller.stand,
-        frame: Math.floor(ambient * 4),
+        frame: Math.floor(ambient * rate + residentIndex * 1.63),
       });
     }
     const immersion = (p: V2, swimmer: boolean) => {
@@ -598,6 +602,17 @@ export class Scene {
     if (cast) stamps.push(...cast.stamps);
     const pose = cast?.hero ?? heroPose(valley, this.atlas, 38);
     const hop = valley.hop * 8;
+    const isAirborne = hop > 0 || valley.standingLift > 0.08;
+    if (this.wasAirborne && !isAirborne && !valley.riding && !this.reducedMotion.matches) {
+      this.landingAt = time;
+      this.landingPos.x = valley.displayPosition.x;
+      this.landingPos.z = valley.displayPosition.z;
+    }
+    this.wasAirborne = isAirborne;
+    const landingAge = time - this.landingAt;
+    const landingDip = !this.reducedMotion.matches && landingAge >= 0 && landingAge < 0.14
+      ? Math.round(Math.sin((landingAge / 0.14) * Math.PI))
+      : 0;
     const immersed = immersion(valley.player, valley.swimming);
     if (valley.dash && !this.reducedMotion.matches) {
       for (const [i, point] of valley.dash.trail.entries()) {
@@ -611,11 +626,11 @@ export class Scene {
       ...immersed,
       ...pose,
       hero: true,
-      impact: stopped?.actorId === 'player' ? shudder : undefined,
+      impact: stopped?.actorId === 'player' ? shudder : landingDip ? { x: 0, y: landingDip } : undefined,
       tint: cast?.hero?.tint ?? (!this.reducedMotion.matches && hit?.actorId === 'player' && time - hit.born < 2 / 60 ? '#fff6dc' : undefined),
       wakeId: 'player',
       moving: valley.walk,
-      airborne: hop > 0 || valley.standingLift > 0.08,
+      airborne: isAirborne,
       submerged: immersed.submerged * Math.max(0, 1 - hop / 8 - valley.standingLift - (valley.riding ? 1 : 0)),
       lift: immersed.lift + hop + valley.standingLift * 8 + (valley.riding ? 16 : 0),
     });
@@ -684,6 +699,10 @@ export class Scene {
     if (valley.dash && !this.reducedMotion.matches) {
       const at = valley.dash.origin, foot = project(at.x, at.z, supportHeight(at));
       drawBootDust(ctx, foot.x + ox, foot.y + oy, valley.dash.elapsed, !!wetPoint(at.x, at.z));
+    }
+    if (!this.reducedMotion.matches && landingAge >= 0 && landingAge < 0.18) {
+      const foot = project(this.landingPos.x, this.landingPos.z, supportHeight(this.landingPos));
+      drawBootDust(ctx, foot.x + ox, foot.y + oy, landingAge, !!wetPoint(this.landingPos.x, this.landingPos.z));
     }
     for (const arrow of valley.arrows) {
       const foot = project(arrow.x, arrow.z, supportHeight(arrow));

@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { riverTrout } from './river-models.js';
 import { dressSurface, finish, paintGeometry } from './art.js';
+import { attachActorMotion } from './actor-motion.js';
 import { castGesture } from './combat-effects.js';
 
 const materials = new Map();
@@ -604,31 +605,9 @@ export class Models {
         const gesture = castGesture(model);
         if (gesture) actions[key === 'traveler' ? 'cast' : 'release-shot'] = mixer.clipAction(gesture);
       }
-      outer.userData.animate = (name, dt, workPhase, gaitRate = 1) => {
-        const next = actions[name] ?? actions.idle;
-        if (next && outer.userData.action !== next) {
-          const previous = outer.userData.action;
-          const stride =
-            (name === 'walk' || name === 'run') &&
-            (outer.userData.pose === 'walk' || outer.userData.pose === 'run');
-          const phase = stride ? previous.time / previous.getClip().duration : 0;
-          previous?.fadeOut(0.12);
-          next.reset();
-          const once = ['down', 'roll', 'strike', 'brace', 'talk', 'cast', 'release-shot'].includes(name);
-          next.setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity);
-          next.clampWhenFinished = once;
-          next.time = (phase % 1) * next.getClip().duration;
-          next.fadeIn(0.12).play();
-          outer.userData.action = next;
-          outer.userData.pose = name;
-        }
-        if (next && next === actions.walk) next.timeScale = gaitRate;
-        if (next && next === actions.work) {
-          next.paused = workPhase !== undefined;
-          if (next.paused) next.time = workPhase * next.getClip().duration;
-        }
-        mixer.update(dt);
-      };
+      attachActorMotion(outer, inner, model, mixer, actions);
+    } else if (animated && key !== 'riverTrout') {
+      attachActorMotion(outer, inner, null, null, null);
     }
     if (tracked) this.objects.push(outer);
     return outer;

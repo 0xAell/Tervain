@@ -169,6 +169,8 @@ export class Avatar {
   private currentClip: string | null = null
   private materials: THREE.MeshStandardMaterial[] = []
   private offset: number
+  private lastYaw: number | null = null
+  private bank = 0
   readonly isPlaceholder: boolean
 
   constructor(kind: AvatarKind, scaleMul = 1) {
@@ -235,8 +237,19 @@ export class Avatar {
   currentClipName(): string | null { return this.currentClip }
 
   /** World-space facing angle (atan2(faceX, faceZ) convention used across sim). */
-  setFacing(angleRad: number): void {
-    this.yawGroup.rotation.y = angleRad + this.offset
+  setFacing(angleRad: number, dt = 0, moving = false, reduced = false): void {
+    const yaw = angleRad + this.offset
+    if (!reduced && this.lastYaw !== null && dt > 0.0005 && moving) {
+      const turn = Math.atan2(Math.sin(yaw - this.lastYaw), Math.cos(yaw - this.lastYaw)) / dt
+      const targetBank = Math.max(-0.11, Math.min(0.11, -turn * 0.02))
+      this.bank += (targetBank - this.bank) * (1 - Math.exp(-12 * dt))
+    } else {
+      this.bank = reduced ? 0 : this.bank * Math.exp(-12 * Math.max(0, dt))
+    }
+    this.lastYaw = yaw
+    this.yawGroup.rotation.order = 'YXZ'
+    this.yawGroup.rotation.y = yaw
+    this.yawGroup.rotation.z = this.bank
   }
 
   play(name: string, opts: PlayOpts = {}): void {
@@ -247,11 +260,18 @@ export class Avatar {
       if (opts.timeScale !== undefined) this.currentAction.timeScale = opts.timeScale
       return
     }
-    const fade = opts.fadeSec ?? 0.12
+    const isGait = (n: string | null) => n === 'Running_A' || n === 'Walking_A'
+    const strideSync = isGait(this.currentClip) && isGait(name) && this.currentAction
+    const phase = strideSync
+      ? (this.currentAction!.time / Math.max(0.01, this.currentAction!.getClip().duration)) % 1
+      : 0
+    const fastOnset = name.includes('Attack') || name.includes('Dodge') || name.includes('Block') || name === 'Spellcast_Shoot'
+    const fade = opts.fadeSec ?? (fastOnset ? 0.07 : strideSync ? 0.16 : 0.13)
     const action = this.mixer.clipAction(clip)
     action.reset()
     action.setLoop(opts.once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity)
     action.clampWhenFinished = !!opts.clampWhenFinished
+    action.time = phase * clip.duration
     if (opts.timeScale !== undefined) action.timeScale = opts.timeScale
     action.fadeIn(fade)
     action.play()

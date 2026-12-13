@@ -53,10 +53,13 @@ export class RiverLife {
     const lift = arch * arch * (reduced ? 0.16 : 0.77);
     this.trout.position.set(here.x, -0.405 + lift, here.y);
     this.trout.rotation.order = 'YXZ';
-    this.trout.rotation.y = Math.atan2(direction.x, direction.y);
+    const jumping = airborne > 0 && airborne < 1;
+    const swimBeat = time * (jumping ? 9.2 : 6.4);
+    const bodyWave = reduced ? 0 : Math.sin(swimBeat - 0.75) * (jumping ? 0.085 : 0.048);
+    this.trout.rotation.y = Math.atan2(direction.x, direction.y) + bodyWave;
     this.trout.rotation.x = (reduced ? -0.08 : -0.34) * Math.sin(airborne * turn);
-    this.trout.rotation.z = Math.sin(phase * turn) * 0.075;
-    if (this.tail) this.tail.rotation.y = Math.sin(time * 6.4) * 0.31;
+    this.trout.rotation.z = Math.sin(phase * turn) * 0.075 + (reduced ? 0 : Math.cos(swimBeat) * 0.035);
+    if (this.tail) this.tail.rotation.y = (reduced ? 0.12 : jumping ? 0.42 : 0.31) * Math.sin(swimBeat);
     this.trout.userData.animate?.('swim', dt);
     const u = this.water.material.uniforms;
     u.swimmer.value.set(here.x, here.y, direction.x, direction.y);

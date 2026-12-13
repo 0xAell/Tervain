@@ -16,6 +16,7 @@ import { ValeWildlife } from './vale-wildlife.js';
 import { InteriorView } from './interior.js';
 import { GatherTool } from './gather-tool.js';
 import { HandheldTorch } from './handheld-torch.js';
+import { inferWorkStyle, triggerActorRecoil } from './actor-motion.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
@@ -722,6 +723,11 @@ export class ValeScene {
     this.hitPause = 0;
     this.footStride = 0;
     this.lastHeroPos = null;
+    this.heroSlope = 0;
+    this._heroLook = { x: 0, y: 0, z: 0 };
+    this._heroExtras = {};
+    this._guardLook = { x: 0, y: 0, z: 0 };
+    this._guardExtras = {};
     const { sun } = this.atmosphere;
     sun.castShadow = true;
     const shadowSize = this.softwareRenderer ? 512 : 2048;
@@ -1477,13 +1483,20 @@ export class ValeScene {
         helper.userData.shotTime = .52;
       }
       this.combatEffects.play(effect, origin, foe);
-      if (effect.hit) this.impulse(effect.critical ? 0.18 : 0.09, effect.critical ? 0.06 : 0.032);
+      if (effect.hit) {
+        this.impulse(effect.critical ? 0.18 : 0.09, effect.critical ? 0.06 : 0.032);
+        if (!this.river.reduced.matches) triggerActorRecoil(opponent, effect.critical ? 1.2 : 0.82, 1);
+      }
       return;
     }
     this.combatEffects.play(effect, effect.actor === 'player' ? player : foe,
       effect.target === 'player' ? player : foe);
     if (effect.hit && effect.kind !== 'cure-wounds') {
       this.impulse(effect.critical ? 0.20 : 0.10, effect.critical ? 0.065 : 0.038);
+      if (!this.river.reduced.matches && effect.kind !== 'charm-person') {
+        const victim = effect.target === 'player' ? this.hero : opponent;
+        triggerActorRecoil(victim, effect.critical ? 1.25 : 0.88, effect.target === 'player' ? -1 : 1);
+      }
     }
     if (effect.actor === 'enemy' && opponent !== this.guard) opponent.userData.strikeUntil = this.t + 0.42;
     if (effect.actor === 'player' && ['sacred-flame', 'guiding-bolt', 'cure-wounds'].includes(effect.kind)
@@ -1562,13 +1575,25 @@ export class ValeScene {
       this.gatherTool.show(-1);
       this.torch.frame(this.t, dt, s, { playing, indoors: true, dusk: 0 });
       this.grassFoot.value.set(0, -99, 0, 0);
-      this.hero.userData.animate?.(s.speed > .12 ? 'walk' : 'idle', dt);
+      this._heroExtras.reduced = this.river.reduced.matches;
+      this._heroExtras.waterDepth = 0;
+      this._heroExtras.slope = 0;
+      this._heroExtras.lookAt = null;
+      this._heroExtras.workStyle = null;
+      this._heroExtras.prone = false;
+      this.hero.userData.animate?.(
+        s.speed > .12 ? 'walk' : 'idle',
+        dt,
+        undefined,
+        T.MathUtils.clamp(s.speed / 3.1, .45, 1.15),
+        this._heroExtras,
+      );
       this.wadingEvent = null;
       this.cameraPose(dt, playing, null);
       this.renderer.render(this.interior.scene, this.camera);
       return;
     }
-    this.world.frame(dt);
+    this.world.frame(dt, this.t);
     const uniforms = this.water.material.uniforms;
     uniforms.t.value = this.t;
     if (!this.river.reduced.matches) this.atmosphere.setTime?.(this.t);
@@ -1652,8 +1677,11 @@ export class ValeScene {
     } else {
       for (const m of this.ambientMotes) m.mesh.visible = false;
     }
-    this.skiff.position.y = -0.115 + 0.024 * Math.sin(this.t * 1.34);
-    this.skiff.rotation.z = 0.037 * Math.sin(this.t * 0.87);
+    const reducedMotion = this.river.reduced.matches;
+    this.skiff.position.y = -0.115 + (reducedMotion ? 0 : 0.024 * Math.sin(this.t * 1.34));
+    this.skiff.rotation.z = reducedMotion ? 0 : 0.037 * Math.sin(this.t * 0.87);
+    this.skiff.rotation.x = reducedMotion ? 0 : 0.019 * Math.sin(this.t * 1.13 + 0.7);
+    this.skiff.rotation.y = skiffMooring.yaw + (reducedMotion ? 0 : 0.018 * Math.sin(this.t * 0.61));
     for (const [site, resident] of this.residents) {
       const data = resident.userData;
       const fighting = encounter?.residentSite === site;
@@ -1665,7 +1693,7 @@ export class ValeScene {
       const delta = desired - resident.rotation.y;
       resident.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-8 * dt));
       const down = data.condition || fighting && encounter.enemy.hp <= 0;
-      resident.rotation.z += ((down ? -Math.PI * .5 : 0) - resident.rotation.z) * (1 - Math.exp(-9 * dt));
+      resident.rotation.z += ((down ? -Math.PI * .44 : 0) - resident.rotation.z) * (1 - Math.exp(-9 * dt));
       resident.position.y = this.siteWorld[site].y + Math.abs(Math.sin(resident.rotation.z)) * .16;
       let pose = 'idle';
       if (!down) {
@@ -1675,20 +1703,45 @@ export class ValeScene {
         else if (this.t < data.talkUntil) pose = 'talk';
         else if (!fighting && this.dialogueFocus !== resident && data.activity === 2) pose = 'work';
       }
-      resident.userData.animate?.(pose, dt * (data.activity === 3 ? 1.65 : 1));
+      data.motionExtras ??= { lookTarget: { x: 0, y: 0, z: 0 } };
+      const nearHero = Math.hypot(s.x - resident.position.x, s.z - resident.position.z) < 5.8;
+      if (!down && !shooting && (facingPlayer || nearHero)) {
+        data.motionExtras.lookTarget.x = s.x;
+        data.motionExtras.lookTarget.y = s.ground + 1.56;
+        data.motionExtras.lookTarget.z = s.z;
+        data.motionExtras.lookAt = data.motionExtras.lookTarget;
+      } else {
+        data.motionExtras.lookAt = null;
+      }
+      data.motionExtras.reduced = reducedMotion;
+      data.motionExtras.prone = down;
+      data.motionExtras.conversing = this.dialogueFocus === resident || this.t < data.talkUntil;
+      data.motionExtras.workStyle = pose === 'work' && site === 6 ? 'ledger' : null;
+      resident.userData.animate?.(pose, dt, undefined, data.activity === 3 ? 1.65 : 1, data.motionExtras);
     }
     for (const { object, floor, actor } of this.townSites.values()) {
       if (floor !== undefined) object.visible = !!s.built;
       if (actor) {
+        const ax = object.position.x + actor.position.x;
+        const az = object.position.z + actor.position.z;
+        const nearPlayer = object.visible && (Math.hypot(s.x - ax, s.z - az) < 4.5 || this.t < actor.userData.talkUntil);
         if (object.visible) {
-          const ax = object.position.x + actor.position.x;
-          const az = object.position.z + actor.position.z;
-          const nearPlayer = Math.hypot(s.x - ax, s.z - az) < 4.5 || this.t < actor.userData.talkUntil;
           const desired = nearPlayer ? Math.atan2(s.x - ax, s.z - az) : actor.userData.baseYaw ?? actor.rotation.y;
           const turnDelta = desired - actor.rotation.y;
           actor.rotation.y += Math.atan2(Math.sin(turnDelta), Math.cos(turnDelta)) * (1 - Math.exp(-7 * dt));
         }
-        actor.userData.animate?.(this.t < actor.userData.talkUntil ? 'talk' : 'idle', dt);
+        actor.userData.motionExtras ??= { lookTarget: { x: 0, y: 0, z: 0 } };
+        actor.userData.motionExtras.reduced = reducedMotion;
+        actor.userData.motionExtras.conversing = this.t < actor.userData.talkUntil;
+        if (nearPlayer) {
+          actor.userData.motionExtras.lookTarget.x = s.x - object.position.x;
+          actor.userData.motionExtras.lookTarget.y = s.ground - object.position.y + 1.56;
+          actor.userData.motionExtras.lookTarget.z = s.z - object.position.z;
+          actor.userData.motionExtras.lookAt = actor.userData.motionExtras.lookTarget;
+        } else {
+          actor.userData.motionExtras.lookAt = null;
+        }
+        actor.userData.animate?.(this.t < actor.userData.talkUntil ? 'talk' : 'idle', dt, undefined, 1, actor.userData.motionExtras);
       }
     }
     this.hero.position.set(s.x, s.ground, s.z);
@@ -1697,6 +1750,12 @@ export class ValeScene {
     if (!this.river.reduced.matches) {
       if (this.lastHeroPos) {
         const moved = Math.hypot(s.x - this.lastHeroPos.x, s.z - this.lastHeroPos.z);
+        if (moved > 0.008 && moved < 1.5 && this.lastHeroPos.y !== undefined) {
+          const grade = T.MathUtils.clamp((s.ground - this.lastHeroPos.y) / moved, -0.35, 0.35);
+          this.heroSlope = T.MathUtils.damp(this.heroSlope, grade, 10, dt);
+        } else {
+          this.heroSlope = T.MathUtils.damp(this.heroSlope, 0, 8, dt);
+        }
         if (s.speed > 2.6 && s.waterDepth < 0.02 && moved < 1.5) {
           this.footStride += moved;
           if (this.footStride >= 0.68) {
@@ -1712,7 +1771,7 @@ export class ValeScene {
           }
         }
       }
-      this.lastHeroPos = { x: s.x, z: s.z };
+      this.lastHeroPos = { x: s.x, y: s.ground, z: s.z };
       for (const puff of this.footDust) {
         if (puff.age >= puff.duration) {
           puff.mesh.visible = false;
@@ -1732,7 +1791,7 @@ export class ValeScene {
     }
     this.gatherTool.show(playing ? s.gatherTool : -1);
     const prone = encounter?.player.prone || s.health <= 0;
-    this.hero.rotation.z += ((prone ? -Math.PI * 0.5 : 0) - this.hero.rotation.z) * (1 - Math.exp(-10 * dt));
+    this.hero.rotation.z += ((prone ? -Math.PI * 0.44 : 0) - this.hero.rotation.z) * (1 - Math.exp(-10 * dt));
     this.hero.position.y += Math.abs(Math.sin(this.hero.rotation.z)) * 0.19;
     const turn = Math.atan2(
       Math.sin(s.facing - this.hero.rotation.y),
@@ -1749,7 +1808,38 @@ export class ValeScene {
     if (pose === 'walk') pace = T.MathUtils.clamp(s.speed / (wet ? 2.75 : 3.25), .43, 1.1);
     // The Work clip lowers the hands halfway through. End each gather cycle at contact.
     const workPhase = pose === 'work' && s.gatherTool >= 0 ? (s.workFraction + .5) % 1 : undefined;
-    this.hero.userData.animate?.(pose, dt * pace, workPhase);
+    let heroLookAt = null;
+    if (playing && !prone) {
+      if (this.dialogueFocus) {
+        this._heroLook.x = this.dialogueFocus.position.x;
+        this._heroLook.y = this.dialogueFocus.position.y + 1.56;
+        this._heroLook.z = this.dialogueFocus.position.z;
+        heroLookAt = this._heroLook;
+      } else if (encounter?.phase === 'active') {
+        const foe = this.combatOpponent(encounter);
+        this._heroLook.x = foe.position.x;
+        this._heroLook.y = foe.position.y + 1.58;
+        this._heroLook.z = foe.position.z;
+        heroLookAt = this._heroLook;
+      } else {
+        const focus = this.focusAnchor(this.selectedTarget ?? this.hoverTarget ?? this.nearbyTarget);
+        if (focus && (focus.kind === 'person' || focus.kind === 'guard' || focus.site === 5 || focus.site === 6)) {
+          this._heroLook.x = focus.x;
+          this._heroLook.y = this.core.Height(focus.x, focus.z) + 1.54;
+          this._heroLook.z = focus.z;
+          heroLookAt = this._heroLook;
+        }
+      }
+    }
+    this._heroExtras.reduced = reducedMotion;
+    this._heroExtras.waterDepth = s.waterDepth ?? 0;
+    this._heroExtras.slope = this.heroSlope;
+    this._heroExtras.lookAt = heroLookAt;
+    this._heroExtras.lookWeight = this.dialogueFocus || encounter?.phase === 'active' ? 0.94 : 0.72;
+    this._heroExtras.conversing = !!this.dialogueFocus;
+    this._heroExtras.workStyle = pose === 'work' ? inferWorkStyle('', 'traveler', s.gatherTool) : null;
+    this._heroExtras.prone = prone;
+    this.hero.userData.animate?.(pose, dt, workPhase, pace, this._heroExtras);
     this.wadingEvent = this.wading.frame(s, dt, playing);
     const guardTravel = Math.hypot(
       this.guard.position.x - s.guardX,
@@ -1761,6 +1851,16 @@ export class ValeScene {
     if (s.guardHealth > 0)
       this.guard.rotation.y = s.built ? Math.atan2(s.x - s.guardX, s.z - s.guardZ) : -1.1;
     const sentinelFighting = encounter && !(encounter.residentSite >= 0);
+    if (playing && s.guardHealth > 0 && !this.guard.userData.released) {
+      this._guardLook.x = s.x;
+      this._guardLook.y = s.ground + 1.56;
+      this._guardLook.z = s.z;
+      this._guardExtras.lookAt = this._guardLook;
+    } else {
+      this._guardExtras.lookAt = null;
+    }
+    this._guardExtras.reduced = reducedMotion;
+    this._guardExtras.lookRange = 9.5;
     this.guard.userData.animate?.(
       s.guardHealth === 0
         ? 'down'
@@ -1772,6 +1872,9 @@ export class ValeScene {
               ? 'walk'
               : 'idle',
       dt,
+      undefined,
+      guardTravel > 0.0001 && dt > 0 ? T.MathUtils.clamp((guardTravel / dt) / 2.26, 0.45, 1.35) : 1,
+      this._guardExtras,
     );
     this.warning.visible = !!sentinelFighting && this.guard.visible && s.guardHealth > 0 && s.guardPhase === 1;
     this.warning.position.copy(this.guard.position);

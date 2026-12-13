@@ -1,6 +1,9 @@
 import * as T from 'three';
 import { beam, box, lantern, part } from './models.js';
 import { pigment } from './art.js';
+import { inferWorkStyle } from './actor-motion.js';
+
+const _lookScratch = { x: 0, y: 0, z: 0 };
 
 const lowPoly = new T.IcosahedronGeometry(1, 0);
 const splitRoll = new T.CylinderGeometry(.5, .5, 1, 7);
@@ -735,13 +738,16 @@ export class LivingCast {
       const traveling = entry.walking = direction !== null && speed > .02;
       const resting = /sleeping|fever|ill in bed/i.test(actor.activity);
       let yaw = shooting ? group.userData.shotYaw : traveling ? direction : actor.yaw;
+      let peerFocus = null;
       if (!shooting && !traveling && !resting) {
         if (entry.talkHold > 0) {
           const look = entry.talkTarget ?? state;
           yaw = Math.atan2(look.x - pos.x, look.z - pos.z);
+          peerFocus = look;
         } else if (actor.id === 'trader' && this.marketOpen && Math.hypot(state.x - pos.x, state.z - pos.z) < 2.6) {
           // Nella glances warmly toward a traveler browsing her stall.
           yaw = Math.atan2(state.x - pos.x, state.z - pos.z);
+          peerFocus = state;
         } else {
           // Stationary neighbors sharing a workplace or shrine gently face one another.
           let companion = null, closestPeer = 2.05;
@@ -755,17 +761,41 @@ export class LivingCast {
           }
           if (companion && actor.id !== 'priest' && actor.id !== 'pilgrim') {
             yaw = Math.atan2(companion.position.x - pos.x, companion.position.z - pos.z);
+            peerFocus = companion.position;
           }
         }
       }
       group.rotation.y += Math.atan2(Math.sin(yaw - group.rotation.y), Math.cos(yaw - group.rotation.y)) * smoothing;
       proxy.position.set(pos.x, pos.y + proxy.scale.y * .69, pos.z);
-      const working = /bak|weav|unload|trad|sell|mend|pract|hang|sort|mix|sweep|clean|dress|harvest|tending|putting a loaf aside|collecting the common loaf|opening the stall|weighing/i.test(actor.activity);
+      const working = /bak|weav|unload|trad|sell|mend|pract|hang|sort|mix|sweep|clean|dress|harvest|tending|putting a loaf aside|collecting the common loaf|opening the stall|weighing|pray|vigil|shrine/i.test(actor.activity);
       rig.rotation.z = T.MathUtils.lerp(rig.rotation.z, resting ? -Math.PI * .46 : 0, smoothing);
       rig.position.y = Math.abs(Math.sin(rig.rotation.z)) * .24;
       if (shadow) shadow.visible = !resting;
       const pose = shooting ? 'release-shot' : traveling ? 'walk' : (entry.barkTime > 0 || entry.talkHold > 0) ? 'talk' : working ? 'work' : 'idle';
-      rig.userData.animate?.(pose, dt, undefined, T.MathUtils.clamp(speed / entry.strideSpeed, .035, 1.6));
+      let lookAt = null;
+      if (!resting && !shooting && !actor.supportStage) {
+        if (peerFocus) {
+          _lookScratch.x = peerFocus.x;
+          _lookScratch.y = (peerFocus.y ?? state.ground ?? pos.y) + 1.54;
+          _lookScratch.z = peerFocus.z;
+          lookAt = _lookScratch;
+        } else if (Math.hypot(state.x - pos.x, state.z - pos.z) < 4.1) {
+          _lookScratch.x = state.x;
+          _lookScratch.y = (state.ground ?? pos.y) + 1.56;
+          _lookScratch.z = state.z;
+          lookAt = _lookScratch;
+        }
+      }
+      entry.motionExtras ??= {};
+      entry.motionExtras.reduced = reduced;
+      entry.motionExtras.carry = !!entry.ware;
+      entry.motionExtras.carryCount = entry.carryCount ?? 0;
+      entry.motionExtras.conversing = pose === 'talk' || entry.talkHold > 0;
+      entry.motionExtras.workStyle = working ? inferWorkStyle(actor.activity, actor.id) : null;
+      entry.motionExtras.lookAt = lookAt;
+      entry.motionExtras.lookRange = 4.6;
+      entry.motionExtras.lookWeight = peerFocus ? 0.90 : 0.62;
+      rig.userData.animate?.(pose, dt, undefined, T.MathUtils.clamp(speed / entry.strideSpeed, .035, 1.6), entry.motionExtras);
       if (entry.ware) carryAnchor(entry, cargo.position);
       entry.barkTime = Math.max(0, (entry.barkTime ?? 0) - dt);
     }

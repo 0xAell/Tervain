@@ -365,26 +365,57 @@ export class ValeWildlife {
       const surface = swimming ? Math.max(ground, kind === 'turtle' ? -.12 : -.075) : ground;
       const pace = animal.clock * ({ dog: 10, cat: 9, turtle: 4, bird: 13, frog: 6 }[kind] ?? 15);
       const stepping = sample.moving && !reduced;
-      const hop = kind === 'frog' ? .15 * Math.pow(Math.max(0, Math.sin(pace * .65)), 2) :
-        kind === 'squirrel' ? .075 * Math.max(0, Math.sin(pace)) : .018 * (1 - Math.cos(pace * 2));
+      const hopWave = Math.sin(pace * .65);
+      const hop = kind === 'frog' ? .16 * Math.pow(Math.max(0, hopWave), 1.8) :
+        kind === 'squirrel' ? .078 * Math.max(0, Math.sin(pace)) : .018 * (1 - Math.cos(pace * 2));
       root.position.set(sample.x, surface + (stepping && kind !== 'bird' && !swimming ? hop : 0), sample.z);
       const turn = Math.atan2(Math.sin(sample.yaw - root.rotation.y), Math.cos(sample.yaw - root.rotation.y));
       root.rotation.y += turn * (1 - Math.exp(-elapsed * 14));
       const posture = resting ? .59 : 1;
-      body.scale.y = reduced ? posture : T.MathUtils.damp(body.scale.y, posture, 8, elapsed);
-      if (tail) tail.rotation.y = reduced ? 0 : Math.sin(pace + .7) * (kind === 'dog' ? .44 : sample.moving ? .22 : .09);
+      const frogBreath = !reduced && kind === 'frog' && !stepping && !resting ? 1 + .042 * Math.sin(animal.clock * 4.1) : 1;
+      body.scale.y = reduced ? posture : T.MathUtils.damp(body.scale.y, posture * frogBreath, 8, elapsed);
+      body.scale.x = body.scale.z = frogBreath > 1 ? 1 + (frogBreath - 1) * .45 : 1;
+      if (reduced) {
+        body.rotation.x = body.rotation.z = 0;
+      } else {
+        const pitchTarget = kind === 'frog' && stepping ? -0.26 * Math.cos(pace * .65) * Math.max(0, hopWave)
+          : kind === 'squirrel' && stepping ? -0.14 * Math.cos(pace)
+          : (kind === 'dog' || kind === 'cat') && stepping ? 0.045 * Math.sin(pace * 2)
+          : !stepping && !resting && (kind === 'dog' || kind === 'cat') ? 0.025 * Math.sin(animal.clock * 1.9) : 0;
+        const bankTarget = stepping || kind === 'bird'
+          ? T.MathUtils.clamp(-turn * (kind === 'bird' ? 1.35 : 0.65), -0.26, 0.26) : 0;
+        body.rotation.x = T.MathUtils.damp(body.rotation.x, pitchTarget, 12, elapsed);
+        body.rotation.z = T.MathUtils.damp(body.rotation.z, bankTarget, 10, elapsed);
+      }
+      if (tail) {
+        const friendlyDog = kind === 'dog' && !resting && distance < 3.6;
+        const wagSpeed = friendlyDog ? pace * 1.75 : kind === 'cat' && !sample.moving ? animal.clock * 2.2 : pace + .7;
+        const wagAmp = friendlyDog ? .56 : kind === 'dog' ? .44 : sample.moving ? .24 : .11;
+        tail.rotation.y = reduced ? 0 : Math.sin(wagSpeed) * wagAmp;
+        tail.rotation.x = reduced ? 0 : friendlyDog ? .12 : 0;
+      }
       if (shadow) {
         shadow.visible = !swimming;
         shadow.position.y = ground - root.position.y + .023;
       }
+      // Birds alternate active flapping bursts with smooth thermal glides.
+      const birdGliding = kind === 'bird' && Math.sin(animal.clock * 1.35) < -0.28;
       for (const { mesh, at, sign } of limbs) {
-        if (kind === 'bird') mesh.rotation.z = sign * (stepping ? Math.sin(pace) * .68 : .12);
-        else if (kind === 'turtle') mesh.rotation.y = stepping ? sign * Math.sin(pace) * .34 : 0;
-        else if (kind === 'worm') {
+        if (kind === 'bird') {
+          const wingAngle = !stepping ? .12 : birdGliding ? .19 + .04 * Math.sin(animal.clock * 3.1) : Math.sin(pace) * .70;
+          mesh.rotation.z = sign * wingAngle;
+        } else if (kind === 'turtle') {
+          mesh.rotation.y = stepping ? sign * Math.sin(pace) * .36 : 0;
+          mesh.rotation.z = stepping ? sign * Math.max(0, Math.cos(pace)) * .12 : 0;
+        } else if (kind === 'worm') {
           mesh.position.x = stepping ? Math.sin(pace * .46 - sign * .64) * .023 : 0;
           mesh.position.z = at[2] + (stepping ? Math.sin(pace * .39 - sign * .71) * .016 : 0);
           mesh.position.y = stepping ? Math.abs(Math.sin(pace * .44 - sign * .64)) * .014 : 0;
-        } else mesh.rotation.x = stepping ? sign * Math.sin(pace) * .42 : 0;
+        } else {
+          const phaseOffset = at[2] < 0 ? 0.55 : 0;
+          const swing = Math.sin(pace + phaseOffset) * sign;
+          mesh.rotation.x = stepping ? swing * .46 : 0;
+        }
       }
       result.x = sample.x;
       result.y = root.position.y;

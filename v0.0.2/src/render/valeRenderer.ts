@@ -12,7 +12,6 @@ import { combatHero, enemyStamp, prepareCombatArt } from './valeCombatArt'
 
 type Point = { x: number; z: number }
 type Wave = Point & { born: number; kind: 'nova' | 'slam' | 'cleave' | 'dodge'; direction: number; radius: number }
-const tau = Math.PI * 2
 const travel = (a: Point | undefined, b: Point, t: number): Point =>
   !a || t === 1 || Math.hypot(a.x - b.x, a.z - b.z) > 8 ? b
     : { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }
@@ -151,8 +150,23 @@ export class ValeRenderer {
   private cast(s: Sim, valley: Valley, scene: Scene, alpha: number): SceneCast {
     const feet = travel(this.prevHero, { x: s.px, z: s.pz }, alpha)
     const walking = valley.walk || !!this.prevHero && Math.hypot(s.px - this.prevHero.x, s.pz - this.prevHero.z) > 0.001
-    const hero = combatHero(s, valley, scene.atlas, feet, walking, s.time - this.parryFeedback)
+    const hero = combatHero(s, valley, scene.atlas, feet, walking, s.time - this.parryFeedback, this.reduced.matches)
     const stamps: Stamp[] = []
+    if (s.dodgeT >= 0 && !this.reduced.matches) {
+      const fade = Math.max(0, 1 - s.dodgeT / PLAYER.dodgeTime)
+      for (let i = 2; i >= 1; i--) {
+        stamps.push({
+          ...hero,
+          x: feet.x - s.dodgeDX * i * 0.34,
+          z: feet.z - s.dodgeDZ * i * 0.34,
+          hero: false,
+          tint: '#b8c9ba',
+          alpha: (0.22 - i * 0.06) * fade,
+          reflect: false,
+          wakeId: undefined,
+        })
+      }
+    }
     const telegraphs: Enemy[] = []
     let opponent: Stamp | undefined
     let nearest = 16
@@ -234,8 +248,11 @@ export class ValeRenderer {
       }
       if (this.aim && s.atk === 'idle' && Math.hypot(this.aim.x - feet.x, this.aim.z - feet.z) < 45) {
         const at = groundProject(this.aim)
-        ctx.save(); ctx.strokeStyle = '#f4deb3'; ctx.globalAlpha = 0.7
-        ctx.beginPath(); ctx.ellipse(Math.round(at.x) + ox, Math.round(at.y) + oy, 3, 1.5, 0, 0, tau); ctx.stroke(); ctx.restore()
+        const ax = Math.round(at.x) + ox, ay = Math.round(at.y) + oy
+        ctx.save(); ctx.fillStyle = '#f4deb3'; ctx.globalAlpha = 0.72
+        ctx.fillRect(ax - 3, ay, 2, 1); ctx.fillRect(ax + 2, ay, 2, 1)
+        ctx.fillRect(ax - 1, ay - 1, 3, 1); ctx.fillRect(ax - 1, ay + 1, 3, 1)
+        ctx.restore()
       }
     } }
   }
