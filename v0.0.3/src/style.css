@@ -378,7 +378,7 @@ dialog .text {
   .log {
     left: 8px;
     top: 8px;
-    max-width: calc(100vw - 133px);
+    max-width: calc(100vw - 180px);
   }
   nav {
     top: 8px;

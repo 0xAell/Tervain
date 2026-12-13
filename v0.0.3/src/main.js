@@ -1,4 +1,5 @@
 import './action-colors.css';
+import './cinematics.css';
 import { version } from '../package.json';
 import { actionIcon } from './action-icons.js';
 import { unpackState } from './state.js';
@@ -22,6 +23,10 @@ import { createLivingBubbles } from './living-bubbles.js';
 import { createCombatNumbers } from './combat-feedback.js';
 import { createPickupFeed } from './pickup-feed.js';
 import { computeValeStanding, standingChanges } from './reputation.js';
+import { SixRealmsChronicle } from './six-realms.js';
+import { WorldTransit } from './world-transit.js';
+import { createCinematicDirector } from './cinematics.js';
+import { createWorldAtlas } from './world-atlas.js';
 
 const el = (id) => document.getElementById(id);
 const saveKey = 'tervain:0.3:reed-crossing:1';
@@ -50,6 +55,10 @@ let core,
   livingBubbles,
   combatNumbers,
   pickupFeed,
+  chronicle,
+  transit,
+  cinematics,
+  worldAtlas,
   encounter = null,
   combatStamp,
   playing = false,
@@ -269,6 +278,8 @@ function start(fresh = false) {
   marketPanel.close();
   campaignPanel.close();
   storyReader.close();
+  worldAtlas?.close();
+  cinematics?.skip();
   clearStoryCaption();
   closeDialogue();
   core.Start(fresh ? '' : readSave());
@@ -456,6 +467,8 @@ function openMarket() {
   closeDialogue();
   campaignPanel.close();
   storyReader.close();
+  worldAtlas?.close();
+  cinematics?.skip();
   clearStoryCaption();
   livingBubbles?.clear();
   combatNumbers?.clear();
@@ -612,6 +625,7 @@ function refreshTown(force = false) {
   town = JSON.parse(core.Town());
   view.syncTown(town);
   const nextStanding = computeValeStanding(town, state);
+  chronicle?.syncMainlandStanding(nextStanding);
   if (!force && playing && lastStanding) {
     for (const change of standingChanges(lastStanding, nextStanding)) {
       const sign = change.delta > 0 ? '+' : '';
@@ -710,7 +724,7 @@ function selectTarget(hit) {
   refreshTarget();
 }
 function canInteractNearby() {
-  return playing && !paused && !encounter && !dialoguePanel?.active && !campaignPanel?.active && !storyReader?.active && !marketPanel?.active && !field.opened && !field.placing &&
+  return playing && !paused && !encounter && !dialoguePanel?.active && !campaignPanel?.active && !storyReader?.active && !marketPanel?.active && !worldAtlas?.active && !cinematics?.active && !field.opened && !field.placing &&
     state.work < 0;
 }
 function currentNearbyChoice() {
@@ -852,6 +866,8 @@ function pause() {
   save();
   campaignPanel.close();
   storyReader.close();
+  worldAtlas?.close();
+  cinematics?.skip();
   clearStoryCaption();
   closeDialogue();
   sound.pause();
@@ -881,6 +897,8 @@ el('start').onclick = () => start();
 el('new').onclick = () => el('restart').showModal();
 el('confirm').onclick = () => {
   el('restart').close();
+  chronicle?.reset();
+  if (view && chronicle) view.setRealmAtmosphere(chronicle.currentRealm.atmosphere);
   start(true);
 };
 el('keep').onclick = () => el('restart').close();
@@ -903,6 +921,24 @@ el('to-title').onclick = () => {
 };
 el('sound').onclick = toggleSound;
 if (el('torch-toggle')) el('torch-toggle').onclick = toggleTorch;
+function toggleWorldAtlas() {
+  if (!worldAtlas || cinematics?.active) return;
+  closeDialogue();
+  campaignPanel?.close();
+  marketPanel?.close();
+  field?.close();
+  keys.clear();
+  core?.ReleaseMovement();
+  worldAtlas.toggle();
+  el('atlas-toggle')?.setAttribute('aria-expanded', String(worldAtlas.active));
+}
+if (el('atlas-toggle')) el('atlas-toggle').onclick = toggleWorldAtlas;
+if (el('journal-atlas')) {
+  el('journal-atlas').onclick = () => {
+    resume();
+    toggleWorldAtlas();
+  };
+}
 el('target-action').onclick = interact;
 el('nearby-action').onclick = interactNearby;
 el('target-close').onclick = () => { clearTarget(); el('world').focus(); };
@@ -918,10 +954,34 @@ el('objective').onclick = () => {
 el('pack-toggle').addEventListener('click', () => {
   closeDialogue();
   campaignPanel.close();
+  worldAtlas?.close();
 }, { capture: true });
 addEventListener('keydown', (e) => {
   if (!playing || paused || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.target instanceof HTMLSelectElement && e.target.closest('#enemy-assessment')) return;
+  if (cinematics?.active) {
+    if (e.code === 'Escape' && !e.repeat) {
+      e.preventDefault();
+      cinematics.skip();
+    } else if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) {
+      e.preventDefault();
+      cinematics.advance();
+    } else if (e.code === 'KeyM' && !e.repeat) {
+      e.preventDefault();
+      toggleSound();
+    }
+    return;
+  }
+  if (worldAtlas?.active) {
+    if ((e.code === 'Escape' || e.code === 'KeyN') && !e.repeat) {
+      e.preventDefault();
+      toggleWorldAtlas();
+    } else if (e.code === 'KeyM' && !e.repeat) {
+      e.preventDefault();
+      toggleSound();
+    }
+    return;
+  }
   if (marketPanel?.active) {
     if (e.code === 'Escape') { e.preventDefault(); marketPanel.close(); }
     else if (e.code === 'KeyM' && !e.repeat) toggleSound();
@@ -1011,6 +1071,7 @@ addEventListener('keydown', (e) => {
     },
     KeyI: () => field.toggle('craft'),
     KeyB: () => { if (state.room < 0 && state.heldResident < 0) field.toggle('place'); },
+    KeyN: toggleWorldAtlas,
     KeyG: () => field.toggleGrid(),
     KeyT: toggleTorch,
     KeyR: () => field.turn(),
@@ -1067,7 +1128,7 @@ function pointHover(event, force = false) {
 }
 function canSteerPointer() {
   return !encounter && !dialoguePanel.active && !campaignPanel.active && !storyReader.active &&
-    !marketPanel.active && !field.opened && !field.placing;
+    !marketPanel.active && !worldAtlas?.active && !cinematics?.active && !field.opened && !field.placing;
 }
 function footSurface({ x, z, built, room }) {
   if (room >= 0) return 'wood';
@@ -1268,7 +1329,7 @@ function frame(now) {
     if (dialoguePanel.active) {
       core.TalkTime(dt, dialogueSite);
       dialoguePanel.sync(now);
-    } else if (campaignPanel.active || storyReader.active || marketPanel.active) core.Tick(dt, 0, 0, false);
+    } else if (campaignPanel.active || storyReader.active || marketPanel.active || worldAtlas?.active || cinematics?.active) core.Tick(dt, 0, 0, false);
     else core.Tick(
       dt,
       steering?.[0] ?? x * Math.cos(a) + z * Math.sin(a),
@@ -1329,7 +1390,10 @@ function frame(now) {
         message(text, type);
       }
     }
-    el('world-interaction').hidden = !!encounter || dialoguePanel.active || campaignPanel.active || storyReader.active || marketPanel.active || field.placing;
+    el('world-interaction').hidden = !!encounter || dialoguePanel.active || campaignPanel.active || storyReader.active || marketPanel.active || worldAtlas?.active || cinematics?.active || field.placing;
+    transit?.tick(dt);
+    worldAtlas?.update(now);
+    cinematics?.update(dt);
     updateConversation(now);
     if (storyCaptionUntil && now >= storyCaptionUntil) clearStoryCaption();
     if (hideAt && now > hideAt) {
@@ -1343,7 +1407,7 @@ function frame(now) {
   const objective = trackedObjective(town, trackedJob);
   if (!paused) {
     const visibleState = objective && objective.site !== state.objective ? { ...state, objective: objective.site } : state;
-    const landed = view.frame(visibleState, dt, playing, encounter, life?.hours);
+    const landed = view.frame(visibleState, dt, playing, encounter, life?.hours, transit?.clock ?? view.t);
     if (playing) updateLifeAudio(now);
     if (playing && landed) {
       const dx = view.river.landed.x - state.x,
@@ -1359,7 +1423,7 @@ function frame(now) {
   }
   livingBubbles?.update(now, {
     visible: playing && !paused && state.room < 0 && !encounter && !dialoguePanel.active &&
-      !campaignPanel.active && !storyReader.active && !marketPanel.active && !field.opened,
+      !campaignPanel.active && !storyReader.active && !marketPanel.active && !worldAtlas?.active && !cinematics?.active && !field.opened,
     view,
     positions: (id) => {
       const entry = view.livingCast.people.get(id);
@@ -1379,7 +1443,7 @@ function frame(now) {
   }
   guidance.update(state, {
     enabled: playing && state.room < 0,
-    busy: !!encounter || paused || dialoguePanel.active || campaignPanel.active || storyReader.active || marketPanel.active || field.opened || field.placing,
+    busy: !!encounter || paused || dialoguePanel.active || campaignPanel.active || storyReader.active || marketPanel.active || worldAtlas?.active || cinematics?.active || field.opened || field.placing,
     objective: objective?.site >= 0 ? { site: objective.site, label: objective.title } : null,
     landmarks: town?.sites,
     hours: life?.hours,
@@ -1478,6 +1542,46 @@ async function open() {
       if (!paused) el('world').focus({ preventScroll: true });
     },
   });
+  chronicle = new SixRealmsChronicle();
+  transit = new WorldTransit();
+  view.setRealmAtmosphere(chronicle.currentRealm.atmosphere);
+  cinematics = createCinematicDirector(el('hud'), {
+    onCue(kind) { sound.cue(kind); },
+    onComplete(script) {
+      if (script?.id) chronicle.markCinematicSeen(script.id);
+      if (!paused) el('world').focus({ preventScroll: true });
+    },
+  });
+  worldAtlas = createWorldAtlas(el('hud'), {
+    chronicle,
+    transit,
+    onBoardVessel({ vessel, fromRealmId, toRealmId, kind }) {
+      el('atlas-toggle')?.setAttribute('aria-expanded', 'false');
+      const arrived = chronicle.arriveAtRealm(toRealmId, vessel.id);
+      if (arrived?.realm) {
+        view.setRealmAtmosphere(arrived.realm.atmosphere);
+        showStandingToast(`Arrived at ${arrived.realm.name} aboard ${vessel.name}`, true);
+      }
+      cinematics.play(kind === 'airship' ? 'voyage-airship' : 'voyage-ship', {
+        vesselName: vessel.name,
+        fromRealmId,
+        toRealmId,
+      });
+    },
+    onPlayCinematic(id, context) {
+      el('atlas-toggle')?.setAttribute('aria-expanded', 'false');
+      cinematics.play(id, context);
+    },
+    onQuestResolved(result) {
+      if (result?.quest) {
+        showStandingToast(`${result.quest.title} · Completed`, true);
+      }
+    },
+    onClose() {
+      el('atlas-toggle')?.setAttribute('aria-expanded', 'false');
+      if (!paused) el('world').focus({ preventScroll: true });
+    },
+  });
   refreshWorld(true);
   refreshTown(true);
   showTitle();
@@ -1503,6 +1607,30 @@ async function open() {
       get nightBlend() { return view.water.material.uniforms.dusk.value; },
       get torch() { return view.torch.state; },
       get standing() { return computeValeStanding(town, state); },
+      get sixRealms() {
+        return {
+          snapshot: () => chronicle.snapshot(),
+          vessels: () => transit.vessels(),
+          scheduleForRealm: (id) => transit.scheduleForRealm(id),
+          openAtlas: (tab, realmId) => {
+            worldAtlas.open(tab, realmId);
+            el('atlas-toggle')?.setAttribute('aria-expanded', 'true');
+          },
+          closeAtlas: () => worldAtlas.close(),
+          waitForArrival: (realmId, routeId) => transit.waitForArrival(realmId ?? chronicle.currentRealm.id, routeId),
+          board: (routeId) => {
+            const res = transit.board(routeId, chronicle.currentRealm.id);
+            if (res.ok) {
+              chronicle.arriveAtRealm(res.toRealmId, res.vessel.id);
+              view.setRealmAtmosphere(chronicle.currentRealm.atmosphere);
+            }
+            return res;
+          },
+          playCinematic: (id, ctx) => cinematics.play(id, ctx),
+          skipCinematic: () => cinematics.skip(),
+          resolveQuest: (questId, choiceId) => chronicle.resolveQuest(questId, choiceId),
+        };
+      },
       get town() { return town; },
       get nearby() { return nearby?.key ?? null; },
       get guide() { return trackedObjective(town, trackedJob); },

@@ -162,6 +162,9 @@ function createSkyDome(scene) {
     horizon: { value: new T.Color(environment.mist) },
     zenith: { value: new T.Color(environment.sky) },
     sunTint: { value: new T.Color(environment.sun) },
+    cloudTint: { value: new T.Color('#f7f5f0') },
+    cloudDensity: { value: 0.36 },
+    scatterStrength: { value: 0.24 },
     sunDir: { value: new T.Vector3(-27, 48, 19).normalize() },
     night: { value: 0 },
     time: { value: 0 },
@@ -179,8 +182,8 @@ function createSkyDome(scene) {
       }
     `,
     fragmentShader: `
-      uniform vec3 horizon, zenith, sunTint, sunDir;
-      uniform float night, time;
+      uniform vec3 horizon, zenith, sunTint, cloudTint, sunDir;
+      uniform float night, time, cloudDensity, scatterStrength;
       varying vec3 vDir;
       float skyHash(vec2 p) {
         vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -202,9 +205,9 @@ function createSkyDome(scene) {
         vec3 sky = mix(horizon, zenith, pow(h, 0.72));
         vec3 sDir = normalize(sunDir);
         float sunDot = max(dot(d, sDir), 0.0);
-        // Anisotropic Mie horizon scatter observed in Gothic 3 golden-hour ridges (burst B04).
-        float horizonBand = exp(-abs(d.y) * 5.2) * pow(sunDot, 3.4) * (0.24 - 0.14 * night);
-        float halo = pow(sunDot, 10.0) * (0.28 - 0.16 * night);
+        // Anisotropic Mie horizon scatter calibrated to Gothic 3 (B04) & Witcher 3 Remastered (C11) golden ridges.
+        float horizonBand = exp(-abs(d.y) * 5.0) * pow(sunDot, 3.2) * (scatterStrength - 0.14 * night);
+        float halo = pow(sunDot, 9.5) * (0.28 - 0.16 * night);
         float disc = smoothstep(0.9965, 0.9985, sunDot) * (0.55 - 0.25 * night);
         sky += sunTint * (horizonBand + halo + disc);
         // Drifting two-octave high-altitude cloud veils with sunward silver-gold rim lighting.
@@ -213,9 +216,9 @@ function createSkyDome(scene) {
           float n1 = skyNoise(uv * 2.1);
           float n2 = skyNoise(uv * 4.7 + vec2(3.1, -1.7) + time * 0.003);
           float cloud = smoothstep(0.49, 0.84, n1 * 0.67 + n2 * 0.33) * smoothstep(0.03, 0.24, d.y);
-          vec3 cloudBase = mix(mix(horizon, vec3(0.97, 0.96, 0.94), 0.58), vec3(0.20, 0.27, 0.37), night * 0.82);
-          vec3 cloudRim = sunTint * (0.18 + 0.28 * pow(sunDot, 4.0)) * (1.0 - 0.55 * night);
-          sky = mix(sky, cloudBase + cloudRim, cloud * (0.36 - 0.14 * night));
+          vec3 cloudBase = mix(mix(horizon, cloudTint, 0.62), vec3(0.20, 0.27, 0.37), night * 0.82);
+          vec3 cloudRim = sunTint * (0.20 + 0.32 * pow(sunDot, 3.8)) * (1.0 - 0.55 * night);
+          sky = mix(sky, cloudBase + cloudRim, cloud * max(0.08, cloudDensity - 0.14 * night));
         }
         if (night > 0.2 && d.y > 0.08) {
           vec2 cell = floor(d.xz / (d.y + 0.35) * 42.0);
@@ -256,9 +259,54 @@ export function daylight(scene, renderer) {
   const duskGround = new T.Color('#2c353d'), duskSun = new T.Color('#89acd8'), duskRim = new T.Color('#7ca2ce');
   const dayPos = new T.Vector3(-27, 48, 19), dawnPos = new T.Vector3(24, 30, 24);
   const goldPos = new T.Vector3(-39, 21, 18), nightPos = new T.Vector3(-22, 34, -18);
+  const realmProfile = {
+    blend: 0,
+    sky: daySky.clone(),
+    mist: dayMist.clone(),
+    fill: dayFill.clone(),
+    ground: dayGround.clone(),
+    sun: daySun.clone(),
+    rim: dayRim.clone(),
+    cloudTint: new T.Color('#f7f5f0'),
+    cloudDensity: 0.36,
+    scatter: 0.24,
+  };
+  const applyRealmTint = (nightWeight = 0) => {
+    const b = realmProfile.blend * (1 - nightWeight * 0.45);
+    if (b > 0.001) {
+      scene.background.lerp(realmProfile.sky, b);
+      scene.fog.color.lerp(realmProfile.mist, b);
+      fill.color.lerp(realmProfile.fill, b);
+      fill.groundColor.lerp(realmProfile.ground, b);
+      sun.color.lerp(realmProfile.sun, b);
+      rim.color.lerp(realmProfile.rim, b);
+    }
+    skyDome.uniforms.cloudTint.value.copy(realmProfile.cloudTint);
+    skyDome.uniforms.cloudDensity.value = realmProfile.cloudDensity;
+    skyDome.uniforms.scatterStrength.value = realmProfile.scatter;
+  };
   return {
     sun,
     skyDome: skyDome.mesh,
+    setRealmAtmosphere(profile) {
+      if (!profile) {
+        realmProfile.blend = 0;
+        realmProfile.cloudTint.set('#f7f5f0');
+        realmProfile.cloudDensity = 0.36;
+        realmProfile.scatter = 0.24;
+        return;
+      }
+      realmProfile.blend = T.MathUtils.clamp(Number(profile.blend) || 0, 0, 1);
+      if (profile.sky) realmProfile.sky.set(profile.sky);
+      if (profile.mist) realmProfile.mist.set(profile.mist);
+      if (profile.fill) realmProfile.fill.set(profile.fill);
+      if (profile.ground) realmProfile.ground.set(profile.ground);
+      if (profile.sun) realmProfile.sun.set(profile.sun);
+      if (profile.rim) realmProfile.rim.set(profile.rim);
+      if (profile.cloudTint) realmProfile.cloudTint.set(profile.cloudTint);
+      if (Number.isFinite(profile.cloudDensity)) realmProfile.cloudDensity = profile.cloudDensity;
+      if (Number.isFinite(profile.scatter)) realmProfile.scatter = profile.scatter;
+    },
     setTime(seconds) {
       skyDome.uniforms.time.value = seconds;
     },
@@ -269,6 +317,7 @@ export function daylight(scene, renderer) {
       fill.groundColor.lerpColors(dayGround, duskGround, amount);
       sun.color.lerpColors(daySun, duskSun, amount);
       rim.color.lerpColors(dayRim, duskRim, amount);
+      applyRealmTint(amount);
       sun.position.lerpVectors(dayPos, nightPos, amount);
       fill.intensity = T.MathUtils.lerp(1.48, 0.95, amount);
       sun.intensity = T.MathUtils.lerp(1.98, 0.23, amount);
@@ -294,6 +343,7 @@ export function daylight(scene, renderer) {
       fill.groundColor.copy(dayGround).lerp(dawnGround, dawn).lerp(goldGround, golden).lerp(duskGround, night);
       sun.color.copy(daySun).lerp(dawnSun, dawn).lerp(goldSun, golden).lerp(duskSun, night);
       rim.color.copy(dayRim).lerp(dawnRim, dawn).lerp(goldRim, golden).lerp(duskRim, night);
+      applyRealmTint(night);
 
       sun.position.copy(dayPos).lerp(dawnPos, dawn * 0.85).lerp(goldPos, golden * 0.9).lerp(nightPos, night * 0.75);
       fill.intensity = T.MathUtils.lerp(T.MathUtils.lerp(1.48, 1.32, warm), 0.92, night);

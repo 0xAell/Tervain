@@ -1,0 +1,842 @@
+/**
+ * Interactive Six-Continent World Atlas & Gothic 3 Systems Chronicle for Tervain 0.0.3.
+ * Renders all six sculpted continents, bathymetry sea chart, brass sea-galleon lanes,
+ * cerulean sky-barge corridors, live continuously moving vessels (WoW-style schedules),
+ * Gothic 3 0–100% faction standing bars, unified quest ledger, and letterbox cinematic gallery.
+ */
+
+import './world-atlas.css';
+import { REALMS, REALM_BY_ID, SIX_REALMS_QUESTS } from './six-realms.js';
+import { TRANSIT_ROUTES, routeLegControlPoint } from './world-transit.js';
+import { CINEMATIC_CATALOG } from './cinematics.js';
+
+function drawContinent(ctx, w, h, realm, selected, current) {
+  const pts = realm.polygon.map(([u, v]) => [u * w, v * h]);
+  ctx.save();
+
+  // Coastal bathymetry halo (Witcher 3 / Risen 3 sea chart craft)
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = current ? 14 : 10;
+  ctx.strokeStyle = current ? 'rgba(232, 198, 120, 0.34)' : 'rgba(130, 178, 180, 0.22)';
+  ctx.stroke();
+
+  // Landmass fill
+  const cx = realm.atlasPos.u * w;
+  const cy = realm.atlasPos.v * h;
+  const grad = ctx.createRadialGradient(cx, cy - 8, 6, cx, cy, w * 0.14);
+  grad.addColorStop(0, realm.palette.land);
+  grad.addColorStop(1, realm.palette.ridge);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Coastline ink stroke
+  ctx.lineWidth = selected ? 2.4 : 1.4;
+  ctx.strokeStyle = selected ? '#f5d78c' : realm.palette.coast;
+  ctx.stroke();
+
+  // Satellite islets (Pale Archipelagos & Rift Isles)
+  if (realm.islets) {
+    for (const [iu, iv, ir] of realm.islets) {
+      ctx.beginPath();
+      ctx.arc(iu * w, iv * h, ir * Math.min(w, h), 0, Math.PI * 2);
+      ctx.fillStyle = realm.palette.land;
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = realm.palette.coast;
+      ctx.stroke();
+    }
+  }
+
+  // Sculpted mountain ridge chevrons
+  ctx.strokeStyle = 'rgba(24, 24, 22, 0.45)';
+  ctx.lineWidth = 1.4;
+  for (const [pu, pv] of realm.peaks ?? []) {
+    const px = pu * w;
+    const py = pv * h;
+    ctx.beginPath();
+    ctx.moveTo(px - 7, py + 4);
+    ctx.lineTo(px, py - 5);
+    ctx.lineTo(px + 7, py + 4);
+    ctx.stroke();
+  }
+
+  // Landmark emblem (Dome arc, Volcano ember, Rift halo, Harbor star)
+  if (realm.landmark === 'dome') {
+    ctx.strokeStyle = 'rgba(135, 196, 245, 0.7)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 18, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.stroke();
+  } else if (realm.landmark === 'volcano') {
+    ctx.fillStyle = 'rgba(255, 134, 62, 0.72)';
+    ctx.beginPath();
+    ctx.arc(cx, cy - 4, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (realm.landmark === 'rift') {
+    ctx.strokeStyle = 'rgba(196, 152, 255, 0.72)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Port & current-location beacon
+  ctx.beginPath();
+  ctx.arc(cx, cy, current ? 5.8 : 4.2, 0, Math.PI * 2);
+  ctx.fillStyle = current ? '#ffe28f' : realm.palette.accent;
+  ctx.fill();
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = '#141e20';
+  ctx.stroke();
+
+  // Label plate
+  ctx.textAlign = 'center';
+  ctx.font = '600 10px system-ui, sans-serif';
+  ctx.fillStyle = '#e7cf96';
+  ctx.fillText(realm.act.toUpperCase(), cx, cy - 16);
+  ctx.font = '600 12.5px Georgia, serif';
+  ctx.fillStyle = selected || current ? '#fff6de' : '#e4dac2';
+  ctx.fillText(realm.name.replace('The Mainland · ', ''), cx, cy + 20);
+  if (current) {
+    ctx.font = '600 9.5px system-ui, sans-serif';
+    ctx.fillStyle = '#a2f0cf';
+    ctx.fillText('YOU ARE HERE', cx, cy + 32);
+  }
+  ctx.restore();
+}
+
+function drawTransitLanes(ctx, w, h, hoveredVesselId) {
+  ctx.save();
+  for (const route of TRANSIT_ROUTES) {
+    const highlighted = hoveredVesselId === route.id;
+    ctx.strokeStyle = route.kind === 'airship'
+      ? (highlighted ? 'rgba(155, 226, 255, 0.92)' : 'rgba(147, 212, 240, 0.42)')
+      : (highlighted ? 'rgba(246, 212, 130, 0.92)' : 'rgba(230, 194, 120, 0.42)');
+    ctx.lineWidth = highlighted ? 2.4 : 1.35;
+    ctx.setLineDash(route.kind === 'airship' ? [6, 5] : []);
+    for (let i = 0; i < route.stops.length; i++) {
+      const from = route.stops[i];
+      const to = route.stops[(i + 1) % route.stops.length];
+      const { a, b, cp } = routeLegControlPoint(from, to, route.curveBend);
+      ctx.beginPath();
+      ctx.moveTo(a.u * w, a.v * h);
+      ctx.quadraticCurveTo(cp.u * w, cp.v * h, b.u * w, b.v * h);
+      ctx.stroke();
+    }
+  }
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function drawVesselIcon(ctx, w, h, vessel, boardable, pulse) {
+  const x = vessel.u * w;
+  const y = vessel.v * h;
+  ctx.save();
+  ctx.translate(x, y);
+
+  if (boardable) {
+    ctx.beginPath();
+    ctx.arc(0, 0, 11 + pulse * 4, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(150, 245, 200, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  ctx.rotate(vessel.heading);
+  if (vessel.kind === 'airship') {
+    // Wind Sky-Barge top-down dirigible silhouette
+    ctx.fillStyle = '#f2ead4';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 10, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = vessel.color;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    // Tail fins
+    ctx.fillStyle = vessel.color;
+    ctx.beginPath();
+    ctx.moveTo(-8, 0);
+    ctx.lineTo(-13, -5);
+    ctx.lineTo(-13, 5);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    // Sea-Galleon hull + white cross-sail
+    ctx.fillStyle = '#47301e';
+    ctx.beginPath();
+    ctx.moveTo(10, 0);
+    ctx.lineTo(3, 4.5);
+    ctx.lineTo(-9, 3.8);
+    ctx.lineTo(-9, -3.8);
+    ctx.lineTo(3, -4.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = vessel.color;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    // Square sail perpendicular to keel
+    ctx.fillStyle = '#fff5dc';
+    ctx.fillRect(-1.5, -7, 3.5, 14);
+  }
+  ctx.restore();
+
+  // Small crisp tag below vessel
+  ctx.save();
+  ctx.font = '600 9.5px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = boardable ? '#b4ffdc' : vessel.color;
+  ctx.fillText(vessel.name, x, y + 16);
+  ctx.restore();
+}
+
+function drawCompassRose(ctx, w, h) {
+  const cx = w - 46;
+  const cy = h - 46;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = 'rgba(230, 198, 128, 0.5)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 22, 0, Math.PI * 2);
+  ctx.stroke();
+  for (let i = 0; i < 4; i++) {
+    ctx.rotate(Math.PI / 2);
+    ctx.beginPath();
+    ctx.moveTo(0, -24);
+    ctx.lineTo(4, -5);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(-4, -5);
+    ctx.closePath();
+    ctx.fillStyle = i === 0 ? '#e6c278' : 'rgba(230, 198, 128, 0.35)';
+    ctx.fill();
+  }
+  ctx.font = '700 9px system-ui, sans-serif';
+  ctx.fillStyle = '#f5dc99';
+  ctx.textAlign = 'center';
+  ctx.fillText('N', 0, -27);
+  ctx.restore();
+}
+
+export function createWorldAtlas(root, {
+  chronicle,
+  transit,
+  onBoardVessel,
+  onPlayCinematic,
+  onQuestResolved,
+  onClose,
+}) {
+  const modal = document.createElement('section');
+  modal.id = 'world-atlas';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', 'Six-Realms World Atlas and Transit Schedule');
+  modal.hidden = true;
+
+  modal.innerHTML = `
+    <div class="atlas-shell">
+      <header class="atlas-header">
+        <div class="atlas-brand">
+          <span class="atlas-eyebrow">The Known Sea · Six Realms Chronicle</span>
+          <h2>World Atlas &amp; Live Fleet</h2>
+        </div>
+        <div class="atlas-header-meta">
+          <span class="atlas-location-pill"></span>
+          <button type="button" class="atlas-close" aria-label="Close world atlas">Close <kbd>Esc</kbd></button>
+        </div>
+      </header>
+      <div class="atlas-body">
+        <div class="atlas-map-pane">
+          <canvas class="atlas-canvas" aria-label="Interactive six-continent map with live ships and sky-barges"></canvas>
+          <div class="atlas-legend">
+            <span><i class="legend-sea"></i> Sea-Galleon Lanes</span>
+            <span><i class="legend-air"></i> Sky-Barge Corridors</span>
+            <span><i class="legend-board"></i> Boarding Now</span>
+          </div>
+          <div class="atlas-tooltip" hidden></div>
+        </div>
+        <aside class="atlas-drawer">
+          <div class="atlas-tabs" role="tablist">
+            <button type="button" role="tab" data-tab="continent" aria-selected="true">Continent</button>
+            <button type="button" role="tab" data-tab="transit" aria-selected="false">Ships &amp; Airships</button>
+            <button type="button" role="tab" data-tab="quests" aria-selected="false">Quests</button>
+            <button type="button" role="tab" data-tab="cinematics" aria-selected="false">Cinematics</button>
+          </div>
+          <div class="atlas-notice" role="status" aria-live="polite" hidden></div>
+          <div class="atlas-panel"></div>
+        </aside>
+      </div>
+    </div>
+  `;
+  root.append(modal);
+
+  const canvas = modal.querySelector('.atlas-canvas');
+  const ctx = canvas.getContext('2d');
+  const locPill = modal.querySelector('.atlas-location-pill');
+  const closeBtn = modal.querySelector('.atlas-close');
+  const tooltipEl = modal.querySelector('.atlas-tooltip');
+  const noticeEl = modal.querySelector('.atlas-notice');
+  const panelEl = modal.querySelector('.atlas-panel');
+  const tabBtns = Array.from(modal.querySelectorAll('.atlas-tabs button'));
+  const reducedQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+
+  let open = false;
+  let activeTab = 'continent';
+  let selectedRealmId = chronicle.currentRealm.id;
+  let questFilter = 'all';
+  let hoveredVesselId = null;
+  let noticeTimer = 0;
+  let lastListRefresh = 0;
+
+  function showNotice(text) {
+    noticeEl.textContent = text;
+    noticeEl.hidden = !text;
+    clearTimeout(noticeTimer);
+    if (text) {
+      noticeTimer = setTimeout(() => {
+        noticeEl.hidden = true;
+      }, 4200);
+    }
+  }
+
+  function setTab(next) {
+    activeTab = next;
+    for (const btn of tabBtns) {
+      btn.setAttribute('aria-selected', String(btn.dataset.tab === activeTab));
+    }
+    renderDrawer();
+  }
+
+  for (const btn of tabBtns) {
+    btn.addEventListener('click', () => setTab(btn.dataset.tab));
+  }
+
+  function close() {
+    if (!open) return;
+    open = false;
+    modal.hidden = true;
+    onClose?.();
+  }
+  closeBtn.addEventListener('click', close);
+
+  function attemptBoard(routeId) {
+    const snap = chronicle.snapshot();
+    const res = transit.board(routeId, snap.currentRealmId);
+    if (!res.ok) {
+      showNotice(res.reason);
+      return;
+    }
+    close();
+    onBoardVessel?.(res);
+  }
+
+  function waitAtPort(realmId, routeId = null) {
+    const waited = transit.waitForArrival(realmId, routeId);
+    if (waited > 0) {
+      const realm = REALM_BY_ID.get(realmId);
+      showNotice(`Waited ${Math.ceil(waited)}s on the pier at ${realm?.name ?? realmId} — boarding ramp is open!`);
+    } else {
+      showNotice('A vessel is already docked and boarding right now.');
+    }
+    renderDrawer();
+    drawMap();
+  }
+
+  function renderContinentTab(snap) {
+    const realm = REALM_BY_ID.get(selectedRealmId) ?? snap.currentRealm;
+    const standing = snap.continentStandings[realm.id];
+    const isHere = snap.currentRealmId === realm.id;
+    const schedule = transit.scheduleForRealm(realm.id);
+    const localQuests = SIX_REALMS_QUESTS.filter(
+      (q) => q.realm === realm.id || q.toRealm === realm.id,
+    );
+
+    const frag = document.createDocumentFragment();
+
+    // Continent header card
+    const hero = document.createElement('div');
+    hero.className = 'atlas-card atlas-realm-card';
+    hero.innerHTML = `
+      <div class="atlas-realm-head">
+        <div>
+          <span class="atlas-act-tag">${realm.act} · ${isHere ? 'Current Shore' : 'Distant Shore'}</span>
+          <h3>${realm.name}</h3>
+          <p class="atlas-subtitle">${realm.subtitle} — ${realm.climate}</p>
+        </div>
+        <div class="atlas-score-ring">
+          <strong>${standing.score}%</strong>
+          <span>${standing.tier}</span>
+        </div>
+      </div>
+      <p class="atlas-summary">${realm.summary}</p>
+      <div class="atlas-realm-actions">
+        <button type="button" class="atlas-btn-secondary" data-watch-realm="${realm.id}">Watch Arrival Cinematic</button>
+      </div>
+    `;
+    hero.querySelector('[data-watch-realm]')?.addEventListener('click', () => {
+      close();
+      onPlayCinematic?.(`arrival-${realm.id}`, { toRealmId: realm.id });
+    });
+    frag.append(hero);
+
+    // Gothic 3 Faction Standing Ledger (3 factions per continent)
+    const facBlock = document.createElement('div');
+    facBlock.className = 'atlas-card';
+    const facHead = document.createElement('h4');
+    facHead.textContent = 'Faction Standing (0–100%)';
+    facBlock.append(facHead);
+    const facList = document.createElement('ul');
+    facList.className = 'atlas-standing-list';
+    for (const f of standing.factions) {
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <div class="atlas-standing-row">
+          <strong>${f.name}</strong>
+          <span>${f.score}% · ${f.tier}</span>
+        </div>
+        <small>${f.role}</small>
+        <div class="atlas-meter"><span style="width:${f.score}%"></span></div>
+      `;
+      facList.append(li);
+    }
+    facBlock.append(facList);
+    frag.append(facBlock);
+
+    // Live Harbor & Sky-Tower Departures for this continent
+    const portBlock = document.createElement('div');
+    portBlock.className = 'atlas-card';
+    const portHead = document.createElement('div');
+    portHead.className = 'atlas-card-head';
+    portHead.innerHTML = `<h4>${realm.portName} &amp; ${realm.skyPortName}</h4>`;
+    if (isHere) {
+      const waitBtn = document.createElement('button');
+      waitBtn.type = 'button';
+      waitBtn.className = 'atlas-btn-ghost';
+      waitBtn.textContent = 'Wait for Next Arrival';
+      waitBtn.addEventListener('click', () => waitAtPort(realm.id));
+      portHead.append(waitBtn);
+    }
+    portBlock.append(portHead);
+
+    const portList = document.createElement('ul');
+    portList.className = 'atlas-transit-list';
+    for (const v of schedule) {
+      const li = document.createElement('li');
+      li.dataset.boardable = String(isHere && v.canBoardNow);
+      li.innerHTML = `
+        <div class="atlas-vessel-meta">
+          <span class="atlas-vessel-badge" data-kind="${v.kind}">${v.kind === 'airship' ? 'Sky-Barge' : 'Sea-Galleon'}</span>
+          <strong>${v.name}</strong>
+          <small>Next stop: ${v.destinationName}</small>
+          <span class="atlas-vessel-eta">${v.canBoardNow ? `Boarding now · Departs in ${Math.ceil(v.secondsUntilDeparture)}s` : `Arrives in ${Math.ceil(v.waitSeconds)}s`}</span>
+        </div>
+      `;
+      if (isHere) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = v.canBoardNow ? 'atlas-btn-primary' : 'atlas-btn-secondary';
+        btn.textContent = v.canBoardNow ? `Board → ${v.destinationName.replace('The Mainland · ', '')}` : 'Wait & Board';
+        btn.addEventListener('click', () => {
+          if (v.canBoardNow) {
+            attemptBoard(v.id);
+          } else {
+            waitAtPort(realm.id, v.id);
+          }
+        });
+        li.append(btn);
+      }
+      portList.append(li);
+    }
+    portBlock.append(portList);
+    frag.append(portBlock);
+
+    // Local & Bridging Quests for this continent
+    const qBlock = document.createElement('div');
+    qBlock.className = 'atlas-card';
+    const qHead = document.createElement('h4');
+    qHead.textContent = `Chronicle Quests (${localQuests.length})`;
+    qBlock.append(qHead);
+    qBlock.append(buildQuestList(localQuests, snap));
+    frag.append(qBlock);
+
+    panelEl.replaceChildren(frag);
+  }
+
+  function renderTransitTab(snap) {
+    const frag = document.createDocumentFragment();
+    const intro = document.createElement('div');
+    intro.className = 'atlas-card';
+    intro.innerHTML = `
+      <div class="atlas-card-head">
+        <h4>Live Six-Continent Fleet Schedule</h4>
+        <button type="button" class="atlas-btn-ghost" data-wait-here>Wait at ${snap.currentRealm.portName}</button>
+      </div>
+      <p class="atlas-summary">All 3 Sea-Galleons and 2 Sky-Barges sail and fly continuously on a live world clock. Board any vessel docked at <strong>${snap.currentRealm.name}</strong> to cross to the next continent.</p>
+    `;
+    intro.querySelector('[data-wait-here]')?.addEventListener('click', () => waitAtPort(snap.currentRealmId));
+    frag.append(intro);
+
+    const list = document.createElement('ul');
+    list.className = 'atlas-transit-list atlas-transit-full';
+    for (const v of transit.vessels()) {
+      const boardable = v.docked && v.atRealm === snap.currentRealmId;
+      const servesCurrent = TRANSIT_ROUTES.find((r) => r.id === v.id)?.stops.includes(snap.currentRealmId);
+      const li = document.createElement('li');
+      li.dataset.boardable = String(boardable);
+      li.addEventListener('pointerenter', () => { hoveredVesselId = v.id; });
+      li.addEventListener('pointerleave', () => { hoveredVesselId = null; });
+      const route = TRANSIT_ROUTES.find((r) => r.id === v.id);
+      const loopNames = route.stops.map((id) => REALM_BY_ID.get(id)?.name.replace('The Mainland · ', '')).join(' → ');
+      li.innerHTML = `
+        <div class="atlas-vessel-meta">
+          <span class="atlas-vessel-badge" data-kind="${v.kind}">${v.className}</span>
+          <strong>${v.name}</strong>
+          <small>Loop: ${loopNames}</small>
+          <span class="atlas-vessel-eta">${v.statusText}</span>
+        </div>
+      `;
+      const action = document.createElement('button');
+      action.type = 'button';
+      if (boardable) {
+        action.className = 'atlas-btn-primary';
+        action.textContent = `Board → ${REALM_BY_ID.get(v.nextRealm)?.name.replace('The Mainland · ', '')}`;
+        action.addEventListener('click', () => attemptBoard(v.id));
+      } else if (servesCurrent) {
+        action.className = 'atlas-btn-secondary';
+        action.textContent = 'Wait at Pier';
+        action.addEventListener('click', () => waitAtPort(snap.currentRealmId, v.id));
+      } else {
+        action.className = 'atlas-btn-ghost';
+        action.textContent = 'Inspect Port';
+        action.addEventListener('click', () => {
+          selectedRealmId = v.atRealm ?? v.toRealm;
+          setTab('continent');
+        });
+      }
+      li.append(action);
+      list.append(li);
+    }
+    frag.append(list);
+    panelEl.replaceChildren(frag);
+  }
+
+  function buildQuestList(quests, snap) {
+    const ul = document.createElement('ul');
+    ul.className = 'atlas-quest-list';
+    for (const q of quests) {
+      const status = snap.quests[q.id] ?? 'available';
+      const canFinish = chronicle.canCompleteQuest(q.id);
+      const li = document.createElement('li');
+      li.dataset.status = status;
+      li.dataset.kind = q.kind;
+      const fromName = REALM_BY_ID.get(q.realm)?.name.replace('The Mainland · ', '');
+      const toName = q.toRealm ? REALM_BY_ID.get(q.toRealm)?.name.replace('The Mainland · ', '') : null;
+      const tag = q.kind === 'bridging'
+        ? (q.chapter ?? `${fromName} → ${toName}`)
+        : `${fromName} · Regional Arc`;
+      li.innerHTML = `
+        <div class="atlas-quest-head">
+          <span class="atlas-quest-tag" data-kind="${q.kind}">${tag}</span>
+          <span class="atlas-quest-status">${status}</span>
+        </div>
+        <strong>${q.title}</strong>
+        <small class="atlas-quest-giver">${q.giver}${q.vesselHint ? ` · ${q.vesselHint}` : ''}</small>
+        <p>${q.summary}</p>
+      `;
+
+      const controls = document.createElement('div');
+      controls.className = 'atlas-quest-actions';
+      if (status === 'completed') {
+        const chosen = q.choices.find((c) => c.id === snap.choices[q.id]);
+        const doneNote = document.createElement('span');
+        doneNote.className = 'atlas-quest-done';
+        doneNote.textContent = chosen ? `Resolved: ${chosen.label}` : 'Completed';
+        controls.append(doneNote);
+      } else {
+        if (status === 'available') {
+          const acceptBtn = document.createElement('button');
+          acceptBtn.type = 'button';
+          acceptBtn.className = 'atlas-btn-secondary';
+          acceptBtn.textContent = 'Accept & Track';
+          acceptBtn.addEventListener('click', () => {
+            chronicle.acceptQuest(q.id);
+            showNotice(`Tracking "${q.title}".`);
+            renderDrawer();
+          });
+          controls.append(acceptBtn);
+        }
+        if (canFinish.ok) {
+          for (const choice of q.choices) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'atlas-btn-primary';
+            btn.title = choice.reward;
+            btn.textContent = choice.label;
+            btn.addEventListener('click', () => {
+              const result = chronicle.resolveQuest(q.id, choice.id);
+              if (result.ok) {
+                showNotice(`${q.title} resolved (${choice.reward}).`);
+                onQuestResolved?.(result);
+                if (result.cinematic) {
+                  close();
+                  onPlayCinematic?.(result.cinematic, { toRealmId: q.toRealm ?? q.realm });
+                } else {
+                  renderDrawer();
+                }
+              }
+            });
+            controls.append(btn);
+          }
+        } else {
+          const hint = document.createElement('small');
+          hint.className = 'atlas-quest-lock';
+          hint.textContent = canFinish.reason;
+          controls.append(hint);
+        }
+      }
+      li.append(controls);
+      ul.append(li);
+    }
+    return ul;
+  }
+
+  function renderQuestsTab(snap) {
+    const frag = document.createDocumentFragment();
+    const filterBar = document.createElement('div');
+    filterBar.className = 'atlas-filters';
+    const filters = [
+      ['all', `All (${SIX_REALMS_QUESTS.length})`],
+      ['bridging', 'Bridging (6)'],
+      ['active', 'Active'],
+      ['completed', `Done (${snap.completedQuests})`],
+    ];
+    for (const [id, label] of filters) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.setAttribute('aria-pressed', String(questFilter === id));
+      b.addEventListener('click', () => {
+        questFilter = id;
+        renderDrawer();
+      });
+      filterBar.append(b);
+    }
+    frag.append(filterBar);
+
+    const filtered = SIX_REALMS_QUESTS.filter((q) => {
+      const st = snap.quests[q.id];
+      if (questFilter === 'bridging') return q.kind === 'bridging';
+      if (questFilter === 'active') return st === 'active';
+      if (questFilter === 'completed') return st === 'completed';
+      return true;
+    });
+    const card = document.createElement('div');
+    card.className = 'atlas-card';
+    card.append(buildQuestList(filtered, snap));
+    frag.append(card);
+    panelEl.replaceChildren(frag);
+  }
+
+  function renderCinematicsTab(snap) {
+    const frag = document.createDocumentFragment();
+    const card = document.createElement('div');
+    card.className = 'atlas-card';
+    card.innerHTML = `
+      <h4>Six-Realms Widescreen Cinematics</h4>
+      <p class="atlas-summary">Replay the overarching story prologue, continent arrival chapters, and sea/sky crossing sequences.</p>
+    `;
+    const list = document.createElement('ul');
+    list.className = 'atlas-cinematic-list';
+    for (const item of CINEMATIC_CATALOG) {
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <div>
+          <span class="atlas-quest-tag">${item.category}</span>
+          <strong>${item.title}</strong>
+        </div>
+      `;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'atlas-btn-secondary';
+      btn.textContent = 'Play';
+      btn.addEventListener('click', () => {
+        close();
+        onPlayCinematic?.(item.id, {
+          fromRealmId: snap.currentRealmId,
+          toRealmId: selectedRealmId,
+        });
+      });
+      li.append(btn);
+      list.append(li);
+    }
+    card.append(list);
+    frag.append(card);
+    panelEl.replaceChildren(frag);
+  }
+
+  function renderDrawer() {
+    const snap = chronicle.snapshot();
+    locPill.textContent = `${snap.currentRealm.name} · ${snap.visitedRealms.length}/6 Continents · ${snap.completedQuests}/${snap.totalQuests} Quests`;
+    if (activeTab === 'continent') renderContinentTab(snap);
+    else if (activeTab === 'transit') renderTransitTab(snap);
+    else if (activeTab === 'quests') renderQuestsTab(snap);
+    else renderCinematicsTab(snap);
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.max(320, Math.round((rect.width || 640) * dpr));
+    const h = Math.max(240, Math.round((rect.height || 440) * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return { w: canvas.width / dpr, h: canvas.height / dpr, dpr };
+  }
+
+  function drawMap() {
+    if (!open || !ctx) return;
+    const { w, h, dpr } = resizeCanvas();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Rich aged parchment-ocean background
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.08, w * 0.5, h * 0.5, w * 0.72);
+    bg.addColorStop(0, '#1e3942');
+    bg.addColorStop(0.65, '#172c35');
+    bg.addColorStop(1, '#0f1e25');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle nautical rhumb lines & chart grid
+    ctx.strokeStyle = 'rgba(218, 193, 136, 0.08)';
+    ctx.lineWidth = 1;
+    for (let gx = 1; gx < 8; gx++) {
+      ctx.beginPath();
+      ctx.moveTo((w * gx) / 8, 0);
+      ctx.lineTo((w * gx) / 8, h);
+      ctx.stroke();
+    }
+    for (let gy = 1; gy < 6; gy++) {
+      ctx.beginPath();
+      ctx.moveTo(0, (h * gy) / 6);
+      ctx.lineTo(w, (h * gy) / 6);
+      ctx.stroke();
+    }
+
+    // Transit curves underneath continents/vessels
+    drawTransitLanes(ctx, w, h, hoveredVesselId);
+
+    const snap = chronicle.snapshot();
+    for (const realm of REALMS) {
+      drawContinent(ctx, w, h, realm, realm.id === selectedRealmId, realm.id === snap.currentRealmId);
+    }
+
+    const pulse = reducedQuery.matches ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() * 0.005);
+    for (const vessel of transit.vessels()) {
+      const boardable = vessel.docked && vessel.atRealm === snap.currentRealmId;
+      drawVesselIcon(ctx, w, h, vessel, boardable, pulse);
+    }
+
+    drawCompassRose(ctx, w, h);
+  }
+
+  function hitTest(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const u = (clientX - rect.left) / rect.width;
+    const v = (clientY - rect.top) / rect.height;
+
+    // Vessels first so players can click a live ship/airship directly on the map
+    for (const vessel of transit.vessels()) {
+      if (Math.hypot(u - vessel.u, v - vessel.v) < 0.042) {
+        return { kind: 'vessel', vessel };
+      }
+    }
+    for (const realm of REALMS) {
+      if (Math.hypot(u - realm.atlasPos.u, v - realm.atlasPos.v) < 0.105) {
+        return { kind: 'realm', realm };
+      }
+    }
+    return null;
+  }
+
+  canvas.addEventListener('pointermove', (e) => {
+    const hit = hitTest(e.clientX, e.clientY);
+    if (!hit) {
+      hoveredVesselId = null;
+      canvas.style.cursor = 'default';
+      tooltipEl.hidden = true;
+      return;
+    }
+    canvas.style.cursor = 'pointer';
+    const rect = canvas.getBoundingClientRect();
+    tooltipEl.hidden = false;
+    tooltipEl.style.left = `${Math.min(rect.width - 210, Math.max(10, e.clientX - rect.left + 12))}px`;
+    tooltipEl.style.top = `${Math.min(rect.height - 64, Math.max(10, e.clientY - rect.top - 12))}px`;
+    if (hit.kind === 'vessel') {
+      hoveredVesselId = hit.vessel.id;
+      tooltipEl.innerHTML = `<strong>${hit.vessel.name}</strong><span>${hit.vessel.statusText}</span>`;
+    } else {
+      hoveredVesselId = null;
+      const st = chronicle.continentStanding(hit.realm.id);
+      tooltipEl.innerHTML = `<strong>${hit.realm.name}</strong><span>${hit.realm.act} · ${st.score}% standing</span>`;
+    }
+  });
+
+  canvas.addEventListener('pointerleave', () => {
+    hoveredVesselId = null;
+    tooltipEl.hidden = true;
+  });
+
+  canvas.addEventListener('click', (e) => {
+    const hit = hitTest(e.clientX, e.clientY);
+    if (!hit) return;
+    if (hit.kind === 'vessel') {
+      const snap = chronicle.snapshot();
+      if (hit.vessel.docked && hit.vessel.atRealm === snap.currentRealmId) {
+        attemptBoard(hit.vessel.id);
+      } else {
+        setTab('transit');
+        showNotice(`${hit.vessel.name}: ${hit.vessel.statusText}`);
+      }
+      return;
+    }
+    selectedRealmId = hit.realm.id;
+    setTab('continent');
+    drawMap();
+  });
+
+  return {
+    get active() {
+      return open;
+    },
+    open(initialTab = 'continent', focusRealmId = null) {
+      open = true;
+      modal.hidden = false;
+      selectedRealmId = focusRealmId ?? chronicle.currentRealm.id;
+      activeTab = initialTab;
+      for (const btn of tabBtns) {
+        btn.setAttribute('aria-selected', String(btn.dataset.tab === activeTab));
+      }
+      renderDrawer();
+      drawMap();
+      closeBtn.focus({ preventScroll: true });
+    },
+    close,
+    toggle() {
+      if (open) close();
+      else this.open();
+    },
+    update(now) {
+      if (!open) return;
+      drawMap();
+      if (now - lastListRefresh > 950 && (activeTab === 'transit' || activeTab === 'continent')) {
+        lastListRefresh = now;
+        renderDrawer();
+      }
+    },
+  };
+}

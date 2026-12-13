@@ -17,6 +17,7 @@ import { InteriorView } from './interior.js';
 import { GatherTool } from './gather-tool.js';
 import { HandheldTorch } from './handheld-torch.js';
 import { inferWorkStyle, triggerActorRecoil } from './actor-motion.js';
+import { WorldVessels } from './world-vessels.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
@@ -620,6 +621,7 @@ function grass(scene, core, road, hasClearance) {
   const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
   m.receiveShadow = true;
   const wind = { value: 0 };
+  const windStrength = { value: 1 };
   const heroFoot = { value: new T.Vector4(0, -99, 0, 0) };
   m.material.onBeforeCompile = (shader) => {
     // Both sides of a thin leaf receive the sky above and the same canopy shadow.
@@ -628,13 +630,18 @@ function grass(scene, core, road, hasClearance) {
       '#include <normal_fragment_begin>\nnormal *= faceDirection;',
     );
     shader.uniforms.wind = wind;
+    shader.uniforms.windStrength = windStrength;
     shader.uniforms.heroFoot = heroFoot;
     shader.vertexShader =
-      'uniform float wind; uniform vec4 heroFoot; attribute float tip;\n' +
+      'uniform float wind; uniform float windStrength; uniform vec4 heroFoot; attribute float tip;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-         transformed.x += tip*.065*sin(wind*.9+position.x*.43+position.z*.32);
+         // Witcher 3 Remastered traveling wind-gust wave (study C11) layered over gentle valley breeze.
+         float gust = 0.65 + 0.55 * sin(wind * 0.52 - position.x * 0.16 + position.z * 0.11);
+         float sway = sin(wind * 1.05 + position.x * 0.43 + position.z * 0.32);
+         transformed.x += tip * 0.068 * windStrength * sway * gust;
+         transformed.z += tip * 0.028 * windStrength * cos(wind * 0.85 + position.z * 0.37) * gust;
          if (heroFoot.w > 0.0) {
            vec2 footDelta = position.xz - heroFoot.xz;
            float footDist = length(footDelta);
@@ -646,7 +653,7 @@ function grass(scene, core, road, hasClearance) {
       );
   };
   scene.add(m);
-  return { wind, heroFoot };
+  return { wind, windStrength, heroFoot };
 }
 
 // Canon Traveler Wayfarer details (sanctuary teal-slate shoulder cowl clasp & brass-caged cyan spring-vial).
@@ -913,7 +920,10 @@ export class ValeScene {
     batch(decor);
     const grassField = grass(scene, core, road, hasClearance);
     this.wind = grassField.wind;
+    this.windStrength = grassField.windStrength;
     this.grassFoot = grassField.heroFoot;
+    this.realmAtmosphere = null;
+    this.vessels = new WorldVessels(scene);
     this.wildlife = new ValeWildlife(scene, core, { clearings, reduced: this.river.reduced });
     this.livingCast = new LivingCast(scene, core, models, this.residents.values());
     for (const town of this.townSites.values()) {
@@ -1565,7 +1575,23 @@ export class ValeScene {
     this.ovenFire.userData.disabled = !lit;
   }
 
-  frame(s, dt, playing, encounter, hours = 7.55) {
+  setRealmAtmosphere(profile) {
+    this.realmAtmosphere = profile ?? null;
+    this.atmosphere.setRealmAtmosphere?.(profile);
+    this.lastSolarKey = '';
+    if (this.windStrength) {
+      this.windStrength.value = Number.isFinite(profile?.windStrength) ? profile.windStrength : 1;
+    }
+    const uniforms = this.water?.material?.uniforms;
+    if (uniforms) {
+      const hasCustom = profile && (profile.blend ?? 0) > 0.01;
+      uniforms.deepWater.value.set(hasCustom && profile.waterDeep ? profile.waterDeep : environment.deepWater);
+      uniforms.flowWater.value.set(hasCustom && profile.waterFlow ? profile.waterFlow : environment.flowWater);
+      uniforms.bankWater.value.set(hasCustom && profile.waterBank ? profile.waterBank : environment.bankWater);
+    }
+  }
+
+  frame(s, dt, playing, encounter, hours = 7.55, transitClock = this.t) {
     this.t += dt;
     this.syncRoom(s, playing);
     if (this.interior) {
@@ -1609,6 +1635,7 @@ export class ValeScene {
       uniforms.dusk.value = this.atmosphere.setSolarTime(hour, this.bellNightBlend);
     }
     const landed = this.river.frame(this.t, dt);
+    this.vessels.frame(this.t, dt, transitClock, this.river.reduced.matches);
     this.wildlife.frame(this.t, hours, s, playing);
     this.livingCast.frame(dt, s, this.river.reduced.matches, this.zoom, uniforms.dusk.value);
     this.wind.value = this.river.reduced.matches ? 0 : this.t;
@@ -1650,29 +1677,43 @@ export class ValeScene {
       // and Bellwether / Alder Basin (sunlit pollen by day, golden fireflies at dusk, B04).
       const inRimeward = playing && s.x > 8.5 && s.z < -6.8;
       const inSaltward = playing && s.x > 10.5 && s.z > 4.2;
+      const realmMote = this.realmAtmosphere && (this.realmAtmosphere.blend ?? 0) > 0.05
+        ? this.realmAtmosphere.moteKind
+        : null;
+      const realmColor = this.realmAtmosphere?.moteColor ?? environment.paper;
       for (const m of this.ambientMotes) {
         m.mesh.visible = true;
-        const driftY = inRimeward
-          ? 1.85 - ((this.t * 0.28 + m.phase * 0.37) % 1.65)
-          : inSaltward
-            ? 0.35 + ((this.t * 0.24 + m.phase * 0.31) % 1.45)
-            : m.oy + Math.sin(this.t * 1.1 + m.phase) * 0.22;
+        const driftY = realmMote === 'embers' || realmMote === 'rift-motes'
+          ? 0.25 + ((this.t * 0.42 + m.phase * 0.35) % 2.15)
+          : realmMote === 'ash' || inRimeward
+            ? 1.95 - ((this.t * 0.30 + m.phase * 0.37) % 1.75)
+            : inSaltward
+              ? 0.35 + ((this.t * 0.24 + m.phase * 0.31) % 1.45)
+              : m.oy + Math.sin(this.t * 1.1 + m.phase) * 0.22;
         const wx = s.x + m.ox + Math.sin(this.t * (inSaltward ? 0.65 : 0.45) + m.phase) * 1.1;
         const wz = s.z + m.oz + Math.cos(this.t * 0.38 + m.phase * 1.2) * 1.1;
         const wy = this.core.Height(wx, wz) + driftY;
         m.mesh.position.set(wx, wy, wz);
-        const pulse = 0.5 + 0.5 * Math.sin(this.t * (firefly ? 3.2 : 1.4) + m.phase * 2.1);
-        m.mesh.scale.setScalar(inRimeward ? 0.72 : firefly ? 0.85 + pulse * 0.55 : 0.65);
-        m.mesh.material.color.set(
-          inRimeward ? '#d6ecff' : inSaltward ? pigment('Ochre') : firefly ? pigment('Flame') : environment.paper,
+        const pulse = 0.5 + 0.5 * Math.sin(this.t * (firefly || realmMote === 'embers' ? 3.2 : 1.4) + m.phase * 2.1);
+        m.mesh.scale.setScalar(
+          realmMote === 'embers' || realmMote === 'rift-motes'
+            ? 0.8 + pulse * 0.55
+            : inRimeward ? 0.72 : firefly ? 0.85 + pulse * 0.55 : 0.65,
         );
-        m.mesh.material.opacity = inRimeward
-          ? 0.28 + pulse * 0.32
-          : inSaltward
-            ? 0.22 + pulse * 0.26
-            : firefly
-              ? 0.25 + pulse * 0.62
-              : 0.16 + pulse * 0.18;
+        m.mesh.material.color.set(
+          realmMote
+            ? realmColor
+            : inRimeward ? '#d6ecff' : inSaltward ? pigment('Ochre') : firefly ? pigment('Flame') : environment.paper,
+        );
+        m.mesh.material.opacity = realmMote
+          ? 0.28 + pulse * 0.48
+          : inRimeward
+            ? 0.28 + pulse * 0.32
+            : inSaltward
+              ? 0.22 + pulse * 0.26
+              : firefly
+                ? 0.25 + pulse * 0.62
+                : 0.16 + pulse * 0.18;
       }
     } else {
       for (const m of this.ambientMotes) m.mesh.visible = false;

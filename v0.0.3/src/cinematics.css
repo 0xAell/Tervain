@@ -1,0 +1,140 @@
+#cinematic-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-rows: minmax(52px, 11vh) minmax(0, 1fr) minmax(92px, 16vh);
+  background: #070b0d;
+  color: var(--paper, #f3e9d2);
+  pointer-events: auto;
+}
+
+#cinematic-overlay[hidden] {
+  display: none;
+}
+
+.cinematic-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem clamp(1rem, 3vw, 2.4rem);
+  background: #070b0d;
+}
+
+.cinematic-bar-top {
+  border-bottom: 1px solid rgba(232, 198, 128, 0.24);
+}
+
+.cinematic-bar-bottom {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.45rem;
+  border-top: 1px solid rgba(232, 198, 128, 0.24);
+}
+
+.cinematic-title {
+  font: 600 0.85rem/1.2 system-ui, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold, #e6c278);
+}
+
+.cinematic-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cinematic-controls button {
+  min-height: 36px;
+  padding: 0.35rem 0.8rem;
+  border-radius: 7px;
+  border: 1px solid rgba(232, 198, 128, 0.35);
+  background: rgba(25, 38, 36, 0.82);
+  color: var(--paper, #f3e9d2);
+  font: 600 0.8rem/1.1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.cinematic-controls button:hover {
+  border-color: var(--gold, #e6c278);
+  background: rgba(45, 66, 60, 0.92);
+}
+
+.cinematic-stage {
+  position: relative;
+  overflow: hidden;
+  background: #0d161a;
+}
+
+.cinematic-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cinematic-location-card {
+  position: absolute;
+  right: clamp(1rem, 3.5vw, 2.6rem);
+  bottom: clamp(0.9rem, 3vh, 1.8rem);
+  text-align: right;
+  padding: 0.45rem 0.85rem;
+  border-right: 2px solid var(--gold, #e6c278);
+  background: linear-gradient(90deg, transparent, rgba(7, 11, 13, 0.68));
+  pointer-events: none;
+}
+
+.cinematic-loc-main {
+  display: block;
+  font: 600 clamp(0.86rem, 1.6vw, 1.12rem)/1.25 Georgia, 'Times New Roman', serif;
+  letter-spacing: 0.1em;
+  color: #f6e7c4;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.72);
+}
+
+.cinematic-loc-sub {
+  display: block;
+  margin-top: 0.18rem;
+  font: 500 0.72rem/1.2 system-ui, sans-serif;
+  letter-spacing: 0.16em;
+  color: var(--gold, #e6c278);
+}
+
+.cinematic-caption {
+  max-width: 54rem;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.cinematic-speaker {
+  display: block;
+  font: 600 0.78rem/1.2 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold, #e6c278);
+  margin-bottom: 0.22rem;
+}
+
+.cinematic-text {
+  margin: 0;
+  font: 400 clamp(0.95rem, 1.55vw, 1.16rem)/1.45 Georgia, 'Times New Roman', serif;
+  color: var(--paper, #f3e9d2);
+}
+
+.cinematic-progress {
+  width: min(36rem, 90%);
+  height: 3px;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.cinematic-progress > span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #6ba89a, var(--gold, #e6c278));
+}

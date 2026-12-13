@@ -986,6 +986,12 @@ try {
   await phone.waitForFunction(() => tervainQA.state.timber === 1, null, { timeout: routeTimeout });
   await phone.locator('#pause').tap();
   await phone.locator('#resume').tap();
+  const mobileHudFit = await phone.evaluate(() => {
+    const log = document.querySelector('.log')?.getBoundingClientRect();
+    const nav = document.querySelector('#hud nav')?.getBoundingClientRect();
+    return Boolean(log && nav && log.right <= nav.left + 1 && nav.right <= innerWidth + 1);
+  });
+  assert.equal(mobileHudFit, true, 'Mobile objective log and three-button nav bar (Atlas/Pack/Journal) do not overlap');
   await snap(phone, 'mobile');
   await mobile.close();
   assert.deepEqual(errors, []);
@@ -1052,6 +1058,28 @@ try {
   }, null, { timeout: routeTimeout });
   await marketContext.close();
   console.log('Bartered on touch, fueled the oven, waited for a real hunter delivery and used the purchased loaf from the Pack.');
+  const atlasContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const atlasPage = await atlasContext.newPage();
+  monitor(atlasPage);
+  await atlasPage.goto(base.href);
+  await atlasPage.getByRole('button', { name: 'New Journey', exact: true }).click({ timeout: routeTimeout });
+  await atlasPage.waitForFunction(() => window.tervainQA?.sixRealms?.vessels().length === 5, null, { timeout: routeTimeout });
+  await atlasPage.locator('#atlas-toggle').click();
+  await atlasPage.locator('#world-atlas').waitFor({ state: 'visible' });
+  await atlasPage.getByRole('tab', { name: 'Ships & Airships' }).click();
+  await atlasPage.evaluate(() => tervainQA.sixRealms.waitForArrival('mainland', 'cloudspire-barge'));
+  await atlasPage.getByRole('tab', { name: 'Continent' }).click();
+  await atlasPage.getByRole('button', { name: /Board → Caldera Isle/ }).first().click();
+  await atlasPage.locator('#cinematic-overlay').waitFor({ state: 'visible' });
+  await atlasPage.keyboard.press('Escape');
+  await atlasPage.locator('#cinematic-overlay').waitFor({ state: 'hidden' });
+  const afterVoyage = await atlasPage.evaluate(() => tervainQA.sixRealms.snapshot());
+  assert.equal(afterVoyage.currentRealmId, 'caldera-isle');
+  assert.equal(afterVoyage.voyages, 1);
+  assert.ok(afterVoyage.visitedRealms.includes('caldera-isle'));
+  await atlasContext.close();
+  assert.deepEqual(errors, []);
+  console.log('Opened Six-Realms World Atlas, boarded Sky-Barge Cloudspire to Caldera Isle, and played widescreen crossing cinematic.');
   const fallback = await browser.newPage({ viewport: { width: 640, height: 480 } });
   const missing = ['guard', 'cottage'].filter((slot) => supplied.includes(slot));
   for (const slot of missing)
