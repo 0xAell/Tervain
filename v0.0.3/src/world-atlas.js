@@ -424,6 +424,7 @@ export function createWorldAtlas(root, {
     portList.className = 'atlas-transit-list';
     for (const v of schedule) {
       const li = document.createElement('li');
+      li.dataset.vesselId = v.id;
       li.dataset.boardable = String(isHere && v.canBoardNow);
       li.innerHTML = `
         <div class="atlas-vessel-meta">
@@ -437,9 +438,11 @@ export function createWorldAtlas(root, {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = v.canBoardNow ? 'atlas-btn-primary' : 'atlas-btn-secondary';
+        btn.dataset.vesselAction = v.id;
         btn.textContent = v.canBoardNow ? `Board → ${v.destinationName.replace('The Mainland · ', '')}` : 'Wait & Board';
         btn.addEventListener('click', () => {
-          if (v.canBoardNow) {
+          const live = transit.vessel(v.id);
+          if (live?.docked && live.atRealm === chronicle.currentRealm.id) {
             attemptBoard(v.id);
           } else {
             waitAtPort(realm.id, v.id);
@@ -484,6 +487,7 @@ export function createWorldAtlas(root, {
       const boardable = v.docked && v.atRealm === snap.currentRealmId;
       const servesCurrent = TRANSIT_ROUTES.find((r) => r.id === v.id)?.stops.includes(snap.currentRealmId);
       const li = document.createElement('li');
+      li.dataset.vesselId = v.id;
       li.dataset.boardable = String(boardable);
       li.addEventListener('pointerenter', () => { hoveredVesselId = v.id; });
       li.addEventListener('pointerleave', () => { hoveredVesselId = null; });
@@ -499,22 +503,29 @@ export function createWorldAtlas(root, {
       `;
       const action = document.createElement('button');
       action.type = 'button';
+      action.dataset.vesselAction = v.id;
       if (boardable) {
         action.className = 'atlas-btn-primary';
         action.textContent = `Board → ${REALM_BY_ID.get(v.nextRealm)?.name.replace('The Mainland · ', '')}`;
-        action.addEventListener('click', () => attemptBoard(v.id));
       } else if (servesCurrent) {
         action.className = 'atlas-btn-secondary';
         action.textContent = 'Wait at Pier';
-        action.addEventListener('click', () => waitAtPort(snap.currentRealmId, v.id));
       } else {
         action.className = 'atlas-btn-ghost';
         action.textContent = 'Inspect Port';
-        action.addEventListener('click', () => {
-          selectedRealmId = v.atRealm ?? v.toRealm;
-          setTab('continent');
-        });
       }
+      action.addEventListener('click', () => {
+        const currentId = chronicle.currentRealm.id;
+        const live = transit.vessel(v.id);
+        if (live?.docked && live.atRealm === currentId) {
+          attemptBoard(v.id);
+        } else if (TRANSIT_ROUTES.find((r) => r.id === v.id)?.stops.includes(currentId)) {
+          waitAtPort(currentId, v.id);
+        } else if (live) {
+          selectedRealmId = live.atRealm ?? live.toRealm;
+          setTab('continent');
+        }
+      });
       li.append(action);
       list.append(li);
     }
@@ -809,6 +820,58 @@ export function createWorldAtlas(root, {
     drawMap();
   });
 
+  function updateLiveTransitRows() {
+    const snap = chronicle.snapshot();
+    if (activeTab === 'continent') {
+      const realm = REALM_BY_ID.get(selectedRealmId) ?? snap.currentRealm;
+      const isHere = snap.currentRealmId === realm.id;
+      const byId = new Map(transit.scheduleForRealm(realm.id).map((v) => [v.id, v]));
+      for (const li of panelEl.querySelectorAll('li[data-vessel-id]')) {
+        const v = byId.get(li.dataset.vesselId);
+        if (!v) continue;
+        const boardable = isHere && v.canBoardNow;
+        li.dataset.boardable = String(boardable);
+        const eta = li.querySelector('.atlas-vessel-eta');
+        if (eta) {
+          eta.textContent = v.canBoardNow
+            ? `Boarding now · Departs in ${Math.ceil(v.secondsUntilDeparture)}s`
+            : `Arrives in ${Math.ceil(v.waitSeconds)}s`;
+        }
+        const btn = li.querySelector('button[data-vessel-action]');
+        if (btn && isHere) {
+          btn.className = boardable ? 'atlas-btn-primary' : 'atlas-btn-secondary';
+          btn.textContent = boardable
+            ? `Board → ${v.destinationName.replace('The Mainland · ', '')}`
+            : 'Wait & Board';
+        }
+      }
+    } else if (activeTab === 'transit') {
+      const byId = new Map(transit.vessels().map((v) => [v.id, v]));
+      for (const li of panelEl.querySelectorAll('li[data-vessel-id]')) {
+        const v = byId.get(li.dataset.vesselId);
+        if (!v) continue;
+        const boardable = v.docked && v.atRealm === snap.currentRealmId;
+        const servesCurrent = TRANSIT_ROUTES.find((r) => r.id === v.id)?.stops.includes(snap.currentRealmId);
+        li.dataset.boardable = String(boardable);
+        const eta = li.querySelector('.atlas-vessel-eta');
+        if (eta) eta.textContent = v.statusText;
+        const btn = li.querySelector('button[data-vessel-action]');
+        if (btn) {
+          if (boardable) {
+            btn.className = 'atlas-btn-primary';
+            btn.textContent = `Board → ${REALM_BY_ID.get(v.nextRealm)?.name.replace('The Mainland · ', '')}`;
+          } else if (servesCurrent) {
+            btn.className = 'atlas-btn-secondary';
+            btn.textContent = 'Wait at Pier';
+          } else {
+            btn.className = 'atlas-btn-ghost';
+            btn.textContent = 'Inspect Port';
+          }
+        }
+      }
+    }
+  }
+
   return {
     get active() {
       return open;
@@ -835,7 +898,7 @@ export function createWorldAtlas(root, {
       drawMap();
       if (now - lastListRefresh > 950 && (activeTab === 'transit' || activeTab === 'continent')) {
         lastListRefresh = now;
-        renderDrawer();
+        updateLiveTransitRows();
       }
     },
   };
