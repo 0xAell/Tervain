@@ -1087,6 +1087,14 @@ try {
   assert.equal(afterVoyage.currentRealmId, 'caldera-isle');
   assert.equal(afterVoyage.voyages, 1);
   assert.ok(afterVoyage.visitedRealms.includes('caldera-isle'));
+  // Open Atlas and click Teleport on a town in Caldera Isle (Risen 1) to verify 1-click test teleportation
+  await atlasPage.keyboard.press('KeyN');
+  await atlasPage.locator('#world-atlas').waitFor({ state: 'visible' });
+  await atlasPage.locator('[data-teleport-town="amber-monastery"]').first().click();
+  await atlasPage.locator('#world-atlas').waitFor({ state: 'hidden' });
+  const afterTeleport = await atlasPage.evaluate(() => tervainQA.sixRealms.snapshot());
+  assert.equal(afterTeleport.currentTownId, 'amber-monastery');
+  assert.equal(afterTeleport.currentRealmId, 'caldera-isle');
   await atlasContext.close();
   assert.deepEqual(errors, []);
   console.log('Opened Six-Realms World Atlas, boarded Sky-Barge Cloudspire to Caldera Isle, and played widescreen crossing cinematic.');

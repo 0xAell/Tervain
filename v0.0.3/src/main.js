@@ -1710,6 +1710,18 @@ async function open() {
     chronicle,
     transit,
     onBoardVessel: handleVesselBoarding,
+    onTeleportTown(town, realm) {
+      el('atlas-toggle')?.setAttribute('aria-expanded', 'false');
+      const res = chronicle.teleportToTown(town.id);
+      if (res.ok) {
+        applyActiveRealm(res.realm);
+        if (state.room < 0 && town.spawn3D) {
+          core.Go(town.spawn3D.x, town.spawn3D.z);
+        }
+        sound.cue('craft');
+        showStandingToast(`Teleported to ${town.name} · ${realm.name.replace('The Mainland · ', '')} (${realm.gameTitle})`, true);
+      }
+    },
     onPlayCinematic(id, context) {
       el('atlas-toggle')?.setAttribute('aria-expanded', 'false');
       cinematics.play(id, context);
@@ -1785,6 +1797,11 @@ async function open() {
           stations: REALM_STATIONS,
           learnPerk: (perkId) => chronicle.learnPerk(perkId),
           trainAttribute: (attrId) => chronicle.trainAttribute(attrId),
+          teleportToTown: (townId) => {
+            const res = chronicle.teleportToTown(townId);
+            if (res.ok) applyActiveRealm(res.realm);
+            return res;
+          },
           playCinematic: (id, ctx) => cinematics.play(id, ctx),
           skipCinematic: () => cinematics.skip(),
           resolveQuest: (questId, choiceId) => chronicle.resolveQuest(questId, choiceId),

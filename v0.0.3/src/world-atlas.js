@@ -16,6 +16,9 @@ import {
   REALM_BY_ID,
   SIX_REALMS_PERKS,
   SIX_REALMS_QUESTS,
+  SIX_REALMS_TOWNS,
+  TOWN_BY_ID,
+  townsForRealm,
 } from './six-realms.js';
 import { TRANSIT_ROUTES, routeLegControlPoint } from './world-transit.js';
 import { CINEMATIC_CATALOG } from './cinematics.js';
@@ -121,9 +124,9 @@ function drawContinent(ctx, w, h, realm, selected, current, kindled) {
   ctx.stroke();
 
   ctx.textAlign = 'center';
-  ctx.font = '600 10px system-ui, sans-serif';
+  ctx.font = '600 9.5px system-ui, sans-serif';
   ctx.fillStyle = '#e7cf96';
-  ctx.fillText(realm.act.toUpperCase(), cx, cy - 16);
+  ctx.fillText(`${realm.gameTitle.toUpperCase()} · ${realm.scale?.areaKm2 ?? 2} km²`, cx, cy - 16);
   ctx.font = '600 12.5px Georgia, serif';
   ctx.fillStyle = selected || current ? '#fff6de' : '#e4dac2';
   ctx.fillText(realm.name.replace('The Mainland · ', ''), cx, cy + 20);
@@ -131,6 +134,31 @@ function drawContinent(ctx, w, h, realm, selected, current, kindled) {
     ctx.font = '600 9.5px system-ui, sans-serif';
     ctx.fillStyle = '#a2f0cf';
     ctx.fillText('YOU ARE HERE', cx, cy + 32);
+  }
+  ctx.restore();
+}
+
+function drawTownShield(ctx, x, y, town, selected, current, large = false) {
+  const s = large ? 8.5 : 4.8;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(-s, -s * 0.85);
+  ctx.lineTo(s, -s * 0.85);
+  ctx.lineTo(s, s * 0.15);
+  ctx.lineTo(0, s * 1.15);
+  ctx.lineTo(-s, s * 0.15);
+  ctx.closePath();
+  ctx.fillStyle = current ? '#9ef2c8' : selected ? '#ffe28f' : town.kind === 'capital' ? '#e8bd68' : '#d4c39a';
+  ctx.fill();
+  ctx.lineWidth = selected || current ? 2.0 : 1.25;
+  ctx.strokeStyle = selected ? '#ffffff' : '#162022';
+  ctx.stroke();
+  if (large) {
+    ctx.fillStyle = '#162022';
+    ctx.beginPath();
+    ctx.arc(0, -1, 2.3, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.restore();
 }
@@ -371,33 +399,32 @@ function drawRegionalSubMap(ctx, w, h, realm, snap, schedule) {
   }
   ctx.restore();
 
-  // Named Sub-Zones & Regional Quest Diamonds
-  const regionalQuests = SIX_REALMS_QUESTS.filter((q) => q.realm === realm.id && q.kind === 'regional');
-  (realm.zones ?? []).forEach((z, idx) => {
-    const [zx, zy] = mapPoint(z.u, z.v);
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(zx, zy, 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#fff3cf';
-    ctx.fill();
-    ctx.lineWidth = 1.8;
-    ctx.strokeStyle = '#142022';
-    ctx.stroke();
+  // Gothic 3–style Towns & Cities with shields, standing, and regional quest diamonds
+  const towns = townsForRealm(realm.id);
+  const townHits = [];
+  towns.forEach((town) => {
+    const [tx, ty] = mapPoint(town.u, town.v);
+    const isSel = town.id === snap._selectedTownId;
+    const isCur = town.id === snap.currentTownId;
+    drawTownShield(ctx, tx, ty, town, isSel, isCur, true);
+    townHits.push({ town, x: tx, y: ty });
 
+    ctx.save();
     ctx.textAlign = 'center';
     ctx.font = '600 12px Georgia, serif';
-    ctx.fillStyle = '#fff8e3';
-    ctx.fillText(z.name, zx, zy - 11);
-    ctx.font = '500 9.5px system-ui, sans-serif';
-    ctx.fillStyle = '#d4e2d8';
-    ctx.fillText(z.role, zx, zy + 16);
+    ctx.fillStyle = isSel || isCur ? '#fff8e3' : '#ece0c4';
+    ctx.fillText(town.name, tx, ty - 14);
+    const facScore = snap.standing?.[town.factionId] ?? 15;
+    ctx.font = '600 9.5px system-ui, sans-serif';
+    ctx.fillStyle = isCur ? '#9ef2c8' : '#c8d9ce';
+    ctx.fillText(`${town.kind.toUpperCase()} · ${facScore}% standing`, tx, ty + 18);
     ctx.restore();
 
-    const q = regionalQuests[idx];
-    if (q) {
-      const st = snap.quests[q.id];
+    const firstQ = town.questIds?.[0];
+    if (firstQ) {
+      const st = snap.quests[firstQ];
       const fill = st === 'completed' ? '#8ef0c0' : st === 'active' ? '#ffe07d' : '#d6b46c';
-      drawQuestDiamond(ctx, zx + 14, zy - 2, 4.8, fill);
+      drawQuestDiamond(ctx, tx + 16, ty - 2, 4.8, fill);
     }
   });
 
@@ -408,7 +435,7 @@ function drawRegionalSubMap(ctx, w, h, realm, snap, schedule) {
   ctx.textAlign = 'left';
   ctx.font = '700 11px system-ui, sans-serif';
   ctx.fillStyle = '#e7cf96';
-  ctx.fillText(`${realm.act.toUpperCase()} REGIONAL CHART · ${realm.name.toUpperCase()}`, 16, h - 54);
+  ctx.fillText(`${realm.gameTitle.toUpperCase()} · ${realm.name.toUpperCase()} (${realm.scale?.scaleLabel ?? ''})`, 16, h - 54);
   ctx.font = '500 10.5px system-ui, sans-serif';
   ctx.fillStyle = sea?.canBoardNow ? '#9ef2c8' : '#dfd4ba';
   ctx.fillText(
@@ -425,12 +452,14 @@ function drawRegionalSubMap(ctx, w, h, realm, snap, schedule) {
     );
   }
   ctx.restore();
+  return townHits;
 }
 
 export function createWorldAtlas(root, {
   chronicle,
   transit,
   onBoardVessel,
+  onTeleportTown,
   onPlayCinematic,
   onQuestResolved,
   onPerkLearned,
@@ -498,7 +527,9 @@ export function createWorldAtlas(root, {
   let open = false;
   let activeTab = 'continent';
   let selectedRealmId = chronicle.currentRealm.id;
+  let selectedTownId = chronicle.currentTown?.id ?? null;
   let zoomedRealm = false;
+  let regionalTownHits = [];
   let envoyParley = false;
   let questFilter = 'all';
   let questRealmFilter = 'all';
@@ -608,16 +639,47 @@ export function createWorldAtlas(root, {
       frag.append(envoyCard);
     }
 
-    // Continent header & regional sub-zones card
+    // Gothic 3 Selected Town Dossier (with lore, faction standing, trainers, services, & 1-click Teleport!)
+    const realmTowns = townsForRealm(realm.id);
+    const activeTown = (selectedTownId && TOWN_BY_ID.get(selectedTownId)?.realmId === realm.id)
+      ? TOWN_BY_ID.get(selectedTownId)
+      : realmTowns[0];
+    if (activeTown) {
+      const fac = realm.factions.find((f) => f.id === activeTown.factionId);
+      const facScore = snap.standing?.[activeTown.factionId] ?? fac?.base ?? 15;
+      const isCurrentTown = snap.currentTownId === activeTown.id;
+      const dossier = document.createElement('div');
+      dossier.className = 'atlas-card atlas-town-dossier';
+      dossier.innerHTML = `
+        <div class="atlas-realm-head">
+          <div>
+            <span class="atlas-act-tag">${realm.gameTitle} · ${activeTown.kind.toUpperCase()} · ${activeTown.population}</span>
+            <h3>${activeTown.name}${isCurrentTown ? ' (Here)' : ''}</h3>
+            <p class="atlas-subtitle">${fac?.name ?? realm.name} · ${facScore}% standing · UE5 (${activeTown.ueCoords.xM}m, ${activeTown.ueCoords.yM}m, ${activeTown.ueCoords.zM}m)</p>
+          </div>
+          <button type="button" class="atlas-btn-primary" data-teleport-town="${activeTown.id}">Teleport to ${activeTown.name}</button>
+        </div>
+        <p class="atlas-summary">${activeTown.lore}</p>
+        <p class="atlas-town-arch"><strong>Architecture:</strong> ${activeTown.architecture}</p>
+        <div class="atlas-town-chips">
+          ${activeTown.services.map((s) => `<span class="atlas-chip">${s}</span>`).join('')}
+        </div>
+        <small class="atlas-town-notables"><strong>Key NPCs &amp; Trainers:</strong> ${activeTown.notables.join(' · ')}</small>
+      `;
+      dossier.querySelector('[data-teleport-town]')?.addEventListener('click', () => {
+        close();
+        onTeleportTown?.(activeTown, realm);
+      });
+      frag.append(dossier);
+    }
+
+    // Continent header & Gothic 3 Towns/Cities Roster with instant Inspect + Teleport
     const hero = document.createElement('div');
     hero.className = 'atlas-card atlas-realm-card';
-    const zoneHtml = (realm.zones ?? [])
-      .map((z) => `<li><strong>${z.name}</strong><span>${z.role}</span></li>`)
-      .join('');
     hero.innerHTML = `
       <div class="atlas-realm-head">
         <div>
-          <span class="atlas-act-tag">${realm.act} · ${isHere ? 'Current Shore' : 'Distant Shore'}</span>
+          <span class="atlas-act-tag">${realm.gameTitle} · ${realm.act} · ${realm.scale?.scaleLabel ?? ''}</span>
           <h3>${realm.name}</h3>
           <p class="atlas-subtitle">${realm.subtitle} — ${realm.climate}</p>
         </div>
@@ -627,12 +689,41 @@ export function createWorldAtlas(root, {
         </div>
       </div>
       <p class="atlas-summary">${realm.summary}</p>
-      ${zoneHtml ? `<ul class="atlas-zone-grid">${zoneHtml}</ul>` : ''}
+      <ul class="atlas-town-roster">
+        ${realmTowns.map((t) => `
+          <li data-selected="${t.id === activeTown?.id}">
+            <div class="atlas-town-row-info">
+              <strong>${t.name}</strong>
+              <span>${t.kind} · ${t.population}</span>
+            </div>
+            <div class="atlas-town-row-actions">
+              <button type="button" class="atlas-btn-ghost" data-inspect-town="${t.id}">Info</button>
+              <button type="button" class="atlas-btn-secondary" data-teleport-town="${t.id}">Teleport</button>
+            </div>
+          </li>
+        `).join('')}
+      </ul>
       <div class="atlas-realm-actions">
         <button type="button" class="atlas-btn-secondary" data-watch-realm="${realm.id}">Watch Arrival Cinematic</button>
         <button type="button" class="atlas-btn-ghost" data-open-perks>Mastery Perks (${snap.learningPoints} LP)</button>
       </div>
     `;
+    for (const btn of hero.querySelectorAll('[data-inspect-town]')) {
+      btn.addEventListener('click', () => {
+        selectedTownId = btn.dataset.inspectTown;
+        renderDrawer();
+        drawMap();
+      });
+    }
+    for (const btn of hero.querySelectorAll('[data-teleport-town]')) {
+      btn.addEventListener('click', () => {
+        const t = TOWN_BY_ID.get(btn.dataset.teleportTown);
+        if (t) {
+          close();
+          onTeleportTown?.(t, realm);
+        }
+      });
+    }
     hero.querySelector('[data-watch-realm]')?.addEventListener('click', () => {
       close();
       onPlayCinematic?.(`arrival-${realm.id}`, { toRealmId: realm.id });
@@ -1140,12 +1231,14 @@ export function createWorldAtlas(root, {
     }
 
     const snap = chronicle.snapshot();
+    snap._selectedTownId = selectedTownId;
     if (zoomedRealm) {
       const realm = REALM_BY_ID.get(selectedRealmId) ?? snap.currentRealm;
-      drawRegionalSubMap(ctx, w, h, realm, snap, transit.scheduleForRealm(realm.id));
+      regionalTownHits = drawRegionalSubMap(ctx, w, h, realm, snap, transit.scheduleForRealm(realm.id));
       drawCompassRose(ctx, w, h);
       return;
     }
+    regionalTownHits = [];
 
     drawTransitLanes(ctx, w, h, hoveredVesselId);
 
@@ -1161,6 +1254,19 @@ export function createWorldAtlas(root, {
       );
     }
 
+    // Draw clickable Gothic 3–style Town Shields across all 6 continents
+    for (const town of SIX_REALMS_TOWNS) {
+      drawTownShield(
+        ctx,
+        town.u * w,
+        town.v * h,
+        town,
+        town.id === selectedTownId,
+        town.id === snap.currentTownId,
+        false,
+      );
+    }
+
     drawTrackedQuestRoute(ctx, w, h, snap);
 
     const pulse = reducedQuery.matches ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() * 0.005);
@@ -1173,19 +1279,33 @@ export function createWorldAtlas(root, {
   }
 
   function hitTest(clientX, clientY) {
-    if (zoomedRealm) return null;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
+    if (zoomedRealm) {
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      for (const entry of regionalTownHits) {
+        if (Math.hypot(px - entry.x, py - entry.y) < 18) {
+          return { kind: 'town', town: entry.town };
+        }
+      }
+      return null;
+    }
     const u = (clientX - rect.left) / rect.width;
     const v = (clientY - rect.top) / rect.height;
 
     for (const vessel of transit.vessels()) {
-      if (Math.hypot(u - vessel.u, v - vessel.v) < 0.042) {
+      if (Math.hypot(u - vessel.u, v - vessel.v) < 0.036) {
         return { kind: 'vessel', vessel };
       }
     }
+    for (const town of SIX_REALMS_TOWNS) {
+      if (Math.hypot(u - town.u, v - town.v) < 0.024) {
+        return { kind: 'town', town };
+      }
+    }
     for (const realm of REALMS) {
-      if (Math.hypot(u - realm.atlasPos.u, v - realm.atlasPos.v) < 0.105) {
+      if (Math.hypot(u - realm.atlasPos.u, v - realm.atlasPos.v) < 0.115) {
         return { kind: 'realm', realm };
       }
     }
@@ -1203,15 +1323,28 @@ export function createWorldAtlas(root, {
     canvas.style.cursor = 'pointer';
     const rect = canvas.getBoundingClientRect();
     tooltipEl.hidden = false;
-    tooltipEl.style.left = `${Math.min(rect.width - 210, Math.max(10, e.clientX - rect.left + 12))}px`;
-    tooltipEl.style.top = `${Math.min(rect.height - 64, Math.max(10, e.clientY - rect.top - 12))}px`;
+    tooltipEl.style.left = `${Math.min(rect.width - 230, Math.max(10, e.clientX - rect.left + 12))}px`;
+    tooltipEl.style.top = `${Math.min(rect.height - 78, Math.max(10, e.clientY - rect.top - 12))}px`;
     if (hit.kind === 'vessel') {
       hoveredVesselId = hit.vessel.id;
       tooltipEl.innerHTML = `<strong>${hit.vessel.name}</strong><span>${hit.vessel.statusText}</span>`;
+    } else if (hit.kind === 'town') {
+      hoveredVesselId = null;
+      const realm = REALM_BY_ID.get(hit.town.realmId);
+      tooltipEl.innerHTML = `
+        <strong>${hit.town.name}</strong>
+        <span class="atlas-tip-game">${realm?.gameTitle ?? ''} · ${realm?.name.replace('The Mainland · ', '') ?? ''}</span>
+        <span>${hit.town.kind} · ${hit.town.population} · Click to inspect &amp; teleport</span>
+      `;
     } else {
       hoveredVesselId = null;
       const st = chronicle.continentStanding(hit.realm.id);
-      tooltipEl.innerHTML = `<strong>${hit.realm.name}</strong><span>${hit.realm.act} · ${st.score}% standing</span>`;
+      const tCount = townsForRealm(hit.realm.id).length;
+      tooltipEl.innerHTML = `
+        <strong>${hit.realm.name}</strong>
+        <span class="atlas-tip-game">Game: ${hit.realm.gameTitle} · ${hit.realm.act}</span>
+        <span>${hit.realm.scale?.scaleLabel ?? ''} · ${tCount} towns · ${st.score}% standing</span>
+      `;
     }
   });
 
@@ -1233,7 +1366,16 @@ export function createWorldAtlas(root, {
       }
       return;
     }
+    if (hit.kind === 'town') {
+      selectedRealmId = hit.town.realmId;
+      selectedTownId = hit.town.id;
+      syncZoomButton();
+      setTab('continent');
+      drawMap();
+      return;
+    }
     selectedRealmId = hit.realm.id;
+    selectedTownId = townsForRealm(hit.realm.id)[0]?.id ?? null;
     syncZoomButton();
     setTab('continent');
     drawMap();

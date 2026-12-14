@@ -7,6 +7,8 @@
  */
 
 export const SIX_REALMS_SAVE_KEY = 'tervain:0.3:six-realms:1';
+export { SIX_REALMS_TOWNS, TOWN_BY_ID, townsForRealm } from './six-realms-towns.js';
+import { TOWN_BY_ID, townsForRealm } from './six-realms-towns.js';
 
 export const GOTHIC3_ATTRIBUTES = [
   { id: 'might', name: 'Might & Melee', short: 'Might', base: 2, desc: 'Heavy labour, boarding grapples, and front-line steel.' },
@@ -135,8 +137,10 @@ export const REALMS = [
   {
     id: 'ward-basin',
     act: 'Act I',
+    gameTitle: 'Gothic 1',
     name: 'The Ward-Basin',
     subtitle: 'Valley of the Fractured Dome',
+    scale: { areaKm2: 1.2, widthM: 1200, depthM: 1000, elevationM: [-80, 260], ueCellSizeM: 128, ueStreamingRangeM: 384, scaleLabel: '1.2 km² · Compact Vertical Ore-Basin' },
     climate: 'Storm-slate ore basin & pine cliffs',
     portName: 'Storm-Cove Landing',
     skyPortName: 'Rim-Mast Crag',
@@ -193,8 +197,10 @@ export const REALMS = [
   {
     id: 'khorin-reach',
     act: 'Act II',
+    gameTitle: 'Gothic 2',
     name: 'Khorin Reach',
     subtitle: 'Harbor of the Wyrm-Sign',
+    scale: { areaKm2: 2.8, widthM: 1850, depthM: 1500, elevationM: [0, 310], ueCellSizeM: 128, ueStreamingRangeM: 512, scaleLabel: '2.8 km² · Harbor Island & Uplands' },
     climate: 'North-Sea mist, timber harbor & highland farms',
     portName: 'Khorin Old Harbor',
     skyPortName: 'Citadel Sky-Tower',
@@ -251,8 +257,10 @@ export const REALMS = [
   {
     id: 'mainland',
     act: 'Act III',
+    gameTitle: 'Gothic 3',
     name: 'The Mainland · Bellwether Vale',
     subtitle: 'The Three Crowns War',
+    scale: { areaKm2: 14.5, widthM: 4200, depthM: 3450, elevationM: [-12, 640], ueCellSizeM: 256, ueStreamingRangeM: 768, scaleLabel: '14.5 km² · Tri-Biome Mainland' },
     climate: 'Golden river vale, frost peaks & ochre deserts',
     portName: 'Westbank Wharf',
     skyPortName: 'Rimeward Sky-Tower',
@@ -309,8 +317,10 @@ export const REALMS = [
   {
     id: 'caldera-isle',
     act: 'Act IV',
+    gameTitle: 'Risen 1',
     name: 'Caldera Isle',
     subtitle: 'Silence of the Gods',
+    scale: { areaKm2: 2.2, widthM: 1600, depthM: 1400, elevationM: [0, 480], ueCellSizeM: 128, ueStreamingRangeM: 448, scaleLabel: '2.2 km² · Volcanic Peak Island' },
     climate: 'Volcanic peak, amber monastery & storm cliffs',
     portName: 'Caldera Harbor',
     skyPortName: 'Volcano Peak Mooring',
@@ -367,8 +377,10 @@ export const REALMS = [
   {
     id: 'pale-archipelago',
     act: 'Act V',
+    gameTitle: 'Risen 2: Dark Waters',
     name: 'The Pale Archipelagos',
     subtitle: 'The Dark Waters',
+    scale: { areaKm2: 4.6, widthM: 2800, depthM: 2200, elevationM: [0, 190], ueCellSizeM: 256, ueStreamingRangeM: 640, scaleLabel: '4.6 km² · Multi-Island Tropical Sea' },
     climate: 'Sun-bleached coral coves & turquoise sea lanes',
     portName: 'Salt-Cove Anchorage',
     skyPortName: 'Tradewind Beacon',
@@ -426,8 +438,10 @@ export const REALMS = [
   {
     id: 'rift-isles',
     act: 'Act VI',
+    gameTitle: 'Risen 3: Titan Lords',
     name: 'The Rift Isles',
     subtitle: 'The Soul-Tide Convergence',
+    scale: { areaKm2: 5.4, widthM: 3100, depthM: 2400, elevationM: [-20, 410], ueCellSizeM: 256, ueStreamingRangeM: 640, scaleLabel: '5.4 km² · Twilight Sky-Archipelago' },
     climate: 'Twilight fog archipelagos & astral sky-spires',
     portName: 'Fog-Pier Anchorage',
     skyPortName: 'Astral Sky-Spire',
@@ -1039,6 +1053,7 @@ function defaultState() {
   return {
     version: 2,
     currentRealm: 'mainland',
+    currentTown: 'westbank-rillford',
     visitedRealms: ['mainland'],
     standing,
     quests,
@@ -1080,6 +1095,8 @@ export class SixRealmsChronicle {
       if (!parsed || typeof parsed !== 'object') return;
       const base = defaultState();
       if (REALM_BY_ID.has(parsed.currentRealm)) base.currentRealm = parsed.currentRealm;
+      if (TOWN_BY_ID.has(parsed.currentTown)) base.currentTown = parsed.currentTown;
+      else base.currentTown = townsForRealm(base.currentRealm)[0]?.id ?? 'westbank-rillford';
       if (Array.isArray(parsed.visitedRealms)) {
         const valid = parsed.visitedRealms.filter((id) => REALM_BY_ID.has(id));
         if (valid.length) base.visitedRealms = [...new Set(valid)];
@@ -1137,6 +1154,10 @@ export class SixRealmsChronicle {
 
   get currentRealm() {
     return REALM_BY_ID.get(this.state.currentRealm) ?? REALMS[2];
+  }
+
+  get currentTown() {
+    return TOWN_BY_ID.get(this.state.currentTown) ?? townsForRealm(this.state.currentRealm)[0] ?? null;
   }
 
   attributes() {
@@ -1369,6 +1390,7 @@ export class SixRealmsChronicle {
     const firstVisit = !this.state.visitedRealms.includes(realmId);
     const changed = this.state.currentRealm !== realmId;
     this.state.currentRealm = realmId;
+    this.state.currentTown = townsForRealm(realmId)[0]?.id ?? this.state.currentTown;
     if (firstVisit) {
       this.state.visitedRealms.push(realmId);
       this.state.xp += 75;
@@ -1382,6 +1404,26 @@ export class SixRealmsChronicle {
     this.save();
     this.emit({ type: 'realm-arrival', realmId, vesselId, firstVisit });
     return { realm, firstVisit, voyages: this.state.voyages };
+  }
+
+  teleportToTown(townId) {
+    const town = TOWN_BY_ID.get(townId);
+    if (!town) return { ok: false, reason: 'Unknown town.' };
+    const realm = REALM_BY_ID.get(town.realmId);
+    if (!realm) return { ok: false, reason: 'Unknown continent.' };
+    const firstVisit = !this.state.visitedRealms.includes(realm.id);
+    this.state.currentRealm = realm.id;
+    this.state.currentTown = town.id;
+    if (firstVisit) {
+      this.state.visitedRealms.push(realm.id);
+    }
+    const localStarter = SIX_REALMS_QUESTS.find(
+      (q) => q.realm === realm.id && q.kind === 'regional' && this.state.quests[q.id] === 'available',
+    );
+    if (localStarter) this.state.quests[localStarter.id] = 'active';
+    this.save();
+    this.emit({ type: 'town-teleport', townId: town.id, realmId: realm.id, firstVisit });
+    return { ok: true, town, realm, firstVisit };
   }
 
   markCinematicSeen(cinematicId) {
@@ -1403,6 +1445,8 @@ export class SixRealmsChronicle {
     return {
       currentRealmId: this.state.currentRealm,
       currentRealm: this.currentRealm,
+      currentTownId: this.state.currentTown,
+      currentTown: this.currentTown,
       visitedRealms: [...this.state.visitedRealms],
       voyages: this.state.voyages,
       level,

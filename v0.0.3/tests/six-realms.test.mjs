@@ -11,7 +11,10 @@ import {
   SIX_REALMS_PERKS,
   SIX_REALMS_QUESTS,
   SIX_REALMS_SAVE_KEY,
+  SIX_REALMS_TOWNS,
+  TOWN_BY_ID,
   SixRealmsChronicle,
+  townsForRealm,
 } from '../src/six-realms.js';
 import {
   TRANSIT_ROUTES,
@@ -37,10 +40,14 @@ function memoryStorage() {
 
 test('SixRealms defines 6 continents (with sub-zones & 3D envoys), 18 factions, 42 quests (6 per realm + 6 bridging), 6 attributes, and 12 LP perks', () => {
   assert.equal(REALMS.length, 6);
+  assert.equal(SIX_REALMS_TOWNS.length, 25);
   assert.equal(GOTHIC3_ATTRIBUTES.length, 6);
   assert.equal(SIX_REALMS_PERKS.length, 12);
   const factionIds = new Set();
   for (const realm of REALMS) {
+    assert.ok(realm.gameTitle, `${realm.id} should declare its reference gameTitle`);
+    assert.ok(realm.scale?.areaKm2 > 0 && realm.scale?.ueCellSizeM >= 128, `${realm.id} should declare realistic scale & UE5 cell size`);
+    assert.ok(townsForRealm(realm.id).length >= 4, `${realm.id} should have at least 4 detailed towns`);
     assert.equal(realm.factions.length, 3, `${realm.id} should have 3 factions`);
     assert.equal(realm.zones.length, 4, `${realm.id} should have 4 sub-zones`);
     assert.ok(realm.envoy?.name && realm.envoy?.greeting, `${realm.id} should have a 3D Shore Envoy`);
@@ -85,11 +92,19 @@ test('SixRealmsChronicle handles d20 + Gothic 3 attribute checks, LP mastery per
   assert.equal(trainRes.ok, true);
   assert.equal(chronicle.attributes().ancientKnowledge, beforeLore + 1);
 
+  // Teleport directly to a Khorin Reach town (Gothic 2) and verify realm + town persistence
+  const tp = chronicle.teleportToTown('khorin-harbor');
+  assert.equal(tp.ok, true);
+  assert.equal(chronicle.currentRealm.id, 'khorin-reach');
+  assert.equal(chronicle.currentTown.id, 'khorin-harbor');
+  assert.ok(TOWN_BY_ID.get('khorin-harbor')?.ueCoords);
+
   // Resolve Bridge III, sail to Caldera Isle and Rift Isles, and complete Grand Finale
+  chronicle.arriveAtRealm('mainland');
   assert.equal(chronicle.resolveQuest('bridge-silent-echo', 'present-bell-echo').ok, true);
   chronicle.arriveAtRealm('caldera-isle', 'saltwind-caravel');
   chronicle.arriveAtRealm('rift-isles', 'cloudspire-barge');
-  assert.equal(chronicle.snapshot().visitedRealms.length, 3);
+  assert.equal(chronicle.snapshot().visitedRealms.length, 4);
   assert.ok(chronicle.snapshot().kindledCount >= 1);
 
   const finale = chronicle.resolveQuest('bridge-six-realms-concord', 'seal-concord');
@@ -180,4 +195,18 @@ test('Seven-chronicles empirical study archive includes 180-frame W3 pass and 20
     assert.doesNotMatch(content, /\/Users\//);
     assert.doesNotMatch(content, /\/tmp\//);
   }
+});
+
+test('Unreal Engine 5 World Partition blueprint exports all 6 continents, 25 towns, 5 transit routes, and 42 quests cleanly', () => {
+  const bpPath = path.join(repoRoot, 'docs', 'world', 'unreal-six-realms-blueprint.json');
+  const raw = fs.readFileSync(bpPath, 'utf8');
+  const bp = JSON.parse(raw);
+  assert.equal(bp.totals.continents, 6);
+  assert.equal(bp.totals.towns, 25);
+  assert.equal(bp.totals.quests, 42);
+  assert.equal(bp.totals.transitRoutes, 5);
+  assert.equal(bp.totals.cinematics, 18);
+  assert.ok(bp.totals.totalAreaKm2 >= 30);
+  assert.doesNotMatch(raw, /\/Users\//);
+  assert.doesNotMatch(raw, /\/tmp\//);
 });

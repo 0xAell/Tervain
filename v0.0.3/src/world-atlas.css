@@ -182,6 +182,98 @@
   color: var(--gold, #e6c278);
 }
 
+.atlas-tip-game {
+  display: block;
+  margin-top: 2px;
+  font: 700 0.68rem/1.2 system-ui, sans-serif !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9ef2c8 !important;
+}
+
+.atlas-town-dossier {
+  border-color: rgba(230, 196, 122, 0.42);
+  background: linear-gradient(155deg, rgba(30, 48, 46, 0.88), rgba(16, 28, 30, 0.9));
+}
+
+.atlas-town-arch {
+  margin: 0.36rem 0 0;
+  font: 500 0.75rem/1.35 system-ui, sans-serif;
+  color: #cfd8cc;
+}
+
+.atlas-town-chips {
+  margin-top: 0.44rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.atlas-chip {
+  padding: 0.14rem 0.46rem;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 196, 122, 0.24);
+  background: rgba(12, 22, 24, 0.65);
+  font: 600 0.65rem/1.2 system-ui, sans-serif;
+  color: #e6d8b8;
+}
+
+.atlas-town-notables {
+  display: block;
+  margin-top: 0.42rem;
+  font: 500 0.71rem/1.3 system-ui, sans-serif;
+  color: #b5c6bc;
+}
+
+.atlas-town-roster {
+  list-style: none;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.36rem;
+}
+
+.atlas-town-roster li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.38rem 0.52rem;
+  border-radius: 7px;
+  border: 1px solid rgba(230, 196, 122, 0.16);
+  background: rgba(12, 22, 24, 0.62);
+}
+
+.atlas-town-roster li[data-selected='true'] {
+  border-color: var(--gold, #e6c278);
+  background: rgba(34, 54, 48, 0.72);
+}
+
+.atlas-town-row-info strong {
+  display: block;
+  font: 600 0.78rem/1.2 Georgia, serif;
+  color: #f6ecd2;
+}
+
+.atlas-town-row-info span {
+  display: block;
+  font: 500 0.67rem/1.2 system-ui, sans-serif;
+  color: #a9b8b0;
+  text-transform: capitalize;
+}
+
+.atlas-town-row-actions {
+  display: flex;
+  gap: 0.3rem;
+  flex: none;
+}
+
+.atlas-town-row-actions button {
+  min-height: 26px;
+  padding: 0.18rem 0.48rem;
+  font-size: 0.68rem;
+}
+
 .atlas-tooltip span {
   display: block;
   margin-top: 2px;
