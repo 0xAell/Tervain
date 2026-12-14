@@ -55,7 +55,7 @@ export const SIX_REALMS_TOWNS = [
     notables: ['Foreman Darek (Envoy)', 'Water-Mage Saturas', 'Mercenary Lares'],
     services: ['Smelter Cauldron', 'Rice Paddies', 'Lockpick Trainer', 'Tavern Raft'],
     questIds: ['wb-free-shaft-tunnel', 'bridge-dome-shard'],
-    spawn3D: { x: -10.8, z: 2.2 },
+    spawn3D: { x: -11.154407, z: 2.52 },
     ueCoords: { xM: -410, yM: -95, zM: 52 },
   },
   {
@@ -108,7 +108,7 @@ export const SIX_REALMS_TOWNS = [
     notables: ['Captain Lee (Sword Master)', 'Smith Bennet', 'Landholder Onar'],
     services: ['Mercenary Forge', 'Grain Barns', 'Two-Handed Trainer', 'Farmstead Inn'],
     questIds: ['kr-wyrm-scouts'],
-    spawn3D: { x: -10.8, z: 2.2 },
+    spawn3D: { x: -11.154407, z: 2.52 },
     ueCoords: { xM: 640, yM: 180, zM: 74 },
   },
   {
@@ -178,7 +178,7 @@ export const SIX_REALMS_TOWNS = [
     notables: ['Guildmaster Sanford', 'Mercenary Marik', 'Miller Elber'],
     services: ['Flour Mills', 'Arena Ring', 'Caravan Depot', 'Tavern & Rest'],
     questIds: ['ml-alder-mill-siege'],
-    spawn3D: { x: -10.8, z: 2.2 },
+    spawn3D: { x: -11.154407, z: 2.52 },
     ueCoords: { xM: -1120, yM: -320, zM: 48 },
   },
   {
@@ -265,7 +265,7 @@ export const SIX_REALMS_TOWNS = [
     notables: ['Don Estéban', 'Fighter Fincher', 'Hunter Sam'],
     services: ['Swamp Arena', 'Salvage Forge', 'Bowyer', 'Campfire Rest'],
     questIds: ['ci-golden-bowls'],
-    spawn3D: { x: -10.8, z: 2.2 },
+    spawn3D: { x: -11.154407, z: 2.52 },
     ueCoords: { xM: -560, yM: -110, zM: 18 },
   },
   {
@@ -352,7 +352,7 @@ export const SIX_REALMS_TOWNS = [
     notables: ['Tide-Weaver Omana', 'Chani of the Reef'],
     services: ['Tide-Altar', 'Herbal Remedies', 'Shell Sextant Craft'],
     questIds: ['pa-reef-totems', 'pa-tidal-relics', 'bridge-astral-compass'],
-    spawn3D: { x: -10.8, z: 2.2 },
+    spawn3D: { x: -11.154407, z: 2.52 },
     ueCoords: { xM: 90, yM: 580, zM: 12 },
   },
   {
@@ -422,7 +422,7 @@ export const SIX_REALMS_TOWNS = [
     notables: ['Sky-Admiral Alvarez', 'Navigator Bones'],
     services: ['Dirigible Hangar', 'Corsair Tavern', 'Chart Room'],
     questIds: ['ri-veil-armada'],
-    spawn3D: { x: -10.8, z: 2.2 },
+    spawn3D: { x: -11.154407, z: 2.52 },
     ueCoords: { xM: -180, yM: 740, zM: 14 },
   },
   {

@@ -134,6 +134,26 @@ static Journey FightSentinel(Journey game, Action<bool, string> check)
     check(game.CombatCommand("continue") && !game.CombatLocked, "victory returns the player to open-world controls");
     return game;
 }
+{
+    var traveler = new Journey();
+    var shore = new Vector2(-3.75f, 10.25f);
+    Check(traveler.Go(shore.X, shore.Y), "atlas fixture starts with a real route");
+    var steps = traveler.Planned;
+    var start = traveler.Player;
+    Check(!traveler.TryAtlasLanding(-10.8f, 2.2f) && !traveler.TryAtlasLanding(float.NaN, 1)
+        && !traveler.TryAtlasLanding(0, 0) && traveler.Player == start && traveler.Planned == steps,
+        "blocked, invalid and deep-water landings preserve the original position and path");
+    foreach (var destination in new Vector2[] { new(-11.154407f, 2.52f), new(-2.55f, 11.15f),
+        new(-6.45f, -10.3f), new(-8.5f, 1.5f), shore })
+    {
+        Check(traveler.TryAtlasLanding(destination.X, destination.Y) && traveler.Player == destination
+            && traveler.Planned == 0 && traveler.Speed == 0, "atlas moves instantly to " + destination);
+        traveler.Tick(.1f, 0, 0, false);
+        Check(traveler.Player == destination && Journey.Load(traveler.SaveGame()).Player == destination,
+            "landing survives a simulation tick and save restore");
+    }
+}
+
 HexChecks.Run(Check);
 WorldChecks.Run(Check);
 FieldWorkChecks.Run(Check);

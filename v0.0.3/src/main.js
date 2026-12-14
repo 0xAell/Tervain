@@ -1712,14 +1712,21 @@ async function open() {
     onBoardVessel: handleVesselBoarding,
     onTeleportTown(town, realm) {
       el('atlas-toggle')?.setAttribute('aria-expanded', 'false');
+      const landing = town.spawn3D;
+      if (!playing || paused || encounter || !landing || !core.TryAtlasLanding(landing.x, landing.z)) {
+        showStandingToast('Landing unavailable. Finish your encounter, release any hold and try from outside.', false);
+        return;
+      }
+      clearTarget();
+      keys.clear();
+      state = unpackState(core.State());
+      view.arrive(state);
+      save();
       const res = chronicle.teleportToTown(town.id);
       if (res.ok) {
         applyActiveRealm(res.realm);
-        if (state.room < 0 && town.spawn3D) {
-          core.Go(town.spawn3D.x, town.spawn3D.z);
-        }
         sound.cue('craft');
-        showStandingToast(`Teleported to ${town.name} · ${realm.name.replace('The Mainland · ', '')} (${realm.gameTitle})`, true);
+        showStandingToast(`Shared landing for ${town.name} · ${realm.name.replace('The Mainland · ', '')} (${realm.gameTitle})`, true);
       }
     },
     onPlayCinematic(id, context) {

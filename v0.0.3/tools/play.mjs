@@ -1093,6 +1093,9 @@ try {
   await atlasPage.locator('[data-teleport-town="amber-monastery"]').first().click();
   await atlasPage.locator('#world-atlas').waitFor({ state: 'hidden' });
   const afterTeleport = await atlasPage.evaluate(() => tervainQA.sixRealms.snapshot());
+  const landing = await atlasPage.evaluate(() => tervainQA.state);
+  assert.ok(Math.hypot(landing.x + 3.75, landing.z - 10.25) < 0.001, 'the player reached the landing');
+  assert.equal(landing.planned, 0, 'teleport must not queue a walking route');
   assert.equal(afterTeleport.currentTownId, 'amber-monastery');
   assert.equal(afterTeleport.currentRealmId, 'caldera-isle');
   await atlasContext.close();

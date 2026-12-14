@@ -100,6 +100,22 @@ public sealed partial class Journey
         requestedCrafts = 0;
         Speed = 0;
     }
+    // Test travel moves immediately. Do not cancel a valid route or spend a
+    // combat move when the requested landing is unavailable.
+    public bool TryAtlasLanding(float x, float z)
+    {
+        if (IsIndoors || CombatLocked || HeldResidentSite >= 0 || Hp <= 0 ||
+            !float.IsFinite(x) || !float.IsFinite(z)) return false;
+        var target = new Vector2(x, z);
+        if (!Vale.CanStand(target, Built, Blocks) || Vale.WaterDepth(target, Built) > 0) return false;
+        Cancel();
+        ReleaseMovement();
+        roll = strike = 0;
+        Player = target;
+        Dirty = true;
+        return true;
+    }
+
     public bool Go(float x, float z)
     {
         if (CombatLocked) return PlanCombatMove(x, z);

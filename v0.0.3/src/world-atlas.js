@@ -657,7 +657,7 @@ export function createWorldAtlas(root, {
             <h3>${activeTown.name}${isCurrentTown ? ' (Here)' : ''}</h3>
             <p class="atlas-subtitle">${fac?.name ?? realm.name} · ${facScore}% standing · UE5 (${activeTown.ueCoords.xM}m, ${activeTown.ueCoords.yM}m, ${activeTown.ueCoords.zM}m)</p>
           </div>
-          <button type="button" class="atlas-btn-primary" data-teleport-town="${activeTown.id}">Teleport to ${activeTown.name}</button>
+          <button type="button" class="atlas-btn-primary" data-teleport-town="${activeTown.id}">Teleport to shared landing</button>
         </div>
         <p class="atlas-summary">${activeTown.lore}</p>
         <p class="atlas-town-arch"><strong>Architecture:</strong> ${activeTown.architecture}</p>
@@ -698,7 +698,7 @@ export function createWorldAtlas(root, {
             </div>
             <div class="atlas-town-row-actions">
               <button type="button" class="atlas-btn-ghost" data-inspect-town="${t.id}">Info</button>
-              <button type="button" class="atlas-btn-secondary" data-teleport-town="${t.id}">Teleport</button>
+              <button type="button" class="atlas-btn-secondary" data-teleport-town="${t.id}" title="Teleport to the shared prototype landing">Teleport</button>
             </div>
           </li>
         `).join('')}

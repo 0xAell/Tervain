@@ -16,6 +16,7 @@ public static partial class Bridge
     [JSExport] public static void Start(string save) => game = Journey.Load(save);
     [JSExport] public static void Tick(double dt, double x, double z, bool sprint) => game.Tick((float)dt, (float)x, (float)z, sprint);
     [JSExport] public static void ReleaseMovement() => game.ReleaseMovement();
+    [JSExport] public static bool TryAtlasLanding(double x, double z) => game.TryAtlasLanding((float)x, (float)z);
     [JSExport] public static bool Go(double x, double z) => game.Go((float)x, (float)z);
     [JSExport] public static void Visit(int i) => game.Visit(i);
     [JSExport] public static void Act() => game.Interact();
