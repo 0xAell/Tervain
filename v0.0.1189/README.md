@@ -1,6 +1,6 @@
 # Tervain 0.0.1189 · The Wandering Isle
 
-> **Tervain Portfolio Hub** · [Main Repository](../README.md) · [**Play `0.0.1189` Live**](https://0xaell.github.io/Tervain/v0.0.1189/) · [Complete `0.0.x` Version Ledger](../docs/production/version-ledger.md) · [All `0.0.x` Editions](../docs/production/editions.md) · [Architecture & AI R&D Case Study](../docs/production/case-study.md)
+> **Tervain Portfolio Hub** · [Main Repository](../README.md) · [**Play `0.0.1189` Live**](https://0xaell.github.io/Tervain/v0.0.1189/) · [Complete `0.0.x` Version Ledger](../docs/production/version-ledger.md) · [All `0.0.x` Editions](../docs/production/editions.md) · [Engineering case study](../docs/production/case-study.md)
 
 ![Tervain running in a browser](wandering-isle.jpg)
 

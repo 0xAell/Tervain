@@ -1,12 +1,12 @@
 # Tervain 0.0.1191 · The Sundered Accord
 
-> **Tervain Portfolio Hub** · [Main Repository](../README.md) · [**Play `0.0.1191` Live**](https://0xaell.github.io/Tervain/v0.0.1191/) · [Complete `0.0.x` Version Ledger](../docs/production/version-ledger.md) · [All `0.0.x` Editions](../docs/production/editions.md) · [Architecture & AI R&D Case Study](../docs/production/case-study.md)
+> **Tervain Portfolio Hub** · [Main Repository](../README.md) · [**Play `0.0.1191` Live**](https://0xaell.github.io/Tervain/v0.0.1191/) · [Complete `0.0.x` Version Ledger](../docs/production/version-ledger.md) · [All `0.0.x` Editions](../docs/production/editions.md) · [Engineering case study](../docs/production/case-study.md)
 
 ![Halcyra's palace square in Sunmere](sundered-accord.jpg)
 
 Fifty years ago the Concord Bell cracked over the Moot Stone. The Long Storm closed the sea, and the six realms that had sworn the Accord of the Wells stopped meeting. This season the storms have stilled. Packets sail again and sky-barges ride the high wind between the masts. The Wardens have hired a charter-runner: you. Carry the Charter of the Wells round all six shores. Win a seal from each of them, then call the Moot before the storms come back and the Hegemony's governor rules by decree.
 
-This edition is a three.js prototype and a seed for the Unreal port. The world, its rules and its story are data and plain JavaScript (`src/data`, `src/sim`) with no rendering in them. The view (`src/view`, `src/ui`) only draws what the simulation says, so a port can read the same JSON and mirror the same rules.
+This edition runs in Three.js. Its [world](src/data/world.json) and [chronicle](src/data/chronicle.json) feed a JavaScript simulation in [src/sim](src/sim/). The [Unreal seed](../unreal/README.md) covers the Bellwether core. It has no importer for this edition.
 
 ## The six shores
 
@@ -20,7 +20,7 @@ This edition is a three.js prototype and a seed for the Unreal port. The world, 
 | VI · Lanternfen | Black-water marsh, stilt towns and a lantern causeway | Stiltwater | Chapter VI |
 | Moot Isle | The neutral island of the Moot Stone | Moot Landing | Finale |
 
-The world measures 32 by 24 km. Each realm is between 9 and 28 km² of land, with 25 settlements in all, from hamlets to walled cities. Every settlement is laid out from its own plan: streets to the roads and the harbour, houses in the realm's own style, a landmark, a market, a training yard, lanterns and, at ports, a pier with two berths. 47 named people live there, with jobs, trades and teachers, and 204 townsfolk walk the streets by day.
+The chart spans 32 × 24 km including water. Its 25 settlements range from hamlets to walled cities. Every settlement is laid out from its own plan: streets to the roads and the harbour, houses in the realm's own style, a landmark, a market, a training yard, lanterns and, at ports, a pier with two berths. The world file defines 47 named people, including 13 trainers. The simulation adds captains to the vessels.
 
 ## Ships and sky-barges
 

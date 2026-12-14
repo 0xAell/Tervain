@@ -1,6 +1,6 @@
 # The Witness Roads (`0.0.1190`) & Rillbank Commons (`0.0.1188`)
 
-> **Tervain Portfolio Hub** · [Main Repository](../README.md) · [**Play Witness Roads (`0.0.1190`)**](https://0xaell.github.io/Tervain/v0.0.1190/) · [**Play Rillbank Commons (`0.0.1188`)**](https://0xaell.github.io/Tervain/v0.0.1190/solo.html) · [Complete `0.0.x` Version Ledger](../docs/production/version-ledger.md) · [All `0.0.x` Editions](../docs/production/editions.md) · [Architecture & AI R&D Case Study](../docs/production/case-study.md)
+> **Tervain Portfolio Hub** · [Main Repository](../README.md) · [**Play Witness Roads (`0.0.1190`)**](https://0xaell.github.io/Tervain/v0.0.1190/) · [**Play Rillbank Commons (`0.0.1188`)**](https://0xaell.github.io/Tervain/v0.0.1190/solo.html) · [Complete `0.0.x` Version Ledger](../docs/production/version-ledger.md) · [All `0.0.x` Editions](../docs/production/editions.md) · [Engineering case study](../docs/production/case-study.md)
 
 Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
 

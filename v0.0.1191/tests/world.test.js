@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { World } from '../src/sim/world.js'
 import { Game, readSave, xpForLevel } from '../src/sim/game.js'
+import { Controller } from '../src/sim/player.js'
 import { vesselPose, nextDeparture } from '../src/sim/routes.js'
 import { onSurface } from '../src/sim/settlements.js'
 
@@ -176,6 +177,53 @@ test('the chronicle can be played from Wellcross to the Moot Stone', () => {
   assert.ok(game.s.flags.amended)
   assert.ok(game.events.some((e) => e.type === 'finale'))
   assert.ok(game.p.level >= 5, `the runner levels up (${game.p.level})`)
+})
+
+test('the Moot ferry refuses boarding until the runner presents the six seals to Iselde', () => {
+  const game = new Game(world)
+  playQuest(game, 'main_prologue')
+  const finale = world.quests.main_moot
+  assert.equal(finale.requires.length, 6)
+  for (const id of finale.requires) {
+    assert.equal(game.qs(finale.id), undefined, 'the finale must wait for all six quests')
+    playQuest(game, id)
+  }
+
+  // Repeat the same walk from the real gangway at the same point in the ferry timetable.
+  const ferry = world.routeById.moot_ferry
+  const controller = new Controller(world, game)
+  game.s.t += nextDeparture(ferry, 'wellcross', game.s.t).in + ferry.cycle - ferry.dwell / 2
+  const poses = controller.vesselPoses(game.s.t)
+  const ship = poses.find((v) => v.route === ferry && v.at === 'wellcross')
+  assert.ok(ship, 'the ferry is moored at Wellcross')
+  const distance = (p) => Math.hypot(ship.x - p.x, ship.z - p.z)
+  const ramp = world.plans.wellcross.surfaces
+    .filter((s) => s.kind === 'gangway')
+    .sort((a, b) => distance(a) - distance(b))[0]
+  assert.ok(ramp, 'Wellcross has a gangway')
+  const towardShip = { x: (ship.x - ramp.x) / distance(ramp), z: (ship.z - ramp.z) / distance(ramp) }
+  function stepAboard() {
+    Object.assign(game.p, { x: ramp.x, y: ramp.y, z: ramp.z })
+    const before = game.events.length
+    for (let i = 0; i < 60 && game.events.length === before; i++) {
+      controller.update(1 / 60, { x: 0, y: 1 }, towardShip, poses)
+    }
+    assert.ok(game.events[before], 'walking down the gangway triggers the boarding check')
+    return game.events[before]
+  }
+
+  assert.equal(ferry.requires, 'moot_open')
+  assert.ok(!game.s.flags[ferry.requires])
+  const refusal = stepAboard()
+  assert.equal(refusal.type, 'message')
+  assert.match(refusal.text, /six seals/)
+  assert.equal(game.s.onboard, null)
+  const topic = game.questTopics('iselde_varr').find((t) => t.quest.id === finale.id && t.kind === 'advance')
+  assert.ok(topic, 'Iselde accepts the sealed Charter')
+  assert.ok(game.advance(topic.quest.id).ok)
+  assert.equal(game.s.flags[ferry.requires], true)
+  assert.equal(stepAboard().type, 'board')
+  assert.equal(game.s.onboard.route, ferry.id)
 })
 
 test('every side quest can be offered, taken and finished', () => {

@@ -1,22 +1,23 @@
 # The play gate
 
 Unit tests and the benchmark laps passed while the hosted build flickered and stuttered in real play. The play gate
-plays the game the way a player does and fails on what a player would see. No change counts as done until the gate
-passes on the live build.
+plays the game the way a player does and fails on what a player would see. Record the result against the exact revision and target tested.
 
     npm run play-gate                     # live build, checked against main, both profiles
     npm run play-gate -- --url http://127.0.0.1:4173/ --against head   # a local preview of the checked-out commit
 
-## A required check
+## Recording a run
 
-Every pull request needs a `play-gate: PASS <head commit>` line, pasted into its description or a comment. The
-**Play gate** workflow looks for that line for the current head commit and sets the `play-gate` status, which branch
-protection on `main` requires. Every new push to the pull request needs a new run. Build and preview the head first
-(`npm run build`, then `npm run preview`, which serves it at `http://127.0.0.1:4173/`); either of two runs gives the line
-when it passes:
+The manual play gate and the browser checks in the Pages workflow produce separate evidence. As of 14 December
+2026 the [report workflow](../../.github/workflows/play-gate.yml) was disabled. When enabled, it looks for a
+`play-gate: PASS <head commit>` line in the pull request description or a comment. The workflow itself reads
+text. It does not play the game. See the [review of recent checks](../production/case-study.md#pull-requests-and-checks).
 
-- **The budget gate**, the rule every pull request has been held to since 18 October 2026
-  ([the rule and why](../perf/LATEST.md#the-play-gates-rule-from-2026-10-18)):
+Build and preview the head with `npm run build` and `npm run preview`. For a passing run, paste the actual command
+summary into the pull request and repeat it after changing the head. If a run fails or was skipped, record that
+outcome and the reason. Use the budget or clip method below.
+
+- **The budget gate** follows the [October 2026 rule](../perf/LATEST.md#the-play-gates-rule-from-2026-10-18).
 
       npm run play-gate -- --budget-url https://0xaell.github.io/Tervain/ --url http://127.0.0.1:4173/ --head <head commit>
 
@@ -91,5 +92,4 @@ left out of the timing.
 
 `node tools/publish-gate.mjs --tag <tag>` publishes it: the stills and clips go to the `gate-media` branch (media only;
 no workflow runs on it) and the log is posted on the pinned issue "Live GPU gate data" with links pinned to that
-commit. Timing runs record no video, so `--clips <tag>` links the clips of a recorded run of the same build. Every GPU
-run of the gate is published this way, so slow frames can be chased from real data.
+commit. Timing runs record no video, so `--clips <tag>` links the clips of a recorded run of the same build. Published runs let reviewers trace slow frames to their captures.
