@@ -2,7 +2,7 @@
 
 > **Crafted with Neon 4 (Google DeepMind Antigravity)**
 
-A lightweight, zero-dependency, GPU-composited **Apple Liquid Glass** UI component library built specifically for **Tervain 0.3**'s evolution toward deeper **D&D / Baldur's Gate 3-style tactical combat and branching dialogue**, harmonized with Tervain's [`v0.0.3/art/vale.json`](../../art/vale.json) palette and informed by `clockworklabs/BitCraftPublic`'s HUD structure (`ActionBar`, `CombatActionButton`, `PlayerStatusHUD`, `Dialogue`, `CombatTooltip`).
+A lightweight, zero-dependency, GPU-composited **Apple Liquid Glass** UI component library built specifically for **Tervain 0.3**'s evolution toward deeper **D&D / Baldur's Gate 3-style tactical combat and branching dialogue**, harmonized with Tervain's [`v0.0.3/art/vale.json`](../../../art/vale.json) palette and informed by `clockworklabs/BitCraftPublic`'s HUD structure (`ActionBar`, `CombatActionButton`, `PlayerStatusHUD`, `Dialogue`, `CombatTooltip`).
 
 ## Visual Preview (Captured Live in Chromium)
 

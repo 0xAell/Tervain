@@ -72,4 +72,14 @@ describe('pre-0.1 0.0.x prototype edition organization', () => {
     expect(pagesWorkflow).toContain('dist/v0.0.3/');
     expect(pagesWorkflow).toContain('dist/v0.0.4/');
   });
+
+  it('runs all four playthroughs under the protected status name after renaming the edition', () => {
+    const crossing = read('.github/workflows/pages.yml').split('  crossing:')[1]?.split('  island:')[0] ?? '';
+    expect(crossing).toContain('name: Tervain 0.3 desktop and touch playthrough');
+    expect(crossing).toContain('working-directory: v0.0.3');
+    for (const task of ['browser', 'solo', 'solo-river', 'solo-caravan']) {
+      const page = task === 'browser' ? '' : 'solo.html';
+      expect(crossing).toContain(`npm run test:${task} -- http://127.0.0.1:4173/Tervain/v0.0.3/${page}`);
+    }
+  });
 });
