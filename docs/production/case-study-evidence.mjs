@@ -50,15 +50,17 @@ for (let i = 0; i < fields.length; i += 4) {
   if (seen.size > 1) mixed++
 }
 const commits = fields.length / 4
+const squash = '98767028c1558036c1e8e3be56fc3b742b0aac51'
+const example = (git('show', '-s', '--format=%B', squash).match(/^Co-authored-by:[ \t]+Claude Opus 5\.5[ \t]+</gim) ?? []).length
 const mainline = Number(git('rev-list', '--count', '--first-parent', at))
 const octoberStudy = Number(git('rev-list', '--count', '--full-history', '--no-merges', at,
   '--since=2026-10-01T00:00:00Z', '--before=2026-11-01T00:00:00Z', '--',
   'src/gothic3', 'assets/gothic3', 'tools/gothic3', 'tests/gothic3', 'public/gothic3'))
-table(['Commit month (UTC)', 'All commits', 'Merges'], [
+table(['Month', 'Total', 'Merges'], [
   ...[...months].sort().map(([month, c]) => [month, fmt(c.commits), fmt(c.merges)]),
   ['Total', fmt(commits), fmt(merges)],
 ])
-table(['Commit message credit', 'Lines', 'Distinct commits'], [
+table(['Credit', 'Lines', 'Commits'], [
   ...[...credits].sort((a, b) => b[1].lines - a[1].lines).map(([label, c]) => [label, fmt(c.lines), fmt(c.commits)]),
   ['Any Claude label', fmt([...credits.values()].reduce((sum, c) => sum + c.lines, 0)), fmt(credited)],
 ])
@@ -83,14 +85,15 @@ if (process.argv.includes('--github')) {
     else if (byCutoff(close)) closed++
     else open++
   }
-  table(['PRs through #1015', 'Merged', 'Closed without merge', 'Open'], [
-    [merged + closed + open, merged, closed, open].map(fmt),
+  table(['PRs through #1015', 'Count'], [
+    ['Merged', fmt(merged)], ['Closed without merge', fmt(closed)],
+    ['Open', fmt(open)], ['Total', fmt(merged + closed + open)],
   ])
 }
 console.log(at, iso(cutoff), '\n\n' + tables.join('\n\n'))
 if (process.argv.includes('--check')) {
   const page = readFileSync(new URL('case-study.md', import.meta.url), 'utf8')
-  for (const block of [at, ...tables]) {
+  for (const block of [at, squash, `**${fmt(example)}** Opus credit lines`, ...tables]) {
     if (!page.includes(block)) throw new Error('Case study differs from snapshot near ' + block.split('\n')[0])
   }
 }

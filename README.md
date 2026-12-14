@@ -8,9 +8,9 @@ The ferry to Moot Isle is tied up at Wellcross. You can find it on the chart and
 
 ## Choose an edition
 
-Each title opens a playable build. Progress stays in that edition. The numbers identify milestones on the [pre-alpha timeline](docs/production/versioning.md).
+Each title opens a browser game with its own save. The numbers mark [pre-alpha milestones](docs/production/versioning.md).
 
-| Play in your browser | Try this first |
+| Play | Try this first |
 | --- | --- |
 | [The Sundered Accord](https://0xaell.github.io/Tervain/v0.0.1191/)<br>`0.0.1191` | Ask Teodor Brine about the next ship with **E**. Press **M**, select Wellcross and compare the departures. |
 | [The Witness Roads](https://0xaell.github.io/Tervain/v0.0.1190/)<br>`0.0.1190` | Repair Rillford’s bridge. Earn rope by helping the carters or braid your own from rushes. |
@@ -20,8 +20,8 @@ Each title opens a playable build. Progress stays in that edition. The numbers i
 | [Bellwether Vale](https://0xaell.github.io/Tervain/)<br>`0.0.1146` | Explore the original isometric valley and follow the residents through a working day. |
 
 <p align="center">
-  <a href="https://0xaell.github.io/Tervain/v0.0.1190/"><img src="docs/media/screenshots/westbank-golden-dusk.jpg" width="47.7%" alt="Play The Witness Roads. Westbank’s market at sunset."></a>
-  <a href="https://0xaell.github.io/Tervain/v0.0.1189/"><img src="v0.0.1189/wandering-isle.jpg" width="50.3%" alt="Play The Wandering Isle. A lighthouse and village ride on Mallow’s shell."></a>
+  <a href="https://0xaell.github.io/Tervain/v0.0.1190/"><img src="docs/media/screenshots/westbank-golden-dusk.jpg" width="51.4%" alt="Play The Witness Roads. Westbank’s market at sunset."></a>
+  <a href="https://0xaell.github.io/Tervain/v0.0.1189/"><img src="v0.0.1189/wandering-isle.jpg" width="46.6%" alt="Play The Wandering Isle. A lighthouse and village ride on Mallow’s shell."></a>
 </p>
 
 ## What the prototypes taught us

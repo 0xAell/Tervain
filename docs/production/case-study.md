@@ -91,7 +91,7 @@ This snapshot stops at [367f17c4](https://github.com/0xAell/Tervain/commit/367f1
 
 ### Git history
 
-| Commit month (UTC) | All commits | Merges |
+| Month | Total | Merges |
 | --- | --- | --- |
 | 2026-07 | 1 | 0 |
 | 2026-09 | 47 | 11 |
@@ -106,9 +106,9 @@ October includes work on a separate reconstruction. The cross-check below counts
 
 ### Model credits
 
-A single [squashed commit](https://github.com/0xAell/Tervain/commit/98767028c1558036c1e8e3be56fc3b742b0aac51) contains **155** Opus credit lines. Counting each label once per commit changes the picture.
+A single [squashed commit](https://github.com/0xAell/Tervain/commit/98767028c1558036c1e8e3be56fc3b742b0aac51) contains **155** Opus credit lines. The right column counts distinct commits for each label.
 
-| Commit message credit | Lines | Distinct commits |
+| Credit | Lines | Commits |
 | --- | --- | --- |
 | Claude Opus 5.5 | 1,880 | 268 |
 | Claude Sonnet 5.5 | 77 | 14 |
@@ -129,9 +129,12 @@ The parser reads explicit `Co-authored-by` lines anywhere in a commit message, i
 
 ### Pull requests and checks
 
-| PRs through #1015 | Merged | Closed without merge | Open |
-| --- | --- | --- | --- |
-| 1,007 | 666 | 339 | 2 |
+| PRs through #1015 | Count |
+| --- | --- |
+| Merged | 666 |
+| Closed without merge | 339 |
+| Open | 2 |
+| Total | 1,007 |
 
 This covers all base branches. [#1011](https://github.com/0xAell/Tervain/pull/1011) and [#1012](https://github.com/0xAell/Tervain/pull/1012) both count as merged, yet they reached main in one integration. A closed PR may also have contributed work through another branch.
 
