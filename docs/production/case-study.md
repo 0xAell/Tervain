@@ -1,12 +1,12 @@
 # Tervain · Open-World RPG Architecture & Multi-Model AI Case Study
 
-> **Tervain Portfolio Hub** · [Main Repository (`README.md`)](../../README.md) · [Complete `0.0.x` Version Ledger (`1,192+` Builds)](version-ledger.md) · [Playable `0.0.x` Editions](editions.md) · [Version Policy](versioning.md) · [Unreal Engine 5.9 Seed](../unreal/README.md) · [Decision Register](../decisions.md)
+> **Tervain Portfolio Hub** · [Main Repository (`README.md`)](../../README.md) · [Complete `0.0.x` Version Ledger (`1,193+` Builds)](version-ledger.md) · [Playable `0.0.x` Editions](editions.md) · [Version Policy](versioning.md) · [Unreal Engine 5.9 Seed](../unreal/README.md) · [Decision Register](../decisions.md)
 
 ---
 
 ## 1. Executive Summary — What This Repository Is
 
-**Tervain** is an open-ended **game-engineering case study, multi-model AI experimentation lab, and modular open-world RPG testbed** built across months of sustained iteration, **1,192+ mainline `0.0.x` builds**, **2,251+ git commits**, and **1,013+ pull requests**.
+**Tervain** is an open-ended **game-engineering case study, multi-model AI experimentation lab, and modular open-world RPG testbed** built across months of sustained iteration, **1,193+ mainline `0.0.x` builds**, **2,253+ git commits**, and hundreds of pull requests.
 
 Rather than presenting a single frozen game binary or inflating version numbers prematurely, this repository documents—in live, playable browser builds and portable engine data—what becomes possible when frontier AI models, deterministic simulation cores, frame-by-frame reference studies, and strict automated play-gates are combined to pursue a genuinely ambitious creative vision:
 
@@ -14,7 +14,7 @@ Rather than presenting a single frozen game binary or inflating version numbers 
 2. **Architecting a Custom-IP World Compiler** where geography, heightmaps, 25+ settlement blueprints, ship and sky-barge transit timetables, faction standing, dialogue trees, and tactical rules live as clean, engine-agnostic JSON and TypeScript/JavaScript/C# simulation layers—ready to import entirely new custom IP, lore bibles, or continent maps and target either instant browser WebGL2/Three.js prototypes or an Unreal Engine 5.9 C++ foundation.
 3. **Stress-testing frontier AI models in real production loops**—evaluating how multi-agent coding, 3D mesh/rig pipelines, icon generation, voice synthesis, and million-frame video analysis perform when every pull request must survive deterministic unit suites, license-provenance checks, and headless Chromium playthroughs.
 
-Every iteration across repository history is indexed on a single, non-colliding **`0.0.x` pre-alpha timeline (`0.0.1`–`0.0.1192+`)** ([`docs/production/version-ledger.md`](version-ledger.md), [`docs/production/versioning.md`](versioning.md)), with the six active playable worlds stamped at their true culminating builds (**`0.0.1146`** – **`0.0.1191`**) so **`0.1.0`** remains reserved strictly for a unified vertical slice.
+The [December 14 archive](https://0xaell.github.io/Tervain/history/) traces 1,193 mainline revisions and 3,195 side revisions. Six of the milestones have playable browser editions. Our [version policy](versioning.md) reserves `0.1.0` for the unified vertical slice.
 
 ---
 
@@ -56,7 +56,7 @@ Tervain is engineered so that **a world's fiction is data, not hardcoded scene g
 
 ## 4. Multi-Model AI R&D & Engineering Guardrails
 
-Over **940 experimental branches**, **1,013+ PRs**, and **1,192+ `0.0.x` mainline builds** ([full ledger](version-ledger.md)), Tervain has served as a proving ground for **agentic software & content engineering**:
+Over **939 branch tips**, **1,193+ `0.0.x` mainline builds** ([full ledger](version-ledger.md)), Tervain has served as a proving ground for **agentic software & content engineering**:
 
 - **Multi-Model Benchmarking on Shared Codebases:** Different frontier reasoning, coding, vision, 3D, and audio models were tasked with distinct vertical problems—hex pathfinding in C# WASM, WebGL2 water reflections, Bayer 4×4 camera cutaways, 5e tactical UI, multi-faction narrative reconciliation ([`docs/design/narrative-soul.md`](../design/narrative-soul.md)), Blender Python procedural kits (`v0.0.1190/tools/`), and character voiceover provenance.
 - **Empirical Frame & Motion Studies Over Guesswork:** Visual and kinetic polish was driven by measured reference analysis—including a **1,360,141-frame SQLite motion & audio study** and a **[28.7-hour full-game Gothic 3 frame study](../art/studies/gothic3-fullgame-2026-12-13/README.md)**—translating observed anticipation, hit-stop, camera damping, horizon scatter, and foley hierarchy into original Tervain systems.

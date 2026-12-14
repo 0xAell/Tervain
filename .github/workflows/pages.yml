@@ -247,6 +247,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Version history needs the commit graph and trees, not historic asset blobs.
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -277,6 +280,10 @@ jobs:
           path: dist/v0.0.1191/
       - name: Stage canonical 0.0.x alias and legacy path redirects
         run: node tools/stage-edition-redirects.mjs dist
+      - name: Validate the version ledger and stage the searchable history
+        run: |
+          node tools/version-history.mjs --check
+          node tools/version-history.mjs --stage dist HEAD
       - name: Upload site
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

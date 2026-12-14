@@ -96,8 +96,8 @@
 
   <g transform="translate(608, 234)">
     <rect x="0" y="0" width="256" height="68" rx="11" fill="url(#cardBg)" stroke="#e9bd74" stroke-opacity="0.32" stroke-width="1"/>
-    <text x="128" y="29" text-anchor="middle" fill="#f3cf92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="700">1,192+ 0.0.x Builds</text>
-    <text x="128" y="50" text-anchor="middle" fill="#9bb0c6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12">1,013+ PRs · 2,251+ Commits · AI R&amp;D</text>
+    <text x="128" y="29" text-anchor="middle" fill="#f3cf92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="700">0.0.x Version Archive</text>
+    <text x="128" y="50" text-anchor="middle" fill="#9bb0c6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12">4,388 revisions · 6 playable editions</text>
   </g>
 
   <g transform="translate(884, 234)">

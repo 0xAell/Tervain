@@ -58,8 +58,38 @@ export function stageEditionRedirects(distDir) {
   return written;
 }
 
+// Each world has its own stable edition number, but all were built at the
+// revision emitted by the root Vite build. Rillbank shares the Witness Roads
+// package, so its stamp belongs in the alias folder, never the shared folder.
+export function stageEditionVersions(distDir) {
+  const ledger = JSON.parse(fs.readFileSync(new URL('../docs/production/version-ledger.json', import.meta.url), 'utf8'));
+  const root = JSON.parse(fs.readFileSync(path.join(distDir, 'version.json'), 'utf8'));
+  const editions = ledger.activeEditions;
+  if (!root.revision || root.version !== editions.find(({ folder }) => folder === '/')?.version) {
+    throw new Error('Root version.json must identify the Bellwether Vale edition and source revision.');
+  }
+  const seen = new Set();
+  for (const { version, route, folder, entryHtml = 'index.html' } of editions) {
+    if (!/^0\.0\.[1-9]\d*$/.test(version) || seen.has(version)) {
+      throw new Error(`Invalid or duplicate edition version: ${version}`);
+    }
+    seen.add(version);
+    const dir = folder === '/' ? '' : `${folder}/`;
+    const entry = `${dir}${entryHtml}`;
+    const expectedRoute = `/Tervain/${dir}${entryHtml === 'index.html' ? '' : entryHtml}`;
+    const canonical = path.join(distDir, `v${version}`);
+    if (route !== expectedRoute || !fs.existsSync(path.join(distDir, entry)) || !fs.existsSync(path.join(canonical, 'index.html'))) {
+      throw new Error(`Edition ${version} is missing its play route or canonical address (${route}).`);
+    }
+    const stamp = { version, revision: root.revision, route };
+    fs.writeFileSync(path.join(canonical, 'version.json'), `${JSON.stringify(stamp)}\n`, 'utf8');
+  }
+  return seen.size;
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const distDir = path.resolve(process.argv[2] ?? 'dist');
   const count = stageEditionRedirects(distDir).length;
-  console.log(`stage-edition-redirects: wrote ${count} redirect stubs under ${path.basename(distDir)}/`);
+  const versions = stageEditionVersions(distDir);
+  console.log(`Staged ${count} redirects and ${versions} edition manifests in ${path.basename(distDir)}/`);
 }
