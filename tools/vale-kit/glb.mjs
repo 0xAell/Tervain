@@ -1,7 +1,7 @@
 // Writes one model as a GLB 2.0 file: one node, one mesh, one primitive per palette material, positions, normals and painted vertex colors.
 // Numbers are rounded to a tenth of a millimetre so that the same model always gives the same bytes.
 import { MATERIALS, gltfMaterial } from './palette.mjs';
-import { paintWeights } from '../../v0.0.3/art/paint.mjs';
+import { paintWeights } from '../../v0.0.1190/art/paint.mjs';
 
 const pad4 = (n) => (n + 3) & ~3;
 const ORDER = Object.keys(MATERIALS);

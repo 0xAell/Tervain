@@ -1,7 +1,7 @@
 {
   "schema": "tervain.ue5.world-partition.blueprint/v1",
   "engineTarget": "Unreal Engine 5 (World Partition)",
-  "sourcePrototype": "v0.0.3 (Three.js + C# WebAssembly)",
+  "sourcePrototype": "v0.0.1190 (Three.js + C# WebAssembly)",
   "totals": {
     "continents": 6,
     "totalAreaKm2": 30.7,

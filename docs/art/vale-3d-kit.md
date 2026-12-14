@@ -11,7 +11,7 @@ The gallery renders the exported models. Its daylight uses the playable crossing
 ## How the kit is made
 
 - **Geometry.** Each model has one mesh with one primitive per material. The GLB stores positions, normals and a normalized vertex color. A subtle cooler gradient grounds each piece.
-- **Materials.** The [Vale art palette](../../v0.0.3/art/vale.json) supplies the pigment, roughness, metallic response and emission. The exporter retains names such as `Vale_Wood` and `Vale_Thatch`. Each material also carries its lit and shaded colors in `extras.cel` for engines that use a cel shader.
+- **Materials.** The [Vale art palette](../../v0.0.1190/art/vale.json) supplies the pigment, roughness, metallic response and emission. The exporter retains names such as `Vale_Wood` and `Vale_Thatch`. Each material also carries its lit and shaded colors in `extras.cel` for engines that use a cel shader.
 - **Chunky and low.** Thick trunks, deep roofs, outsized caps and heads of tools, a few hundred to a few thousand
   triangles each: 48,308 for all 73. A test holds each category to a triangle budget.
 - **Original and reproducible.** `node tools/vale-kit/build.mjs` writes every file from the code; `--check` writes nothing

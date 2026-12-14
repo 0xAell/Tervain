@@ -1,6 +1,6 @@
 # Tervain: Bestiary & Enemy Character Bible (D&D 5e)
 
-> **Status:** PROPOSED bestiary covering **all 9 hostile enemy, beast, and boss families** in [`v0.0.3/assets/models/CAST.md`](../../v0.0.3/assets/models/CAST.md), [`v0.0.3/assets/models/README.md`](../../v0.0.3/assets/models/README.md), and `data/game/enemies.json`. Every stat block strictly follows fifth-edition SRD 5.1 math (`1 hex = 5 ft`), explicitly preserves live `v0.0.3/client/Core/DndEncounter.cs` numbers where implemented, and treats every enemy — even beasts, brigands, and ancient dead — as a believable inhabitant of Tervain with ecology, morale, parley/mercy options, and human soul.
+> **Status:** PROPOSED bestiary covering **all 9 hostile enemy, beast, and boss families** in [`v0.0.1190/assets/models/CAST.md`](../../v0.0.1190/assets/models/CAST.md), [`v0.0.1190/assets/models/README.md`](../../v0.0.1190/assets/models/README.md), and `data/game/enemies.json`. Every stat block strictly follows fifth-edition SRD 5.1 math (`1 hex = 5 ft`), explicitly preserves live `v0.0.1190/client/Core/DndEncounter.cs` numbers where implemented, and treats every enemy — even beasts, brigands, and ancient dead — as a believable inhabitant of Tervain with ecology, morale, parley/mercy options, and human soul.
 
 ---
 
