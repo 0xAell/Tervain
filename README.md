@@ -1,73 +1,167 @@
 <div align="center">
 
-# TERVAIN
+<img src="docs/media/portfolio/hero-banner.svg" alt="Tervain — Open-World Fantasy RPG Case Study, Multi-Model AI Lab & Custom-IP World Engine" width="100%" />
 
-[**Play Rillbank Commons**](https://0xaell.github.io/Tervain/v0.0.3/solo.html) · [Latest browser preview](https://0xaell.github.io/tervain-preview/solo/)
+<br />
 
-Start at the commons, hire a crew and build a wagon home. Refit it for the river and keep your cabin and cargo aboard.
-
-**Pre-Alpha `0.0.x` Prototype Suite — Searching for the Grounded Soul of a Living Single-Player Fantasy RPG**
-
-[![Pre-Alpha Line](https://img.shields.io/badge/Stage-Pre--Alpha%200.0.x-c87d2c?style=for-the-badge)](docs/production/editions.md)
+[![Case Study](https://img.shields.io/badge/R%26D%20Case%20Study-1%2C000%2B%20PRs%20%C2%B7%20Pre--Alpha%200.0.x-c87d2c?style=for-the-badge)](docs/production/case-study.md)
+[![Play 0.0.5](https://img.shields.io/badge/Play%200.0.5-The%20Sundered%20Accord-b88437?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.0.5/)
 [![Play 0.0.3](https://img.shields.io/badge/Play%200.0.3-The%20Witness%20Roads-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.0.3/)
-[![Play 0.0.4](https://img.shields.io/badge/Play%200.0.4-Wandering%20Isle-2b8a78?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.0.4/)
-[![Play 0.0.5](https://img.shields.io/badge/Play%200.0.5-Sundered%20Accord-8a5a2b?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.0.5/)
+[![Play Rillbank](https://img.shields.io/badge/Play%200.0.3-Rillbank%20Commons-2b8a78?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.0.3/solo.html)
+[![Play 0.0.4](https://img.shields.io/badge/Play%200.0.4-Wandering%20Isle-247b9f?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.0.4/)
 [![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial-444?style=for-the-badge)](LICENSE)
 
 [**0.0.1 Isometric Vale**](https://0xaell.github.io/Tervain/) · [**0.0.2 Grey Strand**](https://0xaell.github.io/Tervain/v0.0.2/) · [**0.0.3 Witness Roads**](https://0xaell.github.io/Tervain/v0.0.3/) · [**0.0.3 Rillbank Commons**](https://0xaell.github.io/Tervain/v0.0.3/solo.html) · [**0.0.4 Wandering Isle**](https://0xaell.github.io/Tervain/v0.0.4/) · [**0.0.5 Sundered Accord**](https://0xaell.github.io/Tervain/v0.0.5/)
 
-[Prototype Catalog (`0.0.1`–`0.0.5`)](docs/production/editions.md) · [Version Policy](docs/production/versioning.md) · [Unreal Engine Port Seed](docs/unreal/README.md) · [Documentation Index](docs/README.md)
+[**Architecture & AI R&D Case Study**](docs/production/case-study.md) · [**Prototype Catalog (`0.0.1`–`0.0.5`)**](docs/production/editions.md) · [**Unreal Engine 5.9 Seed**](docs/unreal/README.md) · [**Version Policy**](docs/production/versioning.md) · [**Documentation Hub**](docs/README.md)
 
 <br />
 
-![Tervain — Bellwether Vale at Golden Dusk](docs/media/screenshots/westbank-golden-dusk.jpg)
+<img src="docs/media/portfolio/trailer-hero-reel.gif" alt="Tervain Showcase Reel — Six Realms, Packet Ships & Sky-Barges, Engraved World Chart, Bellwether Vale, and The Wandering Isle" width="100%" />
+
+<sub><b>Live In-Engine Capture Across Editions:</b> Six-Realm Capitals → Packet Ships &amp; Sky-Barges → Engraved World Chart UI → Bellwether Vale Riverlands → The Wandering Isle</sub><br />
+<sub>🎬 <a href="docs/media/portfolio/tervain-showcase-trailer.mp4"><b>Watch 720p Multi-Realm Showcase Trailer (MP4)</b></a> &nbsp;·&nbsp; 🎞️ <a href="docs/media/teaser/tervain-teaser-presentable.mp4"><b>Watch 1080p60 Bellwether Vale Teaser (MP4)</b></a> &nbsp;·&nbsp; 🏘️ <a href="https://0xaell.github.io/tervain-preview/solo/"><b>Latest Rillbank Preview</b></a></sub>
 
 </div>
 
 ---
 
-## Why Everything Lives in `0.0.x`
+## What This Repository Is — An Open R&D Case Study & AI Experimentation Lab
 
-**Tervain** is built around one conviction: *the first town in a fantasy RPG should already feel like a real, lived-in place worth staying in* — where ordinary neighbors keep daily schedules, preparation and social standing outweigh blind sword-swinging, and the world remembers what happened.
+**Tervain** is a multi-month **game-engineering case study, multi-model AI experimentation testbed, and modular open-world RPG laboratory** developed across **1,000+ pull requests**.
 
-Rather than inflating version numbers prematurely, **every playable prototype in this repository is packaged on the `0.0.x` pre-alpha line** ([version policy](docs/production/versioning.md)). **`0.1.0` is held strictly in reserve** until these explorations converge into a single solid foundation that captures the unmistakable soul of the game.
+Rather than shipping a single rigid prototype or prematurely claiming a finished commercial `1.0`, this repository was built as an honest, high-ambition proving ground to explore **what is actually possible today** when frontier AI models, agentic engineering workflows, million-frame reference video analysis, and deterministic game architectures are pushed to their limits under real CI verification:
+
+- **Testing Frontier AI Models on Hard Systems:** Benchmarking reasoning, code, vision, 3D mesh/rig, icon, and voice models across C# / .NET WebAssembly simulations, custom WebGL2 / Three.js shaders, fifth-edition tactical rules, multi-faction narrative design, and automated Playwright browser play-gates.
+- **Combining the Soul of Classic & Modern RPGs:** Exploring how the grounded, unscaled world structure of classic European open-world RPGs (*Gothic 1–3*, *Risen 1–3*), the seamless peace-to-initiative tactical clarity of *Baldur's Gate 3* (SRD 5.1), the authoritative hex homesteading of *BitCraft*, and the kinetic polish of *The Witcher 3*, *Alabaster Dawn*, and *CrossCode* can inform one original fantasy universe.
+- **Building a Custom-IP World Foundation:** Separating geography, settlement plans, ship and sky-barge timetables, faction standing, dialogue chronicles, and combat rules into portable JSON, TypeScript, and C# layers—so **custom IP and entirely new fantasy settings** can be imported into instant browser prototypes and carried directly into an **Unreal Engine 5.9 C++ port seed**.
+- **Deliberate `0.0.x` Pre-Alpha Discipline:** Every playable experiment is preserved side-by-side on the `0.0.x` line ([version policy](docs/production/versioning.md)). **`0.1.0` is held strictly in reserve** until these explorations converge into a single vertical slice that captures the unmistakable soul of the game ([full R&D case study](docs/production/case-study.md)).
+
+---
+
+## The Ambition: Multi-Game Synthesis & Custom-IP World Architecture
+
+<div align="center">
+  <img src="docs/media/portfolio/custom-ip-architecture.svg" alt="Tervain Multi-Game DNA Synthesis and Custom-IP World Compilation Pipeline" width="100%" />
+</div>
+
+<br />
+
+Most RPG prototypes hardcode their quests, towns, and travel scripts directly into scene code. Tervain explores the opposite approach—treating **worldbuilding as structured, engine-portable data** so ambitious multi-game mechanics and custom fantasy IP can scale across engines:
+
+1. **Multi-Continent Scale Joined by Physical Ships & Sky-Barges (`0.0.5` & `0.0.3`)** — Inspired by the interconnected realms of *Gothic 1–3*, *Risen 1–3*, and physical *World of Warcraft*-style transit, [`v0.0.5/`](v0.0.5/README.md) models a continuous **32 × 24 km** world of **six distinct realms plus Moot Isle**, **25 procedural-and-authored settlements**, and **9 clock-driven packet-ship and cliffside sky-barge routes** where the engraved world chart, harbourmaster departure boards, and the moving deck beneath your boots always agree.
+2. **Living First Towns Where Neighbors Have Real Lives (`0.0.1` & `0.0.3`)** — Inspired by *Gothic 3*'s opening towns, residents wake, bake bread from finite fuel, haul grain, queue cleanly at market berths, remember witnessed crimes, and unlock trainer-gated Learning Points (LP), regional standing, and faction consequences.
+3. **Free-Flow Peace → Strict Turn-Based Hex Tactics (`0.0.3`)** — Walk, wade river shallows, trade, craft, homestead, and resolve peaceful skill checks in real time; enter strict fifth-edition initiative only when combat begins (**1 movement point per traversable hex**), complete with Wisdom (Insight) scouting, Charisma (Persuasion) villager cover, and non-lethal grappling.
+4. **Drop-In Custom-IP Portability (`src/core/`, `data/`, `v0.0.5/src/data/`, `unreal/`)** — Continents, settlement layouts, vessel timetables, factions, trainers, items, `.glb` asset slots (`v0.0.3/models.json`), and quest chronicles (`v0.0.5/src/data/world.json`, `v0.0.5/src/data/chronicle.json`) are decoupled from Three.js and mirrored in CI-verified JSON exports and an **Unreal Engine 5.9 C++ DataTable skeleton** ([`unreal/`](unreal/README.md))—allowing custom IP, original tabletop campaign worlds, or new regional maps to be imported cleanly.
+
+---
+
+## In-Engine Motion Showcase
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/media/portfolio/gif-six-realms-tour.gif" alt="Six Realms and 25 Settlements Tour" width="100%" /><br />
+      <b>Six Realms &amp; 25 Settlements (<code>0.0.5</code>)</b><br />
+      <sub>32 × 24 km world spanning river heartlands, snowy fjords, volcanic calderas, sky-plateaus, desert oases, and lantern marshes.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/media/portfolio/gif-ships-and-skybarges.gif" alt="Packet Ships and Sky-Barges Sailing Live" width="100%" /><br />
+      <b>Timetabled Packet Ships &amp; Sky-Barges (<code>0.0.5</code>)</b><br />
+      <sub>Walk onto moored sea packets or cliffside sky-barges on 9 world-clock routes; sail live across open water or high winds.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/media/portfolio/gif-world-chart-and-ui.gif" alt="Engraved World Chart, Realm Hover, City Inspector & LP UI" width="100%" /><br />
+      <b>Engraved World Chart, City Panels &amp; LP UI (<code>0.0.5</code>)</b><br />
+      <sub>Heightmap-engraved atlas with realm lineage hover, city faction &amp; departure inspectors, test teleport, and LP skill sheets.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/media/portfolio/gif-editions-evolution.gif" alt="Multi-Edition Gameplay Evolution from 0.0.1 to 0.0.4" width="100%" /><br />
+      <b>Cross-Edition Sandbox Evolution (<code>0.0.1</code>–<code>0.0.4</code>)</b><br />
+      <sub>Reflective WebGL2 isometric riverlands, Rillford village schedules, melee footwork, and sailing a village on sea-turtle Mallow.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
 ## Playable `0.0.x` Prototype Matrix
 
-Every prototype runs directly in modern desktop and mobile browsers (WebGL 2, no account or server required) and keeps its own isolated browser save:
+Every prototype runs directly in desktop and mobile browsers (WebGL 2, zero install, zero account) with isolated browser saves and automatic legacy URL redirects:
 
-| Version | Prototype | Play Live | Directory & Docs | Focus & Architecture |
+| Edition | Title & Focus | Play Live | Source & Guide | Stack & Key Systems Explored |
 | :---: | :--- | :---: | :--- | :--- |
-| **`0.0.1`** | **Bellwether Vale** *(Isometric Prototype)* | [**Play `0.0.1`**](https://0xaell.github.io/Tervain/) | Root (`/`, [`docs/engineering/prototype.md`](docs/engineering/prototype.md)) | Pixel-art WebGL2 isometric valley (`src/isometric/`), reflective water, Rapier loose-cargo physics, voiced scheduled residents, and the engine-agnostic [`src/core/`](src/core/README.md) seed. |
-| **`0.0.2`** | **The Grey Strand** *(Action Causeway)* | [**Play `0.0.2`**](https://0xaell.github.io/Tervain/v0.0.2/) | [`v0.0.2/`](v0.0.2/README.md) | Fixed-step 60 Hz Hollowmere action combat (Reaver melee/parry & Vessel ranged/frost kits, relics, checkpoints) running on the shared Bellwether Vale terrain and river. |
-| **`0.0.3`** | **The Witness Roads** *(3D Hex RPG & 5e Tactics)* | [**Play `0.0.3`**](https://0xaell.github.io/Tervain/v0.0.3/) | [`v0.0.3/`](v0.0.3/README.md) | C#/.NET WebAssembly simulation + Three.js 3D world: BitCraft-derived hex traversal, `LivingVale` daily jobs & market queues, strict SRD 5.1 turn-based hex combat (`1 point/hex`), scouting & villager cover, witness justice, regional standing, handheld torch (`T`), Bayer camera cutaway, and chamber-folk music. |
-| **`0.0.3`** | **Rillbank Commons** *(Settlement Sandbox)* | [**Play Rillbank**](https://0xaell.github.io/Tervain/v0.0.3/solo.html) | [`v0.0.3/README.md`](v0.0.3/README.md#rillbank-commons) | Single-player hex homesteading (`v0.0.3/solo.html`): funded building strokes, queued workshop batches, finite-stock trading, soil grading, and reed-punt waterway fishing. |
-| **`0.0.4`** | **The Wandering Isle** *(Tidal Bell Voyage)* | [**Play `0.0.4`**](https://0xaell.github.io/Tervain/v0.0.4/) | [`v0.0.4/`](v0.0.4/README.md) | Standalone Three.js sea-turtle village adventure: ring tidal chimes to expose reefs, gather four crew voices, build on Mallow's shell, and sail to the Sunken Spire. |
-| **`0.0.5`** | **The Sundered Accord** *(Six-Realm Charter Voyage)* | [**Play `0.0.5`**](https://0xaell.github.io/Tervain/v0.0.5/) | [`v0.0.5/`](v0.0.5/README.md) | One 32 × 24 km world of six original realms and a neutral isle, joined by timetabled packet ships and sky-barges. 25 settlements, an engraved world chart with realm hover, town panels and a test teleport, and a chronicle across every shore with trainers, learning points, skills, crafting and faction standing. World, rules and story are JSON and plain JavaScript for the Unreal port to read. |
-
-*(Historical `/v0.1/`, `/v0.2/`, `/v0.3/`, `/v0.3/solo.html`, and `/v0.4/` links redirect automatically to their `0.0.x` addresses and preserve existing browser saves.)*
+| **`0.0.1`** | **Bellwether Vale**<br />*Isometric Valley & Port Seed* | [**Play `0.0.1`**](https://0xaell.github.io/Tervain/) | Root (`/`, [`docs/engineering/prototype.md`](docs/engineering/prototype.md)) | TypeScript · WebGL2 Pixel Renderer · Rapier 3D physics · reflective water, voiced scheduled residents, loose cargo, and engine-agnostic [`src/core/`](src/core/README.md). |
+| **`0.0.2`** | **The Grey Strand**<br />*60 Hz Action Causeway* | [**Play `0.0.2`**](https://0xaell.github.io/Tervain/v0.0.2/) | [`v0.0.2/`](v0.0.2/README.md) | Fixed-step 60 Hz Hollowmere action combat (Reaver melee/parry & Vessel frost/ranged kits, relics, checkpoints) built over shared Bellwether Vale terrain and water. |
+| **`0.0.3`** | **The Witness Roads**<br />*3D Hex RPG & Strict 5e Tactics* | [**Play `0.0.3`**](https://0xaell.github.io/Tervain/v0.0.3/) | [`v0.0.3/`](v0.0.3/README.md) | C# / .NET WebAssembly + BitCraft hex fork + Three.js: `LivingVale` daily jobs & market queues, SRD 5.1 hex combat (`1 pt/hex`), Insight scouting, witness justice, torch (`T`), and Bayer cutaway. |
+| **`0.0.3`** | **Rillbank Commons**<br />*Hex Homesteading & Caravan* | [**Play Rillbank**](https://0xaell.github.io/Tervain/v0.0.3/solo.html) | [`v0.0.3/README.md`](v0.0.3/README.md#rillbank-commons) | Single-player settlement & caravan sandbox (`v0.0.3/solo.html`): material-funded building strokes, queued workshops, finite-stock market orders, soil grading, wagon refits, and reed-punt fishing. |
+| **`0.0.4`** | **The Wandering Isle**<br />*Sea-Turtle Tidal Voyage* | [**Play `0.0.4`**](https://0xaell.github.io/Tervain/v0.0.4/) | [`v0.0.4/`](v0.0.4/README.md) | Standalone Three.js maritime fable: build a village on giant sea-turtle Mallow's shell, ring Sun/Moon/Star tidal chimes to expose reefs, recruit four crew voices, and reach the Sunken Spire. |
+| **`0.0.5`** | **The Sundered Accord**<br />*Six-Realm Charter Voyage* | [**Play `0.0.5`**](https://0xaell.github.io/Tervain/v0.0.5/) | [`v0.0.5/`](v0.0.5/README.md) | One 32 × 24 km world of 6 realms + Moot Isle, 25 settlements, 9 packet-ship & sky-barge lanes, engraved world chart (realm hover, town panels, test teleport), LP trainers, crafting, and 12 factions. |
 
 ---
 
-## Visual Showcase (`0.0.3`–`0.0.5`)
+## Atlas of the Six Shores (`0.0.5 · The Sundered Accord`)
 
-| Westbank Morning Market (`0.0.3`) | Resident Dialogue & Standing (`0.0.3`) |
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <img src="docs/media/portfolio/realm-01-wellcross.jpg" alt="Wellcross harbour in Rillmarch" width="100%" /><br />
+      <b>I · Rillmarch — Wellcross</b><br />
+      <sub>River heartland, oak woods &amp; Northern Packet pier</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/media/portfolio/realm-02-hoarhaven.jpg" alt="Hoarhaven pier in The Saltreach" width="100%" /><br />
+      <b>II · The Saltreach — Hoarhaven</b><br />
+      <sub>Northern fjords, timber wharves &amp; snow-line pines</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/media/portfolio/realm-03-cinderholt.jpg" alt="Cinderholt forge square in The Ember Reach" width="100%" /><br />
+      <b>III · The Ember Reach — Cinderholt</b><br />
+      <sub>Volcanic ash citadel, glowing foundries &amp; night market</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" align="center">
+      <img src="docs/media/portfolio/realm-04-aerie.jpg" alt="Aerie sky-barge mast in Skyreach" width="100%" /><br />
+      <b>IV · Skyreach — Aerie</b><br />
+      <sub>Sheer cliff plateau reachable only by highwind sky-barge</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/media/portfolio/realm-05-halcyra.jpg" alt="Halcyra oasis bazaar in Sunmere" width="100%" /><br />
+      <b>V · Sunmere — Halcyra</b><br />
+      <sub>Red-mesa dunes, oasis fountains &amp; spice bazaar</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/media/portfolio/realm-06-stiltwater.jpg" alt="Stiltwater lantern pier in Lanternfen" width="100%" /><br />
+      <b>VI · Lanternfen — Stiltwater</b><br />
+      <sub>Black-water stilt causeways &amp; starlit ferry lanterns</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Living Towns, Characters, 3D Kits & Visual Craft (`0.0.1`–`0.0.4`)
+
+| Bellwether Vale at Golden Dusk (`0.0.3`) | Westbank Morning Market (`0.0.3`) |
 | :---: | :---: |
-| ![Westbank morning market](docs/media/screenshots/westbank-morning.jpg) | ![Resident conversation in Bellwether Vale](docs/media/screenshots/westbank-dialogue.jpg) |
-| **Lantern-Lit Night (`0.0.3`)** | **The Wandering Isle (`0.0.4`)** |
-| ![Night lanterns across Bellwether Vale](docs/media/screenshots/westbank-night-lanterns.jpg) | ![Tervain 0.0.4 The Wandering Isle](v0.0.4/wandering-isle.jpg) |
-| **Halcyra, Sunmere (`0.0.5`)** | **The World Chart (`0.0.5`)** |
-| ![Tervain 0.0.5 The Sundered Accord, Halcyra's palace square](v0.0.5/sundered-accord.jpg) | ![The engraved world chart of the six realms](v0.0.5/sundered-accord-chart.jpg) |
+| ![Tervain — Bellwether Vale at Golden Dusk](docs/media/screenshots/westbank-golden-dusk.jpg) | ![Westbank morning market](docs/media/screenshots/westbank-morning.jpg) |
+| **Voiced Dialogue & Regional Standing (`0.0.3`)** | **Lantern-Lit Night & Torchlight (`0.0.3`)** |
+| ![Resident conversation in Bellwether Vale](docs/media/screenshots/westbank-dialogue.jpg) | ![Night lanterns across Bellwether Vale](docs/media/screenshots/westbank-night-lanterns.jpg) |
+| **Engraved Six-Realm World Chart (`0.0.5`)** | **The Wandering Isle Sea-Turtle Village (`0.0.4`)** |
+| ![The engraved world chart of the six realms](v0.0.5/sundered-accord-chart.jpg) | ![Tervain 0.0.4 The Wandering Isle](v0.0.4/wandering-isle.jpg) |
+| **Rigged 3D Town Cast (`0.0.3`)** | **Architecture Kit & Under-Spring Grotto (`0.0.3`)** |
+| ![Rigged 3D NPC cast models](v0.0.3/assets/models/previews/cast-02-npcs.webp) | ![Bioluminescent grotto diorama](v0.0.3/assets/models/previews/05-grotto-hero-diorama.webp) |
 
 ---
 
-## Key Systems Under Exploration
+## Core Systems & Research Highlights
 
-- **A Living First Town (`LivingVale` in `0.0.3`)** — Residents follow time-of-day schedules across cottages, ovens, workshops, market stalls, and the river crossing, with personal berth spacing, conversation facing, and durable witness memory.
-- **Free-Flow Peace, Strict 5e Tactical Hex Combat (`0.0.3`)** — Walk, talk, trade, steal, gather, and roll peaceful checks in real time; enter initiative-driven turn-based combat only when hostilities begin, with **1 movement point per traversable hex**, SRD 5.1 rolls, scouting/recruiting local cover, and diegetic whetstone honing.
-- **2026 Atmospheric & Cutaway Rendering (`0.0.3`)** — Early-Z drifting FBM sky-dome clouds and anisotropic Mie horizon scatter, Bayer 4×4 screen-space dithered camera-to-hero roof/canopy cutaway, velocity-trailing handheld pine-resin torch (`T`), foot-parting meadow grass, 3-biome micro-climate particulates, and a 3-voice chamber-folk score ([28.7h Gothic 3 frame study](docs/art/studies/gothic3-fullgame-2026-12-13/README.md)).
+- **A Living First Town (`LivingVale` in `0.0.3`)** — Residents follow full day/night routines across cottages, ovens, workshops, shrines, and market stalls with authoritative service berths (eliminating vendor crowd pile-ups), actor facing, 158 recorded dialogue lines, and durable witness memory.
+- **Free-Flow Peace & Strict 5e Tactical Hex Combat (`0.0.3`)** — Peaceful dialogue, trade, gathering, and checks run without turn order; hostilities trigger SRD 5.1 initiative with **1 movement point per traversable hex**, spell slots (*Sacred Flame*, *Guiding Bolt*, *Cure Wounds*, *Charm Person*), Insight enemy reads, Persuasion villager cover, and whetstone weapon honing.
+- **Empirical Frame-by-Frame Visual & Audio Studies** — Informed by a **1,360,141-frame motion & audio study** and a **[28.7-hour Gothic 3 full-game frame study](docs/art/studies/gothic3-fullgame-2026-12-13/README.md)**: Early-Z FBM sky-dome clouds and anisotropic Mie horizon scatter, Bayer 4×4 screen-space camera-to-hero roof/canopy cutaways, velocity-trailing pine-resin torches (`T`), foot-parting meadow grass, depth-drag river wading, and a 3-voice chamber-folk score.
 - **Shared Isometric Vale & Engine-Agnostic Unreal Seed (`0.0.1` & `unreal/`)** — The `0.0.1` isometric prototype of Bellwether Vale (`src/isometric/`) covers one small region, 580 m by 340 m, with a ten-slot hotbar:
   - Twelve named residents with daily schedules and spoken lines.
   - Nineteen animals of eight kinds. Thirteen can be hunted; The cats, the dogs and the saddled deer are left alone.
@@ -76,9 +170,9 @@ Every prototype runs directly in modern desktop and mobile browsers (WebGL 2, no
 
 ---
 
-## Quickstart & Commands
+## Quickstart & Local Commands
 
-Clone the repository (Node.js 24; `.NET 10` SDK as pinned in `v0.0.3/global.json` when compiling `0.0.3` C# WebAssembly):
+Clone the repository (Node.js 24; `.NET 10` SDK as pinned in `v0.0.3/global.json` when recompiling `0.0.3` C# WebAssembly from source):
 
 ```bash
 git clone https://github.com/0xAell/Tervain.git
@@ -86,14 +180,14 @@ cd Tervain
 npm install
 ```
 
-Run any `0.0.x` edition from the repository root:
+Launch or test any `0.0.x` prototype from the repository root:
 
 ```bash
 # 0.0.1 · Bellwether Vale (Isometric Prototype + Port Seed)
 npm run dev            # or: npm run dev:0.0.1
 npm run test:game
 
-# 0.0.2 · The Grey Strand (Hollowmere Action Prototype)
+# 0.0.2 · The Grey Strand (60 Hz Action Causeway)
 npm --prefix v0.0.2 ci
 npm run dev:0.0.2
 npm run test:0.0.2
@@ -103,34 +197,37 @@ npm --prefix v0.0.3 ci
 npm run dev:0.0.3
 npm run test:0.0.3
 
-# 0.0.4 · The Wandering Isle (Sea-Turtle Voyage)
+# 0.0.4 · The Wandering Isle (Sea-Turtle Tidal Voyage)
 npm --prefix v0.0.4 ci
 npm run dev:0.0.4
 npm run test:0.0.4
 
-# 0.0.5 · The Sundered Accord (Six Realms by Ship and Sky-Barge)
+# 0.0.5 · The Sundered Accord (Six Realms by Ship & Sky-Barge)
 npm --prefix v0.0.5 ci
 npm run dev:0.0.5
 npm run test:0.0.5
+
+# Portable Data, Asset Provenance & Unreal Engine 5.9 Seed Verification
+npm run data:check && npm run assets:check && npm run unreal:check
 ```
 
 ---
 
-## Repository Map
+## Clean Repository Architecture
 
-| Path | Description |
+| Directory | Purpose & Contents |
 | :--- | :--- |
-| [`index.html`](index.html) / [`src/isometric/`](src/isometric/) | **`0.0.1` · Bellwether Vale** — Isometric WebGL2 prototype, shared river/atlas renderer, and Rapier prop physics. |
-| [`v0.0.2/`](v0.0.2/README.md) | **`0.0.2` · The Grey Strand** — Fixed-step 60 Hz Hollowmere action combat built over shared Bellwether Vale terrain and water. |
-| [`v0.0.3/`](v0.0.3/README.md) | **`0.0.3` · The Witness Roads & Rillbank Commons** — C#/.NET WebAssembly hex simulation (`v0.0.3/client/`), Three.js 3D client, and Playwright playthrough suites (`v0.0.3/tests/`). |
-| [`v0.0.4/`](v0.0.4/README.md) | **`0.0.4` · The Wandering Isle** — Standalone Three.js sea-turtle village and tidal-bell voyage prototype. |
-| [`v0.0.5/`](v0.0.5/README.md) | **`0.0.5` · The Sundered Accord** — Six original realms by packet ship and sky-barge, the engraved world chart, and the chronicle; data and rules in `src/data` and `src/sim`, tested in Node. |
-| [`src/core/`](src/core/README.md) | Engine-agnostic TypeScript rules, world layout, and content tables (zero renderer/browser dependencies). |
-| [`data/`](data/README.md) | Exported JSON schemas, Landscape rasters, and Unreal-ready DataTables verified in CI. |
-| [`data/assets/`](data/assets/README.md) | Asset manifest tracking every model, texture, and audio file with source and license provenance. |
-| [`unreal/`](unreal/README.md) | Source-only Unreal Engine 5.9 C++ skeleton mirroring core data types ([porting notes](docs/unreal/README.md)). |
-| [`docs/`](docs/README.md) | Vision, [prototype catalog](docs/production/editions.md), [version policy](docs/production/versioning.md), worldbuilding, art studies, and engineering records. |
-| [`gothic3/`](gothic3/) | Separate Gothic 3 study and browser reconstruction (isolated from Tervain). |
+| [`index.html`](index.html) / [`src/isometric/`](src/isometric/) | **`0.0.1` · Bellwether Vale** — WebGL2 isometric valley, reflective river shader, voiced scheduled residents, and Rapier cargo physics. |
+| [`v0.0.2/`](v0.0.2/README.md) | **`0.0.2` · The Grey Strand** — Fixed-step 60 Hz Hollowmere melee/frost action prototype over shared Bellwether Vale terrain. |
+| [`v0.0.3/`](v0.0.3/README.md) | **`0.0.3` · The Witness Roads & Rillbank Commons** — C# / .NET WebAssembly hex simulation (`v0.0.3/client/`), Three.js 3D world, 3D model kits, and Playwright playthroughs (`v0.0.3/tests/`). |
+| [`v0.0.4/`](v0.0.4/README.md) | **`0.0.4` · The Wandering Isle** — Standalone Three.js sea-turtle village, tidal-bell bathymetry, and reef voyage prototype. |
+| [`v0.0.5/`](v0.0.5/README.md) | **`0.0.5` · The Sundered Accord** — 32 × 24 km Six-Realm charter voyage, packet ships & sky-barges, engraved world chart, and headless-tested JSON/JS world core. |
+| [`src/core/`](src/core/README.md) | **Engine-Agnostic Core** — Pure TypeScript rules, world layout, and content contracts with zero DOM or WebGL dependencies. |
+| [`data/`](data/README.md) & [`data/assets/`](data/assets/README.md) | **Portable Schemas & Asset Ledger** — CI-verified JSON exports, Landscape rasters, Unreal DataTables, and cryptographic license provenance. |
+| [`unreal/`](unreal/README.md) | **Unreal Engine 5.9 C++ Seed** — Source-only UE 5.9 skeleton mirroring core structs and DataTables ([porting guide](docs/unreal/README.md)). |
+| [`docs/`](docs/README.md) | **Documentation & R&D Archive** — [Case study](docs/production/case-study.md), [prototype catalog](docs/production/editions.md), [decision register](docs/decisions.md), world bible, frame studies, and engineering ledgers. |
+| [`docs/media/portfolio/`](docs/media/portfolio/) | **Portfolio Showcase Media** — Vector architecture blueprints, in-engine animated GIFs, Six-Realm capital captures, and the 720p showcase trailer. |
+| [`gothic3/`](gothic3/) | **Isolated Reference Study** — Separate Gothic 3 architecture study and browser reconstruction (zero shared code with Tervain). |
 
 ---
 
@@ -153,12 +250,12 @@ Neither route grants rights to Gothic 3 material or establishes commercial-relea
 
 ---
 
-## License and Commercial Permissions
+## License, Provenance & AI-Media Disclosure
 
 - **Code License:** Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE), subject to the [exact scope and exceptions](LICENSE-SCOPE.md). **Commercial use of covered code requires separate permission** ([how to ask](LICENSE-SCOPE.md#commercial-permissions)).
 - **Non-Code Assets & Third-Party Notices:** Art, music, 3D models, story, and branding retain their own rights and provenance. See [NOTICE](NOTICE), [third-party notices](public/third-party-notices.txt), [3D asset credits and license ledger](docs/engineering/model-licenses.md), and [game audio credits](public/world-audio-licenses.html).
-- **AI-Generated Media Disclosure:** Legacy isometric sprites, prerecorded voices, and select early audio tracks used PixelLab and ElevenLabs; commercial use depends on provider terms ([commercial terms and provenance](LICENSE-SCOPE.md#ai-generated-game-media)).
+- **AI-Generated Media Disclosure:** Select prototype sprites, concept icons, 3D base meshes, prerecorded voices, and early audio tracks were created or iterated during multi-model R&D using tools including PixelLab, Meshy, ImageGen, and ElevenLabs; commercial clearance depends on each provider's terms ([commercial terms and provenance](LICENSE-SCOPE.md#ai-generated-game-media)).
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md), [Pre-Alpha `0.0.x` Prototype Catalog](docs/production/editions.md), and [LICENSE-SCOPE.md](LICENSE-SCOPE.md) before proposing work. Pull requests must identify authorship/terms for code and assets and pass CI and the [play gate](docs/engineering/play-gate.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md), [Architecture & AI R&D Case Study](docs/production/case-study.md), [Pre-Alpha `0.0.x` Prototype Catalog](docs/production/editions.md), and [LICENSE-SCOPE.md](LICENSE-SCOPE.md) before proposing changes. Pull requests must record code/asset authorship and pass CI, hygiene checks, and the [play gate](docs/engineering/play-gate.md).

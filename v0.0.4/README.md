@@ -1,6 +1,6 @@
 # Tervain 0.0.4 · The Wandering Isle
 
-[Play the browser edition](https://0xaell.github.io/Tervain/v0.0.4/)
+> **Tervain Portfolio Hub** · [Main Repository](../README.md) · [**Play `0.0.4` Live**](https://0xaell.github.io/Tervain/v0.0.4/) · [All `0.0.x` Editions](../docs/production/editions.md) · [Architecture & AI R&D Case Study](../docs/production/case-study.md)
 
 ![Tervain running in a browser](wandering-isle.jpg)
 

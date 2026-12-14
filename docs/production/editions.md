@@ -1,5 +1,7 @@
 # Pre-Alpha `0.0.x` Prototype Catalog & Repository Guide
 
+> **Tervain Portfolio Hub** · [Main Repository (`README.md`)](../../README.md) · [Architecture & AI R&D Case Study](case-study.md) · [Version Policy](versioning.md) · [Unreal Engine 5.9 Seed](../unreal/README.md)
+
 Tervain remains deliberately on the **`0.0.x` pre-alpha line** across every playable prototype in this repository. Earlier iterations briefly numbered separate experiments `0.1.x` through `0.4.0`; by owner decision (December 2026), **every prototype has been repackaged into `0.0.x`** so **`0.1.0`** is reserved strictly for the moment Tervain reaches its unified soul, world cohesion, and verified [vertical slice](vertical-slice.md).
 
 ---
