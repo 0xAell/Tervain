@@ -15,13 +15,13 @@ That crossing is a small test of a large design question. **Can a decision made 
 
 ## The Moot ferry
 
-Start [at the quay](https://0xaell.github.io/Tervain/v0.0.1191/). Press **E** to ask harbourmaster Teodor Brine about the next ship. Compare his answer with the departures on the chart. A sailing time tells you when a vessel will be there. It says nothing about your right to board.
+Start [at the quay](https://0xaell.github.io/Tervain/v0.0.1191/). Press **E** to speak to harbourmaster Teodor Brine and ask about the next ship. Leave the conversation with **Esc**, press **M** and select Wellcross. Compare his answer with the departures on the chart. A sailing time tells you when a vessel will be there. It says nothing about your right to board.
 
 1. **Write the condition once.** In [the chronicle](../../v0.0.1191/src/data/chronicle.json), the finale `main_moot` requires six regional quests. Presenting their seals to Iselde Varr sets `moot_open` through the [quest rules](../../v0.0.1191/src/sim/game.js).
 2. **Connect the condition to a place.** The [world data](../../v0.0.1191/src/data/world.json) assigns that flag to `moot_ferry`, the route from Wellcross to Moot Landing. Its ship, *Concord*, follows the [simulation clock](../../v0.0.1191/src/sim/routes.js). The [chart](../../v0.0.1191/src/ui/chart.js) reads the restriction and the [movement controller](../../v0.0.1191/src/sim/player.js) checks it at the gangway.
 3. **Try to break the rule.** The [boarding regression](../../v0.0.1191/tests/world.test.js) added for this review completes the prerequisites with simulated actions and places the runner at the moored ferry. Before the handover, walking forward yields a refusal. After the Iselde dialogue step, the same movement at the same sailing boards *Concord*. The test never sets the permission flag itself.
 
-The test covers quest state and physical boarding. It skips the journeys between objectives. Whether a first-time player understands the refusal or knows where to find Iselde still needs a playtest.
+**The remaining usability risk** is visible in the refusal itself. The message mentions the six seals but omits the handover. A runner who has already earned every seal can still get turned away. The test skips travel between objectives, so it cannot tell us whether a new player will know to find Iselde.
 
 ### What the chart counts
 
@@ -80,7 +80,8 @@ Open questions include [stutter while turning](https://github.com/0xAell/Tervain
 ![Three independent paths. The Accord uses JavaScript, the hex editions use C# in WebAssembly, and the Bellwether core exports tables for the C++ seed.](../media/portfolio/custom-ip-architecture.svg)
 
 - **The Sundered Accord** loads its own world and chronicle. The [simulation](../../v0.0.1191/src/sim/world.js) also contains rules for geography, movement and progression. Replacing JSON alone would leave those assumptions in place.
-- **The Witness Roads and Rillbank Commons** share a [C# hex world](../../v0.0.1190/client/Core/HexWorld.cs). Their [model slots](../../v0.0.1190/models.json) describe presentation. [The Wandering Isle](../../v0.0.1189/src/world.js) has its own world implementation.
+- **The Witness Roads and Rillbank Commons** share [C# hex coordinates](../../v0.0.1190/client/Fork/HexCoordinates.cs). The [Witness Roads map](../../v0.0.1190/client/Core/HexWorld.cs) and [Rillbank’s seeded terrain](../../v0.0.1190/client/Core/SoloTerrain.cs) are separate. The [model slots](../../v0.0.1190/models.json) describe presentation.
+- **[The Wandering Isle](../../v0.0.1189/src/world.js)** has its own island and tide simulation.
 - **Bellwether Vale** and [The Grey Strand](../../v0.0.1150/src/valeJourney.ts) use the [root core](../../src/core/README.md). Its [exporter](../../src/core/export/unrealTables.ts) converts metres to centimetres and swaps the vertical axis. The browser does not consume the generated [Unreal tables](../../data/README.md) as its source of truth.
 
 The [C++ checks](../../tests/tools/unrealRulesParity.test.ts) compare selected rules using stand-ins. The [port guide](../unreal/README.md) records what remains untested in Unreal. There is no shared world compiler, Accord importer or verified engine build. An initial port experiment could export one ferry route and compare the ship’s position, departure and boarding permission at fixed times in both runtimes.

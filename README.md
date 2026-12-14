@@ -2,7 +2,7 @@
 
 **[Play The Sundered Accord](https://0xaell.github.io/Tervain/v0.0.1191/)** · [Read the case study](docs/production/case-study.md) · [Trailer · MP4, 5 MB](https://raw.githubusercontent.com/0xAell/Tervain/main/docs/media/portfolio/tervain-showcase-trailer.mp4) · [Search the history](https://0xaell.github.io/Tervain/history/)
 
-The ferry to Moot Isle is tied up at Wellcross. You can find it on the chart and walk down the gangway, but the captain won’t take you until you present the six seals to Iselde Varr. Who gets to travel is a question of politics as much as geography.
+When the ferry to Moot Isle docks at Wellcross, you can walk right up to the gangway. The captain won’t take you until you present the six seals to Iselde Varr. Who gets to travel is a question of politics as much as geography.
 
 **Tervain** is a series of browser RPG experiments. Each asks a different question about a living world. Can a conversation open a sea route? Can a village economy pay for a caravan? What happens to a settlement when the player leaves?
 
@@ -12,7 +12,7 @@ Each title opens a browser game with its own save. The numbers mark [pre-alpha m
 
 | Play | Try this first |
 | --- | --- |
-| [The Sundered Accord](https://0xaell.github.io/Tervain/v0.0.1191/)<br>`0.0.1191` | Ask Teodor Brine about the next ship with **E**. Press **M**, select Wellcross and compare the departures. |
+| [The Sundered Accord](https://0xaell.github.io/Tervain/v0.0.1191/)<br>`0.0.1191` | Press **E** to ask Teodor Brine about sailings. Press **Esc**, then **M**. Select Wellcross to compare departures. |
 | [The Witness Roads](https://0xaell.github.io/Tervain/v0.0.1190/)<br>`0.0.1190` | Repair Rillford’s bridge. Earn rope by helping the carters or braid your own from rushes. |
 | [The Wandering Isle](https://0xaell.github.io/Tervain/v0.0.1189/)<br>`0.0.1189` | Steer a village on the back of a turtle. Ring the bell and watch the reefs emerge. |
 | [Rillbank Commons](https://0xaell.github.io/Tervain/v0.0.1190/solo.html)<br>`0.0.1188` | Find Elin and take a commission to start building a caravan. |
