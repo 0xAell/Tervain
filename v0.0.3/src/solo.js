@@ -1,5 +1,6 @@
 import './solo.css';
 import { SoloScene } from './solo-scene.js';
+import { voyageInterface } from './solo-voyage.js';
 import { Soundscape } from './sound.js';
 
 const $ = id => document.getElementById('solo-' + id);
@@ -23,6 +24,7 @@ let chosen, hover, blueprint, drawer, pointer, chart, dragged;
 let nextSave = 0, nextPaint = 0, lastFrame = 0, noticeId, noticeUntil = 0, revision;
 let drawerKey, targetKey, guideKey, activeUse, workSoundAt = 0, foot = 0, lastAudioPosition;
 let craftQty = 1, lastStation, previewKey, previewClear;
+let leftFoot = false, deckFoot = 0, lastDeckAudio, lastRoll, travelSoundAt = 0, lastTravelCell;
 const groundTools = [
   { id: 'lower', name: 'Remove soil', text: 'Cut one layer and put the soil in your pack.', ground: true },
   { id: 'raise', name: 'Add soil', text: 'Use one soil to raise the chosen hex.', ground: true },
@@ -76,6 +78,7 @@ const plan = kind => rules.plans.find(entry => entry.id === kind);
 const owned = id => state.pack.find(entry => entry.item === id)?.count ?? 0;
 const projectAt = tile => state.placements.find(entry => same(entry, tile));
 const starterAt = tile => state.sites.find(entry => same(entry, tile));
+const journeyUI = voyageInterface({ state: () => state, node, button, row, action, setDrawer, item, owned, craftRows, crownText, same });
 
 function report(text, error = false) {
   $('notice').hidden = false;
@@ -123,8 +126,9 @@ function action(kind, tile = state.player, id = '', amount = 1) {
   const blocked = api.Action(kind, tile.q, tile.r, String(id), amount);
   if (blocked) { report(blocked, true); return false; }
   read();
-  if (kind === 'use' && state.station) setDrawer('station');
-  if (['deposit', 'withdraw', 'supply', 'buy', 'sell', 'queue-craft', 'collect-craft'].includes(kind)) sound.cue('store');
+  if (['use', 'discover', 'caravan-inspect', 'caravan-use', 'crew-talk'].includes(kind) && state.station) setDrawer('station');
+  if ((kind === 'caravan-enter' && state.caravan.aboard) || kind === 'caravan-leave') { chosen = hover = null; setDrawer(null); }
+  if (['deposit', 'withdraw', 'supply', 'buy', 'sell', 'queue-craft', 'collect-craft', 'fill-order', 'caravan-transfer'].includes(kind)) sound.cue('store');
   if (kind !== 'move') save();
   paint();
   return true;
@@ -137,6 +141,8 @@ function hint() {
     return ['On the water', 'Choose a water hex to move. Land beside a low bank, or set a line in the deeper channel.',
       state.boat.canLand ? 'Step ashore' : 'Fish',
       () => state.boat.canLand ? action('disembark', state.player, 'nearest') : action('fish')];
+  const adventure = journeyUI.hint();
+  if (adventure) return adventure;
   if (!owned(8) && !claim)
     return ['Make your first tool', 'Gather timber and fieldstone, then carve a wooden mallet in Craft.', 'Speak to Elin', () => action('use', steward)];
   if (!claim)
@@ -145,12 +151,16 @@ function hint() {
     return ['Finish the claim stake', 'Bring timber, fieldstone and cord. Supplied materials unlock the work.', 'Go to stake', () => action('use', claim)];
   if (!state.placements.some(site => site.kind === 'kiln' && site.stage === 'complete'))
     return ['Set up the homestead', 'Build a bench or kiln inside the claim. The common bench can help with your first batch of planks.',
-      'Open plans', () => setDrawer('build')];
+      'Speak to Elin', () => action('use', steward)];
   return ['Work the riverland', 'Try a garden, a storage chest, or a shelter. Work copper with a flint pick.'];
 }
 
 function objectAt(hit) {
   if (!hit) return null;
+  if (state.caravan.aboard && hit.kind !== 'caravan-fixture') return null;
+  const voyageTarget = journeyUI.target(hit);
+  if (voyageTarget) return voyageTarget;
+  if (hit.kind === 'deck') return null;
   const boat = state.boat;
   if (same(hit, boat)) return { title: 'Reed punt', icon: 'movement',
     detail: boat.aboard ? 'Sail by clicking water. Fish in the deeper channel.' : 'Ready to board or pack from the dry bank.',
@@ -190,7 +200,11 @@ function objectAt(hit) {
 function paintTarget() {
   const target = objectAt(chosen ?? hover);
   activeUse = target?.controls[0]?.[1];
-  $('target').hidden = !!blueprint || !target;
+  const openStation = drawer === 'station';
+  const talking = openStation && Boolean(state.crew.dialogue);
+  const current = chosen ?? hover;
+  const usingFixture = openStation && current?.kind === 'caravan-fixture' && current.fixture === state.station?.kind;
+  $('target').hidden = !!blueprint || !target || talking || usingFixture;
   const key = target && JSON.stringify([target.title, target.detail, target.controls.map(control => control[0])]);
   if (!target || key === targetKey) return;
   targetKey = key;
@@ -247,7 +261,7 @@ function craftRows(kind, at = state.player) {
   }
   const quantity = node('select');
   quantity.setAttribute('aria-label', 'Batch quantity');
-  for (const amount of [1, 3, 5]) {
+  for (const amount of [1, 2, 3, 4, 5]) {
     const option = node('option', amount + ' per batch');
     option.value = String(amount);
     quantity.append(option);
@@ -316,6 +330,8 @@ function marketRows() {
 function showStation() {
   const current = state.station;
   if (!current) return [node('p', 'Walk to a station to use it.')];
+  const aboard = journeyUI.stationRows(current);
+  if (aboard) return aboard;
   const project = projectAt(current);
   switch (current.kind) {
     case 'stash':
@@ -325,9 +341,6 @@ function showStation() {
     case 'market': return marketRows();
     case 'bench':
     case 'kiln': return craftRows(current.kind, current);
-    case 'stakekeeper':
-      return [node('p', '“The commons bench is yours to use. The river’s clay bank is east. Bring back enough to fire a hearth of your own.”'),
-        button('Rest at the commons', () => action('rest', current)), button('See building plans', () => setDrawer('build'))];
     case 'project': {
       const definition = plan(project.kind);
       return [node('p', definition.description),
@@ -371,11 +384,17 @@ function paintDrawer(force = false) {
   $('chart').hidden = drawer !== 'map';
   for (const control of document.querySelectorAll('[data-drawer]')) control.setAttribute('aria-pressed', String(control.dataset.drawer === drawer));
   if (!drawer) return;
-  const names = { pack: 'Pack', craft: 'Handcraft', build: 'Construction', map: 'Survey map', menu: 'Settings', station: state.station?.name };
+  const names = { pack: 'Pack', craft: 'Handcraft', build: 'Construction', map: 'Survey map', journal: 'Journal', menu: 'Settings', station: state.station?.name };
   $('drawer-title').textContent = names[drawer];
   const key = JSON.stringify([drawer, state.pack, state.store, state.batch, state.station, state.placements, state.market, state.crowns, craftQty, blueprint?.id,
     state.workshop?.jobs.map(job => [job.id, job.status]), state.workshop?.nextId,
-    drawer === 'menu' ? state.skills : null]);
+    drawer === 'menu' ? state.skills : null,
+    drawer === 'journal' ? state.crew : null, drawer === 'station' ? [
+      state.crew.dialogue, state.crew.lastRoll, state.contracts?.offers,
+      state.caravan.stage, state.caravan.buildRemaining > 0, state.caravan.aboard, state.caravan.mode,
+      state.caravan.animals, state.caravan.firstHitch, state.caravan.secondHitch, state.caravan.storage,
+      state.caravan.travelling, state.voyage.nearLanding, state.voyage.refitMode,
+    ] : null]);
   if (!force && key === drawerKey) {
     for (const clock of $('drawer-body').querySelectorAll('[data-workshop-timer]')) {
       const job = state.workshop?.jobs.find(job => job.id === Number(clock.dataset.workshopTimer));
@@ -387,12 +406,17 @@ function paintDrawer(force = false) {
   }
   drawerKey = key;
   const body = $('drawer-body');
-  if (drawer === 'map') { body.replaceChildren(node('p', 'Select a land hex to walk there. The chart follows your position.')); return; }
+  if (drawer === 'map') {
+    body.replaceChildren(node('p', state.caravan.aboard ?
+      'Choose a hex or a named landing to plot the caravan’s course.' : 'Choose a land hex to walk there.'));
+    return;
+  }
   let children;
   if (drawer === 'pack') children = [node('p', `${state.packUsed}/${state.packCapacity} pockets used · ${crownText(state.crowns ?? 0)}`), ...itemRows(state.pack, true)];
   if (drawer === 'craft') children = craftRows('hand');
   if (drawer === 'station') children = showStation();
   if (drawer === 'menu') children = settings();
+  if (drawer === 'journal') children = journeyUI.journal();
   if (drawer === 'build') {
     const select = definition => {
       blueprint = blueprint?.id === definition.id ? null : definition;
@@ -423,8 +447,9 @@ function paint() {
     $('guide-go').hidden = !label;
   }
   $('guide-go').onclick = next ?? null;
-  $('region').textContent = hexDist(state.player, { q: 0, r: 0 }) < 15 ? 'Rillbank Commons' :
+  const terrainRegion = hexDist(state.player, { q: 0, r: 0 }) < 15 ? 'Rillbank Commons' :
     biomeNames[tileAt(state.player.q, state.player.r).biome];
+  $('region').textContent = state.caravan.aboard ? (state.caravan.mode === 'ship' ? 'Caravan barge' : 'Caravan wagon') : terrainRegion;
   $('stamina').value = state.stamina;
   $('work').hidden = !state.work;
   if (state.work) {
@@ -441,7 +466,8 @@ function paintMap() {
   const radius = 25, scale = Math.min(map.width / 54, map.height / 48);
   const { q, r } = state.player;
   const point = (iq, ir) => [map.width / 2 + (iq - q + (ir - r) / 2) * scale, map.height / 2 + (ir - r) * scale * .866];
-  const key = [q, r, state.terrainRevision, state.placements.length, state.route.join(',')].join('/');
+  const route = state.caravan.aboard ? state.caravan.route : state.route;
+  const key = [q, r, state.terrainRevision, state.placements.length, route.join(','), state.caravan.aboard].join('/');
   if (chart?.key === key) return;
   chart = { key, q, r, scale };
   ctx.fillStyle = colours[7];
@@ -458,17 +484,21 @@ function paintMap() {
     }
     ctx.fill();
   }
-  if (state.route.length > 2) {
+  if (route.length > 1) {
     ctx.strokeStyle = '#ffe4a3';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(...point(q, r));
-    for (let i = 0; i < state.route.length; i += 2) ctx.lineTo(...point(state.route[i], state.route[i + 1]));
+    for (let i = 0; i < route.length; i += 2) ctx.lineTo(...point(route[i], route[i + 1]));
     ctx.stroke();
   }
   for (const site of [...state.sites, ...state.placements]) {
     const [x, y] = point(site.q, site.r);
-    ctx.fillStyle = site.kind === 'claim' ? '#f6bc6f' : '#f3d599';
+    ctx.fillStyle = site.kind === 'landing' ? '#bdecee' : site.kind === 'waymark' ? '#e2b7f0' : site.kind === 'claim' ? '#f6bc6f' : '#f3d599';
+    if (site.kind === 'landing' && x > 7 && x < map.width - 70 && y > 11 && y < map.height - 8) {
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText(site.name, x + 6, y - 4);
+    }
     ctx.fillRect(x - 2, y - 2, 4, 4);
   }
   ctx.fillStyle = '#fff6cd';
@@ -497,6 +527,17 @@ function pick(hit, quick = false) {
     }
     return;
   }
+  if (state.caravan.aboard) {
+    if (hit.kind === 'deck') {
+      chosen = null;
+      if (action('caravan-walk', state.caravan, hit.deckX + '/' + hit.deckZ)) setDrawer(null);
+    }
+    if (hit.kind === 'caravan-fixture') {
+      chosen = hit;
+      action('caravan-use', state.caravan, hit.fixture);
+    }
+    return;
+  }
   if (state.boat?.aboard && !same(hit, state.boat)) {
     chosen = null;
     action(tileAt(hit.q, hit.r).biome < 2 ? 'move' : 'disembark', hit);
@@ -517,34 +558,60 @@ function pick(hit, quick = false) {
 function updateSound(dt) {
   if (!sound.ctx || sound.muted) return;
   const player = state.player;
-  if (lastAudioPosition && !state.boat?.aboard) {
-    foot += Math.min(.3, Math.hypot(player.x - lastAudioPosition.x, player.z - lastAudioPosition.z));
+  const { caravan, voyage } = state;
+  if (lastAudioPosition && !state.boat?.aboard && !caravan.aboard) {
+    foot += player.speed * dt;
     if (foot > .55) {
-      foot = 0;
+      foot -= .55;
       const tile = tileAt(player.q, player.r);
       if (tile.biome === 1) sound.wade('step', .38);
-      else sound.footfall(player, { footContact: 0 }, false, () => tile.biome === 4 ? 'earth' : 'grass');
+      else sound.step(tile.biome === 4 ? 'earth' : 'grass', player.speed, leftFoot = !leftFoot);
     }
   }
+  if (caravan.aboard && lastDeckAudio) {
+    deckFoot += Math.hypot(voyage.deckX - lastDeckAudio.x, voyage.deckZ - lastDeckAudio.z);
+    if (deckFoot > .73) {
+      deckFoot %= .73;
+      sound.step('wood', Math.min(2.1, voyage.deckSpeed), leftFoot = !leftFoot);
+    }
+  }
+  lastDeckAudio = caravan.aboard ? { x: voyage.deckX, z: voyage.deckZ } : null;
   if (!same(lastAudioPosition, player)) {
     let shore = 32;
     for (let dr = -4; dr <= 4; dr++) for (let dq = -4; dq <= 4; dq++) {
       const tile = tileAt(player.q + dq, player.r + dr);
       if (tile.biome < 2) shore = Math.min(shore, hexDist(tile, player));
     }
-    sound.setExteriorAcoustics(shore + 2, false);
+    sound.riverDistance(shore + (caravan.aboard ? 5 : 2));
   }
   sound.updateLivingAudio({ hour: state.hour, activity: hexDist(player, { q: 0, r: 0 }) < 8 ? .45 : .12 });
   if (state.work) {
     workSoundAt -= dt;
-    if (workSoundAt <= 0 && state.work.kind !== 'rest') {
+    if (workSoundAt <= 0 && !state.work.kind.endsWith('rest')) {
       const target = tileAt(state.work.q, state.work.r);
-      if (state.work.kind === 'gather') sound.gatherContact(target.resource === 1 ? 'pine' : target.resource === 3 ? 'rush' : 'stone', 0);
-      else if (state.work.kind === 'fish') sound.gatherContact('rush', .05);
-      else sound.buildContact(state.work.kind === 'build' ? 'hammer-wood' : 'craft', .06);
-      workSoundAt = .81;
+      if (state.work.kind === 'gather') sound.cue(({ 1: 'wood', 3: 'rush', 6: 'herb' })[Math.abs(target.resource)] ?? 'stone');
+      else if (state.work.kind.endsWith('fish')) sound.wade('step', .14);
+      else sound.cue(state.work.kind === 'build' ? 'build' : 'craft');
+      workSoundAt = .86;
     }
   } else workSoundAt = 0;
+  if (lastRoll !== state.crew.lastRoll?.id) {
+    if (state.crew.lastRoll?.id) sound.cue('dice');
+    lastRoll = state.crew.lastRoll?.id;
+  }
+  if (caravan.aboard && caravan.travelling) {
+    travelSoundAt -= dt;
+    const cell = caravan.q + '/' + caravan.r;
+    if (travelSoundAt <= 0 && (caravan.mode === 'land' || cell !== lastTravelCell)) {
+      if (caravan.mode === 'ship') sound.wade('step', .18);
+      else sound.step('wood', 1, leftFoot = !leftFoot);
+      travelSoundAt = caravan.mode === 'ship' ? .72 : .88;
+      lastTravelCell = cell;
+    }
+  } else {
+    travelSoundAt = 0;
+    lastTravelCell = null;
+  }
   lastAudioPosition = player;
 }
 function frame(now) {
@@ -586,9 +653,12 @@ function begin(seed) {
   scene.reset();
   lastFrame = 0;
   lastStation = null;
-  lastAudioPosition = null;
-  foot = 0;
+  lastDeckAudio = lastAudioPosition = null;
+  foot = deckFoot = 0;
+  travelSoundAt = 0;
+  lastTravelCell = null;
   read();
+  lastRoll = state.crew.lastRoll?.id;
   running = true;
   $('opening').hidden = true;
   $('hud').hidden = false;
@@ -616,8 +686,11 @@ $('chart').onclick = event => {
   const y = (event.clientY - rect.top) / rect.height * $('chart').height - $('chart').height / 2;
   const r = Math.round(y / (chart.scale * .866)), q = Math.round(x / chart.scale - r / 2);
   const target = { q: chart.q + q, r: chart.r + r };
-  const kind = state.boat?.aboard && tileAt(target.q, target.r).biome >= 2 ? 'disembark' : 'move';
-  if (action(kind, target)) setDrawer(null);
+  const landing = state.voyage.landings.find(entry => same(entry, target) ||
+    state.caravan.mode === 'ship' && entry.waterQ === target.q && entry.waterR === target.r);
+  const kind = state.caravan.aboard ? 'caravan-route' :
+    state.boat?.aboard && tileAt(target.q, target.r).biome >= 2 ? 'disembark' : 'move';
+  if (action(kind, target, landing?.id ?? '')) setDrawer(null);
 };
 canvas.addEventListener('contextmenu', event => event.preventDefault());
 canvas.addEventListener('wheel', event => { event.preventDefault(); scene?.zoom(event.deltaY); }, { passive: false });
@@ -659,10 +732,11 @@ window.addEventListener('keydown', event => {
   if (event.repeat) return;
   const handlers = { KeyF: () => {
     if (activeUse) activeUse();
+    else if (state.caravan.aboard) action('caravan-use', state.caravan, 'chart');
     else if (state.boat?.aboard) action(state.boat.canLand ? 'disembark' : 'fish', state.player, 'nearest');
   }, KeyI: () => setDrawer(drawer === 'pack' ? null : 'pack'),
     KeyC: () => setDrawer(drawer === 'craft' ? null : 'craft'), KeyB: () => setDrawer(drawer === 'build' ? null : 'build'),
-    KeyM: () => setDrawer(drawer === 'map' ? null : 'map'), Escape: () => {
+    KeyM: () => setDrawer(drawer === 'map' ? null : 'map'), KeyJ: () => setDrawer(drawer === 'journal' ? null : 'journal'), Escape: () => {
       if (drawer) { if (state.station) action('close'); setDrawer(null); }
       else { chosen = blueprint = null; action('stop'); }
     } };
@@ -695,6 +769,8 @@ async function boot() {
     get state() { return state; },
     project: (q, r, lift) => scene.project(q, r, lift),
     projectBoat: lift => scene.projectBoat(lift),
+    projectCaravan: lift => scene.projectCaravan(lift),
+    projectCaravanDeck: (x, z, lift) => scene.projectCaravanDeck(x, z, lift),
     pick: (x, y) => scene.pick(x, y),
     tile: tileAt,
     preview: (kind, q, r, id) => api.Preview(kind, q, r, id),

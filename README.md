@@ -2,6 +2,10 @@
 
 # TERVAIN
 
+[**Play Rillbank Commons**](https://0xaell.github.io/Tervain/v0.0.3/solo.html) · [Latest browser preview](https://0xaell.github.io/tervain-preview/solo/)
+
+Start at the commons, hire a crew and build a wagon home. Refit it for the river and keep your cabin and cargo aboard.
+
 **Pre-Alpha `0.0.x` Prototype Suite — Searching for the Grounded Soul of a Living Single-Player Fantasy RPG**
 
 [![Pre-Alpha Line](https://img.shields.io/badge/Stage-Pre--Alpha%200.0.x-c87d2c?style=for-the-badge)](docs/production/editions.md)

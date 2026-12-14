@@ -73,6 +73,23 @@ internal sealed partial class SoloJourney
         _ => "That recipe cannot run at this workshop.",
     };
 
+    SoloContractAccess ContractAccess()
+    {
+        bool claimed = OwnClaim() is { } claim && Complete(claim);
+        return new(claimed, claimed ? 1 : 0, caravan.HasRiverRig || boat.Cell.HasValue, market.CrownRoom);
+    }
+
+    string FillCommission(string id)
+    {
+        if (station?.Kind != "stakekeeper" || !Nearby(new(station.Q, station.R)))
+            return "Speak with Elin at the commons to turn in a commission.";
+        var result = contracts.Fill(pack, id, ContractAccess(), clock, market.CreditCrowns, out var receipt);
+        if (result.Length > 0) return result;
+        Award(receipt.Skill, receipt.Experience);
+        Announce($"Fulfilled {receipt.Title}. Earned {receipt.Crowns} crowns.");
+        return "";
+    }
+
     string Trade(string method, string id, int amount)
     {
         if (station?.Kind != SoloMarket.Kind || !Nearby(new(station.Q, station.R)))

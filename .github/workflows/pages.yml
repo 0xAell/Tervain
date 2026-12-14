@@ -58,7 +58,8 @@ jobs:
           if-no-files-found: error
 
   crossing:
-    name: Tervain 0.0.3 desktop and touch playthrough
+    # Keep the status name registered in main branch protection across edition renames.
+    name: Tervain 0.3 desktop and touch playthrough
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
@@ -94,6 +95,7 @@ jobs:
           npm run test:browser -- http://127.0.0.1:4173/Tervain/v0.0.3/
           npm run test:solo -- http://127.0.0.1:4173/Tervain/v0.0.3/solo.html
           npm run test:solo-river -- http://127.0.0.1:4173/Tervain/v0.0.3/solo.html
+          npm run test:solo-caravan -- http://127.0.0.1:4173/Tervain/v0.0.3/solo.html
       - uses: actions/upload-artifact@v4
         with:
           name: tervain-0.0.3-web

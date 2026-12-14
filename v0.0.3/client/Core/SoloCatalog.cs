@@ -38,6 +38,10 @@ internal static class SoloCatalog
     internal const int ReedPunt = 23;
     internal const int RiverFish = 24;
     internal const int CookedFish = 25;
+    internal const int CommonsSupplies = 26;
+    internal const int Wheelset = 27;
+    internal const int CabinRafters = 28;
+    internal const int RiverFittings = 29;
     internal const int MaxLevel = 125;
 
     internal static readonly SoloItem[] Items =
@@ -67,6 +71,10 @@ internal static class SoloCatalog
         new(ReedPunt, "Reed Punt", "boat", 1),
         new(RiverFish, "River Fish", "ingredient", 12),
         new(CookedFish, "Cooked Fish", "food", 12),
+        new(CommonsSupplies, "Commons Supplies", "supply", 12),
+        new(Wheelset, "Wheelset", "material", 8),
+        new(CabinRafters, "Cabin Rafters", "material", 8),
+        new(RiverFittings, "River Fittings", "material", 4),
     ];
 
     internal static readonly string[] Skills =
@@ -108,6 +116,18 @@ internal static class SoloCatalog
             [new(Timber, 2), new(Cord, 1)], new(WoodenSpade, 1), 3, .77),
         new("punt", "Build a Reed Punt", "bench", "woodworking", 1,
             [new(Planks, 6), new(Reeds, 4), new(Cord, 2)], new(ReedPunt, 1), 5, .9, MaxBatch: 1),
+        new("commons-supplies", "Bundle Commons Supplies", "bench", "woodworking", 1,
+            [new(Planks, 2), new(Reeds, 2)], new(CommonsSupplies, 2), 3, .74),
+        new("wheelset", "Make a Wheelset", "bench", "woodworking", 1,
+            [new(Planks, 2), new(Cord, 1)], new(Wheelset, 1), 3, .87),
+        new("rafters", "Join Cabin Rafters", "bench", "woodworking", 1,
+            [new(Planks, 2), new(WovenPanels, 1)], new(CabinRafters, 1), 4, .84),
+        new("river-fittings", "Shape River Fittings", "bench", "woodworking", 1,
+            [new(Planks, 3), new(Cord, 2), new(Reeds, 3)], new(RiverFittings, 1), 5, .85),
+        new("caravan-rations", "Cook Trail Provisions", "galley", "foraging", 1,
+            [new(Berries, 3), new(Timber, 1)], new(Rations, 3), 2, .73),
+        new("caravan-fish", "Cook River Fish", "galley", "foraging", 1,
+            [new(RiverFish, 1), new(Timber, 1)], new(CookedFish, 1), 2, .75),
         new("cook-fish", "Cook River Fish", "shelter", "foraging", 1,
             [new(RiverFish, 1), new(Timber, 1)], new(CookedFish, 1), 3, .75),
     ];
