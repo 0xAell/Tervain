@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="100%" role="img" aria-label="Tervain Multi-Game Synthesis and Custom-IP World Architecture Pipeline">
+  <defs>
+    <linearGradient id="bgArch" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a121e"/>
+      <stop offset="100%" stop-color="#0d1828"/>
+    </linearGradient>
+    <linearGradient id="boxGold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1d2838"/>
+      <stop offset="100%" stop-color="#111a27"/>
+    </linearGradient>
+    <linearGradient id="boxTeal" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#132b35"/>
+      <stop offset="100%" stop-color="#0d1d26"/>
+    </linearGradient>
+    <marker id="arrowGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#e9bd74"/>
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#6ee2cc"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="440" rx="16" fill="url(#bgArch)" stroke="#e9bd74" stroke-opacity="0.28" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="600" y="36" text-anchor="middle" fill="#f3cf92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700" letter-spacing="2">
+    MULTI-GAME DNA SYNTHESIS  &amp;  CUSTOM-IP WORLD COMPILATION PIPELINE
+  </text>
+  <text x="600" y="57" text-anchor="middle" fill="#8ea4bb" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5">
+    Decoupling world fiction, continents, ship timetables, and tactical rules from renderers so custom fantasy IP scales cleanly from browser to Unreal Engine 5.9
+  </text>
+
+  <!-- COLUMN 1: RPG LINEAGE & CUSTOM IP INPUTS -->
+  <g transform="translate(36, 80)">
+    <text x="165" y="16" text-anchor="middle" fill="#e9bd74" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.4">1 · DESIGN PILLARS &amp; CUSTOM IP</text>
+
+    <rect x="0" y="30" width="330" height="64" rx="10" fill="url(#boxGold)" stroke="#e9bd74" stroke-opacity="0.38"/>
+    <text x="16" y="53" fill="#fff0cc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="700">Gothic 1–3 &amp; Risen 1–3 World DNA</text>
+    <text x="16" y="74" fill="#9fb4c9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">Unscaled factions, LP trainers, living towns &amp; sea/sky transit</text>
+
+    <rect x="0" y="106" width="330" height="64" rx="10" fill="url(#boxGold)" stroke="#e9bd74" stroke-opacity="0.38"/>
+    <text x="16" y="129" fill="#fff0cc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="700">BG3 Flow &amp; Strict 5e SRD 5.1 Rules</text>
+    <text x="16" y="150" fill="#9fb4c9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">Free-flow peace, 1-pt/hex turn combat, Insight &amp; witness justice</text>
+
+    <rect x="0" y="182" width="330" height="64" rx="10" fill="url(#boxGold)" stroke="#e9bd74" stroke-opacity="0.38"/>
+    <text x="16" y="205" fill="#fff0cc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="700">BitCraft Hex &amp; Witcher 3 / CrossCode Craft</text>
+    <text x="16" y="226" fill="#9fb4c9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">Axial hex homesteading + 1.36M-frame motion &amp; lighting studies</text>
+
+    <rect x="0" y="258" width="330" height="76" rx="10" fill="#231c12" stroke="#f3cf92" stroke-opacity="0.72" stroke-width="1.5"/>
+    <text x="16" y="283" fill="#ffd98e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="700">+ Import Any Custom Fantasy IP</text>
+    <text x="16" y="303" fill="#d8c6a8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">Swap in original continents, lore bibles, 25+ town plans,</text>
+    <text x="16" y="320" fill="#d8c6a8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">ship schedules, dialogue chronicles &amp; custom .glb model kits</text>
+  </g>
+
+  <!-- ARROWS COL 1 -> COL 2 -->
+  <g stroke="#e9bd74" stroke-width="1.8" fill="none" marker-end="url(#arrowGold)" opacity="0.85">
+    <path d="M 374 142 C 402 142, 404 165, 430 165"/>
+    <path d="M 374 218 C 402 218, 404 225, 430 225"/>
+    <path d="M 374 294 C 402 294, 404 285, 430 285"/>
+    <path d="M 374 374 C 405 374, 405 345, 430 345"/>
+  </g>
+
+  <!-- COLUMN 2: ENGINE-AGNOSTIC DATA & SIMULATION CORE -->
+  <g transform="translate(438, 80)">
+    <text x="162" y="16" text-anchor="middle" fill="#6ee2cc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.4">2 · PORTABLE WORLD &amp; RULES CORE</text>
+
+    <rect x="0" y="30" width="324" height="94" rx="11" fill="url(#boxTeal)" stroke="#6ee2cc" stroke-opacity="0.48" stroke-width="1.3"/>
+    <text x="18" y="55" fill="#6ee2cc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700">Six-Realm World &amp; Chronicle JSON</text>
+    <text x="18" y="76" fill="#c7d8e8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">v0.0.5/src/data/{world,chronicle}.json</text>
+    <text x="18" y="96" fill="#93abbf" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">Realms, heightfields, 25 towns, 9 vessel timetables,</text>
+    <text x="18" y="112" fill="#93abbf" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">12 factions, 47 trainers &amp; pure-JS headless sim</text>
+
+    <rect x="0" y="138" width="324" height="94" rx="11" fill="url(#boxTeal)" stroke="#6ee2cc" stroke-opacity="0.48" stroke-width="1.3"/>
+    <text x="18" y="163" fill="#6ee2cc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700">C# / .NET WASM Hex &amp; 5e Simulation</text>
+    <text x="18" y="184" fill="#c7d8e8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">v0.0.3/client/{Fork,Core,Runtime}/</text>
+    <text x="18" y="204" fill="#93abbf" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">Axial hex traversal, SRD 5.1 rolls, LivingVale jobs,</text>
+    <text x="18" y="220" fill="#93abbf" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">crafting queues, models.json &amp; vale.json palette</text>
+
+    <rect x="0" y="246" width="324" height="88" rx="11" fill="url(#boxTeal)" stroke="#6ee2cc" stroke-opacity="0.48" stroke-width="1.3"/>
+    <text x="18" y="271" fill="#6ee2cc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700">TypeScript Core &amp; Verified Exports</text>
+    <text x="18" y="292" fill="#c7d8e8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">src/core/  ·  data/unreal/DT_*.json</text>
+    <text x="18" y="312" fill="#93abbf" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">16-bit Landscape rasters + cryptographic asset ledger</text>
+  </g>
+
+  <!-- ARROWS COL 2 -> COL 3 -->
+  <g stroke="#6ee2cc" stroke-width="1.8" fill="none" marker-end="url(#arrowTeal)" opacity="0.88">
+    <path d="M 770 158 C 800 158, 804 155, 830 155"/>
+    <path d="M 770 250 C 800 250, 804 205, 830 205"/>
+    <path d="M 770 355 C 802 355, 804 345, 830 345"/>
+    <path d="M 770 175 C 802 175, 804 325, 830 325"/>
+  </g>
+
+  <!-- COLUMN 3: PLAYABLE & NATIVE TARGETS -->
+  <g transform="translate(838, 80)">
+    <text x="163" y="16" text-anchor="middle" fill="#e9bd74" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.4">3 · LIVE RUNTIME TARGETS</text>
+
+    <rect x="0" y="30" width="326" height="190" rx="11" fill="url(#boxGold)" stroke="#e9bd74" stroke-opacity="0.45" stroke-width="1.3"/>
+    <text x="18" y="55" fill="#fff0cc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700">Zero-Install Browser Suite (0.0.1–0.0.5)</text>
+    <text x="18" y="80" fill="#6ee2cc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600">• 0.0.1 Bellwether Vale — WebGL2 Isometric + Rapier</text>
+    <text x="18" y="103" fill="#6ee2cc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600">• 0.0.2 The Grey Strand — 60 Hz Action Causeway</text>
+    <text x="18" y="126" fill="#6ee2cc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600">• 0.0.3 Witness Roads &amp; Rillbank — 3D Hex Tactics</text>
+    <text x="18" y="149" fill="#6ee2cc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600">• 0.0.4 Wandering Isle — Sea-Turtle Tidal Voyage</text>
+    <text x="18" y="172" fill="#f3cf92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="700">• 0.0.5 The Sundered Accord — 6-Realm Ship Atlas</text>
+    <text x="18" y="198" fill="#8ea4bb" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11">Verified on every PR via headless Playwright play-gates</text>
+
+    <rect x="0" y="234" width="326" height="100" rx="11" fill="url(#boxTeal)" stroke="#e9bd74" stroke-opacity="0.55" stroke-width="1.3"/>
+    <text x="18" y="260" fill="#ffd98e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700">Unreal Engine 5.9 C++ Port Seed</text>
+    <text x="18" y="281" fill="#c7d8e8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">unreal/  ·  docs/unreal/</text>
+    <text x="18" y="302" fill="#9fb4c9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">Source-only UE 5.9 module mirroring DataTables,</text>
+    <text x="18" y="319" fill="#9fb4c9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5">Landscape rasters, world coordinates &amp; chronicle JSON</text>
+  </g>
+</svg>

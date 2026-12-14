@@ -1,5 +1,7 @@
 # Tervain 0.0.5 · The Sundered Accord
 
+> **Tervain Portfolio Hub** · [Main Repository](../README.md) · [**Play `0.0.5` Live**](https://0xaell.github.io/Tervain/v0.0.5/) · [All `0.0.x` Editions](../docs/production/editions.md) · [Architecture & AI R&D Case Study](../docs/production/case-study.md)
+
 ![Halcyra's palace square in Sunmere](sundered-accord.jpg)
 
 Fifty years ago the Concord Bell cracked over the Moot Stone. The Long Storm closed the sea, and the six realms that had sworn the Accord of the Wells stopped meeting. This season the storms have stilled. Packets sail again and sky-barges ride the high wind between the masts. The Wardens have hired a charter-runner: you. Carry the Charter of the Wells round all six shores. Win a seal from each of them, then call the Moot before the storms come back and the Hegemony's governor rules by decree.

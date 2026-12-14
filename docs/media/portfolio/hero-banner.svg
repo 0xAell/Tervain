@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 330" width="100%" role="img" aria-label="Tervain — Open-World Fantasy RPG Case Study, Multi-Model AI Lab &amp; Custom-IP World Engine">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#09111c"/>
+      <stop offset="50%" stop-color="#0e1a2b"/>
+      <stop offset="100%" stop-color="#080e17"/>
+    </linearGradient>
+    <radialGradient id="auroraGold" cx="50%" cy="32%" r="55%">
+      <stop offset="0%" stop-color="#e8b86d" stop-opacity="0.20"/>
+      <stop offset="55%" stop-color="#2b8a78" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#09111c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldText" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff0cc"/>
+      <stop offset="48%" stop-color="#e9bd74"/>
+      <stop offset="100%" stop-color="#b88437"/>
+    </linearGradient>
+    <linearGradient id="goldLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e9bd74" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#e9bd74" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#fff0cc" stop-opacity="0.95"/>
+      <stop offset="78%" stop-color="#e9bd74" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#e9bd74" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#152438" stop-opacity="0.86"/>
+      <stop offset="100%" stop-color="#0c1523" stop-opacity="0.94"/>
+    </linearGradient>
+    <pattern id="hexGrid" width="52" height="90" patternUnits="userSpaceOnUse">
+      <path d="M26 0 L52 15 L52 45 L26 60 L0 45 L0 15 Z M26 60 L26 90" fill="none" stroke="#5cc9b5" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Base Obsidian Canvas & Subtle Hex Lattice -->
+  <rect width="1200" height="330" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="330" rx="18" fill="url(#hexGrid)"/>
+  <rect width="1200" height="330" rx="18" fill="url(#auroraGold)"/>
+  <rect x="1.5" y="1.5" width="1197" height="327" rx="16.5" fill="none" stroke="#e9bd74" stroke-opacity="0.32" stroke-width="1.5"/>
+  <rect x="10" y="10" width="1180" height="310" rx="12" fill="none" stroke="#5cc9b5" stroke-opacity="0.14" stroke-width="1"/>
+
+  <!-- Subtle Left & Right Maritime Compass Watermarks -->
+  <g transform="translate(106, 134)" opacity="0.22" stroke="#e9bd74" fill="none">
+    <circle r="76" stroke-width="0.9" stroke-dasharray="3 5"/>
+    <circle r="54" stroke-width="0.9"/>
+    <circle r="24" stroke="#5cc9b5" stroke-width="0.9"/>
+    <polygon points="0,-72 9,-12 0,-20 -9,-12" fill="#e9bd74" stroke="none"/>
+    <polygon points="0,72 9,12 0,20 -9,12" fill="#e9bd74" fill-opacity="0.55" stroke="none"/>
+    <polygon points="-72,0 -12,-9 -20,0 -12,9" fill="#5cc9b5" fill-opacity="0.65" stroke="none"/>
+    <polygon points="72,0 12,-9 20,0 12,9" fill="#5cc9b5" fill-opacity="0.65" stroke="none"/>
+  </g>
+  <g transform="translate(1094, 134)" opacity="0.22" stroke="#e9bd74" fill="none">
+    <circle r="76" stroke-width="0.9" stroke-dasharray="3 5"/>
+    <circle r="54" stroke-width="0.9"/>
+    <circle r="24" stroke="#5cc9b5" stroke-width="0.9"/>
+    <polygon points="0,-72 9,-12 0,-20 -9,-12" fill="#e9bd74" stroke="none"/>
+    <polygon points="0,72 9,12 0,20 -9,12" fill="#e9bd74" fill-opacity="0.55" stroke="none"/>
+    <polygon points="-72,0 -12,-9 -20,0 -12,9" fill="#5cc9b5" fill-opacity="0.65" stroke="none"/>
+    <polygon points="72,0 12,-9 20,0 12,9" fill="#5cc9b5" fill-opacity="0.65" stroke="none"/>
+  </g>
+
+  <!-- Eyebrow Pill -->
+  <rect x="372" y="28" width="456" height="26" rx="13" fill="#e9bd74" fill-opacity="0.11" stroke="#e9bd74" stroke-opacity="0.38" stroke-width="1"/>
+  <text x="600" y="45" text-anchor="middle" fill="#f3cf92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="2.6">
+    OPEN-WORLD RPG CASE STUDY  ·  AI R&amp;D LAB  ·  PRE-ALPHA 0.0.X
+  </text>
+
+  <!-- Main Wordmark -->
+  <text x="600" y="132" text-anchor="middle" fill="url(#goldText)" font-family="Georgia, 'Palatino Linotype', 'Book Antiqua', Palatino, serif" font-size="74" font-weight="700" letter-spacing="14">
+    TERVAIN
+  </text>
+
+  <!-- Ornamental Divider -->
+  <line x1="250" y1="154" x2="950" y2="154" stroke="url(#goldLine)" stroke-width="1.5"/>
+  <polygon points="600,147 607,154 600,161 593,154" fill="#fff0cc"/>
+
+  <!-- Tagline -->
+  <text x="600" y="185" text-anchor="middle" fill="#d8e3ee" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="500" letter-spacing="0.4">
+    Synthesizing Classic Open-World Faction RPGs, Strict 5e Hex Tactics, Maritime Voyages &amp; Custom-IP World Compilation
+  </text>
+  <text x="600" y="209" text-anchor="middle" fill="#8ea4bb" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5">
+    An open engineering study exploring multi-model AI game creation across WebGL2, C# WebAssembly, Three.js &amp; Unreal Engine 5.9
+  </text>
+
+  <!-- Four Bottom Telemetry Medallions -->
+  <g transform="translate(56, 234)">
+    <rect x="0" y="0" width="256" height="68" rx="11" fill="url(#cardBg)" stroke="#e9bd74" stroke-opacity="0.32" stroke-width="1"/>
+    <text x="128" y="29" text-anchor="middle" fill="#f3cf92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="700">6 Playable Worlds</text>
+    <text x="128" y="50" text-anchor="middle" fill="#9bb0c6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12">Editions 0.0.1 – 0.0.5 Live in Browser</text>
+  </g>
+
+  <g transform="translate(332, 234)">
+    <rect x="0" y="0" width="256" height="68" rx="11" fill="url(#cardBg)" stroke="#5cc9b5" stroke-opacity="0.34" stroke-width="1"/>
+    <text x="128" y="29" text-anchor="middle" fill="#6ee2cc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="700">32 × 24 km Atlas</text>
+    <text x="128" y="50" text-anchor="middle" fill="#9bb0c6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12">6 Realms · 25 Towns · 9 Ship &amp; Sky Lanes</text>
+  </g>
+
+  <g transform="translate(608, 234)">
+    <rect x="0" y="0" width="256" height="68" rx="11" fill="url(#cardBg)" stroke="#e9bd74" stroke-opacity="0.32" stroke-width="1"/>
+    <text x="128" y="29" text-anchor="middle" fill="#f3cf92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="700">1,000+ R&amp;D PRs</text>
+    <text x="128" y="50" text-anchor="middle" fill="#9bb0c6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12">Multi-Model AI &amp; 1.36M-Frame Studies</text>
+  </g>
+
+  <g transform="translate(884, 234)">
+    <rect x="0" y="0" width="260" height="68" rx="11" fill="url(#cardBg)" stroke="#5cc9b5" stroke-opacity="0.34" stroke-width="1"/>
+    <text x="130" y="29" text-anchor="middle" fill="#6ee2cc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="700">Custom-IP Ready</text>
+    <text x="130" y="50" text-anchor="middle" fill="#9bb0c6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12">JSON / TS / C# WASM → Unreal 5.9 Seed</text>
+  </g>
+</svg>

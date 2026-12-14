@@ -1,5 +1,7 @@
 # The Witness Roads · Tervain 0.0.3
 
+> **Tervain Portfolio Hub** · [Main Repository](../README.md) · [**Play Witness Roads**](https://0xaell.github.io/Tervain/v0.0.3/) · [**Play Rillbank Commons**](https://0xaell.github.io/Tervain/v0.0.3/solo.html) · [All `0.0.x` Editions](../docs/production/editions.md) · [Architecture & AI R&D Case Study](../docs/production/case-study.md)
+
 Spring floodwater carried off the middle of Rillford’s footbridge. The Westbank notice board explains why the grain teams are waiting. Recover a sealed dispatch, relight the ferry marker, or chock a stalled wagon. The carters can pay for your help with rope for the bridge. You can also gather rushes and braid rope at the ferryman’s bench. Once the deck is back in place, the road leads to the barrow guard, the village bell, and a crossing report at the waystation.
 
 The old flood post names Sir Aldric Fen. Its watchword gives the traveler one History check to end his watch. If Aldric refuses, register the river dispatch and relight the ferry beacon or free the grain wagon. Those records satisfy his oath without a second roll. The waystation report opens **The Dry Bell**. Investigate the spring intake, cracked sluice and expired quarry permit. The water council can give either side first draw or record a witnessed rotation.

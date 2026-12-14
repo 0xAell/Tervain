@@ -1,5 +1,7 @@
 # Tervain 0.0.2 · The Grey Strand
 
+> **Tervain Portfolio Hub** · [Main Repository](../README.md) · [**Play `0.0.2` Live**](https://0xaell.github.io/Tervain/v0.0.2/) · [All `0.0.x` Editions](../docs/production/editions.md) · [Architecture & AI R&D Case Study](../docs/production/case-study.md)
+
 Select **New Journey** to start beside the wreck with the Reaver’s blade and cleave. Fight through the strand trail and follow the grain road past Joss Merrin’s wagon. In Rillford, cross the ford to face the Barrow Knight. Clear the sluice road and return to ring the village bell, then explore the Vale at your own pace.
 
 The 0.0.1 terrain, sprites, inhabitants, household interiors and river system run directly from the shared Vale source. Sea swells break against the headland, the bridge cuts across the current, and the player and floating debris disturb the water. The same metres drive Hollowmere’s fixed 60 Hz combat and the pixel renderer.
