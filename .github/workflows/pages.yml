@@ -2,7 +2,7 @@ name: Check and publish the prototype
 
 on:
   push:
-    branches: [main, 'v0.0.2/**', 'v0.0.3/**', 'v0.0.4/**', 'v0.0.5/**']
+    branches: [main, 'v0.0.1150/**', 'v0.0.1189/**', 'v0.0.1190/**', 'v0.0.1191/**']
   pull_request:
   workflow_dispatch:
 
@@ -15,14 +15,14 @@ concurrency:
 
 jobs:
   foundation:
-    name: Tervain 0.0.2 playable build
+    name: Tervain 0.0.1150 playable build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     defaults:
       run:
-        working-directory: v0.0.2
+        working-directory: v0.0.1150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: v0.0.2/package-lock.json
+          cache-dependency-path: v0.0.1150/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -41,20 +41,20 @@ jobs:
         run: |
           stage=$(mktemp -d)
           mkdir -p "$stage/Tervain"
-          ln -s "$PWD/dist" "$stage/Tervain/v0.0.2"
+          ln -s "$PWD/dist" "$stage/Tervain/v0.0.1150"
           python3 -m http.server 4173 --bind 127.0.0.1 --directory "$stage" >"$stage/server.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.2/ >/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.1150/ >/dev/null; then break; fi
             sleep 1
           done
-          npm run vale-qa -- http://127.0.0.1:4173/Tervain/v0.0.2/
+          npm run vale-qa -- http://127.0.0.1:4173/Tervain/v0.0.1150/
       - name: Upload playable web build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tervain-0.0.2-web
-          path: v0.0.2/dist/
+          name: tervain-0.0.1150-web
+          path: v0.0.1150/dist/
           if-no-files-found: error
 
   crossing-build:
@@ -65,7 +65,7 @@ jobs:
       contents: read
     defaults:
       run:
-        working-directory: v0.0.3
+        working-directory: v0.0.1190
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,17 +74,17 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: v0.0.3/package-lock.json
+          cache-dependency-path: v0.0.1190/package-lock.json
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          global-json-file: v0.0.3/global.json
+          global-json-file: v0.0.1190/global.json
       - run: npm ci
       - run: npm test
       - run: npm run build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tervain-0.0.3-web
-          path: v0.0.3/dist/
+          name: tervain-0.0.1190-web
+          path: v0.0.1190/dist/
           if-no-files-found: error
 
   crossing-journeys:
@@ -100,7 +100,7 @@ jobs:
       contents: read
     defaults:
       run:
-        working-directory: v0.0.3
+        working-directory: v0.0.1190
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -109,26 +109,26 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: v0.0.3/package-lock.json
+          cache-dependency-path: v0.0.1190/package-lock.json
       - run: npm ci
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tervain-0.0.3-web
-          path: v0.0.3/dist
+          name: tervain-0.0.1190-web
+          path: v0.0.1190/dist
       - name: Play the crossing at its Pages path
         env:
           CHROME: /usr/bin/google-chrome
           SOFTWARE_GL: 1
           JOURNEY: ${{ matrix.journey }}
         run: |
-          npm run preview -- --base /Tervain/v0.0.3/ --port 4173 --strictPort &
+          npm run preview -- --base /Tervain/v0.0.1190/ --port 4173 --strictPort &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.3/ >/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.1190/ >/dev/null; then break; fi
             sleep 1
           done
-          site=http://127.0.0.1:4173/Tervain/v0.0.3/
+          site=http://127.0.0.1:4173/Tervain/v0.0.1190/
           if [[ "$JOURNEY" != browser ]]; then site+=solo.html; fi
           npm run "test:$JOURNEY" -- "$site"
 
@@ -148,24 +148,24 @@ jobs:
         run: test "$BUILD_RESULT" = success && test "$PLAY_RESULT" = success
 
   island:
-    name: Tervain 0.0.4 Wandering Isle desktop and touch voyage
+    name: Tervain 0.0.1189 Wandering Isle desktop and touch voyage
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
       contents: read
     defaults:
       run:
-        working-directory: v0.0.4
+        working-directory: v0.0.1189
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: v0.0.4
+          sparse-checkout: v0.0.1189
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: v0.0.4/package-lock.json
+          cache-dependency-path: v0.0.1189/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
@@ -175,40 +175,40 @@ jobs:
         run: |
           stage=$(mktemp -d)
           mkdir -p "$stage/Tervain"
-          ln -s "$PWD/dist" "$stage/Tervain/v0.0.4"
+          ln -s "$PWD/dist" "$stage/Tervain/v0.0.1189"
           python3 -m http.server 4173 --bind 127.0.0.1 --directory "$stage" >"$stage/server.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.4/ >/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.1189/ >/dev/null; then break; fi
             sleep 1
           done
-          npm run play -- http://127.0.0.1:4173/Tervain/v0.0.4/
+          npm run play -- http://127.0.0.1:4173/Tervain/v0.0.1189/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tervain-0.0.4-web
-          path: v0.0.4/dist/
+          name: tervain-0.0.1189-web
+          path: v0.0.1189/dist/
           if-no-files-found: error
 
   accord:
-    name: Tervain 0.0.5 Sundered Accord quay, chart and sky-barge passage
+    name: Tervain 0.0.1191 Sundered Accord quay, chart and sky-barge passage
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     defaults:
       run:
-        working-directory: v0.0.5
+        working-directory: v0.0.1191
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: v0.0.5
+          sparse-checkout: v0.0.1191
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: v0.0.5/package-lock.json
+          cache-dependency-path: v0.0.1191/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
@@ -218,19 +218,19 @@ jobs:
         run: |
           stage=$(mktemp -d)
           mkdir -p "$stage/Tervain"
-          ln -s "$PWD/dist" "$stage/Tervain/v0.0.5"
+          ln -s "$PWD/dist" "$stage/Tervain/v0.0.1191"
           python3 -m http.server 4173 --bind 127.0.0.1 --directory "$stage" >"$stage/server.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.5/ >/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.1191/ >/dev/null; then break; fi
             sleep 1
           done
-          npm run play -- http://127.0.0.1:4173/Tervain/v0.0.5/
+          npm run play -- http://127.0.0.1:4173/Tervain/v0.0.1191/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tervain-0.0.5-web
-          path: v0.0.5/dist/
+          name: tervain-0.0.1191-web
+          path: v0.0.1191/dist/
           if-no-files-found: error
 
   # Every job has a time limit several times its usual length (most take one to four minutes). On 16 November 2026 a
@@ -255,27 +255,27 @@ jobs:
       - run: npm ci
       - name: Typecheck and build
         run: npm run build
-      - name: Include Tervain 0.0.2 at its own address
+      - name: Include Tervain 0.0.1150 at its own address
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tervain-0.0.2-web
-          path: dist/v0.0.2/
-      - name: Include Tervain 0.0.3 at its own address
+          name: tervain-0.0.1150-web
+          path: dist/v0.0.1150/
+      - name: Include Tervain 0.0.1189 Wandering Isle at its own address
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tervain-0.0.3-web
-          path: dist/v0.0.3/
-      - name: Include Tervain 0.0.4 Wandering Isle at its own address
+          name: tervain-0.0.1189-web
+          path: dist/v0.0.1189/
+      - name: Include Tervain 0.0.1190 Witness Roads and 0.0.1188 Rillbank at their address
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tervain-0.0.4-web
-          path: dist/v0.0.4/
-      - name: Include Tervain 0.0.5 Sundered Accord at its own address
+          name: tervain-0.0.1190-web
+          path: dist/v0.0.1190/
+      - name: Include Tervain 0.0.1191 Sundered Accord at its own address
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tervain-0.0.5-web
-          path: dist/v0.0.5/
-      - name: Stage 0.0.1 alias and legacy path redirects
+          name: tervain-0.0.1191-web
+          path: dist/v0.0.1191/
+      - name: Stage canonical 0.0.x alias and legacy path redirects
         run: node tools/stage-edition-redirects.mjs dist
       - name: Upload site
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

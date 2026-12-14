@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#1b1712" />
+    <title>Tervain · The Sundered Accord</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+
+    <div id="hud" hidden>
+      <div class="compass"><div class="strip"></div><div class="needle"></div></div>
+      <div class="where"><b></b><span></span></div>
+      <div class="foe" hidden><b></b><i><s></s></i></div>
+      <div class="fade"></div>
+      <div class="bars">
+        <div class="bar hp"><i></i><span></span></div>
+        <div class="bar sp"><i></i></div>
+        <div class="bar xp"><i></i></div>
+      </div>
+      <div class="clock"></div>
+      <div class="tracker"></div>
+      <div class="feed"></div>
+      <div class="prompt" hidden></div>
+      <div class="banner" hidden><small></small><b></b><i></i></div>
+      <div class="hint">M chart · J journal · C character · I pack · T rest · Esc menu</div>
+    </div>
+
+    <div id="dialogue" hidden>
+      <div class="speaker"><b></b><span></span></div>
+      <p class="line"></p>
+      <ol class="topics"></ol>
+    </div>
+
+    <div id="panel" hidden>
+      <nav>
+        <button data-tab="chart">Chart <kbd>M</kbd></button>
+        <button data-tab="journal">Journal <kbd>J</kbd></button>
+        <button data-tab="character">Character <kbd>C</kbd></button>
+        <button data-tab="pack">Pack <kbd>I</kbd></button>
+        <button data-tab="menu">Menu <kbd>Esc</kbd></button>
+        <button class="close" data-act="panel-close" aria-label="Close">×</button>
+      </nav>
+      <section data-view="chart">
+        <canvas></canvas>
+        <div class="chart-tip" hidden></div>
+        <aside class="chart-panel" hidden></aside>
+      </section>
+      <section data-view="journal"></section>
+      <section data-view="character"></section>
+      <section data-view="pack"></section>
+      <section data-view="menu"></section>
+    </div>
+
+    <div id="shop" hidden></div>
+
+    <div id="letterbox" hidden><div class="top"></div><div class="bottom"><p></p><small>Space to continue · Esc to skip</small></div></div>
+
+    <div id="title">
+      <div class="inner">
+        <small>TERVAIN &nbsp; 0.0.1191 · pre-alpha</small>
+        <h1>The Sundered Accord</h1>
+        <p class="tag">Six shores, one Charter, and the last season of calm seas.</p>
+        <p class="status">Raising the six shores…</p>
+        <div class="buttons" hidden>
+          <button data-act="new">New chronicle</button>
+          <button data-act="continue" hidden>Continue</button>
+        </div>
+        <p class="keys">WASD move · mouse look (click to capture) · Shift run · Space jump · E use or talk · LMB strike · RMB guard · M chart</p>
+        <nav class="editions" aria-label="Prototype editions">
+          <a href="../">0.0.1146</a> · <a href="../v0.0.1150/">0.0.1150</a> · <a href="../v0.0.1190/solo.html">0.0.1188 Rillbank</a> · <a href="../v0.0.1189/">0.0.1189</a> · <a href="../v0.0.1190/">0.0.1190</a> · <a href="credits.txt" target="_blank" rel="noopener">Credits</a>
+        </nav>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

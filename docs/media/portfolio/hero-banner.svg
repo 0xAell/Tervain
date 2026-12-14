@@ -85,7 +85,7 @@
   <g transform="translate(56, 234)">
     <rect x="0" y="0" width="256" height="68" rx="11" fill="url(#cardBg)" stroke="#e9bd74" stroke-opacity="0.32" stroke-width="1"/>
     <text x="128" y="29" text-anchor="middle" fill="#f3cf92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="700">6 Playable Worlds</text>
-    <text x="128" y="50" text-anchor="middle" fill="#9bb0c6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12">Editions 0.0.1 – 0.0.5 Live in Browser</text>
+    <text x="128" y="50" text-anchor="middle" fill="#9bb0c6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12">Builds 0.0.1146 – 0.0.1191 Live Online</text>
   </g>
 
   <g transform="translate(332, 234)">
@@ -96,8 +96,8 @@
 
   <g transform="translate(608, 234)">
     <rect x="0" y="0" width="256" height="68" rx="11" fill="url(#cardBg)" stroke="#e9bd74" stroke-opacity="0.32" stroke-width="1"/>
-    <text x="128" y="29" text-anchor="middle" fill="#f3cf92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="700">1,000+ R&amp;D PRs</text>
-    <text x="128" y="50" text-anchor="middle" fill="#9bb0c6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12">Multi-Model AI &amp; 1.36M-Frame Studies</text>
+    <text x="128" y="29" text-anchor="middle" fill="#f3cf92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="700">1,192+ 0.0.x Builds</text>
+    <text x="128" y="50" text-anchor="middle" fill="#9bb0c6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12">1,013+ PRs · 2,251+ Commits · AI R&amp;D</text>
   </g>
 
   <g transform="translate(884, 234)">

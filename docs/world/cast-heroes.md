@@ -1,6 +1,6 @@
 # Tervain: Playable Heroes — D&D 5e Character Bible
 
-> **Status:** PROPOSED playable character bible aligned with fifth-edition SRD 5.1 rules (`v0.0.3/licenses/SRD-5.1.md`), the live Reed Crossing encounter engine (`v0.0.3/client/Core/DndEncounter.cs` and `ResidentSocial.cs`), and all five playable hero 3D models in [`v0.0.3/assets/models/CAST.md`](../../v0.0.3/assets/models/CAST.md) and [`v0.0.3/assets/models/README.md`](../../v0.0.3/assets/models/README.md).
+> **Status:** PROPOSED playable character bible aligned with fifth-edition SRD 5.1 rules (`v0.0.1190/licenses/SRD-5.1.md`), the live Reed Crossing encounter engine (`v0.0.1190/client/Core/DndEncounter.cs` and `ResidentSocial.cs`), and all five playable hero 3D models in [`v0.0.1190/assets/models/CAST.md`](../../v0.0.1190/assets/models/CAST.md) and [`v0.0.1190/assets/models/README.md`](../../v0.0.1190/assets/models/README.md).
 
 All five playable origins share the **Grey Strand arrival** ([A27](../decisions.md)): you wake bruised and salt-choked beside the shattered skiff (`tervain_shattered_skiff`) carrying Arch-Keeper Corvin Dal's split-jar survey stamp. **The Traveler** is Tervain's blank-slate protagonist (preserving full amnesiac freedom); the four **Origin Archetypes** give players who want a distinct regional past, voice, and class fantasy a fully realized D&D character whose recovered memories deepen their conversations with Corvin Dal, Mara Venn, Sister Edda, Ila Rusk, and Judge Nadir without ever forcing a single ending.
 
@@ -9,7 +9,7 @@ All five playable origins share the **Grey Strand arrival** ([A27](../decisions.
 ## 1. The Traveler — *The Unnamed Survivor*
 
 - **3D Model ID:** `tervain_wanderer_hero` (`v0.3` slot: `traveler`)
-- **Role & Archetype:** Canonical Amnesiac Protagonist · Wayfarer (SRD 5.1 Martial-Cleric Hybrid — **exact match to `v0.0.3/client/Core/DndEncounter.cs`**)
+- **Role & Archetype:** Canonical Amnesiac Protagonist · Wayfarer (SRD 5.1 Martial-Cleric Hybrid — **exact match to `v0.0.1190/client/Core/DndEncounter.cs`**)
 - **Appearance:** 1.88 m, wind-chapped skin, dark weathered hooded cloak over a salt-stained ring-shirt, sturdy travel pack, scarred hands with both calluses from oar-handles and faint ink-stains on the right middle finger. A pale crescent scar sits behind the left ear from the reef impact.
 
 ### D&D 5e Character Sheet (Level 1 · Live `v0.3` Parity)

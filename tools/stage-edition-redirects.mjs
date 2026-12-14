@@ -1,20 +1,28 @@
 #!/usr/bin/env node
 /**
- * Stages clean 0.0.x alias and legacy URL redirect stubs inside the assembled
- * GitHub Pages site directory (`dist/`) so `/v0.0.1/` and historical `/v0.1/`..`/v0.4/`
- * bookmarks resolve cleanly to the repackaged `0.0.x` prototype addresses.
+ * Stages clean canonical `0.0.x` alias and legacy URL redirect stubs inside the
+ * assembled GitHub Pages site directory (`dist/`) so `/v0.0.1146/`, `/v0.0.1188/`,
+ * earlier `/v0.0.1/`..`/v0.0.5/`, and archival `/v0.1/`..`/v0.4/` bookmarks resolve
+ * cleanly without 404s while preserving query strings and hashes.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const EDITION_REDIRECTS = [
-  { from: 'v0.0.1/index.html', to: '../', label: 'Tervain 0.0.1 · Bellwether Vale' },
-  { from: 'v0.1/index.html', to: '../', label: 'Tervain 0.0.1 · Bellwether Vale' },
-  { from: 'v0.2/index.html', to: '../v0.0.2/', label: 'Tervain 0.0.2 · The Grey Strand' },
-  { from: 'v0.3/index.html', to: '../v0.0.3/', label: 'Tervain 0.0.3 · The Witness Roads' },
-  { from: 'v0.3/solo.html', to: '../v0.0.3/solo.html', label: 'Tervain 0.0.3 · Rillbank Commons' },
-  { from: 'v0.4/index.html', to: '../v0.0.4/', label: 'Tervain 0.0.4 · The Wandering Isle' },
+  { from: 'v0.0.1146/index.html', to: '../', label: 'Tervain 0.0.1146 · Bellwether Vale' },
+  { from: 'v0.0.1188/index.html', to: '../v0.0.1190/solo.html', label: 'Tervain 0.0.1188 · Rillbank Commons' },
+  { from: 'v0.0.1/index.html', to: '../', label: 'Tervain 0.0.1146 · Bellwether Vale' },
+  { from: 'v0.0.2/index.html', to: '../v0.0.1150/', label: 'Tervain 0.0.1150 · The Grey Strand' },
+  { from: 'v0.0.3/index.html', to: '../v0.0.1190/', label: 'Tervain 0.0.1190 · The Witness Roads' },
+  { from: 'v0.0.3/solo.html', to: '../v0.0.1190/solo.html', label: 'Tervain 0.0.1188 · Rillbank Commons' },
+  { from: 'v0.0.4/index.html', to: '../v0.0.1189/', label: 'Tervain 0.0.1189 · The Wandering Isle' },
+  { from: 'v0.0.5/index.html', to: '../v0.0.1191/', label: 'Tervain 0.0.1191 · The Sundered Accord' },
+  { from: 'v0.1/index.html', to: '../', label: 'Tervain 0.0.1146 · Bellwether Vale' },
+  { from: 'v0.2/index.html', to: '../v0.0.1150/', label: 'Tervain 0.0.1150 · The Grey Strand' },
+  { from: 'v0.3/index.html', to: '../v0.0.1190/', label: 'Tervain 0.0.1190 · The Witness Roads' },
+  { from: 'v0.3/solo.html', to: '../v0.0.1190/solo.html', label: 'Tervain 0.0.1188 · Rillbank Commons' },
+  { from: 'v0.4/index.html', to: '../v0.0.1189/', label: 'Tervain 0.0.1189 · The Wandering Isle' },
 ];
 
 export function redirectHtml(to, label) {

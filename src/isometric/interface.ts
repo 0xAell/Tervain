@@ -523,11 +523,11 @@ export class Interface {
       if (event.target !== toggle && !editions.contains(event.target as Node)) toggle.setAttribute('aria-expanded', 'false');
     });
     for (const [label, href] of [
-      ['0.0.2 Grey Strand', './v0.0.2/'],
-      ['0.0.3 Witness Roads', './v0.0.3/'],
-      ['0.0.3 Rillbank', './v0.0.3/solo.html'],
-      ['0.0.4 Wandering Isle', './v0.0.4/'],
-      ['0.0.5 Sundered Accord', './v0.0.5/'],
+      ['0.0.1150 Grey Strand', './v0.0.1150/'],
+      ['0.0.1188 Rillbank', './v0.0.1190/solo.html'],
+      ['0.0.1189 Wandering Isle', './v0.0.1189/'],
+      ['0.0.1190 Witness Roads', './v0.0.1190/'],
+      ['0.0.1191 Sundered Accord', './v0.0.1191/'],
     ] as const) {
       const link = document.createElement('a');
       link.href = href;

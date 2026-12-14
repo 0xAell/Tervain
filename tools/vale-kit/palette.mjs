@@ -1,6 +1,6 @@
 // Keep the original material names and usage notes for existing kit importers.
-import art from '../../v0.0.3/art/vale.json' with { type: 'json' };
-import { channels, linear } from '../../v0.0.3/art/paint.mjs';
+import art from '../../v0.0.1190/art/vale.json' with { type: 'json' };
+import { channels, linear } from '../../v0.0.1190/art/paint.mjs';
 
 const uses = {
   WoodLight: 'Sawn and split faces, planks, handles',

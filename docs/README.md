@@ -6,12 +6,12 @@ What is here and where to start. Most pages are dated records: they say what was
 
 | Reader / task | Read in order |
 | --- | --- |
-| **Portfolio & R&D overview** | **[Case study: multi-game synthesis, custom IP & AI R&D](production/case-study.md)** → [prototype catalog (`0.0.1`–`0.0.5`)](production/editions.md) → [vision](vision.md). |
+| **Portfolio & R&D overview** | **[Case study: multi-game synthesis, custom IP & AI R&D](production/case-study.md)** → [complete `0.0.x` version ledger (`1,192+` builds)](production/version-ledger.md) → [prototype catalog (`0.0.1146`–`0.0.1191`)](production/editions.md) → [vision](vision.md). |
 | Understand the game | [Vision](vision.md) → [setting](world/setting.md) → [factions](world/factions.md) → [campaign structure](world/campaign-gothic3-structure.md) → [slice](production/vertical-slice.md). |
 | Design a quest | [Gameplay](design/gameplay.md) → [factions](world/factions.md) → [quests and consequences](design/quests-and-consequences.md) → [narrative](world/narrative.md) → [quest compendium](design/quest-compendium.md). |
 | Write characters, NPCs or encounters | [Campaign structure](world/campaign-gothic3-structure.md) → [playable heroes](world/cast-heroes.md) → [NPCs & regional leaders](world/cast-npcs.md) → [bestiary](world/bestiary-enemies.md). |
 | Write dialogue, companions or ambient life | [Keeping the story human](design/narrative-soul.md) → [everyday life](world/life-in-tervain.md) → [companions and camp](world/companions-and-camp.md) → [voices of the road](world/voices-of-the-road.md) → [letters and found things](world/letters-and-found-things.md) → [history from below](world/history-from-below.md). |
-| Work on the browser build | [Prototype catalog (`0.0.1`–`0.0.5`)](production/editions.md) → [decisions](decisions.md) → [architecture](engineering/architecture.md) → [the core](../src/core/README.md) → [prototype guide](engineering/prototype.md) → [play gate](engineering/play-gate.md). |
+| Work on the browser build | [Prototype catalog (`0.0.1146`–`0.0.1191`)](production/editions.md) → [version ledger](production/version-ledger.md) → [decisions](decisions.md) → [architecture](engineering/architecture.md) → [the core](../src/core/README.md) → [prototype guide](engineering/prototype.md) → [play gate](engineering/play-gate.md). |
 | Port the game to Unreal Engine | [Porting notes](unreal/README.md) → [system mapping](unreal/system-mapping.md) → [conventions](unreal/conventions.md) → [roadmap](unreal/roadmap.md) → [portable data](../data/README.md) → [asset manifest](../data/assets/README.md) → [project seed](../unreal/README.md). |
 | Make environment or character art | [Art, audio and interface](art/art-audio-ui.md) → [visual cohesiveness & direction](art/visual-cohesiveness-direction.md) → [setting](world/setting.md) → [shared assets](engineering/shared-assets.md). |
 | Repaint a person | [Retexture guide](art/people-retexture.md) → [people sheets inventory](engineering/asset-inventory.md#replacement-people-sheets-008). |
@@ -43,7 +43,7 @@ What is here and where to start. Most pages are dated records: they say what was
 
 ## Production
 
-- [Case study: multi-game synthesis, custom-IP architecture & AI R&D](production/case-study.md), [prototype catalog (`0.0.1`–`0.0.5`)](production/editions.md), [roadmap](production/roadmap.md), [vertical slice](production/vertical-slice.md), [version policy](production/versioning.md).
+- [Case study: multi-game synthesis, custom-IP architecture & AI R&D](production/case-study.md), [complete `0.0.x` version & experimentation ledger (`0.0.1`–`0.0.1192+`)](production/version-ledger.md), [prototype catalog (`0.0.1146`–`0.0.1191`)](production/editions.md), [roadmap](production/roadmap.md), [vertical slice](production/vertical-slice.md), [version policy](production/versioning.md).
 - [Release records](production/releases) for `0.0.4` to `0.0.18`, and for [`0.0.48`](production/releases/0.0.48.md), the first milestone tagged since `0.0.5`. The versions between are recorded in the decision register and the change records.
 - [Playtest records](playtests).
 - The [teaser](media/teaser) and how it was made: [teaser record](production/teaser-presentable.md).

@@ -25,7 +25,7 @@ Across the Known Sea, six continents share a single fractured cosmology: **The S
 
 ## 2. Physical 3D Harbor Wharf, Sky-Barge Mooring Mast, Envoys, & Horizons
 
-Unlike menu-only fast travel, every transit line and continent manifests physically inside the 3D world (`v0.0.3/src/world-vessels.js`):
+Unlike menu-only fast travel, every transit line and continent manifests physically inside the 3D world (`v0.0.1190/src/world-vessels.js`):
 
 - **3D Sea-Wharf Landing (`x = -1.65, z = 11.35`):** Timber trestle pier, mooring bollards, coiled hawser, and signal lantern on the southern river estuary. When a Sea-Galleon docks at the active continent, its **3D three-masted Caravel** physically sails up the channel, moors alongside the pier, lowers a **3D timber boarding gangplank**, and accepts direct 3D click / `F` boarding.
 - **3D Sky-Barge Mooring Mast (`x = -5.85, z = -11.15`):** `3.8 m` timber-and-brass lattice mooring tower on the northern ridge. When a Wind Sky-Barge docks at the active continent, the **3D Dirigible Sky-Barge** descends from its high-altitude sky circuit, locks beside the upper deck, extends a **3D rope-railed catwalk**, and boards directly via 3D click / `F`.
