@@ -10,3 +10,4 @@ export function chronology(commits: Revision[], spine: string[]): {
 };
 
 export function validate(ledger: unknown, experiments: unknown): void;
+export function tableText(value: string): string;

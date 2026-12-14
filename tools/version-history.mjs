@@ -317,6 +317,13 @@ export function validate(ledger, experiments) {
   );
 }
 
+// Encode table delimiters and Markdown syntax in a single pass. A subject
+// cannot introduce a new column, an HTML element or a Markdown link.
+export function tableText(value) {
+  const punctuation = new Set(['&', '<', '>', '\\', '|', '[', ']', '*', '_', '~', '`', '\r', '\n']);
+  return Array.from(value, (c) => punctuation.has(c) ? '&#' + c.codePointAt(0) + ';' : c).join('');
+}
+
 function markdown(ledger) {
   const rows = ledger.builds;
   const out = [
@@ -362,10 +369,7 @@ function markdown(ledger) {
     for (const row of rows.slice(start, i).reverse()) {
       const link = row.tags.map((t) => '[' + t + '](' + project + '/releases/tag/' + t + ')').join(', ');
       const pr = row.pr ? '[#' + row.pr + '](' + project + '/pull/' + row.pr + ') ' : '';
-      const desc = row.summary
-        .replace(/^Merge (?:pull request|PR) #\d+ from [^/]+\//, '')
-        .replace(/\|/g, '\\|')
-        .replace(/</g, '&lt;');
+      const desc = tableText(row.summary.replace(/^Merge (?:pull request|PR) #\d+ from [^/]+\//, ''));
       out.push(
         '| `' +
           row.version +
@@ -380,7 +384,7 @@ function markdown(ledger) {
           ') | ' +
           link +
           ' | ' +
-          row.archivalLabels.join(', ') +
+          row.archivalLabels.map(tableText).join(', ') +
           ' | ' +
           pr +
           desc +

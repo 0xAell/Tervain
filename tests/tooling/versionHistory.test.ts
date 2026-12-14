@@ -1,13 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { chronology, validate } from '../../tools/version-history.mjs';
+import { chronology, tableText, validate } from '../../tools/version-history.mjs';
 
 const read = (name: string) => JSON.parse(readFileSync(join('docs/production', name), 'utf8'));
 const ledger = read('version-ledger.json');
 const experiments = read('experiment-ledger.json');
 
 describe('mainline and parallel revision identities', () => {
+  it('renders table separators and link syntax as text, even after a backslash', () => {
+    expect(tableText('A\\|B [link](X) <tag> &')).toBe('A&#92;&#124;B &#91;link&#93;(X) &#60;tag&#62; &#38;');
+    expect(tableText('River · The Vale')).toBe('River · The Vale');
+  });
+
   it('keeps the fork point separate from when the work reached main', () => {
     const graph = chronology([
       { sha: 'a', parents: [] },

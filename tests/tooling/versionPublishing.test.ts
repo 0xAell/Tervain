@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 let dir: string;
@@ -82,13 +82,14 @@ const mockCommands = `
       *) echo "Unexpected gh command $*" >&2; return 1 ;;
     esac
   }
-  source "$1"
+  source ./release-milestone.sh
 `;
 
 function runMilestone(overrides: Record<string, string> = {}) {
-  const helper = resolve('tools/release-milestone.sh');
+  write('release-milestone.sh', readFileSync('tools/release-milestone.sh', 'utf8'));
+  write('offline.sh', mockCommands);
   write('docs/production/milestones/0.0.2.md', '# A new tide\n\nUpdated water.\n');
-  return spawnSync('bash', ['-c', mockCommands, 'test', helper], {
+  return spawnSync('bash', ['./offline.sh'], {
     cwd: dir,
     encoding: 'utf8',
     env: {
