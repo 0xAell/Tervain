@@ -74,12 +74,17 @@ describe('pre-0.1 0.0.x prototype edition organization', () => {
   });
 
   it('runs all four playthroughs under the protected status name after renaming the edition', () => {
-    const crossing = read('.github/workflows/pages.yml').split('  crossing:')[1]?.split('  island:')[0] ?? '';
-    expect(crossing).toContain('name: Tervain 0.3 desktop and touch playthrough');
-    expect(crossing).toContain('working-directory: v0.0.3');
-    for (const task of ['browser', 'solo', 'solo-river', 'solo-caravan']) {
-      const page = task === 'browser' ? '' : 'solo.html';
-      expect(crossing).toContain(`npm run test:${task} -- http://127.0.0.1:4173/Tervain/v0.0.3/${page}`);
-    }
+    const crossing = read('.github/workflows/pages.yml').split('  crossing-build:')[1]?.split('  island:')[0] ?? '';
+    const [jobs, gate] = crossing.split('  crossing:\n');
+    expect(jobs).toContain('working-directory: v0.0.3');
+    expect(jobs).toContain('journey: [browser, solo, solo-river, solo-caravan]');
+    expect(jobs).toContain('JOURNEY: ${{ matrix.journey }}');
+    expect(jobs).toContain('site=http://127.0.0.1:4173/Tervain/v0.0.3/');
+    expect(jobs).toContain('if [[ "$JOURNEY" != browser ]]; then site+=solo.html; fi');
+    expect(jobs).toContain('npm run "test:$JOURNEY" -- "$site"');
+    expect(gate).toContain('name: Tervain 0.3 desktop and touch playthrough');
+    expect(gate).toContain('needs: [crossing-build, crossing-journeys]');
+    expect(gate).toContain('if: always()');
+    expect(gate).toContain('test "$BUILD_RESULT" = success && test "$PLAY_RESULT" = success');
   });
 });

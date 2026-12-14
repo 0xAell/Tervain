@@ -7,7 +7,7 @@ const base = new URL(process.argv[2] ?? 'http://127.0.0.1:45764/solo.html');
 for (const [key, value] of [['qa', '1'], ['mute', '1'], ['seed', '17392026']]) base.searchParams.set(key, value);
 const software = process.env.SOFTWARE_GL === '1';
 const timeout = software ? 90_000 : 45_000;
-const routeTimeout = software ? 240_000 : 180_000;
+const routeTimeout = software ? 600_000 : 180_000;
 const browser = await chromium.launch({
   headless: true,
   executablePath: process.env.CHROME || undefined,
@@ -40,7 +40,12 @@ function monitor(page) {
 }
 
 async function newPage(fixture = null) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  // SwiftShader rasterizes on the CPU. Keep the same layout and input coordinates
+  // while drawing an 800 x 500 buffer, so slow frames do not starve simulation ticks.
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce',
+    deviceScaleFactor: software ? 0.625 : 1,
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(timeout);
   monitor(page);
@@ -202,7 +207,14 @@ async function arrive(page, destination) {
     const q = caravan.mode === 'ship' ? place.waterQ : place.q;
     const r = caravan.mode === 'ship' ? place.waterR : place.r;
     return voyage.nearLanding === id && caravan.q === q && caravan.r === r;
-  }, destination, routeTimeout);
+  }, destination, routeTimeout).catch(async error => {
+    const last = await state(page).catch(() => null);
+    if (last) {
+      const { q, r, mode, travelling } = last.caravan ?? {};
+      console.error('Could not dock at', destination.id, { q, r, mode, travelling, near: last.voyage?.nearLanding });
+    }
+    throw error;
+  });
 }
 
 async function clickCabin(page, wanted) {

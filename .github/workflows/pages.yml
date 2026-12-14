@@ -57,9 +57,8 @@ jobs:
           path: v0.0.2/dist/
           if-no-files-found: error
 
-  crossing:
-    # Keep the status name registered in main branch protection across edition renames.
-    name: Tervain 0.3 desktop and touch playthrough
+  crossing-build:
+    name: Build and test Witness Roads and Rillbank
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
@@ -82,10 +81,45 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tervain-0.0.3-web
+          path: v0.0.3/dist/
+          if-no-files-found: error
+
+  crossing-journeys:
+    name: Witness Roads and Rillbank (${{ matrix.journey }})
+    needs: crossing-build
+    strategy:
+      fail-fast: false
+      matrix:
+        journey: [browser, solo, solo-river, solo-caravan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: v0.0.3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: v0.0.3/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tervain-0.0.3-web
+          path: v0.0.3/dist
       - name: Play the crossing at its Pages path
         env:
           CHROME: /usr/bin/google-chrome
           SOFTWARE_GL: 1
+          JOURNEY: ${{ matrix.journey }}
         run: |
           npm run preview -- --base /Tervain/v0.0.3/ --port 4173 --strictPort &
           server=$!
@@ -94,15 +128,23 @@ jobs:
             if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.3/ >/dev/null; then break; fi
             sleep 1
           done
-          npm run test:browser -- http://127.0.0.1:4173/Tervain/v0.0.3/
-          npm run test:solo -- http://127.0.0.1:4173/Tervain/v0.0.3/solo.html
-          npm run test:solo-river -- http://127.0.0.1:4173/Tervain/v0.0.3/solo.html
-          npm run test:solo-caravan -- http://127.0.0.1:4173/Tervain/v0.0.3/solo.html
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: tervain-0.0.3-web
-          path: v0.0.3/dist/
-          if-no-files-found: error
+          site=http://127.0.0.1:4173/Tervain/v0.0.3/
+          if [[ "$JOURNEY" != browser ]]; then site+=solo.html; fi
+          npm run "test:$JOURNEY" -- "$site"
+
+  crossing:
+    # Branch protection requires this exact name. A skipped or failed journey must block it.
+    name: Tervain 0.3 desktop and touch playthrough
+    needs: [crossing-build, crossing-journeys]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require the build and all four browser journeys
+        env:
+          BUILD_RESULT: ${{ needs.crossing-build.result }}
+          PLAY_RESULT: ${{ needs.crossing-journeys.result }}
+        run: test "$BUILD_RESULT" = success && test "$PLAY_RESULT" = success
 
   island:
     name: Tervain 0.0.4 Wandering Isle desktop and touch voyage
