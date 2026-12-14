@@ -45,6 +45,14 @@ function drawContinent(ctx, w, h, realm, selected, current, kindled) {
   ctx.fillStyle = grad;
   ctx.fill();
 
+  // Subtle outer cartographic wave-contour ring
+  ctx.save();
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = 'rgba(182, 224, 226, 0.18)';
+  ctx.stroke();
+  ctx.restore();
+
   ctx.lineWidth = selected ? 2.5 : 1.4;
   ctx.strokeStyle = selected ? '#f5d78c' : realm.palette.coast;
   ctx.stroke();
@@ -234,6 +242,191 @@ function drawCompassRose(ctx, w, h) {
   ctx.restore();
 }
 
+function drawQuestDiamond(ctx, x, y, size, fill, stroke = '#141e20') {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x, y - size);
+  ctx.lineTo(x + size * 0.78, y);
+  ctx.lineTo(x, y + size);
+  ctx.lineTo(x - size * 0.78, y);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = stroke;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawTrackedQuestRoute(ctx, w, h, snap) {
+  const q = snap.trackedQuest;
+  if (!q || snap.quests[q.id] === 'completed') return;
+  const from = REALM_BY_ID.get(q.realm);
+  const to = q.toRealm ? REALM_BY_ID.get(q.toRealm) : null;
+  if (!from) return;
+  const ax = from.atlasPos.u * w;
+  const ay = from.atlasPos.v * h;
+  if (to && to.id !== from.id) {
+    const bx = to.atlasPos.u * w;
+    const by = to.atlasPos.v * h;
+    const mx = (ax + bx) * 0.5;
+    const my = (ay + by) * 0.5 - 26;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 224, 130, 0.86)';
+    ctx.lineWidth = 2.1;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.quadraticCurveTo(mx, my, bx, by);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    drawQuestDiamond(ctx, bx, by - 26, 6.2, '#ffe082');
+  } else {
+    drawQuestDiamond(ctx, ax, ay - 26, 6.2, '#ffe082');
+  }
+}
+
+function drawRegionalSubMap(ctx, w, h, realm, snap, schedule) {
+  let minU = 1;
+  let maxU = 0;
+  let minV = 1;
+  let maxV = 0;
+  for (const [u, v] of realm.polygon) {
+    minU = Math.min(minU, u);
+    maxU = Math.max(maxU, u);
+    minV = Math.min(minV, v);
+    maxV = Math.max(maxV, v);
+  }
+  for (const [iu, iv, ir] of realm.islets ?? []) {
+    minU = Math.min(minU, iu - ir);
+    maxU = Math.max(maxU, iu + ir);
+    minV = Math.min(minV, iv - ir);
+    maxV = Math.max(maxV, iv + ir);
+  }
+  const spanU = Math.max(0.14, maxU - minU);
+  const spanV = Math.max(0.14, maxV - minV);
+  const scale = Math.min((w * 0.64) / spanU, (h * 0.62) / spanV);
+  const midU = (minU + maxU) * 0.5;
+  const midV = (minV + maxV) * 0.5;
+  const mapPoint = (u, v) => [
+    w * 0.5 + (u - midU) * scale,
+    h * 0.52 + (v - midV) * scale,
+  ];
+
+  const pts = realm.polygon.map(([u, v]) => mapPoint(u, v));
+  const [cx, cy] = mapPoint(realm.atlasPos.u, realm.atlasPos.v);
+
+  // Outer nautical shoal contour rings
+  for (const [width, alpha] of [[28, 0.14], [14, 0.24]]) {
+    ctx.save();
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = width;
+    ctx.strokeStyle = `rgba(154, 222, 214, ${alpha})`;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Enlarged landmass fill
+  ctx.save();
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  const grad = ctx.createRadialGradient(cx, cy - 16, 12, cx, cy, Math.min(w, h) * 0.42);
+  grad.addColorStop(0, realm.palette.land);
+  grad.addColorStop(1, realm.palette.ridge);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.lineWidth = 2.8;
+  ctx.strokeStyle = '#f5d78c';
+  ctx.stroke();
+  ctx.restore();
+
+  // Islets
+  for (const [iu, iv, ir] of realm.islets ?? []) {
+    const [ix, iy] = mapPoint(iu, iv);
+    ctx.beginPath();
+    ctx.arc(ix, iy, ir * scale * 0.9, 0, Math.PI * 2);
+    ctx.fillStyle = realm.palette.land;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = realm.palette.coast;
+    ctx.stroke();
+  }
+
+  // Mountain ridges
+  ctx.save();
+  ctx.strokeStyle = 'rgba(20, 22, 20, 0.55)';
+  ctx.lineWidth = 2.0;
+  for (const [pu, pv] of realm.peaks ?? []) {
+    const [px, py] = mapPoint(pu, pv);
+    ctx.beginPath();
+    ctx.moveTo(px - 14, py + 8);
+    ctx.lineTo(px, py - 11);
+    ctx.lineTo(px + 14, py + 8);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Named Sub-Zones & Regional Quest Diamonds
+  const regionalQuests = SIX_REALMS_QUESTS.filter((q) => q.realm === realm.id && q.kind === 'regional');
+  (realm.zones ?? []).forEach((z, idx) => {
+    const [zx, zy] = mapPoint(z.u, z.v);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(zx, zy, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff3cf';
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = '#142022';
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.font = '600 12px Georgia, serif';
+    ctx.fillStyle = '#fff8e3';
+    ctx.fillText(z.name, zx, zy - 11);
+    ctx.font = '500 9.5px system-ui, sans-serif';
+    ctx.fillStyle = '#d4e2d8';
+    ctx.fillText(z.role, zx, zy + 16);
+    ctx.restore();
+
+    const q = regionalQuests[idx];
+    if (q) {
+      const st = snap.quests[q.id];
+      const fill = st === 'completed' ? '#8ef0c0' : st === 'active' ? '#ffe07d' : '#d6b46c';
+      drawQuestDiamond(ctx, zx + 14, zy - 2, 4.8, fill);
+    }
+  });
+
+  // Harbor & Sky-Tower Mooring Callouts
+  const sea = schedule.find((v) => v.kind === 'ship');
+  const air = schedule.find((v) => v.kind === 'airship');
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.font = '700 11px system-ui, sans-serif';
+  ctx.fillStyle = '#e7cf96';
+  ctx.fillText(`${realm.act.toUpperCase()} REGIONAL CHART · ${realm.name.toUpperCase()}`, 16, h - 54);
+  ctx.font = '500 10.5px system-ui, sans-serif';
+  ctx.fillStyle = sea?.canBoardNow ? '#9ef2c8' : '#dfd4ba';
+  ctx.fillText(
+    `⚓ ${realm.portName}: ${sea ? (sea.canBoardNow ? `${sea.name} BOARDING NOW` : `${sea.name} in ${Math.ceil(sea.waitSeconds)}s`) : 'Sea lane clear'}`,
+    16,
+    h - 38,
+  );
+  if (air) {
+    ctx.fillStyle = air.canBoardNow ? '#a6e4ff' : '#c6dce8';
+    ctx.fillText(
+      `✦ ${realm.skyPortName}: ${air.canBoardNow ? `${air.name} MOORED NOW` : `${air.name} in ${Math.ceil(air.waitSeconds)}s`}`,
+      280,
+      h - 38,
+    );
+  }
+  ctx.restore();
+}
+
 export function createWorldAtlas(root, {
   chronicle,
   transit,
@@ -241,6 +434,7 @@ export function createWorldAtlas(root, {
   onPlayCinematic,
   onQuestResolved,
   onPerkLearned,
+  onAttributeTrained,
   onClose,
 }) {
   const modal = document.createElement('section');
@@ -265,6 +459,7 @@ export function createWorldAtlas(root, {
       <div class="atlas-body">
         <div class="atlas-map-pane">
           <canvas class="atlas-canvas" aria-label="Interactive six-continent map with live ships and sky-barges"></canvas>
+          <button type="button" class="atlas-zoom-btn" aria-pressed="false">Zoom Region</button>
           <div class="atlas-legend">
             <span><i class="legend-sea"></i> Sea-Galleon Lanes</span>
             <span><i class="legend-air"></i> Sky-Barge Corridors</span>
@@ -290,6 +485,8 @@ export function createWorldAtlas(root, {
 
   const canvas = modal.querySelector('.atlas-canvas');
   const ctx = canvas.getContext('2d');
+  const zoomBtn = modal.querySelector('.atlas-zoom-btn');
+  const legendEl = modal.querySelector('.atlas-legend');
   const locPill = modal.querySelector('.atlas-location-pill');
   const closeBtn = modal.querySelector('.atlas-close');
   const tooltipEl = modal.querySelector('.atlas-tooltip');
@@ -301,11 +498,28 @@ export function createWorldAtlas(root, {
   let open = false;
   let activeTab = 'continent';
   let selectedRealmId = chronicle.currentRealm.id;
+  let zoomedRealm = false;
   let envoyParley = false;
   let questFilter = 'all';
+  let questRealmFilter = 'all';
   let hoveredVesselId = null;
   let noticeTimer = 0;
   let lastListRefresh = 0;
+
+  function syncZoomButton() {
+    if (!zoomBtn) return;
+    const realm = REALM_BY_ID.get(selectedRealmId) ?? chronicle.currentRealm;
+    const shortName = realm.name.replace('The Mainland · ', '');
+    zoomBtn.setAttribute('aria-pressed', String(zoomedRealm));
+    zoomBtn.textContent = zoomedRealm ? '← All Six Continents' : `Zoom Region · ${shortName}`;
+    if (legendEl) legendEl.hidden = zoomedRealm;
+  }
+
+  zoomBtn?.addEventListener('click', () => {
+    zoomedRealm = !zoomedRealm;
+    syncZoomButton();
+    drawMap();
+  });
 
   function showNotice(text) {
     noticeEl.textContent = text;
@@ -531,14 +745,29 @@ export function createWorldAtlas(root, {
         </div>
       </div>
       <div class="atlas-attr-grid">
-        ${GOTHIC3_ATTRIBUTES.map((a) => `
+        ${GOTHIC3_ATTRIBUTES.map((a) => {
+          const check = chronicle.canTrainAttribute(a.id);
+          const trained = snap.trainedAttributes?.[a.id] ?? 0;
+          return `
           <div class="atlas-attr-box" title="${a.desc}">
             <span>${a.short}</span>
             <strong>+${snap.attributes[a.id] ?? a.base}</strong>
+            <button type="button" class="atlas-attr-train" data-train-attr="${a.id}" aria-label="Train ${a.short} (1 LP)" ${check.ok ? '' : 'disabled'}>${trained >= 6 ? 'Max' : '+1 (1 LP)'}</button>
           </div>
-        `).join('')}
+        `;
+        }).join('')}
       </div>
     `;
+    for (const btn of summary.querySelectorAll('[data-train-attr]')) {
+      btn.addEventListener('click', () => {
+        const res = chronicle.trainAttribute(btn.dataset.trainAttr);
+        if (res.ok) {
+          showNotice(`Trained ${res.attr.name} to +${res.nextValue} (${res.remainingLp} LP remaining).`);
+          onAttributeTrained?.(res);
+          renderDrawer();
+        }
+      });
+    }
     frag.append(summary);
 
     // 18-Faction Continent Standing Matrix Summary
@@ -733,8 +962,11 @@ export function createWorldAtlas(root, {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'atlas-btn-primary';
-            btn.title = choice.reward;
-            btn.textContent = choice.label;
+            const liveMod = choice.check ? (snap.attributes[choice.check.skill] ?? 2) : null;
+            btn.title = liveMod !== null ? `${choice.reward} · Your modifier: +${liveMod}` : choice.reward;
+            btn.textContent = liveMod !== null
+              ? choice.label.replace(/\[([^\]]+)\]/, `[$1 · +${liveMod}]`)
+              : choice.label;
             btn.addEventListener('click', () => {
               const result = chronicle.resolveQuest(q.id, choice.id);
               if (result.ok) {
@@ -787,11 +1019,31 @@ export function createWorldAtlas(root, {
     }
     frag.append(filterBar);
 
+    const realmBar = document.createElement('div');
+    realmBar.className = 'atlas-filters atlas-realm-filters';
+    const realmFilters = [
+      ['all', 'All 6 Shores'],
+      ...REALMS.map((r) => [r.id, `${r.act} · ${r.name.replace('The Mainland · ', '').replace('The ', '')}`]),
+    ];
+    for (const [id, label] of realmFilters) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.setAttribute('aria-pressed', String(questRealmFilter === id));
+      b.addEventListener('click', () => {
+        questRealmFilter = id;
+        renderDrawer();
+      });
+      realmBar.append(b);
+    }
+    frag.append(realmBar);
+
     const filtered = SIX_REALMS_QUESTS.filter((q) => {
       const st = snap.quests[q.id];
-      if (questFilter === 'bridging') return q.kind === 'bridging';
-      if (questFilter === 'active') return st === 'active';
-      if (questFilter === 'completed') return st === 'completed';
+      if (questFilter === 'bridging' && q.kind !== 'bridging') return false;
+      if (questFilter === 'active' && st !== 'active') return false;
+      if (questFilter === 'completed' && st !== 'completed') return false;
+      if (questRealmFilter !== 'all' && q.realm !== questRealmFilter && q.toRealm !== questRealmFilter) return false;
       return true;
     });
     const card = document.createElement('div');
@@ -887,9 +1139,16 @@ export function createWorldAtlas(root, {
       ctx.stroke();
     }
 
+    const snap = chronicle.snapshot();
+    if (zoomedRealm) {
+      const realm = REALM_BY_ID.get(selectedRealmId) ?? snap.currentRealm;
+      drawRegionalSubMap(ctx, w, h, realm, snap, transit.scheduleForRealm(realm.id));
+      drawCompassRose(ctx, w, h);
+      return;
+    }
+
     drawTransitLanes(ctx, w, h, hoveredVesselId);
 
-    const snap = chronicle.snapshot();
     for (const realm of REALMS) {
       drawContinent(
         ctx,
@@ -902,6 +1161,8 @@ export function createWorldAtlas(root, {
       );
     }
 
+    drawTrackedQuestRoute(ctx, w, h, snap);
+
     const pulse = reducedQuery.matches ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() * 0.005);
     for (const vessel of transit.vessels()) {
       const boardable = vessel.docked && vessel.atRealm === snap.currentRealmId;
@@ -912,6 +1173,7 @@ export function createWorldAtlas(root, {
   }
 
   function hitTest(clientX, clientY) {
+    if (zoomedRealm) return null;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
     const u = (clientX - rect.left) / rect.width;
@@ -972,8 +1234,36 @@ export function createWorldAtlas(root, {
       return;
     }
     selectedRealmId = hit.realm.id;
+    syncZoomButton();
     setTab('continent');
     drawMap();
+  });
+
+  canvas.addEventListener('dblclick', (e) => {
+    if (zoomedRealm) {
+      zoomedRealm = false;
+      syncZoomButton();
+      drawMap();
+      return;
+    }
+    const hit = hitTest(e.clientX, e.clientY);
+    if (hit?.kind === 'realm') {
+      selectedRealmId = hit.realm.id;
+      zoomedRealm = true;
+      tooltipEl.hidden = true;
+      syncZoomButton();
+      setTab('continent');
+      drawMap();
+    }
+  });
+
+  canvas.addEventListener('contextmenu', (e) => {
+    if (zoomedRealm) {
+      e.preventDefault();
+      zoomedRealm = false;
+      syncZoomButton();
+      drawMap();
+    }
   });
 
   function updateLiveTransitRows() {
@@ -1035,8 +1325,10 @@ export function createWorldAtlas(root, {
     open(initialTab = 'continent', focusRealmId = null, { parley = false } = {}) {
       open = true;
       envoyParley = parley;
+      zoomedRealm = false;
       modal.hidden = false;
       selectedRealmId = focusRealmId ?? chronicle.currentRealm.id;
+      syncZoomButton();
       activeTab = initialTab;
       for (const btn of tabBtns) {
         btn.setAttribute('aria-selected', String(btn.dataset.tab === activeTab));

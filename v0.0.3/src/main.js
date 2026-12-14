@@ -1727,6 +1727,12 @@ async function open() {
         showStandingToast(`Mastery Learned: ${res.perk.name}`, true);
       }
     },
+    onAttributeTrained(res) {
+      if (res?.attr) {
+        sound.cue('craft');
+        showStandingToast(`${res.attr.short} trained to +${res.nextValue}`, true);
+      }
+    },
     onClose() {
       el('atlas-toggle')?.setAttribute('aria-expanded', 'false');
       if (!paused) el('world').focus({ preventScroll: true });
@@ -1778,6 +1784,7 @@ async function open() {
           },
           stations: REALM_STATIONS,
           learnPerk: (perkId) => chronicle.learnPerk(perkId),
+          trainAttribute: (attrId) => chronicle.trainAttribute(attrId),
           playCinematic: (id, ctx) => cinematics.play(id, ctx),
           skipCinematic: () => cinematics.skip(),
           resolveQuest: (questId, choiceId) => chronicle.resolveQuest(questId, choiceId),

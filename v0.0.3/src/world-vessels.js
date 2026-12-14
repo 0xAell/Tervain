@@ -10,6 +10,8 @@
  */
 
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { paintGeometry } from './art.js';
 import { box, beam, lantern, material, part } from './models.js';
 import { REALMS, REALM_BY_ID } from './six-realms.js';
 
@@ -55,6 +57,37 @@ function disableShadowAndPick(root) {
   });
 }
 
+function batchStaticParts(root, { castShadow = false, receiveShadow = false } = {}) {
+  root.updateMatrixWorld(true);
+  const worldInverse = root.matrixWorld.clone().invert();
+  const batches = new Map();
+  const drop = [];
+  root.traverse((o) => {
+    if (!o.isMesh || !o.userData.tervainPart || o.userData.dynamicPart) return;
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    g.applyMatrix4(worldInverse.clone().multiply(o.matrixWorld));
+    for (const key of Object.keys(g.attributes)) {
+      if (!['position', 'normal', 'color'].includes(key)) g.deleteAttribute(key);
+    }
+    if (!g.hasAttribute('color') && o.material?.userData?.swatch) {
+      paintGeometry(g, o.material.userData.swatch);
+    }
+    const list = batches.get(o.material) ?? [];
+    list.push(g);
+    batches.set(o.material, list);
+    drop.push(o);
+  });
+  for (const o of drop) o.removeFromParent();
+  for (const [mat, geometries] of batches) {
+    const merged = mergeGeometries(geometries);
+    const mesh = new T.Mesh(merged, mat);
+    mesh.castShadow = castShadow;
+    mesh.receiveShadow = receiveShadow;
+    root.add(mesh);
+    for (const g of geometries) g.dispose();
+  }
+}
+
 function buildSkyBarge() {
   const root = new T.Group();
   root.name = 'Sky-Barge Cloudspire';
@@ -80,29 +113,40 @@ function buildSkyBarge() {
   box(root, 'WoodLight', 0, 0.32, 0, 1.28, 0.12, 2.98);
   box(root, 'Wood', 0, 0.54, 1.35, 0.82, 0.38, 0.58);
   box(root, 'GlowAmber', 0, 0.52, -1.48, 0.28, 0.34, 0.28);
+  for (const side of [-1, 1]) {
+    beam(root, 'Brass', [side * 0.58, 0.18, -0.35], [side * 1.18, 0.22, -0.35], 0.06);
+  }
+  batchStaticParts(root);
 
   // Retractable boarding catwalk extending port-side (-X) to the Mooring Mast platform when docked
   const gangplank = new T.Group();
   box(gangplank, 'WoodLight', -0.95, 0.12, 0.1, 1.15, 0.07, 0.48);
   beam(gangplank, 'Rope', [-0.4, 0.48, 0.32], [-1.48, 0.48, 0.32], 0.028);
   beam(gangplank, 'Rope', [-0.4, 0.48, -0.12], [-1.48, 0.48, -0.12], 0.028);
+  batchStaticParts(gangplank);
   gangplank.visible = false;
   root.add(gangplank);
 
   const rotors = [];
   for (const side of [-1, 1]) {
-    beam(root, 'Brass', [side * 0.58, 0.18, -0.35], [side * 1.18, 0.22, -0.35], 0.06);
     const hub = new T.Group();
     hub.position.set(side * 1.2, 0.22, -0.35);
     box(hub, 'WoodLight', 0, 0, 0, 0.07, 1.18, 0.14);
     box(hub, 'WoodLight', 0, 0, 0, 0.07, 0.14, 1.18);
     box(hub, 'Brass', 0, 0, 0, 0.16, 0.16, 0.16);
+    batchStaticParts(hub);
     root.add(hub);
     rotors.push(hub);
   }
 
+  const pickProxy = new T.Mesh(new T.BoxGeometry(2.5, 3.4, 4.5));
+  pickProxy.position.set(0, 1.4, 0);
+  pickProxy.visible = false;
+  pickProxy.userData.realmStation = 'sky-mast';
+  root.add(pickProxy);
+
   disableShadowAndPick(root);
-  return { root, rotors, gangplank };
+  return { root, rotors, gangplank, pickProxy };
 }
 
 function buildCoastalCaravel() {
@@ -125,25 +169,34 @@ function buildCoastalCaravel() {
   beam(root, 'Wood', [-1.12, 2.95, 1.46], [1.12, 2.95, 1.46], 0.06);
   box(root, 'Canvas', 0, 2.2, 1.52, 2.05, 1.4, 0.08);
   box(root, 'GlowAmber', 0, 1.45, -2.18, 0.26, 0.32, 0.26);
+  batchStaticParts(root);
 
   // Timber boarding gangplank extending port-side (-X) onto the Sea-Wharf pier head when docked!
   const gangplank = new T.Group();
   box(gangplank, 'WoodLight', -1.12, 0.62, 0.15, 1.24, 0.07, 0.54);
   box(gangplank, 'Brass', -1.68, 0.66, 0.15, 0.12, 0.06, 0.56);
+  batchStaticParts(gangplank);
   gangplank.visible = false;
   root.add(gangplank);
 
+  const pickProxy = new T.Mesh(new T.BoxGeometry(2.2, 3.6, 4.5));
+  pickProxy.position.set(0, 1.65, 0);
+  pickProxy.visible = false;
+  pickProxy.userData.realmStation = 'sea-wharf';
+  root.add(pickProxy);
+
   disableShadowAndPick(root);
-  return { root, gangplank };
+  return { root, gangplank, pickProxy };
 }
 
-function buildSeaWharf(core) {
+function buildSeaWharf(core, softwareRenderer = false) {
   const group = new T.Group();
   group.name = 'Six-Realms Sea-Wharf Landing';
   const baseZ = REALM_STATIONS['sea-wharf'].z;
   const deckY = Math.max(core ? core.Height(-1.85, baseZ) + 0.12 : 0.48, 0.44);
+  const shadows = !softwareRenderer;
 
-  // Timber pier trestles & planks stepping out from (-2.35, 10.65) to (+0.38, 10.65)
+  // Timber pier trestles & planks stepping out from (-2.35, 11.35) to (+0.38, 11.35)
   for (let px = -2.2; px <= 0.36; px += 0.32) {
     box(group, px % 0.64 < 0.32 ? 'Wood' : 'WoodLight', px, deckY, baseZ, 0.28, 0.08, 1.38);
   }
@@ -162,23 +215,22 @@ function buildSeaWharf(core) {
   beam(group, 'WoodDark', [-1.95, deckY, baseZ - 0.58], [-1.95, deckY + 2.35, baseZ - 0.58], 0.10);
   beam(group, 'Wood', [-1.95, deckY + 2.18, baseZ - 0.58], [-1.48, deckY + 2.18, baseZ - 0.58], 0.06);
   lantern(group, -1.5, deckY + 1.94, baseZ - 0.58, 0.88);
+  batchStaticParts(group, { castShadow: shadows, receiveShadow: shadows });
+
   const beacon = box(group, 'GlowCyan', 0.26, deckY + 0.52, baseZ + 0.54, 0.16, 0.18, 0.16);
+  beacon.castShadow = false;
+  beacon.receiveShadow = false;
   beacon.visible = false;
 
-  group.traverse((o) => {
-    if (o.isMesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
-  });
   return { group, deckY, beacon };
 }
 
-function buildSkyMooringMast(core) {
+function buildSkyMooringMast(core, softwareRenderer = false) {
   const group = new T.Group();
   group.name = 'Six-Realms Sky-Barge Mooring Mast';
   const { x, z } = REALM_STATIONS['sky-mast'];
   const y0 = core ? core.Height(x, z) : 0.65;
+  const shadows = !softwareRenderer;
 
   // Stone foundation plinth
   box(group, 'StoneDark', x, y0 + 0.14, z, 1.65, 0.28, 1.65);
@@ -202,28 +254,48 @@ function buildSkyMooringMast(core) {
   // Upper timber mooring platform & brass docking spire
   box(group, 'WoodLight', x, y0 + 3.28, z, 1.36, 0.10, 1.36);
   beam(group, 'Brass', [x, y0 + 3.32, z], [x, y0 + 4.35, z], 0.075);
-  const beacon = box(group, 'GlowCyan', x, y0 + 4.44, z, 0.22, 0.24, 0.22);
   lantern(group, x + 0.55, y0 + 3.02, z + 0.55, 0.84);
+  batchStaticParts(group, { castShadow: shadows, receiveShadow: shadows });
 
-  group.traverse((o) => {
-    if (o.isMesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
-  });
+  const beacon = box(group, 'GlowCyan', x, y0 + 4.44, z, 0.22, 0.24, 0.22);
+  beacon.castShadow = false;
+  beacon.receiveShadow = false;
+
   return { group, topY: y0 + 3.3, beacon };
 }
 
-function buildEnvoyOutpost(core, models) {
+function buildEnvoyOutpost(core, models, softwareRenderer = false) {
   const root = new T.Group();
   root.name = 'Six-Realms Envoy Outpost';
   const { x, z } = REALM_STATIONS['realm-envoy'];
   const y0 = core ? core.Height(x, z) : 0.55;
+  const shadows = !softwareRenderer;
 
-  // Low circular stone compass dais
+  // Low circular stone compass dais & 6 Concord stone pillars (merged into 3 static draw calls)
   const cyl = new T.CylinderGeometry(1.35, 1.48, 0.14, 12);
   part(root, cyl, 'Cobble', x, y0 + 0.07, z, 1, 1, 1);
   part(root, new T.CylinderGeometry(0.95, 1.0, 0.06, 12), 'Sandstone', x, y0 + 0.15, z, 1, 1, 1);
+
+  const pillarCoords = REALMS.map((realm, idx) => {
+    const angle = Math.PI * (0.82 + (idx / 5) * 1.36);
+    const px = x + Math.cos(angle) * 1.52;
+    const pz = z + Math.sin(angle) * 1.52;
+    const py = core ? core.Height(px, pz) : y0;
+    box(root, 'StoneDark', px, py + 0.34, pz, 0.24, 0.68, 0.24);
+    box(root, 'Brass', px, py + 0.70, pz, 0.28, 0.06, 0.28);
+    return { realm, idx, px, py, pz };
+  });
+  batchStaticParts(root, { castShadow: shadows, receiveShadow: shadows });
+
+  const concordFlames = new Map();
+  const flameSwatches = ['GlowCyan', 'GlowAmber', 'Flame', 'Ember', 'GlowCyan', 'GlowViolet'];
+  for (const { realm, idx, px, py, pz } of pillarCoords) {
+    const flame = box(root, flameSwatches[idx], px, py + 0.84, pz, 0.15, 0.22, 0.15);
+    flame.castShadow = false;
+    flame.receiveShadow = false;
+    flame.visible = realm.id === 'mainland';
+    concordFlames.set(realm.id, flame);
+  }
 
   // Rigged animated 3D Envoy Actor (re-dressed cleanly per continent!)
   const actor = models.make('reeve', { animated: true });
@@ -231,24 +303,11 @@ function buildEnvoyOutpost(core, models) {
   actor.rotation.y = 0.25;
   const mantle = box(actor, 'Cloak', 0, 1.30, -0.02, 0.42, 0.10, 0.30);
   const crest = box(actor, 'Ochre', 0, 1.18, 0.15, 0.11, 0.13, 0.04);
+  mantle.castShadow = crest.castShadow = false;
+  mantle.receiveShadow = crest.receiveShadow = false;
   root.add(actor);
 
-  // Six-Lantern Concord Ring (6 stone pillars in an arc behind the Envoy, one per continent!)
-  const concordFlames = new Map();
-  const flameSwatches = ['GlowCyan', 'GlowAmber', 'Flame', 'Ember', 'GlowCyan', 'GlowViolet'];
-  REALMS.forEach((realm, idx) => {
-    const angle = Math.PI * (0.82 + (idx / 5) * 1.36);
-    const px = x + Math.cos(angle) * 1.52;
-    const pz = z + Math.sin(angle) * 1.52;
-    const py = core ? core.Height(px, pz) : y0;
-    box(root, 'StoneDark', px, py + 0.34, pz, 0.24, 0.68, 0.24);
-    box(root, 'Brass', px, py + 0.70, pz, 0.28, 0.06, 0.28);
-    const flame = box(root, flameSwatches[idx], px, py + 0.84, pz, 0.15, 0.22, 0.15);
-    flame.visible = realm.id === 'mainland';
-    concordFlames.set(realm.id, flame);
-  });
-
-  // Six swappable 3D Regional Monuments right beside the dais at (x - 1.55, z + 0.35)
+  // Six swappable 3D Regional Monuments right beside the dais at (x - 1.58, z + 0.38)
   const mx = x - 1.58;
   const mz = z + 0.38;
   const my = core ? core.Height(mx, mz) : y0;
@@ -304,11 +363,15 @@ function buildEnvoyOutpost(core, models) {
   const ri = new T.Group();
   box(ri, 'StoneDark', mx, my + 0.20, mz, 0.48, 0.40, 0.48);
   const floatingCrystal = part(ri, oct, 'GlowViolet', mx, my + 1.25, mz, 0.26, 0.58, 0.26);
+  floatingCrystal.userData.dynamicPart = true;
+  floatingCrystal.castShadow = false;
+  floatingCrystal.receiveShadow = false;
   beam(ri, 'Steel', [mx + 0.58, my, mz + 0.18], [mx + 0.58, my + 1.65, mz + 0.18], 0.065);
   box(ri, 'SpiritGlow', mx + 0.58, my + 1.76, mz + 0.18, 0.20, 0.26, 0.20);
   monuments.set('rift-isles', ri);
 
   for (const [id, g] of monuments) {
+    batchStaticParts(g, { castShadow: shadows, receiveShadow: shadows });
     g.visible = id === 'mainland';
     root.add(g);
   }
@@ -431,11 +494,13 @@ function buildWorldHorizons() {
 }
 
 export class WorldVessels {
-  constructor(scene, core = null, models = null) {
+  constructor(scene, core = null, models = null, softwareRenderer = false) {
     this.core = core;
+    this.softwareRenderer = softwareRenderer;
     this.currentRealmId = 'mainland';
     this.activeSeaVessel = null;
     this.activeSkyVessel = null;
+    this._posedEnvoy = false;
 
     this.skyBarge = buildSkyBarge();
     this.caravel = buildCoastalCaravel();
@@ -450,9 +515,9 @@ export class WorldVessels {
     this.stationVisuals = new Map();
 
     if (core && models) {
-      this.wharf = buildSeaWharf(core);
-      this.mast = buildSkyMooringMast(core);
-      this.outpost = buildEnvoyOutpost(core, models);
+      this.wharf = buildSeaWharf(core, softwareRenderer);
+      this.mast = buildSkyMooringMast(core, softwareRenderer);
+      this.outpost = buildEnvoyOutpost(core, models, softwareRenderer);
       scene.add(this.wharf.group, this.mast.group, this.outpost.root);
       this.stationVisuals.set('sea-wharf', this.wharf.group);
       this.stationVisuals.set('sky-mast', this.mast.group);
@@ -471,6 +536,18 @@ export class WorldVessels {
         this.pickProxies.push(proxy);
       }
     }
+  }
+
+  activePickProxies() {
+    if (!this.pickProxies.length) return [];
+    const list = [...this.pickProxies];
+    if (this.activeSeaVessel?.canBoardNow && this.caravel?.pickProxy) {
+      list.push(this.caravel.pickProxy);
+    }
+    if (this.activeSkyVessel?.canBoardNow && this.skyBarge?.pickProxy) {
+      list.push(this.skyBarge.pickProxy);
+    }
+    return list;
   }
 
   setRealm(realmId, chronicleSnap = null) {
@@ -509,22 +586,27 @@ export class WorldVessels {
   }
 
   frame(t, dt, transit = null, reduced = false, heroState = null) {
-    // Update Envoy animation & floating Rift crystal
+    // Update Envoy animation & floating Rift crystal (skip distant CPU bone skinning under SwiftShader)
     if (this.outpost) {
       const { actor, floatingCrystal, baseY } = this.outpost;
+      const talking = t < (actor.userData.talkUntil ?? 0);
+      let heroDist = Infinity;
       if (heroState) {
         const dx = heroState.x - actor.position.x;
         const dz = heroState.z - actor.position.z;
-        const near = Math.hypot(dx, dz) < 5.2 || t < (actor.userData.talkUntil ?? 0);
+        heroDist = Math.hypot(dx, dz);
+        const near = heroDist < 5.2 || talking;
         const desired = near ? Math.atan2(dx, dz) : 0.25;
         const turn = Math.atan2(Math.sin(desired - actor.rotation.y), Math.cos(desired - actor.rotation.y));
         actor.rotation.y += turn * (1 - Math.exp(-7 * dt));
       }
-      const talking = t < (actor.userData.talkUntil ?? 0);
-      actor.userData.animate?.(talking ? 'talk' : 'idle', dt, undefined, 1, {
-        reduced,
-        conversing: talking,
-      });
+      if (!this.softwareRenderer || !this._posedEnvoy || talking || heroDist < 12) {
+        actor.userData.animate?.(talking ? 'talk' : 'idle', dt, undefined, 1, {
+          reduced,
+          conversing: talking,
+        });
+        this._posedEnvoy = true;
+      }
       if (floatingCrystal && this.outpost.monuments.get('rift-isles')?.visible && !reduced) {
         floatingCrystal.rotation.y = t * 0.9;
         floatingCrystal.position.y = baseY + 1.25 + Math.sin(t * 1.8) * 0.12;

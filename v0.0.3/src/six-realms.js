@@ -938,6 +938,7 @@ export const SIX_REALMS_QUESTS = [
     giver: 'Harbormaster Halden → Reeve Elowen',
     summary: 'Secure harbor timber, recruit a sober navigator, and sail HMS Bellwether south from Khorin Reach to relieve Westbank Crossing.',
     vesselHint: 'HMS Bellwether (Sea-Galleon)',
+    cinematicOnComplete: 'bridge-bellwether-landfall',
     choices: [
       { id: 'sail-bellwether', label: 'Log the Bellwether manifest at Westbank Wharf', reward: '+15 Harbor Paladins · +15 Westbank Accord · +3 LP', standing: { 'harbor-paladins': 15, 'westbank-accord': 15 } },
     ],
@@ -980,6 +981,7 @@ export const SIX_REALMS_QUESTS = [
     giver: 'Tide-Weaver Omana → Sky-Corsairs',
     summary: 'Pair the Reef Tide-Weavers’ shell sextant with high-altitude sky-barge wind logs to plot a safe passage through the Rift Isles’ fog wall.',
     vesselHint: 'Black-Tide Brigantine (Sea-Galleon) or Cloudspire (Sky-Barge)',
+    cinematicOnComplete: 'bridge-astral-sextant',
     choices: [
       { id: 'chart-rift-lane', label: 'Pin the Soul-Tide bearing onto the Rift Spire chart', reward: '+16 Tide-Weavers · +16 Sky-Corsairs · +3 LP', standing: { 'tide-weavers': 16, 'sky-corsairs': 16 } },
     ],
@@ -1043,6 +1045,7 @@ function defaultState() {
     choices: {},
     rolls: {},
     perks: [],
+    trainedAttributes: {},
     learningPoints: 3,
     xp: 0,
     voyages: 0,
@@ -1098,6 +1101,14 @@ export class SixRealmsChronicle {
       if (Array.isArray(parsed.perks)) {
         base.perks = [...new Set(parsed.perks.filter((id) => PERK_BY_ID.has(id)))];
       }
+      if (parsed.trainedAttributes && typeof parsed.trainedAttributes === 'object') {
+        for (const attr of GOTHIC3_ATTRIBUTES) {
+          const val = parsed.trainedAttributes[attr.id];
+          if (Number.isFinite(val) && val > 0) {
+            base.trainedAttributes[attr.id] = Math.min(6, Math.floor(val));
+          }
+        }
+      }
       if (Number.isFinite(parsed.learningPoints)) base.learningPoints = Math.max(0, Math.floor(parsed.learningPoints));
       if (Number.isFinite(parsed.xp)) base.xp = Math.max(0, Math.floor(parsed.xp));
       if (Number.isFinite(parsed.voyages)) base.voyages = Math.max(0, Math.floor(parsed.voyages));
@@ -1131,7 +1142,7 @@ export class SixRealmsChronicle {
   attributes() {
     const totals = {};
     for (const attr of GOTHIC3_ATTRIBUTES) {
-      totals[attr.id] = attr.base;
+      totals[attr.id] = attr.base + (this.state.trainedAttributes?.[attr.id] ?? 0);
     }
     // Completed quests & visited realms raise natural seasoning slightly alongside learned LP Perks
     const completedCount = SIX_REALMS_QUESTS.filter((q) => this.state.quests[q.id] === 'completed').length;
@@ -1172,6 +1183,32 @@ export class SixRealmsChronicle {
     this.save();
     this.emit({ type: 'perk-learned', perkId });
     return { ok: true, perk, remainingLp: this.state.learningPoints };
+  }
+
+  canTrainAttribute(attrId) {
+    const attr = GOTHIC3_ATTRIBUTES.find((a) => a.id === attrId);
+    if (!attr) return { ok: false, reason: 'Unknown attribute.' };
+    const trained = this.state.trainedAttributes?.[attrId] ?? 0;
+    if (trained >= 6) return { ok: false, reason: 'Mastered (+6 trained).' };
+    if (this.state.learningPoints < 1) return { ok: false, reason: 'Needs 1 LP.' };
+    return { ok: true, reason: '' };
+  }
+
+  trainAttribute(attrId) {
+    const check = this.canTrainAttribute(attrId);
+    if (!check.ok) return check;
+    const attr = GOTHIC3_ATTRIBUTES.find((a) => a.id === attrId);
+    this.state.learningPoints -= 1;
+    this.state.trainedAttributes[attrId] = (this.state.trainedAttributes?.[attrId] ?? 0) + 1;
+    this.save();
+    this.emit({ type: 'attribute-trained', attrId });
+    return {
+      ok: true,
+      attr,
+      trained: this.state.trainedAttributes[attrId],
+      nextValue: this.attributes()[attrId],
+      remainingLp: this.state.learningPoints,
+    };
   }
 
   syncMainlandStanding(valeStanding) {
@@ -1372,6 +1409,7 @@ export class SixRealmsChronicle {
       xp: this.state.xp,
       learningPoints: this.state.learningPoints,
       perks: [...this.state.perks],
+      trainedAttributes: { ...this.state.trainedAttributes },
       attributes: this.attributes(),
       kindledCount,
       completedQuests,

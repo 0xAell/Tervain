@@ -74,11 +74,16 @@ test('SixRealmsChronicle handles d20 + Gothic 3 attribute checks, LP mastery per
   assert.match(checkRes.roll.summary, /d20 \(15\)/);
   assert.equal(chronicle.snapshot().learningPoints, 5);
 
-  // Learn Mainland Mastery Perk using LP and verify attribute increase
+  // Learn Mainland Mastery Perk using LP and train Ancient Knowledge directly with LP
   const beforeHunting = chronicle.attributes().hunting;
   const perkRes = chronicle.learnPerk('wayfarer-stride');
   assert.equal(perkRes.ok, true);
   assert.equal(chronicle.attributes().hunting, beforeHunting + 2);
+
+  const beforeLore = chronicle.attributes().ancientKnowledge;
+  const trainRes = chronicle.trainAttribute('ancientKnowledge');
+  assert.equal(trainRes.ok, true);
+  assert.equal(chronicle.attributes().ancientKnowledge, beforeLore + 1);
 
   // Resolve Bridge III, sail to Caldera Isle and Rift Isles, and complete Grand Finale
   assert.equal(chronicle.resolveQuest('bridge-silent-echo', 'present-bell-echo').ok, true);
@@ -96,6 +101,7 @@ test('SixRealmsChronicle handles d20 + Gothic 3 attribute checks, LP mastery per
   const reloaded = new SixRealmsChronicle({ storage });
   assert.equal(reloaded.currentRealm.id, 'rift-isles');
   assert.ok(reloaded.snapshot().perks.includes('wayfarer-stride'));
+  assert.equal(reloaded.snapshot().trainedAttributes.ancientKnowledge, 1);
   assert.ok(reloaded.snapshot().rolls['ml-westbank-crossing']?.success);
   assert.equal(reloaded.snapshot().quests['bridge-six-realms-concord'], 'completed');
 });
@@ -127,10 +133,13 @@ test('WorldTransit runs 5 continuous WoW-style Sea-Galleon & Sky-Barge schedules
   assert.equal(boardAir.toRealmId, 'caldera-isle');
 });
 
-test('WorldVessels builds 3D horizons for all 6 continents and animates vessels without NaN coordinates', () => {
+test('WorldVessels batches 3D vessel meshes, builds 3D horizons for all 6 continents, and animates without NaN coordinates', () => {
   assert.ok(REALM_STATIONS['sea-wharf'] && REALM_STATIONS['sky-mast'] && REALM_STATIONS['realm-envoy']);
   const scene = new T.Scene();
   const vessels = new WorldVessels(scene);
+  let caravelMeshes = 0;
+  vessels.caravel.root.traverse((o) => { if (o.isMesh && o.visible) caravelMeshes++; });
+  assert.ok(caravelMeshes <= 10, `Expected visible batched caravel meshes <= 10, got ${caravelMeshes}`);
   const transit = new WorldTransit(4);
   for (const realm of REALMS) {
     vessels.setRealm(realm.id);
@@ -141,8 +150,8 @@ test('WorldVessels builds 3D horizons for all 6 continents and animates vessels 
   }
 });
 
-test('Cinematics catalog builds all 16 widescreen scripts including act finales and dynamic voyages', () => {
-  assert.equal(CINEMATIC_CATALOG.length, 16);
+test('Cinematics catalog builds all 18 widescreen scripts including act finales, bridging chapters, and dynamic voyages', () => {
+  assert.equal(CINEMATIC_CATALOG.length, 18);
   for (const item of CINEMATIC_CATALOG) {
     const script = buildCinematicScript(item.id, {
       vesselName: 'Cloudspire',

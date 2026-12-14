@@ -934,7 +934,7 @@ export class ValeScene {
     this.windStrength = grassField.windStrength;
     this.grassFoot = grassField.heroFoot;
     this.realmAtmosphere = null;
-    this.vessels = new WorldVessels(scene, core, models);
+    this.vessels = new WorldVessels(scene, core, models, this.softwareRenderer);
     if (this.vessels.wharf) this.lighting.add(this.vessels.wharf.group, 'post');
     if (this.vessels.mast) this.lighting.add(this.vessels.mast.group, 'post');
     if (this.vessels.outpost?.actor) addContactShadow(this.vessels.outpost.actor, 0.38);
@@ -1215,7 +1215,7 @@ export class ValeScene {
       || this.sites[proxy.userData.site].visible).concat(this.world.pickers);
     if (activeGuard) proxies.push(this.guardPick);
     for (const entry of people) proxies.push(entry.proxy);
-    if (this.vessels?.pickProxies?.length) proxies.push(...this.vessels.pickProxies);
+    if (this.vessels) proxies.push(...this.vessels.activePickProxies());
     const near = this.ray.intersectObjects(proxies, false)[0];
     if (near && near.distance < limit) {
       const target = this.focusAnchor(near.object.userData);

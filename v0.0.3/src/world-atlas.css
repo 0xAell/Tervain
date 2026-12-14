@@ -101,6 +101,26 @@
   display: block;
 }
 
+.atlas-zoom-btn {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  min-height: 30px;
+  padding: 0.28rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid rgba(230, 196, 122, 0.36);
+  background: rgba(14, 26, 30, 0.88);
+  color: #f4e8ca;
+  font: 600 0.72rem/1.15 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.atlas-zoom-btn:hover,
+.atlas-zoom-btn[aria-pressed='true'] {
+  border-color: var(--gold, #e6c278);
+  color: #fff6dc;
+}
+
 .atlas-legend {
   position: absolute;
   left: 12px;
@@ -639,6 +659,34 @@
   margin-top: 3px;
   font: 700 1.02rem/1.1 system-ui, sans-serif;
   color: var(--gold, #e6c278);
+}
+
+.atlas-attr-train {
+  margin-top: 6px;
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(230, 196, 122, 0.34);
+  background: rgba(34, 56, 52, 0.86);
+  color: #f5ebd2;
+  font: 600 0.66rem/1.1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.atlas-attr-train:hover:not(:disabled) {
+  border-color: var(--gold, #e6c278);
+  background: rgba(230, 194, 120, 0.22);
+}
+
+.atlas-attr-train:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.atlas-realm-filters button {
+  font-size: 0.68rem;
+  padding: 0.22rem 0.5rem;
 }
 
 .atlas-concord-grid {

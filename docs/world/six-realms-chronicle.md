@@ -1,6 +1,6 @@
 # The Six Realms of the Shattered Crown — Master World, 3D Ports, & Bridging Chronicle
 
-> **Design Pillar:** One continuous, original high-fantasy world uniting six grand narrative arcs inspired by the structural lineage of *Gothic 1*, *Gothic 2*, *Gothic 3*, *Risen 1*, *Risen 2*, and *Risen 3*, navigated through **Gothic 3–style transparent systemic UI** (`0–100%` faction & continent standing, Learning Points `LP`, 12 Mastery Perks, and a unified **42-quest** chronicle), traversed via **live scheduled Sea-Galleon and Sky-Barge routes that physically dock at 3D piers and sky-masts**, and presented with **Witcher 3 Remastered–calibrated 3D horizons, sun-shafts, regional music, and 16 letterbox cinematics**.
+> **Design Pillar:** One continuous, original high-fantasy world uniting six grand narrative arcs inspired by the structural lineage of *Gothic 1*, *Gothic 2*, *Gothic 3*, *Risen 1*, *Risen 2*, and *Risen 3*, navigated through **Gothic 3–style transparent systemic UI** (`0–100%` faction & continent standing, Learning Points `LP` for direct Attribute training & 12 Mastery Perks, and a unified **42-quest** chronicle with regional & status filters), traversed via **live scheduled Sea-Galleon and Sky-Barge routes that physically dock at 3D piers and sky-masts**, and presented with **Witcher 3 Remastered–calibrated 3D horizons, sun-shafts, regional music, zoomable regional sub-maps, and 18 letterbox cinematics**.
 
 ---
 
@@ -38,5 +38,5 @@ Unlike menu-only fast travel, every transit line and continent manifests physica
 
 Accessible via **`C`** (Character Sheet) or **`N`** (World Atlas):
 
-- **6 Core Attributes:** *Might & Melee*, *Hunting & Seamanship*, *Ancient Knowledge (Lore)*, *Smithing & Craft*, *Cunning & Thievery*, and *Persuasion & Command*—adding directly to **`d20` skill checks** on regional and bridging quest choices.
-- **Learning Points (`LP`) & 12 Regional Mastery Perks:** Completing quests awards `+2 LP` (`+3 LP` for bridging quests, `+1 LP` per newly discovered continent) to learn two iconic Masteries per continent once regional standing thresholds (`20–45%`) are met.
+- **6 Core Attributes (`1 LP` Direct Training):** *Might & Melee*, *Hunting & Seamanship*, *Ancient Knowledge (Lore)*, *Smithing & Craft*, *Cunning & Thievery*, and *Persuasion & Command*—trainable directly with `LP` (`+1` per `1 LP`, up to `+6` trained) and adding live modifiers directly to **`d20` skill checks** on regional and bridging quest choices.
+- **Learning Points (`LP`) & 12 Regional Mastery Perks:** Completing quests awards `+2 LP` (`+3 LP` for bridging quests, `+1 LP` per newly discovered continent) to train Core Attributes or learn two iconic Masteries per continent once regional standing thresholds (`15–45%`) are met.

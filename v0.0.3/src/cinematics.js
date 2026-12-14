@@ -20,9 +20,11 @@ export const CINEMATIC_CATALOG = [
   { id: 'ward-basin-finale', title: 'Act I Finale · The Dome Breaks', category: 'Milestone' },
   { id: 'bridge-voyage-seal', title: 'Bridge I · Steel Across the Strait', category: 'Milestone' },
   { id: 'khorin-fleet-sails', title: 'Act II Finale · Sails Past Wyrm-Crag', category: 'Milestone' },
+  { id: 'bridge-bellwether-landfall', title: 'Bridge II · Caravel into Westbank', category: 'Milestone' },
   { id: 'mainland-gods-silent', title: 'Act III Finale · Silence of the Sky-Gods', category: 'Milestone' },
   { id: 'caldera-colossus-bound', title: 'Act IV Finale · Chains of Obsidian', category: 'Milestone' },
   { id: 'archipelago-leviathan-fall', title: 'Act V Finale · Fall of the Sea-Colossus', category: 'Milestone' },
+  { id: 'bridge-astral-sextant', title: 'Bridge V · Sextant of the Soul-Tide', category: 'Milestone' },
   { id: 'six-realms-finale', title: 'Grand Finale · The Six-Realm Concord', category: 'Finale' },
 ];
 
@@ -267,6 +269,20 @@ export function buildCinematicScript(id, context = {}) {
         },
       ],
     },
+    'bridge-bellwether-landfall': {
+      theme: 'vale',
+      realmId: 'mainland',
+      title: 'Bridge II · Caravel into Westbank',
+      locationCard: 'BELLWETHER VALE · WESTBANK WHARF',
+      timeCard: 'BRIDGE II COMPLETE',
+      beats: [
+        {
+          speaker: 'Reeve Elowen',
+          text: 'Northern timber and Khorin iron on our own river pier! With HMS Bellwether moored at Westbank, the Mainland stands alone no longer.',
+          duration: 4.0,
+        },
+      ],
+    },
     'mainland-gods-silent': {
       theme: 'vale',
       realmId: 'mainland',
@@ -306,6 +322,20 @@ export function buildCinematicScript(id, context = {}) {
           speaker: 'Captain Maren Red-Sail',
           text: 'Full broadside — and Omana’s Tidal Harpoon strikes true! The Leviathan rolls back into the trench, and the eastern trade-winds run free to the Rift.',
           duration: 4.2,
+        },
+      ],
+    },
+    'bridge-astral-sextant': {
+      theme: 'rift',
+      realmId: 'rift-isles',
+      title: 'Bridge V · Sextant of the Soul-Tide',
+      locationCard: 'THE RIFT ISLES · ASTRAL SKY-SPIRE',
+      timeCard: 'BRIDGE V COMPLETE',
+      beats: [
+        {
+          speaker: 'Sky-Admiral Alvarez',
+          text: 'Reef-shell optics locked to our dirigible wind-charts! Every hull from Salt-Cove and Westbank now has a clear bearing through the twilight wall.',
+          duration: 4.1,
         },
       ],
     },
