@@ -76,6 +76,12 @@ describe('pre-0.1 0.0.x prototype edition organization', () => {
     expect(pagesWorkflow).toContain('dist/v0.0.5/');
   });
 
+  it('links to each published edition from the title screen', () => {
+    const menu = read('src/isometric/interface.ts');
+    for (const { folder } of EDITIONS.slice(1)) expect(menu).toContain(`'./${folder}/'`);
+    expect(menu).toContain("'./v0.0.3/solo.html'");
+  });
+
   it('runs all four playthroughs under the protected status name after renaming the edition', () => {
     const crossing = read('.github/workflows/pages.yml').split('  crossing-build:')[1]?.split('  island:')[0] ?? '';
     const [jobs, gate] = crossing.split('  crossing:\n');

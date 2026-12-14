@@ -25,6 +25,7 @@ export class Game {
   constructor(world, save = null) {
     this.world = world
     this.events = []
+    this.downTime = 0
     this.s = save ? migrate(save) : this.fresh()
     if (!save) this.autoStart()
   }
@@ -105,13 +106,14 @@ export class Game {
     while (p.xp >= xpForLevel(p.level)) {
       p.level++
       p.lp += 10
-      p.hp = this.maxHp()
+      if (p.hp > 0) p.hp = this.maxHp()
       this.emit('level', { level: p.level })
     }
   }
 
   canTrainAttr(trainer, attr) {
     const p = this.p
+    if (p.hp <= 0) return { ok: false, why: 'You are unconscious' }
     const cap = trainer.trainer?.attributes?.[attr]
     if (!cap) return { ok: false, why: 'Not taught here' }
     const v = p.attrs[attr]
@@ -204,7 +206,7 @@ export class Game {
   }
   use(item) {
     const it = this.world.items[item]
-    if (!it || !this.count(item)) return false
+    if (this.p.hp <= 0 || !it || !this.count(item)) return false
     if (it.kind === 'potion') {
       if (this.p.hp >= this.maxHp()) return false
       this.take(item)
@@ -489,6 +491,7 @@ export class Game {
 
   // ----- life and death -----
   hurt(n, blocking) {
+    if (this.p.hp <= 0) return 0
     let dmg = n
     if (blocking && this.p.sp > 0) {
       dmg = Math.round(n * this.blockFactor())
@@ -504,6 +507,7 @@ export class Game {
   }
 
   revive() {
+    this.downTime = 0
     const home = this.world.spawnPoint(this.p.home, 'plaza')
     Object.assign(this.p, { x: home.x, y: home.y, z: home.z, hp: Math.round(this.maxHp() * 0.6), sp: this.maxSp() })
     this.s.onboard = null
@@ -513,6 +517,13 @@ export class Game {
   tick(dt, sprinting = false, blocking = false, inCombat = false) {
     this.s.t += dt
     const p = this.p
+    // Zero HP is a knockout, including when a save resumes mid-fall. Ordinary
+    // regeneration must not cancel the fade before the trip home completes.
+    if (p.hp <= 0) {
+      this.downTime += dt
+      if (this.downTime >= 2.5) this.revive()
+      return
+    }
     const regen = inCombat ? 0.15 : 1.2 + p.attrs.vig * 0.03
     p.hp = Math.min(this.maxHp(), p.hp + regen * dt)
     if (!sprinting && !blocking) p.sp = Math.min(this.maxSp(), p.sp + 14 * dt)

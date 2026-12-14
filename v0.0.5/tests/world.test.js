@@ -206,6 +206,45 @@ test('training spends learning points and coin, within each trainer’s limit', 
   assert.ok(xpForLevel(2) > xpForLevel(1))
 })
 
+test('lethal damage holds at zero through combat ticks and revives once at the last safe town', () => {
+  const game = new Game(world)
+  game.visit(world.townById.hoarhaven.realm, 'hoarhaven')
+  game.p.sp = 0
+  game.hurt(game.p.hp, false)
+  assert.equal(game.hurt(5, false), 0)
+  assert.equal(game.events.filter(e => e.type === 'down').length, 1)
+  assert.equal(game.use('healing_draught'), false)
+  assert.equal(game.count('healing_draught'), 2)
+  game.gainXp(xpForLevel(1))
+  for (let i = 0; i < 144; i++) game.tick(1 / 60, false, false, true)
+  assert.equal(game.p.hp, 0)
+  game.tick(0.11)
+  const home = world.spawnPoint('hoarhaven', 'plaza')
+  for (const axis of ['x', 'y', 'z']) assert.equal(game.p[axis], home[axis])
+  assert.equal(game.p.hp, Math.round(game.maxHp() * 0.6))
+  assert.equal(game.p.sp, game.maxSp())
+  assert.equal(game.downTime, 0)
+  const hp = game.p.hp
+  game.tick(3)
+  assert.ok(game.p.hp > hp, 'ordinary regeneration resumes after recovery')
+})
+
+test('a save at zero HP can recover without replaying a damage event', () => {
+  const game = new Game(world)
+  game.s.onboard = { route: 'northern_packet', ship: 0, lx: 0, lz: 0, ly: 0, yaw: 0 }
+  game.hurt(200, false)
+  const restored = new Game(world, readSave(game.serialize()))
+  assert.equal(restored.events.length, 0)
+  restored.tick(2)
+  assert.equal(restored.p.hp, 0)
+  restored.tick(0.5)
+  assert.equal(restored.s.onboard, null)
+  assert.equal(restored.p.hp, 60)
+  restored.hurt(100, false)
+  restored.tick(0.1)
+  assert.equal(restored.p.hp, 0, 'the next knockout starts with a fresh timer')
+})
+
 test('trade, crafting, gathering and saves work', () => {
   const game = new Game(world)
   const mabel = world.npcById.mabel_quill

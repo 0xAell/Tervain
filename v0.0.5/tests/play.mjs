@@ -133,6 +133,23 @@ try {
     await fits('#panel')
   }
   await shot('journal')
+
+  // A lethal hit aboard must clear the fade and return control on dry land.
+  await page.keyboard.press('Escape')
+  await until(() => document.querySelector('#panel').hidden)
+  const home = await page.evaluate(() => {
+    const game = window.__accord.game
+    game.hurt(game.p.hp + 1, false)
+    return game.p.home
+  })
+  await until(() => document.querySelector('#hud .fade').classList.contains('on'))
+  await until(() => window.__accord.game.p.hp > 0 && !document.querySelector('#hud .fade').classList.contains('on'))
+  const recovered = await state()
+  assert.equal(recovered.onboard, null)
+  assert.equal(recovered.town, home)
+  await page.keyboard.press('m')
+  await page.locator('#panel section[data-view=chart] canvas').waitFor()
+  console.log('PASS Recovery clears the fade, returns the player home and restores input')
   assert.deepEqual(errors, [], 'no errors in the page')
   console.log('PASS The Sundered Accord: quay, harbourmaster, chart hover and teleport, sky-barge passage, save and reload')
 } catch (e) {

@@ -44,7 +44,6 @@ let running = false
 let paused = false
 let lastPlace = ''
 let autosave = 0
-let downTimer = 0
 let poses = []
 let lights = []
 let skipping = null
@@ -181,14 +180,17 @@ function teleport(townId) {
   const sp = world.spawnPoint(townId, T.dock ? 'pier' : 'plaza')
   Object.assign(game.p, { x: sp.x, y: sp.y, z: sp.z })
   game.s.onboard = null
-  ctl.vy = 0
-  ctl.grounded = true
+  resetArea()
+  ui.feed(`Teleported to ${T.name} (test).`)
+}
+
+function resetArea() {
+  ctl = new Controller(world, game)
   beasts.live.clear()
   beasts.awake.clear()
   for (const v of beastViews.values()) stage.scene.remove(v.root)
   beastViews.clear()
   settleAround(game.p)
-  ui.feed(`Teleported to ${T.name} (test).`)
 }
 
 // ----- cinematics -----
@@ -263,6 +265,10 @@ function finale(ending) {
 // ----- input -----
 addEventListener('keydown', (e) => {
   if (!running) return
+  if (game.p.hp <= 0) {
+    e.preventDefault()
+    return
+  }
   const k = e.key
   if (cine) {
     if (k === ' ') cine.next()
@@ -305,7 +311,7 @@ addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
 addEventListener('blur', () => keys.clear())
 const canvas = $('#world')
 canvas.addEventListener('mousedown', (e) => {
-  if (!running || ui.tab || ui.talk || cine) return
+  if (!running || game.p.hp <= 0 || ui.tab || ui.talk || cine) return
   if (document.pointerLockElement !== canvas) {
     canvas.requestPointerLock?.()
     return
@@ -453,6 +459,7 @@ function skipUntil(test, done) {
 
 // ----- saving -----
 function saveGame(loud) {
+  if (game.p.hp <= 0) return
   localStorage.setItem(SAVE_KEY, game.serialize())
   if (loud) ui.feed('Saved.', 'gold')
 }
@@ -468,6 +475,28 @@ function loop(now) {
 
 function frame(dt) {
   const p = game.p
+  // Suspend gameplay while the CSS fade runs. A loaded knockout has no pending
+  // damage event, so drive the transition from health rather than the event.
+  if (p.hp <= 0) {
+    if (!game.downTime) {
+      skipping = null
+      keys.clear()
+      mouse.lmb = mouse.rmb = input.jump = false
+      swing = 0
+      cine?.end()
+      ui.closeTalk()
+      ui.closePanel()
+      ui.shop.hidden = true
+      $('#hud .fade').classList.add('on')
+      for (const e of game.events.splice(0)) handleEvent(e)
+    }
+    game.tick(dt)
+    if (p.hp > 0) {
+      resetArea()
+      $('#hud .fade').classList.remove('on')
+    }
+    return
+  }
   const busy = !!(ui.tab || ui.talk || cine || !ui.shop.hidden)
   shared.time.value += dt
   if (skipping) {
@@ -511,7 +540,7 @@ function frame(dt) {
     sound.swing()
     p.yaw = Math.atan2(fwd.x, fwd.z)
   }
-  if (swing > 0) {
+  if (swing > 0 && p.hp > 0) {
     swing = Math.max(0, swing - dt / game.swingTime())
     if (!struck && swing < 0.55) {
       struck = true
@@ -523,7 +552,8 @@ function frame(dt) {
       }
     }
   }
-  if (!busy) beasts.update(dt, ctl)
+  if (!busy && p.hp > 0) beasts.update(dt, ctl)
+  if (p.hp <= 0) return
   game.checkReach()
 
   // Location, arrivals and saving.
@@ -556,16 +586,6 @@ function frame(dt) {
 
   // Events from the rules.
   for (const e of game.events.splice(0)) handleEvent(e)
-  if (p.hp <= 0) {
-    downTimer += dt
-    $('#hud .fade').classList.add('on')
-    if (downTimer > 2.5) {
-      game.revive()
-      downTimer = 0
-      $('#hud .fade').classList.remove('on')
-      settleAround(p)
-    }
-  }
 
   // View.
   const vessel = game.s.onboard ? world.routeById[game.s.onboard.route].kind : null

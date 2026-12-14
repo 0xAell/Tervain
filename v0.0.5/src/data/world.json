@@ -248,7 +248,7 @@
       "known_for": "The Reeve's hall, the Rill bridge and Wenna Hart's hunting lessons."
     },
     {
-      "id": "millrest", "realm": "rillmarch", "name": "Millrest", "kind": "town", "uv": [-0.32, -0.18], "population": 680,
+      "id": "millrest", "realm": "rillmarch", "name": "Millrest", "kind": "town", "uv": [-0.33, -0.16], "population": 680,
       "landmark": "mill", "features": ["market", "smithy"], "ruler": "The Millers' Bench", "faction": "freeholds",
       "description": "Mill town on the upper Rill. Its wheels grind half of Rillmarch's grain, when the water lets them.",
       "known_for": "Watermills, the smithy of Arno Wright, and the barred upper sluice."
