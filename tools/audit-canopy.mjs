@@ -14,7 +14,7 @@ const url=new URL(args.url??'http://127.0.0.1:4173/');for(const[k,v]of Object.en
 const options={gap:Number(args.gap??.75),maxOperations:Number(args['max-operations']??20000000),lod:Number(args.lod??0),woodReach:Number(args['wood-reach']??1.5),alpha:args.alpha==='1'};let page;
 try{
  page=await openPage(url.href,{w:640,h:360,requestTimeoutMs:240000});let ready=false;for(let i=0;i<800;i++){if(await page.eval('return window.tervain?.mode === "play";')){ready=true;break;}await page.wait(250);}if(!ready)throw new Error('Journey not ready');
- const report=await page.eval(`const T=window.tervain;T.render=()=>{};await T.world.arrived;T.step=()=>{};return await T.auditCanopies(${JSON.stringify(options)});`);
+ const report=await page.call(async function(options){const T=window.tervain;T.render=()=>{};await T.world.arrived;T.step=()=>{};return await T.auditCanopies(options);},options);
  if(report.lod!==options.lod||typeof report.speciesComplete!=='boolean')throw new Error('Build does not provide selected-LOD species coverage');
  report.pass=report.complete===true&&report.summary.trees===report.expectedTrees&&report.expectedTrees>0;
  // A complete scan with new detached candidates is not a successful gate.
@@ -25,15 +25,16 @@ try{
   const fixtureIndex = report.trees.findIndex(tree => !tree.missingWood && !tree.leafless &&
     (!species || tree.species === species) && tree.candidates.length === 0);
   if (fixtureIndex < 0) throw new Error('No supported leafy fixture available');
-  report.repro=await page.eval(`const T=window.tervain,forest=T.world.modules.find(m=>m.name==='forest').module,original=forest.canopyAuditTargets,targets=original.call(forest,${options.lod}),baseline=await T.auditCanopies(${JSON.stringify(options)});
-   const index=${fixtureIndex},target=targets[index];
+  report.repro=await page.call(async function(options,index){
+   const T=window.tervain,forest=T.world.modules.find(m=>m.name==='forest').module,original=forest.canopyAuditTargets,targets=original.call(forest,options.lod),baseline=await T.auditCanopies(options);
+   const target=targets[index];
    if(!target?.wood||!target.leaves||baseline.trees[index]?.candidates.length!==0)throw new Error('No supported leafy fixture available');
    const leaf=target.leaves.clone(),position=target.leaves.getAttribute('position'),saved=position.clone(),savedBox=target.leaves.boundingBox,savedSphere=target.leaves.boundingSphere;target.wood.computeBoundingBox();leaf.computeBoundingBox();const offset=target.wood.boundingBox.max.x-leaf.boundingBox.min.x+10;leaf.translate(offset,0,0);
    const oldRoot=await T.auditPlacement({kind:'root',maxChecks:100000});
    // Mutate the actual shared selected-LOD source geometry, so both old and new checks see the same fixture.
    position.copy(leaf.getAttribute('position'));position.needsUpdate=true;target.leaves.boundingBox=null;target.leaves.boundingSphere=null;
-   let detached,rootAfter;try{detached=await T.auditCanopies(${JSON.stringify(options)});rootAfter=await T.auditPlacement({kind:'root',maxChecks:100000});}finally{position.copy(saved);position.needsUpdate=true;target.leaves.boundingBox=savedBox;target.leaves.boundingSphere=savedSphere;}
-   const restored=await T.auditCanopies(${JSON.stringify(options)});
+   let detached,rootAfter;try{detached=await T.auditCanopies(options);rootAfter=await T.auditPlacement({kind:'root',maxChecks:100000});}finally{position.copy(saved);position.needsUpdate=true;target.leaves.boundingBox=savedBox;target.leaves.boundingSphere=savedSphere;}
+   const restored=await T.auditCanopies(options);
    const scene=new T.world.scene.constructor();scene.environment=T.world.scene.environment;
    T.world.scene.traverse(o=>{if(o.isLight)scene.add(o.clone());});
    let woodMesh,leafMesh;forest.group.traverse(o=>{if(!woodMesh&&o.isInstancedMesh&&o.geometry===target.wood)woodMesh=o;if(!leafMesh&&o.isInstancedMesh&&o.geometry===target.leaves)leafMesh=o;});
@@ -42,7 +43,8 @@ try{
    wood.setMatrixAt(0,target.matrix);crown.setMatrixAt(0,target.matrix);wood.instanceMatrix.needsUpdate=crown.instanceMatrix.needsUpdate=true;crown.geometry=leaf;scene.add(wood,crown);
    const box=target.wood.boundingBox.clone().union(leaf.boundingBox).applyMatrix4(target.matrix),centre=box.getCenter(T.player.group.position.clone()),radius=box.getSize(T.player.group.position.clone()).length()/2,camera=T.cam.camera.clone();camera.position.copy(centre).add(T.player.group.position.clone().set(radius*.35,radius*.2,radius*2.5));camera.lookAt(centre);camera.updateMatrixWorld();T.renderer.setRenderTarget(null);T.renderer.render(scene,camera);
    window.__canopyFixture={scene,camera,wood,crown,leaf,originalLeaf:target.leaves};
-   return{tree:target.label,species:target.species,lod:target.lod,before:{rootCandidates:oldRoot.summary.candidates,canopyCandidates:baseline.summary.candidates},detached:{rootCandidates:rootAfter.summary.candidates,canopyCandidates:detached.summary.candidates,fixtureCandidates:detached.trees[index].candidates.length,complete:detached.complete},restored:{canopyCandidates:restored.summary.candidates,complete:restored.complete}};`);
+   return{tree:target.label,species:target.species,lod:target.lod,before:{rootCandidates:oldRoot.summary.candidates,canopyCandidates:baseline.summary.candidates},detached:{rootCandidates:rootAfter.summary.candidates,canopyCandidates:detached.summary.candidates,fixtureCandidates:detached.trees[index].candidates.length,complete:detached.complete},restored:{canopyCandidates:restored.summary.candidates,complete:restored.complete}};
+  },options,fixtureIndex);
   if (report.repro.tree !== report.trees[fixtureIndex].label || (species && report.repro.species !== species)) throw new Error('Canopy fixture changed between scans');
   if(args.shot)await page.shot(args.shot);
   report.pass&&=report.repro.detached.complete&&report.repro.restored.complete&&report.repro.detached.rootCandidates===report.repro.before.rootCandidates&&report.repro.detached.canopyCandidates>report.repro.before.canopyCandidates&&report.repro.detached.fixtureCandidates>0&&report.repro.restored.canopyCandidates===report.repro.before.canopyCandidates;
