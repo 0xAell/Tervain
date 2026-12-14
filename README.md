@@ -11,11 +11,12 @@ Start at the commons, hire a crew and build a wagon home. Refit it for the river
 [![Pre-Alpha Line](https://img.shields.io/badge/Stage-Pre--Alpha%200.0.x-c87d2c?style=for-the-badge)](docs/production/editions.md)
 [![Play 0.0.3](https://img.shields.io/badge/Play%200.0.3-The%20Witness%20Roads-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.0.3/)
 [![Play 0.0.4](https://img.shields.io/badge/Play%200.0.4-Wandering%20Isle-2b8a78?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.0.4/)
+[![Play 0.0.5](https://img.shields.io/badge/Play%200.0.5-Sundered%20Accord-8a5a2b?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.0.5/)
 [![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial-444?style=for-the-badge)](LICENSE)
 
-[**0.0.1 Isometric Vale**](https://0xaell.github.io/Tervain/) · [**0.0.2 Grey Strand**](https://0xaell.github.io/Tervain/v0.0.2/) · [**0.0.3 Witness Roads**](https://0xaell.github.io/Tervain/v0.0.3/) · [**0.0.3 Rillbank Commons**](https://0xaell.github.io/Tervain/v0.0.3/solo.html) · [**0.0.4 Wandering Isle**](https://0xaell.github.io/Tervain/v0.0.4/)
+[**0.0.1 Isometric Vale**](https://0xaell.github.io/Tervain/) · [**0.0.2 Grey Strand**](https://0xaell.github.io/Tervain/v0.0.2/) · [**0.0.3 Witness Roads**](https://0xaell.github.io/Tervain/v0.0.3/) · [**0.0.3 Rillbank Commons**](https://0xaell.github.io/Tervain/v0.0.3/solo.html) · [**0.0.4 Wandering Isle**](https://0xaell.github.io/Tervain/v0.0.4/) · [**0.0.5 Sundered Accord**](https://0xaell.github.io/Tervain/v0.0.5/)
 
-[Prototype Catalog (`0.0.1`–`0.0.4`)](docs/production/editions.md) · [Version Policy](docs/production/versioning.md) · [Unreal Engine Port Seed](docs/unreal/README.md) · [Documentation Index](docs/README.md)
+[Prototype Catalog (`0.0.1`–`0.0.5`)](docs/production/editions.md) · [Version Policy](docs/production/versioning.md) · [Unreal Engine Port Seed](docs/unreal/README.md) · [Documentation Index](docs/README.md)
 
 <br />
 
@@ -44,18 +45,21 @@ Every prototype runs directly in modern desktop and mobile browsers (WebGL 2, no
 | **`0.0.3`** | **The Witness Roads** *(3D Hex RPG & 5e Tactics)* | [**Play `0.0.3`**](https://0xaell.github.io/Tervain/v0.0.3/) | [`v0.0.3/`](v0.0.3/README.md) | C#/.NET WebAssembly simulation + Three.js 3D world: BitCraft-derived hex traversal, `LivingVale` daily jobs & market queues, strict SRD 5.1 turn-based hex combat (`1 point/hex`), scouting & villager cover, witness justice, regional standing, handheld torch (`T`), Bayer camera cutaway, and chamber-folk music. |
 | **`0.0.3`** | **Rillbank Commons** *(Settlement Sandbox)* | [**Play Rillbank**](https://0xaell.github.io/Tervain/v0.0.3/solo.html) | [`v0.0.3/README.md`](v0.0.3/README.md#rillbank-commons) | Single-player hex homesteading (`v0.0.3/solo.html`): funded building strokes, queued workshop batches, finite-stock trading, soil grading, and reed-punt waterway fishing. |
 | **`0.0.4`** | **The Wandering Isle** *(Tidal Bell Voyage)* | [**Play `0.0.4`**](https://0xaell.github.io/Tervain/v0.0.4/) | [`v0.0.4/`](v0.0.4/README.md) | Standalone Three.js sea-turtle village adventure: ring tidal chimes to expose reefs, gather four crew voices, build on Mallow's shell, and sail to the Sunken Spire. |
+| **`0.0.5`** | **The Sundered Accord** *(Six-Realm Charter Voyage)* | [**Play `0.0.5`**](https://0xaell.github.io/Tervain/v0.0.5/) | [`v0.0.5/`](v0.0.5/README.md) | One 32 × 24 km world of six original realms and a neutral isle, joined by timetabled packet ships and sky-barges. 25 settlements, an engraved world chart with realm hover, town panels and a test teleport, and a chronicle across every shore with trainers, learning points, skills, crafting and faction standing. World, rules and story are JSON and plain JavaScript for the Unreal port to read. |
 
 *(Historical `/v0.1/`, `/v0.2/`, `/v0.3/`, `/v0.3/solo.html`, and `/v0.4/` links redirect automatically to their `0.0.x` addresses and preserve existing browser saves.)*
 
 ---
 
-## Visual Showcase (`0.0.3` & `0.0.4`)
+## Visual Showcase (`0.0.3`–`0.0.5`)
 
 | Westbank Morning Market (`0.0.3`) | Resident Dialogue & Standing (`0.0.3`) |
 | :---: | :---: |
 | ![Westbank morning market](docs/media/screenshots/westbank-morning.jpg) | ![Resident conversation in Bellwether Vale](docs/media/screenshots/westbank-dialogue.jpg) |
 | **Lantern-Lit Night (`0.0.3`)** | **The Wandering Isle (`0.0.4`)** |
 | ![Night lanterns across Bellwether Vale](docs/media/screenshots/westbank-night-lanterns.jpg) | ![Tervain 0.0.4 The Wandering Isle](v0.0.4/wandering-isle.jpg) |
+| **Halcyra, Sunmere (`0.0.5`)** | **The World Chart (`0.0.5`)** |
+| ![Tervain 0.0.5 The Sundered Accord, Halcyra's palace square](v0.0.5/sundered-accord.jpg) | ![The engraved world chart of the six realms](v0.0.5/sundered-accord-chart.jpg) |
 
 ---
 
@@ -103,6 +107,11 @@ npm run test:0.0.3
 npm --prefix v0.0.4 ci
 npm run dev:0.0.4
 npm run test:0.0.4
+
+# 0.0.5 · The Sundered Accord (Six Realms by Ship and Sky-Barge)
+npm --prefix v0.0.5 ci
+npm run dev:0.0.5
+npm run test:0.0.5
 ```
 
 ---
@@ -115,6 +124,7 @@ npm run test:0.0.4
 | [`v0.0.2/`](v0.0.2/README.md) | **`0.0.2` · The Grey Strand** — Fixed-step 60 Hz Hollowmere action combat built over shared Bellwether Vale terrain and water. |
 | [`v0.0.3/`](v0.0.3/README.md) | **`0.0.3` · The Witness Roads & Rillbank Commons** — C#/.NET WebAssembly hex simulation (`v0.0.3/client/`), Three.js 3D client, and Playwright playthrough suites (`v0.0.3/tests/`). |
 | [`v0.0.4/`](v0.0.4/README.md) | **`0.0.4` · The Wandering Isle** — Standalone Three.js sea-turtle village and tidal-bell voyage prototype. |
+| [`v0.0.5/`](v0.0.5/README.md) | **`0.0.5` · The Sundered Accord** — Six original realms by packet ship and sky-barge, the engraved world chart, and the chronicle; data and rules in `src/data` and `src/sim`, tested in Node. |
 | [`src/core/`](src/core/README.md) | Engine-agnostic TypeScript rules, world layout, and content tables (zero renderer/browser dependencies). |
 | [`data/`](data/README.md) | Exported JSON schemas, Landscape rasters, and Unreal-ready DataTables verified in CI. |
 | [`data/assets/`](data/assets/README.md) | Asset manifest tracking every model, texture, and audio file with source and license provenance. |

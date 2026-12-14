@@ -2,7 +2,7 @@ name: Check and publish the prototype
 
 on:
   push:
-    branches: [main, 'v0.0.2/**', 'v0.0.3/**', 'v0.0.4/**']
+    branches: [main, 'v0.0.2/**', 'v0.0.3/**', 'v0.0.4/**', 'v0.0.5/**']
   pull_request:
   workflow_dispatch:
 
@@ -190,6 +190,49 @@ jobs:
           path: v0.0.4/dist/
           if-no-files-found: error
 
+  accord:
+    name: Tervain 0.0.5 Sundered Accord quay, chart and sky-barge passage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: v0.0.5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: v0.0.5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: v0.0.5/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+      - name: Play the quay, the chart and a sky-barge passage at the Pages path
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: |
+          stage=$(mktemp -d)
+          mkdir -p "$stage/Tervain"
+          ln -s "$PWD/dist" "$stage/Tervain/v0.0.5"
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory "$stage" >"$stage/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.5/ >/dev/null; then break; fi
+            sleep 1
+          done
+          npm run play -- http://127.0.0.1:4173/Tervain/v0.0.5/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tervain-0.0.5-web
+          path: v0.0.5/dist/
+          if-no-files-found: error
+
   # Every job has a time limit several times its usual length (most take one to four minutes). On 16 November 2026 a
   # checkout hung for 23 minutes until a later push cancelled the run; without a limit a hung job holds its run for six
   # hours. tests/tooling/jobTimeouts.test.ts holds every job in every workflow to having one.
@@ -198,7 +241,7 @@ jobs:
   # through a pull request whose tests ran here first; the tests still run on main below, alongside the publish.
   build:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
-    needs: [foundation, crossing, island]
+    needs: [foundation, crossing, island, accord]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -227,6 +270,11 @@ jobs:
         with:
           name: tervain-0.0.4-web
           path: dist/v0.0.4/
+      - name: Include Tervain 0.0.5 Sundered Accord at its own address
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tervain-0.0.5-web
+          path: dist/v0.0.5/
       - name: Stage 0.0.1 alias and legacy path redirects
         run: node tools/stage-edition-redirects.mjs dist
       - name: Upload site
