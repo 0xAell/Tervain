@@ -1,32 +1,47 @@
-# Version policy
+# Tervain version policy
 
-By owner decision (December 2026), **every build and playable prototype in this repository stays strictly on the chronological `0.0.x` pre-alpha line (`0.0.<N>`)** until Tervain reaches its definitive soul and verified vertical slice, at which point **`0.1.0`** will mark the first unified foundation milestone.
+[Search the archive](https://0xaell.github.io/Tervain/history/) · [Mainline revisions](version-ledger.md) · [Release map](release-map.md) · [Playable editions](editions.md)
 
-## Canonical `0.0.<N>` build numbering (`0.0.1` → `0.0.1192+`)
+Tervain uses **0.0.x** for pre-alpha development. We reserve **0.1.0** for a unified, playtested vertical slice.
 
-Across **2,251+ git commits** and **1,013+ pull requests**, Tervain has produced **1,192+ mainline pre-alpha builds**. Rather than collapsing that history into five colliding slot numbers (`0.0.1`–`0.0.5`) or leaving premature `0.1.x`–`0.7.x` version jumps unmapped, every mainline integration on `main` carries its deterministic, non-colliding pre-alpha build version **`0.0.<N>`**, where `N = git rev-list --first-parent --count <commit>` from repository foundation (`8a1726b5`, 29 September 2026):
+## Find a version
 
-- **Full chronological index (`0.0.1`–`0.0.1192`):** [Complete Pre-Alpha `0.0.x` Version & Experimentation Ledger](version-ledger.md) (machine-readable [`version-ledger.json`](version-ledger.json)).
-- **Active playable editions** ([Pre-Alpha `0.0.x` Prototype Catalog](editions.md)), each stamped with the exact `0.0.<N>` mainline build at which its gameplay lineage culminated:
-  - **`0.0.1146`** (Root [`package.json`](../../package.json)) — **Bellwether Vale** isometric riverlands prototype (`src/isometric/`) & engine-agnostic [`src/core/`](../../src/core/README.md) Unreal Engine 5.9 port seed host (culminating at PR #950 *The Bell Road*, `d74e2fc9`).
-  - **`0.0.1150`** ([`v0.0.1150/package.json`](../../v0.0.1150/package.json)) — **The Grey Strand** ([`v0.0.1150/README.md`](../../v0.0.1150/README.md)), combining shared Bellwether Vale terrain and living water with Hollowmere fixed-step 60 Hz action combat (`67539228`, PR #951).
-  - **`0.0.1188`** ([`v0.0.1190/solo.html`](../../v0.0.1190/solo.html)) — **Rillbank Commons** ([`v0.0.1190/README.md#rillbank-commons`](../../v0.0.1190/README.md#rillbank-commons)), single-player C# WebAssembly hex homesteading, workshop queues, market orders, soil grading, caravan wagon, and reed-punt fishing (`1b8bfe86`, PR #1004; alias `/v0.0.1188/`).
-  - **`0.0.1189`** ([`v0.0.1189/package.json`](../../v0.0.1189/package.json)) — **The Wandering Isle** ([`v0.0.1189/README.md`](../../v0.0.1189/README.md)), a standalone sea-turtle village and Sun/Moon/Star tidal-bell voyage (`9ab56d6d`, PR #1007).
-  - **`0.0.1190`** ([`v0.0.1190/package.json`](../../v0.0.1190/package.json)) — **The Witness Roads** ([`v0.0.1190/README.md`](../../v0.0.1190/README.md)), running C# WebAssembly BitCraft hex simulation, strict fifth-edition tactical combat (`1 pt/hex`), `LivingVale` town routines, Six-Realms World Atlas, and 2026 shader/cutaway craft (`4914526c`, PR #1010).
-  - **`0.0.1191`** ([`v0.0.1191/package.json`](../../v0.0.1191/package.json)) — **The Sundered Accord** ([`v0.0.1191/README.md`](../../v0.0.1191/README.md)), a continuous 32 × 24 km Six-Realm + Moot Isle charter voyage joined by 9 timetabled packet-ship and sky-barge lanes (`60c770ef`, PR #1012).
+| If you have… | Look it up |
+| --- | --- |
+| A build number | Search [0.0.17](https://0xaell.github.io/Tervain/history/?q=0.0.17) for the seventeenth revision on main. |
+| A download or old tag | Include the **v**. [v0.0.5](https://0xaell.github.io/Tervain/history/?q=v0.0.5) shipped at `0.0.17`. [v0.0.5-npc](https://0xaell.github.io/Tervain/history/?q=v0.0.5-npc) shipped at `0.0.18`. The old filenames and links still work. |
+| A branch, PR or commit | Search by branch name, `#1014` or a Git hash. Branches identify their tip at the time of the snapshot. |
+| A playable game | Use [Playable](https://0xaell.github.io/Tervain/history/?view=playable). Each of the six editions keeps its own number, launch address and save format. |
 
-## Historical release records (reconciled archival filenames)
+## How we number revisions
 
-Before the canonical `0.0.<N>` chronological ledger was established, dated point-in-time records were filed under early 3D tags (`0.0.4`–`0.0.48`) and archival isometric patch numbers (`0.1.4`–`0.1.27`). Each archival record retains its historical filename for tag and link continuity and carries a header callout identifying its canonical `0.0.<N>` build number in [`version-ledger.md`](version-ledger.md):
+**Mainline.** Start with the foundation commit and follow the first parent of each merge. On a complete clone, `git rev-list --first-parent --count <mainline-sha>` gives N in `0.0.N`. The merge occupies one position. Commit dates are for display only. This keeps the numbering stable when work lands out of order. Maintenance, research and documentation also occupy positions. Only editions with a Play link are hosted games.
 
-- Early 3D exploration records (`0.0.12`–`0.0.961`): [`0.0.4`](releases/0.0.4.md) (`0.0.12`), [`0.0.5`](releases/0.0.5.md) (`0.0.13`), [`0.0.7`](releases/0.0.7.md) (`0.0.19`)–[`0.0.18`](releases/0.0.18.md) (`0.0.858`), and [`0.0.48`](releases/0.0.48.md) (`0.0.961`).
-- Isometric Bellwether Vale patch records (`0.0.1114`–`0.0.1146`, consolidated into active `0.0.1146`): [`0.1.4`](releases/0.1.4.md) (`0.0.1114`), [`0.1.5`](releases/0.1.5.md) (`0.0.1115`), [`0.1.6`](releases/0.1.6.md) (`0.0.1116`), [`0.1.7`](releases/0.1.7.md) (`0.0.1119`), [`0.1.8`](releases/0.1.8.md) (`0.0.1121`), [`0.1.9`](releases/0.1.9.md) (`0.0.1122`), [`0.1.10`](releases/0.1.10.md) (`0.0.1126`), [`0.1.11`](releases/0.1.11.md) (`0.0.1127`), [`0.1.12`](releases/0.1.12.md) (`0.0.1128`), [`0.1.13`](releases/0.1.13.md) (`0.0.1131`), [`0.1.14`](releases/0.1.14.md) (`0.0.1132`), [`0.1.15`](releases/0.1.15.md) (`0.0.1133`), [`0.1.16`](releases/0.1.16.md) (`0.0.1134`), [`0.1.17`](releases/0.1.17.md) (`0.0.1135`), [`0.1.18`](releases/0.1.18.md) (`0.0.1136`), [`0.1.19`](releases/0.1.19.md) (`0.0.1137`), [`0.1.20`](releases/0.1.20.md) (`0.0.1139`), [`0.1.21`](releases/0.1.21.md) (`0.0.1140`), [`0.1.22`](releases/0.1.22.md) (`0.0.1141`), [`0.1.23`](releases/0.1.23.md) (`0.0.1142`), [`0.1.24`](releases/0.1.24.md) (`0.0.1143`), [`0.1.25`](releases/0.1.25.md) (`0.0.1144`), [`0.1.26`](releases/0.1.26.md) (`0.0.1145`), and [`0.1.27`](releases/0.1.27.md) (`0.0.1146`).
+**Parallel work.** A side revision keeps the newest mainline ancestor it contains and adds the first 12 characters of its own SHA as build metadata. For example, source labeled `0.0.11` on [this branch](https://github.com/0xAell/Tervain/commit/6a54f5c97cee178aa85bc2bf1d662528cefef994) has the ID `0.0.35+exp.6a54f5c97cee`. It reached main in `0.0.39`. Independent histories, including imported source and published-site branches, use `0.0.0+exp.<hash>` until a mainline ancestor exists. Use the entire ID or full SHA for lookup. SemVer ignores build metadata when comparing precedence.
 
-## Builds and releases
+**Releases.** The tag target identifies the published source. The first package change, the release record and the tag can be three separate commits. [The browser and Unreal milestone](releases/0.0.48.md) illustrates all three. Public release titles and the [release map](release-map.md) show canonical labels. Keep old tags, save keys, historical prose and filenames intact.
 
-Each edition's `package.json` supplies the canonical `0.0.<N>` version shown on its title screen, in C# WebAssembly bridge exports, in debug and benchmark reports, and in `version.json` build stamps (`tests/tooling/editionOrganization.test.ts` and `vite.config.ts` enforce that every package stays strictly on `0.0.x` with zero duplicate version numbers prior to owner sign-off on `0.1.0`). Save compatibility is controlled separately by stable internal storage keys and `SAVE_FORMAT_VERSION`, keeping existing browser saves intact across all editions.
+## Maintain the index
 
-The browser prototypes are the current playable targets. Pull requests follow the [play gate](../engineering/play-gate.md) and CI playthrough suites. After deployment, verify the version and source revision on the [hosted build](https://0xaell.github.io/Tervain/).
+The December 14 snapshot covers 4,388 commits reachable from 939 public branch tips. Of 3,195 side revisions, 1,060 are in main’s ancestry and 2,135 are branch-only. Squash merges may incorporate a change without making its original commit an ancestor. The snapshot excludes unreachable objects, local changes, private backups and unpublished drafts.
+
+[Mainline JSON](version-ledger.json) stores the active edition anchors, original package changes and historical tags. [Experiment JSON](experiment-ledger.json) stores parallel revisions. Pages adds subsequent mainline commits and their merge parents during deployment. To refresh the checked-in snapshot and the names of branch tips, run these commands from a clean, full clone with the official repository as origin.
+
+```sh
+git fetch origin --tags '+refs/heads/*:refs/remotes/origin/*'
+git ls-remote --heads origin > .git/tervain-heads
+node tools/version-history.mjs --update .git/tervain-heads
+node tools/version-history.mjs --check
+git diff --stat
+```
+
+Review changes to old branch tips and preserve the previous snapshot in Git. The generator rejects renumbered mainline commits and duplicate labels. Build the static viewer locally with `node tools/version-history.mjs --stage dist`. Pass `HEAD` as the last argument for a deployment from a complete mainline checkout. The viewer loads its own data only when opened.
+
+## Publish a milestone
+
+After the target commit passes the Pages workflow on main, add `docs/production/milestones/0.0.N.md` with a short level-one heading and the release notes. The [release workflow](../../.github/workflows/release.yml) derives N from the target commit, verifies the successful run and rejects conflicting tags. It can also run manually for an explicit mainline SHA. The root package identifies Bellwether Vale and stays independent of new milestones.
+
+Use `/Tervain/v0.0.N/version.json` to check the edition, route and deployed revision. Rillbank Commons and The Witness Roads share a package and have separate entry points. The root stamp remains compatible with existing clients.
 
 ## Gate criteria for moving to `0.1.0`
 

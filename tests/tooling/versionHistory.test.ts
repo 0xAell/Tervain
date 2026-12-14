@@ -1,0 +1,63 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { chronology, validate } from '../../tools/version-history.mjs';
+
+const read = (name: string) => JSON.parse(readFileSync(join('docs/production', name), 'utf8'));
+const ledger = read('version-ledger.json');
+const experiments = read('experiment-ledger.json');
+
+describe('mainline and parallel revision identities', () => {
+  it('keeps the fork point separate from when the work reached main', () => {
+    const graph = chronology([
+      { sha: 'a', parents: [] },
+      { sha: 'branch', parents: ['a'] },
+      { sha: 'b', parents: ['a'] },
+      { sha: 'vendor', parents: [] },
+      { sha: 'unmerged', parents: ['b', 'vendor'] },
+      { sha: 'merge', parents: ['b', 'branch'] },
+      { sha: 'later', parents: ['merge', 'branch'] },
+    ], ['a', 'b', 'merge', 'later']);
+    expect(graph.base.get('branch')).toBe(1);
+    expect(graph.integrated.get('branch')).toBe(3);
+    expect(graph.base.get('unmerged')).toBe(2);
+    expect(graph.integrated.has('unmerged')).toBe(false);
+    expect(graph.base.get('vendor')).toBe(0);
+    expect(graph.numbers.has('branch')).toBe(false);
+  });
+
+  it('checks every identity and rejects a rewritten historical row', () => {
+    validate(ledger, experiments);
+    const edited = structuredClone(ledger);
+    edited.builds[11].commit = '12345678';
+    expect(() => validate(edited, experiments)).toThrow(/position/);
+    expect(() => validate(ledger, [experiments[0], ...experiments])).toThrow(/repeated/);
+  });
+
+  it('indexes the release tag, package change and documentation separately', () => {
+    const row = (n: number) => ledger.builds[n - 1];
+    expect(row(961).archivalLabels).toContain('0.0.48');
+    expect(row(1033).tags).toEqual(['v0.0.48']);
+    expect(row(1033).releaseRecord).toBe('0.0.48.md');
+    expect(row(1034).recordsIntroduced).toContain('0.0.48.md');
+    expect(row(17).tags).toEqual(['v0.0.5']);
+    expect(row(18).tags).toEqual(['v0.0.5-npc']);
+    expect(row(18).releaseRecord).toBe('0.0.5-people.md');
+    expect(experiments.find((e: {sha: string}) => e.sha.startsWith('6a54f5c9'))).toMatchObject({
+      version: '0.0.35+exp.6a54f5c97cee', integrated: '0.0.39', labels: ['0.0.11'],
+    });
+  });
+
+  it('links every published release to its original source and a consistent heading', () => {
+    const map = readFileSync('docs/production/release-map.md', 'utf8');
+    for (const row of ledger.builds) {
+      for (const tag of row.tags) {
+        const doc = readFileSync(join('docs/production/releases', row.releaseRecord), 'utf8');
+        expect(doc.split('\n')[0]).toContain('Tervain ' + row.version + ' ');
+        expect(doc).toContain('/commit/' + row.sha);
+        expect(map.split('\n').some(line => line.includes('/commit/' + row.sha) &&
+          line.includes('/releases/tag/' + tag + ')'))).toBe(true);
+      }
+    }
+  });
+});

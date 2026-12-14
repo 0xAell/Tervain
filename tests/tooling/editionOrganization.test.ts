@@ -50,7 +50,7 @@ describe('pre-0.1 0.0.x chronological prototype edition organization', () => {
     }
   });
 
-  it('verifies the 1,192-build canonical 0.0.x version ledger has strictly monotonic non-colliding labels', () => {
+  it('verifies the canonical 0.0.x version ledger has strictly monotonic non-colliding labels', () => {
     const ledger = json<{
       totalMainlineBuilds: number;
       activeEditions: { version: string }[];

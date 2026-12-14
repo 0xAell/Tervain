@@ -1,1437 +1,1284 @@
-# Complete Pre-Alpha `0.0.x` Version & Experimentation Ledger (`0.0.1`–`0.0.1192`)
+# Tervain revision history
 
-> **Tervain Portfolio Hub** · [Main Repository (`README.md`)](../../README.md) · [Playable `0.0.x` Prototype Catalog](editions.md) · [Version Policy](versioning.md) · [Architecture & AI R&D Case Study](case-study.md) · [Machine-Readable JSON Ledger](version-ledger.json)
+[Search all revisions](https://0xaell.github.io/Tervain/history/) · [Play the six editions](editions.md) · [Release map](release-map.md) · [Numbering rules](versioning.md)
 
-Tervain has undergone **1,192+ mainline pre-alpha iterations** across **2,251+ git commits**, **1,013+ pull requests**, and **940 experimental branches**—spanning 3D WebGL canopy-physics worlds, isometric WebGL2 riverlands, 60 Hz Hollowmere action combat, C# / .NET WebAssembly BitCraft hex simulation, fifth-edition tactical RPG encounters, maritime sea-turtle bathymetry, and a 32 × 24 km Six-Realm charter voyage.
+Snapshot through [e7f132b6](https://github.com/0xAell/Tervain/commit/e7f132b6062eb6b22d84aa0021a1c21ad58d94bc). 1193 mainline revisions and 3195 parallel revisions cover 939 branch heads. The combined history has 3764 distinct Git trees. The live index includes later mainline changes.
 
-Earlier development phases experimented with overlapping version tags (`0.0.1`–`0.0.49`, rounds `a70`–`a170`, `0.1.0`–`0.1.27`, `0.2.1`, `0.3.1`–`0.3.31`, temporary `0.4`–`0.7` jumps, and an initial December 2026 five-slot `0.0.1`–`0.0.5` collapse). To eliminate every collision while keeping the entire project strictly on the **`0.0.x` pre-alpha line** (reserving **`0.1.0`** for the unified vertical slice), **every mainline build in repository history is assigned its deterministic chronological version `0.0.<N>`**, where `N = git rev-list --first-parent --count <commit>` on `main`.
+A release tag identifies the exact published commit. A package label marks where a source manifest changed. The same label can occur several times. See the [mainline JSON](version-ledger.json) and [experiment JSON](experiment-ledger.json) for full hashes and branch names.
 
----
+<details open><summary>0.0.1101 – 0.0.1193</summary>
 
-## 1. Repository Experimentation Telemetry
-
-| Metric | Verified Count | Scope & Provenance |
-| :--- | :---: | :--- |
-| **Canonical `0.0.x` Mainline Builds** | **`0.0.1` – `0.0.1192`** (`1,192` builds) | Every first-parent integration on `main` from foundation (`8a1726b5`, 29 Sep 2026) through `1e03a6c6` (14 Dec 2026), plus current integration `0.0.1193`. |
-| **Total Git Graph Commits** | **`2,251+`** | Full commit DAG across merged feature, visual-audit, asset-generation, and simulation branches. |
-| **Numbered Pull Requests** | **`1,013+`** | Multi-model agentic engineering, shader, C# WASM, narrative, 3D kit, audio, and CI verification PRs. |
-| **Reconciled Historical Version Stamps** | **`117`** | Every historical `package.json` version bump and git tag mapped 1-to-1 onto its non-colliding `0.0.<N>` build below. |
-| **Active Playable Browser Worlds** | **`6`** (`5` packages) | **`0.0.1146`** · **`0.0.1150`** · **`0.0.1188`** · **`0.0.1189`** · **`0.0.1190`** · **`0.0.1191`** — all live on GitHub Pages with isolated saves & zero-404 legacy redirects. |
-
----
-
-## 2. Active Playable `0.0.x` Builds (Chronological Culmination)
-
-Each playable prototype package and runtime title screen is stamped with the exact `0.0.<N>` mainline build at which its gameplay lineage culminated:
-
-| Canonical Version | Edition & Focus | Culminating Mainline Commit | Directory & Entry | Live Route | Former / Archival Labels Reconciled |
-| :---: | :--- | :---: | :--- | :--- | :--- |
-| **`0.0.1146`** | **Bellwether Vale** *(Isometric Riverlands & Port Seed)* | `d74e2fc9` (`PR #950`) | Root (`/`, [`src/isometric/`](../../src/isometric/)) | [`/Tervain/`](https://0xaell.github.io/Tervain/) · `/v0.0.1146/` | `0.1.4`–`0.1.27` (*Footwork* `0.0.1145`, *The Bell Road* `0.0.1146`), Dec 13 `0.0.1` |
-| **`0.0.1150`** | **The Grey Strand** *(60 Hz Action Causeway)* | `67539228` (`PR #951`) | [`v0.0.1150/`](../../v0.0.1150/README.md) | [`/Tervain/v0.0.1150/`](https://0xaell.github.io/Tervain/v0.0.1150/) | `0.2.1` (`v0.2/`), Dec 13 `0.0.2` (`v0.0.2/`) |
-| **`0.0.1188`** | **Rillbank Commons** *(Hex Homesteading & Waterway Sandbox)* | `1b8bfe86` (`PR #1004`) | [`v0.0.1190/solo.html`](../../v0.0.1190/README.md#rillbank-commons) | [`/Tervain/v0.0.1190/solo.html`](https://0xaell.github.io/Tervain/v0.0.1190/solo.html) · `/v0.0.1188/` | `0.3.x` Rillbank (`PRs #1002–#1004`), Dec 13 `0.0.3` (`solo.html`) |
-| **`0.0.1189`** | **The Wandering Isle** *(Sea-Turtle Tidal Bell Voyage)* | `9ab56d6d` (`PR #1007`) | [`v0.0.1189/`](../../v0.0.1189/README.md) | [`/Tervain/v0.0.1189/`](https://0xaell.github.io/Tervain/v0.0.1189/) | `0.4.0` (`v0.4/`), Dec 13 `0.0.4` (`v0.0.4/`) |
-| **`0.0.1190`** | **The Witness Roads** *(3D Hex RPG, Strict 5e Tactics & Six-Realms Atlas)* | `4914526c` (`PR #1010`) | [`v0.0.1190/`](../../v0.0.1190/README.md) (`index.html`) | [`/Tervain/v0.0.1190/`](https://0xaell.github.io/Tervain/v0.0.1190/) | `0.3.1`–`0.3.31` (`v0.3/`), rolled-back `0.4.0`–`0.7.2`, Dec 13 `0.0.3` (`v0.0.3/`) |
-| **`0.0.1191`** | **The Sundered Accord** *(32 × 24 km Six-Realm Charter Voyage)* | `60c770ef` (`PR #1012`) | [`v0.0.1191/`](../../v0.0.1191/README.md) | [`/Tervain/v0.0.1191/`](https://0xaell.github.io/Tervain/v0.0.1191/) | Dec 14 `0.0.5` (`v0.0.5/`) |
-
----
-
-## 3. Chronological Era Breakdown (`0.0.1` – `0.0.1192`)
-
-| Era | Canonical `0.0.x` Range | Build Count | Dates | Major Systems, Models & Architectural Experiments |
-| :--- | :---: | :---: | :---: | :--- |
-| **I · Foundation & Early 3D Bellwether Coast** | `0.0.1` – `0.0.45` | **45** | 2026-09-29 → 2026-10-06 | Initial 3D Bellwether Vale coast, Lantern Point lighthouse, Temple Forest vigils, music-synchronized grove wisps, rigged Meshy cast, bow hunting, unified buoyancy water, and GPU blade grass (archival `0.0.1`–`0.0.13`). |
-| **II · Multi-Agent Canopy, Physics & Reference-Engine Sweeps** | `0.0.46` – `0.0.836` | **791** | 2026-10-06 → 2026-10-12 | 791 mainline builds spanning rounds `a70`–`a125` (GPU draw-call cuts, interior furniture solvers, road banks, volumetric crowns, stride fitting) alongside isolated binary/CRT execution research. |
-| **III · Generated Flora, Canopy Audits & Unreal 5.9 Port Seed** | `0.0.837` – `0.0.1082` | **246** | 2026-10-12 → 2026-11-18 | 246 mainline builds spanning procedural hero oaks/birches/pines/orchards (`a127`–`a170`, archival `0.0.14`–`0.0.49`), detached-canopy audits, lossless meshopt compression, and the engine-agnostic `src/core/` + Unreal Engine 5.9 C++ port seed (`0.0.962`). |
-| **IV · Alderweir & Rillford 3D Valley Optimization** | `0.0.1083` – `0.0.1110` | **28** | 2026-11-18 → 2026-11-19 | 28 mainline 3D valley builds introducing Alderweir, Rillford motion reworks, `BatchedMesh` doors/cargo/scatter/settlement shells, worker-threaded water/wood texels, and zero-stall shader compilation (archival `0.1.0`–`0.1.3`). |
-| **V · Isometric Bellwether Riverlands, Households & The Bell Road** | `0.0.1111` – `0.0.1149` | **39** | 2026-11-25 → 2026-12-05 | 39 mainline builds establishing the isometric WebGL2 pixel-art Bellwether Vale riverlands (`0.0.1111`), multi-floor walkable stairwells, Rapier 3D loose cargo, 12 voiced scheduled residents, directional archery, *Footwork* (`0.0.1145`), and *The Bell Road* (`0.0.1146`, archival `0.1.4`–`0.1.27`). |
-| **VI · The Grey Strand — 60 Hz Hollowmere Action Causeway** | `0.0.1150` | **1** | 2026-12-05 | Integration of Hollowmere fixed-step 60 Hz melee/parry & frost action kits, relics, and checkpoints directly onto shared Bellwether Vale terrain and water (`0.0.1150`, archival `0.2.1`). |
-| **VII · The Witness Roads 3D Hex RPG & Rillbank Commons Homesteading** | `0.0.1151` – `0.0.1188` | **38** | 2026-12-05 → 2026-12-07 | 38 mainline builds of the C# / .NET WebAssembly + BitCraft hex fork + Three.js RPG: river wading, strict SRD 5.1 hex combat (`1 pt/hex`), Insight enemy scouting, Persuasion villager cover, witness justice, 158 ElevenLabs lines, and *Rillbank Commons* (`0.0.1186`–`0.0.1188`) homesteading, caravan & reed-punt fishing. |
-| **VIII · Maritime & Continental Synthesis — Wandering Isle, Six-Realms Atlas & Sundered Accord** | `0.0.1189` – `0.0.1192` | **4** | 2026-12-12 → 2026-12-14 | Multi-shore synthesis: *The Wandering Isle* sea-turtle tidal voyage (`0.0.1189`), Six-Realms World Atlas & 2026 shader/cutaway/torch pass in *The Witness Roads* (`0.0.1190`), *The Sundered Accord* 32 × 24 km Six-Realm charter voyage (`0.0.1191`), and portfolio showcase (`0.0.1192`). |
-
----
-
-## 4. Historical Version & Tag Reconciliation Crosswalk
-
-Every commit that previously bumped a `package.json` version or received a git tag is reconciled below to its unique canonical `0.0.<N>` build number:
-
-| Canonical `0.0.x` | Commit | Date | PR | Former / Archival Label(s) | Release Note | Summary |
-| :---: | :---: | :---: | :---: | :--- | :---: | :--- |
-| **`0.0.2`** | `edffb5df` | 2026-09-29 | — | `0.1.0` | — | Add a playable Bellwether Vale prototype |
-| **`0.0.3`** | `4bcc1804` | 2026-09-29 | — | `0.0.1` | — | Set version 0.0.1; add shared-asset loader, scene module contracts and a headless screenshot tool |
-| **`0.0.7`** | `130f5a7a` | 2026-09-29 | — | `0.0.2` | — | Rebuild the presentation to the Gothic 3 direction (version 0.0.2) |
-| **`0.0.12`** | `43154709` | 2026-09-30 | — | `0.0.4` | [0.0.4.md](releases/0.0.4.md) | Release Tervain 0.0.4: complete building geometry and coastal revision |
-| **`0.0.13`** | `db2a356c` | 2026-09-30 | #4 | `0.0.5` | [0.0.5.md](releases/0.0.5.md) | Merge pull request #4 from ael-dev3/codex/0-0-5-templar-forest |
-| **`0.0.17`** | `30c8f618` | 2026-09-30 | — | `tag:v0.0.5` | — | Prepare the approved 0.0.5 web release and retain distribution notices |
-| **`0.0.18`** | `0dfc2292` | 2026-09-30 | #7 | `tag:v0.0.5-npc` | — | Merge pull request #7 from ael-dev3/claude/0-0-5-gothic-people |
-| **`0.0.19`** | `8562eaff` | 2026-10-01 | #9 | `0.0.7` | [0.0.7.md](releases/0.0.7.md) | Merge PR #9: publish 0.0.7 and link the hosted prototype |
-| **`0.0.20`** | `8c4110e7` | 2026-10-01 | #10 | `0.0.8` | [0.0.8.md](releases/0.0.8.md) | Merge PR #10: ship combined Tervain 0.0.8 |
-| **`0.0.22`** | `1b6be3f9` | 2026-10-04 | #14 | `0.0.9` | [0.0.9.md](releases/0.0.9.md) | Merge pull request #14 from ael-dev3/codex/0-0-9-source-faithful-forest |
-| **`0.0.27`** | `2b9355cc` | 2026-10-04 | #18 | `0.0.10` | [0.0.10.md](releases/0.0.10.md) | Merge pull request #18 from ael-dev3/codex/0-0-10-visuals-physics |
-| **`0.0.39`** | `d8c32707` | 2026-10-06 | #32 | `0.0.12` | [0.0.12.md](releases/0.0.12.md) | Merge pull request #32 from ael-dev3/codex/0-0-12-meshy-biomes |
-| **`0.0.41`** | `d5b84198` | 2026-10-06 | #34 | `0.0.13` | [0.0.13.md](releases/0.0.13.md) | Merge pull request #34 from ael-dev3/codex/bow-hunting-animals-2026-10-06 |
-| **`0.0.837`** | `1d3987ae` | 2026-10-12 | #315 | `0.0.14` | [0.0.14.md](releases/0.0.14.md) | Merge pull request #315 from ael-dev3/claude/v0014 |
-| **`0.0.855`** | `0b45a36a` | 2026-10-13 | #385 | `0.0.15` | [0.0.15.md](releases/0.0.15.md) | 0.0.15: shade and soft shadows, Gothic interiors, graded fields, bow clear of the shoulder; Sol #369–#383 (#385) |
-| **`0.0.856`** | `9ab40b38` | 2026-10-13 | #437 | `0.0.16` | [0.0.16.md](releases/0.0.16.md) | 0.0.16: crowns, grass, residents, camera and the Air cuts; Sol #384–#430 (#437) |
-| **`0.0.857`** | `5da27767` | 2026-10-14 | #447 | `0.0.17` | [0.0.17.md](releases/0.0.17.md) | 0.0.17: Continue at night draws the land and the hero again; Sol #442, #443 (#447) |
-| **`0.0.858`** | `421d34b9` | 2026-10-14 | #458 | `0.0.18` | [0.0.18.md](releases/0.0.18.md) | 0.0.18: clean grass in motion, crowns on their boughs, no pop-in; Sol #431–#456 (#458) |
-| **`0.0.859`** | `77c6866e` | 2026-10-17 | #610 | `0.0.19` | — | 0.0.19: hero oaks on slopes, bark seams, bow at rest, foliage and grass cost cuts; Sol #564–#624 (#610) |
-| **`0.0.860`** | `b204654c` | 2026-10-17 | #631 | `0.0.20` | — | 0.0.20: the hero pine replaces the solitary pine; the play gate stops counting scripted moves as jumps (#631) |
-| **`0.0.861`** | `570a8591` | 2026-10-17 | #632 | `0.0.21` | — | 0.0.21: the nocked arrow reads from the shoulder camera (#632) |
-| **`0.0.863`** | `7884c88c` | 2026-10-17 | #640 | `0.0.22` | — | 0.0.22: keep the hero pine's lateral needle pads within 0.5 m of their limb (#640) |
-| **`0.0.870`** | `63252c4d` | 2026-10-18 | #647 | `0.0.23` | — | 0.0.23: release record; today's merges (#637, #638, #630, #633, #636) (#647) |
-| **`0.0.884`** | `77d489b0` | 2026-10-18 | #660 | `0.0.24` | — | 0.0.24: record and version (#657, #658, #659 performance merges) (#660) |
-| **`0.0.887`** | `bd304388` | 2026-10-18 | #663 | `0.0.25` | — | 0.0.25: move detached oak clumps onto their nearest wood (no card removed) (#663) |
-| **`0.0.888`** | `03d82c32` | 2026-10-18 | #665 | `0.0.26` | — | 0.0.26: one shared detached-clump rule for the generator and the canopy audit (#665) |
-| **`0.0.889`** | `885436d7` | 2026-10-18 | #667 | `0.0.27` | — | 0.0.27: radius-gated oak clump snap (owner-approved triangle exception +5,000) (#667) |
-| **`0.0.892`** | `98799da7` | 2026-10-18 | #669 | `0.0.28` | — | 0.0.28: cull orchard cards beyond the audit reach (no card moves) (#669) |
-| **`0.0.895`** | `4b4982bf` | 2026-10-18 | #674 | `0.0.29` | — | 0.0.29: orchard culling matches the audit's world reach (#674) |
-| **`0.0.905`** | `4dd0daea` | 2026-10-19 | #688 | `0.0.30` | — | 0.0.30: tree seating, bark cutouts and canopy audit witnesses (#684, #685, #686, #687) (#688) |
-| **`0.0.907`** | `07570ab0` | 2026-10-19 | #689 | `0.0.31` | — | 0.0.31: restore the Tree32 support pass (#689) (#691) |
-| **`0.0.908`** | `2def3b0e` | 2026-10-19 | #692 | `0.0.32` | — | 0.0.32: soft luminance cap on warm grass tips (pinned per-pixel check) (#692) |
-| **`0.0.909`** | `b3177346` | 2026-10-19 | #693 | `0.0.33` | — | 0.0.33: revert the 0.0.32 grass tip cap (effect unverified; live-vs-live noise) (#693) |
-| **`0.0.913`** | `d2c83271` | 2026-10-20 | #728 | `0.0.34` | — | 0.0.34: thin-needle audit evidence, birch twig roots, opaque bark cutouts (#694, #690, #686) (#728) |
-| **`0.0.914`** | `15de8cc1` | 2026-10-20 | #732 | `0.0.35` | — | 0.0.35: grass tip cap in scene light (the 0.0.32 cap never acted) (#732) |
-| **`0.0.924`** | `41a75420` | 2026-10-20 | #735 | `0.0.36` | — | 0.0.36: oak crowns hold to their wood (hero oaks 443 to 0 detached clumps) (#735) |
-| **`0.0.926`** | `a42f11f6` | 2026-10-20 | #739 | `0.0.37` | — | 0.0.37: birch, fir and palm foliage holds to its wood (canopy gate passes with no baseline) (#739) |
-| **`0.0.929`** | `cacffa06` | 2026-10-21 | #743 | `0.0.38` | — | 0.0.38: pop-in measured on live; furniture fades behind the windows (#743) |
-| **`0.0.939`** | `3596f1e8` | 2026-10-21 | #752 | `0.0.39` | — | 0.0.39: hero oaks with real limbs and lobed crowns (#752) |
-| **`0.0.940`** | `b2635c4c` | 2026-10-21 | #758 | `0.0.40` | — | 0.0.40: generated birches (#758) |
-| **`0.0.941`** | `4749be77` | 2026-10-21 | #760 | `0.0.41` | — | 0.0.41: the floor under near grass takes the light the blades take (#760) |
-| **`0.0.942`** | `c00be101` | 2026-10-21 | #761 | `0.0.42` | — | 0.0.42: real bark on the supplied broadleaves that had none (#761) |
-| **`0.0.943`** | `9e1772a0` | 2026-10-21 | #763 | `0.0.43` | — | 0.0.43: generated bushes (#763) |
-| **`0.0.949`** | `fcfd7996` | 2026-10-21 | #764 | `0.0.44` | — | 0.0.44: generated orchard trees (#764) |
-| **`0.0.950`** | `0a9c0383` | 2026-10-21 | #766 | `0.0.45` | — | 0.0.45: the generated sentinel (#766) |
-| **`0.0.955`** | `cb389782` | 2026-10-21 | #769 | `0.0.46` | — | 0.0.46: every broadleaf crown sways by its own limbs (#769) |
-| **`0.0.956`** | `9cc35897` | 2026-10-21 | #771 | `0.0.47` | — | 0.0.47: crowns held by their wood at the middle and far levels too (#771) |
-| **`0.0.961`** | `b13ce865` | 2026-10-21 | #773 | `0.0.48` | [0.0.48.md](releases/0.0.48.md) | 0.0.48: far crowns rebuilt like the nearer ones (#773) |
-| **`0.0.1033`** | `1402a69c` | 2026-11-16 | #847 | `tag:v0.0.48` | — | Core: wading's numbers are tuning the port reads (#847) |
-| **`0.0.1040`** | `62faaf1a` | 2026-11-16 | #854 | `0.0.49` | — | 0.0.49: the date palm's far trunk and a supplied oak's middle crown (#854) |
-| **`0.0.1083`** | `de22ba64` | 2026-11-18 | #897 | `0.1.0` | — | Bring Alderweir to the valley in Tervain 0.1.0 (#897) |
-| **`0.0.1084`** | `8780da3a` | 2026-11-18 | #899 | `0.1.1` | — | Rebuild the valley with original models and music for 0.1.1 (#899) |
-| **`0.0.1086`** | `0b8b2fb0` | 2026-11-18 | #900 | `0.1.2` | — | Rillford, character motion and rendering in Tervain 0.1.2 (#900) |
-| **`0.0.1091`** | `f750f132` | 2026-11-18 | #905 | `0.1.3` | — | Rework the Grey Strand and character movement in 0.1.3 (#905) |
-| **`0.0.1114`** | `3ecc809e` | 2026-11-25 | — | `0.1.4` | [0.1.4.md](releases/0.1.4.md) | Release the isometric Bellwether riverlands as 0.1.4 |
-| **`0.0.1115`** | `a4b60506` | 2026-11-25 | — | `0.1.5` | [0.1.5.md](releases/0.1.5.md) | Open the houses of Bellwether Vale in 0.1.5 |
-| **`0.0.1116`** | `21b50a2c` | 2026-11-25 | — | `0.1.6` | [0.1.6.md](releases/0.1.6.md) | Give the ranger directional archery and hands-on fieldcraft |
-| **`0.0.1118`** | `f68acce0` | 2026-11-25 | — | `tag:v0.1.6` | — | Keep the hunting guide explicit about protected companions |
-| **`0.0.1119`** | `7399a68b` | 2026-11-25 | — | `0.1.7` | [0.1.7.md](releases/0.1.7.md) | Give Bellwether Vale its speaking cast and field soundtrack |
-| **`0.0.1120`** | `051b4f97` | 2026-11-25 | — | `tag:v0.1.7` | — | Verify the size and provenance of every shipped audio file |
-| **`0.0.1121`** | `2632b70c` | 2026-11-25 | — | `0.1.8` | [0.1.8.md](releases/0.1.8.md) | Build the high banks and raised halls of Bellwether Vale |
-| **`0.0.1122`** | `2306c899` | 2026-11-25 | — | `0.1.9` | [0.1.9.md](releases/0.1.9.md) | Make loose objects physical throughout Bellwether Vale |
-| **`0.0.1125`** | `3d9ad98d` | 2026-11-25 | — | `tag:v0.1.9` | — | Load the deployment parser only for deployment probes |
-| **`0.0.1126`** | `7ef70cc1` | 2026-11-25 | — | `0.1.10` | [0.1.10.md](releases/0.1.10.md) | Keep interface prompts quiet and give indoor sounds room reflections |
-| **`0.0.1127`** | `d7e45abd` | 2026-11-25 | — | `0.1.11` | [0.1.11.md](releases/0.1.11.md) | Limit spoken narration to in-world interactions |
-| **`0.0.1128`** | `a04b6aec` | 2026-11-25 | — | `0.1.12` | [0.1.12.md](releases/0.1.12.md) | Make interface narration an opt-in spoken audio setting |
-| **`0.0.1129`** | `db81a3ba` | 2026-11-25 | — | `tag:v0.1.12` | — | Give the wagon road work, wages and a local voice |
-| **`0.0.1131`** | `51b6a5c4` | 2026-11-25 | — | `0.1.13` | [0.1.13.md](releases/0.1.13.md) | Build full-height walkable stairwells throughout the households |
-| **`0.0.1132`** | `f9ca2413` | 2026-11-25 | — | `0.1.14` | [0.1.14.md](releases/0.1.14.md) | Reserve passage lanterns for buildings and floor changes |
-| **`0.0.1133`** | `6441aa84` | 2026-11-25 | — | `0.1.15` | [0.1.15.md](releases/0.1.15.md) | Break waves against rocks and give waterways solid contacts |
-| **`0.0.1134`** | `694df280` | 2026-11-25 | — | `0.1.16` | [0.1.16.md](releases/0.1.16.md) | Fly original Hegemony standards across Bellwether Vale |
-| **`0.0.1135`** | `aa37d48f` | 2026-11-25 | — | `0.1.17` | [0.1.17.md](releases/0.1.17.md) | Keep trees clear of travel and water and survey the vale map |
-| **`0.0.1136`** | `a24b0f18` | 2026-11-25 | — | `0.1.18` | [0.1.18.md](releases/0.1.18.md) | Keep loose-object motion tied to input and impacts |
-| **`0.0.1137`** | `1cd80b53` | 2026-11-25 | — | `0.1.19` | [0.1.19.md](releases/0.1.19.md) | Animate the vale with travelling gusts and anchored cloth |
-| **`0.0.1138`** | `55b09bd5` | 2026-11-25 | — | `tag:v0.1.19` | — | Prepare terrain before it scrolls into view |
-| **`0.0.1139`** | `d3bc8f3e` | 2026-11-25 | — | `0.1.20` | [0.1.20.md](releases/0.1.20.md) | Animate the title, loading, and pause screens |
-| **`0.0.1140`** | `fd42d7fe` | 2026-11-25 | — | `0.1.21` | [0.1.21.md](releases/0.1.21.md) | Restore the Hegemony crest and thin Vale placements |
-| **`0.0.1141`** | `9a4e6208` | 2026-11-26 | — | `0.1.22` | [0.1.22.md](releases/0.1.22.md) | Bring light, footfalls and timed swordplay to the Vale |
-| **`0.0.1142`** | `c4d2118f` | 2026-11-26 | — | `0.1.23` | [0.1.23.md](releases/0.1.23.md) | Tervain 0.1.23 — Stride and impact |
-| **`0.0.1143`** | `32cc1170` | 2026-11-26 | — | `0.1.24` | [0.1.24.md](releases/0.1.24.md) | Tervain 0.1.24 — Village and woodland |
-| **`0.0.1144`** | `dadf257b` | 2026-11-26 | — | `0.1.25` | [0.1.25.md](releases/0.1.25.md) | Tervain 0.1.25 — Steel at the ford |
-| **`0.0.1145`** | `f17612ec` | 2026-11-26 | — | `0.1.26` | [0.1.26.md](releases/0.1.26.md) | Tervain 0.1.26 — Footwork |
-| **`0.0.1146`** | `d74e2fc9` | 2026-12-05 | #950 | `0.1.27` | [0.1.27.md](releases/0.1.27.md) | Merge pull request #950 from 0xAell/patch/bell-road |
-| **`0.0.1150`** | `67539228` | 2026-12-05 | #951 | `0.2.1 (v0.2)`, `0.3.1 (v0.3)` | — | Merge pull request #951 from 0xAell/v0.2/hollowmere-foundation |
-| **`0.0.1151`** | `0157bcb4` | 2026-12-05 | #957 | `0.3.2 (v0.3)` | — | Merge pull request #957 from 0xAell/v0.3/rillford-people |
-| **`0.0.1154`** | `b6071c93` | 2026-12-05 | #960 | `0.3.3 (v0.3)` | — | Merge pull request #960 from 0xAell/v0.3/vale-art-direction |
-| **`0.0.1155`** | `aac83489` | 2026-12-05 | #961 | `0.3.4 (v0.3)` | — | Merge pull request #961 from 0xAell/v0.3/hex-frontier |
-| **`0.0.1156`** | `2a370197` | 2026-12-05 | #962 | `0.3.5 (v0.3)` | — | Merge pull request #962 from 0xAell/v0.3/contextual-actions |
-| **`0.0.1157`** | `e4059c17` | 2026-12-05 | #964 | `0.3.6 (v0.3)` | — | Merge pull request #964 from 0xAell/v0.3/scenery-clearance |
-| **`0.0.1158`** | `234d891a` | 2026-12-05 | #965 | `0.3.7 (v0.3)` | — | Merge pull request #965 from 0xAell/v0.3/river-wading |
-| **`0.0.1159`** | `6e94690a` | 2026-12-05 | #966 | `0.3.8 (v0.3)` | — | Merge pull request #966 from 0xAell/v0.3/simplify-audio-controls |
-| **`0.0.1160`** | `158962b8` | 2026-12-05 | #967 | `0.3.9 (v0.3)` | — | Merge pull request #967 from 0xAell/v0.3/natural-lights |
-| **`0.0.1161`** | `ec3d91d7` | 2026-12-05 | #968 | `0.3.10 (v0.3)` | — | Merge pull request #968 from 0xAell/v0.3/voices-of-the-vale |
-| **`0.0.1162`** | `320794be` | 2026-12-05 | #969 | `0.3.11 (v0.3)` | — | Merge pull request #969 from 0xAell/v0.3/clean-dialogue |
-| **`0.0.1163`** | `1f4eba2c` | 2026-12-05 | #971 | `0.3.12 (v0.3)` | — | Merge pull request #971 from 0xAell/v0.3/bitcraft-fieldwork |
-| **`0.0.1164`** | `79a5e79f` | 2026-12-05 | #972 | `0.4.0 (v0.3)` | — | Merge pull request #972 from 0xAell/v0.4/turn-based-combat |
-| **`0.0.1166`** | `c4fa59ab` | 2026-12-05 | #975 | `0.4.1 (v0.3)` | — | Merge pull request #975 from 0xAell/v0.4/warm-dialogue-audio |
-| **`0.0.1167`** | `37cd379e` | 2026-12-05 | #976 | `0.4.2 (v0.3)` | — | Merge pull request #976 from 0xAell/release/vale-cohesion |
-| **`0.0.1168`** | `90e14d89` | 2026-12-05 | #977 | `0.5.0 (v0.3)` | — | Merge pull request #977 from 0xAell/feature/vale-spellcraft |
-| **`0.0.1169`** | `d9fae1e5` | 2026-12-05 | #978 | `0.6.0 (v0.3)` | — | Merge pull request #978 from 0xAell/feature/vale-residents |
-| **`0.0.1170`** | `6682d4aa` | 2026-12-05 | #979 | `0.6.1 (v0.3)` | — | Merge pull request #979 from 0xAell/feature/vale-voice-and-foley |
-| **`0.0.1171`** | `bc3b54bf` | 2026-12-05 | #980 | `0.6.2 (v0.3)` | — | Merge pull request #980 from 0xAell/feature/vale-action-colors |
-| **`0.0.1172`** | `4a70b8e6` | 2026-12-05 | #981 | `0.7.0 (v0.3)` | — | Merge pull request #981 from 0xAell/feature/bitcraft-world-simulation |
-| **`0.0.1173`** | `9e163795` | 2026-12-05 | #982 | `0.7.1 (v0.3)` | — | Merge pull request #982 from 0xAell/feature/rivervale-felling |
-| **`0.0.1174`** | `16a3d218` | 2026-12-05 | #983 | `0.7.2 (v0.3)` | — | Merge pull request #983 from 0xAell/feature/clear-dialogue-hex-combat |
-| **`0.0.1175`** | `5c7e1300` | 2026-12-05 | #984 | `0.3.13 (v0.3)` | — | Merge pull request #984 from 0xAell/fix/vale-witness-consequences |
-| **`0.0.1176`** | `c8152fe4` | 2026-12-05 | #986 | `0.3.14 (v0.3)` | — | Merge pull request #986 from 0xAell/feature/rillford-first-town |
-| **`0.0.1177`** | `c86f69a9` | 2026-12-05 | #988 | `0.3.15 (v0.3)` | — | Tervain 0.3.15 — Port BitCraft movement and work cadence (#988) |
-| **`0.0.1179`** | `787ab5c9` | 2026-12-06 | #989 | `0.3.16 (v0.3)` | — | Tervain 0.3.16 — The Witness Roads (#989) |
-| **`0.0.1180`** | `88572d2d` | 2026-12-06 | #990 | `0.3.17 (v0.3)` | — | Tervain 0.3.17 — Bell Night (#990) |
-| **`0.0.1181`** | `a387fa19` | 2026-12-06 | #994 | `0.3.28 (v0.3)` | — | Merge pull request #994 from 0xAell/feature/tervain-geometry |
-| **`0.0.1182`** | `7f300353` | 2026-12-06 | #996 | `0.3.29 (v0.3)` | — | Merge pull request #996 from 0xAell/feature/tervain-0.3.29-craft-feel |
-| **`0.0.1183`** | `f0d1639f` | 2026-12-06 | #998 | `0.3.30 (v0.3)` | — | Merge pull request #998 from 0xAell/feature/tervain-0.3.30-ten-out-of-ten |
-| **`0.0.1184`** | `21453f00` | 2026-12-06 | #999 | `0.3.31 (v0.3)` | — | Merge pull request #999 from 0xAell/feature/tervain-0.3.31-people-journal-polish |
-| **`0.0.1189`** | `9ab56d6d` | 2026-12-12 | #1007 | `0.4.0 (v0.4)` | — | Tervain 0.4 · The Wandering Isle (#1007) |
-| **`0.0.1190`** | `4914526c` | 2026-12-14 | #1010 | `0.0.1`, `0.0.2 (v0.0.2)`, `0.0.3 (v0.0.3)`, `0.0.4 (v0.0.4)` | — | Merge pull request #1010 from 0xAell/integration/tervain-realms-20261214 |
-| **`0.0.1191`** | `60c770ef` | 2026-12-14 | #1012 | `0.0.5 (v0.0.5)` | — | Merge pull request #1012 from 0xAell/integration/sundered-accord-20261214 |
-
----
-
-## 5. Complete Chronological `0.0.1` – `0.0.1192` Build Ledger
-
-Expand any era below to inspect every individual `0.0.<N>` mainline build, commit hash, date, PR, lineage, and summary:
-
-<details open>
-<summary><b>I · Foundation & Early 3D Bellwether Coast (0.0.1–0.0.45)</b> — <code>45</code> builds (<code>0.0.1</code> to <code>0.0.45</code>)</summary>
-
-| Canonical Version | Commit | Date | PR | Lineage | Former Label | Summary |
-| :---: | :---: | :---: | :---: | :--- | :--- | :--- |
-| `0.0.1` | `8a1726b5` | 2026-09-29 | — | Repository Docs, CI & Tooling | — | docs: seed Tervain game foundation |
-| `0.0.2` | `edffb5df` | 2026-09-29 | — | Bellwether Vale (3D WebGL Prototype) | `0.1.0` | Add a playable Bellwether Vale prototype |
-| `0.0.3` | `4bcc1804` | 2026-09-29 | — | Bellwether Vale (3D WebGL Prototype) | `0.0.1` | Set version 0.0.1; add shared-asset loader, scene module contracts and a headless screenshot tool |
-| `0.0.4` | `1949400a` | 2026-09-29 | — | Repository Docs, CI & Tooling | — | Document the shared Warpkeep asset import and add NOTICE |
-| `0.0.5` | `38fe40c3` | 2026-09-29 | — | Bellwether Vale (3D WebGL Prototype) | — | Archive the shared Warpkeep models outside the published folder |
-| `0.0.6` | `3f5ff6f3` | 2026-09-29 | — | Repository Docs, CI & Tooling | — | Add the Grey Strand, Lantern Point and the shore road; carry the review fixes |
-| `0.0.7` | `130f5a7a` | 2026-09-29 | — | Bellwether Vale (3D WebGL Prototype) | `0.0.2` | Rebuild the presentation to the Gothic 3 direction (version 0.0.2) |
-| `0.0.8` | `da4fead1` | 2026-09-29 | — | Bellwether Vale (3D WebGL Prototype) | — | Fall back to an 8-bit grade target where half-float colour buffers are missing |
-| `0.0.9` | `ea20a1ee` | 2026-09-29 | — | Bellwether Vale (3D WebGL Prototype) | — | Add gulls, chimney smoke and three people who live on the coast |
-| `0.0.10` | `a7cdfe36` | 2026-09-29 | — | Bellwether Vale (3D WebGL Prototype) | — | Add the fishing camp's palisade, gate and watch platform |
-| `0.0.11` | `835db143` | 2026-09-29 | — | Bellwether Vale (3D WebGL Prototype) | — | Warmer stone, broader knolls, modest bloom; fix a NaN ring at the lighthouse beam's far end |
-| `0.0.12` | `43154709` | 2026-09-30 | — | Bellwether Vale (3D WebGL Prototype) | `0.0.4` | Release Tervain 0.0.4: complete building geometry and coastal revision |
-| `0.0.13` | `db2a356c` | 2026-09-30 | #4 | Bellwether Vale (3D WebGL Prototype) | `0.0.5` | Merge pull request #4 from ael-dev3/codex/0-0-5-templar-forest |
-| `0.0.14` | `3e842870` | 2026-09-30 | #5 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #5 from ael-dev3/codex/0-0-5-templar-forest |
-| `0.0.15` | `18e33586` | 2026-09-30 | #6 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #6 from ael-dev3/codex/0-0-5-menu-score |
-| `0.0.16` | `c5f7b5b2` | 2026-09-30 | #8 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #8 from ael-dev3/codex/0-0-5-menu-ships |
-| `0.0.17` | `30c8f618` | 2026-09-30 | — | Repository Docs, CI & Tooling | `tag:v0.0.5` | Prepare the approved 0.0.5 web release and retain distribution notices |
-| `0.0.18` | `0dfc2292` | 2026-09-30 | #7 | Bellwether Vale (3D WebGL Prototype) | `tag:v0.0.5-npc` | Merge pull request #7 from ael-dev3/claude/0-0-5-gothic-people |
-| `0.0.19` | `8562eaff` | 2026-10-01 | #9 | Bellwether Vale (3D WebGL Prototype) | `0.0.7` | Merge PR #9: publish 0.0.7 and link the hosted prototype |
-| `0.0.20` | `8c4110e7` | 2026-10-01 | #10 | Bellwether Vale (3D WebGL Prototype) | `0.0.8` | Merge PR #10: ship combined Tervain 0.0.8 |
-| `0.0.21` | `d0dc8de1` | 2026-10-01 | — | Bellwether Vale (3D WebGL Prototype) | — | Keep About this build aligned with the 0.0.8 release |
-| `0.0.22` | `1b6be3f9` | 2026-10-04 | #14 | Bellwether Vale (3D WebGL Prototype) | `0.0.9` | Merge pull request #14 from ael-dev3/codex/0-0-9-source-faithful-forest |
-| `0.0.23` | `6e9faa8a` | 2026-10-04 | #15 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #15 from ael-dev3/codex/lighthouse-grounding-camera |
-| `0.0.24` | `a1aab147` | 2026-10-04 | #16 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #16 from ael-dev3/codex/0-0-9-draw-continuity |
-| `0.0.25` | `07ff2610` | 2026-10-04 | — | Reference Engine Study (Isolated) | — | Add separate Gothic 3 Ardea exploration page |
-| `0.0.26` | `5760aa8a` | 2026-10-04 | #17 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #17 from ael-dev3/codex/0-0-9-falling-leaves |
-| `0.0.27` | `2b9355cc` | 2026-10-04 | #18 | Bellwether Vale (3D WebGL Prototype) | `0.0.10` | Merge pull request #18 from ael-dev3/codex/0-0-10-visuals-physics |
-| `0.0.28` | `e2597083` | 2026-10-04 | #19 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #19 from ael-dev3/codex/0-0-10-hero-animations |
-| `0.0.29` | `5fe3c616` | 2026-10-04 | — | Reference Engine Study (Isolated) | — | Add native Gothic 3 motion and gameplay foundations |
-| `0.0.30` | `8be6e1b5` | 2026-10-04 | #20 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #20 from ael-dev3/codex/0-0-10-sign-mount |
-| `0.0.31` | `d3f105db` | 2026-10-04 | — | Reference Engine Study (Isolated) | — | Stream native Gothic 3 terrain and preserve original gameplay state |
-| `0.0.32` | `d4135341` | 2026-10-04 | — | Reference Engine Study (Isolated) | — | Merge Claude Gothic 3 local-install study viewer |
-| `0.0.33` | `173d28d0` | 2026-10-04 | — | Reference Engine Study (Isolated) | — | Review local Gothic viewer materials and document rebuilding steps |
-| `0.0.34` | `44f4c288` | 2026-10-04 | — | Reference Engine Study (Isolated) | — | Bound archive range reads and correct Gothic material selectors |
-| `0.0.35` | `d1f3ba6f` | 2026-10-04 | — | Bellwether Vale (3D WebGL Prototype) | — | Preserve latest Tervain coast and rock update |
-| `0.0.36` | `834d45b6` | 2026-10-06 | #25 | Repository Docs, CI & Tooling | — | Merge pull request #25 from ael-dev3/license/polyform-noncommercial-scope |
-| `0.0.37` | `72e2a399` | 2026-10-06 | #29 | Repository Docs, CI & Tooling | — | Merge pull request #29 from ael-dev3/codex/public-workflow-privacy |
-| `0.0.38` | `54685623` | 2026-10-06 | #31 | Reference Engine Study (Isolated) | — | Merge pull request #31 from ael-dev3/codex/gothic3-gameplay-initialization |
-| `0.0.39` | `d8c32707` | 2026-10-06 | #32 | Bellwether Vale (3D WebGL Prototype) | `0.0.12` | Merge pull request #32 from ael-dev3/codex/0-0-12-meshy-biomes |
-| `0.0.40` | `c02e29c2` | 2026-10-06 | #33 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #33 from ael-dev3/codex/cc-asset-notices-2026-10-06 |
-| `0.0.41` | `d5b84198` | 2026-10-06 | #34 | Bellwether Vale (3D WebGL Prototype) | `0.0.13` | Merge pull request #34 from ael-dev3/codex/bow-hunting-animals-2026-10-06 |
-| `0.0.42` | `403e0825` | 2026-10-06 | #35 | Bellwether Vale (3D WebGL Prototype) | — | Make the hunter camp supply Rillford and move the mount to the caravan (#35) |
-| `0.0.43` | `536af441` | 2026-10-06 | #36 | Bellwether Vale (3D WebGL Prototype) | — | Smooth resident movement, routines and animation transitions in 0.0.13 (#36) |
-| `0.0.44` | `59854ed6` | 2026-10-06 | #37 | Bellwether Vale (3D WebGL Prototype) | — | Unify sea, streams and spring with swimming and buoyancy (#37) |
-| `0.0.45` | `610619f4` | 2026-10-06 | #38 | Reference Engine Study (Isolated) | — | Connect source-backed Ardea inventory and Jack quest progression (#38) |
+| Version | Date | Commit | Published tag | Package label | Change |
+|---|---|---|---|---|---|
+| `0.0.1193` | 2026-12-14 | [e7f132b6](https://github.com/0xAell/Tervain/commit/e7f132b6062eb6b22d84aa0021a1c21ad58d94bc) |  | 0.0.1146, 0.0.1150 (v0.0.1150), 0.0.1189 (v0.0.1189), 0.0.1190 (v0.0.1190), 0.0.1191 (v0.0.1191) | [#1014](https://github.com/0xAell/Tervain/pull/1014) refactor/relabel-0-0-x-version-history |
+| `0.0.1192` | 2026-12-14 | [1e03a6c6](https://github.com/0xAell/Tervain/commit/1e03a6c6599c7b0808b6e521f2498f912707eb05) |  |  | [#1013](https://github.com/0xAell/Tervain/pull/1013) polish/portfolio-showcase-and-readme |
+| `0.0.1191` | 2026-12-14 | [60c770ef](https://github.com/0xAell/Tervain/commit/60c770eff2c141cafb56115d4f73599b8b24ebb3) |  | 0.0.5 (v0.0.5) | [#1012](https://github.com/0xAell/Tervain/pull/1012) integration/sundered-accord-20261214 |
+| `0.0.1190` | 2026-12-14 | [4914526c](https://github.com/0xAell/Tervain/commit/4914526cf236b54a52c0281c1f8290becc60ca76) |  | 0.0.1, 0.0.2 (v0.0.2), 0.0.3 (v0.0.3), 0.0.4 (v0.0.4) | [#1010](https://github.com/0xAell/Tervain/pull/1010) integration/tervain-realms-20261214 |
+| `0.0.1189` | 2026-12-12 | [9ab56d6d](https://github.com/0xAell/Tervain/commit/9ab56d6df0d6528091514dcb4b1eaf95d27962c6) |  | 0.4.0 (v0.4) | [#1007](https://github.com/0xAell/Tervain/pull/1007) Tervain 0.4 · The Wandering Isle (#1007) |
+| `0.0.1188` | 2026-12-07 | [1b8bfe86](https://github.com/0xAell/Tervain/commit/1b8bfe86b8edfdb8cb113576956b934f8723321a) |  |  | [#1004](https://github.com/0xAell/Tervain/pull/1004) Add reed punt travel and fishing to Rillbank (#1004) |
+| `0.0.1187` | 2026-12-07 | [d895a3b6](https://github.com/0xAell/Tervain/commit/d895a3b6c3ff89d65cb23b14a356f2402cbdd025) |  |  | [#1003](https://github.com/0xAell/Tervain/pull/1003) Add Rillbank trade, workshop queues, and land work (#1003) |
+| `0.0.1186` | 2026-12-07 | [35f2da7f](https://github.com/0xAell/Tervain/commit/35f2da7f2eec7c7334980cebb45ffdfe29e591b6) |  |  | [#1002](https://github.com/0xAell/Tervain/pull/1002) Add the Rillbank single-player settlement sandbox (#1002) |
+| `0.0.1185` | 2026-12-06 | [0805cdf1](https://github.com/0xAell/Tervain/commit/0805cdf14f7ad32161584a5860b25b7bd6cf999e) |  |  | [#1000](https://github.com/0xAell/Tervain/pull/1000) docs: polish README into Steam-ready portfolio showcase with live 0.3 screenshots (#1000) |
+| `0.0.1184` | 2026-12-06 | [21453f00](https://github.com/0xAell/Tervain/commit/21453f006f99c1d23b2f019428b13a24b90808d2) |  | 0.3.31 (v0.3) | [#999](https://github.com/0xAell/Tervain/pull/999) feature/tervain-0.3.31-people-journal-polish |
+| `0.0.1183` | 2026-12-06 | [f0d1639f](https://github.com/0xAell/Tervain/commit/f0d1639fb2ed0f8e594de11ea41aa2ad35791770) |  | 0.3.30 (v0.3) | [#998](https://github.com/0xAell/Tervain/pull/998) feature/tervain-0.3.30-ten-out-of-ten |
+| `0.0.1182` | 2026-12-06 | [7f300353](https://github.com/0xAell/Tervain/commit/7f300353fb6850acf0b06a36c48bf909a3f55e57) |  | 0.3.29 (v0.3) | [#996](https://github.com/0xAell/Tervain/pull/996) feature/tervain-0.3.29-craft-feel |
+| `0.0.1181` | 2026-12-06 | [a387fa19](https://github.com/0xAell/Tervain/commit/a387fa19926ba469d7a661e7f89937b1a5b6b4f4) |  | 0.3.28 (v0.3) | [#994](https://github.com/0xAell/Tervain/pull/994) feature/tervain-geometry |
+| `0.0.1180` | 2026-12-06 | [88572d2d](https://github.com/0xAell/Tervain/commit/88572d2d4f82fc18107d634f584e0a854344b017) |  | 0.3.17 (v0.3) | [#990](https://github.com/0xAell/Tervain/pull/990) Tervain 0.3.17 — Bell Night (#990) |
+| `0.0.1179` | 2026-12-06 | [787ab5c9](https://github.com/0xAell/Tervain/commit/787ab5c98dad4440db1f84403e729aaac3e78a5a) |  | 0.3.16 (v0.3) | [#989](https://github.com/0xAell/Tervain/pull/989) Tervain 0.3.16 — The Witness Roads (#989) |
+| `0.0.1178` | 2026-12-05 | [3b31e40d](https://github.com/0xAell/Tervain/commit/3b31e40d0b966b01d9c100e468d732613c42516e) |  |  | [#985](https://github.com/0xAell/Tervain/pull/985) Merge Neon’s Tervain narrative and campaign bible (#985) |
+| `0.0.1177` | 2026-12-05 | [c86f69a9](https://github.com/0xAell/Tervain/commit/c86f69a9f68d2992779088f6d02a34bd5f777fa1) |  | 0.3.15 (v0.3) | [#988](https://github.com/0xAell/Tervain/pull/988) Tervain 0.3.15 — Port BitCraft movement and work cadence (#988) |
+| `0.0.1176` | 2026-12-05 | [c8152fe4](https://github.com/0xAell/Tervain/commit/c8152fe427faafa59a3f39d3661ce2567da910fa) |  | 0.3.14 (v0.3) | [#986](https://github.com/0xAell/Tervain/pull/986) feature/rillford-first-town |
+| `0.0.1175` | 2026-12-05 | [5c7e1300](https://github.com/0xAell/Tervain/commit/5c7e1300d2d5772718b1281e69c5ff8bab2c6dfd) |  | 0.3.13 (v0.3) | [#984](https://github.com/0xAell/Tervain/pull/984) fix/vale-witness-consequences |
+| `0.0.1174` | 2026-12-05 | [16a3d218](https://github.com/0xAell/Tervain/commit/16a3d2184d51971c922d045370cce5ade6aee46f) |  | 0.7.2 (v0.3) | [#983](https://github.com/0xAell/Tervain/pull/983) feature/clear-dialogue-hex-combat |
+| `0.0.1173` | 2026-12-05 | [9e163795](https://github.com/0xAell/Tervain/commit/9e1637958f31bf05ed7a059b45830a8e461800b4) |  | 0.7.1 (v0.3) | [#982](https://github.com/0xAell/Tervain/pull/982) feature/rivervale-felling |
+| `0.0.1172` | 2026-12-05 | [4a70b8e6](https://github.com/0xAell/Tervain/commit/4a70b8e6e3d21eb8c4513154c103fb8e68ac8dd2) |  | 0.7.0 (v0.3) | [#981](https://github.com/0xAell/Tervain/pull/981) feature/bitcraft-world-simulation |
+| `0.0.1171` | 2026-12-05 | [bc3b54bf](https://github.com/0xAell/Tervain/commit/bc3b54bfe67583447f52ac8d0fbc0472ea49aa3f) |  | 0.6.2 (v0.3) | [#980](https://github.com/0xAell/Tervain/pull/980) feature/vale-action-colors |
+| `0.0.1170` | 2026-12-05 | [6682d4aa](https://github.com/0xAell/Tervain/commit/6682d4aaccc6f62da4e31fced9ea4b51dfb6c72f) |  | 0.6.1 (v0.3) | [#979](https://github.com/0xAell/Tervain/pull/979) feature/vale-voice-and-foley |
+| `0.0.1169` | 2026-12-05 | [d9fae1e5](https://github.com/0xAell/Tervain/commit/d9fae1e54ce967f95ea5ab5631966aeeeb776bba) |  | 0.6.0 (v0.3) | [#978](https://github.com/0xAell/Tervain/pull/978) feature/vale-residents |
+| `0.0.1168` | 2026-12-05 | [90e14d89](https://github.com/0xAell/Tervain/commit/90e14d89394e656faf5c62b274bd48de27414efb) |  | 0.5.0 (v0.3) | [#977](https://github.com/0xAell/Tervain/pull/977) feature/vale-spellcraft |
+| `0.0.1167` | 2026-12-05 | [37cd379e](https://github.com/0xAell/Tervain/commit/37cd379e0442a6ad441e7e084d51ba522b41c740) |  | 0.4.2 (v0.3) | [#976](https://github.com/0xAell/Tervain/pull/976) release/vale-cohesion |
+| `0.0.1166` | 2026-12-05 | [c4fa59ab](https://github.com/0xAell/Tervain/commit/c4fa59ab9a1caa064802f053e21747935b24d16a) |  | 0.4.1 (v0.3) | [#975](https://github.com/0xAell/Tervain/pull/975) v0.4/warm-dialogue-audio |
+| `0.0.1165` | 2026-12-05 | [d15ec4d4](https://github.com/0xAell/Tervain/commit/d15ec4d47576beca15b550aa8ff4f049a8c47999) |  |  | [#974](https://github.com/0xAell/Tervain/pull/974) v0.4/stabilize-playthrough |
+| `0.0.1164` | 2026-12-05 | [79a5e79f](https://github.com/0xAell/Tervain/commit/79a5e79fe5290a93697596e0703019a94cedec77) |  | 0.4.0 (v0.3) | [#972](https://github.com/0xAell/Tervain/pull/972) v0.4/turn-based-combat |
+| `0.0.1163` | 2026-12-05 | [1f4eba2c](https://github.com/0xAell/Tervain/commit/1f4eba2cbc8f38f5ec8e33dda8eae59204a70cfe) |  | 0.3.12 (v0.3) | [#971](https://github.com/0xAell/Tervain/pull/971) v0.3/bitcraft-fieldwork |
+| `0.0.1162` | 2026-12-05 | [320794be](https://github.com/0xAell/Tervain/commit/320794be6ee2381e650fa90b1f2d6850e9aef03a) |  | 0.3.11 (v0.3) | [#969](https://github.com/0xAell/Tervain/pull/969) v0.3/clean-dialogue |
+| `0.0.1161` | 2026-12-05 | [ec3d91d7](https://github.com/0xAell/Tervain/commit/ec3d91d775a1556ad8203d3dda3b3411f689277c) |  | 0.3.10 (v0.3) | [#968](https://github.com/0xAell/Tervain/pull/968) v0.3/voices-of-the-vale |
+| `0.0.1160` | 2026-12-05 | [158962b8](https://github.com/0xAell/Tervain/commit/158962b8f8e6581003615b32ff73fb0af749f625) |  | 0.3.9 (v0.3) | [#967](https://github.com/0xAell/Tervain/pull/967) v0.3/natural-lights |
+| `0.0.1159` | 2026-12-05 | [6e94690a](https://github.com/0xAell/Tervain/commit/6e94690a9963e7b0a7004bc168ff5c15c6a3a0f0) |  | 0.3.8 (v0.3) | [#966](https://github.com/0xAell/Tervain/pull/966) v0.3/simplify-audio-controls |
+| `0.0.1158` | 2026-12-05 | [234d891a](https://github.com/0xAell/Tervain/commit/234d891ac339ff85f7b71bd56dae1329fda8e3ca) |  | 0.3.7 (v0.3) | [#965](https://github.com/0xAell/Tervain/pull/965) v0.3/river-wading |
+| `0.0.1157` | 2026-12-05 | [e4059c17](https://github.com/0xAell/Tervain/commit/e4059c17ca110a12dedf6feab91942650690850d) |  | 0.3.6 (v0.3) | [#964](https://github.com/0xAell/Tervain/pull/964) v0.3/scenery-clearance |
+| `0.0.1156` | 2026-12-05 | [2a370197](https://github.com/0xAell/Tervain/commit/2a3701974240a6e66c79782b763dde44ab5c7685) |  | 0.3.5 (v0.3) | [#962](https://github.com/0xAell/Tervain/pull/962) v0.3/contextual-actions |
+| `0.0.1155` | 2026-12-05 | [aac83489](https://github.com/0xAell/Tervain/commit/aac83489a5a912f9464ba67658a3778632def86d) |  | 0.3.4 (v0.3) | [#961](https://github.com/0xAell/Tervain/pull/961) v0.3/hex-frontier |
+| `0.0.1154` | 2026-12-05 | [b6071c93](https://github.com/0xAell/Tervain/commit/b6071c938193096098a1d00ffd0f0ae7734bc19f) |  | 0.3.3 (v0.3) | [#960](https://github.com/0xAell/Tervain/pull/960) v0.3/vale-art-direction |
+| `0.0.1153` | 2026-12-05 | [25c5cb00](https://github.com/0xAell/Tervain/commit/25c5cb000afcdd92991cb612bef5c561596fbf91) |  |  | [#959](https://github.com/0xAell/Tervain/pull/959) feat/v03-characters-npcs-enemies |
+| `0.0.1152` | 2026-12-05 | [c4ded423](https://github.com/0xAell/Tervain/commit/c4ded4234839392a044d6a4369b4d4f161a222a8) |  |  | [#958](https://github.com/0xAell/Tervain/pull/958) feat/v03-bioluminescent-grotto-models |
+| `0.0.1151` | 2026-12-05 | [0157bcb4](https://github.com/0xAell/Tervain/commit/0157bcb4c72729a8d89cc319420878c0f3a122c0) |  | 0.3.2 (v0.3) | [#957](https://github.com/0xAell/Tervain/pull/957) v0.3/rillford-people |
+| `0.0.1150` | 2026-12-05 | [67539228](https://github.com/0xAell/Tervain/commit/67539228b9e215239cc57d8a15ab0b6e7475a307) |  | 0.2.1 (v0.2), 0.3.1 (v0.3) | [#951](https://github.com/0xAell/Tervain/pull/951) v0.2/hollowmere-foundation |
+| `0.0.1149` | 2026-12-05 | [18949485](https://github.com/0xAell/Tervain/commit/18949485152741694d49be38cf7e0b5fb0a1f8a1) |  |  | [#953](https://github.com/0xAell/Tervain/pull/953) codex/validate-resident-file-extension |
+| `0.0.1148` | 2026-12-05 | [d1d262a5](https://github.com/0xAell/Tervain/commit/d1d262a5afb5a13e762b79d3995cda3a3643e137) |  |  | [#956](https://github.com/0xAell/Tervain/pull/956) feat/v03-bitcraft-3d-models |
+| `0.0.1147` | 2026-12-05 | [bf102f92](https://github.com/0xAell/Tervain/commit/bf102f927b7673852149d4e707e732ca389bf725) |  |  | [#955](https://github.com/0xAell/Tervain/pull/955) claude/modest-lamport-46uxts |
+| `0.0.1146` | 2026-12-05 | [d74e2fc9](https://github.com/0xAell/Tervain/commit/d74e2fc99c02ea35f5674b41d3bc881d8409e313) |  | 0.1.27 | [#950](https://github.com/0xAell/Tervain/pull/950) patch/bell-road |
+| `0.0.1145` | 2026-11-26 | [f17612ec](https://github.com/0xAell/Tervain/commit/f17612ec651dd6d02fb430780340b457232cf4b7) | [v0.1.26](https://github.com/0xAell/Tervain/releases/tag/v0.1.26) | 0.1.26 | Tervain 0.1.26 — Footwork |
+| `0.0.1144` | 2026-11-26 | [dadf257b](https://github.com/0xAell/Tervain/commit/dadf257bee3b4db61ae0440e228628a4228608f5) | [v0.1.25](https://github.com/0xAell/Tervain/releases/tag/v0.1.25) | 0.1.25 | Tervain 0.1.25 — Steel at the ford |
+| `0.0.1143` | 2026-11-26 | [32cc1170](https://github.com/0xAell/Tervain/commit/32cc11701b12844dc5a31c25c8026736d23a3d8d) | [v0.1.24](https://github.com/0xAell/Tervain/releases/tag/v0.1.24) | 0.1.24 | Tervain 0.1.24 — Village and woodland |
+| `0.0.1142` | 2026-11-26 | [c4d2118f](https://github.com/0xAell/Tervain/commit/c4d2118f007c2421c9417a539d72a23f55e3a27a) | [v0.1.23](https://github.com/0xAell/Tervain/releases/tag/v0.1.23) | 0.1.23 | Tervain 0.1.23 — Stride and impact |
+| `0.0.1141` | 2026-11-26 | [9a4e6208](https://github.com/0xAell/Tervain/commit/9a4e6208235bd2d89dd450fbcfef6852e8ffeb75) | [v0.1.22](https://github.com/0xAell/Tervain/releases/tag/v0.1.22) | 0.1.22 | Bring light, footfalls and timed swordplay to the Vale |
+| `0.0.1140` | 2026-11-25 | [fd42d7fe](https://github.com/0xAell/Tervain/commit/fd42d7feb0e4143c23ecf660bac270108cf0e429) | [v0.1.21](https://github.com/0xAell/Tervain/releases/tag/v0.1.21) | 0.1.21 | Restore the Hegemony crest and thin Vale placements |
+| `0.0.1139` | 2026-11-25 | [d3bc8f3e](https://github.com/0xAell/Tervain/commit/d3bc8f3e137253f1643dfaf33451f8b1f534cba9) | [v0.1.20](https://github.com/0xAell/Tervain/releases/tag/v0.1.20) | 0.1.20 | Animate the title, loading, and pause screens |
+| `0.0.1138` | 2026-11-25 | [55b09bd5](https://github.com/0xAell/Tervain/commit/55b09bd5ce83de3279c46b0caeae778675734688) | [v0.1.19](https://github.com/0xAell/Tervain/releases/tag/v0.1.19) |  | Prepare terrain before it scrolls into view |
+| `0.0.1137` | 2026-11-25 | [1cd80b53](https://github.com/0xAell/Tervain/commit/1cd80b53bafc8bc78e4edfbc81d6e2c6246b5e27) |  | 0.1.19 | Animate the vale with travelling gusts and anchored cloth |
+| `0.0.1136` | 2026-11-25 | [a24b0f18](https://github.com/0xAell/Tervain/commit/a24b0f1808b1fedc229c825ccfb4c1e9a00f6110) | [v0.1.18](https://github.com/0xAell/Tervain/releases/tag/v0.1.18) | 0.1.18 | Keep loose-object motion tied to input and impacts |
+| `0.0.1135` | 2026-11-25 | [aa37d48f](https://github.com/0xAell/Tervain/commit/aa37d48fd0455e6d9c6c40c7f28bbc43bbdb7673) | [v0.1.17](https://github.com/0xAell/Tervain/releases/tag/v0.1.17) | 0.1.17 | Keep trees clear of travel and water and survey the vale map |
+| `0.0.1134` | 2026-11-25 | [694df280](https://github.com/0xAell/Tervain/commit/694df28096dcaf24bd4d18999078b50103254b4a) | [v0.1.16](https://github.com/0xAell/Tervain/releases/tag/v0.1.16) | 0.1.16 | Fly original Hegemony standards across Bellwether Vale |
+| `0.0.1133` | 2026-11-25 | [6441aa84](https://github.com/0xAell/Tervain/commit/6441aa84d45920bfa6b0783e2023a69482fbcc71) | [v0.1.15](https://github.com/0xAell/Tervain/releases/tag/v0.1.15) | 0.1.15 | Break waves against rocks and give waterways solid contacts |
+| `0.0.1132` | 2026-11-25 | [f9ca2413](https://github.com/0xAell/Tervain/commit/f9ca2413ec808bed2cea4ab50305f96898a2fc5d) | [v0.1.14](https://github.com/0xAell/Tervain/releases/tag/v0.1.14) | 0.1.14 | Reserve passage lanterns for buildings and floor changes |
+| `0.0.1131` | 2026-11-25 | [51b6a5c4](https://github.com/0xAell/Tervain/commit/51b6a5c438942cd19e22132ca3e0367f12a72245) | [v0.1.13](https://github.com/0xAell/Tervain/releases/tag/v0.1.13) | 0.1.13 | Build full-height walkable stairwells throughout the households |
+| `0.0.1130` | 2026-11-25 | [0f66b7a9](https://github.com/0xAell/Tervain/commit/0f66b7a9120ed56cb4ba70f7216658e71413d681) |  |  | Credit PixelLab and ElevenLabs and document commercial media terms |
+| `0.0.1129` | 2026-11-25 | [db81a3ba](https://github.com/0xAell/Tervain/commit/db81a3bacaa97741c9e411f1d6c2ca292757cfc5) | [v0.1.12](https://github.com/0xAell/Tervain/releases/tag/v0.1.12) |  | Give the wagon road work, wages and a local voice |
+| `0.0.1128` | 2026-11-25 | [a04b6aec](https://github.com/0xAell/Tervain/commit/a04b6aec205878f373b07a695937e539aeb36e4c) |  | 0.1.12 | Make interface narration an opt-in spoken audio setting |
+| `0.0.1127` | 2026-11-25 | [d7e45abd](https://github.com/0xAell/Tervain/commit/d7e45abdfe115d7d3817f8ef84452a67503f6cf6) | [v0.1.11](https://github.com/0xAell/Tervain/releases/tag/v0.1.11) | 0.1.11 | Limit spoken narration to in-world interactions |
+| `0.0.1126` | 2026-11-25 | [7ef70cc1](https://github.com/0xAell/Tervain/commit/7ef70cc15790ac0c63c585927fcb515954d544a5) | [v0.1.10](https://github.com/0xAell/Tervain/releases/tag/v0.1.10) | 0.1.10 | Keep interface prompts quiet and give indoor sounds room reflections |
+| `0.0.1125` | 2026-11-25 | [3d9ad98d](https://github.com/0xAell/Tervain/commit/3d9ad98d6910d767a7ba481e5bc56609f504b503) | [v0.1.9](https://github.com/0xAell/Tervain/releases/tag/v0.1.9) |  | Load the deployment parser only for deployment probes |
+| `0.0.1124` | 2026-11-25 | [fc2ecc1f](https://github.com/0xAell/Tervain/commit/fc2ecc1ff53623bd83ed2f9ef149f4da7a141c2e) |  |  | Check actual module dependencies in hosted builds |
+| `0.0.1123` | 2026-11-25 | [261b5a55](https://github.com/0xAell/Tervain/commit/261b5a552d0ff076d2ddbba488d81cc69906dc6b) |  |  | Preserve custom controls when adding physics bindings |
+| `0.0.1122` | 2026-11-25 | [2306c899](https://github.com/0xAell/Tervain/commit/2306c89988bb6d78d9b773ceebccad2fed7ae8c6) |  | 0.1.9 | Make loose objects physical throughout Bellwether Vale |
+| `0.0.1121` | 2026-11-25 | [2632b70c](https://github.com/0xAell/Tervain/commit/2632b70c781fd6fd9846e86a69e0ba44d2d6c0b7) | [v0.1.8](https://github.com/0xAell/Tervain/releases/tag/v0.1.8) | 0.1.8 | Build the high banks and raised halls of Bellwether Vale |
+| `0.0.1120` | 2026-11-25 | [051b4f97](https://github.com/0xAell/Tervain/commit/051b4f97786c68332f0062e5bca3e6d5f87453d7) | [v0.1.7](https://github.com/0xAell/Tervain/releases/tag/v0.1.7) |  | Verify the size and provenance of every shipped audio file |
+| `0.0.1119` | 2026-11-25 | [7399a68b](https://github.com/0xAell/Tervain/commit/7399a68b0eabbe6d86b21d36514d2c9a7699e1ea) |  | 0.1.7 | Give Bellwether Vale its speaking cast and field soundtrack |
+| `0.0.1118` | 2026-11-25 | [f68acce0](https://github.com/0xAell/Tervain/commit/f68acce065b5322c9d522995fffc222b80c3b141) | [v0.1.6](https://github.com/0xAell/Tervain/releases/tag/v0.1.6) |  | Keep the hunting guide explicit about protected companions |
+| `0.0.1117` | 2026-11-25 | [565fd885](https://github.com/0xAell/Tervain/commit/565fd885a65f26837f3d61b7cfaee0f0f70ba181) |  |  | Update the porting inventory count for trail stew |
+| `0.0.1116` | 2026-11-25 | [21b50a2c](https://github.com/0xAell/Tervain/commit/21b50a2c92608619597813fe3d5b89c770ab5506) |  | 0.1.6 | Give the ranger directional archery and hands-on fieldcraft |
+| `0.0.1115` | 2026-11-25 | [a4b60506](https://github.com/0xAell/Tervain/commit/a4b60506575c7580dcc43583a64ed89e4265e6a9) | [v0.1.5](https://github.com/0xAell/Tervain/releases/tag/v0.1.5) | 0.1.5 | Open the houses of Bellwether Vale in 0.1.5 |
+| `0.0.1114` | 2026-11-25 | [3ecc809e](https://github.com/0xAell/Tervain/commit/3ecc809e7ff8a430acd223c19fbcce004b67566e) | [v0.1.4](https://github.com/0xAell/Tervain/releases/tag/v0.1.4) | 0.1.4 | Release the isometric Bellwether riverlands as 0.1.4 |
+| `0.0.1113` | 2026-11-25 | [5cdd2e25](https://github.com/0xAell/Tervain/commit/5cdd2e25fe62280eeec0c09d44baf91e458435d7) |  |  | Bring Bellwether’s riverbanks to life and ground the village crossing |
+| `0.0.1112` | 2026-11-25 | [d6b34054](https://github.com/0xAell/Tervain/commit/d6b34054644f76c6273548be57b9a029e04b9809) |  |  | Keep isometric atlas and reflection readbacks on CPU canvases |
+| `0.0.1111` | 2026-11-25 | [1bc1f445](https://github.com/0xAell/Tervain/commit/1bc1f44516627c93ff79756c4f75add999237c6f) |  |  | Rebuild Bellwether Vale in isometric pixel art with dynamic coastal and river water |
+| `0.0.1110` | 2026-11-19 | [5a2a5f7b](https://github.com/0xAell/Tervain/commit/5a2a5f7bde213f757c1764c17c9fdb56a1551d00) |  |  | [#924](https://github.com/0xAell/Tervain/pull/924) The benchmark says whether a run held a steady 60 Hz (#924) |
+| `0.0.1109` | 2026-11-19 | [385dcd4f](https://github.com/0xAell/Tervain/commit/385dcd4f7f3f6ebeceeec171ef5f168d5bc5a30c) |  |  | [#923](https://github.com/0xAell/Tervain/pull/923) The review doc's Draws item gives the frame as it is after #922 (#923) |
+| `0.0.1108` | 2026-11-19 | [15e470cc](https://github.com/0xAell/Tervain/commit/15e470ccd911a1e792d584e5c11f28d29f04c4fa) |  |  | [#922](https://github.com/0xAell/Tervain/pull/922) The sea's grid is drawn only while some of the sea is in view (#922) |
+| `0.0.1107` | 2026-11-19 | [9bb2437a](https://github.com/0xAell/Tervain/commit/9bb2437ad687102dea37cd8c236e57112f7c60da) |  |  | [#921](https://github.com/0xAell/Tervain/pull/921) The sea's reflection is left out while the land hides all the sea in view (#921) |
+| `0.0.1106` | 2026-11-19 | [862b4327](https://github.com/0xAell/Tervain/commit/862b4327a7c7baf4c64d5fd79e806688ebee5c47) |  |  | [#920](https://github.com/0xAell/Tervain/pull/920) Grass tiles the main camera draws none of are hidden from it (#920) |
+| `0.0.1105` | 2026-11-19 | [98767028](https://github.com/0xAell/Tervain/commit/98767028c1558036c1e8e3be56fc3b742b0aac51) |  |  | [#919](https://github.com/0xAell/Tervain/pull/919) The canopies' leaf atlas and the bark's noise fields are made in a worker while the terrain is built (#919) |
+| `0.0.1104` | 2026-11-19 | [80d1d3c0](https://github.com/0xAell/Tervain/commit/80d1d3c06a2561a4419c7600e9395d44d7b869a3) |  |  | [#918](https://github.com/0xAell/Tervain/pull/918) Docs: the review doc's Next list after this round of load and frame work (#918) |
+| `0.0.1103` | 2026-11-19 | [2f95836d](https://github.com/0xAell/Tervain/commit/2f95836d977ec90ac7de1b74dc614615e3d620b0) |  |  | [#917](https://github.com/0xAell/Tervain/pull/917) The water's textures are made in a worker while the main thread builds the terrain (#917) |
+| `0.0.1102` | 2026-11-19 | [03eb0182](https://github.com/0xAell/Tervain/commit/03eb01822bf0cdd2fad8776abfdf12dd55ef3f32) |  |  | [#916](https://github.com/0xAell/Tervain/pull/916) The terrain's clearance and the ground's wetness skip the roads and streams beyond their reach (#916) |
+| `0.0.1101` | 2026-11-19 | [43cd0353](https://github.com/0xAell/Tervain/commit/43cd035394afc4fb0a828a08bffaa770cb509661) |  |  | [#915](https://github.com/0xAell/Tervain/pull/915) The stars by day and the empty droplet pool are left out of every pass (#915) |
 
 </details>
 
-<details>
-<summary><b>II · Multi-Agent Canopy, Physics & Reference-Engine Sweeps (0.0.46–0.0.836)</b> — <code>791</code> builds (<code>0.0.46</code> to <code>0.0.836</code>)</summary>
+<details><summary>0.0.1001 – 0.0.1100</summary>
 
-| Canonical Version | Commit | Date | PR | Lineage | Former Label | Summary |
-| :---: | :---: | :---: | :---: | :--- | :--- | :--- |
-| `0.0.46` | `a021b8ae` | 2026-10-06 | #39 | Reference Engine Study (Isolated) | — | Schedule bandit death states and preserve native progression prefixes (#39) |
-| `0.0.47` | `0a439f81` | 2026-10-06 | #40 | Reference Engine Study (Isolated) | — | Document Gothic rebuilding and retain original NPC read prefixes (#40) |
-| `0.0.48` | `eec169d0` | 2026-10-06 | #41 | Reference Engine Study (Isolated) | — | Own shared Gothic runtime admins and document allocation prerequisites (#41) |
-| `0.0.49` | `0681c98d` | 2026-10-06 | #44 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #44 from ael-dev3/codex/gothic3-reviewed-integration |
-| `0.0.50` | `57c60dcd` | 2026-10-06 | #46 | Reference Engine Study (Isolated) | — | Merge pull request #46 from ael-dev3/codex/gothic3-crt-undname |
-| `0.0.51` | `351bd200` | 2026-10-06 | #47 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #47 from ael-dev3/codex/gothic3-crt-bootstrap |
-| `0.0.52` | `b408a48a` | 2026-10-07 | #48 | Reference Engine Study (Isolated) | — | Merge pull request #48 from ael-dev3/codex/gothic3-npc-navigation-owner |
-| `0.0.53` | `60c38ff6` | 2026-10-07 | #49 | Reference Engine Study (Isolated) | — | Merge pull request #49 from ael-dev3/codex/gothic3-cstring-text-construction |
-| `0.0.54` | `e903ab14` | 2026-10-07 | #50 | Reference Engine Study (Isolated) | — | Merge pull request #50 from ael-dev3/codex/gothic3-game-crt-ownership |
-| `0.0.55` | `13b6739f` | 2026-10-07 | #51 | Reference Engine Study (Isolated) | — | Merge pull request #51 from ael-dev3/codex/gothic3-game-exit-table |
-| `0.0.56` | `c52d16da` | 2026-10-07 | #52 | Reference Engine Study (Isolated) | — | Merge pull request #52 from ael-dev3/codex/gothic3-game-rtti-name |
-| `0.0.57` | `28d85b7b` | 2026-10-07 | #53 | Reference Engine Study (Isolated) | — | Merge pull request #53 from ael-dev3/codex/gothic3-game-navigation-class-name-owner |
-| `0.0.58` | `5f6af5a3` | 2026-10-07 | #54 | Reference Engine Study (Isolated) | — | Document Gothic rebuild and connect NPC runtime admins (#54) |
-| `0.0.59` | `3b968ba5` | 2026-10-07 | #55 | Reference Engine Study (Isolated) | — | Extend NPC construction through Navigation contact callbacks (#55) |
-| `0.0.60` | `dcc68c61` | 2026-10-07 | #56 | Reference Engine Study (Isolated) | — | Add source-driven Gothic 3 landmark rebuild (#56) |
-| `0.0.61` | `5962466e` | 2026-10-07 | #57 | Reference Engine Study (Isolated) | — | Refresh Gothic 3 rebuild publication status (#57) |
-| `0.0.62` | `99d4112c` | 2026-10-07 | #58 | Reference Engine Study (Isolated) | — | Model Gothic 3 ScriptAdmin lookup boundary (#58) |
-| `0.0.63` | `34516bf6` | 2026-10-07 | — | Reference Engine Study (Isolated) | — | Describe Gothic 3 rebuilding workflow [skip ci] |
-| `0.0.64` | `5f530d41` | 2026-10-07 | #60 | Reference Engine Study (Isolated) | — | Rebuild Engine ModuleAdmin and input dispatcher owners (#60) |
-| `0.0.65` | `f0398f84` | 2026-10-07 | — | Reference Engine Study (Isolated) | — | Update Gothic 3 rebuilding guide publication record [skip ci] |
-| `0.0.66` | `4c07e073` | 2026-10-07 | — | Repository Docs, CI & Tooling | — | Document illustrated Gothic 3 visual study and motion evidence [skip ci] |
-| `0.0.67` | `53fe508e` | 2026-10-07 | — | Reference Engine Study (Isolated) | — | Rebuild selected Gothic 3 ScriptAdmin static startup |
-| `0.0.68` | `e908fc31` | 2026-10-07 | — | Reference Engine Study (Isolated) | — | Describe the Gothic 3 rebuilding process [skip ci] |
-| `0.0.69` | `f9d8b609` | 2026-10-07 | — | Reference Engine Study (Isolated) | — | Gothic 3: own GUID text startup and document rebuilding checkpoint 101 |
-| `0.0.70` | `87b90636` | 2026-10-07 | — | Bellwether Vale (3D WebGL Prototype) | — | Rework Tervain foliage with reviewed ownership and contact fixes |
-| `0.0.71` | `be062db1` | 2026-10-07 | — | Reference Engine Study (Isolated) | — | Own canonical Shared GUIDNull startup storage and callback |
-| `0.0.72` | `af05f765` | 2026-10-07 | #68 | Reference Engine Study (Isolated) | — | Connect browser Game CRT attach prerequisites (#68) |
-| `0.0.73` | `15dfc38a` | 2026-10-07 | #69 | Reference Engine Study (Isolated) | — | Continue Gothic 3 Game CRT process input and environment startup (#69) |
-| `0.0.74` | `ef2bba53` | 2026-10-07 | #70 | Reference Engine Study (Isolated) | — | Gothic 3: retain I/O startup stack and SEH prolog (#70) |
-| `0.0.75` | `c6f62d2c` | 2026-10-07 | — | Reference Engine Study (Isolated) | — | docs: clarify Gothic 3 rebuilding process and publication |
-| `0.0.76` | `f3104224` | 2026-10-07 | #71 | Bellwether Vale (3D WebGL Prototype) | — | Polish hunting controls, save feedback and HUD updates (#71) |
-| `0.0.77` | `9d8bbfb0` | 2026-10-07 | #72 | Reference Engine Study (Isolated) | — | Gothic 3: own startup-info writer and record rebuilding process (#72) |
-| `0.0.78` | `ec3358ab` | 2026-10-07 | #73 | Bellwether Vale (3D WebGL Prototype) | — | Rework the residents: fitted joints, whole skin, body-fitted poses, real seats, tools and material surfaces (A63) (#73) |
-| `0.0.79` | `b6cbd47e` | 2026-10-07 | #74 | Reference Engine Study (Isolated) | — | Own Gothic 3 calloc and first I/O block; document rebuilding (#74) |
-| `0.0.80` | `acc3ddfc` | 2026-10-07 | #75 | Reference Engine Study (Isolated) | — | Merge pull request #75 from ael-dev3/codex/gothic3-standard-io-return |
-| `0.0.81` | `25e631eb` | 2026-10-07 | #77 | Reference Engine Study (Isolated) | — | Complete Gothic 3 argument startup and document the rebuilding process (#77) |
-| `0.0.82` | `e7b76100` | 2026-10-08 | #78 | Reference Engine Study (Isolated) | — | Merge pull request #78 from ael-dev3/codex/gothic3-rebuild-publication-docs |
-| `0.0.83` | `6cabcafd` | 2026-10-08 | #79 | Reference Engine Study (Isolated) | — | Merge pull request #79 from ael-dev3/codex/gothic3-setenvp-runtime |
-| `0.0.84` | `47f2e9a4` | 2026-10-08 | #80 | Reference Engine Study (Isolated) | — | Merge pull request #80 from ael-dev3/codex/gothic3-cinit-source-recovery |
-| `0.0.85` | `7bf68496` | 2026-10-08 | #81 | Reference Engine Study (Isolated) | — | Merge pull request #81 from ael-dev3/codex/gothic3-cinit-runtime |
-| `0.0.86` | `faf81d38` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Capture and read original property owner getter layouts |
-| `0.0.87` | `245933f9` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Describe current Gothic 3 rebuilding process and publication status |
-| `0.0.88` | `268b27ca` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Implement original property object and named factory constructors |
-| `0.0.89` | `689ad9fd` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Preserve pointer identities through original template removal |
-| `0.0.90` | `d464cf2b` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Follow original signed-byte CString hashing for property registration |
-| `0.0.91` | `09288418` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Implement original property table collision lookup and node insertion |
-| `0.0.92` | `cf8b158b` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Construct original property type buckets and capture singleton initialization |
-| `0.0.93` | `57df3dcf` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Reconstruct original property table clear and bucket recreation |
-| `0.0.94` | `80b7b29d` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Admit original four-byte pool for property registration wrappers |
-| `0.0.95` | `caee84bf` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Reconstruct property singleton constructor allocation sequence |
-| `0.0.96` | `a0b6e626` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Own canonical SharedBase property singleton image storage |
-| `0.0.97` | `7d384465` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-property-registry |
-| `0.0.98` | `9faa7a5e` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Preserve original singleton destruction and map reset policies |
-| `0.0.99` | `5137fea5` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Own canonical property singleton getter and selected shutdown callback |
-| `0.0.100` | `c61e4850` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Describe Gothic 3 reconstruction workflow and current boundaries |
-| `0.0.101` | `65c55350` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Own original Arena class-name cache and CString allocator dependencies |
-| `0.0.102` | `44539a6b` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-property-singleton |
-| `0.0.103` | `73589c46` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Capture original Arena type singleton and cleanup dependencies |
-| `0.0.104` | `308cac4e` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Own original Arena type registration and property object cleanup |
-| `0.0.105` | `f2e1df7b` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-arena-type |
-| `0.0.106` | `4d8395d2` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Capture original Arena property lookup and registration dependencies |
-| `0.0.107` | `386163a4` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover original Arena Status descriptor dispatch and Create dependencies |
-| `0.0.108` | `12b85eec` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Verify Arena property source hashes and Status descriptor dispatch |
-| `0.0.109` | `6653460d` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Pin original Status container RTTI cache and cleanup bytes |
-| `0.0.110` | `c2e05803` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Admit actual Game Status image storage and separate RTTI owner |
-| `0.0.111` | `74179b03` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Own Status class-name cache through original template demangler boundary |
-| `0.0.112` | `0c39fb99` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Remove unused Status fixture helpers |
-| `0.0.113` | `37a2a948` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover original Game template demangler scope and argument routines |
-| `0.0.114` | `1aac48cc` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original template-name local table and identifier prefix |
-| `0.0.115` | `c6fdf0ce` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Complete source-owned Status enum template name and cleanup registration |
-| `0.0.116` | `7f619090` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Cover Status name cache partial failure and independent lifetime |
-| `0.0.117` | `672fcf23` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Admit original first Arena initializer and descriptor constants |
-| `0.0.118` | `bc222f88` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Construct original first Arena Status property initializer prefix |
-| `0.0.119` | `87861258` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute cold Status Create dispatch and original property lookup |
-| `0.0.120` | `55a62479` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Register actual Arena Status descriptor through original diagnostic boundary |
-| `0.0.121` | `8d97ea17` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover property registration diagnostic TLS and formatter dependencies |
-| `0.0.122` | `abe842e2` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover original diagnostic output formatter for Status registration |
-| `0.0.123` | `3dbc6f9e` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Document published Arena type and current Status initializer boundary |
-| `0.0.124` | `8d524a3a` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover separate SharedBase formatter locale and thread dependencies |
-| `0.0.125` | `73d400a0` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-arena-property-initializer |
-| `0.0.126` | `70308c11` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover SharedBase lower thread getter and storage-provider dependencies |
-| `0.0.127` | `88219f26` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Own virtual SharedBase static TLS template and debug buffer per selected thread |
-| `0.0.128` | `7ea46bc0` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Validate retained TLS root arrays while allowing canonical subviews |
-| `0.0.129` | `9152cebc` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Capture original TLS index image and empty callback table |
-| `0.0.130` | `3a807d81` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Connect property diagnostic to thread TLS and original vsprintf FILE prefix |
-| `0.0.131` | `32edbe1e` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-diagnostic-thread |
-| `0.0.132` | `9f1ad3ca` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover independent SharedBase CRT startup and cold globals |
-| `0.0.133` | `9d94f52c` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Implement independent original SharedBase security cookie initializer |
-| `0.0.134` | `2bf32d87` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-bootstrap |
-| `0.0.135` | `213084d1` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Own original SharedBase version detection and modern CRT heap creation |
-| `0.0.136` | `9b038698` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-heap |
-| `0.0.137` | `a6569b62` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Follow original SharedBase thread procedure lookup and getter TLS publication |
-| `0.0.138` | `841e159e` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-thread |
-| `0.0.139` | `47c8c4c4` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Complete original SharedBase pointer-slot initialization and thread procedure encoding |
-| `0.0.140` | `72f6fbae` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover original SharedBase lock table and section resolver dependencies |
-| `0.0.141` | `ef2035c6` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record confirmed heap deployment and pending SharedBase lock startup |
-| `0.0.142` | `560b7835` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover original omitted critical-section exception filter and handler bytes |
-| `0.0.143` | `10c58d01` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Initialize original SharedBase static sections and preserve source allocation exception branch |
-| `0.0.144` | `0e98d632` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-locks |
-| `0.0.145` | `0f1b353f` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover independent SharedBase calloc and retry state for PTD startup |
-| `0.0.146` | `aa654976` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Document Gothic 3 rebuilding process and current startup boundaries |
-| `0.0.147` | `888ce5fb` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Allocate original SharedBase thread index with canonical FLS destructor admission |
-| `0.0.148` | `0a948ce4` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Install SharedBase heap-backed PTD and recover its original locale initialization dependencies |
-| `0.0.149` | `b65d2f0a` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Initialize original SharedBase PTD locale references and return mtinit with actual thread ID |
-| `0.0.150` | `b4d2d3dd` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record deployed locks and local SharedBase PTD initialization scope |
-| `0.0.151` | `23741f30` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-ptd |
-| `0.0.152` | `241793b1` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Traverse original SharedBase RTC initializer table before command-line acquisition |
-| `0.0.153` | `99a2b20b` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Acquire original SharedBase command-line pointer through canonical process-input endpoint |
-| `0.0.154` | `6f01287b` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover original SharedBase environment allocator, errno, free and memcpy dependencies |
-| `0.0.155` | `df153909` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Read and convert original SharedBase wide environment into its canonical heap allocation |
-| `0.0.156` | `38444047` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover SharedBase errno PTD lookup and original ANSI memcpy dispatch evidence |
-| `0.0.157` | `c916972b` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Preserve SharedBase errno lookup and cleanup on environment allocation failure |
-| `0.0.158` | `458dbc8e` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Copy original SharedBase ANSI environment using source DWORD and tail dispatch |
-| `0.0.159` | `cbddb01a` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover original SharedBase I/O initialization and independent descriptor globals |
-| `0.0.160` | `86ad611f` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record deployed PTD checkpoint and current environment rebuilding boundary |
-| `0.0.161` | `bee7f606` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-rtc |
-| `0.0.162` | `f4d82c34` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Own SharedBase startup-info writer grant and original I/O descriptor allocation |
-| `0.0.163` | `f4898b27` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Complete selected SharedBase standard descriptors with canonical HANDLE API grants |
-| `0.0.164` | `2e55f552` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover SharedBase argument parser and independent multibyte initialization dependencies |
-| `0.0.165` | `f7f69311` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record deployed environment setup and local SharedBase I/O continuation |
-| `0.0.166` | `f0a7e2ed` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-io |
-| `0.0.167` | `708bffb2` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Own SharedBase multibyte record and warm argument startup prefix |
-| `0.0.168` | `079f24b9` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Follow SharedBase locale update and original multibyte allocation |
-| `0.0.169` | `636c33e4` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-multibyte |
-| `0.0.170` | `6b8b2485` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Follow original SharedBase single-byte configuration prefix |
-| `0.0.171` | `69e1b226` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-multibyte-config |
-| `0.0.172` | `e35a9d6d` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Follow original SharedBase Unicode classification query |
-| `0.0.173` | `907df893` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-case-mapping |
-| `0.0.174` | `62f1a7d5` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Own SharedBase direct helper stack and selected aligned allocation |
-| `0.0.175` | `736c5ad0` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-stack-probe |
-| `0.0.176` | `626ae9c7` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Follow original SharedBase wide temporary memset |
-| `0.0.177` | `4503aada` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-classification-fill |
-| `0.0.178` | `b1193d4a` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Complete SharedBase classification and checked helper return |
-| `0.0.179` | `a34cbd04` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-classification-return |
-| `0.0.180` | `346c2bde` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Complete original SharedBase lower and upper case mapping |
-| `0.0.181` | `5f4f096c` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-case-mapping-return |
-| `0.0.182` | `6d349d56` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record completed classification deployment |
-| `0.0.183` | `db079834` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Own SharedBase enclosing case frame and wrapper returns |
-| `0.0.184` | `164f28df` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-case-enclosing-frame |
-| `0.0.185` | `13bf731c` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Document source requirements for SharedBase configuration frame |
-| `0.0.186` | `8920a736` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Own SharedBase configuration frame and cookie return |
-| `0.0.187` | `ba3fafc1` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-configuration-frame |
-| `0.0.188` | `e570497a` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Own SharedBase setmbcp SEH parent and configuration handoff |
-| `0.0.189` | `48d3aa1b` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-setmbcp-frame |
-| `0.0.190` | `514141c0` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Install SharedBase multibyte candidate and return through SEH |
-| `0.0.191` | `f8c576d7` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-setmbcp-install |
-| `0.0.192` | `69f1c7cb` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Own SharedBase setargv frame and document rebuild progress |
-| `0.0.193` | `b4c72d1c` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-argv-module-name |
-| `0.0.194` | `600c1e0c` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original SharedBase command-line counting pass |
-| `0.0.195` | `04301053` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-argv-parser |
-| `0.0.196` | `bf0c73f0` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Fill SharedBase argv and return to environment startup |
-| `0.0.197` | `edca2801` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-argv-fill |
-| `0.0.198` | `ec507631` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Build SharedBase environment vector and return to initializer startup |
-| `0.0.199` | `fb9cb636` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-setenvp |
-| `0.0.200` | `feefcc78` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Document repeatable Gothic 3 rebuilding process and remaining work |
-| `0.0.201` | `fb3859da` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Capture SharedBase initializer tables and recover missing callback bodies |
-| `0.0.202` | `05b984ef` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-initializer-evidence |
-| `0.0.203` | `ba1b9ca5` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Enter SharedBase cinit and install floating-point conversion addresses |
-| `0.0.204` | `01b7d026` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute SharedBase division erratum query through owned imports |
-| `0.0.205` | `810bf19f` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-division-query |
-| `0.0.206` | `7fffe275` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Clear retained x87 exceptions and return SharedBase floating point hook |
-| `0.0.207` | `1dea585c` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-fnclex |
-| `0.0.208` | `b86213bf` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Capture original pointer encoder availability and TLS lookup evidence |
-| `0.0.209` | `15df778b` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-pointer-codec |
-| `0.0.210` | `0ffa6eea` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record validated pointer encoder evidence and initializer merge |
-| `0.0.211` | `e2f7785f` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute cached SharedBase pointer encoder and return conversion table initialization |
-| `0.0.212` | `a7359637` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Traverse SharedBase error table and initialize encoded exit storage |
-| `0.0.213` | `9318ee6c` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-error-table |
-| `0.0.214` | `81692a34` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Return initialized multibyte callback and enter original processor probe |
-| `0.0.215` | `8e4ecd9d` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-processor-probe |
-| `0.0.216` | `84ff59e1` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Capture original processor exception-frame helpers and scope evidence |
-| `0.0.217` | `6c785e29` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Recover original processor exception filter and handler bytes |
-| `0.0.218` | `0fecaa32` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record validated processor exception evidence and probe-entry merge |
-| `0.0.219` | `f7652eb5` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-processor-frame-source |
-| `0.0.220` | `9c9be218` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Explain Gothic rebuilding workflow and current supported scope |
-| `0.0.221` | `45b03fe5` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original SharedBase CPU and normal SIMD probe |
-| `0.0.222` | `0108e855` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-cpu-probe |
-| `0.0.223` | `6c90dda5` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original SharedBase stdio initializer and error-table return |
-| `0.0.224` | `6efcd651` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-stdio-initializer |
-| `0.0.225` | `a87243c7` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original SharedBase RTC exit registration |
-| `0.0.226` | `6e25a82a` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-onexit |
-| `0.0.227` | `fcc6db3a` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute leading SharedBase void-table registrations |
-| `0.0.228` | `bfc87a8e` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-void-registration |
-| `0.0.229` | `b604f6fc` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original SharedBase static critical-section initializer |
-| `0.0.230` | `1467f608` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-static-section |
-| `0.0.231` | `d63a34a3` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute SharedBase static value and following exit registrations |
-| `0.0.232` | `e9d3988b` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-static-values |
-| `0.0.233` | `6a5704ff` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original SharedBase Root CString construction prefix |
-| `0.0.234` | `1061cebc` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-root-constructor |
-| `0.0.235` | `f4e8e5ba` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original MemoryAdmin GetInstance in SharedBase initializer |
-| `0.0.236` | `70237772` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-memory-getinstance |
-| `0.0.237` | `26f0eae7` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original MemoryAdmin Malloc critical-section prefix |
-| `0.0.238` | `f2af28a5` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-malloc-lock |
-| `0.0.239` | `813abf5e` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Capture original lower heap dispatcher and 16-byte pool evidence |
-| `0.0.240` | `3923f8e8` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-small-pool |
-| `0.0.241` | `46089a1f` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original 16-byte pool dispatch and own fresh virtual reservation |
-| `0.0.242` | `64e030bf` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-pool-virtual |
-| `0.0.243` | `d4676e42` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record verified live pool reservation checkpoint in overview |
-| `0.0.244` | `3b0f8422` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Construct original pool descriptor through live SharedBase CRT allocation |
-| `0.0.245` | `e4c746a3` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-pool-descriptor |
-| `0.0.246` | `1f84dabf` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original pool bitmap fill and cold pointer-area registration |
-| `0.0.247` | `7917b494` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-pool-bitmap |
-| `0.0.248` | `c4bf700f` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original pool slot claim and return through live Malloc |
-| `0.0.249` | `0ac2a2a3` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-pool-slot |
-| `0.0.250` | `db5dd0b9` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Copy original Root payload and return its live static initializer |
-| `0.0.251` | `373f2e48` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-root-copy |
-| `0.0.252` | `ed53b613` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original SharedBase underscore Root initializer |
-| `0.0.253` | `54ecbddd` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Trace original SharedBase class-name getter into type-info name |
-| `0.0.254` | `1f2a6e71` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original SharedBase type-info exception-frame prefix |
-| `0.0.255` | `c6825a87` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original SharedBase demangler nested frame |
-| `0.0.256` | `e58cf166` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original CRT lock-five allocation prefix |
-| `0.0.257` | `626d6436` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Initialize publish and enter original SharedBase CRT lock five |
-| `0.0.258` | `36f1f5ea` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Document Gothic 3 rebuild workflow and local development steps |
-| `0.0.259` | `b0b226f8` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Construct original demangler replicators and scratch nodes |
-| `0.0.260` | `8a286d7a` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Enter original demangler declaration and data-type parser |
-| `0.0.261` | `17d3d2a1` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Decode original class type encoding and construct initial DName |
-| `0.0.262` | `cabdf8f4` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original DName copy and append with masked field proofs |
-| `0.0.263` | `7d895cfd` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Construct original class keyword text on the retained demangler heap |
-| `0.0.264` | `dd418102` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Parse original scoped identifier and retain its Replicator entry |
-| `0.0.265` | `6f77d00f` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original class-name graph concatenation and parser returns |
-| `0.0.266` | `07e5c2d0` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Calculate original demangler graph length through verified virtual callbacks |
-| `0.0.267` | `6fd0a991` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Serialize the original class name through verified virtual callbacks |
-| `0.0.268` | `d43e58b5` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original demangler scratch cleanup and restore its caller |
-| `0.0.269` | `4a795c26` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Calculate original type-info length and publish its owned name cache |
-| `0.0.270` | `b3cc5bef` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Construct the original SharedBase class name through its 24-byte pool |
-| `0.0.271` | `cd8bf73c` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Construct and cache the original bCObjectRefBase class name |
-| `0.0.272` | `4e75ed52` | 2026-10-08 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge branch 'codex/gothic3-class-name' into codex/gothic3-object-ref-name |
-| `0.0.273` | `e94b279e` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Return from the complete original SharedBase initializer table |
-| `0.0.274` | `0daef3a1` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Integrate validated SharedBase initializer return with current main |
-| `0.0.275` | `bb388e1c` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute the original CRT caller success branch after cinit |
-| `0.0.276` | `31b7d375` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Restore the retained SharedBase CRT caller and return success |
-| `0.0.277` | `5d31e70c` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Capture the original SharedBase DLL entry dependency chain |
-| `0.0.278` | `89cc9cbc` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Resolve DLL version fallback against the original export and resource tables |
-| `0.0.279` | `85019b19` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Emit and verify the original DLL entry and version fallback instructions |
-| `0.0.280` | `26141668` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Capture prepared ANSI version buffer and actual query offsets |
-| `0.0.281` | `55c114ff` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Verify prepared version buffer integrity and contained ANSI query results |
-| `0.0.282` | `c46bcdb6` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Reproduce version API initialization and ANSI query mutations |
-| `0.0.283` | `8e62caa1` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Implement the recorded ANSI version resource backend on owned platform storage |
-| `0.0.284` | `d26e68ac` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Retain independent outer and nested version resource buffers |
-| `0.0.285` | `44990c31` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Integrate deployed CRT checkpoint without changing the validated tree |
-| `0.0.286` | `f3a82665` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record DLL entry backend validation and remaining integration |
-| `0.0.287` | `695487e6` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute the original DLL entry guard and retain its initializer call |
-| `0.0.288` | `e0287c51` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record successful DLL guard production build |
-| `0.0.289` | `3bdcfde6` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Integrate merged DLL evidence checkpoint without changing validated files |
-| `0.0.290` | `d8173441` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record full DLL guard validation |
-| `0.0.291` | `09bd6410` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Retain the original DLL initializer version output call frame |
-| `0.0.292` | `a7eb9091` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record successful DLL initializer production build |
-| `0.0.293` | `5a7ab86c` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Integrate merged DLL guard checkpoint without changing validated files |
-| `0.0.294` | `7e9cbeb7` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record full DLL initializer frame validation |
-| `0.0.295` | `0a248e54` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Retain the version-query import frame and copy its actual DLL filename |
-| `0.0.296` | `5ce33923` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Integrate merged initializer checkpoint without changing validated files |
-| `0.0.297` | `e5066f31` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record full DLL filename-copy validation |
-| `0.0.298` | `4675d794` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Retain current SharedBase module references and captured version export absence |
-| `0.0.299` | `f4626335` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Continue original SharedBase module imports into version-resource fallback |
-| `0.0.300` | `e81cab06` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Integrate merged filename checkpoint without changing validated content |
-| `0.0.301` | `18f7c207` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Retain original version-resource frame and return the selected size import |
-| `0.0.302` | `8dd20318` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record full version-resource size checkpoint validation |
-| `0.0.303` | `2785571c` | 2026-10-08 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-dll-resource-frame |
-| `0.0.304` | `b35a2919` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record validation of Claude loading integration |
-| `0.0.305` | `6a5bcb40` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Integrate merged module checkpoint without changing validated content |
-| `0.0.306` | `be26b3a1` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Connect the version fallback to retained MemoryAdmin and enter original malloc |
-| `0.0.307` | `9184e2bc` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original 1792-byte pool allocation for the version resource buffer |
-| `0.0.308` | `9132e491` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record full original version-buffer pool validation |
-| `0.0.309` | `a8a1e501` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Integrate merged resource-size checkpoint without changing validated files |
-| `0.0.310` | `9bc3fe63` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Fill the retained Gothic version pool slot through the original info import |
-| `0.0.311` | `479b815f` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record full original version-info import validation |
-| `0.0.312` | `4020a2e3` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Integrate merged allocator checkpoint without changing validated content |
-| `0.0.313` | `93c42d2b` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Retain original nested language query and distinct allocator frames |
-| `0.0.314` | `364993be` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Record full nested language frame validation |
-| `0.0.315` | `ee56e898` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Fill nested Gothic version buffer and capture original query formatter |
-| `0.0.316` | `1e750765` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Retain original Gothic query formatter stream and engine arguments |
-| `0.0.317` | `5f82ac81` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original Gothic translation-query output scanner |
-| `0.0.318` | `91e27c17` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Integrate published Gothic rebuild guide without changing validated runtime |
-| `0.0.319` | `5c058e6f` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Return original Gothic translation resource and format its hexadecimal query |
-| `0.0.320` | `67909a55` | 2026-10-08 | — | Repository Docs, CI & Tooling | — | Integrate deployed language-buffer checkpoint with identical validated content |
-| `0.0.321` | `8e6e7031` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Return original FileVersion resource and execute its pointer-difference copy |
-| `0.0.322` | `8e4c7e98` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Capture original version-buffer cleanup chain and bitmap pool Free callback |
-| `0.0.323` | `b0261493` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original language pool Free and restore MemoryAdmin caller state |
-| `0.0.324` | `66a0df66` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Return original language helper into version parser and capture parsing dependencies |
-| `0.0.325` | `aa1b892b` | 2026-10-08 | — | Reference Engine Study (Isolated) | — | Execute original version strtok with thread continuation and byte-width shift flags |
-| `0.0.326` | `f424c5df` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original four-component version parser with owned locale and thread state |
-| `0.0.327` | `591562cb` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-translation-query-return |
-| `0.0.328` | `cb295c6e` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Release original outer version buffer and return query to DLL initializer |
-| `0.0.329` | `b066d23a` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Capture original MessageAdmin logging and execute separator construction prefix |
-| `0.0.330` | `6048f5e8` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Document Gothic 3 rebuilding workflow and current integration boundaries |
-| `0.0.331` | `244cb890` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Capture original 12-byte pool selected by MessageAdmin holder allocation |
-| `0.0.332` | `980244b2` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original MessageAdmin critical initialization and 12-byte holder allocation |
-| `0.0.333` | `ec472adf` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original ErrorAdmin getter, cold invalidation and buffer holder construction |
-| `0.0.334` | `2b9c5d0e` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Integrate published version-query checkpoint preserving validated logging tree |
-| `0.0.335` | `486522e1` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original variable-size ErrorAdmin buffer allocation and frame return |
-| `0.0.336` | `7e27fa4d` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original ErrorAdmin callback registration and 112-byte pool reserve |
-| `0.0.337` | `d4ac02a0` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Register original ErrorAdmin shutdown and return to MessageAdmin Spy startup |
-| `0.0.338` | `f5d314c8` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original SpyAdmin cold getter and owned critical section |
-| `0.0.339` | `ae29f20d` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original SpyAdmin construction, window query and shutdown registration |
-| `0.0.340` | `198ebc9c` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Integrate merged PR 162 history without changing the validated tree |
-| `0.0.341` | `25ffa3a8` | 2026-10-09 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-error-buffer |
-| `0.0.342` | `86a10bc9` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original SpieAdmin startup and CRT stream acquisition |
-| `0.0.343` | `ac7bc466` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Integrate merged PR 165 history without changing the validated tree |
-| `0.0.344` | `cfaddb83` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record full SpieAdmin checkpoint validation |
-| `0.0.345` | `dd16e55e` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original CRT shared file-open validation and flag derivation |
-| `0.0.346` | `2fa53f33` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Integrate merged PR 167 history without changing the validated tree |
-| `0.0.347` | `1441667b` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record full shared file-open checkpoint validation |
-| `0.0.348` | `3bd6c62e` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original descriptor scanning and CRT lock eleven construction |
-| `0.0.349` | `0aa299a0` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Give complete startup fixtures explicit validation time limits |
-| `0.0.350` | `7f5c7bb4` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original descriptor section initialization and return to CreateFileA |
-| `0.0.351` | `f11375d7` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Record merged shared-open checkpoint without changing validated source |
-| `0.0.352` | `b4d5049c` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record combined descriptor validation receipts |
-| `0.0.353` | `e9b1099b` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original CreateFileA outcomes, error mapping and stream publication |
-| `0.0.354` | `d9bc722b` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Merge commit '7b9556fd042ff7c675de42625e1baf05ad4f818d' into codex/gothic3-spie-createfile |
-| `0.0.355` | `93a76adb` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Record merged descriptor checkpoint without changing the continuation tree |
-| `0.0.356` | `8f631ed8` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Require live platform file handles and record successful descriptor deployment |
-| `0.0.357` | `a15c1bbd` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record full file-open continuation validation |
-| `0.0.358` | `aa134850` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: explain Gothic 3 reconstruction checkpoints and limits |
-| `0.0.359` | `679f1781` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Capture original fclose dependencies and implement owned handle retirement |
-| `0.0.360` | `44ff1d2e` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original fclose and release descriptor and FILE ownership |
-| `0.0.361` | `bb30f0c5` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Update verified SharedBase source package totals for fclose capture |
-| `0.0.362` | `e7a1772a` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record original fclose validation and deployed file-open checkpoint |
-| `0.0.363` | `d2abf20b` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Reconcile deployed file-open squash without changing validated close tree |
-| `0.0.364` | `32d711c6` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record full fclose suite result |
-| `0.0.365` | `ca961d7a` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original Spie callbacks and shutdown registration continuations |
-| `0.0.366` | `45605c52` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record full Spie registration validation and next dependencies |
-| `0.0.367` | `339c025f` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Reconcile merged fclose squash without changing validated registrations |
-| `0.0.368` | `58033ca8` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original MessageAdmin log submission and callback dispatch |
-| `0.0.369` | `c3f92ace` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record full logger dispatch validation and successful close deployment |
-| `0.0.370` | `73e4ea93` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Reconcile merged registration squash without changing logger dispatch |
-| `0.0.371` | `a03998a4` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Recover omitted ErrorAdmin callback and execute original log string scans |
-| `0.0.372` | `998d1b0f` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Describe Gothic rebuilding stages and current verified limits |
-| `0.0.373` | `06d998a8` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original ErrorAdmin CRT allocation and preserve formatter buffer |
-| `0.0.374` | `a1b8752c` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record original ErrorAdmin allocation validation and remaining startup work |
-| `0.0.375` | `b722dd41` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Reconcile merged logger checkpoint without changing validated tree |
-| `0.0.376` | `fdbac97f` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original ErrorAdmin sprintf with retained callback arguments |
-| `0.0.377` | `034cf3af` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record original ErrorAdmin formatter validation and insertion dependencies |
-| `0.0.378` | `0cd4da9f` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Reconcile merged callback checkpoint without changing validated tree |
-| `0.0.379` | `6b77e3be` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original ErrorAdmin ring insertion, cleanup and callback return |
-| `0.0.380` | `0d57266f` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Document original ring insertion, allocation cleanup and validation |
-| `0.0.381` | `9e6d3ca4` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Reconcile merged formatter checkpoint without changing validated tree |
-| `0.0.382` | `f9222d2e` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record completed allocation checkpoint deployment |
-| `0.0.383` | `26235cd9` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record successful formatter deployment |
-| `0.0.384` | `64c62d8d` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original SpyAdmin no-window return and finish logger dispatch |
-| `0.0.385` | `52076afc` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Reconcile merged insertion checkpoint without changing validated tree |
-| `0.0.386` | `10a7fb04` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Document verified SpyAdmin return and startup boundary |
-| `0.0.387` | `0f459fe3` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original DLL version logger static TLS reads |
-| `0.0.388` | `1106b180` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record original version logger TLS continuation and live validation |
-| `0.0.389` | `abe33e51` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original DLL version formatter into retained TLS buffer |
-| `0.0.390` | `6bcab937` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Document original version banner formatting and validation boundary |
-| `0.0.391` | `ff3abc93` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record verified replacement deployment and logger merge |
-| `0.0.392` | `29e3d24e` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute version message callbacks and retain ErrorAdmin format identity |
-| `0.0.393` | `354040c8` | 2026-10-09 | — | Bellwether Vale (3D WebGL Prototype) | — | Integrate main prototype updates while preserving validated Gothic continuation |
-| `0.0.394` | `f6e9bbfe` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Return from original SharedBase DLL entry after final log dispatch |
-| `0.0.395` | `ea3b8b79` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Document supported direct DLL return and remaining startup integration |
-| `0.0.396` | `493fdc14` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record full DLL-return validation and browser startup frontier |
-| `0.0.397` | `b3102155` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Capture original Game cinit PE and floating-point dependencies |
-| `0.0.398` | `9540631a` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original Game cinit PE protection check on browser startup stack |
-| `0.0.399` | `71aa473d` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record cinit browser validation and correct math context labels |
-| `0.0.400` | `eda79120` | 2026-10-09 | — | Bellwether Vale (3D WebGL Prototype) | — | Integrate deployed main with validated Game cinit continuation |
-| `0.0.401` | `55eace4c` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: describe Gothic 3 rebuild process and current boundaries |
-| `0.0.402` | `37859a9e` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original Game startup math callback on retained stack |
-| `0.0.403` | `452ad563` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record original math callback scope and verified PE deployment |
-| `0.0.404` | `a270bd46` | 2026-10-09 | — | Bellwether Vale (3D WebGL Prototype) | — | Integrate reviewed main presentation fixes into Game math checkpoint |
-| `0.0.405` | `db71a0b3` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record math callback browser observation and validation limits |
-| `0.0.406` | `53ed1904` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record complete integrated math checkpoint validation |
-| `0.0.407` | `0dd36cdf` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute Game conversion pointer loop through owned CRT codec |
-| `0.0.408` | `e7d9ccc8` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record math merge and local pointer initialization continuation |
-| `0.0.409` | `b186ca1d` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record pointer initializer production browser and build evidence |
-| `0.0.410` | `937870fa` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Reconcile merged math checkpoint with unchanged pointer runtime |
-| `0.0.411` | `5dfec5d7` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record full pointer checkpoint validation and math deployment |
-| `0.0.412` | `abcf395c` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: clarify Gothic rebuilding process and current startup frontier |
-| `0.0.413` | `afc083df` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original Game C initializer walker and initialize owned exit table |
-| `0.0.414` | `bdf529b5` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record C initializer walker scope and pointer checkpoint merge |
-| `0.0.415` | `536a6668` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record full C walker validation and production browser evidence |
-| `0.0.416` | `f72fe2b1` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Reconcile merged pointer checkpoint with unchanged C walker runtime |
-| `0.0.417` | `f84aff4a` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original Game SSE2 query and retain C initializer ordering |
-| `0.0.418` | `c2044310` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: describe SSE2 reconstruction evidence and remaining startup dependencies |
-| `0.0.419` | `cf6300de` | 2026-10-09 | — | Bellwether Vale (3D WebGL Prototype) | — | Integrate merged walker checkpoint and Claude A71 without changing Gothic runtime |
-| `0.0.420` | `14c2dba3` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record SSE full suite and integration with current main |
-| `0.0.421` | `1bddd072` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record integrated browser build and model compression review |
-| `0.0.422` | `7da291ca` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: confirm deployment of merged walker and current main |
-| `0.0.423` | `71ced1b1` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record full integrated SSE checkpoint validation |
-| `0.0.424` | `0d1fb9cb` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Capture original Game FILE initializer and document rebuilding process |
-| `0.0.425` | `c262d50e` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record merged SSE checkpoint and next FILE source evidence |
-| `0.0.426` | `9af764f0` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original Game FILE initializer on retained heap and descriptor graph |
-| `0.0.427` | `0ca4e884` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Describe local FILE execution scope and pending validation |
-| `0.0.428` | `3cf2f5ed` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record production browser FILE continuation evidence |
-| `0.0.429` | `bc1dc060` | 2026-10-09 | — | Bellwether Vale (3D WebGL Prototype) | — | Integrate main and externally merged riding fixes into FILE continuation |
-| `0.0.430` | `78bdab91` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record full FILE validation and main reconciliation evidence |
-| `0.0.431` | `fd90a119` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record combined FILE continuation validation |
-| `0.0.432` | `56e2bf2c` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Recover original static shutdown walker and fini table evidence |
-| `0.0.433` | `79b84518` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Admit source-pinned static shutdown callback to canonical exit-table owner |
-| `0.0.434` | `8fb7428c` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Register original static shutdown callback on retained startup CALL frame |
-| `0.0.435` | `5481b8fa` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Admit original C++ initializer table and resolve first actual callback |
-| `0.0.436` | `1c73b4c5` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record C++ table build and merged FILE checkpoint |
-| `0.0.437` | `d0f87bf3` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record production browser C++ initializer frontier |
-| `0.0.438` | `6acc87e1` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Clarify pending full-suite verification wording |
-| `0.0.439` | `9c81931b` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Prepare original LayerBase class-name getter and physical image receipts |
-| `0.0.440` | `503de5e2` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Reconcile validated C++ continuation with merged FILE checkpoint |
-| `0.0.441` | `9c24caa3` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record full C++ table validation and successful FILE deployment |
-| `0.0.442` | `da5c8e31` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Capture first C++ initializer with original class-name source evidence |
-| `0.0.443` | `ce134b27` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Implement source-admitted LayerBase class-name component with owned RTTI and cleanup |
-| `0.0.444` | `9883dd3f` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute first C++ initializer on retained Game startup stack |
-| `0.0.445` | `5b63c2ca` | 2026-10-09 | — | Bellwether Vale (3D WebGL Prototype) | — | Integrate reviewed current main with unchanged Gothic startup runtime |
-| `0.0.446` | `8b709f69` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record full integrated validation and rendered LayerBase startup evidence |
-| `0.0.447` | `47e02907` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Avoid redundant engine boot in foreign heap identity test |
-| `0.0.448` | `2d6b28ac` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Recover 363 original Game class-name initializer source patterns |
-| `0.0.449` | `c629e514` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original ObjectRef initializer on retained Game startup stack |
-| `0.0.450` | `7ffb7048` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Reconcile verified PR 193 squash merge without changing continuation |
-| `0.0.451` | `5d6f6770` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Move application import outside timed forest collision test |
-| `0.0.452` | `ad1a74a7` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record full ObjectRef validation and rendered browser evidence |
-| `0.0.453` | `3c84d749` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute Game class-name family startup with owned exit-table relocation |
-| `0.0.454` | `af55ce5f` | 2026-10-09 | — | Bellwether Vale (3D WebGL Prototype) | — | Integrate reviewed main while preserving validated Gothic startup continuation |
-| `0.0.455` | `eea15e9b` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record integrated full-suite and hosted baseline evidence |
-| `0.0.456` | `c795353e` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Explain practical Gothic reconstruction sequence |
-| `0.0.457` | `61d6a7c2` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Translate selected Game pointer template grammar to original allocation boundary |
-| `0.0.458` | `f511a790` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Admit original class-name heap56 pool and return 64 startup initializers |
-| `0.0.459` | `2dbd7f57` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Integrate current main and record validated pointer startup checkpoint |
-| `0.0.460` | `549b3f2e` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Reuse original primitive parser inside Game template arguments |
-| `0.0.461` | `70da7405` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Recover original heap64 pool and return 146 class-name initializers |
-| `0.0.462` | `a2691946` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original scoped struct names and return the first 154 class initializers |
-| `0.0.463` | `81a34e6e` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Integrate published pointer checkpoint while retaining scoped-name continuation |
-| `0.0.464` | `48dfdccd` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Document scoped-name rebuild process and checkpoint evidence |
-| `0.0.465` | `e463ca58` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: explain Gothic 3 reconstruction stages and source inputs |
-| `0.0.466` | `06e404d3` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record scoped startup full-suite and browser evidence |
-| `0.0.467` | `d9132424` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Capture original Arena root initializer and wrapper dependencies |
-| `0.0.468` | `4fc5d330` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute Arena wrapper constructor on original startup stack |
-| `0.0.469` | `7ba92bc9` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record Arena browser evidence and scoped startup merge |
-| `0.0.470` | `58e32391` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Connect original Arena type singleton to startup stack |
-| `0.0.471` | `7f25ac71` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original Arena wrapper root-flag initialization |
-| `0.0.472` | `9d858a15` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute Arena replacement prefix and original IsRoot import |
-| `0.0.473` | `137b6da2` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute Arena replacement registration toggles on canonical singleton |
-| `0.0.474` | `b90c7fd3` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original Arena factory virtual call through current vtable |
-| `0.0.475` | `fd10d7d4` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: update Gothic 3 rebuild process and current boundary |
-| `0.0.476` | `794035c3` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | feat: execute Arena root registration and reserve prefix |
-| `0.0.477` | `e67f69e8` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | feat: retain canonical MemoryAdmin in Arena root reservation |
-| `0.0.478` | `ffbf961e` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | feat: allocate Arena root array through SharedBase MemoryAdmin |
-| `0.0.479` | `6d7c14a7` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | feat: execute Arena array zero-fill and root registration return |
-| `0.0.480` | `45b1e5d5` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | feat: register Arena root cleanup and return original initializer |
-| `0.0.481` | `a512afe3` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | feat: connect Arena Status property owner to original startup slot |
-| `0.0.482` | `1f31a021` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | feat: load SharedBase static TLS before browser Game startup |
-| `0.0.483` | `41a05adc` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record production Arena startup and TLS browser evidence |
-| `0.0.484` | `37455aa9` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-arena-wrapper-runtime |
-| `0.0.485` | `89264933` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record full Arena validation and main integration |
-| `0.0.486` | `892186f7` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | feat: retain original registration output entry frame |
-| `0.0.487` | `dd1c79d2` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | docs: record Arena PR merge and formatter entry build |
-| `0.0.488` | `7b9834a9` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Recover registration locale entry and verify SharedBase browser prerequisites |
-| `0.0.489` | `70300e5b` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Admit restored SharedBase helper stack for Game IO startup |
-| `0.0.490` | `1b71db11` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Connect registration locale to initialized canonical SharedBase PTD |
-| `0.0.491` | `968db386` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Initialize browser SharedBase CRT and adopt its canonical GUID payload |
-| `0.0.492` | `678e200f` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record canonical GUID validation and production integration build |
-| `0.0.493` | `7aa94599` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record production browser proof of SharedBase locale integration |
-| `0.0.494` | `e170c04c` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Capture complete registration formatter and output helper evidence |
-| `0.0.495` | `51ec583c` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original registration narrow output loop through FILE cursor |
-| `0.0.496` | `3d59cf3d` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Return registration formatter and retain original MessageAdmin call arguments |
-| `0.0.497` | `6ad4830b` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Document current Gothic 3 rebuild process and formatter frontier |
-| `0.0.498` | `12ce2f59` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record formatter return build and reproducible native evidence |
-| `0.0.499` | `1ef226e9` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Capture original registration MessageAdmin dispatch and threshold branch |
-| `0.0.500` | `b2735e9e` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Connect registration diagnostic to actual runtime MessageAdmin getter |
-| `0.0.501` | `c1c69399` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Return original filtered registration diagnostic through MessageAdmin threshold |
-| `0.0.502` | `4e50933d` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Return Status property registration and destroy original temporary CString |
-| `0.0.503` | `c2b9593a` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Register original Status cleanup and return first Arena property initializer |
-| `0.0.504` | `ebe0af70` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Recover next Arena enum initializer, value construction and insertion source |
-| `0.0.505` | `66cebab9` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Recover shared enum registries, bucket lookup and array reserve prerequisites |
-| `0.0.506` | `2cb97ba4` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Bind original enum storage to canonical Game image and retain name terminator |
-| `0.0.507` | `2456fa06` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Enter original Arena enum initializer and retain actual value allocation |
-| `0.0.508` | `b38e50d5` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Return original enum base constructor and retain actual scalar value |
-| `0.0.509` | `2446e56c` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Construct original enum name registry with actual bucket allocation |
-| `0.0.510` | `158af101` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Admit original enum registry cleanup and register actual exit callback |
-| `0.0.511` | `adccda85` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Resolve actual cold enum name registry entry and preserve bucket ownership |
-| `0.0.512` | `801ef9d7` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Return enum virtual value assignment, construct value registry and fix image receipt metadata |
-| `0.0.513` | `71d78a15` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Complete first Arena enum naming, descriptor insertion and initializer return |
-| `0.0.514` | `352ab998` | 2026-10-09 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-arena-wrapper-runtime |
-| `0.0.515` | `a884a985` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Recover Running enum initializer and original retained-registry constructor |
-| `0.0.516` | `c83ab575` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Enter Running enum initializer while preserving original shared registry state |
-| `0.0.517` | `52e0f094` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Resolve Running enum name using retained registry chain and CString ownership |
-| `0.0.518` | `6a73d59d` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Complete Running enum lookup, retained array insertion and initializer return |
-| `0.0.519` | `f245028c` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Document rebuild workflow and recover FreePoint startup dependencies |
-| `0.0.520` | `d1b10574` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original FreePoint wrapper constructor on retained startup stack |
-| `0.0.521` | `4daa9074` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Construct original FreePoint property-type base and retain getter interruption |
-| `0.0.522` | `fe692c08` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Resolve original FreePoint class name and construct its named factory |
-| `0.0.523` | `177efe60` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-freepoint-runtime |
-| `0.0.524` | `61bcfbf1` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Register original FreePoint type and return into its startup wrapper |
-| `0.0.525` | `ebf1136d` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Enter original FreePoint wrapper initialization through parent-type frontier |
-| `0.0.526` | `d4610659` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Complete original FreePoint initializer and share class-name owner |
-| `0.0.527` | `d44b4d27` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-freepoint-runtime |
-| `0.0.528` | `392e17ed` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Recover original AI Label startup instructions and image evidence |
-| `0.0.529` | `5a0523fe` | 2026-10-09 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-freepoint-runtime |
-| `0.0.530` | `3af54520` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record production browser evidence and remaining NPC activation boundary |
-| `0.0.531` | `1ba9e4bb` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record complete FreePoint suite and integrated build results |
-| `0.0.532` | `563ef8a8` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute original AI Label wrapper constructor on retained startup stack |
-| `0.0.533` | `8a5fb296` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Construct original AI Label reflected-type base and retain interrupted getter |
-| `0.0.534` | `4a550a90` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Share original Label class-name owner and construct retained named factory |
-| `0.0.535` | `b4bbb25f` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Register original AI Label type, capture cleanup and return retained getter |
-| `0.0.536` | `8f72d1f6` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Enter original Label wrapper initialization and retain flag update |
-| `0.0.537` | `ac7f7157` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Complete original Label wrapper and C++ initializer return |
-| `0.0.538` | `9b15b38d` | 2026-10-09 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-label-runtime |
-| `0.0.539` | `6d281f38` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record deployed FreePoint and complete Label production browser evidence |
-| `0.0.540` | `e7a27ed2` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Recover AI helper administrator startup and execute original wrapper constructor |
-| `0.0.541` | `91e809fd` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Register AI helper administrator reflected type and return original getter |
-| `0.0.542` | `e82e5720` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Enter original AI helper administrator wrapper initialization |
-| `0.0.543` | `9579b79f` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Complete original AI helper administrator root wrapper and initializer return |
-| `0.0.544` | `cf4c9418` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Document rebuild process and capture next AI PropertyID initializer |
-| `0.0.545` | `12f13b76` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Enter original AI helper PropertyID initializer on retained startup stack |
-| `0.0.546` | `9523b0ee` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Record PropertyID startup boundary and administrator validation |
-| `0.0.547` | `d1d1deec` | 2026-10-09 | — | Reference Engine Study (Isolated) | — | Execute AI helper PropertyID CString constructor on original stack |
-| `0.0.548` | `f1b32984` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Construct original AI helper GUID through selected browser platform |
-| `0.0.549` | `1733d6b5` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Construct retained AI helper PropertyID from original GUID |
-| `0.0.550` | `7fb7646d` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return from complete original AI helper PropertyID initializer |
-| `0.0.551` | `076599ce` | 2026-10-10 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-ai-helper-admin-runtime |
-| `0.0.552` | `e8efed36` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Enter AI helper accessor initializer with canonical class-name owner |
-| `0.0.553` | `2111caed` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Continue accessor creator constructor through retained singleton getter |
-| `0.0.554` | `5d5a6ff4` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute original accessor query CString checks before type lookup |
-| `0.0.555` | `a1d5dee7` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Resolve original accessor query through retained registered type node |
-| `0.0.556` | `d39187ab` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return canonical factory through original query virtual accessor |
-| `0.0.557` | `f4cf7be3` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Document Gothic 3 rebuilding process and checkpoint evidence |
-| `0.0.558` | `331e702f` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute AI helper factory root query and original clone dispatch |
-| `0.0.559` | `1dc420b1` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return AI helper clone allocation through retained MemoryAdmin |
-| `0.0.560` | `53359a5f` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Construct AI helper clone base and return its canonical type |
-| `0.0.561` | `69bca624` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Allocate original AI helper non-root component on startup stack |
-| `0.0.562` | `652622ce` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute original Engine component constructor chain for AI helper |
-| `0.0.563` | `7b9c2d8a` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Capture original ModuleAdmin initialization and Engine exit registration |
-| `0.0.564` | `31c7fb2e` | 2026-10-10 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-ai-helper-admin-runtime |
-| `0.0.565` | `78c1335e` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Record main integration and combined rebuild validation scope |
-| `0.0.566` | `941dc279` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Connect AI helper ModuleAdmin getter through Engine shutdown boundary |
-| `0.0.567` | `98be57b2` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Recover Engine onexit table initialization and registration source |
-| `0.0.568` | `ce1c84a5` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Translate original Engine exit-table initializer with owned CRT allocation |
-| `0.0.569` | `69cea760` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Register owned Engine shutdown callbacks under original CRT lock |
-| `0.0.570` | `a11f83f3` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Retain Engine CRT bootstrap for the AI helper shutdown dependency |
-| `0.0.571` | `4132b39e` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return Engine command-line import into its retained original global |
-| `0.0.572` | `925fd7b9` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Document Gothic 3 reconstruction with a concrete runtime example |
-| `0.0.573` | `14f71c46` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Capture original Engine CRT environment routine and caller evidence |
-| `0.0.574` | `198da806` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Continue Engine environment selection and conversion measurement on retained startup |
-| `0.0.575` | `973fc79a` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Use plain ASCII in startup test timing comments |
-| `0.0.576` | `a77de86f` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Allocate Engine environment output through its retained CRT heap |
-| `0.0.577` | `a94c08b4` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return converted Engine environment through its original startup global |
-| `0.0.578` | `f6564cfd` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Capture original Engine I/O startup, frame and allocation evidence |
-| `0.0.579` | `cbaa3cdb` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Record production Engine I/O boundary and capture its cleanup helpers |
-| `0.0.580` | `34c2a4af` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Require constructed Engine exit ownership and retain reentrant interruptions |
-| `0.0.581` | `c05d71df` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Record full reviewed Engine startup checkpoint validation |
-| `0.0.582` | `1fcc8d9f` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | docs: explain Gothic 3 reconstruction from assets to gameplay |
-| `0.0.583` | `ee52f6e1` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Retain source-backed Engine I/O images in actual bootstrap |
-| `0.0.584` | `967b30f2` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Recover Engine I/O dependencies and initialize owned heap sections |
-| `0.0.585` | `b9d74945` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Capture original Engine ANSI environment memcpy dependency |
-| `0.0.586` | `9cb329f5` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Complete Engine ANSI environment scalar copy and input release |
-| `0.0.587` | `1b03750c` | 2026-10-10 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-startup |
-| `0.0.588` | `1a8ef121` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Document completed ANSI environment copy and remaining I/O boundary |
-| `0.0.589` | `5b187df7` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute Engine I/O EH4 prefix on the selected thread |
-| `0.0.590` | `3fe6f9a0` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute Engine startup-info writer and retain its call state |
-| `0.0.591` | `240e3994` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Verify Engine startup writer rejects altered return storage |
-| `0.0.592` | `5d768f00` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return actual Engine I/O calloc storage on its retained thread |
-| `0.0.593` | `6d05963d` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Publish Engine I/O allocation and retain caller cleanup |
-| `0.0.594` | `0eab88f7` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute original Engine I/O record initialization loop |
-| `0.0.595` | `50096462` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Follow actual Engine inherited-size branch to standard input |
-| `0.0.596` | `2b7eda86` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return actual Engine standard-input handle through a private call |
-| `0.0.597` | `6c62eb01` | 2026-10-10 | — | Repository Docs, CI & Tooling | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
-| `0.0.598` | `7e7b8ff8` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Verify Engine standard-input return cannot be altered |
-| `0.0.599` | `34c5874c` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Follow Engine standard-handle branches to GetFileType |
-| `0.0.600` | `629f326c` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return Engine GetFileType on the actual standard-input capability |
-| `0.0.601` | `d53d1303` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Adopt actual Engine input handle and prepare its critical section |
-| `0.0.602` | `ade4c768` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return Engine I/O critical-section initialization to its caller |
-| `0.0.603` | `d5685068` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute all three Engine standard-handle iterations |
-| `0.0.604` | `adbd0f5d` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return supported Engine I/O initialization through its original EH4 epilog |
-| `0.0.605` | `a23bd16d` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Resume Engine CRT caller from its actual returned I/O state |
-| `0.0.606` | `168cf8cb` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Capture original Engine argument setup and first dependencies |
-| `0.0.607` | `71d45d93` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Capture Engine argument multibyte setup and immediate helpers |
-| `0.0.608` | `f5e774e6` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Admit original Engine argument evidence by exact method and source |
-| `0.0.609` | `35f9eb33` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Retain separate Engine argument images without duplicating command-line storage |
-| `0.0.610` | `8a9f01f9` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Join actual Engine argument images to the retained CRT bootstrap |
-| `0.0.611` | `c44de3af` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Compare original Engine and Game argument instruction structure |
-| `0.0.612` | `375fb7a8` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute Engine argument prefix on the retained logical thread |
-| `0.0.613` | `3e333ac2` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute the Engine argument multibyte initialization wrapper |
-| `0.0.614` | `1e0b7b66` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute the Engine multibyte setup exception frame |
-| `0.0.615` | `d2403e66` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Align browser startup checks with nested Engine thread-data boundary |
-| `0.0.616` | `a977f994` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Record successful PR 221 deployment and hosted journal observation |
-| `0.0.617` | `ea374c3b` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute Engine multibyte PTD getter on its retained thread |
-| `0.0.618` | `df585ab2` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Capture Engine multibyte locale scope and shared MBC references |
-| `0.0.619` | `6a236ba5` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return Engine multibyte locale helper through its retained exception frame |
-| `0.0.620` | `1b42c4a6` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Capture Engine codepage locale update and temporary PTD flag behavior |
-| `0.0.621` | `8e4deca7` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Continue Engine code-page helper through owned locale record and GetACP return |
-| `0.0.622` | `adf8c400` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return Engine MBC malloc and copy retained thread state into its own allocation |
-| `0.0.623` | `0007f3d3` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Continue Engine MBC initializer through positive code-page lookup and owned NLS calls |
-| `0.0.624` | `47c420e0` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return Engine classification memset and initialize single-byte MBC fields |
-| `0.0.625` | `af7599f0` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Enter Engine case-table frame with retained code-page arguments |
-| `0.0.626` | `44272180` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return Engine case CPInfo and prepare character-classification input |
-| `0.0.627` | `611125ea` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Enter Engine character-classification wrapper with owned locale state |
-| `0.0.628` | `88971f7e` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute Engine Unicode classification probe on its retained stack |
-| `0.0.629` | `18e36f87` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return Engine conversion size query through its original indirect call |
-| `0.0.630` | `5ee3932a` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Reserve and clear Engine conversion buffer on its original stack |
-| `0.0.631` | `bd3891cc` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Convert Engine character input and classify its Unicode stack output |
-| `0.0.632` | `5644e8bb` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return Engine character classification through original cleanup and locale wrapper |
-| `0.0.633` | `6b63d794` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Enter Engine case mapping with original arguments and locale ownership |
-| `0.0.634` | `3c16cd5b` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Probe Engine Unicode mapping API from its retained case mapping frame |
-| `0.0.635` | `75135dbc` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Scan original Engine mapping input and reuse its cached Unicode API |
-| `0.0.636` | `e140cb34` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Query Engine mapping conversion length from its original scanned input |
-| `0.0.637` | `8d58f155` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Reserve Engine mapping buffer through original allocation guards and stack helpers |
-| `0.0.638` | `c6172123` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Fill Engine mapping Unicode buffer and query mapped output length |
-| `0.0.639` | `1087cf63` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Allocate Engine mapped output and execute its Unicode case conversion |
-| `0.0.640` | `7a505625` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Narrow Engine mapped Unicode into its original case-table byte buffer |
-| `0.0.641` | `ae426c21` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Return Engine case mapping through buffer cleanup and locale release |
-| `0.0.642` | `8fa56aa5` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute both Engine case mappings through their original callers |
-| `0.0.643` | `2057560b` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Populate the Engine character record and return its initializer |
-| `0.0.644` | `3aff58dd` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Install the completed Engine MBC record with original reference calls |
-| `0.0.645` | `74f15d7a` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Publish Engine global MBC tables through the original locked loops |
-| `0.0.646` | `1aadf900` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Replace the global Engine MBC reference and return its multibyte wrapper |
-| `0.0.647` | `17dbbf5f` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute the Engine module filename call on its retained argument frame |
-| `0.0.648` | `2db0e5ce` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Select the retained Engine command line and enter its original argument parser |
-| `0.0.649` | `3092e872` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Capture the original Engine parser lead-byte classification dependency |
-| `0.0.650` | `fff0cb41` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Execute the original Engine argument counting parser and lead-byte helpers |
-| `0.0.651` | `08bb7420` | 2026-10-10 | — | Reference Engine Study (Isolated) | — | Allocate and fill Engine argv, publish its globals and return the original caller |
-| `0.0.652` | `eef6b358` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Clarify Gothic 3 rebuilding process and checkpoint records |
-| `0.0.653` | `1d9fb966` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Capture complete Engine environment-vector setup and cleanup evidence |
-| `0.0.654` | `a2fff6f2` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute Engine argument caller TEST and signed failure branch |
-| `0.0.655` | `0c38f5db` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Count the retained Engine environment on its original startup stack |
-| `0.0.656` | `33d7fbe7` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
-| `0.0.657` | `411f86b3` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Allocate, copy and publish Engine envp and return its original caller |
-| `0.0.658` | `b87ca460` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Record complete Engine envp combined validation |
-| `0.0.659` | `875226af` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Update guide with combined envp validation results |
-| `0.0.660` | `4a47c739` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge commit '1d6dea975' into codex/gothic3-engine-cinit-execution |
-| `0.0.661` | `fe751c46` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Follow original Engine floating-point callback into readonly guard |
-| `0.0.662` | `a388fb08` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Evaluate Engine readonly guard and enter original floating-point initializer |
-| `0.0.663` | `a35355d9` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute original Engine floating-point conversion table initialization |
-| `0.0.664` | `b93a3729` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute Engine divide dispatch and floating-point initializer return |
-| `0.0.665` | `2c51e0c6` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Validate original Engine divide imports, arguments and unavailable paths |
-| `0.0.666` | `c12f6886` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Encode Engine conversion pointers and enter original C initializer walker |
-| `0.0.667` | `4da0b5ff` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Walk original Engine C initializer range to its first callback |
-| `0.0.668` | `0b8945af` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Recover omitted Engine exit-table initializer and owned globals |
-| `0.0.669` | `8852cb03` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute Engine exit-table initializer and preserve original failure return |
-| `0.0.670` | `957af391` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Recover original Engine stream-table initializer and retained data images |
-| `0.0.671` | `b49b849f` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Initialize Engine stream table using retained I/O handles and original retry paths |
-| `0.0.672` | `cd16a7d8` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
-| `0.0.673` | `3057e09c` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Capture Engine SSE2 initializer and original virtual CPU detection dependencies |
-| `0.0.674` | `4f264986` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute original Engine SSE2 detection using retained virtual CPU state |
-| `0.0.675` | `c62e41c5` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: describe Gothic rebuilding workflow and current checkpoints |
-| `0.0.676` | `6ae95e24` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute Engine multibyte initializer against retained argument state |
-| `0.0.677` | `93efde5b` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute separate Engine SSE2 control initializer and retain its result |
-| `0.0.678` | `ebe7f8a8` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Recover Engine shutdown initializer and enter original exit registration |
-| `0.0.679` | `8f90a7ed` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute Engine onexit exception prolog and retain original exit lock |
-| `0.0.680` | `e8e62bd8` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Store original Engine shutdown callback in retained exit table |
-| `0.0.681` | `64fd0eb9` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute Engine onexit finally cleanup and release retained exit lock |
-| `0.0.682` | `b63a1af9` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Return through Engine onexit epilog and complete C initializer walker |
-| `0.0.683` | `22e2ec15` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute Engine C initializer caller checks and reach second exit registration |
-| `0.0.684` | `fe49de85` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute second Engine shutdown registration on retained exit table |
-| `0.0.685` | `4a0c77a6` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Fix Engine onexit scope mapping and verify exact original bytes |
-| `0.0.686` | `8a2d018c` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Connect original Engine C++ table and reach first initializer callback |
-| `0.0.687` | `6f72ab24` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute first Engine C++ property initializer through type-name call |
-| `0.0.688` | `ef15bbc9` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute type-name EH4 frame with shared admitted prolog instructions |
-| `0.0.689` | `1bd7cf72` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Record completed exit-storage checkpoint production build |
-| `0.0.690` | `901d3366` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute original type-name cache check and undecoration caller arguments |
-| `0.0.691` | `ddf8f164` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Record failed focused validation and verified stack expectation repair |
-| `0.0.692` | `d7885948` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute undecoration EH4 frame and original allocator check |
-| `0.0.693` | `bb85d7fe` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Bridge undecoration caller to retained Engine lock services |
-| `0.0.694` | `0b5887ed` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: describe current Gothic 3 rebuilding process |
-| `0.0.695` | `fcb8592f` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Continue original Engine undecoration globals and parser constructor entry |
-| `0.0.696` | `4854df3d` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute original parser internal field initialization to allocator call |
-| `0.0.697` | `46318a77` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Follow original undecoration arena allocation to stored malloc callback |
-| `0.0.698` | `02f2f15b` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Connect original parser arena to retained Engine heap and caller returns |
-| `0.0.699` | `17698c71` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Construct original first parser field node and preserve live stack assertions |
-| `0.0.700` | `097dbf85` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Construct both original parser internal objects from one retained arena |
-| `0.0.701` | `a8f295e6` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Complete original parser constructor configuration and call name parser |
-| `0.0.702` | `b2daa91a` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute original name and type-parser entry to data-type call |
-| `0.0.703` | `531037ce` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute original data-type temporary and compound dispatch to basic-type parser |
-| `0.0.704` | `44602764` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Follow original basic-type case tables to float literal constructor |
-| `0.0.705` | `74ff0580` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Execute original string scan and allocate text node from retained arena |
-| `0.0.706` | `a4181a02` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Construct original text node and copy characters through physical string returns |
-| `0.0.707` | `7c6f85ee` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: clarify Gothic 3 rebuilding milestones and current evidence |
-| `0.0.708` | `a43e2902` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | feat(gothic3): execute original basic type value copy and return |
-| `0.0.709` | `f6afac50` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | feat(gothic3): return original basic compound and data type parsers |
-| `0.0.710` | `0842f343` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
-| `0.0.711` | `bb106409` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | feat(gothic3): execute original type return and name value assignment |
-| `0.0.712` | `d56fad61` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
-| `0.0.713` | `424effb3` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | feat(gothic3): calculate original name length and allocate owned output |
-| `0.0.714` | `e4bdb626` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | feat(gothic3): execute original text writer and return owned parsed name |
-| `0.0.715` | `7c35e1c0` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
-| `0.0.716` | `6fcd173e` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge commit '9af3ed001' into codex/gothic3-engine-io-frame |
-| `0.0.717` | `03ca96dd` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | feat(gothic3): release undecoration lock and return original owned name |
-| `0.0.718` | `6f46ce01` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | feat(gothic3): execute original type-name strlen with unknown padding |
-| `0.0.719` | `3667bca9` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs(gothic3): map reconstruction stages to repository folders |
-| `0.0.720` | `4ce35d16` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.721` | `4210de52` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.722` | `55423593` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.723` | `79e4a7bc` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.724` | `05c8b930` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.725` | `31207602` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.726` | `778eeeb6` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.727` | `1b37f544` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.728` | `4261345b` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.729` | `2ecc0b2d` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.730` | `5331e557` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.731` | `3244c7c5` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.732` | `ba3f0332` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: record combined cache append validation scope |
-| `0.0.733` | `415ee2a4` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.734` | `9e02cd54` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.735` | `d649841f` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.736` | `da6b2e1d` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | test: reuse identical hero action trajectories across samples |
-| `0.0.737` | `24a7bad8` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.738` | `569fc3eb` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: record passing combined strlen validation |
-| `0.0.739` | `7502e6a0` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.740` | `80f90a64` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge commit 'c54aceeff' into codex/gothic3-engine-cinit-execution |
-| `0.0.741` | `101b1269` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: record combined second CString validation |
-| `0.0.742` | `87a89990` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.743` | `6a6de81b` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.744` | `4aa0652c` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: record combined int output validation |
-| `0.0.745` | `5888eba5` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.746` | `04ec3a70` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.747` | `dfcffc6a` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: record combined camera prefix validation |
-| `0.0.748` | `5892a58e` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.749` | `4a423c3e` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: record combined camera output allocation validation |
-| `0.0.750` | `bb478931` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.751` | `0e2a5487` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: record combined camera cache validation |
-| `0.0.752` | `beae1f48` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge commit '8110ec6bf' into codex/gothic3-engine-cinit-execution |
-| `0.0.753` | `0876db5c` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.754` | `3cbb0d43` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: record completed camera-root combined validation |
-| `0.0.755` | `cdbe0d03` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.756` | `015b00c0` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.757` | `10d14f4e` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: record completed reference-base identifier validation |
-| `0.0.758` | `89c424e1` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.759` | `4c4aa188` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.760` | `2ace82a4` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: record successful combined reference-base undecoration validation |
-| `0.0.761` | `290dfcda` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.762` | `b662fc5c` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.763` | `0fdaf966` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: record reference-base CString scan combined validation |
-| `0.0.764` | `1e7b6586` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.765` | `07036b7c` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.766` | `baacd732` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: resolve reconstruction guide to current native boundary |
-| `0.0.767` | `29cb8912` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | feat: execute original obsolete-class type-name caller |
-| `0.0.768` | `b6707462` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.769` | `a832f76e` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | feat: execute original obsolete-class undecoration entry |
-| `0.0.770` | `93565f80` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
-| `0.0.771` | `82794487` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | docs: record combined native entry validation |
-| `0.0.772` | `7097f018` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge commit '269c2d88e30c2359fa937857f3d0948bec37eaa9' into codex/gothic3-engine-cinit-execution |
-| `0.0.773` | `99fe9d77` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge commit 'b1187ca31' into codex/gothic3-engine-cinit-execution |
-| `0.0.774` | `059b7fb1` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | feat: execute original vector and rectangle property initializers |
-| `0.0.775` | `c920302d` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | feat: execute original boolean property initialization |
-| `0.0.776` | `4cb3666f` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
-| `0.0.777` | `d25b0108` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | feat: execute original input receiver property initialization |
-| `0.0.778` | `41d15c59` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | feat: execute original component and admin property initializers |
-| `0.0.779` | `16914f87` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
-| `0.0.780` | `7485b18c` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
-| `0.0.781` | `2b50a182` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-cinit-execution' into codex/gothic3-engine-io-frame |
-| `0.0.782` | `1a993c95` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | test(gothic3): capture five-property calls at the observed boundary |
-| `0.0.783` | `e6eb532c` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Merge branch 'codex/gothic3-engine-cinit-execution' of ..\Tervain_gothic3_process_docs_oct10 into codex/gothic3-engine-io-frame |
-| `0.0.784` | `5e66f6fd` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Align parser-global size assertion with captured template flag |
-| `0.0.785` | `d6801295` | 2026-10-11 | — | Bellwether Vale (3D WebGL Prototype) | — | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
-| `0.0.786` | `b328fb01` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Integrate MainCache template execution with main through PR269 |
-| `0.0.787` | `84158448` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Time ErrorAdmin damage cases independently with unchanged assertions |
-| `0.0.788` | `87d7deef` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Document full Gothic 3 campaign completion evidence |
-| `0.0.789` | `5a612b40` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Integrate original geometry context startup with main 269 |
-| `0.0.790` | `926c1d64` | 2026-10-11 | — | Reference Engine Study (Isolated) | — | Capture original campaign ending records and native EndGame bytes |
-| `0.0.791` | `d67c8bc9` | 2026-10-12 | — | Reference Engine Study (Isolated) | — | Integrate original Engine exit growth and occlusion startup with main |
-| `0.0.792` | `c1cf5c06` | 2026-10-12 | — | Reference Engine Study (Isolated) | — | Record integrated exit growth validation scope |
-| `0.0.793` | `e248573b` | 2026-10-12 | #270 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #270 from ael-dev3/claude/determined-archimedes-m2rekb |
-| `0.0.794` | `2beaac2a` | 2026-10-12 | — | Reference Engine Study (Isolated) | — | Integrate original graphics resource initializer group with main 270 |
-| `0.0.795` | `5bde1045` | 2026-10-12 | — | Reference Engine Study (Isolated) | — | Record integrated graphics initializer validation scope |
-| `0.0.796` | `5d9c5079` | 2026-10-12 | — | Reference Engine Study (Isolated) | — | Capture original post-processing administrator initializer bytes |
-| `0.0.797` | `9d3e7038` | 2026-10-12 | — | Reference Engine Study (Isolated) | — | Execute original post-processing administrator startup callback |
-| `0.0.798` | `5e252a32` | 2026-10-12 | — | Reference Engine Study (Isolated) | — | Update browser startup assertion to post-processing continuation boundary |
-| `0.0.799` | `7ad59156` | 2026-10-12 | — | Reference Engine Study (Isolated) | — | Keep NPC service assertion at the actual startup boundary |
-| `0.0.800` | `594bacd5` | 2026-10-12 | — | Reference Engine Study (Isolated) | — | Record post-processing integration checks and pending deployment |
-| `0.0.801` | `a5ffb512` | 2026-10-12 | — | Reference Engine Study (Isolated) | — | Add successful NPC service checks with exact revision provenance |
-| `0.0.802` | `f9b4441d` | 2026-10-12 | — | Reference Engine Study (Isolated) | — | Execute original GUI scene entity and animation property startup group |
-| `0.0.803` | `e4376b22` | 2026-10-12 | — | Reference Engine Study (Isolated) | — | Give expanded original startup checks explicit thirty-second limits |
-| `0.0.804` | `3b1099c8` | 2026-10-12 | — | Reference Engine Study (Isolated) | — | Record original scene property startup integration validation |
-| `0.0.805` | `9169c5e5` | 2026-10-12 | #271 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #271 from ael-dev3/codex/hunting-arrow-range-limit |
-| `0.0.806` | `fe0121cc` | 2026-10-12 | #272 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #272 from ael-dev3/claude/determined-archimedes-m2rekb |
-| `0.0.807` | `5be13059` | 2026-10-12 | #273 | Repository Docs, CI & Tooling | — | Merge pull request #273 from ael-dev3/codex/interpolation-zero-step-camera |
-| `0.0.808` | `6be45bca` | 2026-10-12 | #274 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #274 from ael-dev3/codex/inn-music-room-height |
-| `0.0.809` | `05695631` | 2026-10-12 | #278 | Repository Docs, CI & Tooling | — | Merge pull request #278 from ael-dev3/claude/determined-archimedes-m2rekb |
-| `0.0.810` | `16deb582` | 2026-10-12 | #276 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #276 from ael-dev3/codex/corpse-support-allocations |
-| `0.0.811` | `256ba07e` | 2026-10-12 | #279 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #279 from ael-dev3/codex/resident-arrival-frame-budget |
-| `0.0.812` | `1d109ecc` | 2026-10-12 | #275 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #275 from ael-dev3/codex/wildlife-return-distance |
-| `0.0.813` | `63db9ca9` | 2026-10-12 | #277 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #277 from ael-dev3/codex/wildlife-build-yields |
-| `0.0.814` | `4788f29e` | 2026-10-12 | #284 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #284 from ael-dev3/claude/stalls |
-| `0.0.815` | `c7a01e69` | 2026-10-12 | #286 | Repository Docs, CI & Tooling | — | Merge pull request #286 from ael-dev3/claude/gate-job |
-| `0.0.816` | `a4773799` | 2026-10-12 | #280 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #280 from ael-dev3/codex/resident-seat-preparation-chunks |
-| `0.0.817` | `04cb61c0` | 2026-10-12 | #287 | Repository Docs, CI & Tooling | — | Merge pull request #287 from ael-dev3/claude/gate-visibility |
-| `0.0.818` | `9403a381` | 2026-10-12 | #282 | Reference Engine Study (Isolated) | — | Merge pull request #282 from ael-dev3/codex/index-engine-initializer-images |
-| `0.0.819` | `36bc87b2` | 2026-10-12 | #283 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #283 from ael-dev3/codex/resident-skirt-build-yields |
-| `0.0.820` | `f277da01` | 2026-10-12 | #289 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #289 from ael-dev3/claude/grass |
-| `0.0.821` | `2020de85` | 2026-10-12 | #288 | Reference Engine Study (Isolated) | — | Merge pull request #288 from ael-dev3/codex/a477-publish-fix |
-| `0.0.822` | `88d47df9` | 2026-10-12 | #290 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #290 from ael-dev3/claude/grass-spread |
-| `0.0.823` | `8b94ffb5` | 2026-10-12 | #292 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #292 from ael-dev3/claude/hero-motion |
-| `0.0.824` | `53b4508f` | 2026-10-12 | #293 | Repository Docs, CI & Tooling | — | Merge pull request #293 from ael-dev3/claude/cdp-cleanup |
-| `0.0.825` | `fa2b6232` | 2026-10-12 | #291 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #291 from ael-dev3/codex/gothic3-engine-io-frame |
-| `0.0.826` | `8420e0c9` | 2026-10-12 | #296 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #296 from ael-dev3/claude/hero-arms |
-| `0.0.827` | `cd34e4d8` | 2026-10-12 | #297 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #297 from ael-dev3/claude/foot-lock |
-| `0.0.828` | `68363724` | 2026-10-12 | #294 | Repository Docs, CI & Tooling | — | Merge pull request #294 from ael-dev3/codex/hero-locomotion-foot-slide |
-| `0.0.829` | `2690343e` | 2026-10-12 | #285 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #285 from ael-dev3/codex/prepare-world-audio-before-play |
-| `0.0.830` | `a3d0371c` | 2026-10-12 | #299 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #299 from ael-dev3/claude/grass-ground |
-| `0.0.831` | `4487dc4f` | 2026-10-12 | #300 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #300 from ael-dev3/claude/menu-stones |
-| `0.0.832` | `efc87857` | 2026-10-12 | #307 | Repository Docs, CI & Tooling | — | Merge pull request #307 from ael-dev3/codex/doorway-camera-clearance |
-| `0.0.833` | `ab47d33d` | 2026-10-12 | #301 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #301 from ael-dev3/codex/grass-visible-build-radius |
-| `0.0.834` | `7747847e` | 2026-10-12 | #298 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #298 from ael-dev3/codex/animal-audio-retry-backoff |
-| `0.0.835` | `9e0b0415` | 2026-10-12 | #310 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #310 from ael-dev3/claude/batch-a124-a125 |
-| `0.0.836` | `56c5c6c9` | 2026-10-12 | #311 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #311 from ael-dev3/claude/interiors |
+| Version | Date | Commit | Published tag | Package label | Change |
+|---|---|---|---|---|---|
+| `0.0.1100` | 2026-11-19 | [c58c4c86](https://github.com/0xAell/Tervain/commit/c58c4c86db117833d98c7e2584a44ba124f97d75) |  |  | [#914](https://github.com/0xAell/Tervain/pull/914) The batched shells let go of their own geometry: the settlement holds them once (−24 MB) (#914) |
+| `0.0.1099` | 2026-11-19 | [8345dc1d](https://github.com/0xAell/Tervain/commit/8345dc1da210377b0b976d5e5859c0ef593c92f7) |  |  | [#913](https://github.com/0xAell/Tervain/pull/913) The shader warm-up leaves out the parts batches draw: 130 programs at the first view where it made 136 (#913) |
+| `0.0.1098` | 2026-11-19 | [38913cbe](https://github.com/0xAell/Tervain/commit/38913cbef247a6671a01c638b2dd50843730f25f) |  |  | [#912](https://github.com/0xAell/Tervain/pull/912) The woodland's waymarkers and ruin drawn as one batch per surface (#912) |
+| `0.0.1097` | 2026-11-19 | [330f95a9](https://github.com/0xAell/Tervain/commit/330f95a9fdd198a4acac7ddea43e0246eec4bb5a) |  |  | [#911](https://github.com/0xAell/Tervain/pull/911) The figures' vertex measures work their matrices out once, not for every point (#911) |
+| `0.0.1096` | 2026-11-18 | [e68d93a9](https://github.com/0xAell/Tervain/commit/e68d93a902780ef1a6c771a5a147d5bc51c7df48) |  |  | [#910](https://github.com/0xAell/Tervain/pull/910) A resident's pose brings the figure's matrices up to date once, not three times over (#910) |
+| `0.0.1095` | 2026-11-18 | [7ec9995f](https://github.com/0xAell/Tervain/commit/7ec9995f9e3587ec2929b6230e210698b01a6185) |  |  | [#909](https://github.com/0xAell/Tervain/pull/909) A scene's teardown releases its batches' data textures and its meshes' shadow materials (#909) |
+| `0.0.1094` | 2026-11-18 | [b1cfbe37](https://github.com/0xAell/Tervain/commit/b1cfbe3744057c61b2a70f6a1723d51edc1a5570) |  |  | [#908](https://github.com/0xAell/Tervain/pull/908) The settlement's shells drawn as one batch per surface (#908) |
+| `0.0.1093` | 2026-11-18 | [510836c3](https://github.com/0xAell/Tervain/commit/510836c32b97615b94bd40f74765d57222044a67) |  |  | [#907](https://github.com/0xAell/Tervain/pull/907) Keep the hero visible as the camera moves past a wall (#907) |
+| `0.0.1092` | 2026-11-18 | [b311b1b7](https://github.com/0xAell/Tervain/commit/b311b1b7af38c28b483fcb6f67de2ecc0d652801) |  |  | [#906](https://github.com/0xAell/Tervain/pull/906) The thornback drawn as two batches, not twelve meshes (#906) |
+| `0.0.1091` | 2026-11-18 | [f750f132](https://github.com/0xAell/Tervain/commit/f750f132597019bbc35806854192a9536b9c61c8) |  | 0.1.3 | [#905](https://github.com/0xAell/Tervain/pull/905) Rework the Grey Strand and character movement in 0.1.3 (#905) |
+| `0.0.1090` | 2026-11-18 | [3948f179](https://github.com/0xAell/Tervain/commit/3948f179dbc4631b305253f55bc35cb473acde3b) |  |  | [#904](https://github.com/0xAell/Tervain/pull/904) Three functions nothing calls are gone (#904) |
+| `0.0.1089` | 2026-11-18 | [0ea754c1](https://github.com/0xAell/Tervain/commit/0ea754c195c35ae96f09e569a95ed67b123c6c67) |  |  | [#903](https://github.com/0xAell/Tervain/pull/903) The sun's shadow warm-up compiles the casters alone: 134 programs for the first view, not 181 (#903) |
+| `0.0.1088` | 2026-11-18 | [751caebb](https://github.com/0xAell/Tervain/commit/751caebbadef7fae1eaec0c902ecd223abf786cf) |  |  | [#902](https://github.com/0xAell/Tervain/pull/902) A preparation waits for every shader program its materials hold (#902) |
+| `0.0.1087` | 2026-11-18 | [f7225716](https://github.com/0xAell/Tervain/commit/f722571610271d2a6b4b7f4dba8e0d92d69dcec6) |  |  | [#901](https://github.com/0xAell/Tervain/pull/901) Prepare the shrine hall window shader before entering the hall (#901) |
+| `0.0.1086` | 2026-11-18 | [0b8b2fb0](https://github.com/0xAell/Tervain/commit/0b8b2fb0191a28e4a0f4ce5f0dc5affbc1e5f721) |  | 0.1.2 | [#900](https://github.com/0xAell/Tervain/pull/900) Rillford, character motion and rendering in Tervain 0.1.2 (#900) |
+| `0.0.1085` | 2026-11-18 | [a6cc159d](https://github.com/0xAell/Tervain/commit/a6cc159d0057df6f1e74163ba03aa1ffe046f442) |  |  | [#898](https://github.com/0xAell/Tervain/pull/898) npm run perf:programs: what is compiled for the first view and in play (#898) |
+| `0.0.1084` | 2026-11-18 | [8780da3a](https://github.com/0xAell/Tervain/commit/8780da3aea0cf8201b9dbbe5adc96adbe4ff7106) |  | 0.1.1 | [#899](https://github.com/0xAell/Tervain/pull/899) Rebuild the valley with original models and music for 0.1.1 (#899) |
+| `0.0.1083` | 2026-11-18 | [de22ba64](https://github.com/0xAell/Tervain/commit/de22ba64f118edb3eb34176e31a57eb48406d378) |  | 0.1.0 | [#897](https://github.com/0xAell/Tervain/pull/897) Bring Alderweir to the valley in Tervain 0.1.0 (#897) |
+| `0.0.1082` | 2026-11-18 | [3bdf4d8d](https://github.com/0xAell/Tervain/commit/3bdf4d8deae51fc88db12672f316624c91f6eeed) |  |  | [#896](https://github.com/0xAell/Tervain/pull/896) The sun's shadow programs are prepared under the world's lights alone (#896) |
+| `0.0.1081` | 2026-11-18 | [9b52c4bb](https://github.com/0xAell/Tervain/commit/9b52c4bb1b754b81167aa43f0840029248f2bb7e) |  |  | [#895](https://github.com/0xAell/Tervain/pull/895) A resident's hand contacts work their matrices out once a query (#895) |
+| `0.0.1080` | 2026-11-18 | [5c39fc52](https://github.com/0xAell/Tervain/commit/5c39fc524f7b5bba0bef45d683eb82333eb80c99) |  |  | [#894](https://github.com/0xAell/Tervain/pull/894) The water's reflection draws the wanderer from his 15,000 shadow triangles (#894) |
+| `0.0.1079` | 2026-11-18 | [a90ef320](https://github.com/0xAell/Tervain/commit/a90ef320a7fe6883f22f547accf206d8c463863a) |  |  | [#893](https://github.com/0xAell/Tervain/pull/893) The scatter's chunks are drawn as one batch per material (same triangles, 15 to 63 fewer draws) (#893) |
+| `0.0.1078` | 2026-11-18 | [278a40f1](https://github.com/0xAell/Tervain/commit/278a40f101ac500151b1085a86ba1fe3cdd65614) |  |  | [#892](https://github.com/0xAell/Tervain/pull/892) The settlement's other moving parts join the batches (signs, gates, wheels, bell, pickups) (#892) |
+| `0.0.1077` | 2026-11-18 | [9db31a39](https://github.com/0xAell/Tervain/commit/9db31a396711f77a398a5ac42e6f3398641e4ebd) |  |  | [#891](https://github.com/0xAell/Tervain/pull/891) The pushable barrels and crates are drawn as batches too (the doors' batch made general) (#891) |
+| `0.0.1076` | 2026-11-18 | [167a8eab](https://github.com/0xAell/Tervain/commit/167a8eab6ad95bb95d46df7cf825ca220b8cdbfd) |  |  | [#890](https://github.com/0xAell/Tervain/pull/890) The doors are drawn as one batch per material (26 to 78 fewer draws at the village stops) (#890) |
+| `0.0.1075` | 2026-11-18 | [2d632518](https://github.com/0xAell/Tervain/commit/2d632518bd53ed22cdcdfeb126908b659f891b60) |  |  | [#889](https://github.com/0xAell/Tervain/pull/889) The sky's light keeps one image and one filtered target (the frame after a repaint is lighter) (#889) |
+| `0.0.1074` | 2026-11-18 | [e7854dea](https://github.com/0xAell/Tervain/commit/e7854dea424bf5e1df046c65b07c22c7966594a6) |  |  | [#888](https://github.com/0xAell/Tervain/pull/888) The wanderer's shadow is drawn from 15,000 of his own triangles (shadow map 12–22 % lighter) (#888) |
+| `0.0.1073` | 2026-11-18 | [957b43aa](https://github.com/0xAell/Tervain/commit/957b43aa45b7aa584a1982b0c7f82f9d8c6c9ee4) |  |  | [#887](https://github.com/0xAell/Tervain/pull/887) npm run perf:frame counts where a frame's draws and triangles go; the live build's frame by pass (#887) |
+| `0.0.1072` | 2026-11-18 | [db166617](https://github.com/0xAell/Tervain/commit/db16661731f6884b49bb2645380b4aa65557b245) |  |  | [#886](https://github.com/0xAell/Tervain/pull/886) The trees are built faster a third time, to the same bytes (#886) |
+| `0.0.1071` | 2026-11-17 | [7d02490d](https://github.com/0xAell/Tervain/commit/7d02490dfe250c9b9f071e5c226f320c73a0c6f7) |  |  | [#885](https://github.com/0xAell/Tervain/pull/885) Update the commercial licensing contact (#885) |
+| `0.0.1070` | 2026-11-17 | [4afb7437](https://github.com/0xAell/Tervain/commit/4afb7437498571d99fcf68a02bdaf236328ae766) |  |  | [#884](https://github.com/0xAell/Tervain/pull/884) The Unreal seed mirrors the reins and the gallop's stamina, a fifth and sixth rule (#884) |
+| `0.0.1069` | 2026-11-17 | [b46a7c2a](https://github.com/0xAell/Tervain/commit/b46a7c2a21654f6f971f2d7ebca92460dee84f4c) |  |  | [#883](https://github.com/0xAell/Tervain/pull/883) perf:load can stop at the first view; the review doc's Loading item is current (#883) |
+| `0.0.1068` | 2026-11-17 | [5f1b9af6](https://github.com/0xAell/Tervain/commit/5f1b9af6460b51ea1ccf85100089bc71d12cc668) |  |  | [#882](https://github.com/0xAell/Tervain/pull/882) Keep keyboard play working when controller access is denied (#882) |
+| `0.0.1067` | 2026-11-17 | [812b63a6](https://github.com/0xAell/Tervain/commit/812b63a6fab50b6cff3eb070a56d4b145c2cc9d0) |  |  | [#881](https://github.com/0xAell/Tervain/pull/881) The Unreal seed mirrors the bow's launch, a fourth rule (#881) |
+| `0.0.1066` | 2026-11-17 | [e218d464](https://github.com/0xAell/Tervain/commit/e218d46484e7a77f7b22cc02414dd778f47d40bb) |  |  | [#880](https://github.com/0xAell/Tervain/pull/880) Loading no longer waits for paints that do not come; Rapier starts from the menu (#880) |
+| `0.0.1065` | 2026-11-17 | [327e7b09](https://github.com/0xAell/Tervain/commit/327e7b09073b827bfc9c7dc2d6867008124996d3) |  |  | [#879](https://github.com/0xAell/Tervain/pull/879) npm run perf:load times each stage of a journey's load, alternating builds (#879) |
+| `0.0.1064` | 2026-11-17 | [9e10a695](https://github.com/0xAell/Tervain/commit/9e10a695e552aeee2a178aefaccf6c464c1c9d5f) |  |  | [#878](https://github.com/0xAell/Tervain/pull/878) The world's construction works in longer slices while the loading screen covers it (#878) |
+| `0.0.1063` | 2026-11-17 | [8bb874e6](https://github.com/0xAell/Tervain/commit/8bb874e6bfb069d18b09790da33b330bc2b6d961) |  |  | [#877](https://github.com/0xAell/Tervain/pull/877) The water's textures look each wave up by lattice step, to the same bytes (#877) |
+| `0.0.1062` | 2026-11-17 | [d53a0f0c](https://github.com/0xAell/Tervain/commit/d53a0f0c6f58be1264c257f16bb099abc6485ddb) |  |  | [#876](https://github.com/0xAell/Tervain/pull/876) The trees are built faster again, to the same bytes (#876) |
+| `0.0.1061` | 2026-11-17 | [3220c128](https://github.com/0xAell/Tervain/commit/3220c1287c636cfd33b5bfbc334508a29a540be0) |  |  | [#875](https://github.com/0xAell/Tervain/pull/875) The Unreal seed mirrors the wade rule, the first of movement (#875) |
+| `0.0.1060` | 2026-11-17 | [12c51c8e](https://github.com/0xAell/Tervain/commit/12c51c8e4edf62aadc3b28933c2ebc0f418e3dc1) |  |  | [#874](https://github.com/0xAell/Tervain/pull/874) npm run check runs the checks a pull request needs before the play gate (#874) |
+| `0.0.1059` | 2026-11-17 | [b9d88782](https://github.com/0xAell/Tervain/commit/b9d88782fbbb84f524db2c35882a4c99d10efda6) |  |  | [#873](https://github.com/0xAell/Tervain/pull/873) Merged regions let go of their building arrays (#873) |
+| `0.0.1058` | 2026-11-17 | [0cfaac2f](https://github.com/0xAell/Tervain/commit/0cfaac2f4236a577ea6f9fa5927757358116d6a5) |  |  | [#872](https://github.com/0xAell/Tervain/pull/872) A built world lets go of the caches only its build reads (#872) |
+| `0.0.1057` | 2026-11-17 | [9daa1a04](https://github.com/0xAell/Tervain/commit/9daa1a0411e1aec5d04149b22f6f900d451021b0) |  |  | [#871](https://github.com/0xAell/Tervain/pull/871) A journey loads only the tree models its forest draws (#871) |
+| `0.0.1056` | 2026-11-17 | [07cef613](https://github.com/0xAell/Tervain/commit/07cef613cd939b54cd3fab8420ae1978664b9f07) |  |  | [#870](https://github.com/0xAell/Tervain/pull/870) The game takes its forest from the core's copy instead of planting it again (#870) |
+| `0.0.1055` | 2026-11-17 | [d7241670](https://github.com/0xAell/Tervain/commit/d7241670406e724e7a4168682fb29c7d933c10f8) |  |  | [#869](https://github.com/0xAell/Tervain/pull/869) The core's forest and floor are planted with the generated trees the game draws (#869) |
+| `0.0.1054` | 2026-11-17 | [5b2e3014](https://github.com/0xAell/Tervain/commit/5b2e3014190b4998568486783f0e0cf9623f9a86) |  |  | [#868](https://github.com/0xAell/Tervain/pull/868) Models the game keeps let go of their glTF parsers (#868) |
+| `0.0.1053` | 2026-11-17 | [44b77ae4](https://github.com/0xAell/Tervain/commit/44b77ae4182588f6b74eb2dadfb2b099fd0587bf) |  |  | [#867](https://github.com/0xAell/Tervain/pull/867) The prototype guide's numbers and people match the game (#867) |
+| `0.0.1052` | 2026-11-17 | [918e26e3](https://github.com/0xAell/Tervain/commit/918e26e315ee214f7cb4e7384840256feeaf9bf5) |  |  | [#866](https://github.com/0xAell/Tervain/pull/866) CONTRIBUTING lists the checks a pull request must pass (#866) |
+| `0.0.1051` | 2026-11-17 | [e1052142](https://github.com/0xAell/Tervain/commit/e1052142aa04312955f9149b6d896550ce92bde4) |  |  | [#865](https://github.com/0xAell/Tervain/pull/865) The title menu fetches everything a journey needs ahead (#865) |
+| `0.0.1050` | 2026-11-17 | [f1c6d6fd](https://github.com/0xAell/Tervain/commit/f1c6d6fdadbfbabafa3a4b38ddf80d6c2fa57b0d) |  |  | [#864](https://github.com/0xAell/Tervain/pull/864) The hero tree files are compressed losslessly: 11 MiB less to download (#864) |
+| `0.0.1049` | 2026-11-17 | [7c7d1ad8](https://github.com/0xAell/Tervain/commit/7c7d1ad8e70d2502aab1062bfbd4e75721f43af2) |  |  | [#863](https://github.com/0xAell/Tervain/pull/863) The README's numbers are checked against the data (#863) |
+| `0.0.1048` | 2026-11-17 | [504c3015](https://github.com/0xAell/Tervain/commit/504c3015d392cc33e875dc0ad51f8dd8d9105e23) |  |  | [#862](https://github.com/0xAell/Tervain/pull/862) Tests read the shipped model files through one fixture (#862) |
+| `0.0.1047` | 2026-11-17 | [00651d71](https://github.com/0xAell/Tervain/commit/00651d715b00b2449a237e7406a293437e167870) |  |  | [#861](https://github.com/0xAell/Tervain/pull/861) Fractal noise is painted 2.5 times as fast, to the bit (#861) |
+| `0.0.1046` | 2026-11-17 | [d8d6fa0d](https://github.com/0xAell/Tervain/commit/d8d6fa0dfc9f42ca9cc817380bb2cf12e85a0d37) |  |  | [#860](https://github.com/0xAell/Tervain/pull/860) The woodland floor the core exports is the one the game lays (#860) |
+| `0.0.1045` | 2026-11-17 | [9632d7d4](https://github.com/0xAell/Tervain/commit/9632d7d4010bc38f0851ba6814f86ecf21860310) |  |  | [#859](https://github.com/0xAell/Tervain/pull/859) The tree models are built faster, to the same bytes (#859) |
+| `0.0.1044` | 2026-11-17 | [2085e152](https://github.com/0xAell/Tervain/commit/2085e15246315bea836e5176bccd1c6a16eff462) |  |  | [#858](https://github.com/0xAell/Tervain/pull/858) The forest the core exports is the one the game plants (#858) |
+| `0.0.1043` | 2026-11-17 | [c826c424](https://github.com/0xAell/Tervain/commit/c826c424cfd5d928f0117085938ec4819c9d0106) |  |  | [#857](https://github.com/0xAell/Tervain/pull/857) Canvases the game reads back are CPU canvases (#857) |
+| `0.0.1042` | 2026-11-16 | [282e89c6](https://github.com/0xAell/Tervain/commit/282e89c6d1c6824ab9d7e244c53fd90501444aac) |  |  | [#856](https://github.com/0xAell/Tervain/pull/856) CI: every job has a time limit (#856) |
+| `0.0.1041` | 2026-11-16 | [0c130e3b](https://github.com/0xAell/Tervain/commit/0c130e3b434ca855da270e3e739f5f3ccc12f332) |  |  | [#855](https://github.com/0xAell/Tervain/pull/855) Seed review and register: no pull request is left open, and the day's last checks (#855) |
+| `0.0.1040` | 2026-11-16 | [62faaf1a](https://github.com/0xAell/Tervain/commit/62faaf1a081c9e5af49d5975b42cf70b441c73fb) |  | 0.0.49 | [#854](https://github.com/0xAell/Tervain/pull/854) 0.0.49: the date palm's far trunk and a supplied oak's middle crown (#854) |
+| `0.0.1039` | 2026-11-16 | [c750b95f](https://github.com/0xAell/Tervain/commit/c750b95fae5fd839056cd26a17d219a164a59fe2) |  |  | [#853](https://github.com/0xAell/Tervain/pull/853) Unreal seed: the data subsystem holds the tables it loads (#853) |
+| `0.0.1038` | 2026-11-16 | [8cd083eb](https://github.com/0xAell/Tervain/commit/8cd083eb02affa62dd7cc939ae0598300edb28f8) |  |  | [#852](https://github.com/0xAell/Tervain/pull/852) Hardening: loopback dev servers, Vite's patched floor, and a gate that refuses an unidentified build (#852) |
+| `0.0.1037` | 2026-11-16 | [9bc0d854](https://github.com/0xAell/Tervain/commit/9bc0d854d5000edee31e623a1e8eccf2ba25cd48) |  |  | [#851](https://github.com/0xAell/Tervain/pull/851) Unreal seed: the register records the port, and the documents and notices that had gone stale (#851) |
+| `0.0.1036` | 2026-11-16 | [f40c713b](https://github.com/0xAell/Tervain/commit/f40c713bf289695df44fff648bea2870f27f30a6) |  |  | [#848](https://github.com/0xAell/Tervain/pull/848) Unreal conventions: an interface image takes no texture suffix (#848) |
+| `0.0.1035` | 2026-11-16 | [941fc4b0](https://github.com/0xAell/Tervain/commit/941fc4b0a28a8861865488a111c1f1bcc2f27f18) |  |  | [#849](https://github.com/0xAell/Tervain/pull/849) The live address and the model host follow the account's new name (#849) |
+| `0.0.1034` | 2026-11-16 | [961a23f7](https://github.com/0xAell/Tervain/commit/961a23f7b93f97295267f00ce36f1dda603f5eb7) |  |  | [#850](https://github.com/0xAell/Tervain/pull/850) README leads with Tervain's own picture and the launch link; the 0.0.48 release record (#850) |
+| `0.0.1033` | 2026-11-16 | [1402a69c](https://github.com/0xAell/Tervain/commit/1402a69cc9ebdcda7dc41d8f3fa8c3ea4ddf247c) | [v0.0.48](https://github.com/0xAell/Tervain/releases/tag/v0.0.48) |  | [#847](https://github.com/0xAell/Tervain/pull/847) Core: wading's numbers are tuning the port reads (#847) |
+| `0.0.1032` | 2026-11-16 | [5de1b707](https://github.com/0xAell/Tervain/commit/5de1b70711147dc0d92bfc9fe13805df508a59c7) |  |  | [#846](https://github.com/0xAell/Tervain/pull/846) Unreal seed: the review records the sixth reading and the final checks (#846) |
+| `0.0.1031` | 2026-11-16 | [a901e11d](https://github.com/0xAell/Tervain/commit/a901e11dd09e7f6762470183c642c5ce0efc36e1) |  |  | [#845](https://github.com/0xAell/Tervain/pull/845) Scene: nine methods nothing calls and a field nothing reads (#845) |
+| `0.0.1030` | 2026-11-16 | [f9cb8e8d](https://github.com/0xAell/Tervain/commit/f9cb8e8d49d1a052d21b1f699b2095f990e0870a) |  |  | [#844](https://github.com/0xAell/Tervain/pull/844) Scene: the dead code and wrong comments the sixth reading found (#844) |
+| `0.0.1029` | 2026-11-16 | [791fdc54](https://github.com/0xAell/Tervain/commit/791fdc542c9c0b5560faffcc8223dd379e6f3011) |  |  | [#843](https://github.com/0xAell/Tervain/pull/843) Core: when a resident stops to talk, Continue's save, the bow's release and an unrecorded line's length (#843) |
+| `0.0.1028` | 2026-11-16 | [96552026](https://github.com/0xAell/Tervain/commit/9655202610478f824bc4fcd7734d06cfd3fe860d) |  |  | [#842](https://github.com/0xAell/Tervain/pull/842) Physics: the stones walkers stand on and the friction cargo slides on come from the core (#842) |
+| `0.0.1027` | 2026-11-16 | [39851bb3](https://github.com/0xAell/Tervain/commit/39851bb3a84b28db7f6b6698b3746aa2670c4b1e) |  |  | [#841](https://github.com/0xAell/Tervain/pull/841) Held play: the water stills behind every panel, a skinning is held, the benchmark is a test control (#841) |
+| `0.0.1026` | 2026-11-16 | [6aed7398](https://github.com/0xAell/Tervain/commit/6aed739885aa8a426ca4e4ab2ed8833af851a5d9) |  |  | [#840](https://github.com/0xAell/Tervain/pull/840) Core: a change of graphics quality keeps each hostile's fight (#840) |
+| `0.0.1025` | 2026-11-16 | [c4af17f3](https://github.com/0xAell/Tervain/commit/c4af17f3de671686d1fbe059ff0695684e37e5bc) |  |  | [#839](https://github.com/0xAell/Tervain/pull/839) Data README: the raster is flipped if the lighthouse lands in the north (#839) |
+| `0.0.1024` | 2026-11-16 | [f03b81f9](https://github.com/0xAell/Tervain/commit/f03b81f9804bc438a7a925308042eb99cac833ad) |  |  | [#838](https://github.com/0xAell/Tervain/pull/838) Unreal seed: the review records the fifth reading and the final checks (#838) |
+| `0.0.1023` | 2026-11-16 | [7c301aa2](https://github.com/0xAell/Tervain/commit/7c301aa260c5a303eaf5bd3b26af71315c8edded) |  |  | [#837](https://github.com/0xAell/Tervain/pull/837) Scene: one rule for what runs, values read from the core, and no dead code (#837) |
+| `0.0.1022` | 2026-11-16 | [01e4671d](https://github.com/0xAell/Tervain/commit/01e4671dc768bb37cd8f0954d992e79b5f76d38c) |  |  | [#836](https://github.com/0xAell/Tervain/pull/836) Core: a figure near enough to matter arrives even in view (#836) |
+| `0.0.1021` | 2026-11-16 | [a3aed0cf](https://github.com/0xAell/Tervain/commit/a3aed0cf677b1c61b3cc3336c7b67f04f5e33bb4) |  |  | [#835](https://github.com/0xAell/Tervain/pull/835) Diagnostics: no cheats in a player's build, and a capture never saves (#835) |
+| `0.0.1020` | 2026-11-16 | [dad4db2c](https://github.com/0xAell/Tervain/commit/dad4db2c68666b2ba3241ee1bfcad0216e627ce1) |  |  | [#834](https://github.com/0xAell/Tervain/pull/834) Asset manifest: leaf atlases named by what they hold and sourced by how they are made (#834) |
+| `0.0.1019` | 2026-11-16 | [d99c25ca](https://github.com/0xAell/Tervain/commit/d99c25ca238225d6df0562b1faf0faa98f405e4d) |  |  | [#833](https://github.com/0xAell/Tervain/pull/833) Unreal docs: statements brought in line with the code and the sources (#833) |
+| `0.0.1018` | 2026-11-16 | [03c368a8](https://github.com/0xAell/Tervain/commit/03c368a8291471093c740ab0850e57767a5ac886) |  |  | [#832](https://github.com/0xAell/Tervain/pull/832) Unreal seed: the review re-scored, and three open engine names corroborated (#832) |
+| `0.0.1017` | 2026-11-16 | [8057b3d9](https://github.com/0xAell/Tervain/commit/8057b3d9b50301316612fc1d32139e2829503d4f) |  |  | [#831](https://github.com/0xAell/Tervain/pull/831) Core: what a fourth reading of the scene layer found leaves it (#831) |
+| `0.0.1016` | 2026-11-16 | [11301a5b](https://github.com/0xAell/Tervain/commit/11301a5b89a6b3c935e732290e7f99ae3e129c4b) |  |  | [#830](https://github.com/0xAell/Tervain/pull/830) Core: grazing, the time to stand, the save moments and the remarks leave the scene layer (#830) |
+| `0.0.1015` | 2026-11-16 | [85467254](https://github.com/0xAell/Tervain/commit/85467254fde6531c5333474c176b9c3f67a6ed9d) |  |  | [#829](https://github.com/0xAell/Tervain/pull/829) Core: the values the scene typed again come from the core (#829) |
+| `0.0.1014` | 2026-11-16 | [2e9b196d](https://github.com/0xAell/Tervain/commit/2e9b196dfdc0c4c63bf60ebb8e7e5e1da6fe079f) |  |  | [#828](https://github.com/0xAell/Tervain/pull/828) Core: the props its rules lean on stand where its layout puts them (#828) |
+| `0.0.1013` | 2026-11-16 | [8836e7f5](https://github.com/0xAell/Tervain/commit/8836e7f5adae5d6c0409397bb94c9340ceb872ec) |  |  | [#827](https://github.com/0xAell/Tervain/pull/827) Core: who sees a trespass, and the sizes figures are drawn at (#827) |
+| `0.0.1012` | 2026-11-16 | [ce486ac1](https://github.com/0xAell/Tervain/commit/ce486ac1833cb90964ae8d2e96b50c11a33b6276) |  |  | [#826](https://github.com/0xAell/Tervain/pull/826) Data: the forest that is exported is the forest that is played (#826) |
+| `0.0.1011` | 2026-11-16 | [010d58ff](https://github.com/0xAell/Tervain/commit/010d58ff998c0441038b777fd55bb8fe12487058) |  |  | [#825](https://github.com/0xAell/Tervain/pull/825) Core: the props its rules name, and the field fence's thickness (#825) |
+| `0.0.1010` | 2026-11-16 | [d3921041](https://github.com/0xAell/Tervain/commit/d3921041ed824550a8a51f3a24e845c8dc5535a9) |  |  | [#824](https://github.com/0xAell/Tervain/pull/824) The scene reads the core's values instead of typing them again (#824) |
+| `0.0.1009` | 2026-11-16 | [ca167859](https://github.com/0xAell/Tervain/commit/ca1678598717dc41e4189775583374c14c698c88) |  |  | [#823](https://github.com/0xAell/Tervain/pull/823) Core: who may mount, which fight wakes sleepers and who calls out leave the scene layer (#823) |
+| `0.0.1008` | 2026-11-16 | [6cac7410](https://github.com/0xAell/Tervain/commit/6cac7410fd5f00bc6316885efb5b9da4b42d1e21) |  |  | [#822](https://github.com/0xAell/Tervain/pull/822) Core: waking after a fall, entering a journey and saving leave the application (#822) |
+| `0.0.1007` | 2026-11-16 | [fbe4b246](https://github.com/0xAell/Tervain/commit/fbe4b2463aeeb282115e651b1cd4dad087558246) |  |  | [#821](https://github.com/0xAell/Tervain/pull/821) Core: what a shot frightens and what cover stops leave the scene layer (#821) |
+| `0.0.1006` | 2026-11-15 | [54e9daf7](https://github.com/0xAell/Tervain/commit/54e9daf77c13e8a1cf99f2e03dd6f74a0aed04f5) |  |  | [#820](https://github.com/0xAell/Tervain/pull/820) Core: an animal's pace and how long its gestures last leave the scene layer (#820) |
+| `0.0.1005` | 2026-11-15 | [10e08441](https://github.com/0xAell/Tervain/commit/10e084417620cf4a0bc73633c988aab3e47dec77) |  |  | [#819](https://github.com/0xAell/Tervain/pull/819) Core: reviving a save and the last small rules leave the scene layer (#819) |
+| `0.0.1004` | 2026-11-15 | [ca6916ef](https://github.com/0xAell/Tervain/commit/ca6916ef07c178167a868f156a212d8ffba45b28) |  |  | [#818](https://github.com/0xAell/Tervain/pull/818) Core: carrying loose cargo leaves the physics module (#818) |
+| `0.0.1003` | 2026-11-15 | [370c9ce2](https://github.com/0xAell/Tervain/commit/370c9ce2906e5469bdcbb594a15de6acf2a10889) |  |  | [#817](https://github.com/0xAell/Tervain/pull/817) Core: who speaks when leaves the scene layer (#817) |
+| `0.0.1002` | 2026-11-15 | [f8590963](https://github.com/0xAell/Tervain/commit/f8590963eeac411a70e5907b78138b63b1cafdea) |  |  | [#816](https://github.com/0xAell/Tervain/pull/816) Core: a sitting's rules leave the application (#816) |
+| `0.0.1001` | 2026-11-15 | [9a6f6378](https://github.com/0xAell/Tervain/commit/9a6f6378c97e202b4471707b2780715b0bbf590b) |  |  | [#815](https://github.com/0xAell/Tervain/pull/815) Core: the shot leaves the scene layer (#815) |
 
 </details>
 
-<details>
-<summary><b>III · Generated Flora, Canopy Audits & Unreal 5.9 Port Seed (0.0.837–0.0.1082)</b> — <code>246</code> builds (<code>0.0.837</code> to <code>0.0.1082</code>)</summary>
+<details><summary>0.0.901 – 0.0.1000</summary>
 
-| Canonical Version | Commit | Date | PR | Lineage | Former Label | Summary |
-| :---: | :---: | :---: | :---: | :--- | :--- | :--- |
-| `0.0.837` | `1d3987ae` | 2026-10-12 | #315 | Repository Docs, CI & Tooling | `0.0.14` | Merge pull request #315 from ael-dev3/claude/v0014 |
-| `0.0.838` | `40fc9f95` | 2026-10-12 | #316 | Reference Engine Study (Isolated) | — | Merge pull request #316 from ael-dev3/codex/gothic3-engine-io-frame |
-| `0.0.839` | `d6925261` | 2026-10-12 | #313 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #313 from ael-dev3/codex/forest-active-upload-ranges |
-| `0.0.840` | `94f28d4a` | 2026-10-12 | #322 | Repository Docs, CI & Tooling | — | Publish every GPU play-gate run to the live GPU log (#322) |
-| `0.0.841` | `d5229bf9` | 2026-10-12 | #325 | Repository Docs, CI & Tooling | — | Add playtest 4 findings and the latest GPU play-gate data (#325) |
-| `0.0.842` | `5c4a4995` | 2026-10-12 | #328 | Bellwether Vale (3D WebGL Prototype) | — | Fence-vault safety and forest-floor upload ranges (#314, #317, #318, #319, #321) (#328) |
-| `0.0.843` | `7054cc08` | 2026-10-12 | #334 | Reference Engine Study (Isolated) | — | Merge pull request #334 from ael-dev3/codex/gothic3-engine-io-frame |
-| `0.0.844` | `9efa23b9` | 2026-10-12 | #335 | Bellwether Vale (3D WebGL Prototype) | — | Doorway camera trim, tree placement cache, shared grass quota, serialized voice decodes (#312, #327, #329, #330) (#335) |
-| `0.0.845` | `3fc7c1c4` | 2026-10-12 | #331 | Bellwether Vale (3D WebGL Prototype) | — | Green main on gate comments; unpaused captures; LATEST.md refresh; lit tree crowns (A127) (#331) |
-| `0.0.846` | `7673e039` | 2026-10-12 | #339 | Repository Docs, CI & Tooling | — | Quote the play-gate job condition so the workflow parses (#339) |
-| `0.0.847` | `035a44ce` | 2026-10-12 | #342 | Bellwether Vale (3D WebGL Prototype) | — | Draw-cap recovery, window capture feedback, gate upload accounting, timing-only gates (#332, #336, #337, #338) (#342) |
-| `0.0.848` | `ec2b2823` | 2026-10-12 | #343 | Bellwether Vale (3D WebGL Prototype) | — | Meadow grass (A128), gentler race banks (A129), grass reserve deadline, quarry strike cache (#340, #341) (#343) |
-| `0.0.849` | `d462befd` | 2026-10-12 | #346 | Repository Docs, CI & Tooling | — | LATEST.md: clean live ec2b282 run with leads (bow, interiors, uploads) (#346) |
-| `0.0.850` | `6dfe15a6` | 2026-10-12 | #347 | Bellwether Vale (3D WebGL Prototype) | — | Skip unchanged bone-texture and forest-floor uploads (#344, #345) (#347) |
-| `0.0.851` | `228c93a4` | 2026-10-12 | #348 | Bellwether Vale (3D WebGL Prototype) | — | Hold the right foot at a run: warp the run clip through its right stance (A130) (#348) |
-| `0.0.852` | `1dc6ad77` | 2026-10-12 | #349 | Bellwether Vale (3D WebGL Prototype) | — | Road banks follow the land (A131); skip unchanged tree uploads (#349) (#350) |
-| `0.0.853` | `5d39ea11` | 2026-10-12 | #362 | Bellwether Vale (3D WebGL Prototype) | — | Fence vault from every approach; bow carried flat on the back; Sol perf and placement-audit PRs (#351–#355) (#362) |
-| `0.0.854` | `0eedc519` | 2026-10-13 | #368 | Bellwether Vale (3D WebGL Prototype) | — | Playtest 5: cluster canopies, seated roots, village yards, inn sign, visual gate; Sol #356–#361, #363–#367 (#368) |
-| `0.0.855` | `0b45a36a` | 2026-10-13 | #385 | Bellwether Vale (3D WebGL Prototype) | `0.0.15` | 0.0.15: shade and soft shadows, Gothic interiors, graded fields, bow clear of the shoulder; Sol #369–#383 (#385) |
-| `0.0.856` | `9ab40b38` | 2026-10-13 | #437 | Bellwether Vale (3D WebGL Prototype) | `0.0.16` | 0.0.16: crowns, grass, residents, camera and the Air cuts; Sol #384–#430 (#437) |
-| `0.0.857` | `5da27767` | 2026-10-14 | #447 | Bellwether Vale (3D WebGL Prototype) | `0.0.17` | 0.0.17: Continue at night draws the land and the hero again; Sol #442, #443 (#447) |
-| `0.0.858` | `421d34b9` | 2026-10-14 | #458 | Bellwether Vale (3D WebGL Prototype) | `0.0.18` | 0.0.18: clean grass in motion, crowns on their boughs, no pop-in; Sol #431–#456 (#458) |
-| `0.0.859` | `77c6866e` | 2026-10-17 | #610 | Bellwether Vale (3D WebGL Prototype) | `0.0.19` | 0.0.19: hero oaks on slopes, bark seams, bow at rest, foliage and grass cost cuts; Sol #564–#624 (#610) |
-| `0.0.860` | `b204654c` | 2026-10-17 | #631 | Bellwether Vale (3D WebGL Prototype) | `0.0.20` | 0.0.20: the hero pine replaces the solitary pine; the play gate stops counting scripted moves as jumps (#631) |
-| `0.0.861` | `570a8591` | 2026-10-17 | #632 | Bellwether Vale (3D WebGL Prototype) | `0.0.21` | 0.0.21: the nocked arrow reads from the shoulder camera (#632) |
-| `0.0.862` | `99455b4b` | 2026-10-17 | #634 | Bellwether Vale (3D WebGL Prototype) | — | Skip render setup for empty forest-floor batches (#634) |
-| `0.0.863` | `7884c88c` | 2026-10-17 | #640 | Bellwether Vale (3D WebGL Prototype) | `0.0.22` | 0.0.22: keep the hero pine's lateral needle pads within 0.5 m of their limb (#640) |
-| `0.0.864` | `967d87e6` | 2026-10-17 | #637 | Bellwether Vale (3D WebGL Prototype) | — | Cull empty regions of tree placement bounds (#637) |
-| `0.0.865` | `24629cf7` | 2026-10-17 | #638 | Bellwether Vale (3D WebGL Prototype) | — | Resend cached forest-floor coverage on prefix growth (#638) |
-| `0.0.866` | `de65370d` | 2026-10-17 | #630 | Bellwether Vale (3D WebGL Prototype) | — | Tighten sea visibility bounds around wet coastal cells (#630) |
-| `0.0.867` | `9c82b8ee` | 2026-10-17 | #633 | Bellwether Vale (3D WebGL Prototype) | — | Upload only changed static tree instance slots (#633) |
-| `0.0.868` | `d40777b7` | 2026-10-17 | #636 | Bellwether Vale (3D WebGL Prototype) | — | Trim fully faded grass instance tails (#636) |
-| `0.0.869` | `bcb881c0` | 2026-10-18 | #649 | Repository Docs, CI & Tooling | — | Play gate: deterministic budget rule (draws and triangles vs live); pacing becomes advisory (#649) |
-| `0.0.870` | `63252c4d` | 2026-10-18 | #647 | Repository Docs, CI & Tooling | `0.0.23` | 0.0.23: release record; today's merges (#637, #638, #630, #633, #636) (#647) |
-| `0.0.871` | `0a8eeb2c` | 2026-10-18 | #644 | Bellwether Vale (3D WebGL Prototype) | — | Skip unused tree fade noise at complete coverage (#644) |
-| `0.0.872` | `9c16df44` | 2026-10-18 | #641 | Bellwether Vale (3D WebGL Prototype) | — | Bound grass colour and edge sampling with one centroid vector (#641) |
-| `0.0.873` | `32a7136d` | 2026-10-18 | #651 | Repository Docs, CI & Tooling | — | Play gate: hero jumps and pacing are advisory; pacing fails only beyond twice the A/A band (#651) |
-| `0.0.874` | `44732010` | 2026-10-18 | #650 | Bellwether Vale (3D WebGL Prototype) | — | Reuse the foliage alpha texture footprint (#650) |
-| `0.0.875` | `1743c948` | 2026-10-18 | #635 | Bellwether Vale (3D WebGL Prototype) | — | Skip shadow filtering at zero intensity (#635) |
-| `0.0.876` | `ef4222d8` | 2026-10-18 | #652 | Repository Docs, CI & Tooling | — | Record the live 0.0.23 self-review in the performance log (#652) |
-| `0.0.877` | `7d7eacd7` | 2026-10-18 | #646 | Bellwether Vale (3D WebGL Prototype) | — | Fix grass capture lighting focus at the physical player (#646) |
-| `0.0.878` | `e3b81ca9` | 2026-10-18 | #653 | Bellwether Vale (3D WebGL Prototype) | — | Skip live foliage diagnostics when cloning tree materials (#653) |
-| `0.0.879` | `f515599e` | 2026-10-18 | #654 | Bellwether Vale (3D WebGL Prototype) | — | Cache unchanged single-directional-shadow foliage uniforms (#654) |
-| `0.0.880` | `5144dd39` | 2026-10-18 | #655 | Bellwether Vale (3D WebGL Prototype) | — | Skip unchanged foliage shake uniform submissions (#655) |
-| `0.0.881` | `670b96db` | 2026-10-18 | #657 | Bellwether Vale (3D WebGL Prototype) | — | Cache foliage mover slots alongside the shake uniform cache (#657) |
-| `0.0.882` | `b97f2289` | 2026-10-18 | #659 | Bellwether Vale (3D WebGL Prototype) | — | Cull leaf colour and depth batches with crown-only bounds (#659) |
-| `0.0.883` | `617a5ae8` | 2026-10-18 | #658 | Bellwether Vale (3D WebGL Prototype) | — | Trim unused bottom rows from wildlife bone textures (#658) |
-| `0.0.884` | `77d489b0` | 2026-10-18 | #660 | Repository Docs, CI & Tooling | `0.0.24` | 0.0.24: record and version (#657, #658, #659 performance merges) (#660) |
-| `0.0.885` | `06ef7708` | 2026-10-18 | #661 | Bellwether Vale (3D WebGL Prototype) | — | Cull packed forest shadow batches outside the sun map (#661) |
-| `0.0.886` | `63604e2a` | 2026-10-18 | #662 | Bellwether Vale (3D WebGL Prototype) | — | Skip static forest shadow matrix composition (#662) |
-| `0.0.887` | `bd304388` | 2026-10-18 | #663 | Bellwether Vale (3D WebGL Prototype) | `0.0.25` | 0.0.25: move detached oak clumps onto their nearest wood (no card removed) (#663) |
-| `0.0.888` | `03d82c32` | 2026-10-18 | #665 | Bellwether Vale (3D WebGL Prototype) | `0.0.26` | 0.0.26: one shared detached-clump rule for the generator and the canopy audit (#665) |
-| `0.0.889` | `885436d7` | 2026-10-18 | #667 | Bellwether Vale (3D WebGL Prototype) | `0.0.27` | 0.0.27: radius-gated oak clump snap (owner-approved triangle exception +5,000) (#667) |
-| `0.0.890` | `e0f51617` | 2026-10-18 | #666 | Bellwether Vale (3D WebGL Prototype) | — | Match grass brightness coverage to rendered blade width (#666) |
-| `0.0.891` | `163ee68e` | 2026-10-18 | #668 | Repository Docs, CI & Tooling | — | Record 0.0.27: triangle exception, new baseline, same-pose check (#668) |
-| `0.0.892` | `98799da7` | 2026-10-18 | #669 | Bellwether Vale (3D WebGL Prototype) | `0.0.28` | 0.0.28: cull orchard cards beyond the audit reach (no card moves) (#669) |
-| `0.0.893` | `30d1f0d8` | 2026-10-18 | #670 | Repository Docs, CI & Tooling | — | Record 0.0.28 in the performance log: orchard cull and the same-pose comparison (#670) |
-| `0.0.894` | `22b9fd1b` | 2026-10-18 | #672 | Bellwether Vale (3D WebGL Prototype) | — | Apply world-metre orchard reach to shared crown geometry (#672) |
-| `0.0.895` | `4b4982bf` | 2026-10-18 | #674 | Repository Docs, CI & Tooling | `0.0.29` | 0.0.29: orchard culling matches the audit's world reach (#674) |
-| `0.0.896` | `cf8c2d62` | 2026-10-18 | #676 | Repository Docs, CI & Tooling | — | Record 0.0.29 in the performance log: world-reach cull, gates and same-pose clip (#676) |
-| `0.0.897` | `d244d396` | 2026-10-18 | #677 | Repository Docs, CI & Tooling | — | Log the 0.0.29 covered-pixel check against 0.0.24 (#677) |
-| `0.0.898` | `2a13d6cd` | 2026-10-19 | #679 | Bellwether Vale (3D WebGL Prototype) | — | perf: skip forest-floor distances outside the fade band (#679) |
-| `0.0.899` | `a9adc92d` | 2026-10-19 | #681 | Repository Docs, CI & Tooling | — | test: reject changing live revisions in budget probes (#681) |
-| `0.0.900` | `2dd13cff` | 2026-10-19 | #675 | Bellwether Vale (3D WebGL Prototype) | — | Cull shadow-only tree parts independently inside guarded sun bounds (#675) |
-| `0.0.901` | `f96639bf` | 2026-10-19 | #680 | Repository Docs, CI & Tooling | — | perf: reuse canopy support traversal bounds (#680) |
-| `0.0.902` | `8f3c9bda` | 2026-10-19 | #678 | Repository Docs, CI & Tooling | — | test: sample distinct completed frames in render budget gate (#678) |
-| `0.0.903` | `bf9261fa` | 2026-10-19 | #673 | Repository Docs, CI & Tooling | — | Start budget probes from shot gameplay instead of waiting for title (#673) |
-| `0.0.904` | `52dd4e3a` | 2026-10-19 | #684 | Repository Docs, CI & Tooling | — | test: align budget fixtures with shot completed frames (#684) |
-| `0.0.905` | `4dd0daea` | 2026-10-19 | #688 | Repository Docs, CI & Tooling | `0.0.30` | 0.0.30: tree seating, bark cutouts and canopy audit witnesses (#684, #685, #686, #687) (#688) |
-| `0.0.906` | `39bb731f` | 2026-10-19 | #689 | Bellwether Vale (3D WebGL Prototype) | — | fix: restore near-crown support omitted from 0.0.30 (#689) |
-| `0.0.907` | `07570ab0` | 2026-10-19 | #689 | Repository Docs, CI & Tooling | `0.0.31` | 0.0.31: restore the Tree32 support pass (#689) (#691) |
-| `0.0.908` | `2def3b0e` | 2026-10-19 | #692 | Bellwether Vale (3D WebGL Prototype) | `0.0.32` | 0.0.32: soft luminance cap on warm grass tips (pinned per-pixel check) (#692) |
-| `0.0.909` | `b3177346` | 2026-10-19 | #693 | Bellwether Vale (3D WebGL Prototype) | `0.0.33` | 0.0.33: revert the 0.0.32 grass tip cap (effect unverified; live-vs-live noise) (#693) |
-| `0.0.910` | `de2f4f1d` | 2026-10-20 | #694 | Repository Docs, CI & Tooling | — | fix: restore thin-needle evidence in canopy audits (#694) |
-| `0.0.911` | `8ad6077f` | 2026-10-20 | #690 | Bellwether Vale (3D WebGL Prototype) | — | fix: reconnect birch twigs orphaned by canopy linking (#690) |
-| `0.0.912` | `718f1d44` | 2026-10-20 | #686 | Bellwether Vale (3D WebGL Prototype) | — | perf: skip provably opaque tree wood cutouts (#686) (#727) |
-| `0.0.913` | `d2c83271` | 2026-10-20 | #728 | Repository Docs, CI & Tooling | `0.0.34` | 0.0.34: thin-needle audit evidence, birch twig roots, opaque bark cutouts (#694, #690, #686) (#728) |
-| `0.0.914` | `15de8cc1` | 2026-10-20 | #732 | Bellwether Vale (3D WebGL Prototype) | `0.0.35` | 0.0.35: grass tip cap in scene light (the 0.0.32 cap never acted) (#732) |
-| `0.0.915` | `8c324a2e` | 2026-10-20 | #734 | Bellwether Vale (3D WebGL Prototype) | — | Reuse unchanged reflection detail bounds while the camera moves (#734) |
-| `0.0.916` | `a4cc342d` | 2026-10-20 | #726 | Bellwether Vale (3D WebGL Prototype) | — | Bound branch anchor search shells to the wood grid (#726) |
-| `0.0.917` | `eef10100` | 2026-10-20 | #731 | Bellwether Vale (3D WebGL Prototype) | — | Bound leaf twig-anchor queries to sampled grid cells (#731) |
-| `0.0.918` | `e854ec60` | 2026-10-20 | #729 | Bellwether Vale (3D WebGL Prototype) | — | Keep repaired birch graft roots on their supporting wind phase (#729) |
-| `0.0.919` | `91a3c1f8` | 2026-10-20 | #730 | Bellwether Vale (3D WebGL Prototype) | — | Reconnect supplied oak graft roots after leaf placement (#730) |
-| `0.0.920` | `f85ca583` | 2026-10-20 | #733 | Bellwether Vale (3D WebGL Prototype) | — | Seat replacement tree roots against their rendered geometry (#733) |
-| `0.0.921` | `67a7ed1a` | 2026-10-20 | #725 | Bellwether Vale (3D WebGL Prototype) | — | Cull empty rotated corners of tree placement bounds (#725) |
-| `0.0.922` | `a2098b45` | 2026-10-20 | #723 | Bellwether Vale (3D WebGL Prototype) | — | Skip distance fades for rejected forest instances (#723) |
-| `0.0.923` | `7f679b9b` | 2026-10-20 | #724 | Bellwether Vale (3D WebGL Prototype) | — | Combine forest bound tests into one plane walk (#724) |
-| `0.0.924` | `41a75420` | 2026-10-20 | #735 | Bellwether Vale (3D WebGL Prototype) | `0.0.36` | 0.0.36: oak crowns hold to their wood (hero oaks 443 to 0 detached clumps) (#735) |
-| `0.0.925` | `81b8195f` | 2026-10-20 | #736 | Bellwether Vale (3D WebGL Prototype) | — | Reuse leaf-island search scratch during forest loading (#736) |
-| `0.0.926` | `a42f11f6` | 2026-10-20 | #739 | Bellwether Vale (3D WebGL Prototype) | `0.0.37` | 0.0.37: birch, fir and palm foliage holds to its wood (canopy gate passes with no baseline) (#739) |
-| `0.0.927` | `8a1746de` | 2026-10-21 | #737 | Bellwether Vale (3D WebGL Prototype) | — | Stop oak seating searches once a component has wood support (#737) |
-| `0.0.928` | `635d63d2` | 2026-10-21 | #701 | Bellwether Vale (3D WebGL Prototype) | — | fix: sample grass lighting inside covered triangles (#701) |
-| `0.0.929` | `cacffa06` | 2026-10-21 | #743 | Bellwether Vale (3D WebGL Prototype) | `0.0.38` | 0.0.38: pop-in measured on live; furniture fades behind the windows (#743) |
-| `0.0.930` | `5c3804cb` | 2026-10-21 | #738 | Bellwether Vale (3D WebGL Prototype) | — | Cull settled arrow trails after their warm-up interval (#738) |
-| `0.0.931` | `b52dc0f3` | 2026-10-21 | #741 | Bellwether Vale (3D WebGL Prototype) | — | Cull floating arrow trails after their warm-up interval (#741) |
-| `0.0.932` | `9544fae6` | 2026-10-21 | #740 | Bellwether Vale (3D WebGL Prototype) | — | Skip unused wood search for already-supported foliage (#740) |
-| `0.0.933` | `a3396ee1` | 2026-10-21 | #742 | Bellwether Vale (3D WebGL Prototype) | — | Skip fixed leaf prepass local matrix rebuilds (#742) |
-| `0.0.934` | `aff6e346` | 2026-10-21 | #744 | Bellwether Vale (3D WebGL Prototype) | — | Yield inside resident surface preparation buffers (#744) |
-| `0.0.935` | `7053ef98` | 2026-10-21 | #745 | Bellwether Vale (3D WebGL Prototype) | — | Avoid singleton array buckets in exact resident welds (#745) |
-| `0.0.936` | `ca869ecd` | 2026-10-21 | #748 | Bellwether Vale (3D WebGL Prototype) | — | Remove the duplicate weldExactSteps left by the #744/#745 squashes (#748) |
-| `0.0.937` | `0536353b` | 2026-10-21 | #747 | Bellwether Vale (3D WebGL Prototype) | — | perf: skip empty animal contact skin refreshes (#747) |
-| `0.0.938` | `4ea5b5a4` | 2026-10-21 | #746 | Bellwether Vale (3D WebGL Prototype) | — | perf: reuse animal centre ground samples (#746) |
-| `0.0.939` | `3596f1e8` | 2026-10-21 | #752 | Bellwether Vale (3D WebGL Prototype) | `0.0.39` | 0.0.39: hero oaks with real limbs and lobed crowns (#752) |
-| `0.0.940` | `b2635c4c` | 2026-10-21 | #758 | Bellwether Vale (3D WebGL Prototype) | `0.0.40` | 0.0.40: generated birches (#758) |
-| `0.0.941` | `4749be77` | 2026-10-21 | #760 | Bellwether Vale (3D WebGL Prototype) | `0.0.41` | 0.0.41: the floor under near grass takes the light the blades take (#760) |
-| `0.0.942` | `c00be101` | 2026-10-21 | #761 | Bellwether Vale (3D WebGL Prototype) | `0.0.42` | 0.0.42: real bark on the supplied broadleaves that had none (#761) |
-| `0.0.943` | `9e1772a0` | 2026-10-21 | #763 | Bellwether Vale (3D WebGL Prototype) | `0.0.43` | 0.0.43: generated bushes (#763) |
-| `0.0.944` | `669968b8` | 2026-10-21 | #754 | Bellwether Vale (3D WebGL Prototype) | — | Reuse bilinear leaf-opacity texel coordinates (#754) |
-| `0.0.945` | `954113ac` | 2026-10-21 | #755 | Bellwether Vale (3D WebGL Prototype) | — | Avoid repeated hand-support projections during resident arrivals (#755) |
-| `0.0.946` | `c29b423b` | 2026-10-21 | #756 | Bellwether Vale (3D WebGL Prototype) | — | Yield during resident hand-surface preparation scans (#756) |
-| `0.0.947` | `a78b7cd1` | 2026-10-21 | #759 | Bellwether Vale (3D WebGL Prototype) | — | Avoid quadratic resident hand-component membership scans (#759) |
-| `0.0.948` | `8e96a186` | 2026-10-21 | #762 | Bellwether Vale (3D WebGL Prototype) | — | Reuse scratch vectors while assigning leaf branch wind (#762) |
-| `0.0.949` | `fcfd7996` | 2026-10-21 | #764 | Bellwether Vale (3D WebGL Prototype) | `0.0.44` | 0.0.44: generated orchard trees (#764) |
-| `0.0.950` | `0a9c0383` | 2026-10-21 | #766 | Bellwether Vale (3D WebGL Prototype) | `0.0.45` | 0.0.45: the generated sentinel (#766) |
-| `0.0.951` | `6ac4f9a5` | 2026-10-21 | #765 | Repository Docs, CI & Tooling | — | Await browser profile cleanup before budget gate exit (#765) |
-| `0.0.952` | `c26592eb` | 2026-10-21 | #750 | Bellwether Vale (3D WebGL Prototype) | — | Avoid full object sorting during resident seat preparation (#750) |
-| `0.0.953` | `170805d2` | 2026-10-21 | #751 | Bellwether Vale (3D WebGL Prototype) | — | Read immutable forest floor bounds during culling (#751) |
-| `0.0.954` | `9394371f` | 2026-10-21 | #753 | Bellwether Vale (3D WebGL Prototype) | — | Repair opaque needle islands missed by the fine sampling grid (#753) |
-| `0.0.955` | `cb389782` | 2026-10-21 | #769 | Bellwether Vale (3D WebGL Prototype) | `0.0.46` | 0.0.46: every broadleaf crown sways by its own limbs (#769) |
-| `0.0.956` | `9cc35897` | 2026-10-21 | #771 | Bellwether Vale (3D WebGL Prototype) | `0.0.47` | 0.0.47: crowns held by their wood at the middle and far levels too (#771) |
-| `0.0.957` | `eaf8a70b` | 2026-10-21 | #767 | Repository Docs, CI & Tooling | — | Invalidate old tree motion receipts before failed captures (#767) |
-| `0.0.958` | `fda255ad` | 2026-10-21 | #757 | Bellwether Vale (3D WebGL Prototype) | — | Yield during arriving resident head-weight repair (#757) |
-| `0.0.959` | `bcac956a` | 2026-10-21 | #772 | Bellwether Vale (3D WebGL Prototype) | — | Reuse sea visibility within the water render pass (#772) |
-| `0.0.960` | `db2fae9a` | 2026-10-21 | #770 | Bellwether Vale (3D WebGL Prototype) | — | Reserve pending sun shadow refresh for the main view (#770) |
-| `0.0.961` | `b13ce865` | 2026-10-21 | #773 | Bellwether Vale (3D WebGL Prototype) | `0.0.48` | 0.0.48: far crowns rebuilt like the nearer ones (#773) |
-| `0.0.962` | `e3d27eca` | 2026-11-14 | #775 | Bellwether Vale (3D WebGL Prototype) | — | Engine-agnostic core: src/core with an import-boundary check (#775) |
-| `0.0.963` | `7b8da61a` | 2026-11-14 | #776 | Bellwether Vale (3D WebGL Prototype) | — | Core rules: schedules, riding, routing, animals and targeting leave the renderer (#776) |
-| `0.0.964` | `0f88adcc` | 2026-11-14 | #777 | Bellwether Vale (3D WebGL Prototype) | — | Core rules: the hero, hostiles, the bow, the day's clock, the journey, camera and doors (#777) |
-| `0.0.965` | `03278b88` | 2026-11-14 | #778 | Bellwether Vale (3D WebGL Prototype) | — | Core data: behaviour tables, world placement rules and the portable data export (#778) |
-| `0.0.966` | `d2975ab1` | 2026-11-14 | #779 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Asset manifest: every model, texture, image and sound, with an Unreal plan (#779) |
-| `0.0.967` | `fa123e85` | 2026-11-14 | #780 | Repository Docs, CI & Tooling | — | Porting notes: system mapping, conventions, the web target and a roadmap (#780) |
-| `0.0.968` | `d293602b` | 2026-11-14 | #781 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Unreal seed: a source-only C++ project mirroring the core's data types (#781) |
-| `0.0.969` | `4bc4e7c1` | 2026-11-14 | #782 | Reference Engine Study (Isolated) | — | Cleanup: stale records, one-off scripts and private details (#782) |
-| `0.0.970` | `d2d73bed` | 2026-11-14 | #783 | Bellwether Vale (3D WebGL Prototype) | — | Cleanup: dead code, and a README and docs index for the repository as it is (#783) |
-| `0.0.971` | `24a99b06` | 2026-11-15 | #784 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Core rules: a test for every rule that left the renderer, and a parity check for the C++ mirror (#784) |
-| `0.0.972` | `43440932` | 2026-11-15 | #785 | Reference Engine Study (Isolated) | — | Hygiene: no account wording, no tool-named branches or reviewers (#785) |
-| `0.0.973` | `4b00c8f5` | 2026-11-15 | #786 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Asset manifest: the Fab pack that replaces each family and each file (#786) |
-| `0.0.974` | `805e514e` | 2026-11-15 | #787 | Reference Engine Study (Isolated) | — | Hygiene: the separate Gothic 3 study names no tools and no publication workflow (#787) |
-| `0.0.975` | `d9b789f0` | 2026-11-15 | #788 | Repository Docs, CI & Tooling | — | Records: three engineering notes no longer refer to a removed handover note (#788) |
-| `0.0.976` | `00f6a82f` | 2026-11-15 | #789 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Asset manifest: every Fab listing checked on its page, and first choices revised (#789) |
-| `0.0.977` | `7c6ef0c3` | 2026-11-15 | #790 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Unreal seed: every source file built, linked and run against stand-ins (#790) |
-| `0.0.978` | `ebf5848a` | 2026-11-15 | #791 | Repository Docs, CI & Tooling | — | Play gate: wait for a whole live deployment and report a failed load (#791) |
-| `0.0.979` | `fbf57755` | 2026-11-15 | #792 | Engine-Agnostic Core & Unreal 5.9 Seed | — | CI check for drift between the core and the Unreal seed (#792) |
-| `0.0.980` | `57bd6865` | 2026-11-15 | #793 | Repository Docs, CI & Tooling | — | Play gate: start the browser without the GPU watchdog (#793) |
-| `0.0.981` | `803d5c91` | 2026-11-15 | #794 | Repository Docs, CI & Tooling | — | Docs: every Unreal statement is sourced and checked, every link and file name resolves (#794) |
-| `0.0.982` | `ab56c2e0` | 2026-11-15 | #795 | Repository Docs, CI & Tooling | — | CI check that a pull request adds nothing private (#795) |
-| `0.0.983` | `a2c091b7` | 2026-11-15 | #797 | Repository Docs, CI & Tooling | — | Smoke test of the published build, run by CI after every deploy (#797) |
-| `0.0.984` | `bbfe884a` | 2026-11-15 | #798 | Repository Docs, CI & Tooling | — | Docs: a scored review of the Unreal seed (#798) |
-| `0.0.985` | `8aacc10c` | 2026-11-15 | #799 | Repository Docs, CI & Tooling | — | Update Vite and Vitest in the lockfile to clear four advisories (#799) |
-| `0.0.986` | `4d5a9e35` | 2026-11-15 | #800 | Bellwether Vale (3D WebGL Prototype) | — | Core: the table of interactables leaves the scene layer (#800) |
-| `0.0.987` | `3ea94660` | 2026-11-15 | #801 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Manifest: files with an open question are replaced before anything ships (#801) |
-| `0.0.988` | `4f1ab05c` | 2026-11-15 | #802 | Bellwether Vale (3D WebGL Prototype) | — | Core: the score's director and the world's sound leave the scene layer (#802) |
-| `0.0.989` | `74b0a1c6` | 2026-11-15 | #803 | Bellwether Vale (3D WebGL Prototype) | — | The Gothic 3 study is a separate project by construction, outside the seed's checks (#803) |
-| `0.0.990` | `446bfe81` | 2026-11-15 | #804 | Bellwether Vale (3D WebGL Prototype) | — | Core: where stones lie, where plants may grow and what grows on the woodland floor leave the scene layer (#804) |
-| `0.0.991` | `2e177f4a` | 2026-11-15 | #805 | Bellwether Vale (3D WebGL Prototype) | — | Remove the unused broadleaf and the asset library hook (#805) |
-| `0.0.992` | `1199bf46` | 2026-11-15 | #806 | Engine-Agnostic Core & Unreal 5.9 Seed | — | A room's grid keeps no fractional number of its own: the cause of the npcSchedules failure (#806) |
-| `0.0.993` | `bdfd4f18` | 2026-11-15 | #807 | Bellwether Vale (3D WebGL Prototype) | — | Core: the sky's keys, the sun's and moon's places and the light's balance leave the scene layer (#807) |
-| `0.0.994` | `72496d8d` | 2026-11-15 | #808 | Repository Docs, CI & Tooling | — | The game's tests get one time limit wherever they run: the cause of the hero-turn test's failure (#808) |
-| `0.0.995` | `ef46f92c` | 2026-11-15 | #809 | Bellwether Vale (3D WebGL Prototype) | — | Core: a resident's day and a hostile's fight leave the scene layer (#809) |
-| `0.0.996` | `f7e1b14e` | 2026-11-15 | #810 | Bellwether Vale (3D WebGL Prototype) | — | Core: what an animal does leaves the scene layer (#810) |
-| `0.0.997` | `d6059c7c` | 2026-11-15 | #811 | Bellwether Vale (3D WebGL Prototype) | — | Core: what the wanderer does leaves the scene layer (#811) |
-| `0.0.998` | `245ad660` | 2026-11-15 | #812 | Bellwether Vale (3D WebGL Prototype) | — | Core: the look of the final image leaves the scene layer, and what the scene layer still decides is listed (#812) |
-| `0.0.999` | `54fe5326` | 2026-11-15 | #813 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Unreal seed: every engine name it assumes, checked against public sources (#813) |
-| `0.0.1000` | `78e0be1e` | 2026-11-15 | #814 | Repository Docs, CI & Tooling | — | Unreal docs: the web target's sources read on their pages (#814) |
-| `0.0.1001` | `9a6f6378` | 2026-11-15 | #815 | Bellwether Vale (3D WebGL Prototype) | — | Core: the shot leaves the scene layer (#815) |
-| `0.0.1002` | `f8590963` | 2026-11-15 | #816 | Bellwether Vale (3D WebGL Prototype) | — | Core: a sitting's rules leave the application (#816) |
-| `0.0.1003` | `370c9ce2` | 2026-11-15 | #817 | Bellwether Vale (3D WebGL Prototype) | — | Core: who speaks when leaves the scene layer (#817) |
-| `0.0.1004` | `ca6916ef` | 2026-11-15 | #818 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Core: carrying loose cargo leaves the physics module (#818) |
-| `0.0.1005` | `10e08441` | 2026-11-15 | #819 | Bellwether Vale (3D WebGL Prototype) | — | Core: reviving a save and the last small rules leave the scene layer (#819) |
-| `0.0.1006` | `54e9daf7` | 2026-11-15 | #820 | Bellwether Vale (3D WebGL Prototype) | — | Core: an animal's pace and how long its gestures last leave the scene layer (#820) |
-| `0.0.1007` | `fbe4b246` | 2026-11-16 | #821 | Bellwether Vale (3D WebGL Prototype) | — | Core: what a shot frightens and what cover stops leave the scene layer (#821) |
-| `0.0.1008` | `6cac7410` | 2026-11-16 | #822 | Bellwether Vale (3D WebGL Prototype) | — | Core: waking after a fall, entering a journey and saving leave the application (#822) |
-| `0.0.1009` | `ca167859` | 2026-11-16 | #823 | Bellwether Vale (3D WebGL Prototype) | — | Core: who may mount, which fight wakes sleepers and who calls out leave the scene layer (#823) |
-| `0.0.1010` | `d3921041` | 2026-11-16 | #824 | Bellwether Vale (3D WebGL Prototype) | — | The scene reads the core's values instead of typing them again (#824) |
-| `0.0.1011` | `010d58ff` | 2026-11-16 | #825 | Bellwether Vale (3D WebGL Prototype) | — | Core: the props its rules name, and the field fence's thickness (#825) |
-| `0.0.1012` | `ce486ac1` | 2026-11-16 | #826 | Bellwether Vale (3D WebGL Prototype) | — | Data: the forest that is exported is the forest that is played (#826) |
-| `0.0.1013` | `8836e7f5` | 2026-11-16 | #827 | Bellwether Vale (3D WebGL Prototype) | — | Core: who sees a trespass, and the sizes figures are drawn at (#827) |
-| `0.0.1014` | `2e9b196d` | 2026-11-16 | #828 | Bellwether Vale (3D WebGL Prototype) | — | Core: the props its rules lean on stand where its layout puts them (#828) |
-| `0.0.1015` | `85467254` | 2026-11-16 | #829 | Bellwether Vale (3D WebGL Prototype) | — | Core: the values the scene typed again come from the core (#829) |
-| `0.0.1016` | `11301a5b` | 2026-11-16 | #830 | Bellwether Vale (3D WebGL Prototype) | — | Core: grazing, the time to stand, the save moments and the remarks leave the scene layer (#830) |
-| `0.0.1017` | `8057b3d9` | 2026-11-16 | #831 | Bellwether Vale (3D WebGL Prototype) | — | Core: what a fourth reading of the scene layer found leaves it (#831) |
-| `0.0.1018` | `03c368a8` | 2026-11-16 | #832 | Repository Docs, CI & Tooling | — | Unreal seed: the review re-scored, and three open engine names corroborated (#832) |
-| `0.0.1019` | `d99c25ca` | 2026-11-16 | #833 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Unreal docs: statements brought in line with the code and the sources (#833) |
-| `0.0.1020` | `dad4db2c` | 2026-11-16 | #834 | Bellwether Vale (3D WebGL Prototype) | — | Asset manifest: leaf atlases named by what they hold and sourced by how they are made (#834) |
-| `0.0.1021` | `a3aed0cf` | 2026-11-16 | #835 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Diagnostics: no cheats in a player's build, and a capture never saves (#835) |
-| `0.0.1022` | `01e4671d` | 2026-11-16 | #836 | Bellwether Vale (3D WebGL Prototype) | — | Core: a figure near enough to matter arrives even in view (#836) |
-| `0.0.1023` | `7c301aa2` | 2026-11-16 | #837 | Bellwether Vale (3D WebGL Prototype) | — | Scene: one rule for what runs, values read from the core, and no dead code (#837) |
-| `0.0.1024` | `f03b81f9` | 2026-11-16 | #838 | Repository Docs, CI & Tooling | — | Unreal seed: the review records the fifth reading and the final checks (#838) |
-| `0.0.1025` | `c4af17f3` | 2026-11-16 | #839 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Data README: the raster is flipped if the lighthouse lands in the north (#839) |
-| `0.0.1026` | `6aed7398` | 2026-11-16 | #840 | Bellwether Vale (3D WebGL Prototype) | — | Core: a change of graphics quality keeps each hostile's fight (#840) |
-| `0.0.1027` | `39851bb3` | 2026-11-16 | #841 | Bellwether Vale (3D WebGL Prototype) | — | Held play: the water stills behind every panel, a skinning is held, the benchmark is a test control (#841) |
-| `0.0.1028` | `96552026` | 2026-11-16 | #842 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Physics: the stones walkers stand on and the friction cargo slides on come from the core (#842) |
-| `0.0.1029` | `791fdc54` | 2026-11-16 | #843 | Bellwether Vale (3D WebGL Prototype) | — | Core: when a resident stops to talk, Continue's save, the bow's release and an unrecorded line's length (#843) |
-| `0.0.1030` | `f9cb8e8d` | 2026-11-16 | #844 | Bellwether Vale (3D WebGL Prototype) | — | Scene: the dead code and wrong comments the sixth reading found (#844) |
-| `0.0.1031` | `a901e11d` | 2026-11-16 | #845 | Bellwether Vale (3D WebGL Prototype) | — | Scene: nine methods nothing calls and a field nothing reads (#845) |
-| `0.0.1032` | `5de1b707` | 2026-11-16 | #846 | Repository Docs, CI & Tooling | — | Unreal seed: the review records the sixth reading and the final checks (#846) |
-| `0.0.1033` | `1402a69c` | 2026-11-16 | #847 | Engine-Agnostic Core & Unreal 5.9 Seed | `tag:v0.0.48` | Core: wading's numbers are tuning the port reads (#847) |
-| `0.0.1034` | `961a23f7` | 2026-11-16 | #850 | Reference Engine Study (Isolated) | — | README leads with Tervain's own picture and the launch link; the 0.0.48 release record (#850) |
-| `0.0.1035` | `941fc4b0` | 2026-11-16 | #849 | Bellwether Vale (3D WebGL Prototype) | — | The live address and the model host follow the account's new name (#849) |
-| `0.0.1036` | `f40c713b` | 2026-11-16 | #848 | Repository Docs, CI & Tooling | — | Unreal conventions: an interface image takes no texture suffix (#848) |
-| `0.0.1037` | `9bc0d854` | 2026-11-16 | #851 | Repository Docs, CI & Tooling | — | Unreal seed: the register records the port, and the documents and notices that had gone stale (#851) |
-| `0.0.1038` | `8cd083eb` | 2026-11-16 | #852 | Repository Docs, CI & Tooling | — | Hardening: loopback dev servers, Vite's patched floor, and a gate that refuses an unidentified build (#852) |
-| `0.0.1039` | `c750b95f` | 2026-11-16 | #853 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Unreal seed: the data subsystem holds the tables it loads (#853) |
-| `0.0.1040` | `62faaf1a` | 2026-11-16 | #854 | Bellwether Vale (3D WebGL Prototype) | `0.0.49` | 0.0.49: the date palm's far trunk and a supplied oak's middle crown (#854) |
-| `0.0.1041` | `0c130e3b` | 2026-11-16 | #855 | Repository Docs, CI & Tooling | — | Seed review and register: no pull request is left open, and the day's last checks (#855) |
-| `0.0.1042` | `282e89c6` | 2026-11-16 | #856 | Repository Docs, CI & Tooling | — | CI: every job has a time limit (#856) |
-| `0.0.1043` | `c826c424` | 2026-11-17 | #857 | Bellwether Vale (3D WebGL Prototype) | — | Canvases the game reads back are CPU canvases (#857) |
-| `0.0.1044` | `2085e152` | 2026-11-17 | #858 | Bellwether Vale (3D WebGL Prototype) | — | The forest the core exports is the one the game plants (#858) |
-| `0.0.1045` | `9632d7d4` | 2026-11-17 | #859 | Bellwether Vale (3D WebGL Prototype) | — | The tree models are built faster, to the same bytes (#859) |
-| `0.0.1046` | `d8d6fa0d` | 2026-11-17 | #860 | Engine-Agnostic Core & Unreal 5.9 Seed | — | The woodland floor the core exports is the one the game lays (#860) |
-| `0.0.1047` | `00651d71` | 2026-11-17 | #861 | Bellwether Vale (3D WebGL Prototype) | — | Fractal noise is painted 2.5 times as fast, to the bit (#861) |
-| `0.0.1048` | `504c3015` | 2026-11-17 | #862 | Repository Docs, CI & Tooling | — | Tests read the shipped model files through one fixture (#862) |
-| `0.0.1049` | `7c7d1ad8` | 2026-11-17 | #863 | Repository Docs, CI & Tooling | — | The README's numbers are checked against the data (#863) |
-| `0.0.1050` | `f1c6d6fd` | 2026-11-17 | #864 | Bellwether Vale (3D WebGL Prototype) | — | The hero tree files are compressed losslessly: 11 MiB less to download (#864) |
-| `0.0.1051` | `e1052142` | 2026-11-17 | #865 | Bellwether Vale (3D WebGL Prototype) | — | The title menu fetches everything a journey needs ahead (#865) |
-| `0.0.1052` | `918e26e3` | 2026-11-17 | #866 | Repository Docs, CI & Tooling | — | CONTRIBUTING lists the checks a pull request must pass (#866) |
-| `0.0.1053` | `44b77ae4` | 2026-11-17 | #867 | Repository Docs, CI & Tooling | — | The prototype guide's numbers and people match the game (#867) |
-| `0.0.1054` | `5b2e3014` | 2026-11-17 | #868 | Bellwether Vale (3D WebGL Prototype) | — | Models the game keeps let go of their glTF parsers (#868) |
-| `0.0.1055` | `d7241670` | 2026-11-17 | #869 | Engine-Agnostic Core & Unreal 5.9 Seed | — | The core's forest and floor are planted with the generated trees the game draws (#869) |
-| `0.0.1056` | `07cef613` | 2026-11-17 | #870 | Bellwether Vale (3D WebGL Prototype) | — | The game takes its forest from the core's copy instead of planting it again (#870) |
-| `0.0.1057` | `9daa1a04` | 2026-11-17 | #871 | Bellwether Vale (3D WebGL Prototype) | — | A journey loads only the tree models its forest draws (#871) |
-| `0.0.1058` | `0cfaac2f` | 2026-11-17 | #872 | Bellwether Vale (3D WebGL Prototype) | — | A built world lets go of the caches only its build reads (#872) |
-| `0.0.1059` | `b9d88782` | 2026-11-17 | #873 | Bellwether Vale (3D WebGL Prototype) | — | Merged regions let go of their building arrays (#873) |
-| `0.0.1060` | `12c51c8e` | 2026-11-17 | #874 | Repository Docs, CI & Tooling | — | npm run check runs the checks a pull request needs before the play gate (#874) |
-| `0.0.1061` | `3220c128` | 2026-11-17 | #875 | Engine-Agnostic Core & Unreal 5.9 Seed | — | The Unreal seed mirrors the wade rule, the first of movement (#875) |
-| `0.0.1062` | `d53a0f0c` | 2026-11-17 | #876 | Bellwether Vale (3D WebGL Prototype) | — | The trees are built faster again, to the same bytes (#876) |
-| `0.0.1063` | `8bb874e6` | 2026-11-17 | #877 | Bellwether Vale (3D WebGL Prototype) | — | The water's textures look each wave up by lattice step, to the same bytes (#877) |
-| `0.0.1064` | `9e10a695` | 2026-11-17 | #878 | Bellwether Vale (3D WebGL Prototype) | — | The world's construction works in longer slices while the loading screen covers it (#878) |
-| `0.0.1065` | `327e7b09` | 2026-11-17 | #879 | Repository Docs, CI & Tooling | — | npm run perf:load times each stage of a journey's load, alternating builds (#879) |
-| `0.0.1066` | `e218d464` | 2026-11-17 | #880 | Bellwether Vale (3D WebGL Prototype) | — | Loading no longer waits for paints that do not come; Rapier starts from the menu (#880) |
-| `0.0.1067` | `812b63a6` | 2026-11-17 | #881 | Engine-Agnostic Core & Unreal 5.9 Seed | — | The Unreal seed mirrors the bow's launch, a fourth rule (#881) |
-| `0.0.1068` | `5f1b9af6` | 2026-11-17 | #882 | Repository Docs, CI & Tooling | — | Keep keyboard play working when controller access is denied (#882) |
-| `0.0.1069` | `b46a7c2a` | 2026-11-17 | #883 | Repository Docs, CI & Tooling | — | perf:load can stop at the first view; the review doc's Loading item is current (#883) |
-| `0.0.1070` | `4afb7437` | 2026-11-17 | #884 | Engine-Agnostic Core & Unreal 5.9 Seed | — | The Unreal seed mirrors the reins and the gallop's stamina, a fifth and sixth rule (#884) |
-| `0.0.1071` | `7d02490d` | 2026-11-17 | #885 | Repository Docs, CI & Tooling | — | Update the commercial licensing contact (#885) |
-| `0.0.1072` | `db166617` | 2026-11-18 | #886 | Bellwether Vale (3D WebGL Prototype) | — | The trees are built faster a third time, to the same bytes (#886) |
-| `0.0.1073` | `957b43aa` | 2026-11-18 | #887 | Repository Docs, CI & Tooling | — | npm run perf:frame counts where a frame's draws and triangles go; the live build's frame by pass (#887) |
-| `0.0.1074` | `e7854dea` | 2026-11-18 | #888 | Bellwether Vale (3D WebGL Prototype) | — | The wanderer's shadow is drawn from 15,000 of his own triangles (shadow map 12–22 % lighter) (#888) |
-| `0.0.1075` | `2d632518` | 2026-11-18 | #889 | Bellwether Vale (3D WebGL Prototype) | — | The sky's light keeps one image and one filtered target (the frame after a repaint is lighter) (#889) |
-| `0.0.1076` | `167a8eab` | 2026-11-18 | #890 | Bellwether Vale (3D WebGL Prototype) | — | The doors are drawn as one batch per material (26 to 78 fewer draws at the village stops) (#890) |
-| `0.0.1077` | `9db31a39` | 2026-11-18 | #891 | Bellwether Vale (3D WebGL Prototype) | — | The pushable barrels and crates are drawn as batches too (the doors' batch made general) (#891) |
-| `0.0.1078` | `278a40f1` | 2026-11-18 | #892 | Bellwether Vale (3D WebGL Prototype) | — | The settlement's other moving parts join the batches (signs, gates, wheels, bell, pickups) (#892) |
-| `0.0.1079` | `a90ef320` | 2026-11-18 | #893 | Bellwether Vale (3D WebGL Prototype) | — | The scatter's chunks are drawn as one batch per material (same triangles, 15 to 63 fewer draws) (#893) |
-| `0.0.1080` | `5c39fc52` | 2026-11-18 | #894 | Bellwether Vale (3D WebGL Prototype) | — | The water's reflection draws the wanderer from his 15,000 shadow triangles (#894) |
-| `0.0.1081` | `9b52c4bb` | 2026-11-18 | #895 | Bellwether Vale (3D WebGL Prototype) | — | A resident's hand contacts work their matrices out once a query (#895) |
-| `0.0.1082` | `3bdf4d8d` | 2026-11-18 | #896 | Bellwether Vale (3D WebGL Prototype) | — | The sun's shadow programs are prepared under the world's lights alone (#896) |
+| Version | Date | Commit | Published tag | Package label | Change |
+|---|---|---|---|---|---|
+| `0.0.1000` | 2026-11-15 | [78e0be1e](https://github.com/0xAell/Tervain/commit/78e0be1e7172416373db0987dbc2cddab914cc43) |  |  | [#814](https://github.com/0xAell/Tervain/pull/814) Unreal docs: the web target's sources read on their pages (#814) |
+| `0.0.999` | 2026-11-15 | [54fe5326](https://github.com/0xAell/Tervain/commit/54fe53268f4511ad7b32d5d630b26352f6b37a5d) |  |  | [#813](https://github.com/0xAell/Tervain/pull/813) Unreal seed: every engine name it assumes, checked against public sources (#813) |
+| `0.0.998` | 2026-11-15 | [245ad660](https://github.com/0xAell/Tervain/commit/245ad6601b7a363bd1a767af1dbe49850e86049c) |  |  | [#812](https://github.com/0xAell/Tervain/pull/812) Core: the look of the final image leaves the scene layer, and what the scene layer still decides is listed (#812) |
+| `0.0.997` | 2026-11-15 | [d6059c7c](https://github.com/0xAell/Tervain/commit/d6059c7c63e739df19dc1580ca57d3b344176129) |  |  | [#811](https://github.com/0xAell/Tervain/pull/811) Core: what the wanderer does leaves the scene layer (#811) |
+| `0.0.996` | 2026-11-15 | [f7e1b14e](https://github.com/0xAell/Tervain/commit/f7e1b14e81658e79dd5676b6ef1cfce268d92cac) |  |  | [#810](https://github.com/0xAell/Tervain/pull/810) Core: what an animal does leaves the scene layer (#810) |
+| `0.0.995` | 2026-11-15 | [ef46f92c](https://github.com/0xAell/Tervain/commit/ef46f92cdfea2c5bc7933b22bad4335267b5e003) |  |  | [#809](https://github.com/0xAell/Tervain/pull/809) Core: a resident's day and a hostile's fight leave the scene layer (#809) |
+| `0.0.994` | 2026-11-15 | [72496d8d](https://github.com/0xAell/Tervain/commit/72496d8d6de47d3e62eed60607b6faabe49992a7) |  |  | [#808](https://github.com/0xAell/Tervain/pull/808) The game's tests get one time limit wherever they run: the cause of the hero-turn test's failure (#808) |
+| `0.0.993` | 2026-11-15 | [bdfd4f18](https://github.com/0xAell/Tervain/commit/bdfd4f183f0fbfea98a558c0ad7ac119670ac30c) |  |  | [#807](https://github.com/0xAell/Tervain/pull/807) Core: the sky's keys, the sun's and moon's places and the light's balance leave the scene layer (#807) |
+| `0.0.992` | 2026-11-15 | [1199bf46](https://github.com/0xAell/Tervain/commit/1199bf46f2fa75fee71fe610deccbfeeb79b0440) |  |  | [#806](https://github.com/0xAell/Tervain/pull/806) A room's grid keeps no fractional number of its own: the cause of the npcSchedules failure (#806) |
+| `0.0.991` | 2026-11-15 | [2e177f4a](https://github.com/0xAell/Tervain/commit/2e177f4af25932f2486f7deb7f9febe650283416) |  |  | [#805](https://github.com/0xAell/Tervain/pull/805) Remove the unused broadleaf and the asset library hook (#805) |
+| `0.0.990` | 2026-11-15 | [446bfe81](https://github.com/0xAell/Tervain/commit/446bfe8137bfe2edaafd96370bd1f7d304346a42) |  |  | [#804](https://github.com/0xAell/Tervain/pull/804) Core: where stones lie, where plants may grow and what grows on the woodland floor leave the scene layer (#804) |
+| `0.0.989` | 2026-11-15 | [74b0a1c6](https://github.com/0xAell/Tervain/commit/74b0a1c68075ff713791a8dc4d40f10ac899d15d) |  |  | [#803](https://github.com/0xAell/Tervain/pull/803) The Gothic 3 study is a separate project by construction, outside the seed's checks (#803) |
+| `0.0.988` | 2026-11-15 | [4f1ab05c](https://github.com/0xAell/Tervain/commit/4f1ab05c57b21b3c1afda1dedb8cd5aa69cca6a3) |  |  | [#802](https://github.com/0xAell/Tervain/pull/802) Core: the score's director and the world's sound leave the scene layer (#802) |
+| `0.0.987` | 2026-11-15 | [3ea94660](https://github.com/0xAell/Tervain/commit/3ea94660a796a4a0a892ee84e0c06a183aec4d56) |  |  | [#801](https://github.com/0xAell/Tervain/pull/801) Manifest: files with an open question are replaced before anything ships (#801) |
+| `0.0.986` | 2026-11-15 | [4d5a9e35](https://github.com/0xAell/Tervain/commit/4d5a9e35edc4b9824433b362d7c309a8bef0a506) |  |  | [#800](https://github.com/0xAell/Tervain/pull/800) Core: the table of interactables leaves the scene layer (#800) |
+| `0.0.985` | 2026-11-15 | [8aacc10c](https://github.com/0xAell/Tervain/commit/8aacc10c63eab02751348f1a62fa39598c2e3724) |  |  | [#799](https://github.com/0xAell/Tervain/pull/799) Update Vite and Vitest in the lockfile to clear four advisories (#799) |
+| `0.0.984` | 2026-11-15 | [bbfe884a](https://github.com/0xAell/Tervain/commit/bbfe884a0ae43436b04041dd3e8d17c817ae0a44) |  |  | [#798](https://github.com/0xAell/Tervain/pull/798) Docs: a scored review of the Unreal seed (#798) |
+| `0.0.983` | 2026-11-15 | [a2c091b7](https://github.com/0xAell/Tervain/commit/a2c091b7e6214724becafb84ea807c800994a0d7) |  |  | [#797](https://github.com/0xAell/Tervain/pull/797) Smoke test of the published build, run by CI after every deploy (#797) |
+| `0.0.982` | 2026-11-15 | [ab56c2e0](https://github.com/0xAell/Tervain/commit/ab56c2e0070f8c603de81496c96bd1d0814d51d9) |  |  | [#795](https://github.com/0xAell/Tervain/pull/795) CI check that a pull request adds nothing private (#795) |
+| `0.0.981` | 2026-11-15 | [803d5c91](https://github.com/0xAell/Tervain/commit/803d5c911bbdea8a8a91f0892bb1069d3162bae9) |  |  | [#794](https://github.com/0xAell/Tervain/pull/794) Docs: every Unreal statement is sourced and checked, every link and file name resolves (#794) |
+| `0.0.980` | 2026-11-15 | [57bd6865](https://github.com/0xAell/Tervain/commit/57bd686560792784c009cd7f00cc2c81a41df184) |  |  | [#793](https://github.com/0xAell/Tervain/pull/793) Play gate: start the browser without the GPU watchdog (#793) |
+| `0.0.979` | 2026-11-15 | [fbf57755](https://github.com/0xAell/Tervain/commit/fbf5775528ed82ba4e4f349ccfbfeb467117a55d) |  |  | [#792](https://github.com/0xAell/Tervain/pull/792) CI check for drift between the core and the Unreal seed (#792) |
+| `0.0.978` | 2026-11-15 | [ebf5848a](https://github.com/0xAell/Tervain/commit/ebf5848a8fc2f4855ea8df8c8ba4e05672cb4ac2) |  |  | [#791](https://github.com/0xAell/Tervain/pull/791) Play gate: wait for a whole live deployment and report a failed load (#791) |
+| `0.0.977` | 2026-11-15 | [7c6ef0c3](https://github.com/0xAell/Tervain/commit/7c6ef0c305d9992bf7f0a4fd389a36b82f2d0790) |  |  | [#790](https://github.com/0xAell/Tervain/pull/790) Unreal seed: every source file built, linked and run against stand-ins (#790) |
+| `0.0.976` | 2026-11-15 | [00f6a82f](https://github.com/0xAell/Tervain/commit/00f6a82ff5358b5b9d35e3b5673e14dd705d7c78) |  |  | [#789](https://github.com/0xAell/Tervain/pull/789) Asset manifest: every Fab listing checked on its page, and first choices revised (#789) |
+| `0.0.975` | 2026-11-15 | [d9b789f0](https://github.com/0xAell/Tervain/commit/d9b789f006d417b2524a8a9d7e10dbd1c92b919b) |  |  | [#788](https://github.com/0xAell/Tervain/pull/788) Records: three engineering notes no longer refer to a removed handover note (#788) |
+| `0.0.974` | 2026-11-15 | [805e514e](https://github.com/0xAell/Tervain/commit/805e514ee7dfc6a4ffa79008519c57cddb15e11b) |  |  | [#787](https://github.com/0xAell/Tervain/pull/787) Hygiene: the separate Gothic 3 study names no tools and no publication workflow (#787) |
+| `0.0.973` | 2026-11-15 | [4b00c8f5](https://github.com/0xAell/Tervain/commit/4b00c8f554bd1c3d44f56a10254d233b5ff79e0e) |  |  | [#786](https://github.com/0xAell/Tervain/pull/786) Asset manifest: the Fab pack that replaces each family and each file (#786) |
+| `0.0.972` | 2026-11-15 | [43440932](https://github.com/0xAell/Tervain/commit/434409329020938f197faa5b67f063d270735a76) |  |  | [#785](https://github.com/0xAell/Tervain/pull/785) Hygiene: no account wording, no tool-named branches or reviewers (#785) |
+| `0.0.971` | 2026-11-15 | [24a99b06](https://github.com/0xAell/Tervain/commit/24a99b067fee37e7175dd014754c791191ff87e5) |  |  | [#784](https://github.com/0xAell/Tervain/pull/784) Core rules: a test for every rule that left the renderer, and a parity check for the C++ mirror (#784) |
+| `0.0.970` | 2026-11-14 | [d2d73bed](https://github.com/0xAell/Tervain/commit/d2d73bed85c68d26bd0d62493743a22aeb0ebeb9) |  |  | [#783](https://github.com/0xAell/Tervain/pull/783) Cleanup: dead code, and a README and docs index for the repository as it is (#783) |
+| `0.0.969` | 2026-11-14 | [4bc4e7c1](https://github.com/0xAell/Tervain/commit/4bc4e7c1288602f96842d2e4b6d10ee74fff8d7c) |  |  | [#782](https://github.com/0xAell/Tervain/pull/782) Cleanup: stale records, one-off scripts and private details (#782) |
+| `0.0.968` | 2026-11-14 | [d293602b](https://github.com/0xAell/Tervain/commit/d293602b84d82cafc13a517c0b6c263665e673f7) |  |  | [#781](https://github.com/0xAell/Tervain/pull/781) Unreal seed: a source-only C++ project mirroring the core's data types (#781) |
+| `0.0.967` | 2026-11-14 | [fa123e85](https://github.com/0xAell/Tervain/commit/fa123e850ca984c5255c87609dea554b72b726ac) |  |  | [#780](https://github.com/0xAell/Tervain/pull/780) Porting notes: system mapping, conventions, the web target and a roadmap (#780) |
+| `0.0.966` | 2026-11-14 | [d2975ab1](https://github.com/0xAell/Tervain/commit/d2975ab12043148afd287e9270425464b7f34f5c) |  |  | [#779](https://github.com/0xAell/Tervain/pull/779) Asset manifest: every model, texture, image and sound, with an Unreal plan (#779) |
+| `0.0.965` | 2026-11-14 | [03278b88](https://github.com/0xAell/Tervain/commit/03278b880e603a12275a3a6dba93c52bf5fb1cc0) |  |  | [#778](https://github.com/0xAell/Tervain/pull/778) Core data: behaviour tables, world placement rules and the portable data export (#778) |
+| `0.0.964` | 2026-11-14 | [0f88adcc](https://github.com/0xAell/Tervain/commit/0f88adcc97c57d5da8dc3ffca7d69dc0f1dfc7a2) |  |  | [#777](https://github.com/0xAell/Tervain/pull/777) Core rules: the hero, hostiles, the bow, the day's clock, the journey, camera and doors (#777) |
+| `0.0.963` | 2026-11-14 | [7b8da61a](https://github.com/0xAell/Tervain/commit/7b8da61a60b1a988aeba2ce73ea686526817a1c9) |  |  | [#776](https://github.com/0xAell/Tervain/pull/776) Core rules: schedules, riding, routing, animals and targeting leave the renderer (#776) |
+| `0.0.962` | 2026-11-14 | [e3d27eca](https://github.com/0xAell/Tervain/commit/e3d27eca5bb2a8d916a0547ff8dc3e362de606a1) |  |  | [#775](https://github.com/0xAell/Tervain/pull/775) Engine-agnostic core: src/core with an import-boundary check (#775) |
+| `0.0.961` | 2026-10-21 | [b13ce865](https://github.com/0xAell/Tervain/commit/b13ce865be021f6b898d8d7ca74e8f6287ca9d0c) |  | 0.0.48 | [#773](https://github.com/0xAell/Tervain/pull/773) 0.0.48: far crowns rebuilt like the nearer ones (#773) |
+| `0.0.960` | 2026-10-21 | [db2fae9a](https://github.com/0xAell/Tervain/commit/db2fae9a49f395505436395ffbcd625793fbc460) |  |  | [#770](https://github.com/0xAell/Tervain/pull/770) Reserve pending sun shadow refresh for the main view (#770) |
+| `0.0.959` | 2026-10-21 | [bcac956a](https://github.com/0xAell/Tervain/commit/bcac956ac10c6b3d325109a22c4ced121a8b765d) |  |  | [#772](https://github.com/0xAell/Tervain/pull/772) Reuse sea visibility within the water render pass (#772) |
+| `0.0.958` | 2026-10-21 | [fda255ad](https://github.com/0xAell/Tervain/commit/fda255ad8869816a76fa8a02d4dde21d3870326a) |  |  | [#757](https://github.com/0xAell/Tervain/pull/757) Yield during arriving resident head-weight repair (#757) |
+| `0.0.957` | 2026-10-21 | [eaf8a70b](https://github.com/0xAell/Tervain/commit/eaf8a70b41ed1b43cad914dd90f5218970cc6067) |  |  | [#767](https://github.com/0xAell/Tervain/pull/767) Invalidate old tree motion receipts before failed captures (#767) |
+| `0.0.956` | 2026-10-21 | [9cc35897](https://github.com/0xAell/Tervain/commit/9cc35897b9be57a33e036b1aeab4e09b4797ada2) |  | 0.0.47 | [#771](https://github.com/0xAell/Tervain/pull/771) 0.0.47: crowns held by their wood at the middle and far levels too (#771) |
+| `0.0.955` | 2026-10-21 | [cb389782](https://github.com/0xAell/Tervain/commit/cb389782c4137385bcae9adb231b17453222ebc6) |  | 0.0.46 | [#769](https://github.com/0xAell/Tervain/pull/769) 0.0.46: every broadleaf crown sways by its own limbs (#769) |
+| `0.0.954` | 2026-10-21 | [9394371f](https://github.com/0xAell/Tervain/commit/9394371fe3d745a8e6d0f949eb1e49704422ffc2) |  |  | [#753](https://github.com/0xAell/Tervain/pull/753) Repair opaque needle islands missed by the fine sampling grid (#753) |
+| `0.0.953` | 2026-10-21 | [170805d2](https://github.com/0xAell/Tervain/commit/170805d281fbdfcf634e433ed40210057d42b94d) |  |  | [#751](https://github.com/0xAell/Tervain/pull/751) Read immutable forest floor bounds during culling (#751) |
+| `0.0.952` | 2026-10-21 | [c26592eb](https://github.com/0xAell/Tervain/commit/c26592eb8737ad0bd4da4722ad59218a9e089225) |  |  | [#750](https://github.com/0xAell/Tervain/pull/750) Avoid full object sorting during resident seat preparation (#750) |
+| `0.0.951` | 2026-10-21 | [6ac4f9a5](https://github.com/0xAell/Tervain/commit/6ac4f9a511d6c98132fa002e24d0ca401a6e22eb) |  |  | [#765](https://github.com/0xAell/Tervain/pull/765) Await browser profile cleanup before budget gate exit (#765) |
+| `0.0.950` | 2026-10-21 | [0a9c0383](https://github.com/0xAell/Tervain/commit/0a9c0383a7670b475bd20ecc8da97dc235820710) |  | 0.0.45 | [#766](https://github.com/0xAell/Tervain/pull/766) 0.0.45: the generated sentinel (#766) |
+| `0.0.949` | 2026-10-21 | [fcfd7996](https://github.com/0xAell/Tervain/commit/fcfd799667e6522a9ae5b90cd28ee790ec78ae0a) |  | 0.0.44 | [#764](https://github.com/0xAell/Tervain/pull/764) 0.0.44: generated orchard trees (#764) |
+| `0.0.948` | 2026-10-21 | [8e96a186](https://github.com/0xAell/Tervain/commit/8e96a18685371ead1eb3b0c1c25147223e3b4e4d) |  |  | [#762](https://github.com/0xAell/Tervain/pull/762) Reuse scratch vectors while assigning leaf branch wind (#762) |
+| `0.0.947` | 2026-10-21 | [a78b7cd1](https://github.com/0xAell/Tervain/commit/a78b7cd1f5aa1739f0351068a77a5e005d938587) |  |  | [#759](https://github.com/0xAell/Tervain/pull/759) Avoid quadratic resident hand-component membership scans (#759) |
+| `0.0.946` | 2026-10-21 | [c29b423b](https://github.com/0xAell/Tervain/commit/c29b423b9d1226c9d3d2b15b1ba00d5ed9b662ae) |  |  | [#756](https://github.com/0xAell/Tervain/pull/756) Yield during resident hand-surface preparation scans (#756) |
+| `0.0.945` | 2026-10-21 | [954113ac](https://github.com/0xAell/Tervain/commit/954113ac80092d5c9dc7f815ec0550cbd754271c) |  |  | [#755](https://github.com/0xAell/Tervain/pull/755) Avoid repeated hand-support projections during resident arrivals (#755) |
+| `0.0.944` | 2026-10-21 | [669968b8](https://github.com/0xAell/Tervain/commit/669968b87f5ff6925c30095171d2b184030831de) |  |  | [#754](https://github.com/0xAell/Tervain/pull/754) Reuse bilinear leaf-opacity texel coordinates (#754) |
+| `0.0.943` | 2026-10-21 | [9e1772a0](https://github.com/0xAell/Tervain/commit/9e1772a09b1e3b901bfdc6be08ae88ea1f73615d) |  | 0.0.43 | [#763](https://github.com/0xAell/Tervain/pull/763) 0.0.43: generated bushes (#763) |
+| `0.0.942` | 2026-10-21 | [c00be101](https://github.com/0xAell/Tervain/commit/c00be101c89e8a62f6e14a53fcaa1ac85f3b096b) |  | 0.0.42 | [#761](https://github.com/0xAell/Tervain/pull/761) 0.0.42: real bark on the supplied broadleaves that had none (#761) |
+| `0.0.941` | 2026-10-21 | [4749be77](https://github.com/0xAell/Tervain/commit/4749be770789a6d6a0477e3d7890b2e961ac231f) |  | 0.0.41 | [#760](https://github.com/0xAell/Tervain/pull/760) 0.0.41: the floor under near grass takes the light the blades take (#760) |
+| `0.0.940` | 2026-10-21 | [b2635c4c](https://github.com/0xAell/Tervain/commit/b2635c4c3b99277f058809c0befce7d69f81d8c7) |  | 0.0.40 | [#758](https://github.com/0xAell/Tervain/pull/758) 0.0.40: generated birches (#758) |
+| `0.0.939` | 2026-10-21 | [3596f1e8](https://github.com/0xAell/Tervain/commit/3596f1e8b35e47a1eb3c02753e2aa8a1fc2eab64) |  | 0.0.39 | [#752](https://github.com/0xAell/Tervain/pull/752) 0.0.39: hero oaks with real limbs and lobed crowns (#752) |
+| `0.0.938` | 2026-10-21 | [4ea5b5a4](https://github.com/0xAell/Tervain/commit/4ea5b5a4d41cc9af4891db538b1c9fceaddfe290) |  |  | [#746](https://github.com/0xAell/Tervain/pull/746) perf: reuse animal centre ground samples (#746) |
+| `0.0.937` | 2026-10-21 | [0536353b](https://github.com/0xAell/Tervain/commit/0536353b9a7aa15d2a6687da1b3687d6008aa9c3) |  |  | [#747](https://github.com/0xAell/Tervain/pull/747) perf: skip empty animal contact skin refreshes (#747) |
+| `0.0.936` | 2026-10-21 | [ca869ecd](https://github.com/0xAell/Tervain/commit/ca869ecd2a479148292580fa01670f94982b72f9) |  |  | [#748](https://github.com/0xAell/Tervain/pull/748) Remove the duplicate weldExactSteps left by the #744/#745 squashes (#748) |
+| `0.0.935` | 2026-10-21 | [7053ef98](https://github.com/0xAell/Tervain/commit/7053ef986889c7e7ec3c2b56a371dae656b949fd) |  |  | [#745](https://github.com/0xAell/Tervain/pull/745) Avoid singleton array buckets in exact resident welds (#745) |
+| `0.0.934` | 2026-10-21 | [aff6e346](https://github.com/0xAell/Tervain/commit/aff6e346ff4b8262264824d96f51a5d58f9c2d77) |  |  | [#744](https://github.com/0xAell/Tervain/pull/744) Yield inside resident surface preparation buffers (#744) |
+| `0.0.933` | 2026-10-21 | [a3396ee1](https://github.com/0xAell/Tervain/commit/a3396ee1403b2cb2e4b1e5c5a3604ca7b422113d) |  |  | [#742](https://github.com/0xAell/Tervain/pull/742) Skip fixed leaf prepass local matrix rebuilds (#742) |
+| `0.0.932` | 2026-10-21 | [9544fae6](https://github.com/0xAell/Tervain/commit/9544fae638013d7500c71844be709a58800d7c14) |  |  | [#740](https://github.com/0xAell/Tervain/pull/740) Skip unused wood search for already-supported foliage (#740) |
+| `0.0.931` | 2026-10-21 | [b52dc0f3](https://github.com/0xAell/Tervain/commit/b52dc0f3874b44b22aac17ff5fe3b35e31057436) |  |  | [#741](https://github.com/0xAell/Tervain/pull/741) Cull floating arrow trails after their warm-up interval (#741) |
+| `0.0.930` | 2026-10-21 | [5c3804cb](https://github.com/0xAell/Tervain/commit/5c3804cbdb778f427f94e4a100c9bad18cd54d49) |  |  | [#738](https://github.com/0xAell/Tervain/pull/738) Cull settled arrow trails after their warm-up interval (#738) |
+| `0.0.929` | 2026-10-21 | [cacffa06](https://github.com/0xAell/Tervain/commit/cacffa069461091d7c55a15e07d36326ff1d23c0) |  | 0.0.38 | [#743](https://github.com/0xAell/Tervain/pull/743) 0.0.38: pop-in measured on live; furniture fades behind the windows (#743) |
+| `0.0.928` | 2026-10-21 | [635d63d2](https://github.com/0xAell/Tervain/commit/635d63d2820e82694ac1dd5b9a5589fb5952699a) |  |  | [#701](https://github.com/0xAell/Tervain/pull/701) fix: sample grass lighting inside covered triangles (#701) |
+| `0.0.927` | 2026-10-21 | [8a1746de](https://github.com/0xAell/Tervain/commit/8a1746de59a18843bd7ff42bfb80e9b28af9a33a) |  |  | [#737](https://github.com/0xAell/Tervain/pull/737) Stop oak seating searches once a component has wood support (#737) |
+| `0.0.926` | 2026-10-20 | [a42f11f6](https://github.com/0xAell/Tervain/commit/a42f11f60aa5657c71c513517fc3fdfbe9d1d906) |  | 0.0.37 | [#739](https://github.com/0xAell/Tervain/pull/739) 0.0.37: birch, fir and palm foliage holds to its wood (canopy gate passes with no baseline) (#739) |
+| `0.0.925` | 2026-10-20 | [81b8195f](https://github.com/0xAell/Tervain/commit/81b8195fce20c102c4ce6ac63a672d0437686e2c) |  |  | [#736](https://github.com/0xAell/Tervain/pull/736) Reuse leaf-island search scratch during forest loading (#736) |
+| `0.0.924` | 2026-10-20 | [41a75420](https://github.com/0xAell/Tervain/commit/41a754200b6992a9ae39edd6dbfc0440d9a190a7) |  | 0.0.36 | [#735](https://github.com/0xAell/Tervain/pull/735) 0.0.36: oak crowns hold to their wood (hero oaks 443 to 0 detached clumps) (#735) |
+| `0.0.923` | 2026-10-20 | [7f679b9b](https://github.com/0xAell/Tervain/commit/7f679b9b3f3d4df8c927863a5b36aef2e8da53df) |  |  | [#724](https://github.com/0xAell/Tervain/pull/724) Combine forest bound tests into one plane walk (#724) |
+| `0.0.922` | 2026-10-20 | [a2098b45](https://github.com/0xAell/Tervain/commit/a2098b458a330b303cd50b5f7e8145870a91cce6) |  |  | [#723](https://github.com/0xAell/Tervain/pull/723) Skip distance fades for rejected forest instances (#723) |
+| `0.0.921` | 2026-10-20 | [67a7ed1a](https://github.com/0xAell/Tervain/commit/67a7ed1af85e730f1db17d9a6cd9d082186ad347) |  |  | [#725](https://github.com/0xAell/Tervain/pull/725) Cull empty rotated corners of tree placement bounds (#725) |
+| `0.0.920` | 2026-10-20 | [f85ca583](https://github.com/0xAell/Tervain/commit/f85ca58329afd5181ce468060e33061fd3cea8a8) |  |  | [#733](https://github.com/0xAell/Tervain/pull/733) Seat replacement tree roots against their rendered geometry (#733) |
+| `0.0.919` | 2026-10-20 | [91a3c1f8](https://github.com/0xAell/Tervain/commit/91a3c1f834fb4bc2743a845592b61b32dc440fd0) |  |  | [#730](https://github.com/0xAell/Tervain/pull/730) Reconnect supplied oak graft roots after leaf placement (#730) |
+| `0.0.918` | 2026-10-20 | [e854ec60](https://github.com/0xAell/Tervain/commit/e854ec60927411581c6e7b48d701aee26b4b74e0) |  |  | [#729](https://github.com/0xAell/Tervain/pull/729) Keep repaired birch graft roots on their supporting wind phase (#729) |
+| `0.0.917` | 2026-10-20 | [eef10100](https://github.com/0xAell/Tervain/commit/eef10100e641bb842f60550a62f316c582a990e7) |  |  | [#731](https://github.com/0xAell/Tervain/pull/731) Bound leaf twig-anchor queries to sampled grid cells (#731) |
+| `0.0.916` | 2026-10-20 | [a4cc342d](https://github.com/0xAell/Tervain/commit/a4cc342d43bca71cf295fa9db0721fe84ad052cf) |  |  | [#726](https://github.com/0xAell/Tervain/pull/726) Bound branch anchor search shells to the wood grid (#726) |
+| `0.0.915` | 2026-10-20 | [8c324a2e](https://github.com/0xAell/Tervain/commit/8c324a2e85fb600901c655464cf1041288a441c2) |  |  | [#734](https://github.com/0xAell/Tervain/pull/734) Reuse unchanged reflection detail bounds while the camera moves (#734) |
+| `0.0.914` | 2026-10-20 | [15de8cc1](https://github.com/0xAell/Tervain/commit/15de8cc14ce64ca5914754c6a9190f37670e97ec) |  | 0.0.35 | [#732](https://github.com/0xAell/Tervain/pull/732) 0.0.35: grass tip cap in scene light (the 0.0.32 cap never acted) (#732) |
+| `0.0.913` | 2026-10-20 | [d2c83271](https://github.com/0xAell/Tervain/commit/d2c8327137b398faae9244f60023869ab6e22104) |  | 0.0.34 | [#728](https://github.com/0xAell/Tervain/pull/728) 0.0.34: thin-needle audit evidence, birch twig roots, opaque bark cutouts (#694, #690, #686) (#728) |
+| `0.0.912` | 2026-10-20 | [718f1d44](https://github.com/0xAell/Tervain/commit/718f1d44a090bc71575e3433c5978326a2396b12) |  |  | [#727](https://github.com/0xAell/Tervain/pull/727) perf: skip provably opaque tree wood cutouts (#686) (#727) |
+| `0.0.911` | 2026-10-20 | [8ad6077f](https://github.com/0xAell/Tervain/commit/8ad6077fa34252020c158fa350a829b48ab4ac30) |  |  | [#690](https://github.com/0xAell/Tervain/pull/690) fix: reconnect birch twigs orphaned by canopy linking (#690) |
+| `0.0.910` | 2026-10-20 | [de2f4f1d](https://github.com/0xAell/Tervain/commit/de2f4f1daf1b8cf3890204ecbe68624cd7580372) |  |  | [#694](https://github.com/0xAell/Tervain/pull/694) fix: restore thin-needle evidence in canopy audits (#694) |
+| `0.0.909` | 2026-10-19 | [b3177346](https://github.com/0xAell/Tervain/commit/b317734688e9005eccd964441c63fcf06a1876f5) |  | 0.0.33 | [#693](https://github.com/0xAell/Tervain/pull/693) 0.0.33: revert the 0.0.32 grass tip cap (effect unverified; live-vs-live noise) (#693) |
+| `0.0.908` | 2026-10-19 | [2def3b0e](https://github.com/0xAell/Tervain/commit/2def3b0e0a774d20e493630a7f181f51e518e3b9) |  | 0.0.32 | [#692](https://github.com/0xAell/Tervain/pull/692) 0.0.32: soft luminance cap on warm grass tips (pinned per-pixel check) (#692) |
+| `0.0.907` | 2026-10-19 | [07570ab0](https://github.com/0xAell/Tervain/commit/07570ab0a38819113738509fabfe8ac9dcaefffc) |  | 0.0.31 | [#691](https://github.com/0xAell/Tervain/pull/691) 0.0.31: restore the Tree32 support pass (#689) (#691) |
+| `0.0.906` | 2026-10-19 | [39bb731f](https://github.com/0xAell/Tervain/commit/39bb731f4545149a5137b0dee0b906882c4c9bf6) |  |  | [#689](https://github.com/0xAell/Tervain/pull/689) fix: restore near-crown support omitted from 0.0.30 (#689) |
+| `0.0.905` | 2026-10-19 | [4dd0daea](https://github.com/0xAell/Tervain/commit/4dd0daeaa40d2bc803806d6ff04038022e2868a0) |  | 0.0.30 | [#688](https://github.com/0xAell/Tervain/pull/688) 0.0.30: tree seating, bark cutouts and canopy audit witnesses (#684, #685, #686, #687) (#688) |
+| `0.0.904` | 2026-10-19 | [52dd4e3a](https://github.com/0xAell/Tervain/commit/52dd4e3adda892294ae5e51e637e5d9102fc0d0b) |  |  | [#684](https://github.com/0xAell/Tervain/pull/684) test: align budget fixtures with shot completed frames (#684) |
+| `0.0.903` | 2026-10-19 | [bf9261fa](https://github.com/0xAell/Tervain/commit/bf9261fae1176d29e2e9e11cd0dab30fb7fe7f9d) |  |  | [#673](https://github.com/0xAell/Tervain/pull/673) Start budget probes from shot gameplay instead of waiting for title (#673) |
+| `0.0.902` | 2026-10-19 | [8f3c9bda](https://github.com/0xAell/Tervain/commit/8f3c9bda6ee66addafcc9947ff6023ca395e609b) |  |  | [#678](https://github.com/0xAell/Tervain/pull/678) test: sample distinct completed frames in render budget gate (#678) |
+| `0.0.901` | 2026-10-19 | [f96639bf](https://github.com/0xAell/Tervain/commit/f96639bfe2df409fabb2f2d6b27cf9307063f413) |  |  | [#680](https://github.com/0xAell/Tervain/pull/680) perf: reuse canopy support traversal bounds (#680) |
 
 </details>
 
-<details open>
-<summary><b>IV · Alderweir & Rillford 3D Valley Optimization (0.0.1083–0.0.1110)</b> — <code>28</code> builds (<code>0.0.1083</code> to <code>0.0.1110</code>)</summary>
+<details><summary>0.0.801 – 0.0.900</summary>
 
-| Canonical Version | Commit | Date | PR | Lineage | Former Label | Summary |
-| :---: | :---: | :---: | :---: | :--- | :--- | :--- |
-| `0.0.1083` | `de22ba64` | 2026-11-18 | #897 | Bellwether Vale (3D WebGL Prototype) | `0.1.0` | Bring Alderweir to the valley in Tervain 0.1.0 (#897) |
-| `0.0.1084` | `8780da3a` | 2026-11-18 | #899 | Bellwether Vale (3D WebGL Prototype) | `0.1.1` | Rebuild the valley with original models and music for 0.1.1 (#899) |
-| `0.0.1085` | `a6cc159d` | 2026-11-18 | #898 | Repository Docs, CI & Tooling | — | npm run perf:programs: what is compiled for the first view and in play (#898) |
-| `0.0.1086` | `0b8b2fb0` | 2026-11-18 | #900 | Bellwether Vale (3D WebGL Prototype) | `0.1.2` | Rillford, character motion and rendering in Tervain 0.1.2 (#900) |
-| `0.0.1087` | `f7225716` | 2026-11-18 | #901 | Bellwether Vale (3D WebGL Prototype) | — | Prepare the shrine hall window shader before entering the hall (#901) |
-| `0.0.1088` | `751caebb` | 2026-11-18 | #902 | Bellwether Vale (3D WebGL Prototype) | — | A preparation waits for every shader program its materials hold (#902) |
-| `0.0.1089` | `0ea754c1` | 2026-11-18 | #903 | Bellwether Vale (3D WebGL Prototype) | — | The sun's shadow warm-up compiles the casters alone: 134 programs for the first view, not 181 (#903) |
-| `0.0.1090` | `3948f179` | 2026-11-18 | #904 | Bellwether Vale (3D WebGL Prototype) | — | Three functions nothing calls are gone (#904) |
-| `0.0.1091` | `f750f132` | 2026-11-18 | #905 | Bellwether Vale (3D WebGL Prototype) | `0.1.3` | Rework the Grey Strand and character movement in 0.1.3 (#905) |
-| `0.0.1092` | `b311b1b7` | 2026-11-18 | #906 | Bellwether Vale (3D WebGL Prototype) | — | The thornback drawn as two batches, not twelve meshes (#906) |
-| `0.0.1093` | `510836c3` | 2026-11-18 | #907 | Bellwether Vale (3D WebGL Prototype) | — | Keep the hero visible as the camera moves past a wall (#907) |
-| `0.0.1094` | `b1cfbe37` | 2026-11-18 | #908 | Bellwether Vale (3D WebGL Prototype) | — | The settlement's shells drawn as one batch per surface (#908) |
-| `0.0.1095` | `7ec9995f` | 2026-11-18 | #909 | Bellwether Vale (3D WebGL Prototype) | — | A scene's teardown releases its batches' data textures and its meshes' shadow materials (#909) |
-| `0.0.1096` | `e68d93a9` | 2026-11-18 | #910 | Bellwether Vale (3D WebGL Prototype) | — | A resident's pose brings the figure's matrices up to date once, not three times over (#910) |
-| `0.0.1097` | `330f95a9` | 2026-11-19 | #911 | Bellwether Vale (3D WebGL Prototype) | — | The figures' vertex measures work their matrices out once, not for every point (#911) |
-| `0.0.1098` | `38913cbe` | 2026-11-19 | #912 | Bellwether Vale (3D WebGL Prototype) | — | The woodland's waymarkers and ruin drawn as one batch per surface (#912) |
-| `0.0.1099` | `8345dc1d` | 2026-11-19 | #913 | Bellwether Vale (3D WebGL Prototype) | — | The shader warm-up leaves out the parts batches draw: 130 programs at the first view where it made 136 (#913) |
-| `0.0.1100` | `c58c4c86` | 2026-11-19 | #914 | Bellwether Vale (3D WebGL Prototype) | — | The batched shells let go of their own geometry: the settlement holds them once (−24 MB) (#914) |
-| `0.0.1101` | `43cd0353` | 2026-11-19 | #915 | Bellwether Vale (3D WebGL Prototype) | — | The stars by day and the empty droplet pool are left out of every pass (#915) |
-| `0.0.1102` | `03eb0182` | 2026-11-19 | #916 | Engine-Agnostic Core & Unreal 5.9 Seed | — | The terrain's clearance and the ground's wetness skip the roads and streams beyond their reach (#916) |
-| `0.0.1103` | `2f95836d` | 2026-11-19 | #917 | Bellwether Vale (3D WebGL Prototype) | — | The water's textures are made in a worker while the main thread builds the terrain (#917) |
-| `0.0.1104` | `80d1d3c0` | 2026-11-19 | #918 | Repository Docs, CI & Tooling | — | Docs: the review doc's Next list after this round of load and frame work (#918) |
-| `0.0.1105` | `98767028` | 2026-11-19 | #919 | Bellwether Vale (3D WebGL Prototype) | — | The canopies' leaf atlas and the bark's noise fields are made in a worker while the terrain is built (#919) |
-| `0.0.1106` | `862b4327` | 2026-11-19 | #920 | Bellwether Vale (3D WebGL Prototype) | — | Grass tiles the main camera draws none of are hidden from it (#920) |
-| `0.0.1107` | `9bb2437a` | 2026-11-19 | #921 | Bellwether Vale (3D WebGL Prototype) | — | The sea's reflection is left out while the land hides all the sea in view (#921) |
-| `0.0.1108` | `15e470cc` | 2026-11-19 | #922 | Bellwether Vale (3D WebGL Prototype) | — | The sea's grid is drawn only while some of the sea is in view (#922) |
-| `0.0.1109` | `385dcd4f` | 2026-11-19 | #923 | Repository Docs, CI & Tooling | — | The review doc's Draws item gives the frame as it is after #922 (#923) |
-| `0.0.1110` | `5a2a5f7b` | 2026-11-19 | #924 | Bellwether Vale (3D WebGL Prototype) | — | The benchmark says whether a run held a steady 60 Hz (#924) |
-
-</details>
-
-<details open>
-<summary><b>V · Isometric Bellwether Riverlands, Households & The Bell Road (0.0.1111–0.0.1149)</b> — <code>39</code> builds (<code>0.0.1111</code> to <code>0.0.1149</code>)</summary>
-
-| Canonical Version | Commit | Date | PR | Lineage | Former Label | Summary |
-| :---: | :---: | :---: | :---: | :--- | :--- | :--- |
-| `0.0.1111` | `1bc1f445` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | — | Rebuild Bellwether Vale in isometric pixel art with dynamic coastal and river water |
-| `0.0.1112` | `d6b34054` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | — | Keep isometric atlas and reflection readbacks on CPU canvases |
-| `0.0.1113` | `5cdd2e25` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | — | Bring Bellwether’s riverbanks to life and ground the village crossing |
-| `0.0.1114` | `3ecc809e` | 2026-11-25 | — | Repository Docs, CI & Tooling | `0.1.4` | Release the isometric Bellwether riverlands as 0.1.4 |
-| `0.0.1115` | `a4b60506` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.5` | Open the houses of Bellwether Vale in 0.1.5 |
-| `0.0.1116` | `21b50a2c` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.6` | Give the ranger directional archery and hands-on fieldcraft |
-| `0.0.1117` | `565fd885` | 2026-11-25 | — | Repository Docs, CI & Tooling | — | Update the porting inventory count for trail stew |
-| `0.0.1118` | `f68acce0` | 2026-11-25 | — | Repository Docs, CI & Tooling | `tag:v0.1.6` | Keep the hunting guide explicit about protected companions |
-| `0.0.1119` | `7399a68b` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.7` | Give Bellwether Vale its speaking cast and field soundtrack |
-| `0.0.1120` | `051b4f97` | 2026-11-25 | — | Repository Docs, CI & Tooling | `tag:v0.1.7` | Verify the size and provenance of every shipped audio file |
-| `0.0.1121` | `2632b70c` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.8` | Build the high banks and raised halls of Bellwether Vale |
-| `0.0.1122` | `2306c899` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.9` | Make loose objects physical throughout Bellwether Vale |
-| `0.0.1123` | `261b5a55` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | — | Preserve custom controls when adding physics bindings |
-| `0.0.1124` | `fc2ecc1f` | 2026-11-25 | — | Repository Docs, CI & Tooling | — | Check actual module dependencies in hosted builds |
-| `0.0.1125` | `3d9ad98d` | 2026-11-25 | — | Repository Docs, CI & Tooling | `tag:v0.1.9` | Load the deployment parser only for deployment probes |
-| `0.0.1126` | `7ef70cc1` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.10` | Keep interface prompts quiet and give indoor sounds room reflections |
-| `0.0.1127` | `d7e45abd` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.11` | Limit spoken narration to in-world interactions |
-| `0.0.1128` | `a04b6aec` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.12` | Make interface narration an opt-in spoken audio setting |
-| `0.0.1129` | `db81a3ba` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `tag:v0.1.12` | Give the wagon road work, wages and a local voice |
-| `0.0.1130` | `0f66b7a9` | 2026-11-25 | — | Repository Docs, CI & Tooling | — | Credit PixelLab and ElevenLabs and document commercial media terms |
-| `0.0.1131` | `51b6a5c4` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.13` | Build full-height walkable stairwells throughout the households |
-| `0.0.1132` | `f9ca2413` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.14` | Reserve passage lanterns for buildings and floor changes |
-| `0.0.1133` | `6441aa84` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.15` | Break waves against rocks and give waterways solid contacts |
-| `0.0.1134` | `694df280` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.16` | Fly original Hegemony standards across Bellwether Vale |
-| `0.0.1135` | `aa37d48f` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.17` | Keep trees clear of travel and water and survey the vale map |
-| `0.0.1136` | `a24b0f18` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.18` | Keep loose-object motion tied to input and impacts |
-| `0.0.1137` | `1cd80b53` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.19` | Animate the vale with travelling gusts and anchored cloth |
-| `0.0.1138` | `55b09bd5` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `tag:v0.1.19` | Prepare terrain before it scrolls into view |
-| `0.0.1139` | `d3bc8f3e` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.20` | Animate the title, loading, and pause screens |
-| `0.0.1140` | `fd42d7fe` | 2026-11-25 | — | Bellwether Vale (Isometric & Core) | `0.1.21` | Restore the Hegemony crest and thin Vale placements |
-| `0.0.1141` | `9a4e6208` | 2026-11-26 | — | Bellwether Vale (Isometric & Core) | `0.1.22` | Bring light, footfalls and timed swordplay to the Vale |
-| `0.0.1142` | `c4d2118f` | 2026-11-26 | — | Bellwether Vale (Isometric & Core) | `0.1.23` | Tervain 0.1.23 — Stride and impact |
-| `0.0.1143` | `32cc1170` | 2026-11-26 | — | Bellwether Vale (Isometric & Core) | `0.1.24` | Tervain 0.1.24 — Village and woodland |
-| `0.0.1144` | `dadf257b` | 2026-11-26 | — | Bellwether Vale (Isometric & Core) | `0.1.25` | Tervain 0.1.25 — Steel at the ford |
-| `0.0.1145` | `f17612ec` | 2026-11-26 | — | Bellwether Vale (Isometric & Core) | `0.1.26` | Tervain 0.1.26 — Footwork |
-| `0.0.1146` | `d74e2fc9` | 2026-12-05 | #950 | Bellwether Vale (Isometric & Core) | `0.1.27` | Merge pull request #950 from 0xAell/patch/bell-road |
-| `0.0.1147` | `bf102f92` | 2026-12-05 | #955 | Engine-Agnostic Core & Unreal 5.9 Seed | — | Merge pull request #955 from 0xAell/claude/modest-lamport-46uxts |
-| `0.0.1148` | `d1d262a5` | 2026-12-05 | #956 | The Witness Roads (3D Hex & 5e RPG) | — | Merge pull request #956 from 0xAell/feat/v03-bitcraft-3d-models |
-| `0.0.1149` | `18949485` | 2026-12-05 | #953 | Bellwether Vale (3D WebGL Prototype) | — | Merge pull request #953 from 0xAell/codex/validate-resident-file-extension |
-
-</details>
-
-<details open>
-<summary><b>VI · The Grey Strand — 60 Hz Hollowmere Action Causeway (0.0.1150)</b> — <code>1</code> builds (<code>0.0.1150</code> to <code>0.0.1150</code>)</summary>
-
-| Canonical Version | Commit | Date | PR | Lineage | Former Label | Summary |
-| :---: | :---: | :---: | :---: | :--- | :--- | :--- |
-| `0.0.1150` | `67539228` | 2026-12-05 | #951 | The Grey Strand & Witness Roads Seed | `0.2.1 (v0.2)`, `0.3.1 (v0.3)` | Merge pull request #951 from 0xAell/v0.2/hollowmere-foundation |
-
-</details>
-
-<details open>
-<summary><b>VII · The Witness Roads 3D Hex RPG & Rillbank Commons Homesteading (0.0.1151–0.0.1188)</b> — <code>38</code> builds (<code>0.0.1151</code> to <code>0.0.1188</code>)</summary>
-
-| Canonical Version | Commit | Date | PR | Lineage | Former Label | Summary |
-| :---: | :---: | :---: | :---: | :--- | :--- | :--- |
-| `0.0.1151` | `0157bcb4` | 2026-12-05 | #957 | The Witness Roads (3D Hex & 5e RPG) | `0.3.2 (v0.3)` | Merge pull request #957 from 0xAell/v0.3/rillford-people |
-| `0.0.1152` | `c4ded423` | 2026-12-05 | #958 | The Witness Roads (3D Hex & 5e RPG) | — | Merge pull request #958 from 0xAell/feat/v03-bioluminescent-grotto-models |
-| `0.0.1153` | `25c5cb00` | 2026-12-05 | #959 | The Witness Roads (3D Hex & 5e RPG) | — | Merge pull request #959 from 0xAell/feat/v03-characters-npcs-enemies |
-| `0.0.1154` | `b6071c93` | 2026-12-05 | #960 | The Witness Roads (3D Hex & 5e RPG) | `0.3.3 (v0.3)` | Merge pull request #960 from 0xAell/v0.3/vale-art-direction |
-| `0.0.1155` | `aac83489` | 2026-12-05 | #961 | The Witness Roads (3D Hex & 5e RPG) | `0.3.4 (v0.3)` | Merge pull request #961 from 0xAell/v0.3/hex-frontier |
-| `0.0.1156` | `2a370197` | 2026-12-05 | #962 | The Witness Roads (3D Hex & 5e RPG) | `0.3.5 (v0.3)` | Merge pull request #962 from 0xAell/v0.3/contextual-actions |
-| `0.0.1157` | `e4059c17` | 2026-12-05 | #964 | The Witness Roads (3D Hex & 5e RPG) | `0.3.6 (v0.3)` | Merge pull request #964 from 0xAell/v0.3/scenery-clearance |
-| `0.0.1158` | `234d891a` | 2026-12-05 | #965 | The Witness Roads (3D Hex & 5e RPG) | `0.3.7 (v0.3)` | Merge pull request #965 from 0xAell/v0.3/river-wading |
-| `0.0.1159` | `6e94690a` | 2026-12-05 | #966 | The Witness Roads (3D Hex & 5e RPG) | `0.3.8 (v0.3)` | Merge pull request #966 from 0xAell/v0.3/simplify-audio-controls |
-| `0.0.1160` | `158962b8` | 2026-12-05 | #967 | The Witness Roads (3D Hex & 5e RPG) | `0.3.9 (v0.3)` | Merge pull request #967 from 0xAell/v0.3/natural-lights |
-| `0.0.1161` | `ec3d91d7` | 2026-12-05 | #968 | The Witness Roads (3D Hex & 5e RPG) | `0.3.10 (v0.3)` | Merge pull request #968 from 0xAell/v0.3/voices-of-the-vale |
-| `0.0.1162` | `320794be` | 2026-12-05 | #969 | The Witness Roads (3D Hex & 5e RPG) | `0.3.11 (v0.3)` | Merge pull request #969 from 0xAell/v0.3/clean-dialogue |
-| `0.0.1163` | `1f4eba2c` | 2026-12-05 | #971 | The Witness Roads (3D Hex & 5e RPG) | `0.3.12 (v0.3)` | Merge pull request #971 from 0xAell/v0.3/bitcraft-fieldwork |
-| `0.0.1164` | `79a5e79f` | 2026-12-05 | #972 | The Witness Roads (3D Hex & 5e RPG) | `0.4.0 (v0.3)` | Merge pull request #972 from 0xAell/v0.4/turn-based-combat |
-| `0.0.1165` | `d15ec4d4` | 2026-12-05 | #974 | The Witness Roads (3D Hex & 5e RPG) | — | Merge pull request #974 from 0xAell/v0.4/stabilize-playthrough |
-| `0.0.1166` | `c4fa59ab` | 2026-12-05 | #975 | The Witness Roads (3D Hex & 5e RPG) | `0.4.1 (v0.3)` | Merge pull request #975 from 0xAell/v0.4/warm-dialogue-audio |
-| `0.0.1167` | `37cd379e` | 2026-12-05 | #976 | The Witness Roads (3D Hex & 5e RPG) | `0.4.2 (v0.3)` | Merge pull request #976 from 0xAell/release/vale-cohesion |
-| `0.0.1168` | `90e14d89` | 2026-12-05 | #977 | The Witness Roads (3D Hex & 5e RPG) | `0.5.0 (v0.3)` | Merge pull request #977 from 0xAell/feature/vale-spellcraft |
-| `0.0.1169` | `d9fae1e5` | 2026-12-05 | #978 | The Witness Roads (3D Hex & 5e RPG) | `0.6.0 (v0.3)` | Merge pull request #978 from 0xAell/feature/vale-residents |
-| `0.0.1170` | `6682d4aa` | 2026-12-05 | #979 | The Witness Roads (3D Hex & 5e RPG) | `0.6.1 (v0.3)` | Merge pull request #979 from 0xAell/feature/vale-voice-and-foley |
-| `0.0.1171` | `bc3b54bf` | 2026-12-05 | #980 | The Witness Roads (3D Hex & 5e RPG) | `0.6.2 (v0.3)` | Merge pull request #980 from 0xAell/feature/vale-action-colors |
-| `0.0.1172` | `4a70b8e6` | 2026-12-05 | #981 | The Witness Roads (3D Hex & 5e RPG) | `0.7.0 (v0.3)` | Merge pull request #981 from 0xAell/feature/bitcraft-world-simulation |
-| `0.0.1173` | `9e163795` | 2026-12-05 | #982 | The Witness Roads (3D Hex & 5e RPG) | `0.7.1 (v0.3)` | Merge pull request #982 from 0xAell/feature/rivervale-felling |
-| `0.0.1174` | `16a3d218` | 2026-12-05 | #983 | The Witness Roads (3D Hex & 5e RPG) | `0.7.2 (v0.3)` | Merge pull request #983 from 0xAell/feature/clear-dialogue-hex-combat |
-| `0.0.1175` | `5c7e1300` | 2026-12-05 | #984 | The Witness Roads (3D Hex & 5e RPG) | `0.3.13 (v0.3)` | Merge pull request #984 from 0xAell/fix/vale-witness-consequences |
-| `0.0.1176` | `c8152fe4` | 2026-12-05 | #986 | The Witness Roads (3D Hex & 5e RPG) | `0.3.14 (v0.3)` | Merge pull request #986 from 0xAell/feature/rillford-first-town |
-| `0.0.1177` | `c86f69a9` | 2026-12-05 | #988 | The Witness Roads (3D Hex & 5e RPG) | `0.3.15 (v0.3)` | Tervain 0.3.15 — Port BitCraft movement and work cadence (#988) |
-| `0.0.1178` | `3b31e40d` | 2026-12-05 | #985 | Repository Docs, CI & Tooling | — | Merge Neon’s Tervain narrative and campaign bible (#985) |
-| `0.0.1179` | `787ab5c9` | 2026-12-06 | #989 | The Witness Roads (3D Hex & 5e RPG) | `0.3.16 (v0.3)` | Tervain 0.3.16 — The Witness Roads (#989) |
-| `0.0.1180` | `88572d2d` | 2026-12-06 | #990 | The Witness Roads (3D Hex & 5e RPG) | `0.3.17 (v0.3)` | Tervain 0.3.17 — Bell Night (#990) |
-| `0.0.1181` | `a387fa19` | 2026-12-06 | #994 | The Witness Roads (3D Hex & 5e RPG) | `0.3.28 (v0.3)` | Merge pull request #994 from 0xAell/feature/tervain-geometry |
-| `0.0.1182` | `7f300353` | 2026-12-06 | #996 | The Witness Roads (3D Hex & 5e RPG) | `0.3.29 (v0.3)` | Merge pull request #996 from 0xAell/feature/tervain-0.3.29-craft-feel |
-| `0.0.1183` | `f0d1639f` | 2026-12-06 | #998 | The Witness Roads (3D Hex & 5e RPG) | `0.3.30 (v0.3)` | Merge pull request #998 from 0xAell/feature/tervain-0.3.30-ten-out-of-ten |
-| `0.0.1184` | `21453f00` | 2026-12-06 | #999 | The Witness Roads (3D Hex & 5e RPG) | `0.3.31 (v0.3)` | Merge pull request #999 from 0xAell/feature/tervain-0.3.31-people-journal-polish |
-| `0.0.1185` | `0805cdf1` | 2026-12-06 | #1000 | Repository Docs, CI & Tooling | — | docs: polish README into Steam-ready portfolio showcase with live 0.3 screenshots (#1000) |
-| `0.0.1186` | `35f2da7f` | 2026-12-07 | #1002 | Rillbank Commons (Hex Homesteading) | — | Add the Rillbank single-player settlement sandbox (#1002) |
-| `0.0.1187` | `d895a3b6` | 2026-12-07 | #1003 | Rillbank Commons (Hex Homesteading) | — | Add Rillbank trade, workshop queues, and land work (#1003) |
-| `0.0.1188` | `1b8bfe86` | 2026-12-07 | #1004 | Rillbank Commons (Hex Homesteading) | — | Add reed punt travel and fishing to Rillbank (#1004) |
+| Version | Date | Commit | Published tag | Package label | Change |
+|---|---|---|---|---|---|
+| `0.0.900` | 2026-10-19 | [2dd13cff](https://github.com/0xAell/Tervain/commit/2dd13cffb3732305d86e2be0d89b282a81b2dd4b) |  |  | [#675](https://github.com/0xAell/Tervain/pull/675) Cull shadow-only tree parts independently inside guarded sun bounds (#675) |
+| `0.0.899` | 2026-10-19 | [a9adc92d](https://github.com/0xAell/Tervain/commit/a9adc92de37c781e1ae615147d7d56c65a4ff21d) |  |  | [#681](https://github.com/0xAell/Tervain/pull/681) test: reject changing live revisions in budget probes (#681) |
+| `0.0.898` | 2026-10-19 | [2a13d6cd](https://github.com/0xAell/Tervain/commit/2a13d6cdfabfda68f48dd1955c583d423e682419) |  |  | [#679](https://github.com/0xAell/Tervain/pull/679) perf: skip forest-floor distances outside the fade band (#679) |
+| `0.0.897` | 2026-10-18 | [d244d396](https://github.com/0xAell/Tervain/commit/d244d396ed43d40b0b30d7a2994f31dda8c57271) |  |  | [#677](https://github.com/0xAell/Tervain/pull/677) Log the 0.0.29 covered-pixel check against 0.0.24 (#677) |
+| `0.0.896` | 2026-10-18 | [cf8c2d62](https://github.com/0xAell/Tervain/commit/cf8c2d6290d5fad1c84f3f256e1eb89f5aa6d10e) |  |  | [#676](https://github.com/0xAell/Tervain/pull/676) Record 0.0.29 in the performance log: world-reach cull, gates and same-pose clip (#676) |
+| `0.0.895` | 2026-10-18 | [4b4982bf](https://github.com/0xAell/Tervain/commit/4b4982bf723da51b8a00f26daf15b34fbc9588ab) |  | 0.0.29 | [#674](https://github.com/0xAell/Tervain/pull/674) 0.0.29: orchard culling matches the audit's world reach (#674) |
+| `0.0.894` | 2026-10-18 | [22b9fd1b](https://github.com/0xAell/Tervain/commit/22b9fd1b08a64ac92fa4303275c2c37fa60d5389) |  |  | [#672](https://github.com/0xAell/Tervain/pull/672) Apply world-metre orchard reach to shared crown geometry (#672) |
+| `0.0.893` | 2026-10-18 | [30d1f0d8](https://github.com/0xAell/Tervain/commit/30d1f0d8bb7d09bd716fcd69be66a1ee530d9d59) |  |  | [#670](https://github.com/0xAell/Tervain/pull/670) Record 0.0.28 in the performance log: orchard cull and the same-pose comparison (#670) |
+| `0.0.892` | 2026-10-18 | [98799da7](https://github.com/0xAell/Tervain/commit/98799da7f8de02f0a11a35e33d54f64bf033d43a) |  | 0.0.28 | [#669](https://github.com/0xAell/Tervain/pull/669) 0.0.28: cull orchard cards beyond the audit reach (no card moves) (#669) |
+| `0.0.891` | 2026-10-18 | [163ee68e](https://github.com/0xAell/Tervain/commit/163ee68ee089e59b7cf6902a3e8c6eee837b3e7e) |  |  | [#668](https://github.com/0xAell/Tervain/pull/668) Record 0.0.27: triangle exception, new baseline, same-pose check (#668) |
+| `0.0.890` | 2026-10-18 | [e0f51617](https://github.com/0xAell/Tervain/commit/e0f5161710732bf4fc704f34486ed2b7b1941e9d) |  |  | [#666](https://github.com/0xAell/Tervain/pull/666) Match grass brightness coverage to rendered blade width (#666) |
+| `0.0.889` | 2026-10-18 | [885436d7](https://github.com/0xAell/Tervain/commit/885436d7feda0ce5a90c0143fdd64125c40bab63) |  | 0.0.27 | [#667](https://github.com/0xAell/Tervain/pull/667) 0.0.27: radius-gated oak clump snap (owner-approved triangle exception +5,000) (#667) |
+| `0.0.888` | 2026-10-18 | [03d82c32](https://github.com/0xAell/Tervain/commit/03d82c32c1223a941f87e93393242ffd4d2823c8) |  | 0.0.26 | [#665](https://github.com/0xAell/Tervain/pull/665) 0.0.26: one shared detached-clump rule for the generator and the canopy audit (#665) |
+| `0.0.887` | 2026-10-18 | [bd304388](https://github.com/0xAell/Tervain/commit/bd30438843196cd58af0e2f310bf2fe4f58b9b00) |  | 0.0.25 | [#663](https://github.com/0xAell/Tervain/pull/663) 0.0.25: move detached oak clumps onto their nearest wood (no card removed) (#663) |
+| `0.0.886` | 2026-10-18 | [63604e2a](https://github.com/0xAell/Tervain/commit/63604e2a05fe34b40b323400504dce552836023d) |  |  | [#662](https://github.com/0xAell/Tervain/pull/662) Skip static forest shadow matrix composition (#662) |
+| `0.0.885` | 2026-10-18 | [06ef7708](https://github.com/0xAell/Tervain/commit/06ef7708a91625f4db8ad90d5723fd2abe8cb8d5) |  |  | [#661](https://github.com/0xAell/Tervain/pull/661) Cull packed forest shadow batches outside the sun map (#661) |
+| `0.0.884` | 2026-10-18 | [77d489b0](https://github.com/0xAell/Tervain/commit/77d489b068202a8cc28a99f44648a752fbf658d0) |  | 0.0.24 | [#660](https://github.com/0xAell/Tervain/pull/660) 0.0.24: record and version (#657, #658, #659 performance merges) (#660) |
+| `0.0.883` | 2026-10-18 | [617a5ae8](https://github.com/0xAell/Tervain/commit/617a5ae84decc02b4b243581665ee810214a24a2) |  |  | [#658](https://github.com/0xAell/Tervain/pull/658) Trim unused bottom rows from wildlife bone textures (#658) |
+| `0.0.882` | 2026-10-18 | [b97f2289](https://github.com/0xAell/Tervain/commit/b97f2289b227d37c6d765c83ac302c569dabac61) |  |  | [#659](https://github.com/0xAell/Tervain/pull/659) Cull leaf colour and depth batches with crown-only bounds (#659) |
+| `0.0.881` | 2026-10-18 | [670b96db](https://github.com/0xAell/Tervain/commit/670b96db28127acb525b459c89407422fae8b415) |  |  | [#657](https://github.com/0xAell/Tervain/pull/657) Cache foliage mover slots alongside the shake uniform cache (#657) |
+| `0.0.880` | 2026-10-18 | [5144dd39](https://github.com/0xAell/Tervain/commit/5144dd39fb2034b1fb3bb5ad7d871827deab4192) |  |  | [#655](https://github.com/0xAell/Tervain/pull/655) Skip unchanged foliage shake uniform submissions (#655) |
+| `0.0.879` | 2026-10-18 | [f515599e](https://github.com/0xAell/Tervain/commit/f515599e3d7ddfe9c31c26c33180c960ca801589) |  |  | [#654](https://github.com/0xAell/Tervain/pull/654) Cache unchanged single-directional-shadow foliage uniforms (#654) |
+| `0.0.878` | 2026-10-18 | [e3b81ca9](https://github.com/0xAell/Tervain/commit/e3b81ca907a1a9c882d033a642f7f2cb4f84d99f) |  |  | [#653](https://github.com/0xAell/Tervain/pull/653) Skip live foliage diagnostics when cloning tree materials (#653) |
+| `0.0.877` | 2026-10-18 | [7d7eacd7](https://github.com/0xAell/Tervain/commit/7d7eacd707ef10c261bbd3a9e31b5525e14434d8) |  |  | [#646](https://github.com/0xAell/Tervain/pull/646) Fix grass capture lighting focus at the physical player (#646) |
+| `0.0.876` | 2026-10-18 | [ef4222d8](https://github.com/0xAell/Tervain/commit/ef4222d8b79c83d0aeba04a918326c3dd2edbc36) |  |  | [#652](https://github.com/0xAell/Tervain/pull/652) Record the live 0.0.23 self-review in the performance log (#652) |
+| `0.0.875` | 2026-10-18 | [1743c948](https://github.com/0xAell/Tervain/commit/1743c9484888555e5d212682423a624b1fc44f13) |  |  | [#635](https://github.com/0xAell/Tervain/pull/635) Skip shadow filtering at zero intensity (#635) |
+| `0.0.874` | 2026-10-18 | [44732010](https://github.com/0xAell/Tervain/commit/447320109698a574ab40d0e1f9f63efb19d1bc11) |  |  | [#650](https://github.com/0xAell/Tervain/pull/650) Reuse the foliage alpha texture footprint (#650) |
+| `0.0.873` | 2026-10-18 | [32a7136d](https://github.com/0xAell/Tervain/commit/32a7136d04fa8a9301f72ede30efc06c8d7f9635) |  |  | [#651](https://github.com/0xAell/Tervain/pull/651) Play gate: hero jumps and pacing are advisory; pacing fails only beyond twice the A/A band (#651) |
+| `0.0.872` | 2026-10-18 | [9c16df44](https://github.com/0xAell/Tervain/commit/9c16df4458a754b60511965b1b6db0803f6233fa) |  |  | [#641](https://github.com/0xAell/Tervain/pull/641) Bound grass colour and edge sampling with one centroid vector (#641) |
+| `0.0.871` | 2026-10-18 | [0a8eeb2c](https://github.com/0xAell/Tervain/commit/0a8eeb2caa82b549221c887d96e518c513fdc12b) |  |  | [#644](https://github.com/0xAell/Tervain/pull/644) Skip unused tree fade noise at complete coverage (#644) |
+| `0.0.870` | 2026-10-18 | [63252c4d](https://github.com/0xAell/Tervain/commit/63252c4db949cc0324a9132cbf6b41fa61e675e5) |  | 0.0.23 | [#647](https://github.com/0xAell/Tervain/pull/647) 0.0.23: release record; today's merges (#637, #638, #630, #633, #636) (#647) |
+| `0.0.869` | 2026-10-18 | [bcb881c0](https://github.com/0xAell/Tervain/commit/bcb881c051531529a967d4762859b7825771dafa) |  |  | [#649](https://github.com/0xAell/Tervain/pull/649) Play gate: deterministic budget rule (draws and triangles vs live); pacing becomes advisory (#649) |
+| `0.0.868` | 2026-10-17 | [d40777b7](https://github.com/0xAell/Tervain/commit/d40777b71c0e7b1a0581a4382a6f4020e136def8) |  |  | [#636](https://github.com/0xAell/Tervain/pull/636) Trim fully faded grass instance tails (#636) |
+| `0.0.867` | 2026-10-17 | [9c82b8ee](https://github.com/0xAell/Tervain/commit/9c82b8ee1cb0e5bb2756754af9946ac4cbc35e3d) |  |  | [#633](https://github.com/0xAell/Tervain/pull/633) Upload only changed static tree instance slots (#633) |
+| `0.0.866` | 2026-10-17 | [de65370d](https://github.com/0xAell/Tervain/commit/de65370d02e1e43f887ef4f234aaa62ee1c64da6) |  |  | [#630](https://github.com/0xAell/Tervain/pull/630) Tighten sea visibility bounds around wet coastal cells (#630) |
+| `0.0.865` | 2026-10-17 | [24629cf7](https://github.com/0xAell/Tervain/commit/24629cf7ca7c229b7de97e1833e153e57fce7c24) |  |  | [#638](https://github.com/0xAell/Tervain/pull/638) Resend cached forest-floor coverage on prefix growth (#638) |
+| `0.0.864` | 2026-10-17 | [967d87e6](https://github.com/0xAell/Tervain/commit/967d87e6c19eed9692ef85aae868e7fe086aa755) |  |  | [#637](https://github.com/0xAell/Tervain/pull/637) Cull empty regions of tree placement bounds (#637) |
+| `0.0.863` | 2026-10-17 | [7884c88c](https://github.com/0xAell/Tervain/commit/7884c88c8622ef555c881a3e489b1c00e75c3ff5) |  | 0.0.22 | [#640](https://github.com/0xAell/Tervain/pull/640) 0.0.22: keep the hero pine's lateral needle pads within 0.5 m of their limb (#640) |
+| `0.0.862` | 2026-10-17 | [99455b4b](https://github.com/0xAell/Tervain/commit/99455b4bc1381e4279e0fae6485e3d8736075d03) |  |  | [#634](https://github.com/0xAell/Tervain/pull/634) Skip render setup for empty forest-floor batches (#634) |
+| `0.0.861` | 2026-10-17 | [570a8591](https://github.com/0xAell/Tervain/commit/570a8591dc010477afd970c2b2829eb8a48ee9d4) |  | 0.0.21 | [#632](https://github.com/0xAell/Tervain/pull/632) 0.0.21: the nocked arrow reads from the shoulder camera (#632) |
+| `0.0.860` | 2026-10-17 | [b204654c](https://github.com/0xAell/Tervain/commit/b204654c8d1a34289ba97812063be3cf199cc049) |  | 0.0.20 | [#631](https://github.com/0xAell/Tervain/pull/631) 0.0.20: the hero pine replaces the solitary pine; the play gate stops counting scripted moves as jumps (#631) |
+| `0.0.859` | 2026-10-17 | [77c6866e](https://github.com/0xAell/Tervain/commit/77c6866e94700748186174dff22caf4f4acbda8a) |  | 0.0.19 | [#610](https://github.com/0xAell/Tervain/pull/610) 0.0.19: hero oaks on slopes, bark seams, bow at rest, foliage and grass cost cuts; Sol #564–#624 (#610) |
+| `0.0.858` | 2026-10-14 | [421d34b9](https://github.com/0xAell/Tervain/commit/421d34b93d6c187f40a4adb7f844af60cdafa725) |  | 0.0.18 | [#458](https://github.com/0xAell/Tervain/pull/458) 0.0.18: clean grass in motion, crowns on their boughs, no pop-in; Sol #431–#456 (#458) |
+| `0.0.857` | 2026-10-14 | [5da27767](https://github.com/0xAell/Tervain/commit/5da2776780beab421555fd5f744a670f0bc0b9b2) |  | 0.0.17 | [#447](https://github.com/0xAell/Tervain/pull/447) 0.0.17: Continue at night draws the land and the hero again; Sol #442, #443 (#447) |
+| `0.0.856` | 2026-10-13 | [9ab40b38](https://github.com/0xAell/Tervain/commit/9ab40b3876a1edbb4d8d6bc75da246e748008177) |  | 0.0.16 | [#437](https://github.com/0xAell/Tervain/pull/437) 0.0.16: crowns, grass, residents, camera and the Air cuts; Sol #384–#430 (#437) |
+| `0.0.855` | 2026-10-13 | [0b45a36a](https://github.com/0xAell/Tervain/commit/0b45a36a07755405745f6cc9ea25ed0db61a3e13) |  | 0.0.15 | [#385](https://github.com/0xAell/Tervain/pull/385) 0.0.15: shade and soft shadows, Gothic interiors, graded fields, bow clear of the shoulder; Sol #369–#383 (#385) |
+| `0.0.854` | 2026-10-13 | [0eedc519](https://github.com/0xAell/Tervain/commit/0eedc519fc70e4e9922142b587f8eb18ba84bbd0) |  |  | [#368](https://github.com/0xAell/Tervain/pull/368) Playtest 5: cluster canopies, seated roots, village yards, inn sign, visual gate; Sol #356–#361, #363–#367 (#368) |
+| `0.0.853` | 2026-10-12 | [5d39ea11](https://github.com/0xAell/Tervain/commit/5d39ea11811cb9b455d80c7b35a67b46eb109a8f) |  |  | [#362](https://github.com/0xAell/Tervain/pull/362) Fence vault from every approach; bow carried flat on the back; Sol perf and placement-audit PRs (#351–#355) (#362) |
+| `0.0.852` | 2026-10-12 | [1dc6ad77](https://github.com/0xAell/Tervain/commit/1dc6ad77652c6addb2a1811d7f3080d04f857d66) |  |  | [#350](https://github.com/0xAell/Tervain/pull/350) Road banks follow the land (A131); skip unchanged tree uploads (#349) (#350) |
+| `0.0.851` | 2026-10-12 | [228c93a4](https://github.com/0xAell/Tervain/commit/228c93a46ac7daabf3508e2edfac29cdb5c76afd) |  |  | [#348](https://github.com/0xAell/Tervain/pull/348) Hold the right foot at a run: warp the run clip through its right stance (A130) (#348) |
+| `0.0.850` | 2026-10-12 | [6dfe15a6](https://github.com/0xAell/Tervain/commit/6dfe15a6efb9b1942bbf654b8e777ffc9675d1b6) |  |  | [#347](https://github.com/0xAell/Tervain/pull/347) Skip unchanged bone-texture and forest-floor uploads (#344, #345) (#347) |
+| `0.0.849` | 2026-10-12 | [d462befd](https://github.com/0xAell/Tervain/commit/d462befd5c68bdc8e438af91dbcc717409170c46) |  |  | [#346](https://github.com/0xAell/Tervain/pull/346) LATEST.md: clean live ec2b282 run with leads (bow, interiors, uploads) (#346) |
+| `0.0.848` | 2026-10-12 | [ec2b2823](https://github.com/0xAell/Tervain/commit/ec2b2823d13f03b53ed295acc99fab447b58c3aa) |  |  | [#343](https://github.com/0xAell/Tervain/pull/343) Meadow grass (A128), gentler race banks (A129), grass reserve deadline, quarry strike cache (#340, #341) (#343) |
+| `0.0.847` | 2026-10-12 | [035a44ce](https://github.com/0xAell/Tervain/commit/035a44ce0291ef8bcfdfe041d09c008767cf6797) |  |  | [#342](https://github.com/0xAell/Tervain/pull/342) Draw-cap recovery, window capture feedback, gate upload accounting, timing-only gates (#332, #336, #337, #338) (#342) |
+| `0.0.846` | 2026-10-12 | [7673e039](https://github.com/0xAell/Tervain/commit/7673e03984ec83b6002aa9b5da5b04b23eadefa8) |  |  | [#339](https://github.com/0xAell/Tervain/pull/339) Quote the play-gate job condition so the workflow parses (#339) |
+| `0.0.845` | 2026-10-12 | [3fc7c1c4](https://github.com/0xAell/Tervain/commit/3fc7c1c4fab4276c2f64ea801797e6d420f373b6) |  |  | [#331](https://github.com/0xAell/Tervain/pull/331) Green main on gate comments; unpaused captures; LATEST.md refresh; lit tree crowns (A127) (#331) |
+| `0.0.844` | 2026-10-12 | [9efa23b9](https://github.com/0xAell/Tervain/commit/9efa23b91ca4546d26b624c1d903e1db5a7a5ee6) |  |  | [#335](https://github.com/0xAell/Tervain/pull/335) Doorway camera trim, tree placement cache, shared grass quota, serialized voice decodes (#312, #327, #329, #330) (#335) |
+| `0.0.843` | 2026-10-12 | [7054cc08](https://github.com/0xAell/Tervain/commit/7054cc0831c75154613c75dd0bcea400cf0bf7b5) |  |  | [#334](https://github.com/0xAell/Tervain/pull/334) codex/gothic3-engine-io-frame |
+| `0.0.842` | 2026-10-12 | [5c4a4995](https://github.com/0xAell/Tervain/commit/5c4a4995380ea9de72a4e010007d874bfffcdb92) |  |  | [#328](https://github.com/0xAell/Tervain/pull/328) Fence-vault safety and forest-floor upload ranges (#314, #317, #318, #319, #321) (#328) |
+| `0.0.841` | 2026-10-12 | [d5229bf9](https://github.com/0xAell/Tervain/commit/d5229bf9e34b2410d3c8c0765d833d141ace35a8) |  |  | [#325](https://github.com/0xAell/Tervain/pull/325) Add playtest 4 findings and the latest GPU play-gate data (#325) |
+| `0.0.840` | 2026-10-12 | [94f28d4a](https://github.com/0xAell/Tervain/commit/94f28d4a25985683e6e267957c172f05a656e9ac) |  |  | [#322](https://github.com/0xAell/Tervain/pull/322) Publish every GPU play-gate run to the live GPU log (#322) |
+| `0.0.839` | 2026-10-12 | [d6925261](https://github.com/0xAell/Tervain/commit/d69252619ca1637ac12bc0caa4bc9ed97d167e85) |  |  | [#313](https://github.com/0xAell/Tervain/pull/313) codex/forest-active-upload-ranges |
+| `0.0.838` | 2026-10-12 | [40fc9f95](https://github.com/0xAell/Tervain/commit/40fc9f95922490efbd53485ec8fd5546cf7c1e8f) |  |  | [#316](https://github.com/0xAell/Tervain/pull/316) codex/gothic3-engine-io-frame |
+| `0.0.837` | 2026-10-12 | [1d3987ae](https://github.com/0xAell/Tervain/commit/1d3987aedddd169f5dce0a22cc8eae91c0598195) |  | 0.0.14 | [#315](https://github.com/0xAell/Tervain/pull/315) claude/v0014 |
+| `0.0.836` | 2026-10-12 | [56c5c6c9](https://github.com/0xAell/Tervain/commit/56c5c6c924d72352b3e84babd3673696a1aac59c) |  |  | [#311](https://github.com/0xAell/Tervain/pull/311) claude/interiors |
+| `0.0.835` | 2026-10-12 | [9e0b0415](https://github.com/0xAell/Tervain/commit/9e0b0415d01e847d136532ccb17c6f0e8e8ca601) |  |  | [#310](https://github.com/0xAell/Tervain/pull/310) claude/batch-a124-a125 |
+| `0.0.834` | 2026-10-12 | [7747847e](https://github.com/0xAell/Tervain/commit/7747847e527c7eb1d9ad6c59636793bde8552163) |  |  | [#298](https://github.com/0xAell/Tervain/pull/298) codex/animal-audio-retry-backoff |
+| `0.0.833` | 2026-10-12 | [ab47d33d](https://github.com/0xAell/Tervain/commit/ab47d33d60af4cbd568a80db74c7bc5c068ec6a4) |  |  | [#301](https://github.com/0xAell/Tervain/pull/301) codex/grass-visible-build-radius |
+| `0.0.832` | 2026-10-12 | [efc87857](https://github.com/0xAell/Tervain/commit/efc878570fdbb2618ead4445554d82f61e70a18b) |  |  | [#307](https://github.com/0xAell/Tervain/pull/307) codex/doorway-camera-clearance |
+| `0.0.831` | 2026-10-12 | [4487dc4f](https://github.com/0xAell/Tervain/commit/4487dc4fc14274efde9e67ddf2763add73d62623) |  |  | [#300](https://github.com/0xAell/Tervain/pull/300) claude/menu-stones |
+| `0.0.830` | 2026-10-12 | [a3d0371c](https://github.com/0xAell/Tervain/commit/a3d0371cfabd5de762650c33aba1154936037bb5) |  |  | [#299](https://github.com/0xAell/Tervain/pull/299) claude/grass-ground |
+| `0.0.829` | 2026-10-12 | [2690343e](https://github.com/0xAell/Tervain/commit/2690343edbabb48f622e83ebd48bd53fe2532fac) |  |  | [#285](https://github.com/0xAell/Tervain/pull/285) codex/prepare-world-audio-before-play |
+| `0.0.828` | 2026-10-12 | [68363724](https://github.com/0xAell/Tervain/commit/68363724cf7527f93e51d198060e3945fd4f57a9) |  |  | [#294](https://github.com/0xAell/Tervain/pull/294) codex/hero-locomotion-foot-slide |
+| `0.0.827` | 2026-10-12 | [cd34e4d8](https://github.com/0xAell/Tervain/commit/cd34e4d88ede1f7dacb9e4cbba099c7538c29240) |  |  | [#297](https://github.com/0xAell/Tervain/pull/297) claude/foot-lock |
+| `0.0.826` | 2026-10-12 | [8420e0c9](https://github.com/0xAell/Tervain/commit/8420e0c9bb01709dd824f3aa887d90e189137584) |  |  | [#296](https://github.com/0xAell/Tervain/pull/296) claude/hero-arms |
+| `0.0.825` | 2026-10-12 | [fa2b6232](https://github.com/0xAell/Tervain/commit/fa2b6232eba41b6c4c2ab3e3a37eec9221033d7f) |  |  | [#291](https://github.com/0xAell/Tervain/pull/291) codex/gothic3-engine-io-frame |
+| `0.0.824` | 2026-10-12 | [53b4508f](https://github.com/0xAell/Tervain/commit/53b4508f01a9a0b4cf1d9bff511f98eb72fbed02) |  |  | [#293](https://github.com/0xAell/Tervain/pull/293) claude/cdp-cleanup |
+| `0.0.823` | 2026-10-12 | [8b94ffb5](https://github.com/0xAell/Tervain/commit/8b94ffb5a5ea2ad0748aab1b6e5853465af9bc9e) |  |  | [#292](https://github.com/0xAell/Tervain/pull/292) claude/hero-motion |
+| `0.0.822` | 2026-10-12 | [88d47df9](https://github.com/0xAell/Tervain/commit/88d47df942f69f0ea087bc2c3ea3c9e0e9d267e7) |  |  | [#290](https://github.com/0xAell/Tervain/pull/290) claude/grass-spread |
+| `0.0.821` | 2026-10-12 | [2020de85](https://github.com/0xAell/Tervain/commit/2020de853bf358781f29c0d56cf3c1b84fc5b638) |  |  | [#288](https://github.com/0xAell/Tervain/pull/288) codex/a477-publish-fix |
+| `0.0.820` | 2026-10-12 | [f277da01](https://github.com/0xAell/Tervain/commit/f277da01662c9c0ea5e513bae7023169e153136d) |  |  | [#289](https://github.com/0xAell/Tervain/pull/289) claude/grass |
+| `0.0.819` | 2026-10-12 | [36bc87b2](https://github.com/0xAell/Tervain/commit/36bc87b280ffef34d58f7c51b1c39c659c70dfa1) |  |  | [#283](https://github.com/0xAell/Tervain/pull/283) codex/resident-skirt-build-yields |
+| `0.0.818` | 2026-10-12 | [9403a381](https://github.com/0xAell/Tervain/commit/9403a38127c481ec455e2b82793c1fedd6ab93fc) |  |  | [#282](https://github.com/0xAell/Tervain/pull/282) codex/index-engine-initializer-images |
+| `0.0.817` | 2026-10-12 | [04cb61c0](https://github.com/0xAell/Tervain/commit/04cb61c0b1cf2eaf38d653c5c7d02e54b8971740) |  |  | [#287](https://github.com/0xAell/Tervain/pull/287) claude/gate-visibility |
+| `0.0.816` | 2026-10-12 | [a4773799](https://github.com/0xAell/Tervain/commit/a4773799f11d742322c4b359167db78620e261c8) |  |  | [#280](https://github.com/0xAell/Tervain/pull/280) codex/resident-seat-preparation-chunks |
+| `0.0.815` | 2026-10-12 | [c7a01e69](https://github.com/0xAell/Tervain/commit/c7a01e69d0aea6fe6a44327661fc83e64bab2d5e) |  |  | [#286](https://github.com/0xAell/Tervain/pull/286) claude/gate-job |
+| `0.0.814` | 2026-10-12 | [4788f29e](https://github.com/0xAell/Tervain/commit/4788f29ef7724fc708b95043de88d418aef13b1d) |  |  | [#284](https://github.com/0xAell/Tervain/pull/284) claude/stalls |
+| `0.0.813` | 2026-10-12 | [63db9ca9](https://github.com/0xAell/Tervain/commit/63db9ca91b2bee5c579365457fffab8367d2a4ba) |  |  | [#277](https://github.com/0xAell/Tervain/pull/277) codex/wildlife-build-yields |
+| `0.0.812` | 2026-10-12 | [1d109ecc](https://github.com/0xAell/Tervain/commit/1d109ecc24f8359f30063cd23417452a8bc1bbc8) |  |  | [#275](https://github.com/0xAell/Tervain/pull/275) codex/wildlife-return-distance |
+| `0.0.811` | 2026-10-12 | [256ba07e](https://github.com/0xAell/Tervain/commit/256ba07ea3f92e29e874aef0629c6283fcd1d521) |  |  | [#279](https://github.com/0xAell/Tervain/pull/279) codex/resident-arrival-frame-budget |
+| `0.0.810` | 2026-10-12 | [16deb582](https://github.com/0xAell/Tervain/commit/16deb582f1f514506c58eae032ea300a39612a53) |  |  | [#276](https://github.com/0xAell/Tervain/pull/276) codex/corpse-support-allocations |
+| `0.0.809` | 2026-10-12 | [05695631](https://github.com/0xAell/Tervain/commit/05695631d332c609bb432c68d956fc6b01e0d201) |  |  | [#278](https://github.com/0xAell/Tervain/pull/278) claude/determined-archimedes-m2rekb |
+| `0.0.808` | 2026-10-12 | [6be45bca](https://github.com/0xAell/Tervain/commit/6be45bcaed782b1a3f856701af32e72b8cc3b9ef) |  |  | [#274](https://github.com/0xAell/Tervain/pull/274) codex/inn-music-room-height |
+| `0.0.807` | 2026-10-12 | [5be13059](https://github.com/0xAell/Tervain/commit/5be13059672528827d44ced2463340459fb172ef) |  |  | [#273](https://github.com/0xAell/Tervain/pull/273) codex/interpolation-zero-step-camera |
+| `0.0.806` | 2026-10-12 | [fe0121cc](https://github.com/0xAell/Tervain/commit/fe0121cca273ef8ea6a39b1d151d04974f064bc3) |  |  | [#272](https://github.com/0xAell/Tervain/pull/272) claude/determined-archimedes-m2rekb |
+| `0.0.805` | 2026-10-12 | [9169c5e5](https://github.com/0xAell/Tervain/commit/9169c5e530063979469630ce12806f6ebda2efde) |  |  | [#271](https://github.com/0xAell/Tervain/pull/271) codex/hunting-arrow-range-limit |
+| `0.0.804` | 2026-10-12 | [3b1099c8](https://github.com/0xAell/Tervain/commit/3b1099c817401be6c6333e4fb6ac24fa38ea1c81) |  |  | Record original scene property startup integration validation |
+| `0.0.803` | 2026-10-12 | [e4376b22](https://github.com/0xAell/Tervain/commit/e4376b22c8bf8983f4eeda72e8193f739fa500dd) |  |  | Give expanded original startup checks explicit thirty-second limits |
+| `0.0.802` | 2026-10-12 | [f9b4441d](https://github.com/0xAell/Tervain/commit/f9b4441dbcb22afd2e4b83d03b0047c7ab38ce84) |  |  | Execute original GUI scene entity and animation property startup group |
+| `0.0.801` | 2026-10-12 | [a5ffb512](https://github.com/0xAell/Tervain/commit/a5ffb5129a5109fffb9d173b6b51eaea5a3a2c0d) |  |  | Add successful NPC service checks with exact revision provenance |
 
 </details>
 
-<details open>
-<summary><b>VIII · Maritime & Continental Synthesis — Wandering Isle, Six-Realms Atlas & Sundered Accord (0.0.1189–0.0.1192)</b> — <code>4</code> builds (<code>0.0.1189</code> to <code>0.0.1192</code>)</summary>
+<details><summary>0.0.701 – 0.0.800</summary>
 
-| Canonical Version | Commit | Date | PR | Lineage | Former Label | Summary |
-| :---: | :---: | :---: | :---: | :--- | :--- | :--- |
-| `0.0.1189` | `9ab56d6d` | 2026-12-12 | #1007 | The Wandering Isle (Tidal Voyage) | `0.4.0 (v0.4)` | Tervain 0.4 · The Wandering Isle (#1007) |
-| `0.0.1190` | `4914526c` | 2026-12-14 | #1010 | Multi-Edition Integration & Portfolio | `0.0.1`, `0.0.2 (v0.0.2)`, `0.0.3 (v0.0.3)`, `0.0.4 (v0.0.4)` | Merge pull request #1010 from 0xAell/integration/tervain-realms-20261214 |
-| `0.0.1191` | `60c770ef` | 2026-12-14 | #1012 | The Sundered Accord (Six-Realm Charter) | `0.0.5 (v0.0.5)` | Merge pull request #1012 from 0xAell/integration/sundered-accord-20261214 |
-| `0.0.1192` | `1e03a6c6` | 2026-12-14 | #1013 | The Sundered Accord (Six-Realm Charter) | — | Merge pull request #1013 from 0xAell/polish/portfolio-showcase-and-readme |
+| Version | Date | Commit | Published tag | Package label | Change |
+|---|---|---|---|---|---|
+| `0.0.800` | 2026-10-12 | [594bacd5](https://github.com/0xAell/Tervain/commit/594bacd509b79ff88633f8caf7186b7fc9944873) |  |  | Record post-processing integration checks and pending deployment |
+| `0.0.799` | 2026-10-12 | [7ad59156](https://github.com/0xAell/Tervain/commit/7ad59156e31a4c0e4570350eb70defc21c17aa81) |  |  | Keep NPC service assertion at the actual startup boundary |
+| `0.0.798` | 2026-10-12 | [5e252a32](https://github.com/0xAell/Tervain/commit/5e252a32742d6603ef974d0b7b6dcea283459e91) |  |  | Update browser startup assertion to post-processing continuation boundary |
+| `0.0.797` | 2026-10-12 | [9d3e7038](https://github.com/0xAell/Tervain/commit/9d3e70388addff1754134d297a2c263f6eb51b29) |  |  | Execute original post-processing administrator startup callback |
+| `0.0.796` | 2026-10-12 | [5d9c5079](https://github.com/0xAell/Tervain/commit/5d9c507903d056fcccab381f249e5c3b619d0925) |  |  | Capture original post-processing administrator initializer bytes |
+| `0.0.795` | 2026-10-12 | [5bde1045](https://github.com/0xAell/Tervain/commit/5bde10457c151f4ae77674e4007048a0180f6f01) |  |  | Record integrated graphics initializer validation scope |
+| `0.0.794` | 2026-10-12 | [2beaac2a](https://github.com/0xAell/Tervain/commit/2beaac2affb83621761bd149c3b7d4b6addeb667) |  |  | Integrate original graphics resource initializer group with main 270 |
+| `0.0.793` | 2026-10-12 | [e248573b](https://github.com/0xAell/Tervain/commit/e248573b26f1a45a4be9c9e74d5a0a5c519e03bb) |  |  | [#270](https://github.com/0xAell/Tervain/pull/270) claude/determined-archimedes-m2rekb |
+| `0.0.792` | 2026-10-12 | [c1cf5c06](https://github.com/0xAell/Tervain/commit/c1cf5c06151b4bde529e8025b606b1b15e631dc3) |  |  | Record integrated exit growth validation scope |
+| `0.0.791` | 2026-10-12 | [d67c8bc9](https://github.com/0xAell/Tervain/commit/d67c8bc95b4dde4ebc56e3baa5b5c0986f5422a2) |  |  | Integrate original Engine exit growth and occlusion startup with main |
+| `0.0.790` | 2026-10-11 | [926c1d64](https://github.com/0xAell/Tervain/commit/926c1d64d5aad8321b0c72861edf03bf4ba4a8a0) |  |  | Capture original campaign ending records and native EndGame bytes |
+| `0.0.789` | 2026-10-11 | [5a612b40](https://github.com/0xAell/Tervain/commit/5a612b405a31f1d83d6fa5062dfc969a4dbba82d) |  |  | Integrate original geometry context startup with main 269 |
+| `0.0.788` | 2026-10-11 | [87d7deef](https://github.com/0xAell/Tervain/commit/87d7deef0768987739ada14864920698277695d4) |  |  | Document full Gothic 3 campaign completion evidence |
+| `0.0.787` | 2026-10-11 | [84158448](https://github.com/0xAell/Tervain/commit/84158448518211f78676a7896c353d73bfadf3dc) |  |  | Time ErrorAdmin damage cases independently with unchanged assertions |
+| `0.0.786` | 2026-10-11 | [b328fb01](https://github.com/0xAell/Tervain/commit/b328fb012690e3164b60efb82b38706863a5aa78) |  |  | Integrate MainCache template execution with main through PR269 |
+| `0.0.785` | 2026-10-11 | [d6801295](https://github.com/0xAell/Tervain/commit/d68012956144807b843e57e0b5b0129cebfc454c) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
+| `0.0.784` | 2026-10-11 | [5e66f6fd](https://github.com/0xAell/Tervain/commit/5e66f6fd602947356e6a913940b67a8978af44dd) |  |  | Align parser-global size assertion with captured template flag |
+| `0.0.783` | 2026-10-11 | [e6eb532c](https://github.com/0xAell/Tervain/commit/e6eb532c0da071a59b603c55487cd95776bf97c0) |  |  | Merge branch 'codex/gothic3-engine-cinit-execution' of ..\Tervain_gothic3_process_docs_oct10 into codex/gothic3-engine-io-frame |
+| `0.0.782` | 2026-10-11 | [1a993c95](https://github.com/0xAell/Tervain/commit/1a993c95cd69b3960dc2670f7d1aff91d8b87099) |  |  | test(gothic3): capture five-property calls at the observed boundary |
+| `0.0.781` | 2026-10-11 | [2b50a182](https://github.com/0xAell/Tervain/commit/2b50a182d42da444dbe23e923eff2a480757d6ff) |  |  | Merge branch 'codex/gothic3-engine-cinit-execution' into codex/gothic3-engine-io-frame |
+| `0.0.780` | 2026-10-11 | [7485b18c](https://github.com/0xAell/Tervain/commit/7485b18cfb53dbdb86485ca4fe6ea9b41c7bc07b) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
+| `0.0.779` | 2026-10-11 | [16914f87](https://github.com/0xAell/Tervain/commit/16914f87d24dd543936fd791fcb8c6d44b52b62b) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
+| `0.0.778` | 2026-10-11 | [41d15c59](https://github.com/0xAell/Tervain/commit/41d15c59fae5934d29d722221e107fad01aefc9d) |  |  | feat: execute original component and admin property initializers |
+| `0.0.777` | 2026-10-11 | [d25b0108](https://github.com/0xAell/Tervain/commit/d25b0108980406d8650430207ecdc7879cc1589f) |  |  | feat: execute original input receiver property initialization |
+| `0.0.776` | 2026-10-11 | [4cb3666f](https://github.com/0xAell/Tervain/commit/4cb3666f27a3d480c0478b1c399505dbb7753f2c) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.775` | 2026-10-11 | [c920302d](https://github.com/0xAell/Tervain/commit/c920302d511d73c5ebebf96637cc01bc411d8a22) |  |  | feat: execute original boolean property initialization |
+| `0.0.774` | 2026-10-11 | [059b7fb1](https://github.com/0xAell/Tervain/commit/059b7fb1fee867c804a1e44ecad1ef8176a6ae7d) |  |  | feat: execute original vector and rectangle property initializers |
+| `0.0.773` | 2026-10-11 | [99fe9d77](https://github.com/0xAell/Tervain/commit/99fe9d7713348db442ef8d541196ba5b344b50f3) |  |  | Merge commit 'b1187ca31' into codex/gothic3-engine-cinit-execution |
+| `0.0.772` | 2026-10-11 | [7097f018](https://github.com/0xAell/Tervain/commit/7097f018af21c5e3f8ca0fe9fc05ca17aca585c7) |  |  | Merge commit '269c2d88e30c2359fa937857f3d0948bec37eaa9' into codex/gothic3-engine-cinit-execution |
+| `0.0.771` | 2026-10-11 | [82794487](https://github.com/0xAell/Tervain/commit/82794487f8e1c049037ae52658da7e7d4e2231ba) |  |  | docs: record combined native entry validation |
+| `0.0.770` | 2026-10-11 | [93565f80](https://github.com/0xAell/Tervain/commit/93565f806949b4e4d698c18174548ee906b4d01a) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.769` | 2026-10-11 | [a832f76e](https://github.com/0xAell/Tervain/commit/a832f76e1cc315266e19e6089e391c769eeac53c) |  |  | feat: execute original obsolete-class undecoration entry |
+| `0.0.768` | 2026-10-11 | [b6707462](https://github.com/0xAell/Tervain/commit/b6707462e941d3dcf29b5acc234d87ea466d7902) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.767` | 2026-10-11 | [29cb8912](https://github.com/0xAell/Tervain/commit/29cb8912b66d53c2935bdff4e92ecce726d59bad) |  |  | feat: execute original obsolete-class type-name caller |
+| `0.0.766` | 2026-10-11 | [baacd732](https://github.com/0xAell/Tervain/commit/baacd7323c5f360b80ffe313adec35980366557e) |  |  | docs: resolve reconstruction guide to current native boundary |
+| `0.0.765` | 2026-10-11 | [07036b7c](https://github.com/0xAell/Tervain/commit/07036b7c5d043ab94e1be280b3d799831f3f10d9) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.764` | 2026-10-11 | [1e7b6586](https://github.com/0xAell/Tervain/commit/1e7b65862e33af5cdf4f4383dd6900e1c8f1a0b3) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.763` | 2026-10-11 | [0fdaf966](https://github.com/0xAell/Tervain/commit/0fdaf966635d81d28c8de54290e15dafa0191793) |  |  | docs: record reference-base CString scan combined validation |
+| `0.0.762` | 2026-10-11 | [b662fc5c](https://github.com/0xAell/Tervain/commit/b662fc5c30c84fcc85bb972de0dffc08bfae6d0d) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.761` | 2026-10-11 | [290dfcda](https://github.com/0xAell/Tervain/commit/290dfcda6f1938949c0070ae9c8ee217f7497b53) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.760` | 2026-10-11 | [2ace82a4](https://github.com/0xAell/Tervain/commit/2ace82a4fffa06be3eb47e181e422a47f91b6013) |  |  | docs: record successful combined reference-base undecoration validation |
+| `0.0.759` | 2026-10-11 | [4c4aa188](https://github.com/0xAell/Tervain/commit/4c4aa18857925fc57a9945b2941056b35ff31cbc) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.758` | 2026-10-11 | [89c424e1](https://github.com/0xAell/Tervain/commit/89c424e1d402bf096fcfe8ad6e487b4872017ed5) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.757` | 2026-10-11 | [10d14f4e](https://github.com/0xAell/Tervain/commit/10d14f4ed2c1a98f8a8de94a12d50330bbc055e3) |  |  | docs: record completed reference-base identifier validation |
+| `0.0.756` | 2026-10-11 | [015b00c0](https://github.com/0xAell/Tervain/commit/015b00c0c3a1b7db32bc6620d1e54295d88b59cb) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.755` | 2026-10-11 | [cdbe0d03](https://github.com/0xAell/Tervain/commit/cdbe0d0390827c41f403f156f17ada4a52289490) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.754` | 2026-10-11 | [3cbb0d43](https://github.com/0xAell/Tervain/commit/3cbb0d43091ea96c5737332179e9db483c548d2a) |  |  | docs: record completed camera-root combined validation |
+| `0.0.753` | 2026-10-11 | [0876db5c](https://github.com/0xAell/Tervain/commit/0876db5c167eb25158cd6542ae495dc6807216cf) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.752` | 2026-10-11 | [beae1f48](https://github.com/0xAell/Tervain/commit/beae1f4829d50a7d28068a8dd831b63efe2a6daa) |  |  | Merge commit '8110ec6bf' into codex/gothic3-engine-cinit-execution |
+| `0.0.751` | 2026-10-11 | [0e2a5487](https://github.com/0xAell/Tervain/commit/0e2a5487cd3e79b845e9ab5d9e6154b39c48da7c) |  |  | docs: record combined camera cache validation |
+| `0.0.750` | 2026-10-11 | [bb478931](https://github.com/0xAell/Tervain/commit/bb47893141cc87cadea5689ac340eb6e7b953372) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.749` | 2026-10-11 | [4a423c3e](https://github.com/0xAell/Tervain/commit/4a423c3e20fd6abdfa80cdd21907c1d5c5f1ff51) |  |  | docs: record combined camera output allocation validation |
+| `0.0.748` | 2026-10-11 | [5892a58e](https://github.com/0xAell/Tervain/commit/5892a58ecd9b69a815f5a0ef8aba7627ed57b496) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.747` | 2026-10-11 | [dfcffc6a](https://github.com/0xAell/Tervain/commit/dfcffc6a5b11859098ff84364b2b548509889e28) |  |  | docs: record combined camera prefix validation |
+| `0.0.746` | 2026-10-11 | [04ec3a70](https://github.com/0xAell/Tervain/commit/04ec3a708650b8955029c423f8be81985c24b86d) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.745` | 2026-10-11 | [5888eba5](https://github.com/0xAell/Tervain/commit/5888eba5c1150e67c07dd478c5bb775c712d5101) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.744` | 2026-10-11 | [4aa0652c](https://github.com/0xAell/Tervain/commit/4aa0652c80159c31245ef20de17c94464fe52e18) |  |  | docs: record combined int output validation |
+| `0.0.743` | 2026-10-11 | [6a6de81b](https://github.com/0xAell/Tervain/commit/6a6de81b6f535c855a9ac8b3c12510b9186d99d5) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.742` | 2026-10-11 | [87a89990](https://github.com/0xAell/Tervain/commit/87a89990073ecf2adb246e28220e84147cca65e7) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.741` | 2026-10-11 | [101b1269](https://github.com/0xAell/Tervain/commit/101b12690bbdaf4e3ca8097c675b0fb90f00b075) |  |  | docs: record combined second CString validation |
+| `0.0.740` | 2026-10-11 | [80f90a64](https://github.com/0xAell/Tervain/commit/80f90a64de485c9778e75db45c9f77e57db8e95a) |  |  | Merge commit 'c54aceeff' into codex/gothic3-engine-cinit-execution |
+| `0.0.739` | 2026-10-11 | [7502e6a0](https://github.com/0xAell/Tervain/commit/7502e6a01c1ea73864634a3f75934859bf377044) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.738` | 2026-10-11 | [569fc3eb](https://github.com/0xAell/Tervain/commit/569fc3ebc271d5b941dec743a5d6cd3dd36ce4cf) |  |  | docs: record passing combined strlen validation |
+| `0.0.737` | 2026-10-11 | [24a7bad8](https://github.com/0xAell/Tervain/commit/24a7bad8f17523a46b911868ac6ff9b275017ce0) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.736` | 2026-10-11 | [da6b2e1d](https://github.com/0xAell/Tervain/commit/da6b2e1df99e0a3ffb27532e12158c1c59ff423f) |  |  | test: reuse identical hero action trajectories across samples |
+| `0.0.735` | 2026-10-11 | [d649841f](https://github.com/0xAell/Tervain/commit/d649841f36e5d5454511052dfefa937f1552cf54) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.734` | 2026-10-11 | [9e02cd54](https://github.com/0xAell/Tervain/commit/9e02cd54211c44e04cf49b796e107c8e9214bc83) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.733` | 2026-10-11 | [415ee2a4](https://github.com/0xAell/Tervain/commit/415ee2a43ce7bbb9bcf059cb64d23885e4a4437a) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.732` | 2026-10-11 | [ba3f0332](https://github.com/0xAell/Tervain/commit/ba3f0332ead691aa6fe8a9e5c9c7c298b97b5306) |  |  | docs: record combined cache append validation scope |
+| `0.0.731` | 2026-10-11 | [3244c7c5](https://github.com/0xAell/Tervain/commit/3244c7c5f5ffa65674b0eb09513fba0f797939fd) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.730` | 2026-10-11 | [5331e557](https://github.com/0xAell/Tervain/commit/5331e5574a30617c2cc6b02c869d4708271b34db) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.729` | 2026-10-11 | [2ecc0b2d](https://github.com/0xAell/Tervain/commit/2ecc0b2ddfcb1215b3f5975c830e964dbce125f7) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.728` | 2026-10-11 | [4261345b](https://github.com/0xAell/Tervain/commit/4261345bb307e3bd5dc24769a6c7979d2e626218) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.727` | 2026-10-11 | [1b37f544](https://github.com/0xAell/Tervain/commit/1b37f544b0c382868335973634c91ef1adc9a103) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.726` | 2026-10-11 | [778eeeb6](https://github.com/0xAell/Tervain/commit/778eeeb6d138b3d2a2a3cfd9055893ec5e7db56b) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.725` | 2026-10-11 | [31207602](https://github.com/0xAell/Tervain/commit/31207602620c9334092b5c9ca494fd0352411a26) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.724` | 2026-10-11 | [05c8b930](https://github.com/0xAell/Tervain/commit/05c8b93077dea4f6bb6d9afb9bf49d1e718b0b6c) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.723` | 2026-10-11 | [79e4a7bc](https://github.com/0xAell/Tervain/commit/79e4a7bc323add2bc3c2f57671c0c3cd0d3b40fb) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-cinit-execution |
+| `0.0.722` | 2026-10-11 | [55423593](https://github.com/0xAell/Tervain/commit/55423593a5f4e95393151895c2d300f1b7f88300) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.721` | 2026-10-11 | [4210de52](https://github.com/0xAell/Tervain/commit/4210de522b2e229b2dec9bd6604a7423d2d12ac8) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.720` | 2026-10-11 | [4ce35d16](https://github.com/0xAell/Tervain/commit/4ce35d16474f82a436435299a5ecdc16af91e4f0) |  |  | Merge branch 'codex/gothic3-engine-io-frame' into codex/gothic3-engine-cinit-execution |
+| `0.0.719` | 2026-10-11 | [3667bca9](https://github.com/0xAell/Tervain/commit/3667bca9ff790b087e9d0fcc7c8453aa50f28755) |  |  | docs(gothic3): map reconstruction stages to repository folders |
+| `0.0.718` | 2026-10-11 | [6f46ce01](https://github.com/0xAell/Tervain/commit/6f46ce01fe5301c34cb2a8b53738067c21e51a93) |  |  | feat(gothic3): execute original type-name strlen with unknown padding |
+| `0.0.717` | 2026-10-11 | [03ca96dd](https://github.com/0xAell/Tervain/commit/03ca96dd44f891562e997a96aeb963284c5a3531) |  |  | feat(gothic3): release undecoration lock and return original owned name |
+| `0.0.716` | 2026-10-11 | [6fcd173e](https://github.com/0xAell/Tervain/commit/6fcd173ee1e1abaf5a01a9d1cfa5814898bd8fab) |  |  | Merge commit '9af3ed001' into codex/gothic3-engine-io-frame |
+| `0.0.715` | 2026-10-11 | [7c35e1c0](https://github.com/0xAell/Tervain/commit/7c35e1c002697080a923d5fdd6673fabd678635a) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
+| `0.0.714` | 2026-10-11 | [e4bdb626](https://github.com/0xAell/Tervain/commit/e4bdb6269bff680561a22afb65c2a2ac041b0c83) |  |  | feat(gothic3): execute original text writer and return owned parsed name |
+| `0.0.713` | 2026-10-11 | [424effb3](https://github.com/0xAell/Tervain/commit/424effb33c326fe7276bc4a3fe99895750a4a419) |  |  | feat(gothic3): calculate original name length and allocate owned output |
+| `0.0.712` | 2026-10-11 | [d56fad61](https://github.com/0xAell/Tervain/commit/d56fad61f565309dec7f8807286aeb0355dd1da1) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
+| `0.0.711` | 2026-10-11 | [bb106409](https://github.com/0xAell/Tervain/commit/bb1064090c85f2064dbfee282f5b99da2280187d) |  |  | feat(gothic3): execute original type return and name value assignment |
+| `0.0.710` | 2026-10-11 | [0842f343](https://github.com/0xAell/Tervain/commit/0842f343e7be4b96fa5d9cce3d7e3006a3601403) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
+| `0.0.709` | 2026-10-11 | [f6afac50](https://github.com/0xAell/Tervain/commit/f6afac506d63216e27c04b891041cc6bcdb11609) |  |  | feat(gothic3): return original basic compound and data type parsers |
+| `0.0.708` | 2026-10-11 | [a43e2902](https://github.com/0xAell/Tervain/commit/a43e290219f18f001b9894446b90bf2f328bcb16) |  |  | feat(gothic3): execute original basic type value copy and return |
+| `0.0.707` | 2026-10-11 | [7c6f85ee](https://github.com/0xAell/Tervain/commit/7c6f85ee16b565c9991bc5047f7c357e9525bfb5) |  |  | docs: clarify Gothic 3 rebuilding milestones and current evidence |
+| `0.0.706` | 2026-10-11 | [a4181a02](https://github.com/0xAell/Tervain/commit/a4181a027de7aa828114e64bb4941602cb2de2cc) |  |  | Construct original text node and copy characters through physical string returns |
+| `0.0.705` | 2026-10-11 | [74ff0580](https://github.com/0xAell/Tervain/commit/74ff05803ccbd1439c2bdba02c9329bb7075e99c) |  |  | Execute original string scan and allocate text node from retained arena |
+| `0.0.704` | 2026-10-11 | [44602764](https://github.com/0xAell/Tervain/commit/446027645d472c95b356c718355320b2221d015d) |  |  | Follow original basic-type case tables to float literal constructor |
+| `0.0.703` | 2026-10-11 | [531037ce](https://github.com/0xAell/Tervain/commit/531037ceaceba3127774016edb8dfee93e34928c) |  |  | Execute original data-type temporary and compound dispatch to basic-type parser |
+| `0.0.702` | 2026-10-11 | [b2daa91a](https://github.com/0xAell/Tervain/commit/b2daa91aabb03c1e1492b2fc2c9902c046cfb367) |  |  | Execute original name and type-parser entry to data-type call |
+| `0.0.701` | 2026-10-11 | [a8f295e6](https://github.com/0xAell/Tervain/commit/a8f295e60758a4b18cbc91e26ce7990cac690516) |  |  | Complete original parser constructor configuration and call name parser |
+
+</details>
+
+<details><summary>0.0.601 – 0.0.700</summary>
+
+| Version | Date | Commit | Published tag | Package label | Change |
+|---|---|---|---|---|---|
+| `0.0.700` | 2026-10-11 | [097dbf85](https://github.com/0xAell/Tervain/commit/097dbf85914a1a169cf9479d9ce8c2a0e9d0c7db) |  |  | Construct both original parser internal objects from one retained arena |
+| `0.0.699` | 2026-10-11 | [17698c71](https://github.com/0xAell/Tervain/commit/17698c71793db5c1c8e4420f715f454cac2f64c8) |  |  | Construct original first parser field node and preserve live stack assertions |
+| `0.0.698` | 2026-10-11 | [02f2f15b](https://github.com/0xAell/Tervain/commit/02f2f15bed18bd7ed016a7d57f638246204a78f2) |  |  | Connect original parser arena to retained Engine heap and caller returns |
+| `0.0.697` | 2026-10-11 | [46318a77](https://github.com/0xAell/Tervain/commit/46318a77283f1637a694b79e0f34efdee107b549) |  |  | Follow original undecoration arena allocation to stored malloc callback |
+| `0.0.696` | 2026-10-11 | [4854df3d](https://github.com/0xAell/Tervain/commit/4854df3d20a3399210ec421d82149595d1495496) |  |  | Execute original parser internal field initialization to allocator call |
+| `0.0.695` | 2026-10-11 | [fcb8592f](https://github.com/0xAell/Tervain/commit/fcb8592fc8836ef09a715b2408f54d8f81e979b8) |  |  | Continue original Engine undecoration globals and parser constructor entry |
+| `0.0.694` | 2026-10-11 | [0b5887ed](https://github.com/0xAell/Tervain/commit/0b5887edb3cc9e4e3007ed9efecb618f0c4e2a86) |  |  | docs: describe current Gothic 3 rebuilding process |
+| `0.0.693` | 2026-10-11 | [bb85d7fe](https://github.com/0xAell/Tervain/commit/bb85d7feb0f0ff6ff1cf025daf9e9b86ba031484) |  |  | Bridge undecoration caller to retained Engine lock services |
+| `0.0.692` | 2026-10-11 | [d7885948](https://github.com/0xAell/Tervain/commit/d7885948be836d757a05498860278da2c599384f) |  |  | Execute undecoration EH4 frame and original allocator check |
+| `0.0.691` | 2026-10-11 | [ddf8f164](https://github.com/0xAell/Tervain/commit/ddf8f164ad4b31105b8201e0955236eb891e2946) |  |  | Record failed focused validation and verified stack expectation repair |
+| `0.0.690` | 2026-10-11 | [901d3366](https://github.com/0xAell/Tervain/commit/901d336629df226d65f09bc8c7a7320ee2d483f1) |  |  | Execute original type-name cache check and undecoration caller arguments |
+| `0.0.689` | 2026-10-11 | [1bd7cf72](https://github.com/0xAell/Tervain/commit/1bd7cf72c4fee2757ae1f505e1e2ffc3c690be6d) |  |  | Record completed exit-storage checkpoint production build |
+| `0.0.688` | 2026-10-11 | [ef15bbc9](https://github.com/0xAell/Tervain/commit/ef15bbc963436aa0eb10558019d8be9178a3067e) |  |  | Execute type-name EH4 frame with shared admitted prolog instructions |
+| `0.0.687` | 2026-10-11 | [6f72ab24](https://github.com/0xAell/Tervain/commit/6f72ab24e98106c0ec5c8700373143cc21ac3b88) |  |  | Execute first Engine C++ property initializer through type-name call |
+| `0.0.686` | 2026-10-11 | [8a2d018c](https://github.com/0xAell/Tervain/commit/8a2d018c20b0c95809facfda3576b074694c4fa0) |  |  | Connect original Engine C++ table and reach first initializer callback |
+| `0.0.685` | 2026-10-11 | [4a0c77a6](https://github.com/0xAell/Tervain/commit/4a0c77a6822d0efec3679add240f617a4edee9b1) |  |  | Fix Engine onexit scope mapping and verify exact original bytes |
+| `0.0.684` | 2026-10-11 | [fe49de85](https://github.com/0xAell/Tervain/commit/fe49de85e21280bef165f14afb633dd75f1eddf2) |  |  | Execute second Engine shutdown registration on retained exit table |
+| `0.0.683` | 2026-10-11 | [22e2ec15](https://github.com/0xAell/Tervain/commit/22e2ec15f900b0dee08cf2a0408e272aa00a61da) |  |  | Execute Engine C initializer caller checks and reach second exit registration |
+| `0.0.682` | 2026-10-11 | [b63a1af9](https://github.com/0xAell/Tervain/commit/b63a1af9b404f6bdfd76cfe6aacc8e1107d5b55e) |  |  | Return through Engine onexit epilog and complete C initializer walker |
+| `0.0.681` | 2026-10-11 | [64fd0eb9](https://github.com/0xAell/Tervain/commit/64fd0eb943b918e86eda15e0c1fbe8966ba60802) |  |  | Execute Engine onexit finally cleanup and release retained exit lock |
+| `0.0.680` | 2026-10-11 | [e8e62bd8](https://github.com/0xAell/Tervain/commit/e8e62bd80d89fe215fd066dc22e07fec958c2b6c) |  |  | Store original Engine shutdown callback in retained exit table |
+| `0.0.679` | 2026-10-11 | [8f90a7ed](https://github.com/0xAell/Tervain/commit/8f90a7eddde3acfed24977410d5d8164c294ce1f) |  |  | Execute Engine onexit exception prolog and retain original exit lock |
+| `0.0.678` | 2026-10-11 | [ebe7f8a8](https://github.com/0xAell/Tervain/commit/ebe7f8a8bc45616ad15e7ffe91907d7cd1f31855) |  |  | Recover Engine shutdown initializer and enter original exit registration |
+| `0.0.677` | 2026-10-11 | [93efde5b](https://github.com/0xAell/Tervain/commit/93efde5bd28e50e7c9d5bb8d72819ca67e34a371) |  |  | Execute separate Engine SSE2 control initializer and retain its result |
+| `0.0.676` | 2026-10-11 | [6ae95e24](https://github.com/0xAell/Tervain/commit/6ae95e24c108b52cbe89a781e645a1dabac00c8e) |  |  | Execute Engine multibyte initializer against retained argument state |
+| `0.0.675` | 2026-10-11 | [c62e41c5](https://github.com/0xAell/Tervain/commit/c62e41c5117af6a9b315a85ad400cfd41790aa41) |  |  | docs: describe Gothic rebuilding workflow and current checkpoints |
+| `0.0.674` | 2026-10-11 | [4f264986](https://github.com/0xAell/Tervain/commit/4f26498688801ed3f2b859711fa57cf3351dd1ea) |  |  | Execute original Engine SSE2 detection using retained virtual CPU state |
+| `0.0.673` | 2026-10-11 | [3057e09c](https://github.com/0xAell/Tervain/commit/3057e09cbc5032e2d919c2b78b21c44b4ce41868) |  |  | Capture Engine SSE2 initializer and original virtual CPU detection dependencies |
+| `0.0.672` | 2026-10-11 | [cd16a7d8](https://github.com/0xAell/Tervain/commit/cd16a7d89218890e9a62d5a003ab1b0111a7afb7) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
+| `0.0.671` | 2026-10-11 | [b49b849f](https://github.com/0xAell/Tervain/commit/b49b849f7c8c04e5b1474d47fe6a064ffd200c29) |  |  | Initialize Engine stream table using retained I/O handles and original retry paths |
+| `0.0.670` | 2026-10-11 | [957af391](https://github.com/0xAell/Tervain/commit/957af39193eb9e092559730cfcd11ff44c28804c) |  |  | Recover original Engine stream-table initializer and retained data images |
+| `0.0.669` | 2026-10-11 | [8852cb03](https://github.com/0xAell/Tervain/commit/8852cb032a53a230fef2d86578ca6a79b6bf9e8b) |  |  | Execute Engine exit-table initializer and preserve original failure return |
+| `0.0.668` | 2026-10-11 | [0b8945af](https://github.com/0xAell/Tervain/commit/0b8945af5ed711b4d3de7ff96e3d870aea0ca5cd) |  |  | Recover omitted Engine exit-table initializer and owned globals |
+| `0.0.667` | 2026-10-11 | [4da0b5ff](https://github.com/0xAell/Tervain/commit/4da0b5ff329ff368396d9e112978a2a11e384170) |  |  | Walk original Engine C initializer range to its first callback |
+| `0.0.666` | 2026-10-11 | [c12f6886](https://github.com/0xAell/Tervain/commit/c12f6886cd32161f85c1ededa3225677cf193b26) |  |  | Encode Engine conversion pointers and enter original C initializer walker |
+| `0.0.665` | 2026-10-11 | [2c51e0c6](https://github.com/0xAell/Tervain/commit/2c51e0c612380e796c07e5742d0eddac18bf9f02) |  |  | Validate original Engine divide imports, arguments and unavailable paths |
+| `0.0.664` | 2026-10-11 | [b93a3729](https://github.com/0xAell/Tervain/commit/b93a37297698d66f9580f92d36d314d87e4d0015) |  |  | Execute Engine divide dispatch and floating-point initializer return |
+| `0.0.663` | 2026-10-11 | [a35355d9](https://github.com/0xAell/Tervain/commit/a35355d9dec2a9754e3db9ec4a520f28ba8d2dab) |  |  | Execute original Engine floating-point conversion table initialization |
+| `0.0.662` | 2026-10-11 | [a388fb08](https://github.com/0xAell/Tervain/commit/a388fb08a175f1ee8b61ebefc67213bc42d8993d) |  |  | Evaluate Engine readonly guard and enter original floating-point initializer |
+| `0.0.661` | 2026-10-11 | [fe751c46](https://github.com/0xAell/Tervain/commit/fe751c464c7f9690031c181a46ef4a2f62c0a7e6) |  |  | Follow original Engine floating-point callback into readonly guard |
+| `0.0.660` | 2026-10-11 | [4a47c739](https://github.com/0xAell/Tervain/commit/4a47c7390cfccbc0eb4cae4707942df2004f11b2) |  |  | Merge commit '1d6dea975' into codex/gothic3-engine-cinit-execution |
+| `0.0.659` | 2026-10-11 | [875226af](https://github.com/0xAell/Tervain/commit/875226af2ae1b8c783421e868c2ad35d3019d7db) |  |  | Update guide with combined envp validation results |
+| `0.0.658` | 2026-10-11 | [b87ca460](https://github.com/0xAell/Tervain/commit/b87ca4606fcda8d98a3bab4f6a0e90bced12d008) |  |  | Record complete Engine envp combined validation |
+| `0.0.657` | 2026-10-11 | [411f86b3](https://github.com/0xAell/Tervain/commit/411f86b357ff43a583fd203257a2a003a006afb9) |  |  | Allocate, copy and publish Engine envp and return its original caller |
+| `0.0.656` | 2026-10-11 | [33d7fbe7](https://github.com/0xAell/Tervain/commit/33d7fbe7cdd4d387bc270b0b0815b87fce34d1e9) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
+| `0.0.655` | 2026-10-11 | [0c38f5db](https://github.com/0xAell/Tervain/commit/0c38f5db95e1fb7df7148fa0a0034cff2a26c198) |  |  | Count the retained Engine environment on its original startup stack |
+| `0.0.654` | 2026-10-11 | [a2fff6f2](https://github.com/0xAell/Tervain/commit/a2fff6f2e54dbe3cf0d871c51b4c6f9ea7f16e63) |  |  | Execute Engine argument caller TEST and signed failure branch |
+| `0.0.653` | 2026-10-11 | [1d9fb966](https://github.com/0xAell/Tervain/commit/1d9fb966f098f84dfbbe569934d7b14d9ebbfc68) |  |  | Capture complete Engine environment-vector setup and cleanup evidence |
+| `0.0.652` | 2026-10-11 | [eef6b358](https://github.com/0xAell/Tervain/commit/eef6b3589fd5a70a553552fd77bf8824643b995d) |  |  | Clarify Gothic 3 rebuilding process and checkpoint records |
+| `0.0.651` | 2026-10-10 | [08bb7420](https://github.com/0xAell/Tervain/commit/08bb7420119865a5fbb673bffdc5303e131a2d85) |  |  | Allocate and fill Engine argv, publish its globals and return the original caller |
+| `0.0.650` | 2026-10-10 | [fff0cb41](https://github.com/0xAell/Tervain/commit/fff0cb4192f13aff61de4992ab994cf9d59f6f0d) |  |  | Execute the original Engine argument counting parser and lead-byte helpers |
+| `0.0.649` | 2026-10-10 | [3092e872](https://github.com/0xAell/Tervain/commit/3092e872a1a19709a572b7e7306a147f35135c2c) |  |  | Capture the original Engine parser lead-byte classification dependency |
+| `0.0.648` | 2026-10-10 | [2db0e5ce](https://github.com/0xAell/Tervain/commit/2db0e5ce2351df3f53a67c5daffa0ec353527c4c) |  |  | Select the retained Engine command line and enter its original argument parser |
+| `0.0.647` | 2026-10-10 | [17dbbf5f](https://github.com/0xAell/Tervain/commit/17dbbf5fdc37062ea11bc8a23f1abd4ee0cbdcbc) |  |  | Execute the Engine module filename call on its retained argument frame |
+| `0.0.646` | 2026-10-10 | [1aadf900](https://github.com/0xAell/Tervain/commit/1aadf900e4078f2f1fa3dc7f631a81bd335bdff4) |  |  | Replace the global Engine MBC reference and return its multibyte wrapper |
+| `0.0.645` | 2026-10-10 | [74f15d7a](https://github.com/0xAell/Tervain/commit/74f15d7ae76155b5d6b3740ca0892b8a52d2cccd) |  |  | Publish Engine global MBC tables through the original locked loops |
+| `0.0.644` | 2026-10-10 | [3aff58dd](https://github.com/0xAell/Tervain/commit/3aff58ddb6153cdf512cf3f0ad2caa3289089592) |  |  | Install the completed Engine MBC record with original reference calls |
+| `0.0.643` | 2026-10-10 | [2057560b](https://github.com/0xAell/Tervain/commit/2057560b152b10e8895c6dd89723cfe60c3db8b4) |  |  | Populate the Engine character record and return its initializer |
+| `0.0.642` | 2026-10-10 | [8fa56aa5](https://github.com/0xAell/Tervain/commit/8fa56aa5dbaa6df7b884501aa8bc1df3093d6ee2) |  |  | Execute both Engine case mappings through their original callers |
+| `0.0.641` | 2026-10-10 | [ae426c21](https://github.com/0xAell/Tervain/commit/ae426c21d0bd489c3981bbd539d17e402df0f6a3) |  |  | Return Engine case mapping through buffer cleanup and locale release |
+| `0.0.640` | 2026-10-10 | [7a505625](https://github.com/0xAell/Tervain/commit/7a505625a3b0a658d6220267b0ff8b7cc9a85cf1) |  |  | Narrow Engine mapped Unicode into its original case-table byte buffer |
+| `0.0.639` | 2026-10-10 | [1087cf63](https://github.com/0xAell/Tervain/commit/1087cf6307eb86f79595d0088c147a652eefa728) |  |  | Allocate Engine mapped output and execute its Unicode case conversion |
+| `0.0.638` | 2026-10-10 | [c6172123](https://github.com/0xAell/Tervain/commit/c6172123a393f802e215a6a8ca8a912248c2f854) |  |  | Fill Engine mapping Unicode buffer and query mapped output length |
+| `0.0.637` | 2026-10-10 | [8d58f155](https://github.com/0xAell/Tervain/commit/8d58f15595947f6f145f211635c0f0b1d8686a53) |  |  | Reserve Engine mapping buffer through original allocation guards and stack helpers |
+| `0.0.636` | 2026-10-10 | [e140cb34](https://github.com/0xAell/Tervain/commit/e140cb34caec3e1dcccb17ca04a2f5c04d8b7757) |  |  | Query Engine mapping conversion length from its original scanned input |
+| `0.0.635` | 2026-10-10 | [75135dbc](https://github.com/0xAell/Tervain/commit/75135dbcdd3cbaa1ce15209f76675ab3dda89415) |  |  | Scan original Engine mapping input and reuse its cached Unicode API |
+| `0.0.634` | 2026-10-10 | [3c16cd5b](https://github.com/0xAell/Tervain/commit/3c16cd5bf1a0e00848bdf886ed1ee2240f5744f0) |  |  | Probe Engine Unicode mapping API from its retained case mapping frame |
+| `0.0.633` | 2026-10-10 | [6b63d794](https://github.com/0xAell/Tervain/commit/6b63d794c7dab23bdaeb3c0240ed9cdb24ad92f7) |  |  | Enter Engine case mapping with original arguments and locale ownership |
+| `0.0.632` | 2026-10-10 | [5644e8bb](https://github.com/0xAell/Tervain/commit/5644e8bb48d07082754121d355c44f6b87c41225) |  |  | Return Engine character classification through original cleanup and locale wrapper |
+| `0.0.631` | 2026-10-10 | [bd3891cc](https://github.com/0xAell/Tervain/commit/bd3891cc96f68f8e105b1a4ea4940cb9e0a5dc86) |  |  | Convert Engine character input and classify its Unicode stack output |
+| `0.0.630` | 2026-10-10 | [5ee3932a](https://github.com/0xAell/Tervain/commit/5ee3932aff1476e45d785aebbcd61db1a9fc5ff1) |  |  | Reserve and clear Engine conversion buffer on its original stack |
+| `0.0.629` | 2026-10-10 | [18e36f87](https://github.com/0xAell/Tervain/commit/18e36f87c1a7f4b791b93f603bf496c5fb264c57) |  |  | Return Engine conversion size query through its original indirect call |
+| `0.0.628` | 2026-10-10 | [88971f7e](https://github.com/0xAell/Tervain/commit/88971f7e45639788199dae79a9a932c2df8af5d3) |  |  | Execute Engine Unicode classification probe on its retained stack |
+| `0.0.627` | 2026-10-10 | [611125ea](https://github.com/0xAell/Tervain/commit/611125eac4ab40d852602f89bca15c12bf528f94) |  |  | Enter Engine character-classification wrapper with owned locale state |
+| `0.0.626` | 2026-10-10 | [44272180](https://github.com/0xAell/Tervain/commit/4427218081217190881b8c7a5fea9e22172f87e1) |  |  | Return Engine case CPInfo and prepare character-classification input |
+| `0.0.625` | 2026-10-10 | [af7599f0](https://github.com/0xAell/Tervain/commit/af7599f0313fb7ed410cc8619648a3c7922c828f) |  |  | Enter Engine case-table frame with retained code-page arguments |
+| `0.0.624` | 2026-10-10 | [47c420e0](https://github.com/0xAell/Tervain/commit/47c420e010ed3525cead5986808e7417d5e91fca) |  |  | Return Engine classification memset and initialize single-byte MBC fields |
+| `0.0.623` | 2026-10-10 | [0007f3d3](https://github.com/0xAell/Tervain/commit/0007f3d3e83b813040ec3e9608b66b31fc0c9f88) |  |  | Continue Engine MBC initializer through positive code-page lookup and owned NLS calls |
+| `0.0.622` | 2026-10-10 | [adf8c400](https://github.com/0xAell/Tervain/commit/adf8c400135459e7dff854aa3ec979925bfa701f) |  |  | Return Engine MBC malloc and copy retained thread state into its own allocation |
+| `0.0.621` | 2026-10-10 | [8e4deca7](https://github.com/0xAell/Tervain/commit/8e4deca773be7a41a1a002ca8278846ae72ab754) |  |  | Continue Engine code-page helper through owned locale record and GetACP return |
+| `0.0.620` | 2026-10-10 | [1b42c4a6](https://github.com/0xAell/Tervain/commit/1b42c4a61f8e6d218a2a045371aa377867ecfeee) |  |  | Capture Engine codepage locale update and temporary PTD flag behavior |
+| `0.0.619` | 2026-10-10 | [6a236ba5](https://github.com/0xAell/Tervain/commit/6a236ba50f33995c60e1ce0061f3d8ef915fec71) |  |  | Return Engine multibyte locale helper through its retained exception frame |
+| `0.0.618` | 2026-10-10 | [df585ab2](https://github.com/0xAell/Tervain/commit/df585ab2d4c398d3093c4b7bd17e083c915734f9) |  |  | Capture Engine multibyte locale scope and shared MBC references |
+| `0.0.617` | 2026-10-10 | [ea374c3b](https://github.com/0xAell/Tervain/commit/ea374c3b62b255066316a6265d46775ad4dda4d1) |  |  | Execute Engine multibyte PTD getter on its retained thread |
+| `0.0.616` | 2026-10-10 | [a977f994](https://github.com/0xAell/Tervain/commit/a977f994f0397f61bedd1ff69396ada67cebcfaf) |  |  | Record successful PR 221 deployment and hosted journal observation |
+| `0.0.615` | 2026-10-10 | [d2403e66](https://github.com/0xAell/Tervain/commit/d2403e66bc7184822c714255502dfb54a24271bb) |  |  | Align browser startup checks with nested Engine thread-data boundary |
+| `0.0.614` | 2026-10-10 | [1e0b7b66](https://github.com/0xAell/Tervain/commit/1e0b7b66c3aba1656fd82bedc53fd9e875933088) |  |  | Execute the Engine multibyte setup exception frame |
+| `0.0.613` | 2026-10-10 | [3e333ac2](https://github.com/0xAell/Tervain/commit/3e333ac21ed8a27908250e2b7d4237b47dd8e510) |  |  | Execute the Engine argument multibyte initialization wrapper |
+| `0.0.612` | 2026-10-10 | [375fb7a8](https://github.com/0xAell/Tervain/commit/375fb7a8963c4de1ac91fb795d6147ceee0f4e30) |  |  | Execute Engine argument prefix on the retained logical thread |
+| `0.0.611` | 2026-10-10 | [c44de3af](https://github.com/0xAell/Tervain/commit/c44de3afc114bf34c1c564f31bd441aecfdb636a) |  |  | Compare original Engine and Game argument instruction structure |
+| `0.0.610` | 2026-10-10 | [8a9f01f9](https://github.com/0xAell/Tervain/commit/8a9f01f9d62a820d643458067cdd88c16195e124) |  |  | Join actual Engine argument images to the retained CRT bootstrap |
+| `0.0.609` | 2026-10-10 | [35f9eb33](https://github.com/0xAell/Tervain/commit/35f9eb332da59b65a60cf8684e7cfbef8a1d1a7b) |  |  | Retain separate Engine argument images without duplicating command-line storage |
+| `0.0.608` | 2026-10-10 | [f5e774e6](https://github.com/0xAell/Tervain/commit/f5e774e6ba11416822c525e3c4e315befc883122) |  |  | Admit original Engine argument evidence by exact method and source |
+| `0.0.607` | 2026-10-10 | [71d45d93](https://github.com/0xAell/Tervain/commit/71d45d9364ecb00ffaa8c3ddca6823c34b50e45f) |  |  | Capture Engine argument multibyte setup and immediate helpers |
+| `0.0.606` | 2026-10-10 | [168cf8cb](https://github.com/0xAell/Tervain/commit/168cf8cbce56d5c270eff072d9cfed6aa0f7d27f) |  |  | Capture original Engine argument setup and first dependencies |
+| `0.0.605` | 2026-10-10 | [a23bd16d](https://github.com/0xAell/Tervain/commit/a23bd16d9a76e691caac5fab3858930fca71acf4) |  |  | Resume Engine CRT caller from its actual returned I/O state |
+| `0.0.604` | 2026-10-10 | [adbd0f5d](https://github.com/0xAell/Tervain/commit/adbd0f5d8aa16b339a75b81fa9f7aa0e39cfcaa6) |  |  | Return supported Engine I/O initialization through its original EH4 epilog |
+| `0.0.603` | 2026-10-10 | [d5685068](https://github.com/0xAell/Tervain/commit/d5685068de16a6a3b55e31e5ac2c60b6652e7451) |  |  | Execute all three Engine standard-handle iterations |
+| `0.0.602` | 2026-10-10 | [ade4c768](https://github.com/0xAell/Tervain/commit/ade4c768fb04f661c0aa603e7b23833eec64811c) |  |  | Return Engine I/O critical-section initialization to its caller |
+| `0.0.601` | 2026-10-10 | [d53d1303](https://github.com/0xAell/Tervain/commit/d53d130316276fd661222a0d1dec19ad602a0a34) |  |  | Adopt actual Engine input handle and prepare its critical section |
+
+</details>
+
+<details><summary>0.0.501 – 0.0.600</summary>
+
+| Version | Date | Commit | Published tag | Package label | Change |
+|---|---|---|---|---|---|
+| `0.0.600` | 2026-10-10 | [629f326c](https://github.com/0xAell/Tervain/commit/629f326c1144acf669723d130072f8a47f8d4162) |  |  | Return Engine GetFileType on the actual standard-input capability |
+| `0.0.599` | 2026-10-10 | [34c5874c](https://github.com/0xAell/Tervain/commit/34c5874c9ea87214130bb2079c2d4ccb202ff716) |  |  | Follow Engine standard-handle branches to GetFileType |
+| `0.0.598` | 2026-10-10 | [7e7b8ff8](https://github.com/0xAell/Tervain/commit/7e7b8ff85bb3f290b13c1fac6c4b0ccfa1110e7b) |  |  | Verify Engine standard-input return cannot be altered |
+| `0.0.597` | 2026-10-10 | [6c62eb01](https://github.com/0xAell/Tervain/commit/6c62eb01813501811fb7a7f7f8587d7678e310e3) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-frame |
+| `0.0.596` | 2026-10-10 | [2b7eda86](https://github.com/0xAell/Tervain/commit/2b7eda8651506954b8e430dc40a4df53fd3ef0da) |  |  | Return actual Engine standard-input handle through a private call |
+| `0.0.595` | 2026-10-10 | [50096462](https://github.com/0xAell/Tervain/commit/50096462ec8ae769a7656bfacc501e17cc77431d) |  |  | Follow actual Engine inherited-size branch to standard input |
+| `0.0.594` | 2026-10-10 | [0eab88f7](https://github.com/0xAell/Tervain/commit/0eab88f719f52203fd57fa6bfc8628c37d5f3484) |  |  | Execute original Engine I/O record initialization loop |
+| `0.0.593` | 2026-10-10 | [6d05963d](https://github.com/0xAell/Tervain/commit/6d05963db1440f9fb34a41b947ab351d822c8c2d) |  |  | Publish Engine I/O allocation and retain caller cleanup |
+| `0.0.592` | 2026-10-10 | [5d768f00](https://github.com/0xAell/Tervain/commit/5d768f00f6005f02ffbe746a73cb8a00cd8134fd) |  |  | Return actual Engine I/O calloc storage on its retained thread |
+| `0.0.591` | 2026-10-10 | [240e3994](https://github.com/0xAell/Tervain/commit/240e399430b4ccf4fb7a2a4dc56a59cbd2e9d1dc) |  |  | Verify Engine startup writer rejects altered return storage |
+| `0.0.590` | 2026-10-10 | [3fe6f9a0](https://github.com/0xAell/Tervain/commit/3fe6f9a035d2d12fc850dae0f41f0d5992cff353) |  |  | Execute Engine startup-info writer and retain its call state |
+| `0.0.589` | 2026-10-10 | [5b187df7](https://github.com/0xAell/Tervain/commit/5b187df7796b5d55445ebfbd4f1931018bc76932) |  |  | Execute Engine I/O EH4 prefix on the selected thread |
+| `0.0.588` | 2026-10-10 | [1a8ef121](https://github.com/0xAell/Tervain/commit/1a8ef1212d58ca3aa7a8d7bb954a7e613991a5ea) |  |  | Document completed ANSI environment copy and remaining I/O boundary |
+| `0.0.587` | 2026-10-10 | [1b03750c](https://github.com/0xAell/Tervain/commit/1b03750c47ec626e97468344048e5aaa2c39a48a) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-engine-io-startup |
+| `0.0.586` | 2026-10-10 | [9cb329f5](https://github.com/0xAell/Tervain/commit/9cb329f594172de93b32767a241f329873cd36ac) |  |  | Complete Engine ANSI environment scalar copy and input release |
+| `0.0.585` | 2026-10-10 | [b9d74945](https://github.com/0xAell/Tervain/commit/b9d74945ab43fa0dd4d604c604e600affb57c721) |  |  | Capture original Engine ANSI environment memcpy dependency |
+| `0.0.584` | 2026-10-10 | [967b30f2](https://github.com/0xAell/Tervain/commit/967b30f2c4335fc12dd94c3e1ff2a60a8cc003ef) |  |  | Recover Engine I/O dependencies and initialize owned heap sections |
+| `0.0.583` | 2026-10-10 | [ee52f6e1](https://github.com/0xAell/Tervain/commit/ee52f6e15c678fcaeed9f5218550d1f20f760f89) |  |  | Retain source-backed Engine I/O images in actual bootstrap |
+| `0.0.582` | 2026-10-10 | [1fcc8d9f](https://github.com/0xAell/Tervain/commit/1fcc8d9f27ec80791a9c61b7618445f21b4c4f8f) |  |  | docs: explain Gothic 3 reconstruction from assets to gameplay |
+| `0.0.581` | 2026-10-10 | [c05d71df](https://github.com/0xAell/Tervain/commit/c05d71df77d5753e331465fc1feffb650da2790a) |  |  | Record full reviewed Engine startup checkpoint validation |
+| `0.0.580` | 2026-10-10 | [34c2a4af](https://github.com/0xAell/Tervain/commit/34c2a4af294f755d1a60c6378cc4cf6ce9e8f86f) |  |  | Require constructed Engine exit ownership and retain reentrant interruptions |
+| `0.0.579` | 2026-10-10 | [cbaa3cdb](https://github.com/0xAell/Tervain/commit/cbaa3cdb39fae4ad2ff20c909f61547109f44930) |  |  | Record production Engine I/O boundary and capture its cleanup helpers |
+| `0.0.578` | 2026-10-10 | [f6564cfd](https://github.com/0xAell/Tervain/commit/f6564cfddcebc506c2408c3ae9fd5d832ab1b775) |  |  | Capture original Engine I/O startup, frame and allocation evidence |
+| `0.0.577` | 2026-10-10 | [a94c08b4](https://github.com/0xAell/Tervain/commit/a94c08b4d57f8d0147ee7a876040d59eea7c13dd) |  |  | Return converted Engine environment through its original startup global |
+| `0.0.576` | 2026-10-10 | [a77de86f](https://github.com/0xAell/Tervain/commit/a77de86f29770e1bbe3705ae23e8b78f2f62e235) |  |  | Allocate Engine environment output through its retained CRT heap |
+| `0.0.575` | 2026-10-10 | [973fc79a](https://github.com/0xAell/Tervain/commit/973fc79a80e8c0024ce4939aa1e1e9f1295ad8cb) |  |  | Use plain ASCII in startup test timing comments |
+| `0.0.574` | 2026-10-10 | [198da806](https://github.com/0xAell/Tervain/commit/198da80658d83c3fc0c8e51dcc9d4e9633ec95d1) |  |  | Continue Engine environment selection and conversion measurement on retained startup |
+| `0.0.573` | 2026-10-10 | [14f71c46](https://github.com/0xAell/Tervain/commit/14f71c4677c96165570da0636874879baa5782e4) |  |  | Capture original Engine CRT environment routine and caller evidence |
+| `0.0.572` | 2026-10-10 | [925fd7b9](https://github.com/0xAell/Tervain/commit/925fd7b92c227bb5300917e606b39a3c44183f39) |  |  | Document Gothic 3 reconstruction with a concrete runtime example |
+| `0.0.571` | 2026-10-10 | [4132b39e](https://github.com/0xAell/Tervain/commit/4132b39e1623d7d78a81120bd52c0e0e89c89923) |  |  | Return Engine command-line import into its retained original global |
+| `0.0.570` | 2026-10-10 | [a11f83f3](https://github.com/0xAell/Tervain/commit/a11f83f3cc9f2c4a57efe46b9ecfff401d92d090) |  |  | Retain Engine CRT bootstrap for the AI helper shutdown dependency |
+| `0.0.569` | 2026-10-10 | [69cea760](https://github.com/0xAell/Tervain/commit/69cea76045cd3cfb17a21931f38e9661d5ab7ab2) |  |  | Register owned Engine shutdown callbacks under original CRT lock |
+| `0.0.568` | 2026-10-10 | [ce1c84a5](https://github.com/0xAell/Tervain/commit/ce1c84a5114389aa87b3581c3b3f63dbebbaef1b) |  |  | Translate original Engine exit-table initializer with owned CRT allocation |
+| `0.0.567` | 2026-10-10 | [98be57b2](https://github.com/0xAell/Tervain/commit/98be57b2c52f5eeff37107d4e81a481b460ba4ca) |  |  | Recover Engine onexit table initialization and registration source |
+| `0.0.566` | 2026-10-10 | [941dc279](https://github.com/0xAell/Tervain/commit/941dc27998dd8367b53330b04f9aab8f35b3ea86) |  |  | Connect AI helper ModuleAdmin getter through Engine shutdown boundary |
+| `0.0.565` | 2026-10-10 | [78c1335e](https://github.com/0xAell/Tervain/commit/78c1335ea191206f64b4885f92f0157344e2c888) |  |  | Record main integration and combined rebuild validation scope |
+| `0.0.564` | 2026-10-10 | [31c7fb2e](https://github.com/0xAell/Tervain/commit/31c7fb2eeff566f68fcf2ff18b959ebf6b1bcf0c) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-ai-helper-admin-runtime |
+| `0.0.563` | 2026-10-10 | [7b9c2d8a](https://github.com/0xAell/Tervain/commit/7b9c2d8a9c427fed14e0111e158916009bcfb662) |  |  | Capture original ModuleAdmin initialization and Engine exit registration |
+| `0.0.562` | 2026-10-10 | [652622ce](https://github.com/0xAell/Tervain/commit/652622ce9d412db72cdbbbaa543a266d4fe23850) |  |  | Execute original Engine component constructor chain for AI helper |
+| `0.0.561` | 2026-10-10 | [69bca624](https://github.com/0xAell/Tervain/commit/69bca624ab2e34014a79d07fd34a557ee2337cca) |  |  | Allocate original AI helper non-root component on startup stack |
+| `0.0.560` | 2026-10-10 | [53359a5f](https://github.com/0xAell/Tervain/commit/53359a5f9ddafadd1ebb0ef4a871589c63e8c063) |  |  | Construct AI helper clone base and return its canonical type |
+| `0.0.559` | 2026-10-10 | [1dc420b1](https://github.com/0xAell/Tervain/commit/1dc420b1c605567b6bd33f4aa4135a37b6db6fba) |  |  | Return AI helper clone allocation through retained MemoryAdmin |
+| `0.0.558` | 2026-10-10 | [331e702f](https://github.com/0xAell/Tervain/commit/331e702f40365b317c6e2b5fcc5c42378e88fce7) |  |  | Execute AI helper factory root query and original clone dispatch |
+| `0.0.557` | 2026-10-10 | [f4cf7be3](https://github.com/0xAell/Tervain/commit/f4cf7be315f4948c8a870fc4347b79b507549a86) |  |  | Document Gothic 3 rebuilding process and checkpoint evidence |
+| `0.0.556` | 2026-10-10 | [d39187ab](https://github.com/0xAell/Tervain/commit/d39187ab3cbf44328d04b4de6cc5d75f693605bc) |  |  | Return canonical factory through original query virtual accessor |
+| `0.0.555` | 2026-10-10 | [a1d5dee7](https://github.com/0xAell/Tervain/commit/a1d5dee793e9ce57f3bdd8f19cb3c5c59bf8e277) |  |  | Resolve original accessor query through retained registered type node |
+| `0.0.554` | 2026-10-10 | [5d5a6ff4](https://github.com/0xAell/Tervain/commit/5d5a6ff4a95603780b756555de47e8e1c79982fe) |  |  | Execute original accessor query CString checks before type lookup |
+| `0.0.553` | 2026-10-10 | [2111caed](https://github.com/0xAell/Tervain/commit/2111caed5182e3e3891da3aff2bd4a0adb05618a) |  |  | Continue accessor creator constructor through retained singleton getter |
+| `0.0.552` | 2026-10-10 | [e8efed36](https://github.com/0xAell/Tervain/commit/e8efed36e0cad628eff7177056aba61d5283ff7c) |  |  | Enter AI helper accessor initializer with canonical class-name owner |
+| `0.0.551` | 2026-10-10 | [076599ce](https://github.com/0xAell/Tervain/commit/076599ce6bbb3b6125426f73dc528b29bb5f59b5) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-ai-helper-admin-runtime |
+| `0.0.550` | 2026-10-10 | [7fb7646d](https://github.com/0xAell/Tervain/commit/7fb7646d786a0f5dadf882eee2e54cd5bcc94991) |  |  | Return from complete original AI helper PropertyID initializer |
+| `0.0.549` | 2026-10-10 | [1733d6b5](https://github.com/0xAell/Tervain/commit/1733d6b55bfaee17e7dac371de73ddac23060622) |  |  | Construct retained AI helper PropertyID from original GUID |
+| `0.0.548` | 2026-10-10 | [f1b32984](https://github.com/0xAell/Tervain/commit/f1b3298421e6ea4dd03e1c4c729d6d5b0e360384) |  |  | Construct original AI helper GUID through selected browser platform |
+| `0.0.547` | 2026-10-09 | [d1d1deec](https://github.com/0xAell/Tervain/commit/d1d1deeccbe8815827f001cb01b33cbb3e9851b9) |  |  | Execute AI helper PropertyID CString constructor on original stack |
+| `0.0.546` | 2026-10-09 | [9523b0ee](https://github.com/0xAell/Tervain/commit/9523b0eed6c705824c0b52edf1149bc31e1bb77a) |  |  | Record PropertyID startup boundary and administrator validation |
+| `0.0.545` | 2026-10-09 | [12f13b76](https://github.com/0xAell/Tervain/commit/12f13b7649e88339d0ae2fe6d9ce7e024e8fe95a) |  |  | Enter original AI helper PropertyID initializer on retained startup stack |
+| `0.0.544` | 2026-10-09 | [cf4c9418](https://github.com/0xAell/Tervain/commit/cf4c9418be9dd9346968ca9b6efda9e0526d2288) |  |  | Document rebuild process and capture next AI PropertyID initializer |
+| `0.0.543` | 2026-10-09 | [9579b79f](https://github.com/0xAell/Tervain/commit/9579b79f0a236b35a5bb65c63d527fefacd7fa77) |  |  | Complete original AI helper administrator root wrapper and initializer return |
+| `0.0.542` | 2026-10-09 | [e82e5720](https://github.com/0xAell/Tervain/commit/e82e5720ce6af74ea824f6edecc75620d8f7f50f) |  |  | Enter original AI helper administrator wrapper initialization |
+| `0.0.541` | 2026-10-09 | [91e809fd](https://github.com/0xAell/Tervain/commit/91e809fdfe86873c61ed93417228a4d9811a7c16) |  |  | Register AI helper administrator reflected type and return original getter |
+| `0.0.540` | 2026-10-09 | [e7a27ed2](https://github.com/0xAell/Tervain/commit/e7a27ed2cd107b794cf5097e7ec93fab5c0178f5) |  |  | Recover AI helper administrator startup and execute original wrapper constructor |
+| `0.0.539` | 2026-10-09 | [6d281f38](https://github.com/0xAell/Tervain/commit/6d281f38debf7e4f74dd6503535cf9ba04e9e48a) |  |  | Record deployed FreePoint and complete Label production browser evidence |
+| `0.0.538` | 2026-10-09 | [9b15b38d](https://github.com/0xAell/Tervain/commit/9b15b38d98466d6e4ac371f54d01f905b289fb5b) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-label-runtime |
+| `0.0.537` | 2026-10-09 | [ac7f7157](https://github.com/0xAell/Tervain/commit/ac7f7157cd5646a90d299966bd2060c576eed9f9) |  |  | Complete original Label wrapper and C++ initializer return |
+| `0.0.536` | 2026-10-09 | [8f72d1f6](https://github.com/0xAell/Tervain/commit/8f72d1f6bdb9a126cfad3c54d9c8de92c109670a) |  |  | Enter original Label wrapper initialization and retain flag update |
+| `0.0.535` | 2026-10-09 | [b4bbb25f](https://github.com/0xAell/Tervain/commit/b4bbb25f0f5cbeece4dd688380fbe0b990771149) |  |  | Register original AI Label type, capture cleanup and return retained getter |
+| `0.0.534` | 2026-10-09 | [4a550a90](https://github.com/0xAell/Tervain/commit/4a550a908a5a2e4f1c8df9bc65be01b15b9a50c3) |  |  | Share original Label class-name owner and construct retained named factory |
+| `0.0.533` | 2026-10-09 | [8a5fb296](https://github.com/0xAell/Tervain/commit/8a5fb29602d0388a015a3ab15e8afeccbf06de26) |  |  | Construct original AI Label reflected-type base and retain interrupted getter |
+| `0.0.532` | 2026-10-09 | [563ef8a8](https://github.com/0xAell/Tervain/commit/563ef8a80c9890847900d9588b8ee341aafc9f45) |  |  | Execute original AI Label wrapper constructor on retained startup stack |
+| `0.0.531` | 2026-10-09 | [1ba9e4bb](https://github.com/0xAell/Tervain/commit/1ba9e4bb3e481f764ad8ed5cdf1c3181a1927c24) |  |  | Record complete FreePoint suite and integrated build results |
+| `0.0.530` | 2026-10-09 | [3af54520](https://github.com/0xAell/Tervain/commit/3af54520b40f718bd18f2ae52d963478ef76c927) |  |  | Record production browser evidence and remaining NPC activation boundary |
+| `0.0.529` | 2026-10-09 | [5a0523fe](https://github.com/0xAell/Tervain/commit/5a0523fe0761eb20b38689f1d41066a9c451a900) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-freepoint-runtime |
+| `0.0.528` | 2026-10-09 | [392e17ed](https://github.com/0xAell/Tervain/commit/392e17edd622f3dadb87082ae95fc1d80ff48e7e) |  |  | Recover original AI Label startup instructions and image evidence |
+| `0.0.527` | 2026-10-09 | [d44b4d27](https://github.com/0xAell/Tervain/commit/d44b4d27fd3af6c4845d4d5f12f9c6afc3c2d5ce) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-freepoint-runtime |
+| `0.0.526` | 2026-10-09 | [d4610659](https://github.com/0xAell/Tervain/commit/d46106593835bc4333090d6e232c5a107a1775b8) |  |  | Complete original FreePoint initializer and share class-name owner |
+| `0.0.525` | 2026-10-09 | [ebf1136d](https://github.com/0xAell/Tervain/commit/ebf1136dbf6c21b02499d5d96582b1761009e24b) |  |  | Enter original FreePoint wrapper initialization through parent-type frontier |
+| `0.0.524` | 2026-10-09 | [61bcfbf1](https://github.com/0xAell/Tervain/commit/61bcfbf110d04680e91a876e103282c1eaab047b) |  |  | Register original FreePoint type and return into its startup wrapper |
+| `0.0.523` | 2026-10-09 | [177efe60](https://github.com/0xAell/Tervain/commit/177efe60e7848d99d1fdb92d395eb8a7407942b0) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-freepoint-runtime |
+| `0.0.522` | 2026-10-09 | [fe692c08](https://github.com/0xAell/Tervain/commit/fe692c083cd4578864fa5f795dca10ef409a2861) |  |  | Resolve original FreePoint class name and construct its named factory |
+| `0.0.521` | 2026-10-09 | [4daa9074](https://github.com/0xAell/Tervain/commit/4daa9074d4423224c68fe11396d141522ac2dc52) |  |  | Construct original FreePoint property-type base and retain getter interruption |
+| `0.0.520` | 2026-10-09 | [d1b10574](https://github.com/0xAell/Tervain/commit/d1b105745f26b063812a423c1f3691bf23f21e4e) |  |  | Execute original FreePoint wrapper constructor on retained startup stack |
+| `0.0.519` | 2026-10-09 | [f245028c](https://github.com/0xAell/Tervain/commit/f245028c952cad962134839833c02e07c9794c66) |  |  | Document rebuild workflow and recover FreePoint startup dependencies |
+| `0.0.518` | 2026-10-09 | [6a73d59d](https://github.com/0xAell/Tervain/commit/6a73d59d8483b178ee2eab554d71ab2144c9ac64) |  |  | Complete Running enum lookup, retained array insertion and initializer return |
+| `0.0.517` | 2026-10-09 | [52e0f094](https://github.com/0xAell/Tervain/commit/52e0f09498724cd652aaa13732ded0d44bf68752) |  |  | Resolve Running enum name using retained registry chain and CString ownership |
+| `0.0.516` | 2026-10-09 | [c83ab575](https://github.com/0xAell/Tervain/commit/c83ab57500c396bb19f85c5265a347a4b99f59d4) |  |  | Enter Running enum initializer while preserving original shared registry state |
+| `0.0.515` | 2026-10-09 | [a884a985](https://github.com/0xAell/Tervain/commit/a884a985746d4b7289aee5b5d463a8421db63495) |  |  | Recover Running enum initializer and original retained-registry constructor |
+| `0.0.514` | 2026-10-09 | [352ab998](https://github.com/0xAell/Tervain/commit/352ab998b704df312dd277c5bc4f099829b264d7) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-arena-wrapper-runtime |
+| `0.0.513` | 2026-10-09 | [71d78a15](https://github.com/0xAell/Tervain/commit/71d78a15c9e69dd8121c3e51bae7945f23694be1) |  |  | Complete first Arena enum naming, descriptor insertion and initializer return |
+| `0.0.512` | 2026-10-09 | [801ef9d7](https://github.com/0xAell/Tervain/commit/801ef9d78a490a696ef651c3d88b40d0d2b9b09f) |  |  | Return enum virtual value assignment, construct value registry and fix image receipt metadata |
+| `0.0.511` | 2026-10-09 | [adccda85](https://github.com/0xAell/Tervain/commit/adccda85aa2ca5a0957edc57e4c01042f48781c1) |  |  | Resolve actual cold enum name registry entry and preserve bucket ownership |
+| `0.0.510` | 2026-10-09 | [158af101](https://github.com/0xAell/Tervain/commit/158af1018a75d425a56e5552bf6d5aa72811e626) |  |  | Admit original enum registry cleanup and register actual exit callback |
+| `0.0.509` | 2026-10-09 | [2446e56c](https://github.com/0xAell/Tervain/commit/2446e56c567178d247f98068e0dd8bead067237a) |  |  | Construct original enum name registry with actual bucket allocation |
+| `0.0.508` | 2026-10-09 | [b38e50d5](https://github.com/0xAell/Tervain/commit/b38e50d59f9b300bd0d2f54e2cc81dbd340b155c) |  |  | Return original enum base constructor and retain actual scalar value |
+| `0.0.507` | 2026-10-09 | [2456fa06](https://github.com/0xAell/Tervain/commit/2456fa068ec0beb4066e36dfb1afba8b783e3945) |  |  | Enter original Arena enum initializer and retain actual value allocation |
+| `0.0.506` | 2026-10-09 | [2cb97ba4](https://github.com/0xAell/Tervain/commit/2cb97ba47b0a5c4a3f047b83ed92403a7c91e8cd) |  |  | Bind original enum storage to canonical Game image and retain name terminator |
+| `0.0.505` | 2026-10-09 | [66cebab9](https://github.com/0xAell/Tervain/commit/66cebab92084c22364830938023c518a36d98169) |  |  | Recover shared enum registries, bucket lookup and array reserve prerequisites |
+| `0.0.504` | 2026-10-09 | [ebe0af70](https://github.com/0xAell/Tervain/commit/ebe0af7030348528c4eb62d843cd1b8899e178a2) |  |  | Recover next Arena enum initializer, value construction and insertion source |
+| `0.0.503` | 2026-10-09 | [c2b9593a](https://github.com/0xAell/Tervain/commit/c2b9593adf37e96c430cc375fafb69832ec59867) |  |  | Register original Status cleanup and return first Arena property initializer |
+| `0.0.502` | 2026-10-09 | [4e50933d](https://github.com/0xAell/Tervain/commit/4e50933d74da7317c55ba998269cc8aac9dc5e93) |  |  | Return Status property registration and destroy original temporary CString |
+| `0.0.501` | 2026-10-09 | [c1c69399](https://github.com/0xAell/Tervain/commit/c1c6939900fa9d381ac076c664fc04a675362200) |  |  | Return original filtered registration diagnostic through MessageAdmin threshold |
+
+</details>
+
+<details><summary>0.0.401 – 0.0.500</summary>
+
+| Version | Date | Commit | Published tag | Package label | Change |
+|---|---|---|---|---|---|
+| `0.0.500` | 2026-10-09 | [b2735e9e](https://github.com/0xAell/Tervain/commit/b2735e9e519e413f2d0952fdefa0182d431dcedc) |  |  | Connect registration diagnostic to actual runtime MessageAdmin getter |
+| `0.0.499` | 2026-10-09 | [1ef226e9](https://github.com/0xAell/Tervain/commit/1ef226e945c5b136422e09bd2952a3f5c79f61f6) |  |  | Capture original registration MessageAdmin dispatch and threshold branch |
+| `0.0.498` | 2026-10-09 | [12ce2f59](https://github.com/0xAell/Tervain/commit/12ce2f5993061931bab685ed411b50d760c286b1) |  |  | Record formatter return build and reproducible native evidence |
+| `0.0.497` | 2026-10-09 | [6ad4830b](https://github.com/0xAell/Tervain/commit/6ad4830b15d6d8cacc50416bc9bd10967d6566a0) |  |  | Document current Gothic 3 rebuild process and formatter frontier |
+| `0.0.496` | 2026-10-09 | [3d59cf3d](https://github.com/0xAell/Tervain/commit/3d59cf3dda6579b9d07a4a27b5c5450c83008d1e) |  |  | Return registration formatter and retain original MessageAdmin call arguments |
+| `0.0.495` | 2026-10-09 | [51ec583c](https://github.com/0xAell/Tervain/commit/51ec583c5eec5d76a2154089153dbd378217cfc3) |  |  | Execute original registration narrow output loop through FILE cursor |
+| `0.0.494` | 2026-10-09 | [e170c04c](https://github.com/0xAell/Tervain/commit/e170c04c18c300d136f7c8384fdd58a071796bc4) |  |  | Capture complete registration formatter and output helper evidence |
+| `0.0.493` | 2026-10-09 | [7aa94599](https://github.com/0xAell/Tervain/commit/7aa94599bd8e0a3f5e4672f1c47acd569bf1dcf9) |  |  | Record production browser proof of SharedBase locale integration |
+| `0.0.492` | 2026-10-09 | [678e200f](https://github.com/0xAell/Tervain/commit/678e200f17ba3db270b21086844e877f0d3b6ad0) |  |  | Record canonical GUID validation and production integration build |
+| `0.0.491` | 2026-10-09 | [968db386](https://github.com/0xAell/Tervain/commit/968db3868905eae5a3087d87aac55f82e982758b) |  |  | Initialize browser SharedBase CRT and adopt its canonical GUID payload |
+| `0.0.490` | 2026-10-09 | [1b71db11](https://github.com/0xAell/Tervain/commit/1b71db113ab2a6958a098f5a7e36b6c9c00f0da5) |  |  | Connect registration locale to initialized canonical SharedBase PTD |
+| `0.0.489` | 2026-10-09 | [70300e5b](https://github.com/0xAell/Tervain/commit/70300e5bfe4cb00edc3e85edcc0c622f69dfb06c) |  |  | Admit restored SharedBase helper stack for Game IO startup |
+| `0.0.488` | 2026-10-09 | [7b9834a9](https://github.com/0xAell/Tervain/commit/7b9834a988e1ed0ffccfc6186ac52ff874c96c41) |  |  | Recover registration locale entry and verify SharedBase browser prerequisites |
+| `0.0.487` | 2026-10-09 | [dd1c79d2](https://github.com/0xAell/Tervain/commit/dd1c79d29c0177764a88f1760f1b78b6b14b127d) |  |  | docs: record Arena PR merge and formatter entry build |
+| `0.0.486` | 2026-10-09 | [892186f7](https://github.com/0xAell/Tervain/commit/892186f75aacb50407ce8e6602aa67ee3e33871d) |  |  | feat: retain original registration output entry frame |
+| `0.0.485` | 2026-10-09 | [89264933](https://github.com/0xAell/Tervain/commit/892649337287eda8b4276dc876509a40844a69ad) |  |  | docs: record full Arena validation and main integration |
+| `0.0.484` | 2026-10-09 | [37455aa9](https://github.com/0xAell/Tervain/commit/37455aa933e73cc0e19eddf0d6b3b88be8004d07) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-arena-wrapper-runtime |
+| `0.0.483` | 2026-10-09 | [41a05adc](https://github.com/0xAell/Tervain/commit/41a05adcf34982d5d7eb3a4c2366519014553b30) |  |  | docs: record production Arena startup and TLS browser evidence |
+| `0.0.482` | 2026-10-09 | [1f31a021](https://github.com/0xAell/Tervain/commit/1f31a02197b9e205d2dbc6af52742f30fd24545c) |  |  | feat: load SharedBase static TLS before browser Game startup |
+| `0.0.481` | 2026-10-09 | [a512afe3](https://github.com/0xAell/Tervain/commit/a512afe39263b2a4dce6b336daf13f875b596599) |  |  | feat: connect Arena Status property owner to original startup slot |
+| `0.0.480` | 2026-10-09 | [45b1e5d5](https://github.com/0xAell/Tervain/commit/45b1e5d53217581c49761ad921c7b94dedc93792) |  |  | feat: register Arena root cleanup and return original initializer |
+| `0.0.479` | 2026-10-09 | [6d7c14a7](https://github.com/0xAell/Tervain/commit/6d7c14a788a53f337b73b8a94b841a84f55dff96) |  |  | feat: execute Arena array zero-fill and root registration return |
+| `0.0.478` | 2026-10-09 | [ffbf961e](https://github.com/0xAell/Tervain/commit/ffbf961e95aa1d6af463e464bd51e443efeb074c) |  |  | feat: allocate Arena root array through SharedBase MemoryAdmin |
+| `0.0.477` | 2026-10-09 | [e67f69e8](https://github.com/0xAell/Tervain/commit/e67f69e80c586445cd7d043fa3ec388ba407c0aa) |  |  | feat: retain canonical MemoryAdmin in Arena root reservation |
+| `0.0.476` | 2026-10-09 | [794035c3](https://github.com/0xAell/Tervain/commit/794035c31852f29ffaa168b0cdf18dff02637cec) |  |  | feat: execute Arena root registration and reserve prefix |
+| `0.0.475` | 2026-10-09 | [fd10d7d4](https://github.com/0xAell/Tervain/commit/fd10d7d47284f143f2120baf002c96de2c6cd629) |  |  | docs: update Gothic 3 rebuild process and current boundary |
+| `0.0.474` | 2026-10-09 | [b90c7fd3](https://github.com/0xAell/Tervain/commit/b90c7fd37a4c249e73702b172734cb8668453813) |  |  | Execute original Arena factory virtual call through current vtable |
+| `0.0.473` | 2026-10-09 | [137b6da2](https://github.com/0xAell/Tervain/commit/137b6da20a6643cd183f3dd4f905f3f16168e3e9) |  |  | Execute Arena replacement registration toggles on canonical singleton |
+| `0.0.472` | 2026-10-09 | [9d858a15](https://github.com/0xAell/Tervain/commit/9d858a15e847521313bf4ba99576632cc6932363) |  |  | Execute Arena replacement prefix and original IsRoot import |
+| `0.0.471` | 2026-10-09 | [7f25ac71](https://github.com/0xAell/Tervain/commit/7f25ac71c6a7f537825f6013c0d3175e8ad28ea0) |  |  | Execute original Arena wrapper root-flag initialization |
+| `0.0.470` | 2026-10-09 | [58e32391](https://github.com/0xAell/Tervain/commit/58e323914e5ac2541cffa97b000b4b9e834b355d) |  |  | Connect original Arena type singleton to startup stack |
+| `0.0.469` | 2026-10-09 | [7ba92bc9](https://github.com/0xAell/Tervain/commit/7ba92bc9b402414f44a66b43fe4a2a5e9385ddf1) |  |  | Record Arena browser evidence and scoped startup merge |
+| `0.0.468` | 2026-10-09 | [4fc5d330](https://github.com/0xAell/Tervain/commit/4fc5d33036cedafca25e4985714ebb529c578ae2) |  |  | Execute Arena wrapper constructor on original startup stack |
+| `0.0.467` | 2026-10-09 | [d9132424](https://github.com/0xAell/Tervain/commit/d91324248c22fed15d6b4b1edea9a8ee4fa25a2e) |  |  | Capture original Arena root initializer and wrapper dependencies |
+| `0.0.466` | 2026-10-09 | [06e404d3](https://github.com/0xAell/Tervain/commit/06e404d392ce3b229cb8fb25b1b10dbaddf6ed80) |  |  | docs: record scoped startup full-suite and browser evidence |
+| `0.0.465` | 2026-10-09 | [e463ca58](https://github.com/0xAell/Tervain/commit/e463ca58cf1698bddff80cc005274e5fc99beab7) |  |  | docs: explain Gothic 3 reconstruction stages and source inputs |
+| `0.0.464` | 2026-10-09 | [48dfdccd](https://github.com/0xAell/Tervain/commit/48dfdccd8dfdec08fd5340254b519b8fc4ffaa1d) |  |  | Document scoped-name rebuild process and checkpoint evidence |
+| `0.0.463` | 2026-10-09 | [81a34e6e](https://github.com/0xAell/Tervain/commit/81a34e6eae5048508b8333b9bafde5b15f677be6) |  |  | Integrate published pointer checkpoint while retaining scoped-name continuation |
+| `0.0.462` | 2026-10-09 | [a2691946](https://github.com/0xAell/Tervain/commit/a2691946c830bd11772ba383fc6cb66954bd9c75) |  |  | Execute original scoped struct names and return the first 154 class initializers |
+| `0.0.461` | 2026-10-09 | [70da7405](https://github.com/0xAell/Tervain/commit/70da74057b611ea2e9f1a760acb370ff535e5091) |  |  | Recover original heap64 pool and return 146 class-name initializers |
+| `0.0.460` | 2026-10-09 | [549b3f2e](https://github.com/0xAell/Tervain/commit/549b3f2ebf8dee718c321f94f636f369fe0d5033) |  |  | Reuse original primitive parser inside Game template arguments |
+| `0.0.459` | 2026-10-09 | [2dbd7f57](https://github.com/0xAell/Tervain/commit/2dbd7f57670a77af62a56178ea49be47c8c0fcb1) |  |  | Integrate current main and record validated pointer startup checkpoint |
+| `0.0.458` | 2026-10-09 | [f511a790](https://github.com/0xAell/Tervain/commit/f511a790a358fb5bb467028000ecfa182c70fbab) |  |  | Admit original class-name heap56 pool and return 64 startup initializers |
+| `0.0.457` | 2026-10-09 | [61d6a7c2](https://github.com/0xAell/Tervain/commit/61d6a7c20403061f41ef260149b81d024bc54518) |  |  | Translate selected Game pointer template grammar to original allocation boundary |
+| `0.0.456` | 2026-10-09 | [c795353e](https://github.com/0xAell/Tervain/commit/c795353eaed2de43227123000849b16900827d08) |  |  | Explain practical Gothic reconstruction sequence |
+| `0.0.455` | 2026-10-09 | [eea15e9b](https://github.com/0xAell/Tervain/commit/eea15e9b38ef8453fec315551096473a7abba666) |  |  | Record integrated full-suite and hosted baseline evidence |
+| `0.0.454` | 2026-10-09 | [af55ce5f](https://github.com/0xAell/Tervain/commit/af55ce5f5058bcd8b5cffb215033087fc6400ae3) |  |  | Integrate reviewed main while preserving validated Gothic startup continuation |
+| `0.0.453` | 2026-10-09 | [3c84d749](https://github.com/0xAell/Tervain/commit/3c84d749becf9924bc97ea170ef100fc2e9a20bb) |  |  | Execute Game class-name family startup with owned exit-table relocation |
+| `0.0.452` | 2026-10-09 | [ad1a74a7](https://github.com/0xAell/Tervain/commit/ad1a74a74d8211e43c3f8eda5aa7a873af52f211) |  |  | Record full ObjectRef validation and rendered browser evidence |
+| `0.0.451` | 2026-10-09 | [5d6f6770](https://github.com/0xAell/Tervain/commit/5d6f6770b75f8769c01c8761b035bb55b8ed7f9d) |  |  | Move application import outside timed forest collision test |
+| `0.0.450` | 2026-10-09 | [7ffb7048](https://github.com/0xAell/Tervain/commit/7ffb7048f8ad85dc9f8ad5d31680e2e8c41ea623) |  |  | Reconcile verified PR 193 squash merge without changing continuation |
+| `0.0.449` | 2026-10-09 | [c629e514](https://github.com/0xAell/Tervain/commit/c629e514e61a48968e49d2e129ee16bb1a998601) |  |  | Execute original ObjectRef initializer on retained Game startup stack |
+| `0.0.448` | 2026-10-09 | [2d6b28ac](https://github.com/0xAell/Tervain/commit/2d6b28ac184d54918a54bf3484f305db5868b9c9) |  |  | Recover 363 original Game class-name initializer source patterns |
+| `0.0.447` | 2026-10-09 | [47e02907](https://github.com/0xAell/Tervain/commit/47e0290769b1313dc92dc4bf083828c9f5f05445) |  |  | Avoid redundant engine boot in foreign heap identity test |
+| `0.0.446` | 2026-10-09 | [8b709f69](https://github.com/0xAell/Tervain/commit/8b709f69427fab0170d8c2079a87adda0b99be01) |  |  | Record full integrated validation and rendered LayerBase startup evidence |
+| `0.0.445` | 2026-10-09 | [5b63c2ca](https://github.com/0xAell/Tervain/commit/5b63c2cada5335ecfb3288d166dbf41f78e69062) |  |  | Integrate reviewed current main with unchanged Gothic startup runtime |
+| `0.0.444` | 2026-10-09 | [9883dd3f](https://github.com/0xAell/Tervain/commit/9883dd3f054f8b50b79b2bd589555118a463768e) |  |  | Execute first C++ initializer on retained Game startup stack |
+| `0.0.443` | 2026-10-09 | [ce134b27](https://github.com/0xAell/Tervain/commit/ce134b2769736f88c490d26daeb8c21ed6e6625d) |  |  | Implement source-admitted LayerBase class-name component with owned RTTI and cleanup |
+| `0.0.442` | 2026-10-09 | [da5c8e31](https://github.com/0xAell/Tervain/commit/da5c8e31d1eebea0136bcc098dd474f782302392) |  |  | Capture first C++ initializer with original class-name source evidence |
+| `0.0.441` | 2026-10-09 | [9c24caa3](https://github.com/0xAell/Tervain/commit/9c24caa38eef10c62c2fa08ee2f6a0fbb547cbd4) |  |  | Record full C++ table validation and successful FILE deployment |
+| `0.0.440` | 2026-10-09 | [503de5e2](https://github.com/0xAell/Tervain/commit/503de5e2b5492e1b709a21dbb1af705db239a150) |  |  | Reconcile validated C++ continuation with merged FILE checkpoint |
+| `0.0.439` | 2026-10-09 | [9c81931b](https://github.com/0xAell/Tervain/commit/9c81931b1ee8df54d6387607c4101a02b368eaa8) |  |  | Prepare original LayerBase class-name getter and physical image receipts |
+| `0.0.438` | 2026-10-09 | [6acc87e1](https://github.com/0xAell/Tervain/commit/6acc87e1651a39986c11186edef9efeba66f5b21) |  |  | Clarify pending full-suite verification wording |
+| `0.0.437` | 2026-10-09 | [d0f87bf3](https://github.com/0xAell/Tervain/commit/d0f87bf3774b69a8bf9ac4d65fb000fcfc8e2102) |  |  | Record production browser C++ initializer frontier |
+| `0.0.436` | 2026-10-09 | [1c73b4c5](https://github.com/0xAell/Tervain/commit/1c73b4c537d3af4fe4d71e78b7f5c0b92aab8354) |  |  | Record C++ table build and merged FILE checkpoint |
+| `0.0.435` | 2026-10-09 | [5481b8fa](https://github.com/0xAell/Tervain/commit/5481b8fa78e1c6b4021e00bf80a098cc73aa7d4f) |  |  | Admit original C++ initializer table and resolve first actual callback |
+| `0.0.434` | 2026-10-09 | [8fb7428c](https://github.com/0xAell/Tervain/commit/8fb7428cb35fedabfa733220561d546c10375bda) |  |  | Register original static shutdown callback on retained startup CALL frame |
+| `0.0.433` | 2026-10-09 | [79b84518](https://github.com/0xAell/Tervain/commit/79b845185ac74ca09c5e771a427cbf46ff386a18) |  |  | Admit source-pinned static shutdown callback to canonical exit-table owner |
+| `0.0.432` | 2026-10-09 | [56e2bf2c](https://github.com/0xAell/Tervain/commit/56e2bf2cf1204336f57b884609fbe319f16eba53) |  |  | Recover original static shutdown walker and fini table evidence |
+| `0.0.431` | 2026-10-09 | [fd90a119](https://github.com/0xAell/Tervain/commit/fd90a1194818a6eddba6e45c7c2ee6582e3d5d8c) |  |  | Record combined FILE continuation validation |
+| `0.0.430` | 2026-10-09 | [78bdab91](https://github.com/0xAell/Tervain/commit/78bdab918ca0ef253961c471ebee4a1440fb1e05) |  |  | Record full FILE validation and main reconciliation evidence |
+| `0.0.429` | 2026-10-09 | [bc1dc060](https://github.com/0xAell/Tervain/commit/bc1dc06076cfb95764027719e65284c33ac84469) |  |  | Integrate main and externally merged riding fixes into FILE continuation |
+| `0.0.428` | 2026-10-09 | [3cf2f5ed](https://github.com/0xAell/Tervain/commit/3cf2f5edf0e01efb1318c59ddb73671636338d86) |  |  | Record production browser FILE continuation evidence |
+| `0.0.427` | 2026-10-09 | [0ca4e884](https://github.com/0xAell/Tervain/commit/0ca4e884abcb12b10ffa9a9ee3a2ed0dba93f0cb) |  |  | Describe local FILE execution scope and pending validation |
+| `0.0.426` | 2026-10-09 | [9af764f0](https://github.com/0xAell/Tervain/commit/9af764f04a716b8be005305ae3194ee48b0dc5a0) |  |  | Execute original Game FILE initializer on retained heap and descriptor graph |
+| `0.0.425` | 2026-10-09 | [c262d50e](https://github.com/0xAell/Tervain/commit/c262d50e5987cedfa44a654122aabba1296bb4ff) |  |  | Record merged SSE checkpoint and next FILE source evidence |
+| `0.0.424` | 2026-10-09 | [0d1fb9cb](https://github.com/0xAell/Tervain/commit/0d1fb9cb6aa6b60701b77320cb5897f22a3e95a7) |  |  | Capture original Game FILE initializer and document rebuilding process |
+| `0.0.423` | 2026-10-09 | [71ced1b1](https://github.com/0xAell/Tervain/commit/71ced1b14d096875b95119777d0c69eb650f0975) |  |  | docs: record full integrated SSE checkpoint validation |
+| `0.0.422` | 2026-10-09 | [7da291ca](https://github.com/0xAell/Tervain/commit/7da291ca3699215b5eaddcda83eb096bb4133fbc) |  |  | docs: confirm deployment of merged walker and current main |
+| `0.0.421` | 2026-10-09 | [1bddd072](https://github.com/0xAell/Tervain/commit/1bddd072b8d726d1a739cb1621eacd8568855c74) |  |  | docs: record integrated browser build and model compression review |
+| `0.0.420` | 2026-10-09 | [14c2dba3](https://github.com/0xAell/Tervain/commit/14c2dba3e92a39f21a4073071cc3243466a1852c) |  |  | docs: record SSE full suite and integration with current main |
+| `0.0.419` | 2026-10-09 | [cf6300de](https://github.com/0xAell/Tervain/commit/cf6300de2a7f79b829d3bf8848dfbbd60f187b1b) |  |  | Integrate merged walker checkpoint and Claude A71 without changing Gothic runtime |
+| `0.0.418` | 2026-10-09 | [c2044310](https://github.com/0xAell/Tervain/commit/c2044310aac06e5f179e2ba292a1398290189c09) |  |  | docs: describe SSE2 reconstruction evidence and remaining startup dependencies |
+| `0.0.417` | 2026-10-09 | [f84aff4a](https://github.com/0xAell/Tervain/commit/f84aff4ad551967f0418750bdb8ac30c12fa3cc1) |  |  | Execute original Game SSE2 query and retain C initializer ordering |
+| `0.0.416` | 2026-10-09 | [f72fe2b1](https://github.com/0xAell/Tervain/commit/f72fe2b1ea7da10675a0e37303fddd6f0172021e) |  |  | Reconcile merged pointer checkpoint with unchanged C walker runtime |
+| `0.0.415` | 2026-10-09 | [536a6668](https://github.com/0xAell/Tervain/commit/536a6668682f3526736607cd2926fc363a009295) |  |  | docs: record full C walker validation and production browser evidence |
+| `0.0.414` | 2026-10-09 | [bdf529b5](https://github.com/0xAell/Tervain/commit/bdf529b5e803e49699fb06d6b085b9170fda5192) |  |  | docs: record C initializer walker scope and pointer checkpoint merge |
+| `0.0.413` | 2026-10-09 | [afc083df](https://github.com/0xAell/Tervain/commit/afc083df88ca9fa6a0d267d3cd938845af86294a) |  |  | Execute original Game C initializer walker and initialize owned exit table |
+| `0.0.412` | 2026-10-09 | [abcf395c](https://github.com/0xAell/Tervain/commit/abcf395ca827039f5a862aa28aee4fdebc8fdee9) |  |  | docs: clarify Gothic rebuilding process and current startup frontier |
+| `0.0.411` | 2026-10-09 | [5dfec5d7](https://github.com/0xAell/Tervain/commit/5dfec5d79e2f9e171cd8a621995e782d3613ed05) |  |  | docs: record full pointer checkpoint validation and math deployment |
+| `0.0.410` | 2026-10-09 | [937870fa](https://github.com/0xAell/Tervain/commit/937870fa9557518efcf6ac3e3752d89187613ec9) |  |  | Reconcile merged math checkpoint with unchanged pointer runtime |
+| `0.0.409` | 2026-10-09 | [b186ca1d](https://github.com/0xAell/Tervain/commit/b186ca1de935b95f57a3aced6536f96775c97ad2) |  |  | docs: record pointer initializer production browser and build evidence |
+| `0.0.408` | 2026-10-09 | [e7d9ccc8](https://github.com/0xAell/Tervain/commit/e7d9ccc82522f17b9d425be5a82fc374a6478959) |  |  | docs: record math merge and local pointer initialization continuation |
+| `0.0.407` | 2026-10-09 | [0dd36cdf](https://github.com/0xAell/Tervain/commit/0dd36cdf8b7ebfd13884c27ae514cf3ed944da9d) |  |  | Execute Game conversion pointer loop through owned CRT codec |
+| `0.0.406` | 2026-10-09 | [53ed1904](https://github.com/0xAell/Tervain/commit/53ed190461a03af71d143255f1ad622cc89a69c0) |  |  | docs: record complete integrated math checkpoint validation |
+| `0.0.405` | 2026-10-09 | [db71a0b3](https://github.com/0xAell/Tervain/commit/db71a0b3d86759a9354690027211f6ef05f28f7a) |  |  | docs: record math callback browser observation and validation limits |
+| `0.0.404` | 2026-10-09 | [a270bd46](https://github.com/0xAell/Tervain/commit/a270bd462cb1645c225b5d4af1d87171dfecac6d) |  |  | Integrate reviewed main presentation fixes into Game math checkpoint |
+| `0.0.403` | 2026-10-09 | [452ad563](https://github.com/0xAell/Tervain/commit/452ad563d496c2bcc873e606314d7b4fbe9feb60) |  |  | docs: record original math callback scope and verified PE deployment |
+| `0.0.402` | 2026-10-09 | [37859a9e](https://github.com/0xAell/Tervain/commit/37859a9ee764b96a370805908bab11cfba35317d) |  |  | Execute original Game startup math callback on retained stack |
+| `0.0.401` | 2026-10-09 | [55eace4c](https://github.com/0xAell/Tervain/commit/55eace4ce974c30ec5c6afad4d705f0adb0744d5) |  |  | docs: describe Gothic 3 rebuild process and current boundaries |
+
+</details>
+
+<details><summary>0.0.301 – 0.0.400</summary>
+
+| Version | Date | Commit | Published tag | Package label | Change |
+|---|---|---|---|---|---|
+| `0.0.400` | 2026-10-09 | [eda79120](https://github.com/0xAell/Tervain/commit/eda79120d488c13d12efa6c7408b20933236bab9) |  |  | Integrate deployed main with validated Game cinit continuation |
+| `0.0.399` | 2026-10-09 | [71aa473d](https://github.com/0xAell/Tervain/commit/71aa473d998141950d8f4ee6e0c34514b91208d7) |  |  | Record cinit browser validation and correct math context labels |
+| `0.0.398` | 2026-10-09 | [9540631a](https://github.com/0xAell/Tervain/commit/9540631a5a0aafe4e2438bf5bb8f994650920526) |  |  | Execute original Game cinit PE protection check on browser startup stack |
+| `0.0.397` | 2026-10-09 | [b3102155](https://github.com/0xAell/Tervain/commit/b3102155ffaa8107d45a4f065455b6b03bd70d7e) |  |  | Capture original Game cinit PE and floating-point dependencies |
+| `0.0.396` | 2026-10-09 | [493fdc14](https://github.com/0xAell/Tervain/commit/493fdc145e79ab6f04b855eee011cc7fb130713d) |  |  | Record full DLL-return validation and browser startup frontier |
+| `0.0.395` | 2026-10-09 | [ea3b8b79](https://github.com/0xAell/Tervain/commit/ea3b8b79b999b6b964f7e31e67d6dbda748ce04c) |  |  | Document supported direct DLL return and remaining startup integration |
+| `0.0.394` | 2026-10-09 | [f6e9bbfe](https://github.com/0xAell/Tervain/commit/f6e9bbfeff10d30dbd870b8ed471a5fba1216188) |  |  | Return from original SharedBase DLL entry after final log dispatch |
+| `0.0.393` | 2026-10-09 | [354040c8](https://github.com/0xAell/Tervain/commit/354040c8ba1ffce9631ae3ce4f26ae6d694f595a) |  |  | Integrate main prototype updates while preserving validated Gothic continuation |
+| `0.0.392` | 2026-10-09 | [29e3d24e](https://github.com/0xAell/Tervain/commit/29e3d24e0e196091cb43d2e1872ec5d09bac44a1) |  |  | Execute version message callbacks and retain ErrorAdmin format identity |
+| `0.0.391` | 2026-10-09 | [ff3abc93](https://github.com/0xAell/Tervain/commit/ff3abc93959f84e6593bbbeae29e6d5a1250f77f) |  |  | Record verified replacement deployment and logger merge |
+| `0.0.390` | 2026-10-09 | [6bcab937](https://github.com/0xAell/Tervain/commit/6bcab93774af10d237c8ce515a84c823056a7e85) |  |  | Document original version banner formatting and validation boundary |
+| `0.0.389` | 2026-10-09 | [abe33e51](https://github.com/0xAell/Tervain/commit/abe33e518f6ee47f0b968979fdc0239607b82076) |  |  | Execute original DLL version formatter into retained TLS buffer |
+| `0.0.388` | 2026-10-09 | [1106b180](https://github.com/0xAell/Tervain/commit/1106b1805ccfa5428ae7364cb8174c8c9b924a37) |  |  | Record original version logger TLS continuation and live validation |
+| `0.0.387` | 2026-10-09 | [0f459fe3](https://github.com/0xAell/Tervain/commit/0f459fe3d57ba2f2c4afca89ae0379337da8ccf1) |  |  | Execute original DLL version logger static TLS reads |
+| `0.0.386` | 2026-10-09 | [10a7fb04](https://github.com/0xAell/Tervain/commit/10a7fb045c60773376e718b3aea2c77a85918b3a) |  |  | Document verified SpyAdmin return and startup boundary |
+| `0.0.385` | 2026-10-09 | [52076afc](https://github.com/0xAell/Tervain/commit/52076afc7e082a4937e506d5a188784eaa3582b9) |  |  | Reconcile merged insertion checkpoint without changing validated tree |
+| `0.0.384` | 2026-10-09 | [64c62d8d](https://github.com/0xAell/Tervain/commit/64c62d8d95a1e0ef4bc7cc709d6b7b44f93694d6) |  |  | Execute original SpyAdmin no-window return and finish logger dispatch |
+| `0.0.383` | 2026-10-09 | [26235cd9](https://github.com/0xAell/Tervain/commit/26235cd9217bac02df13df42527295ee8a559e4a) |  |  | Record successful formatter deployment |
+| `0.0.382` | 2026-10-09 | [f9222d2e](https://github.com/0xAell/Tervain/commit/f9222d2e25d04b2793cfa05c57ed12b6764538f2) |  |  | Record completed allocation checkpoint deployment |
+| `0.0.381` | 2026-10-09 | [9e6d3ca4](https://github.com/0xAell/Tervain/commit/9e6d3ca470c1648ce40fd7c9f9ed49cfc6b0a83b) |  |  | Reconcile merged formatter checkpoint without changing validated tree |
+| `0.0.380` | 2026-10-09 | [0d57266f](https://github.com/0xAell/Tervain/commit/0d57266f557a18c94d77593b0773411c46603287) |  |  | Document original ring insertion, allocation cleanup and validation |
+| `0.0.379` | 2026-10-09 | [6b77e3be](https://github.com/0xAell/Tervain/commit/6b77e3be1b40180822808b5eb4009972bd67cd2d) |  |  | Execute original ErrorAdmin ring insertion, cleanup and callback return |
+| `0.0.378` | 2026-10-09 | [0cd4da9f](https://github.com/0xAell/Tervain/commit/0cd4da9fb9fd366c514e47b1d502663afeda7e92) |  |  | Reconcile merged callback checkpoint without changing validated tree |
+| `0.0.377` | 2026-10-09 | [034cf3af](https://github.com/0xAell/Tervain/commit/034cf3af2dbcbb524ec157345fcf47d39448ef88) |  |  | Record original ErrorAdmin formatter validation and insertion dependencies |
+| `0.0.376` | 2026-10-09 | [fdbac97f](https://github.com/0xAell/Tervain/commit/fdbac97fbb3ccbad731f0ef6cfe90f817ffffc5c) |  |  | Execute original ErrorAdmin sprintf with retained callback arguments |
+| `0.0.375` | 2026-10-09 | [b722dd41](https://github.com/0xAell/Tervain/commit/b722dd41dd6cc88e7e718f6cccc30e3b793da182) |  |  | Reconcile merged logger checkpoint without changing validated tree |
+| `0.0.374` | 2026-10-09 | [a1b8752c](https://github.com/0xAell/Tervain/commit/a1b8752ca8100dc212ca983edf6c938a978401e2) |  |  | Record original ErrorAdmin allocation validation and remaining startup work |
+| `0.0.373` | 2026-10-09 | [06d998a8](https://github.com/0xAell/Tervain/commit/06d998a825b6b4c368334ff64a1443ad5b637f48) |  |  | Execute original ErrorAdmin CRT allocation and preserve formatter buffer |
+| `0.0.372` | 2026-10-09 | [998d1b0f](https://github.com/0xAell/Tervain/commit/998d1b0ff481471a34e4046f9f76011b99965cf8) |  |  | Describe Gothic rebuilding stages and current verified limits |
+| `0.0.371` | 2026-10-09 | [a03998a4](https://github.com/0xAell/Tervain/commit/a03998a4a92138563216c3d509ba278e147edb1b) |  |  | Recover omitted ErrorAdmin callback and execute original log string scans |
+| `0.0.370` | 2026-10-09 | [73e4ea93](https://github.com/0xAell/Tervain/commit/73e4ea93e8dc921a0ff05280380b6b04b6f3de73) |  |  | Reconcile merged registration squash without changing logger dispatch |
+| `0.0.369` | 2026-10-09 | [c3f92ace](https://github.com/0xAell/Tervain/commit/c3f92ace283bdafc8a76c7a7df16f6651f9ed852) |  |  | Record full logger dispatch validation and successful close deployment |
+| `0.0.368` | 2026-10-09 | [58033ca8](https://github.com/0xAell/Tervain/commit/58033ca823d0f30398c9744ad254188dbbd1b59c) |  |  | Execute original MessageAdmin log submission and callback dispatch |
+| `0.0.367` | 2026-10-09 | [339c025f](https://github.com/0xAell/Tervain/commit/339c025f9612d88b4d40591a3bd8d3955dcc24f2) |  |  | Reconcile merged fclose squash without changing validated registrations |
+| `0.0.366` | 2026-10-09 | [45605c52](https://github.com/0xAell/Tervain/commit/45605c5277a8c6134f7be00e02176087995a407e) |  |  | Record full Spie registration validation and next dependencies |
+| `0.0.365` | 2026-10-09 | [ca961d7a](https://github.com/0xAell/Tervain/commit/ca961d7ae00ca94a909a2b53b826393eae3abc0b) |  |  | Execute original Spie callbacks and shutdown registration continuations |
+| `0.0.364` | 2026-10-09 | [32d711c6](https://github.com/0xAell/Tervain/commit/32d711c676cd8c191c78d5e487ee5240dd28684f) |  |  | Record full fclose suite result |
+| `0.0.363` | 2026-10-09 | [d2abf20b](https://github.com/0xAell/Tervain/commit/d2abf20b6be4b3a6d0d9e61a9c42343422d6decf) |  |  | Reconcile deployed file-open squash without changing validated close tree |
+| `0.0.362` | 2026-10-09 | [e7a1772a](https://github.com/0xAell/Tervain/commit/e7a1772a657af98e5fca0643d08d47bbdd8de2e8) |  |  | Record original fclose validation and deployed file-open checkpoint |
+| `0.0.361` | 2026-10-09 | [bb30f0c5](https://github.com/0xAell/Tervain/commit/bb30f0c54d92eee9f4861dbf697ed8ede4da55a7) |  |  | Update verified SharedBase source package totals for fclose capture |
+| `0.0.360` | 2026-10-09 | [44ff1d2e](https://github.com/0xAell/Tervain/commit/44ff1d2e5325f459f3dfbe38ef9e14b3a30485b1) |  |  | Execute original fclose and release descriptor and FILE ownership |
+| `0.0.359` | 2026-10-09 | [679f1781](https://github.com/0xAell/Tervain/commit/679f178148f56d3514e26893ca71cf99b7708439) |  |  | Capture original fclose dependencies and implement owned handle retirement |
+| `0.0.358` | 2026-10-09 | [aa134850](https://github.com/0xAell/Tervain/commit/aa134850baa9fc89f93fa0746d677b1756de35c5) |  |  | docs: explain Gothic 3 reconstruction checkpoints and limits |
+| `0.0.357` | 2026-10-09 | [a15c1bbd](https://github.com/0xAell/Tervain/commit/a15c1bbd459a168fe14f79758e1a374b02c16ad6) |  |  | Record full file-open continuation validation |
+| `0.0.356` | 2026-10-09 | [8f631ed8](https://github.com/0xAell/Tervain/commit/8f631ed84491908dbb3bc0ab188d0da3c5c726f6) |  |  | Require live platform file handles and record successful descriptor deployment |
+| `0.0.355` | 2026-10-09 | [93a76adb](https://github.com/0xAell/Tervain/commit/93a76adb9dbf2ce878d210596cc231ee5385096b) |  |  | Record merged descriptor checkpoint without changing the continuation tree |
+| `0.0.354` | 2026-10-09 | [d9bc722b](https://github.com/0xAell/Tervain/commit/d9bc722bd46964ec02ddba9987a3b8d53acf05e0) |  |  | Merge commit '7b9556fd042ff7c675de42625e1baf05ad4f818d' into codex/gothic3-spie-createfile |
+| `0.0.353` | 2026-10-09 | [e9b1099b](https://github.com/0xAell/Tervain/commit/e9b1099b53611235318e68acdd138cb082df995c) |  |  | Execute original CreateFileA outcomes, error mapping and stream publication |
+| `0.0.352` | 2026-10-09 | [b4d5049c](https://github.com/0xAell/Tervain/commit/b4d5049c8b45ed0d79de8375b5cae101ba678b92) |  |  | Record combined descriptor validation receipts |
+| `0.0.351` | 2026-10-09 | [f11375d7](https://github.com/0xAell/Tervain/commit/f11375d7b7eb89e8ad9a2b61f599738b9e277ed7) |  |  | Record merged shared-open checkpoint without changing validated source |
+| `0.0.350` | 2026-10-09 | [7f5c7bb4](https://github.com/0xAell/Tervain/commit/7f5c7bb4829976fb47d14cde69ae7b35fa6e5325) |  |  | Execute original descriptor section initialization and return to CreateFileA |
+| `0.0.349` | 2026-10-09 | [0aa299a0](https://github.com/0xAell/Tervain/commit/0aa299a05447ef14739d449c3e08ed8fdee110f0) |  |  | Give complete startup fixtures explicit validation time limits |
+| `0.0.348` | 2026-10-09 | [3bd6c62e](https://github.com/0xAell/Tervain/commit/3bd6c62ed2dbadaf6580cd0f759516e4451b8e11) |  |  | Execute original descriptor scanning and CRT lock eleven construction |
+| `0.0.347` | 2026-10-09 | [1441667b](https://github.com/0xAell/Tervain/commit/1441667b376dc3fc811db9f4d7658f74dec0f38c) |  |  | Record full shared file-open checkpoint validation |
+| `0.0.346` | 2026-10-09 | [2fa53f33](https://github.com/0xAell/Tervain/commit/2fa53f33c55784a2e25fe9088d0afbd1f12aef44) |  |  | Integrate merged PR 167 history without changing the validated tree |
+| `0.0.345` | 2026-10-09 | [dd16e55e](https://github.com/0xAell/Tervain/commit/dd16e55e06eec66bcac6b076e9fb7364c956fc79) |  |  | Execute original CRT shared file-open validation and flag derivation |
+| `0.0.344` | 2026-10-09 | [cfaddb83](https://github.com/0xAell/Tervain/commit/cfaddb835b7d8be66e5d5cb9f91f6592c4477a37) |  |  | Record full SpieAdmin checkpoint validation |
+| `0.0.343` | 2026-10-09 | [ac7bc466](https://github.com/0xAell/Tervain/commit/ac7bc466d611826814f040dcaa9724717bb61ff4) |  |  | Integrate merged PR 165 history without changing the validated tree |
+| `0.0.342` | 2026-10-09 | [86a10bc9](https://github.com/0xAell/Tervain/commit/86a10bc9396e229c17bd040da82763883c534922) |  |  | Execute original SpieAdmin startup and CRT stream acquisition |
+| `0.0.341` | 2026-10-09 | [25ffa3a8](https://github.com/0xAell/Tervain/commit/25ffa3a8c681eb40ca78ba8a5cfafd2943785223) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-error-buffer |
+| `0.0.340` | 2026-10-09 | [198ebc9c](https://github.com/0xAell/Tervain/commit/198ebc9c6bfeef8593c258ffb0c6a54313f79229) |  |  | Integrate merged PR 162 history without changing the validated tree |
+| `0.0.339` | 2026-10-09 | [ae29f20d](https://github.com/0xAell/Tervain/commit/ae29f20d3437a2435f920fa9f5fbf03764c1080d) |  |  | Execute original SpyAdmin construction, window query and shutdown registration |
+| `0.0.338` | 2026-10-09 | [f5d314c8](https://github.com/0xAell/Tervain/commit/f5d314c86a3ffafb0528152f1751273a400860d6) |  |  | Execute original SpyAdmin cold getter and owned critical section |
+| `0.0.337` | 2026-10-09 | [d4ac02a0](https://github.com/0xAell/Tervain/commit/d4ac02a0e437c65be61eeb073e72a09ae9925938) |  |  | Register original ErrorAdmin shutdown and return to MessageAdmin Spy startup |
+| `0.0.336` | 2026-10-09 | [7e27fa4d](https://github.com/0xAell/Tervain/commit/7e27fa4d49698c885474d772d22c29266587c521) |  |  | Execute original ErrorAdmin callback registration and 112-byte pool reserve |
+| `0.0.335` | 2026-10-09 | [486522e1](https://github.com/0xAell/Tervain/commit/486522e1e512fd4a9db29258e6cbd7b1fc706ab5) |  |  | Execute original variable-size ErrorAdmin buffer allocation and frame return |
+| `0.0.334` | 2026-10-09 | [2b9c5d0e](https://github.com/0xAell/Tervain/commit/2b9c5d0ef0c991608382fde3cce4de6ce2b0e3ad) |  |  | Integrate published version-query checkpoint preserving validated logging tree |
+| `0.0.333` | 2026-10-09 | [ec472adf](https://github.com/0xAell/Tervain/commit/ec472adf215d47b0ed427e84be4c41cfc0dc96a5) |  |  | Execute original ErrorAdmin getter, cold invalidation and buffer holder construction |
+| `0.0.332` | 2026-10-09 | [980244b2](https://github.com/0xAell/Tervain/commit/980244b2c61815cfd8fd82df2a6f97ab97b2fc53) |  |  | Execute original MessageAdmin critical initialization and 12-byte holder allocation |
+| `0.0.331` | 2026-10-09 | [244cb890](https://github.com/0xAell/Tervain/commit/244cb8901443a723b8b761b0ccac6cb094dcfd20) |  |  | Capture original 12-byte pool selected by MessageAdmin holder allocation |
+| `0.0.330` | 2026-10-09 | [6048f5e8](https://github.com/0xAell/Tervain/commit/6048f5e8cc40066d2c65394d0f05b431dfecd24b) |  |  | Document Gothic 3 rebuilding workflow and current integration boundaries |
+| `0.0.329` | 2026-10-09 | [b066d23a](https://github.com/0xAell/Tervain/commit/b066d23a239264fedae5741b34a43380c820b877) |  |  | Capture original MessageAdmin logging and execute separator construction prefix |
+| `0.0.328` | 2026-10-09 | [cb295c6e](https://github.com/0xAell/Tervain/commit/cb295c6efa053e340b777cb16c2f3c7be06e6b02) |  |  | Release original outer version buffer and return query to DLL initializer |
+| `0.0.327` | 2026-10-09 | [591562cb](https://github.com/0xAell/Tervain/commit/591562cbb9b88a05536642a1f94f708d45da1d5f) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-translation-query-return |
+| `0.0.326` | 2026-10-09 | [f424c5df](https://github.com/0xAell/Tervain/commit/f424c5df53fc2497e695f14b4fee94eee29c09b8) |  |  | Execute original four-component version parser with owned locale and thread state |
+| `0.0.325` | 2026-10-08 | [aa1b892b](https://github.com/0xAell/Tervain/commit/aa1b892bef10ad73e7dc3a58a42692f9e1ea4d28) |  |  | Execute original version strtok with thread continuation and byte-width shift flags |
+| `0.0.324` | 2026-10-08 | [66a0df66](https://github.com/0xAell/Tervain/commit/66a0df66587ef6e9dd27a5d759a27a65c2d302ce) |  |  | Return original language helper into version parser and capture parsing dependencies |
+| `0.0.323` | 2026-10-08 | [b0261493](https://github.com/0xAell/Tervain/commit/b02614939e8c3b8b229d4055b7260776910d88d9) |  |  | Execute original language pool Free and restore MemoryAdmin caller state |
+| `0.0.322` | 2026-10-08 | [8e4c7e98](https://github.com/0xAell/Tervain/commit/8e4c7e9833fe308ba6787a04ee09a60acad8d309) |  |  | Capture original version-buffer cleanup chain and bitmap pool Free callback |
+| `0.0.321` | 2026-10-08 | [8e6e7031](https://github.com/0xAell/Tervain/commit/8e6e7031bfe67cbb4bece48d213e4d1d8769bedd) |  |  | Return original FileVersion resource and execute its pointer-difference copy |
+| `0.0.320` | 2026-10-08 | [67909a55](https://github.com/0xAell/Tervain/commit/67909a5573a6bb846ea43efd4e63b1a5fb558bf5) |  |  | Integrate deployed language-buffer checkpoint with identical validated content |
+| `0.0.319` | 2026-10-08 | [5c058e6f](https://github.com/0xAell/Tervain/commit/5c058e6fc25275681f63ce83dee784b052fa8474) |  |  | Return original Gothic translation resource and format its hexadecimal query |
+| `0.0.318` | 2026-10-08 | [91e27c17](https://github.com/0xAell/Tervain/commit/91e27c17a5560318fd377277a9d2af0df0d391f3) |  |  | Integrate published Gothic rebuild guide without changing validated runtime |
+| `0.0.317` | 2026-10-08 | [5f82ac81](https://github.com/0xAell/Tervain/commit/5f82ac817d0dfc216aae2784ded0d1e10c32efae) |  |  | Execute original Gothic translation-query output scanner |
+| `0.0.316` | 2026-10-08 | [1e750765](https://github.com/0xAell/Tervain/commit/1e7507657525fa56824f86626ad66989f1e39e12) |  |  | Retain original Gothic query formatter stream and engine arguments |
+| `0.0.315` | 2026-10-08 | [ee56e898](https://github.com/0xAell/Tervain/commit/ee56e898ca62dc331b405ff1e1dab08f35a71146) |  |  | Fill nested Gothic version buffer and capture original query formatter |
+| `0.0.314` | 2026-10-08 | [364993be](https://github.com/0xAell/Tervain/commit/364993be7d5f4389655e8112cb837bc93f593d0a) |  |  | Record full nested language frame validation |
+| `0.0.313` | 2026-10-08 | [93c42d2b](https://github.com/0xAell/Tervain/commit/93c42d2b9953a29965cfea31db977e72d7882eeb) |  |  | Retain original nested language query and distinct allocator frames |
+| `0.0.312` | 2026-10-08 | [4020a2e3](https://github.com/0xAell/Tervain/commit/4020a2e3d73f8b9859e6e48435a484c79c15f814) |  |  | Integrate merged allocator checkpoint without changing validated content |
+| `0.0.311` | 2026-10-08 | [479b815f](https://github.com/0xAell/Tervain/commit/479b815fa2c7df1f5067077a44dad83ba264d386) |  |  | Record full original version-info import validation |
+| `0.0.310` | 2026-10-08 | [9bc3fe63](https://github.com/0xAell/Tervain/commit/9bc3fe63203b68e30540be2169b8e7cb3eff95f8) |  |  | Fill the retained Gothic version pool slot through the original info import |
+| `0.0.309` | 2026-10-08 | [a8a1e501](https://github.com/0xAell/Tervain/commit/a8a1e501a70e1b0552b27a13ed6d1d8aa01301e9) |  |  | Integrate merged resource-size checkpoint without changing validated files |
+| `0.0.308` | 2026-10-08 | [9132e491](https://github.com/0xAell/Tervain/commit/9132e491f85e3bc6969716a0442404c4839e135c) |  |  | Record full original version-buffer pool validation |
+| `0.0.307` | 2026-10-08 | [9184e2bc](https://github.com/0xAell/Tervain/commit/9184e2bc411ba4f22c4058d25f9537fc5d06fc6b) |  |  | Execute original 1792-byte pool allocation for the version resource buffer |
+| `0.0.306` | 2026-10-08 | [be26b3a1](https://github.com/0xAell/Tervain/commit/be26b3a16cbdebaff742981a0d1c6cd7a2495ada) |  |  | Connect the version fallback to retained MemoryAdmin and enter original malloc |
+| `0.0.305` | 2026-10-08 | [6a5bcb40](https://github.com/0xAell/Tervain/commit/6a5bcb402e327a2e710633f26cd3d3e4c9023aa6) |  |  | Integrate merged module checkpoint without changing validated content |
+| `0.0.304` | 2026-10-08 | [b35a2919](https://github.com/0xAell/Tervain/commit/b35a291997bfb71a0f242e2efed4a9ecd8a6d30e) |  |  | Record validation of Claude loading integration |
+| `0.0.303` | 2026-10-08 | [2785571c](https://github.com/0xAell/Tervain/commit/2785571c211b191c71cdc70d8fd6f04a5e678fdf) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-dll-resource-frame |
+| `0.0.302` | 2026-10-08 | [8dd20318](https://github.com/0xAell/Tervain/commit/8dd20318b1e9ebd0048c6a73851cf1bb0c95e963) |  |  | Record full version-resource size checkpoint validation |
+| `0.0.301` | 2026-10-08 | [18f7c207](https://github.com/0xAell/Tervain/commit/18f7c20743bf9dacd102b2b20f962d1894ae3504) |  |  | Retain original version-resource frame and return the selected size import |
+
+</details>
+
+<details><summary>0.0.201 – 0.0.300</summary>
+
+| Version | Date | Commit | Published tag | Package label | Change |
+|---|---|---|---|---|---|
+| `0.0.300` | 2026-10-08 | [e81cab06](https://github.com/0xAell/Tervain/commit/e81cab0626f04256b98b979cab23ae04fc9899f8) |  |  | Integrate merged filename checkpoint without changing validated content |
+| `0.0.299` | 2026-10-08 | [f4626335](https://github.com/0xAell/Tervain/commit/f46263357f1efa32fd971833c921fb066a930bb3) |  |  | Continue original SharedBase module imports into version-resource fallback |
+| `0.0.298` | 2026-10-08 | [4675d794](https://github.com/0xAell/Tervain/commit/4675d794f7e988d46514d9e8a4d1e76b794dfa01) |  |  | Retain current SharedBase module references and captured version export absence |
+| `0.0.297` | 2026-10-08 | [e5066f31](https://github.com/0xAell/Tervain/commit/e5066f31154564e6d5a2c652aa27ef4fbd0320e5) |  |  | Record full DLL filename-copy validation |
+| `0.0.296` | 2026-10-08 | [5ce33923](https://github.com/0xAell/Tervain/commit/5ce3392395b1e187036998d75e1bce795aeffbcc) |  |  | Integrate merged initializer checkpoint without changing validated files |
+| `0.0.295` | 2026-10-08 | [0a248e54](https://github.com/0xAell/Tervain/commit/0a248e54b6cdc30d59c11a62684359f2442861d8) |  |  | Retain the version-query import frame and copy its actual DLL filename |
+| `0.0.294` | 2026-10-08 | [7e9cbeb7](https://github.com/0xAell/Tervain/commit/7e9cbeb7b709e413d76d5b5b4b687c382999e5fa) |  |  | Record full DLL initializer frame validation |
+| `0.0.293` | 2026-10-08 | [5a7ab86c](https://github.com/0xAell/Tervain/commit/5a7ab86c2f5229e4e12c4a3cbde39214fc5c8ccc) |  |  | Integrate merged DLL guard checkpoint without changing validated files |
+| `0.0.292` | 2026-10-08 | [a7eb9091](https://github.com/0xAell/Tervain/commit/a7eb9091e3f5199c4213b414a589e1f180c858c3) |  |  | Record successful DLL initializer production build |
+| `0.0.291` | 2026-10-08 | [09bd6410](https://github.com/0xAell/Tervain/commit/09bd6410d757cf8f2df1305f1c71ffa50d04cf6f) |  |  | Retain the original DLL initializer version output call frame |
+| `0.0.290` | 2026-10-08 | [d8173441](https://github.com/0xAell/Tervain/commit/d81734411e6b58651db85a567b078eebef8c6ef0) |  |  | Record full DLL guard validation |
+| `0.0.289` | 2026-10-08 | [3bdcfde6](https://github.com/0xAell/Tervain/commit/3bdcfde6f7707722e54c7ce3efdb5ba6dce5aa38) |  |  | Integrate merged DLL evidence checkpoint without changing validated files |
+| `0.0.288` | 2026-10-08 | [e0287c51](https://github.com/0xAell/Tervain/commit/e0287c5119c1f4661a5d420375957d64052fa4cf) |  |  | Record successful DLL guard production build |
+| `0.0.287` | 2026-10-08 | [695487e6](https://github.com/0xAell/Tervain/commit/695487e6c72eeb3e63e917380c58ccadcf13778f) |  |  | Execute the original DLL entry guard and retain its initializer call |
+| `0.0.286` | 2026-10-08 | [f3a82665](https://github.com/0xAell/Tervain/commit/f3a826650912f978e0e3601255fd43f213f1a450) |  |  | Record DLL entry backend validation and remaining integration |
+| `0.0.285` | 2026-10-08 | [44990c31](https://github.com/0xAell/Tervain/commit/44990c3130717698379a19c84e8ca9cea6af5d7f) |  |  | Integrate deployed CRT checkpoint without changing the validated tree |
+| `0.0.284` | 2026-10-08 | [d26e68ac](https://github.com/0xAell/Tervain/commit/d26e68acdc3f53205f9446ef9d7c3ddc73e4ff10) |  |  | Retain independent outer and nested version resource buffers |
+| `0.0.283` | 2026-10-08 | [8e62caa1](https://github.com/0xAell/Tervain/commit/8e62caa18ff27872faab4f59984eb098de762ee9) |  |  | Implement the recorded ANSI version resource backend on owned platform storage |
+| `0.0.282` | 2026-10-08 | [c46bcdb6](https://github.com/0xAell/Tervain/commit/c46bcdb6523ced4c0e2697a16580a8759fd4591a) |  |  | Reproduce version API initialization and ANSI query mutations |
+| `0.0.281` | 2026-10-08 | [55c114ff](https://github.com/0xAell/Tervain/commit/55c114ff89406aefc77696fe76d770200931cf5f) |  |  | Verify prepared version buffer integrity and contained ANSI query results |
+| `0.0.280` | 2026-10-08 | [26141668](https://github.com/0xAell/Tervain/commit/261416682675b009357ff3b66ccd63a0c757f31b) |  |  | Capture prepared ANSI version buffer and actual query offsets |
+| `0.0.279` | 2026-10-08 | [85019b19](https://github.com/0xAell/Tervain/commit/85019b19e48b53b6238b7264898b99cc49d63b68) |  |  | Emit and verify the original DLL entry and version fallback instructions |
+| `0.0.278` | 2026-10-08 | [89cc9cbc](https://github.com/0xAell/Tervain/commit/89cc9cbc52e893f21b1de68e0d91d3bfb452d81e) |  |  | Resolve DLL version fallback against the original export and resource tables |
+| `0.0.277` | 2026-10-08 | [5d31e70c](https://github.com/0xAell/Tervain/commit/5d31e70cb001ee5693df34682e36d9b310419b46) |  |  | Capture the original SharedBase DLL entry dependency chain |
+| `0.0.276` | 2026-10-08 | [31b7d375](https://github.com/0xAell/Tervain/commit/31b7d3752bc123a15cb81254c6312cbd6d0ef6e5) |  |  | Restore the retained SharedBase CRT caller and return success |
+| `0.0.275` | 2026-10-08 | [bb388e1c](https://github.com/0xAell/Tervain/commit/bb388e1c766f9ee7542c8e6abe0a55f0eaf01d3e) |  |  | Execute the original CRT caller success branch after cinit |
+| `0.0.274` | 2026-10-08 | [0daef3a1](https://github.com/0xAell/Tervain/commit/0daef3a100467d3534ea0015787981cc1c045475) |  |  | Integrate validated SharedBase initializer return with current main |
+| `0.0.273` | 2026-10-08 | [e94b279e](https://github.com/0xAell/Tervain/commit/e94b279edc77a27a3f9b538304bb22f1281032e7) |  |  | Return from the complete original SharedBase initializer table |
+| `0.0.272` | 2026-10-08 | [4e75ed52](https://github.com/0xAell/Tervain/commit/4e75ed52c77188b6b164d9d5b227a8afb6d6df8a) |  |  | Merge branch 'codex/gothic3-class-name' into codex/gothic3-object-ref-name |
+| `0.0.271` | 2026-10-08 | [cd8bf73c](https://github.com/0xAell/Tervain/commit/cd8bf73cf606c3fa71c00bd31ee241d12121f38e) |  |  | Construct and cache the original bCObjectRefBase class name |
+| `0.0.270` | 2026-10-08 | [b3cc5bef](https://github.com/0xAell/Tervain/commit/b3cc5bef058c823c6d8776daf8f6dc2b37957199) |  |  | Construct the original SharedBase class name through its 24-byte pool |
+| `0.0.269` | 2026-10-08 | [4a795c26](https://github.com/0xAell/Tervain/commit/4a795c260f82c6af99b8e4e9873194a23a264294) |  |  | Calculate original type-info length and publish its owned name cache |
+| `0.0.268` | 2026-10-08 | [d43e58b5](https://github.com/0xAell/Tervain/commit/d43e58b58ff383314361b9c8346b8866288baa22) |  |  | Execute original demangler scratch cleanup and restore its caller |
+| `0.0.267` | 2026-10-08 | [6fd0a991](https://github.com/0xAell/Tervain/commit/6fd0a9912b096369aaa1c76d65238f64ff94d739) |  |  | Serialize the original class name through verified virtual callbacks |
+| `0.0.266` | 2026-10-08 | [07e5c2d0](https://github.com/0xAell/Tervain/commit/07e5c2d07b1b11eefc4953eeeb341ff12b55a218) |  |  | Calculate original demangler graph length through verified virtual callbacks |
+| `0.0.265` | 2026-10-08 | [6f77d00f](https://github.com/0xAell/Tervain/commit/6f77d00fb26335596285fbb04375d818e5a8470b) |  |  | Execute original class-name graph concatenation and parser returns |
+| `0.0.264` | 2026-10-08 | [dd418102](https://github.com/0xAell/Tervain/commit/dd418102e804579991da93ad44c44ccfd1dd55ab) |  |  | Parse original scoped identifier and retain its Replicator entry |
+| `0.0.263` | 2026-10-08 | [7d895cfd](https://github.com/0xAell/Tervain/commit/7d895cfddf8aa4889853cb1186ab5414e2852869) |  |  | Construct original class keyword text on the retained demangler heap |
+| `0.0.262` | 2026-10-08 | [cabdf8f4](https://github.com/0xAell/Tervain/commit/cabdf8f46c9c3149fdd4fc045fefb4a9b3dd5caa) |  |  | Execute original DName copy and append with masked field proofs |
+| `0.0.261` | 2026-10-08 | [17d3d2a1](https://github.com/0xAell/Tervain/commit/17d3d2a1854da4f02bc8ba87c4c36b7182e8c91b) |  |  | Decode original class type encoding and construct initial DName |
+| `0.0.260` | 2026-10-08 | [8a286d7a](https://github.com/0xAell/Tervain/commit/8a286d7a5d85a9dc7e161204504e8ebf065a4a9b) |  |  | Enter original demangler declaration and data-type parser |
+| `0.0.259` | 2026-10-08 | [b0b226f8](https://github.com/0xAell/Tervain/commit/b0b226f8b0131e73f7daede7619496e4bb66f3af) |  |  | Construct original demangler replicators and scratch nodes |
+| `0.0.258` | 2026-10-08 | [36f1f5ea](https://github.com/0xAell/Tervain/commit/36f1f5eae2ecef218198b1ee1a9ad73bd938b7a7) |  |  | Document Gothic 3 rebuild workflow and local development steps |
+| `0.0.257` | 2026-10-08 | [626d6436](https://github.com/0xAell/Tervain/commit/626d6436122095672c2d7fd79b67888021b41360) |  |  | Initialize publish and enter original SharedBase CRT lock five |
+| `0.0.256` | 2026-10-08 | [e58cf166](https://github.com/0xAell/Tervain/commit/e58cf166e8a69d403cf53c6fdd0038c8b9c9166f) |  |  | Execute original CRT lock-five allocation prefix |
+| `0.0.255` | 2026-10-08 | [c6825a87](https://github.com/0xAell/Tervain/commit/c6825a874247aa1240a3709c33517360c5b08a25) |  |  | Execute original SharedBase demangler nested frame |
+| `0.0.254` | 2026-10-08 | [1f2a6e71](https://github.com/0xAell/Tervain/commit/1f2a6e711590fba81e140e6581560d64496e7bbf) |  |  | Execute original SharedBase type-info exception-frame prefix |
+| `0.0.253` | 2026-10-08 | [54ecbddd](https://github.com/0xAell/Tervain/commit/54ecbddd25a6f3937b0fa5c24bdedf5312f68bcf) |  |  | Trace original SharedBase class-name getter into type-info name |
+| `0.0.252` | 2026-10-08 | [ed53b613](https://github.com/0xAell/Tervain/commit/ed53b613c4d2c608d0d6bb6bd303a68ee03353c3) |  |  | Execute original SharedBase underscore Root initializer |
+| `0.0.251` | 2026-10-08 | [373f2e48](https://github.com/0xAell/Tervain/commit/373f2e4811950796abb2eb0f714df090b9c73e74) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-root-copy |
+| `0.0.250` | 2026-10-08 | [db5dd0b9](https://github.com/0xAell/Tervain/commit/db5dd0b968e0606b7730226c265204c3e7b7184f) |  |  | Copy original Root payload and return its live static initializer |
+| `0.0.249` | 2026-10-08 | [0ac2a2a3](https://github.com/0xAell/Tervain/commit/0ac2a2a3c13fe7da9055764180f3ba8dad94744a) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-pool-slot |
+| `0.0.248` | 2026-10-08 | [c4bf700f](https://github.com/0xAell/Tervain/commit/c4bf700f60af8b552cb8a429c39a99fce9b4d19f) |  |  | Execute original pool slot claim and return through live Malloc |
+| `0.0.247` | 2026-10-08 | [7917b494](https://github.com/0xAell/Tervain/commit/7917b494f2c2f624f9400d1375469f88772449db) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-pool-bitmap |
+| `0.0.246` | 2026-10-08 | [1f84dabf](https://github.com/0xAell/Tervain/commit/1f84dabf9b509a775fc885b2822723b526ec2b04) |  |  | Execute original pool bitmap fill and cold pointer-area registration |
+| `0.0.245` | 2026-10-08 | [e4c746a3](https://github.com/0xAell/Tervain/commit/e4c746a371cff1ddc1cb6c83eb7813de3f771b55) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-pool-descriptor |
+| `0.0.244` | 2026-10-08 | [3b0f8422](https://github.com/0xAell/Tervain/commit/3b0f8422f6ab0b4a51bf3c246f84b492d4cfec84) |  |  | Construct original pool descriptor through live SharedBase CRT allocation |
+| `0.0.243` | 2026-10-08 | [d4676e42](https://github.com/0xAell/Tervain/commit/d4676e4246024dacdf1acc4bebb3a96417fd6706) |  |  | Record verified live pool reservation checkpoint in overview |
+| `0.0.242` | 2026-10-08 | [64e030bf](https://github.com/0xAell/Tervain/commit/64e030bf2b5420fe4c8d3c3555d970839741ad72) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-pool-virtual |
+| `0.0.241` | 2026-10-08 | [46089a1f](https://github.com/0xAell/Tervain/commit/46089a1febbf57356aebb8a4afc7795f8c50f30b) |  |  | Execute original 16-byte pool dispatch and own fresh virtual reservation |
+| `0.0.240` | 2026-10-08 | [3923f8e8](https://github.com/0xAell/Tervain/commit/3923f8e8d4a59301f1a973583923b6353b740021) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-small-pool |
+| `0.0.239` | 2026-10-08 | [813abf5e](https://github.com/0xAell/Tervain/commit/813abf5e371779a138a5fedc72ab582b39a8a7c6) |  |  | Capture original lower heap dispatcher and 16-byte pool evidence |
+| `0.0.238` | 2026-10-08 | [f2af28a5](https://github.com/0xAell/Tervain/commit/f2af28a51c9c0622eb7bd41bda6f12bcc3fee358) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-malloc-lock |
+| `0.0.237` | 2026-10-08 | [26f0eae7](https://github.com/0xAell/Tervain/commit/26f0eae7c067a2d8d68173e35a056a0316ff40d2) |  |  | Execute original MemoryAdmin Malloc critical-section prefix |
+| `0.0.236` | 2026-10-08 | [70237772](https://github.com/0xAell/Tervain/commit/70237772778f5a3afd8c12dcf5cde11dd4c41480) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-memory-getinstance |
+| `0.0.235` | 2026-10-08 | [f4e8e5ba](https://github.com/0xAell/Tervain/commit/f4e8e5ba7c5f72413b55f377c6d2f22983428534) |  |  | Execute original MemoryAdmin GetInstance in SharedBase initializer |
+| `0.0.234` | 2026-10-08 | [1061cebc](https://github.com/0xAell/Tervain/commit/1061cebc9d1be3fcb1fee3ec219445e98c63ee0a) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-root-constructor |
+| `0.0.233` | 2026-10-08 | [6a5704ff](https://github.com/0xAell/Tervain/commit/6a5704ff0fcb2e4027d1702ac0ce8ff54da5a90c) |  |  | Execute original SharedBase Root CString construction prefix |
+| `0.0.232` | 2026-10-08 | [e9d3988b](https://github.com/0xAell/Tervain/commit/e9d3988bc05c0c66dda5ba568b171445d17ea9d7) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-static-values |
+| `0.0.231` | 2026-10-08 | [d63a34a3](https://github.com/0xAell/Tervain/commit/d63a34a3bafcf2dc0bdfb5d840fb2186eaaad951) |  |  | Execute SharedBase static value and following exit registrations |
+| `0.0.230` | 2026-10-08 | [1467f608](https://github.com/0xAell/Tervain/commit/1467f608b15458176a0603d2d415d04daba6dab6) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-static-section |
+| `0.0.229` | 2026-10-08 | [b604f6fc](https://github.com/0xAell/Tervain/commit/b604f6fc9fb2b1d41c612523ebc2797808d99a46) |  |  | Execute original SharedBase static critical-section initializer |
+| `0.0.228` | 2026-10-08 | [bfc87a8e](https://github.com/0xAell/Tervain/commit/bfc87a8e43d22169ecbbf52cd9ce6c88444b4ae8) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-void-registration |
+| `0.0.227` | 2026-10-08 | [fcc6db3a](https://github.com/0xAell/Tervain/commit/fcc6db3a1c8b16f47cb6781c6686234798d8fc8b) |  |  | Execute leading SharedBase void-table registrations |
+| `0.0.226` | 2026-10-08 | [6e25a82a](https://github.com/0xAell/Tervain/commit/6e25a82a5b26528f17885e47ab9aa910abb83e89) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-onexit |
+| `0.0.225` | 2026-10-08 | [a87243c7](https://github.com/0xAell/Tervain/commit/a87243c71f57e1e701a83c987969e2fa34428d4c) |  |  | Execute original SharedBase RTC exit registration |
+| `0.0.224` | 2026-10-08 | [6efcd651](https://github.com/0xAell/Tervain/commit/6efcd6519651c679d3412132d081bbc1f5680cf7) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-stdio-initializer |
+| `0.0.223` | 2026-10-08 | [6c90dda5](https://github.com/0xAell/Tervain/commit/6c90dda5fd3d685f2977ad7d158d4da7be77cd0b) |  |  | Execute original SharedBase stdio initializer and error-table return |
+| `0.0.222` | 2026-10-08 | [0108e855](https://github.com/0xAell/Tervain/commit/0108e855f8d7a9ae19776e18a9d8caa52bf86ec4) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-cpu-probe |
+| `0.0.221` | 2026-10-08 | [45b03fe5](https://github.com/0xAell/Tervain/commit/45b03fe55a5d14c7b4c5b61abd8beca8cca6ea07) |  |  | Execute original SharedBase CPU and normal SIMD probe |
+| `0.0.220` | 2026-10-08 | [9c9be218](https://github.com/0xAell/Tervain/commit/9c9be218f180c426a32870e9bba470d205f15797) |  |  | Explain Gothic rebuilding workflow and current supported scope |
+| `0.0.219` | 2026-10-08 | [f7652eb5](https://github.com/0xAell/Tervain/commit/f7652eb5a9306e179235d213c5cff208681c613f) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-processor-frame-source |
+| `0.0.218` | 2026-10-08 | [0fecaa32](https://github.com/0xAell/Tervain/commit/0fecaa3218f6bf8a3cfc98975fc2a8a12d20a5ca) |  |  | Record validated processor exception evidence and probe-entry merge |
+| `0.0.217` | 2026-10-08 | [6c785e29](https://github.com/0xAell/Tervain/commit/6c785e29ece483f528eea28c82d4e1a3a0a4bd1c) |  |  | Recover original processor exception filter and handler bytes |
+| `0.0.216` | 2026-10-08 | [84ff59e1](https://github.com/0xAell/Tervain/commit/84ff59e104b0bc7a649dba32328a92049f13d6ad) |  |  | Capture original processor exception-frame helpers and scope evidence |
+| `0.0.215` | 2026-10-08 | [8e4ecd9d](https://github.com/0xAell/Tervain/commit/8e4ecd9da999046b1881f77101332a6472ecb1fc) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-processor-probe |
+| `0.0.214` | 2026-10-08 | [81692a34](https://github.com/0xAell/Tervain/commit/81692a34eef82ec4ffad6297a51b9f092da3bd7b) |  |  | Return initialized multibyte callback and enter original processor probe |
+| `0.0.213` | 2026-10-08 | [9318ee6c](https://github.com/0xAell/Tervain/commit/9318ee6c7ccdce1160a4421b81643e87573661e0) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-error-table |
+| `0.0.212` | 2026-10-08 | [a7359637](https://github.com/0xAell/Tervain/commit/a73596379b90a17bafd742ffc30b8884e76c1369) |  |  | Traverse SharedBase error table and initialize encoded exit storage |
+| `0.0.211` | 2026-10-08 | [e2f7785f](https://github.com/0xAell/Tervain/commit/e2f7785feb550a81f0a69bd4aea23b47afb54352) |  |  | Execute cached SharedBase pointer encoder and return conversion table initialization |
+| `0.0.210` | 2026-10-08 | [0ffa6eea](https://github.com/0xAell/Tervain/commit/0ffa6eea40b54076ed3e0f7ebc50a0fa703ad45e) |  |  | Record validated pointer encoder evidence and initializer merge |
+| `0.0.209` | 2026-10-08 | [15df778b](https://github.com/0xAell/Tervain/commit/15df778b7064736c9abc05174c024d2e49285aea) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-pointer-codec |
+| `0.0.208` | 2026-10-08 | [b86213bf](https://github.com/0xAell/Tervain/commit/b86213bfa773ac109dff6fc6e3f563977cc9401e) |  |  | Capture original pointer encoder availability and TLS lookup evidence |
+| `0.0.207` | 2026-10-08 | [1dea585c](https://github.com/0xAell/Tervain/commit/1dea585cc2837c24c4c0570b4fc8fa64d01b521e) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-fnclex |
+| `0.0.206` | 2026-10-08 | [7fffe275](https://github.com/0xAell/Tervain/commit/7fffe2758e2fd3d3a5c9b1038b744f53538b9d95) |  |  | Clear retained x87 exceptions and return SharedBase floating point hook |
+| `0.0.205` | 2026-10-08 | [810bf19f](https://github.com/0xAell/Tervain/commit/810bf19f554566c78ab112cb331608382512b6ff) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-division-query |
+| `0.0.204` | 2026-10-08 | [01b7d026](https://github.com/0xAell/Tervain/commit/01b7d026f3f9a8aad13092e4340e1c84340eacd2) |  |  | Execute SharedBase division erratum query through owned imports |
+| `0.0.203` | 2026-10-08 | [ba1b9ca5](https://github.com/0xAell/Tervain/commit/ba1b9ca5b9b63a47dcdd4370c32ac832898761e7) |  |  | Enter SharedBase cinit and install floating-point conversion addresses |
+| `0.0.202` | 2026-10-08 | [05b984ef](https://github.com/0xAell/Tervain/commit/05b984ef18a576fc2f487f97911dc4d8c2697673) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-initializer-evidence |
+| `0.0.201` | 2026-10-08 | [fb3859da](https://github.com/0xAell/Tervain/commit/fb3859da421b32bd6d105444c0a07808f4e49004) |  |  | Capture SharedBase initializer tables and recover missing callback bodies |
+
+</details>
+
+<details><summary>0.0.101 – 0.0.200</summary>
+
+| Version | Date | Commit | Published tag | Package label | Change |
+|---|---|---|---|---|---|
+| `0.0.200` | 2026-10-08 | [feefcc78](https://github.com/0xAell/Tervain/commit/feefcc780b2e5ebd14b73483d9456bfec0a4a388) |  |  | Document repeatable Gothic 3 rebuilding process and remaining work |
+| `0.0.199` | 2026-10-08 | [fb9cb636](https://github.com/0xAell/Tervain/commit/fb9cb636b2a5aa1443b675c0db6623eb118821fc) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-setenvp |
+| `0.0.198` | 2026-10-08 | [ec507631](https://github.com/0xAell/Tervain/commit/ec507631009e11b0f6ab628b23eb34572da44a04) |  |  | Build SharedBase environment vector and return to initializer startup |
+| `0.0.197` | 2026-10-08 | [edca2801](https://github.com/0xAell/Tervain/commit/edca28012e389eff6dfe42a28163d6d488b1182e) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-argv-fill |
+| `0.0.196` | 2026-10-08 | [bf0c73f0](https://github.com/0xAell/Tervain/commit/bf0c73f06740ff3ccb93bc9d841c82078c3ccbd7) |  |  | Fill SharedBase argv and return to environment startup |
+| `0.0.195` | 2026-10-08 | [04301053](https://github.com/0xAell/Tervain/commit/0430105341e1af170981e2e0054fc28d80023631) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-argv-parser |
+| `0.0.194` | 2026-10-08 | [600c1e0c](https://github.com/0xAell/Tervain/commit/600c1e0cd6a92b50000cc9c6c410d68b1fce1d06) |  |  | Execute original SharedBase command-line counting pass |
+| `0.0.193` | 2026-10-08 | [b4c72d1c](https://github.com/0xAell/Tervain/commit/b4c72d1c18cc339402f467ce89b1b5d2506685bf) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-argv-module-name |
+| `0.0.192` | 2026-10-08 | [69f1c7cb](https://github.com/0xAell/Tervain/commit/69f1c7cbcfbef19f8e9e04f52497b27d17c0b538) |  |  | Own SharedBase setargv frame and document rebuild progress |
+| `0.0.191` | 2026-10-08 | [f8c576d7](https://github.com/0xAell/Tervain/commit/f8c576d77e08723212fc231db9433cf250c82c49) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-setmbcp-install |
+| `0.0.190` | 2026-10-08 | [514141c0](https://github.com/0xAell/Tervain/commit/514141c0586f3629b5302ac6c9ec532e6ae4439b) |  |  | Install SharedBase multibyte candidate and return through SEH |
+| `0.0.189` | 2026-10-08 | [48d3aa1b](https://github.com/0xAell/Tervain/commit/48d3aa1b74b765f8568ffe03b4ea0c0abfdc63fa) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-setmbcp-frame |
+| `0.0.188` | 2026-10-08 | [e570497a](https://github.com/0xAell/Tervain/commit/e570497ac2c4c8c8f8ac9eb0de77aef3d73d3f11) |  |  | Own SharedBase setmbcp SEH parent and configuration handoff |
+| `0.0.187` | 2026-10-08 | [ba3fafc1](https://github.com/0xAell/Tervain/commit/ba3fafc14063507dc5501bf6ac572c4d5b141387) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-configuration-frame |
+| `0.0.186` | 2026-10-08 | [8920a736](https://github.com/0xAell/Tervain/commit/8920a7362329cb1eba9cf0c3f1bab68151662ab8) |  |  | Own SharedBase configuration frame and cookie return |
+| `0.0.185` | 2026-10-08 | [13bf731c](https://github.com/0xAell/Tervain/commit/13bf731c10139404bfcb97fcab5434bee3ef8271) |  |  | Document source requirements for SharedBase configuration frame |
+| `0.0.184` | 2026-10-08 | [164f28df](https://github.com/0xAell/Tervain/commit/164f28dfd80b0c3bbaffc53a8fc2370b8b77d2c4) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-case-enclosing-frame |
+| `0.0.183` | 2026-10-08 | [db079834](https://github.com/0xAell/Tervain/commit/db079834baa7c853d2001eb37a47094d918ffe6b) |  |  | Own SharedBase enclosing case frame and wrapper returns |
+| `0.0.182` | 2026-10-08 | [6d349d56](https://github.com/0xAell/Tervain/commit/6d349d56727afcad038400eca274566e462490ba) |  |  | Record completed classification deployment |
+| `0.0.181` | 2026-10-08 | [5f4f096c](https://github.com/0xAell/Tervain/commit/5f4f096c37ed29f2d3269f60cb20c801f38a7431) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-case-mapping-return |
+| `0.0.180` | 2026-10-08 | [346c2bde](https://github.com/0xAell/Tervain/commit/346c2bdeb904154425779cdcc93801852d0bd89b) |  |  | Complete original SharedBase lower and upper case mapping |
+| `0.0.179` | 2026-10-08 | [a34cbd04](https://github.com/0xAell/Tervain/commit/a34cbd04285f355173b9f7835010307aa8a83c96) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-classification-return |
+| `0.0.178` | 2026-10-08 | [b1193d4a](https://github.com/0xAell/Tervain/commit/b1193d4a18f05e776585c2707b99a10637b71522) |  |  | Complete SharedBase classification and checked helper return |
+| `0.0.177` | 2026-10-08 | [4503aada](https://github.com/0xAell/Tervain/commit/4503aada6d4f90593f4ef07a3e90d8ea74c5c49d) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-classification-fill |
+| `0.0.176` | 2026-10-08 | [626ae9c7](https://github.com/0xAell/Tervain/commit/626ae9c7b0dd2feb03ef745ed6f68666c8d18c8e) |  |  | Follow original SharedBase wide temporary memset |
+| `0.0.175` | 2026-10-08 | [736c5ad0](https://github.com/0xAell/Tervain/commit/736c5ad02747a6985efaddbcfacd959ccc3f60b0) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-stack-probe |
+| `0.0.174` | 2026-10-08 | [62f1a7d5](https://github.com/0xAell/Tervain/commit/62f1a7d537709fba4a6402cc72d230a7e749191e) |  |  | Own SharedBase direct helper stack and selected aligned allocation |
+| `0.0.173` | 2026-10-08 | [907df893](https://github.com/0xAell/Tervain/commit/907df8932774a9468190fdca29d651ecfe389e3d) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-case-mapping |
+| `0.0.172` | 2026-10-08 | [e35a9d6d](https://github.com/0xAell/Tervain/commit/e35a9d6d654886b1e745144442b439b03617d7b7) |  |  | Follow original SharedBase Unicode classification query |
+| `0.0.171` | 2026-10-08 | [69e1b226](https://github.com/0xAell/Tervain/commit/69e1b226e4ff37ebc2716448854662880ff06a64) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-multibyte-config |
+| `0.0.170` | 2026-10-08 | [6b8b2485](https://github.com/0xAell/Tervain/commit/6b8b2485674981fe2922b38ec7f3f7c253e0f170) |  |  | Follow original SharedBase single-byte configuration prefix |
+| `0.0.169` | 2026-10-08 | [636c33e4](https://github.com/0xAell/Tervain/commit/636c33e4c3ab885779c1aa86d558f348fc0b990a) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-multibyte |
+| `0.0.168` | 2026-10-08 | [079f24b9](https://github.com/0xAell/Tervain/commit/079f24b9b918fef808c16b0ae6acbfb630cfeca8) |  |  | Follow SharedBase locale update and original multibyte allocation |
+| `0.0.167` | 2026-10-08 | [708bffb2](https://github.com/0xAell/Tervain/commit/708bffb2dc14e50c4d77dcf536a9134f336b7158) |  |  | Own SharedBase multibyte record and warm argument startup prefix |
+| `0.0.166` | 2026-10-08 | [f0a7e2ed](https://github.com/0xAell/Tervain/commit/f0a7e2ed70f9561508328343a9dc700c7cd5ec6b) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-io |
+| `0.0.165` | 2026-10-08 | [f7f69311](https://github.com/0xAell/Tervain/commit/f7f693112003b1d889605d15a2640cf2b64492f0) |  |  | Record deployed environment setup and local SharedBase I/O continuation |
+| `0.0.164` | 2026-10-08 | [2e55f552](https://github.com/0xAell/Tervain/commit/2e55f55257e9cd2c60ca3c7b756459f835d32b29) |  |  | Recover SharedBase argument parser and independent multibyte initialization dependencies |
+| `0.0.163` | 2026-10-08 | [f4898b27](https://github.com/0xAell/Tervain/commit/f4898b27e5758203d22b69140f702ba6263062d9) |  |  | Complete selected SharedBase standard descriptors with canonical HANDLE API grants |
+| `0.0.162` | 2026-10-08 | [f4d82c34](https://github.com/0xAell/Tervain/commit/f4d82c3492767e4b89a571badb9fdd67161ee67f) |  |  | Own SharedBase startup-info writer grant and original I/O descriptor allocation |
+| `0.0.161` | 2026-10-08 | [bee7f606](https://github.com/0xAell/Tervain/commit/bee7f606275bfcde3dbb80743e0b7cfab977acfd) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-rtc |
+| `0.0.160` | 2026-10-08 | [86ad611f](https://github.com/0xAell/Tervain/commit/86ad611f89688d4500c3fed1c1ca05e7a8a46c78) |  |  | Record deployed PTD checkpoint and current environment rebuilding boundary |
+| `0.0.159` | 2026-10-08 | [cbddb01a](https://github.com/0xAell/Tervain/commit/cbddb01a97e5250322849b5673772a36ace86a0a) |  |  | Recover original SharedBase I/O initialization and independent descriptor globals |
+| `0.0.158` | 2026-10-08 | [458dbc8e](https://github.com/0xAell/Tervain/commit/458dbc8e71770cf09964a85681abafe24c0d8639) |  |  | Copy original SharedBase ANSI environment using source DWORD and tail dispatch |
+| `0.0.157` | 2026-10-08 | [c916972b](https://github.com/0xAell/Tervain/commit/c916972b395258d5603e62f923adcad5724425b5) |  |  | Preserve SharedBase errno lookup and cleanup on environment allocation failure |
+| `0.0.156` | 2026-10-08 | [38444047](https://github.com/0xAell/Tervain/commit/38444047d86c575c93740b864dec11e71a08eba4) |  |  | Recover SharedBase errno PTD lookup and original ANSI memcpy dispatch evidence |
+| `0.0.155` | 2026-10-08 | [df153909](https://github.com/0xAell/Tervain/commit/df153909d0269ac71bb987631699aaf94c3d2765) |  |  | Read and convert original SharedBase wide environment into its canonical heap allocation |
+| `0.0.154` | 2026-10-08 | [6f01287b](https://github.com/0xAell/Tervain/commit/6f01287bb6f6de0b2524cfa966a3c11b32f454a6) |  |  | Recover original SharedBase environment allocator, errno, free and memcpy dependencies |
+| `0.0.153` | 2026-10-08 | [99a2b20b](https://github.com/0xAell/Tervain/commit/99a2b20b3d6a22484c40200d63c7eb8b9fd54bda) |  |  | Acquire original SharedBase command-line pointer through canonical process-input endpoint |
+| `0.0.152` | 2026-10-08 | [241793b1](https://github.com/0xAell/Tervain/commit/241793b1295f32e76fc8c959de6709638fee1818) |  |  | Traverse original SharedBase RTC initializer table before command-line acquisition |
+| `0.0.151` | 2026-10-08 | [23741f30](https://github.com/0xAell/Tervain/commit/23741f30595a05b8d6bafe54311ab598b1091520) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-ptd |
+| `0.0.150` | 2026-10-08 | [b4d2d3dd](https://github.com/0xAell/Tervain/commit/b4d2d3dd36953d4f2e33d675ece50f3fcf8522f4) |  |  | Record deployed locks and local SharedBase PTD initialization scope |
+| `0.0.149` | 2026-10-08 | [b65d2f0a](https://github.com/0xAell/Tervain/commit/b65d2f0aff39470eb1c11f99e87aa66e4d35ee20) |  |  | Initialize original SharedBase PTD locale references and return mtinit with actual thread ID |
+| `0.0.148` | 2026-10-08 | [0a948ce4](https://github.com/0xAell/Tervain/commit/0a948ce45e7a0351249ff97c59dd0728b9ca2b99) |  |  | Install SharedBase heap-backed PTD and recover its original locale initialization dependencies |
+| `0.0.147` | 2026-10-08 | [888ce5fb](https://github.com/0xAell/Tervain/commit/888ce5fb1ac55c59a4b4358c3a66f3a7725fadc0) |  |  | Allocate original SharedBase thread index with canonical FLS destructor admission |
+| `0.0.146` | 2026-10-08 | [aa654976](https://github.com/0xAell/Tervain/commit/aa6549763c35bd081ce531b900569f71c60f3539) |  |  | Document Gothic 3 rebuilding process and current startup boundaries |
+| `0.0.145` | 2026-10-08 | [0f1b353f](https://github.com/0xAell/Tervain/commit/0f1b353fcf68b29aab3b4e14d57896d45dfa7598) |  |  | Recover independent SharedBase calloc and retry state for PTD startup |
+| `0.0.144` | 2026-10-08 | [0e98d632](https://github.com/0xAell/Tervain/commit/0e98d6327d340d96b49b8acb220f3838a844413a) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-locks |
+| `0.0.143` | 2026-10-08 | [10c58d01](https://github.com/0xAell/Tervain/commit/10c58d01583383c6520ae7e36be5daf1bceb3fb0) |  |  | Initialize original SharedBase static sections and preserve source allocation exception branch |
+| `0.0.142` | 2026-10-08 | [560b7835](https://github.com/0xAell/Tervain/commit/560b78355ec69db830015a5fcef959779305cb2d) |  |  | Recover original omitted critical-section exception filter and handler bytes |
+| `0.0.141` | 2026-10-08 | [ef2035c6](https://github.com/0xAell/Tervain/commit/ef2035c682cb1605fc3615d383b285b48ba12870) |  |  | Record confirmed heap deployment and pending SharedBase lock startup |
+| `0.0.140` | 2026-10-08 | [72f6fbae](https://github.com/0xAell/Tervain/commit/72f6fbae7b09604ea71897aa0b5a6b84a8bd686b) |  |  | Recover original SharedBase lock table and section resolver dependencies |
+| `0.0.139` | 2026-10-08 | [47c8c4c4](https://github.com/0xAell/Tervain/commit/47c8c4c44e70aed553181a8384e293474d9925aa) |  |  | Complete original SharedBase pointer-slot initialization and thread procedure encoding |
+| `0.0.138` | 2026-10-08 | [841e159e](https://github.com/0xAell/Tervain/commit/841e159e2efcfe2ad3224565ef654e491efe8855) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-thread |
+| `0.0.137` | 2026-10-08 | [a6569b62](https://github.com/0xAell/Tervain/commit/a6569b627ff663eccced60ff61030fc3f75f7d4f) |  |  | Follow original SharedBase thread procedure lookup and getter TLS publication |
+| `0.0.136` | 2026-10-08 | [9b038698](https://github.com/0xAell/Tervain/commit/9b03869896a4e5eb3430120e9edbb72fc8adcad8) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-heap |
+| `0.0.135` | 2026-10-08 | [213084d1](https://github.com/0xAell/Tervain/commit/213084d179561e8d863c4d558684557b56ab842b) |  |  | Own original SharedBase version detection and modern CRT heap creation |
+| `0.0.134` | 2026-10-08 | [2bf32d87](https://github.com/0xAell/Tervain/commit/2bf32d87d6700d71d126294a358310408af7c066) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-crt-bootstrap |
+| `0.0.133` | 2026-10-08 | [9d94f52c](https://github.com/0xAell/Tervain/commit/9d94f52cda774e96f495c20dd0f5b4cc6ab7ea51) |  |  | Implement independent original SharedBase security cookie initializer |
+| `0.0.132` | 2026-10-08 | [9f1ad3ca](https://github.com/0xAell/Tervain/commit/9f1ad3ca2404287fd62f0ba2f278fa861ef43d49) |  |  | Recover independent SharedBase CRT startup and cold globals |
+| `0.0.131` | 2026-10-08 | [32edbe1e](https://github.com/0xAell/Tervain/commit/32edbe1ef3174550eb602f67772a3fa02592d9f0) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-shared-diagnostic-thread |
+| `0.0.130` | 2026-10-08 | [3a807d81](https://github.com/0xAell/Tervain/commit/3a807d81d04301df1d0745371baceb6fd66f29c2) |  |  | Connect property diagnostic to thread TLS and original vsprintf FILE prefix |
+| `0.0.129` | 2026-10-08 | [9152cebc](https://github.com/0xAell/Tervain/commit/9152cebcde0dc373ecb698587086c37ae4059794) |  |  | Capture original TLS index image and empty callback table |
+| `0.0.128` | 2026-10-08 | [7ea46bc0](https://github.com/0xAell/Tervain/commit/7ea46bc0bf83297ab1b48a0fe3a47b139ff999ab) |  |  | Validate retained TLS root arrays while allowing canonical subviews |
+| `0.0.127` | 2026-10-08 | [88219f26](https://github.com/0xAell/Tervain/commit/88219f26dbd270d7f71a39859e7b75a96983f98d) |  |  | Own virtual SharedBase static TLS template and debug buffer per selected thread |
+| `0.0.126` | 2026-10-08 | [70308c11](https://github.com/0xAell/Tervain/commit/70308c1130d222671c2f753cea3ee64224ddc1c8) |  |  | Recover SharedBase lower thread getter and storage-provider dependencies |
+| `0.0.125` | 2026-10-08 | [73d400a0](https://github.com/0xAell/Tervain/commit/73d400a08b351316d09381a530f18c6f4519662b) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-arena-property-initializer |
+| `0.0.124` | 2026-10-08 | [8d524a3a](https://github.com/0xAell/Tervain/commit/8d524a3a960f9efa69996b700124396ac82676ce) |  |  | Recover separate SharedBase formatter locale and thread dependencies |
+| `0.0.123` | 2026-10-08 | [3dbc6f9e](https://github.com/0xAell/Tervain/commit/3dbc6f9e18f0aa2e273e0a131bf0f37c8a69c551) |  |  | Document published Arena type and current Status initializer boundary |
+| `0.0.122` | 2026-10-08 | [abe842e2](https://github.com/0xAell/Tervain/commit/abe842e2224261c3ded4caafb9aaa7b591f49a3b) |  |  | Recover original diagnostic output formatter for Status registration |
+| `0.0.121` | 2026-10-08 | [8d97ea17](https://github.com/0xAell/Tervain/commit/8d97ea17fc968080d36617491ca063602aeb5b05) |  |  | Recover property registration diagnostic TLS and formatter dependencies |
+| `0.0.120` | 2026-10-08 | [55a62479](https://github.com/0xAell/Tervain/commit/55a624799b2474e5891fe6abb915cbb61e519367) |  |  | Register actual Arena Status descriptor through original diagnostic boundary |
+| `0.0.119` | 2026-10-08 | [87861258](https://github.com/0xAell/Tervain/commit/87861258c1324397c87d0afdef6b250f1d8a1c7e) |  |  | Execute cold Status Create dispatch and original property lookup |
+| `0.0.118` | 2026-10-08 | [bc222f88](https://github.com/0xAell/Tervain/commit/bc222f8823a00d13cdf15d7d6d54fcd8ed63236e) |  |  | Construct original first Arena Status property initializer prefix |
+| `0.0.117` | 2026-10-08 | [672fcf23](https://github.com/0xAell/Tervain/commit/672fcf23e88c7aeb7815fcd61bd04c8b1f219a22) |  |  | Admit original first Arena initializer and descriptor constants |
+| `0.0.116` | 2026-10-08 | [7f619090](https://github.com/0xAell/Tervain/commit/7f61909069c1e4a446f4626de43c55f202578524) |  |  | Cover Status name cache partial failure and independent lifetime |
+| `0.0.115` | 2026-10-08 | [c6fdf0ce](https://github.com/0xAell/Tervain/commit/c6fdf0ceae1490233edbf3096cda102a6c3d3e1b) |  |  | Complete source-owned Status enum template name and cleanup registration |
+| `0.0.114` | 2026-10-08 | [1aac48cc](https://github.com/0xAell/Tervain/commit/1aac48cc1b20f4d0c8d9c6ebd3145c1360fd1e80) |  |  | Execute original template-name local table and identifier prefix |
+| `0.0.113` | 2026-10-08 | [37a2a948](https://github.com/0xAell/Tervain/commit/37a2a948ac5a11a5e6cecd511e701b5c411b743d) |  |  | Recover original Game template demangler scope and argument routines |
+| `0.0.112` | 2026-10-08 | [0c39fb99](https://github.com/0xAell/Tervain/commit/0c39fb995904e20280a5412193de091c96de8650) |  |  | Remove unused Status fixture helpers |
+| `0.0.111` | 2026-10-08 | [74179b03](https://github.com/0xAell/Tervain/commit/74179b03efcbefe7b14f516f40bc89e2cf06199e) |  |  | Own Status class-name cache through original template demangler boundary |
+| `0.0.110` | 2026-10-08 | [c2e05803](https://github.com/0xAell/Tervain/commit/c2e05803d9ec8a54cfa19d2d577ecdefa4578874) |  |  | Admit actual Game Status image storage and separate RTTI owner |
+| `0.0.109` | 2026-10-08 | [6653460d](https://github.com/0xAell/Tervain/commit/6653460d56ac6a378c3195feff7eaec6a803f500) |  |  | Pin original Status container RTTI cache and cleanup bytes |
+| `0.0.108` | 2026-10-08 | [12b85eec](https://github.com/0xAell/Tervain/commit/12b85eecf748bf181369e2a8123482b4b4958e96) |  |  | Verify Arena property source hashes and Status descriptor dispatch |
+| `0.0.107` | 2026-10-08 | [386163a4](https://github.com/0xAell/Tervain/commit/386163a48b6ae117540b94c27bcf638ff50b4c22) |  |  | Recover original Arena Status descriptor dispatch and Create dependencies |
+| `0.0.106` | 2026-10-08 | [4d8395d2](https://github.com/0xAell/Tervain/commit/4d8395d2d0dabf90ab8845cf29e9e4a3913813db) |  |  | Capture original Arena property lookup and registration dependencies |
+| `0.0.105` | 2026-10-08 | [f2e1df7b](https://github.com/0xAell/Tervain/commit/f2e1df7bdb402839c6e7cdd36dc3afbdad8b9a69) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-arena-type |
+| `0.0.104` | 2026-10-08 | [308cac4e](https://github.com/0xAell/Tervain/commit/308cac4e431e973308e9ce866613722be8eb65e3) |  |  | Own original Arena type registration and property object cleanup |
+| `0.0.103` | 2026-10-08 | [73589c46](https://github.com/0xAell/Tervain/commit/73589c46a763e6eee9939f204d7f044e87f749c5) |  |  | Capture original Arena type singleton and cleanup dependencies |
+| `0.0.102` | 2026-10-08 | [44539a6b](https://github.com/0xAell/Tervain/commit/44539a6b0bf267f2fe2e839314ce2e0b78def1c0) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-property-singleton |
+| `0.0.101` | 2026-10-08 | [65c55350](https://github.com/0xAell/Tervain/commit/65c5535072e3a61cb58b23985463d10f0ab24667) |  |  | Own original Arena class-name cache and CString allocator dependencies |
+
+</details>
+
+<details><summary>0.0.1 – 0.0.100</summary>
+
+| Version | Date | Commit | Published tag | Package label | Change |
+|---|---|---|---|---|---|
+| `0.0.100` | 2026-10-08 | [c61e4850](https://github.com/0xAell/Tervain/commit/c61e4850db4647cd6dcd6112746238f6e89ad731) |  |  | Describe Gothic 3 reconstruction workflow and current boundaries |
+| `0.0.99` | 2026-10-08 | [5137fea5](https://github.com/0xAell/Tervain/commit/5137fea565c7eed202a826573c938ef8d9a5d1f6) |  |  | Own canonical property singleton getter and selected shutdown callback |
+| `0.0.98` | 2026-10-08 | [9faa7a5e](https://github.com/0xAell/Tervain/commit/9faa7a5ed7c8116faf0efe065a86481cda63ec97) |  |  | Preserve original singleton destruction and map reset policies |
+| `0.0.97` | 2026-10-08 | [7d384465](https://github.com/0xAell/Tervain/commit/7d38446544ea97a19d8c14d088fed9b538b94792) |  |  | Merge remote-tracking branch 'origin/main' into codex/gothic3-property-registry |
+| `0.0.96` | 2026-10-08 | [a0b6e626](https://github.com/0xAell/Tervain/commit/a0b6e626df9129515602cc7b0ca7ca1cd54f5e93) |  |  | Own canonical SharedBase property singleton image storage |
+| `0.0.95` | 2026-10-08 | [caee84bf](https://github.com/0xAell/Tervain/commit/caee84bf3554dc310c19435dad198ecf095445d7) |  |  | Reconstruct property singleton constructor allocation sequence |
+| `0.0.94` | 2026-10-08 | [80b7b29d](https://github.com/0xAell/Tervain/commit/80b7b29da659382491ed196f39c3df6a5091e51b) |  |  | Admit original four-byte pool for property registration wrappers |
+| `0.0.93` | 2026-10-08 | [57df3dcf](https://github.com/0xAell/Tervain/commit/57df3dcf7d3bb53e9bafca3846fd74f3b9bfe9f4) |  |  | Reconstruct original property table clear and bucket recreation |
+| `0.0.92` | 2026-10-08 | [cf8b158b](https://github.com/0xAell/Tervain/commit/cf8b158be937b5e9ad9238599df4c166c7d3abc1) |  |  | Construct original property type buckets and capture singleton initialization |
+| `0.0.91` | 2026-10-08 | [09288418](https://github.com/0xAell/Tervain/commit/092884186487d04e6579dcc0ea4b3120b61a6c1b) |  |  | Implement original property table collision lookup and node insertion |
+| `0.0.90` | 2026-10-08 | [d464cf2b](https://github.com/0xAell/Tervain/commit/d464cf2b7a72f41500fe6edfc46840f13446cca5) |  |  | Follow original signed-byte CString hashing for property registration |
+| `0.0.89` | 2026-10-08 | [689ad9fd](https://github.com/0xAell/Tervain/commit/689ad9fd197e67818165f003544363c8fb266040) |  |  | Preserve pointer identities through original template removal |
+| `0.0.88` | 2026-10-08 | [268b27ca](https://github.com/0xAell/Tervain/commit/268b27caa4391c66b433b7658c8c57e238a2f863) |  |  | Implement original property object and named factory constructors |
+| `0.0.87` | 2026-10-08 | [245933f9](https://github.com/0xAell/Tervain/commit/245933f93ca7ab7b936480f9a55b19a6efc1b9b6) |  |  | Describe current Gothic 3 rebuilding process and publication status |
+| `0.0.86` | 2026-10-08 | [faf81d38](https://github.com/0xAell/Tervain/commit/faf81d38ed27d9e9069fb8209d2d24d07ee850bb) |  |  | Capture and read original property owner getter layouts |
+| `0.0.85` | 2026-10-08 | [7bf68496](https://github.com/0xAell/Tervain/commit/7bf684961ba6912011370d652ce8afa66cee37b4) |  |  | [#81](https://github.com/0xAell/Tervain/pull/81) codex/gothic3-cinit-runtime |
+| `0.0.84` | 2026-10-08 | [47f2e9a4](https://github.com/0xAell/Tervain/commit/47f2e9a4d8b0b320dc112af47ceb4db3140668ce) |  |  | [#80](https://github.com/0xAell/Tervain/pull/80) codex/gothic3-cinit-source-recovery |
+| `0.0.83` | 2026-10-08 | [6cabcafd](https://github.com/0xAell/Tervain/commit/6cabcafd35883535afd149d6d1df6efeaf9f18ca) |  |  | [#79](https://github.com/0xAell/Tervain/pull/79) codex/gothic3-setenvp-runtime |
+| `0.0.82` | 2026-10-08 | [e7b76100](https://github.com/0xAell/Tervain/commit/e7b761003bc6a996eae97210dc4a332973cc1e4c) |  |  | [#78](https://github.com/0xAell/Tervain/pull/78) codex/gothic3-rebuild-publication-docs |
+| `0.0.81` | 2026-10-07 | [25e631eb](https://github.com/0xAell/Tervain/commit/25e631eb745282d0517f2153723e29a2cf98a1aa) |  |  | [#77](https://github.com/0xAell/Tervain/pull/77) Complete Gothic 3 argument startup and document the rebuilding process (#77) |
+| `0.0.80` | 2026-10-07 | [acc3ddfc](https://github.com/0xAell/Tervain/commit/acc3ddfc791614bb772b0832e13203e599b9605c) |  |  | [#75](https://github.com/0xAell/Tervain/pull/75) codex/gothic3-standard-io-return |
+| `0.0.79` | 2026-10-07 | [b6cbd47e](https://github.com/0xAell/Tervain/commit/b6cbd47eaeb56f641eba99eb7e9bdaa4f766fe21) |  |  | [#74](https://github.com/0xAell/Tervain/pull/74) Own Gothic 3 calloc and first I/O block; document rebuilding (#74) |
+| `0.0.78` | 2026-10-07 | [ec3358ab](https://github.com/0xAell/Tervain/commit/ec3358ab59f1b7ab0744dc367b38af7e5dfd3c26) |  |  | [#73](https://github.com/0xAell/Tervain/pull/73) Rework the residents: fitted joints, whole skin, body-fitted poses, real seats, tools and material surfaces (A63) (#73) |
+| `0.0.77` | 2026-10-07 | [9d8bbfb0](https://github.com/0xAell/Tervain/commit/9d8bbfb071e7f22deb0a412162b3aac3bfa01efa) |  |  | [#72](https://github.com/0xAell/Tervain/pull/72) Gothic 3: own startup-info writer and record rebuilding process (#72) |
+| `0.0.76` | 2026-10-07 | [f3104224](https://github.com/0xAell/Tervain/commit/f31042246d35ede125b1a4219142bcd4fe935e01) |  |  | [#71](https://github.com/0xAell/Tervain/pull/71) Polish hunting controls, save feedback and HUD updates (#71) |
+| `0.0.75` | 2026-10-07 | [c6f62d2c](https://github.com/0xAell/Tervain/commit/c6f62d2c9c9729b9a2098bee7982a55f0737e176) |  |  | docs: clarify Gothic 3 rebuilding process and publication |
+| `0.0.74` | 2026-10-07 | [ef2bba53](https://github.com/0xAell/Tervain/commit/ef2bba53bbb8dae47a8b1c8fd6f192c907da3d9f) |  |  | [#70](https://github.com/0xAell/Tervain/pull/70) Gothic 3: retain I/O startup stack and SEH prolog (#70) |
+| `0.0.73` | 2026-10-07 | [15dfc38a](https://github.com/0xAell/Tervain/commit/15dfc38a6736b5b7883d23cb9e038f15bcbdb8d4) |  |  | [#69](https://github.com/0xAell/Tervain/pull/69) Continue Gothic 3 Game CRT process input and environment startup (#69) |
+| `0.0.72` | 2026-10-07 | [af05f765](https://github.com/0xAell/Tervain/commit/af05f7656d66ab8d8a004e7a3d56ec2c033774ab) |  |  | [#68](https://github.com/0xAell/Tervain/pull/68) Connect browser Game CRT attach prerequisites (#68) |
+| `0.0.71` | 2026-10-07 | [be062db1](https://github.com/0xAell/Tervain/commit/be062db145c40c337ed23187e3283ea62f9f5d0f) |  |  | Own canonical Shared GUIDNull startup storage and callback |
+| `0.0.70` | 2026-10-07 | [87b90636](https://github.com/0xAell/Tervain/commit/87b90636f5e91e2da2d647d78e1b0065372be31d) |  |  | Rework Tervain foliage with reviewed ownership and contact fixes |
+| `0.0.69` | 2026-10-07 | [f9d8b609](https://github.com/0xAell/Tervain/commit/f9d8b609afebb8f1e4781d3f1665f6f38d4b50e9) |  |  | Gothic 3: own GUID text startup and document rebuilding checkpoint 101 |
+| `0.0.68` | 2026-10-07 | [e908fc31](https://github.com/0xAell/Tervain/commit/e908fc31cdc57a7d227b7404883e21a703a527d0) |  |  | Describe the Gothic 3 rebuilding process [skip ci] |
+| `0.0.67` | 2026-10-07 | [53fe508e](https://github.com/0xAell/Tervain/commit/53fe508ee214ab9dc01cb65cc53c7dbb47259979) |  |  | Rebuild selected Gothic 3 ScriptAdmin static startup |
+| `0.0.66` | 2026-10-07 | [4c07e073](https://github.com/0xAell/Tervain/commit/4c07e07358a693fbfd3527534d5d0bf576219dbd) |  |  | Document illustrated Gothic 3 visual study and motion evidence [skip ci] |
+| `0.0.65` | 2026-10-07 | [f0398f84](https://github.com/0xAell/Tervain/commit/f0398f8422ba9d05d987871062f1f9cc085118c4) |  |  | Update Gothic 3 rebuilding guide publication record [skip ci] |
+| `0.0.64` | 2026-10-07 | [5f530d41](https://github.com/0xAell/Tervain/commit/5f530d4176595e0df294f58039eb99f2e42d33c4) |  |  | [#60](https://github.com/0xAell/Tervain/pull/60) Rebuild Engine ModuleAdmin and input dispatcher owners (#60) |
+| `0.0.63` | 2026-10-07 | [34516bf6](https://github.com/0xAell/Tervain/commit/34516bf6ea2e9a6e1cf2f8abb041d9db622e2bde) |  |  | Describe Gothic 3 rebuilding workflow [skip ci] |
+| `0.0.62` | 2026-10-07 | [99d4112c](https://github.com/0xAell/Tervain/commit/99d4112c77eff59c7f844785e4798ae8a3642f3e) |  |  | [#58](https://github.com/0xAell/Tervain/pull/58) Model Gothic 3 ScriptAdmin lookup boundary (#58) |
+| `0.0.61` | 2026-10-07 | [5962466e](https://github.com/0xAell/Tervain/commit/5962466effb770d1c82f68db46091178f17adbcb) |  |  | [#57](https://github.com/0xAell/Tervain/pull/57) Refresh Gothic 3 rebuild publication status (#57) |
+| `0.0.60` | 2026-10-07 | [dcc68c61](https://github.com/0xAell/Tervain/commit/dcc68c61a5f738ad9e99c464e8ca6f98f4db5dd6) |  |  | [#56](https://github.com/0xAell/Tervain/pull/56) Add source-driven Gothic 3 landmark rebuild (#56) |
+| `0.0.59` | 2026-10-07 | [3b968ba5](https://github.com/0xAell/Tervain/commit/3b968ba51c1924a1c6b2daded2803d7782fabb39) |  |  | [#55](https://github.com/0xAell/Tervain/pull/55) Extend NPC construction through Navigation contact callbacks (#55) |
+| `0.0.58` | 2026-10-07 | [5f6af5a3](https://github.com/0xAell/Tervain/commit/5f6af5a397e25224decb68d481c28fb8b3883a7e) |  |  | [#54](https://github.com/0xAell/Tervain/pull/54) Document Gothic rebuild and connect NPC runtime admins (#54) |
+| `0.0.57` | 2026-10-07 | [28d85b7b](https://github.com/0xAell/Tervain/commit/28d85b7b72f19352a0abc9abff13f4a2c0c440f3) |  |  | [#53](https://github.com/0xAell/Tervain/pull/53) codex/gothic3-game-navigation-class-name-owner |
+| `0.0.56` | 2026-10-07 | [c52d16da](https://github.com/0xAell/Tervain/commit/c52d16da73fe1c9be5d240b0111cfe1074d1e8cc) |  |  | [#52](https://github.com/0xAell/Tervain/pull/52) codex/gothic3-game-rtti-name |
+| `0.0.55` | 2026-10-07 | [13b6739f](https://github.com/0xAell/Tervain/commit/13b6739fb2f0d2447aac3adedfec6f249f904b7f) |  |  | [#51](https://github.com/0xAell/Tervain/pull/51) codex/gothic3-game-exit-table |
+| `0.0.54` | 2026-10-07 | [e903ab14](https://github.com/0xAell/Tervain/commit/e903ab1461bef6b7987c107dc745e2fca596c410) |  |  | [#50](https://github.com/0xAell/Tervain/pull/50) codex/gothic3-game-crt-ownership |
+| `0.0.53` | 2026-10-07 | [60c38ff6](https://github.com/0xAell/Tervain/commit/60c38ff6c2f1516015fc29ffe9c4d66c3295be94) |  |  | [#49](https://github.com/0xAell/Tervain/pull/49) codex/gothic3-cstring-text-construction |
+| `0.0.52` | 2026-10-07 | [b408a48a](https://github.com/0xAell/Tervain/commit/b408a48a68c222c20f64766ccf63f7e3c2007b0d) |  |  | [#48](https://github.com/0xAell/Tervain/pull/48) codex/gothic3-npc-navigation-owner |
+| `0.0.51` | 2026-10-06 | [351bd200](https://github.com/0xAell/Tervain/commit/351bd200277a1214e94ccdca1552d5ef2c2a473b) |  |  | [#47](https://github.com/0xAell/Tervain/pull/47) codex/gothic3-crt-bootstrap |
+| `0.0.50` | 2026-10-06 | [57c60dcd](https://github.com/0xAell/Tervain/commit/57c60dcddb215d4c66589acdc586831f2a0b8584) |  |  | [#46](https://github.com/0xAell/Tervain/pull/46) codex/gothic3-crt-undname |
+| `0.0.49` | 2026-10-06 | [0681c98d](https://github.com/0xAell/Tervain/commit/0681c98d0f9bbc078f0ac8e15421a98ed7a8c799) |  |  | [#44](https://github.com/0xAell/Tervain/pull/44) codex/gothic3-reviewed-integration |
+| `0.0.48` | 2026-10-06 | [eec169d0](https://github.com/0xAell/Tervain/commit/eec169d0002c2f9ec8c46585f9df18b69be1c4f1) |  |  | [#41](https://github.com/0xAell/Tervain/pull/41) Own shared Gothic runtime admins and document allocation prerequisites (#41) |
+| `0.0.47` | 2026-10-06 | [0a439f81](https://github.com/0xAell/Tervain/commit/0a439f819cfe51b20180765df8c58d278df4fa6b) |  |  | [#40](https://github.com/0xAell/Tervain/pull/40) Document Gothic rebuilding and retain original NPC read prefixes (#40) |
+| `0.0.46` | 2026-10-06 | [a021b8ae](https://github.com/0xAell/Tervain/commit/a021b8ae66e6f66ef5a5a2de3b392fb48c6a0bac) |  |  | [#39](https://github.com/0xAell/Tervain/pull/39) Schedule bandit death states and preserve native progression prefixes (#39) |
+| `0.0.45` | 2026-10-06 | [610619f4](https://github.com/0xAell/Tervain/commit/610619f43a809e14118ee8edb186fed67aa2052b) |  |  | [#38](https://github.com/0xAell/Tervain/pull/38) Connect source-backed Ardea inventory and Jack quest progression (#38) |
+| `0.0.44` | 2026-10-06 | [59854ed6](https://github.com/0xAell/Tervain/commit/59854ed6e4daca03d6d0d6265a97fa1099c0c724) |  |  | [#37](https://github.com/0xAell/Tervain/pull/37) Unify sea, streams and spring with swimming and buoyancy (#37) |
+| `0.0.43` | 2026-10-06 | [536af441](https://github.com/0xAell/Tervain/commit/536af4413f5a562c3e1b3e28bc844b197dad9fb9) |  |  | [#36](https://github.com/0xAell/Tervain/pull/36) Smooth resident movement, routines and animation transitions in 0.0.13 (#36) |
+| `0.0.42` | 2026-10-06 | [403e0825](https://github.com/0xAell/Tervain/commit/403e0825d7529cd86731f18d99da8439241d6f9b) |  |  | [#35](https://github.com/0xAell/Tervain/pull/35) Make the hunter camp supply Rillford and move the mount to the caravan (#35) |
+| `0.0.41` | 2026-10-06 | [d5b84198](https://github.com/0xAell/Tervain/commit/d5b84198a8a58b3f7f7e6395b5ff8edd24bc22d4) |  | 0.0.13 | [#34](https://github.com/0xAell/Tervain/pull/34) codex/bow-hunting-animals-2026-10-06 |
+| `0.0.40` | 2026-10-06 | [c02e29c2](https://github.com/0xAell/Tervain/commit/c02e29c2d7cf6ebc2eb781cf5b0bd1397650115e) |  |  | [#33](https://github.com/0xAell/Tervain/pull/33) codex/cc-asset-notices-2026-10-06 |
+| `0.0.39` | 2026-10-06 | [d8c32707](https://github.com/0xAell/Tervain/commit/d8c32707ce06dce951be2a0dced41138bc8c7a1c) |  | 0.0.12 | [#32](https://github.com/0xAell/Tervain/pull/32) codex/0-0-12-meshy-biomes |
+| `0.0.38` | 2026-10-06 | [54685623](https://github.com/0xAell/Tervain/commit/54685623156cf6acce9f44919731f2d679eef679) |  |  | [#31](https://github.com/0xAell/Tervain/pull/31) codex/gothic3-gameplay-initialization |
+| `0.0.37` | 2026-10-06 | [72e2a399](https://github.com/0xAell/Tervain/commit/72e2a3993437e4b108291f8cb19692d0d4e5f620) |  |  | [#29](https://github.com/0xAell/Tervain/pull/29) codex/public-workflow-privacy |
+| `0.0.36` | 2026-10-06 | [834d45b6](https://github.com/0xAell/Tervain/commit/834d45b6a151d84c4b0b3e5822627816fc612ae6) |  |  | [#25](https://github.com/0xAell/Tervain/pull/25) license/polyform-noncommercial-scope |
+| `0.0.35` | 2026-10-04 | [d1f3ba6f](https://github.com/0xAell/Tervain/commit/d1f3ba6fcc612bd9b8e1e15a095739a590a192ca) |  |  | Preserve latest Tervain coast and rock update |
+| `0.0.34` | 2026-10-04 | [44f4c288](https://github.com/0xAell/Tervain/commit/44f4c28867e141ee70ecb4a3a99c79dcb6483a92) |  |  | Bound archive range reads and correct Gothic material selectors |
+| `0.0.33` | 2026-10-04 | [173d28d0](https://github.com/0xAell/Tervain/commit/173d28d0c9f9fb87a3bbc96f4df84d9fa5242c50) |  |  | Review local Gothic viewer materials and document rebuilding steps |
+| `0.0.32` | 2026-10-04 | [d4135341](https://github.com/0xAell/Tervain/commit/d413534157ebfe58d6489e6cb4568b27375c2180) |  |  | Merge Claude Gothic 3 local-install study viewer |
+| `0.0.31` | 2026-10-04 | [d3f105db](https://github.com/0xAell/Tervain/commit/d3f105db2d7bd4dba77e0285a4749d34dcbf905e) |  |  | Stream native Gothic 3 terrain and preserve original gameplay state |
+| `0.0.30` | 2026-10-04 | [8be6e1b5](https://github.com/0xAell/Tervain/commit/8be6e1b57de1eccd87b3ee1aaa7bd7848fe0efc0) |  |  | [#20](https://github.com/0xAell/Tervain/pull/20) codex/0-0-10-sign-mount |
+| `0.0.29` | 2026-10-04 | [5fe3c616](https://github.com/0xAell/Tervain/commit/5fe3c616aa14489a229c621c4423e0025ebe3e69) |  |  | Add native Gothic 3 motion and gameplay foundations |
+| `0.0.28` | 2026-10-04 | [e2597083](https://github.com/0xAell/Tervain/commit/e259708307077209fb43b7c63a389eb5a32a4078) |  |  | [#19](https://github.com/0xAell/Tervain/pull/19) codex/0-0-10-hero-animations |
+| `0.0.27` | 2026-10-04 | [2b9355cc](https://github.com/0xAell/Tervain/commit/2b9355cc0506d74f934d8fa15fb526e04bfe45c3) |  | 0.0.10 | [#18](https://github.com/0xAell/Tervain/pull/18) codex/0-0-10-visuals-physics |
+| `0.0.26` | 2026-10-04 | [5760aa8a](https://github.com/0xAell/Tervain/commit/5760aa8a38a7dd00509d131c470a66c353001030) |  |  | [#17](https://github.com/0xAell/Tervain/pull/17) codex/0-0-9-falling-leaves |
+| `0.0.25` | 2026-10-04 | [07ff2610](https://github.com/0xAell/Tervain/commit/07ff2610969deb62ffd0095761dca6c5f066ce72) |  |  | Add separate Gothic 3 Ardea exploration page |
+| `0.0.24` | 2026-10-04 | [a1aab147](https://github.com/0xAell/Tervain/commit/a1aab147a6642c2501a0079b3c64ad5611e8630f) |  |  | [#16](https://github.com/0xAell/Tervain/pull/16) codex/0-0-9-draw-continuity |
+| `0.0.23` | 2026-10-04 | [6e9faa8a](https://github.com/0xAell/Tervain/commit/6e9faa8a731d722831337de89fcc5a26ec26e79e) |  |  | [#15](https://github.com/0xAell/Tervain/pull/15) codex/lighthouse-grounding-camera |
+| `0.0.22` | 2026-10-04 | [1b6be3f9](https://github.com/0xAell/Tervain/commit/1b6be3f9a95109ff7a60c880f52d85059bee8ed1) |  | 0.0.9 | [#14](https://github.com/0xAell/Tervain/pull/14) codex/0-0-9-source-faithful-forest |
+| `0.0.21` | 2026-10-01 | [d0dc8de1](https://github.com/0xAell/Tervain/commit/d0dc8de140ece35fe82b679beb6e9956055e316c) |  |  | Keep About this build aligned with the 0.0.8 release |
+| `0.0.20` | 2026-10-01 | [8c4110e7](https://github.com/0xAell/Tervain/commit/8c4110e7d6abc1a0cc5e118c2118e334d694fb57) |  | 0.0.8 | [#10](https://github.com/0xAell/Tervain/pull/10) Merge PR #10: ship combined Tervain 0.0.8 |
+| `0.0.19` | 2026-10-01 | [8562eaff](https://github.com/0xAell/Tervain/commit/8562eaffb1c4f12aa386e9b7931442deebdb5d37) |  | 0.0.7 | [#9](https://github.com/0xAell/Tervain/pull/9) Merge PR #9: publish 0.0.7 and link the hosted prototype |
+| `0.0.18` | 2026-09-30 | [0dfc2292](https://github.com/0xAell/Tervain/commit/0dfc229276892bca4768442c70dfc4ef0216b533) | [v0.0.5-npc](https://github.com/0xAell/Tervain/releases/tag/v0.0.5-npc) |  | [#7](https://github.com/0xAell/Tervain/pull/7) claude/0-0-5-gothic-people |
+| `0.0.17` | 2026-09-30 | [30c8f618](https://github.com/0xAell/Tervain/commit/30c8f618b499abfbda678aaf7c5bd160ed3e2524) | [v0.0.5](https://github.com/0xAell/Tervain/releases/tag/v0.0.5) |  | Prepare the approved 0.0.5 web release and retain distribution notices |
+| `0.0.16` | 2026-09-30 | [c5f7b5b2](https://github.com/0xAell/Tervain/commit/c5f7b5b272f2d6fcc3e9e1270a7dfea543d0f455) |  |  | [#8](https://github.com/0xAell/Tervain/pull/8) codex/0-0-5-menu-ships |
+| `0.0.15` | 2026-09-30 | [18e33586](https://github.com/0xAell/Tervain/commit/18e335867d532be278c85dfac0f23421c6b38d6d) |  |  | [#6](https://github.com/0xAell/Tervain/pull/6) codex/0-0-5-menu-score |
+| `0.0.14` | 2026-09-30 | [3e842870](https://github.com/0xAell/Tervain/commit/3e84287094c6e32a5492f9429c602813627b9429) |  |  | [#5](https://github.com/0xAell/Tervain/pull/5) codex/0-0-5-templar-forest |
+| `0.0.13` | 2026-09-30 | [db2a356c](https://github.com/0xAell/Tervain/commit/db2a356c062f5e65fa29cf3f642fc6498f57c013) |  | 0.0.5 | [#4](https://github.com/0xAell/Tervain/pull/4) codex/0-0-5-templar-forest |
+| `0.0.12` | 2026-09-30 | [43154709](https://github.com/0xAell/Tervain/commit/43154709f2a4d7c867c4794cb81475f39243cfc0) | [v0.0.4](https://github.com/0xAell/Tervain/releases/tag/v0.0.4) | 0.0.4 | Release Tervain 0.0.4: complete building geometry and coastal revision |
+| `0.0.11` | 2026-09-29 | [835db143](https://github.com/0xAell/Tervain/commit/835db143193d2b6a9efe1b1cd2e32114a6cb9440) |  |  | Warmer stone, broader knolls, modest bloom; fix a NaN ring at the lighthouse beam's far end |
+| `0.0.10` | 2026-09-29 | [a7cdfe36](https://github.com/0xAell/Tervain/commit/a7cdfe36d34573bd7c68f786ab2c7eebd36f7b49) |  |  | Add the fishing camp's palisade, gate and watch platform |
+| `0.0.9` | 2026-09-29 | [ea20a1ee](https://github.com/0xAell/Tervain/commit/ea20a1ee5e4f39dc1bafadd623b08611fb35ca2a) |  |  | Add gulls, chimney smoke and three people who live on the coast |
+| `0.0.8` | 2026-09-29 | [da4fead1](https://github.com/0xAell/Tervain/commit/da4fead19ef2cce2f3cfff9f2016deccbb6e1891) |  |  | Fall back to an 8-bit grade target where half-float colour buffers are missing |
+| `0.0.7` | 2026-09-29 | [130f5a7a](https://github.com/0xAell/Tervain/commit/130f5a7a0f2de7bbfa380cff847d042ce74da664) |  | 0.0.2 | Rebuild the presentation to the Gothic 3 direction (version 0.0.2) |
+| `0.0.6` | 2026-09-29 | [3f5ff6f3](https://github.com/0xAell/Tervain/commit/3f5ff6f39d7259d2bbe4db9fee84d6d6306d7d14) |  |  | Add the Grey Strand, Lantern Point and the shore road; carry the review fixes |
+| `0.0.5` | 2026-09-29 | [38fe40c3](https://github.com/0xAell/Tervain/commit/38fe40c35005df4a224e01ca9a829c1f445eaa1d) |  |  | Archive the shared Warpkeep models outside the published folder |
+| `0.0.4` | 2026-09-29 | [1949400a](https://github.com/0xAell/Tervain/commit/1949400a4665666b6c5c3893314d2447544ba851) |  |  | Document the shared Warpkeep asset import and add NOTICE |
+| `0.0.3` | 2026-09-29 | [4bcc1804](https://github.com/0xAell/Tervain/commit/4bcc180413287b334921f331e9b2a1d336e73d60) |  | 0.0.1 | Set version 0.0.1; add shared-asset loader, scene module contracts and a headless screenshot tool |
+| `0.0.2` | 2026-09-29 | [edffb5df](https://github.com/0xAell/Tervain/commit/edffb5dfeca407a9a9d8161dc796674dab9b1001) |  | 0.1.0 | Add a playable Bellwether Vale prototype |
+| `0.0.1` | 2026-09-29 | [8a1726b5](https://github.com/0xAell/Tervain/commit/8a1726b5997885701fbab990274d8bd1a43fc687) |  |  | docs: seed Tervain game foundation |
 
 </details>

@@ -1,8 +1,8 @@
 # Pre-Alpha `0.0.x` Prototype Catalog & Repository Guide
 
-> **Tervain Portfolio Hub** · [Main Repository (`README.md`)](../../README.md) · [Complete `0.0.x` Version Ledger (`1,192+` Builds)](version-ledger.md) · [Architecture & AI R&D Case Study](case-study.md) · [Version Policy](versioning.md) · [Unreal Engine 5.9 Seed](../unreal/README.md)
+> **Tervain Portfolio Hub** · [Main Repository (`README.md`)](../../README.md) · [Complete `0.0.x` Version Ledger (`1,193+` Builds)](version-ledger.md) · [Architecture & AI R&D Case Study](case-study.md) · [Version Policy](versioning.md) · [Unreal Engine 5.9 Seed](../unreal/README.md)
 
-Tervain remains deliberately on the **`0.0.x` pre-alpha line** across every build in this repository. Over months of multi-model AI experimentation, **2,251+ commits**, and **1,013+ pull requests**, the project has progressed through **1,192+ mainline `0.0.x` iterations** (`0.0.1` through `0.0.1192+`, cataloged in full in [`version-ledger.md`](version-ledger.md)). Each active playable world below is stamped with its true culminating chronological `0.0.<N>` build number—eliminating collisions with early `0.0.1`–`0.0.49` milestones while holding **`0.1.0`** strictly in reserve for Tervain's unified [vertical slice](vertical-slice.md).
+**Six playable editions share five packages.** Rillbank Commons runs alongside The Witness Roads and has its own entry point. Their edition numbers track gameplay milestones. The [searchable history](https://0xaell.github.io/Tervain/history/) includes every mainline revision and the [release map](release-map.md) connects old download names to their source.
 
 ---
 

@@ -4,8 +4,8 @@
 
 <br />
 
-[![Case Study](https://img.shields.io/badge/R%26D%20Case%20Study-1%2C192%2B%200.0.x%20Builds%20%C2%B7%201%2C013%2B%20PRs-c87d2c?style=for-the-badge)](docs/production/case-study.md)
-[![Version Ledger](https://img.shields.io/badge/0.0.x%20Ledger-0.0.1%20%E2%86%92%200.0.1192%2B-8a5a2b?style=for-the-badge)](docs/production/version-ledger.md)
+[![Case study](https://img.shields.io/badge/Research-6%20playable%20editions-c87d2c?style=for-the-badge)](docs/production/case-study.md)
+[![Search the version archive](https://img.shields.io/badge/0.0.x-Search%20all%20revisions-8a5a2b?style=for-the-badge)](https://0xaell.github.io/Tervain/history/)
 [![Play 0.0.1191](https://img.shields.io/badge/Play%200.0.1191-The%20Sundered%20Accord-b88437?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.0.1191/)
 [![Play 0.0.1190](https://img.shields.io/badge/Play%200.0.1190-The%20Witness%20Roads-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.0.1190/)
 [![Play 0.0.1188](https://img.shields.io/badge/Play%200.0.1188-Rillbank%20Commons-2b8a78?style=for-the-badge&logo=googlechrome&logoColor=white)](https://0xaell.github.io/Tervain/v0.0.1190/solo.html)
@@ -14,7 +14,7 @@
 
 [**`0.0.1146` Bellwether Vale**](https://0xaell.github.io/Tervain/) · [**`0.0.1150` Grey Strand**](https://0xaell.github.io/Tervain/v0.0.1150/) · [**`0.0.1188` Rillbank Commons**](https://0xaell.github.io/Tervain/v0.0.1190/solo.html) · [**`0.0.1189` Wandering Isle**](https://0xaell.github.io/Tervain/v0.0.1189/) · [**`0.0.1190` Witness Roads**](https://0xaell.github.io/Tervain/v0.0.1190/) · [**`0.0.1191` Sundered Accord**](https://0xaell.github.io/Tervain/v0.0.1191/)
 
-[**Architecture & AI R&D Case Study**](docs/production/case-study.md) · [**Complete `0.0.x` Version Ledger (`1,192+` Builds)**](docs/production/version-ledger.md) · [**Prototype Catalog (`0.0.1146`–`0.0.1191`)**](docs/production/editions.md) · [**Unreal Engine 5.9 Seed**](docs/unreal/README.md) · [**Version Policy**](docs/production/versioning.md) · [**Documentation Hub**](docs/README.md)
+[**Search the version archive**](https://0xaell.github.io/Tervain/history/) · [**Release map**](docs/production/release-map.md) · [**Mainline history**](docs/production/version-ledger.md) · [**Playable editions**](docs/production/editions.md) · [**Case study**](docs/production/case-study.md) · [**Unreal seed**](docs/unreal/README.md) · [**Documentation**](docs/README.md)
 
 <br />
 
@@ -29,14 +29,14 @@
 
 ## What This Repository Is — An Open R&D Case Study & AI Experimentation Lab
 
-**Tervain** is a multi-month **game-engineering case study, multi-model AI experimentation testbed, and modular open-world RPG laboratory** developed across **1,192+ mainline `0.0.x` builds**, **2,251+ git commits**, and **1,013+ pull requests**.
+**Tervain** is an open-world RPG in pre-alpha. Six playable editions explore different parts of the same world. The [version archive](https://0xaell.github.io/Tervain/history/) covers **4,388 revisions** in the December 14 snapshot, including **1,193 mainline revisions** and **3,195 parallel experiments**.
 
 Rather than shipping a single rigid prototype or prematurely claiming a finished commercial `1.0`, this repository was built as an honest, high-ambition proving ground to explore **what is actually possible today** when frontier AI models, agentic engineering workflows, million-frame reference video analysis, and deterministic game architectures are pushed to their limits under real CI verification:
 
 - **Testing Frontier AI Models on Hard Systems:** Benchmarking reasoning, code, vision, 3D mesh/rig, icon, and voice models across C# / .NET WebAssembly simulations, custom WebGL2 / Three.js shaders, fifth-edition tactical rules, multi-faction narrative design, and automated Playwright browser play-gates.
 - **Combining the Soul of Classic & Modern RPGs:** Exploring how the grounded, unscaled world structure of classic European open-world RPGs (*Gothic 1–3*, *Risen 1–3*), the seamless peace-to-initiative tactical clarity of *Baldur's Gate 3* (SRD 5.1), the authoritative hex homesteading of *BitCraft*, and the kinetic polish of *The Witcher 3*, *Alabaster Dawn*, and *CrossCode* can inform one original fantasy universe.
 - **Building a Custom-IP World Foundation:** Separating geography, settlement plans, ship and sky-barge timetables, faction standing, dialogue chronicles, and combat rules into portable JSON, TypeScript, and C# layers—so **custom IP and entirely new fantasy settings** can be imported into instant browser prototypes and carried directly into an **Unreal Engine 5.9 C++ port seed**.
-- **Chronological `0.0.x` Pre-Alpha Discipline (`0.0.1` → `0.0.1192+`):** Every mainline build across repository history is indexed chronologically on the `0.0.x` line ([complete `0.0.x` version ledger](docs/production/version-ledger.md), [version policy](docs/production/versioning.md)), and every active playable edition carries its true culminating `0.0.<N>` build number (**`0.0.1146`** through **`0.0.1191`**). **`0.1.0` is held strictly in reserve** until these explorations converge into a single vertical slice that captures the unmistakable soul of the game ([full R&D case study](docs/production/case-study.md)).
+- **Version history.** Every revision on main has a permanent `0.0.x` number. Find an old build by [release tag](docs/production/release-map.md), commit, branch or PR. The [numbering policy](docs/production/versioning.md) explains how parallel work fits into the timeline and why we reserve `0.1.0` for the unified vertical slice.
 
 ---
 
@@ -90,7 +90,7 @@ Most RPG prototypes hardcode their quests, towns, and travel scripts directly in
 
 ## Playable `0.0.x` Prototype Matrix (`0.0.1146` – `0.0.1191`)
 
-Every prototype runs directly in desktop and mobile browsers (WebGL 2, zero install, zero account) with isolated browser saves, automatic legacy URL redirects, and its true chronological `0.0.<N>` build stamp ([full `0.0.1`–`0.0.1192` ledger](docs/production/version-ledger.md)):
+Choose an edition to play in a WebGL 2 browser. Old links redirect to the corresponding world. Save data stays separate by edition.
 
 | Canonical Build | Title & Focus | Play Live | Source & Guide | Stack & Key Systems Explored |
 | :---: | :--- | :---: | :--- | :--- |
