@@ -1,64 +1,42 @@
-# The Six Realms of the Shattered Crown — Master World & Bridging Chronicle
+# The Six Realms of the Shattered Crown — Master World, 3D Ports, & Bridging Chronicle
 
-> **Design Pillar:** One continuous, original high-fantasy world uniting six grand narrative arcs inspired by the structural lineage of *Gothic 1*, *Gothic 2*, *Gothic 3*, *Risen 1*, *Risen 2*, and *Risen 3*, navigated through **Gothic 3–style transparent systemic UI** (`0–100%` faction & continent standing, unified quest ledger), traversed via **live scheduled Sea-Galleon and Sky-Barge routes**, and presented with **Witcher 3–calibrated regional atmospheres and letterbox cinematics**.
+> **Design Pillar:** One continuous, original high-fantasy world uniting six grand narrative arcs inspired by the structural lineage of *Gothic 1*, *Gothic 2*, *Gothic 3*, *Risen 1*, *Risen 2*, and *Risen 3*, navigated through **Gothic 3–style transparent systemic UI** (`0–100%` faction & continent standing, Learning Points `LP`, 12 Mastery Perks, and a unified **42-quest** chronicle), traversed via **live scheduled Sea-Galleon and Sky-Barge routes that physically dock at 3D piers and sky-masts**, and presented with **Witcher 3 Remastered–calibrated 3D horizons, sun-shafts, regional music, and 16 letterbox cinematics**.
 
 ---
 
-## 1. The Connecting Spine: How Six Continents Form One Saga
+## 1. The Connecting Spine: Six Continents, 36 Regional Quests, & 6 Bridging Quests
 
 Across the Known Sea, six continents share a single fractured cosmology: **The Shattered Crown and the Soul-Tide**. Every crisis on one shore is the direct consequence of what happened on the shore before it:
 
-1. **Act I — The Ward-Basin (`ward-basin`) · *The Fractured Dome*:**
-   A sunken ore-valley sealed beneath a crackling runic storm-dome built to hold convicts and iron-bound debtors. Three rival camps—the **Iron Keep Wardens**, **Mire-Reed Brotherhood**, and **Free Shaft Miners**—fight over ore tithes until a wayfarer breaks the false dome by shattering the Vault-Sleeper's altar beneath the deepest gallery.
-2. **Act II — Khorin Reach (`khorin-reach`) · *Harbor of the Wyrm-Sign*:**
-   When the Ward-Basin's dome shatters, its buried Ash-Wyrms wake and push south toward the walled port of Khorin Reach. Between the **Harbor Paladins**, **Highland Free-Mercenaries**, and **Circle of the Hearth-Flame**, the Traveler confronts the Wyrm-Lords, learns the Mainland's gods have turned to open war, and refits the caravel ***HMS Bellwether*** to sail south.
-3. **Act III — The Mainland: Bellwether Vale (`mainland`) · *The Three Crowns War* (Active 3D Hub):**
-   Landing at Westbank & Rillford, the Traveler enters a continent split between **Westbank Free-Rebels & Alder Basin**, **Rimeward Orc War-Clans**, and **Saltward Water-Court & Nomads**. Winning standing across settlements, repairing the crossing, and silencing the warring sky-gods ends the divine mandate—but leaves the ocean floor unguarded.
-4. **Act IV — Caldera Isle (`caldera-isle`) · *Silence of the Gods*:**
-   The moment the Mainland's sky-gods fall quiet, ancient Earth-Colossi stir beneath the sea and thrust the volcanic fortress of Caldera Isle upward through storm walls. Choosing among the **Monastery of the Amber Order**, **Marsh Freeholders**, and **Harbor Guild**, the Traveler descends into the magma vault to bind the Fire-Colossus.
-5. **Act V — The Pale Archipelagos (`pale-archipelago`) · *The Dark Waters*:**
-   Freeing the ocean lanes awakens the Abyssal Sea-Colossus across the sunlit southern islands. Siding with **Salt-Cove Free Captains**, **Crown Sugar-Garrison**, or **Reef Tide-Weavers**, the Traveler gathers four Tidal Relics and black-powder broadsides to break the Leviathan's blockade and open the outer trade winds.
-6. **Act VI — The Rift Isles (`rift-isles`) · *The Soul-Tide Convergence*:**
-   At the world's twilight edge, the sundered energies of the Dome, the silenced Gods, and the fallen Colossi tear open violet Shadow-Rifts that drain the souls of the living. Uniting **Rift-Hunters of the Bastion**, **Crystal Guardians**, and **Sky-Corsairs**, the Traveler calls the **Six-Realm Concord**—assembling ships and sky-barges from every continent to seal the Soul-Tide forever.
+1. **Act I — The Ward-Basin (`ward-basin`) · *Valley of the Fractured Dome* (`6` Quests, Envoy: Foreman Darek):**
+   A sunken ore-valley sealed beneath a crackling runic storm-dome. Three rival camps—the **Iron Keep Wardens**, **Mire-Reed Brotherhood**, and **Free Shaft Miners**—contest ore tithes, fen stills, crawler-plate cuirasses, and four cracked resonance stones until the Vault-Sleeper's false altar shatters beneath the deepest gallery.
+2. **Act II — Khorin Reach (`khorin-reach`) · *Harbor of the Wyrm-Sign* (`6` Quests, Envoy: Harbormaster Halden):**
+   When the Ward-Basin's dome breaks, its buried Ash-Wyrms wake above Khorin Reach. Between the **Harbor Paladins**, **Highland Free-Mercenaries**, and **Circle of the Hearth-Flame**, the Traveler frees missing quay-hands, completes the Hearth-Flame cloister trial, scouts the smoke-choked pass, reforges the Hearth-Eye Amulet, and clears the strait for the caravel ***HMS Bellwether***.
+3. **Act III — The Mainland: Bellwether Vale (`mainland`) · *The Three Crowns War* (`6` Quests, Envoy: Chronicler Seraphine — Active 3D Hub):**
+   Landing at Westbank & Rillford, the Traveler enters a continent split between **Westbank & Alder Accord**, **Rimeward Orc & Frost Clans**, and **Saltward Water-Court**—holding the crossing, reopening Millhaven's flour barges, proving mettle in the highland ring, relighting the Great Frost-Furnace, judging Qas-Well's cisterns, and extinguishing the sky-gods' war mandate.
+4. **Act IV — Caldera Isle (`caldera-isle`) · *Silence of the Gods* (`6` Quests, Envoy: Prior Casten):**
+   When the Mainland sky-gods fall quiet, ancient Earth-Colossi thrust volcanic Caldera Isle upward through storm walls. Navigating the **Amber Monastery**, **Marsh Freeholders**, and **Caldera Harbor Guild**, the Traveler breaks harbor curfew, recovers sunken temple bowls, passes the crystal-flame exam, gathers five amber seal-discs, tempers basalt panoply, and binds the Fire-Colossus.
+5. **Act V — The Pale Archipelagos (`pale-archipelago`) · *The Dark Waters* (`6` Quests, Envoy: Captain Maren Red-Sail):**
+   Freeing the ocean lanes awakens the Abyssal Sea-Colossus across southern coral coves. Siding with **Salt-Cove Free Captains**, **Crown Sugar-Garrison**, or **Reef Tide-Weavers**, the Traveler unites corsair crews, ranges Fort Cane's culverins, purifies coral totems, salvages a drowned flagship's astrolabe, weaves four Tidal Relics, and breaks the Leviathan.
+6. **Act VI — The Rift Isles (`rift-isles`) · *The Soul-Tide Convergence* (`6` Quests, Envoy: Warden-Captain Ilian):**
+   At the world's twilight edge, sundered echoes tear open violet Shadow-Rifts. Uniting **Rift-Hunters of the Bastion**, **Crystal Guardians**, and **Sky-Corsairs of the Veil**, the Traveler kindles silver-glass fog beacons, locks floating sky-spire anchors, escorts dirigible convoys, collapses twilight clefts, holds the Soul-Tide vigil, and convenes **The Six-Realm Concord**.
 
 ---
 
-## 2. Live Scheduled Sea-Galleon & Sky-Barge Transit Network
+## 2. Physical 3D Harbor Wharf, Sky-Barge Mooring Mast, Envoys, & Horizons
 
-Modeled on continuous real-time world-clock transit (ships and airships that sail and fly whether the player watches or boards):
+Unlike menu-only fast travel, every transit line and continent manifests physically inside the 3D world (`v0.0.3/src/world-vessels.js`):
 
-| Vessel ID | Vessel & Class | Route Loop (Clockwise) | Cycle Period | Visual Presence |
-| :--- | :--- | :--- | ---: | :--- |
-| `hms-bellwether` | ***HMS Bellwether*** (Sea-Galleon) | Mainland Westbank ↔ Khorin Reach ↔ Ward-Basin Coast | `84 s` | Live 3D Caravel gliding along the southern Vale mouth |
-| `saltwind-caravel` | ***Saltwind Caravel*** (Sea-Galleon) | Mainland Westbank ↔ Caldera Harbor ↔ Pale Archipelagos | `96 s` | Live coastal sail + World Atlas brass sea-lane |
-| `corsair-brig` | ***Black-Tide Brigantine*** (Sea-Galleon) | Pale Archipelagos ↔ Rift Isles Fog-Pier ↔ Khorin Reach | `78 s` | World Atlas outer sea-lane |
-| `cloudspire-barge` | ***Cloudspire*** (Wind Sky-Barge) | Mainland Rimeward Tower ↔ Caldera Peak ↔ Rift Astral Spire | `72 s` | Live 3D Dirigible Sky-Barge cruising overhead in Bellwether Vale |
-| `gilded-zephyr` | ***Gilded Zephyr*** (Wind Sky-Barge) | Mainland Saltward Mast ↔ Khorin Citadel ↔ Ward-Basin Rim | `80 s` | Live 3D Dirigible Sky-Barge + World Atlas cerulean sky-corridor |
-
-Each vessel cycles deterministically through **`Boarding`** (open gangplank & countdown) → **`Departing`** → **`In Transit`** (live position interpolated along curved Bezier lanes) → **`Arriving`** → **`Boarding`** at the next continent.
+- **3D Sea-Wharf Landing (`x = -1.65, z = 11.35`):** Timber trestle pier, mooring bollards, coiled hawser, and signal lantern on the southern river estuary. When a Sea-Galleon docks at the active continent, its **3D three-masted Caravel** physically sails up the channel, moors alongside the pier, lowers a **3D timber boarding gangplank**, and accepts direct 3D click / `F` boarding.
+- **3D Sky-Barge Mooring Mast (`x = -5.85, z = -11.15`):** `3.8 m` timber-and-brass lattice mooring tower on the northern ridge. When a Wind Sky-Barge docks at the active continent, the **3D Dirigible Sky-Barge** descends from its high-altitude sky circuit, locks beside the upper deck, extends a **3D rope-railed catwalk**, and boards directly via 3D click / `F`.
+- **3D Shore Envoy Outpost & Six-Lantern Concord Ring (`x = -3.75, z = 11.25`):** Rigged, animated **3D Continent Envoy** wearing regional faction colors beside **6 swappable 3D architectural monuments** (Ward-Basin runic obelisk & ore-cart; Khorin stone brazier & paladin shield; Mainland Accord banner & astrolabe; Caldera volcano shrine & amber lectern; Pale Archipelago bronze cannon & coral totem; Rift Isles floating astral crystal & silver beacon) and **6 stone Concord pillars** whose flames kindle in 3D as each continent unites.
+- **3D Multi-Ridge Aerial Horizons (`WorldHorizon`):** Lightweight 1-draw-call `82 m` distant mountain/sea ring transforming the skyline per continent (fractured storm-dome ribs, coastal lighthouse, snow peaks, smoking volcano cone, open coral atolls, or glowing violet astral rift).
 
 ---
 
-## 3. The Six Cross-Continent Bridging Quests
+## 3. Gothic 3 Systems UI: Attributes, Learning Points (`LP`), & 12 Mastery Perks
 
-| ID | Bridging Quest | Linked Continents | Narrative & Gameplay Payoff |
-| :--- | :--- | :--- | :--- |
-| `bridge-dome-shard` | **The Dome Shard Ledger** | Ward-Basin → Khorin Reach | Carry a cracked storm-dome crystal from the Free Shafts to Khorin's Hearth-Flame smiths to forge Wyrm-warded steel. |
-| `bridge-bellwether-keel` | **Refit the Caravel *Bellwether*** | Khorin Reach → Mainland | Clear harbor customs, recruit a helmsman, and sail south to Westbank's broken crossing. |
-| `bridge-silent-echo` | **The Silent Bell Echo** | Mainland → Caldera Isle | Deliver Rillford's silenced bell-note to Caldera's Amber Monastery to trace why the sea-floor Colossi woke. |
-| `bridge-volcanic-lance` | **Obsidian for the Salt-Tide** | Caldera Isle → Pale Archipelagos | Smuggle quenched Caldera basalt across the southern shipping lanes to tip the Free Captains' Tidal Harpoon. |
-| `bridge-astral-compass` | **Charting the Soul-Tide** | Pale Archipelagos → Rift Isles | Combine the Reef Tide-Weavers' sextant with *Cloudspire*'s upper-wind charts to pierce the Rift Isles' twilight fog. |
-| `bridge-six-realms-concord` | **The Six-Realm Concord** | All 6 Continents | Summon allied vessels and faction envoys from every continent to seal the Astral Rift and trigger the Grand Finale cinematic. |
+Accessible via **`C`** (Character Sheet) or **`N`** (World Atlas):
 
----
-
-## 4. Regional Atmosphere & Biome Profiles (Witcher 3 Remastered Calibrated)
-
-Every continent shifts the live 3D sky dome, anisotropic Mie solar scatter, fog depth tint, river water palette, wind gust intensity, and drifting atmospheric particulates:
-
-- **Ward-Basin:** Storm-slate zenith, cool mossy ash mist, subdued sun glint, falling ash & blue dome-sparks.
-- **Khorin Reach:** Crisp North-Sea slate-cerulean sky, silver harbor mist, brisk coastal wind gusts, drifting sea-spray motes.
-- **Mainland (Bellwether Vale):** Warm golden-green valley baseline, peach-gold late-afternoon scatter, sunlit pollen & dusk fireflies (plus Rimeward frost and Saltward sand).
-- **Caldera Isle:** High-contrast volcanic amber-ochre horizon, charcoal-plum zenith, warm copper rim light, rising incandescent embers.
-- **Pale Archipelagos:** Luminous tropical azure sky, warm sandy haze, vivid turquoise shallows, shimmering golden sun-glints.
-- **Rift Isles:** Deep indigo-amethyst twilight dome, spectral teal water reflections, hushed wind, hovering violet soul-tide motes.
+- **6 Core Attributes:** *Might & Melee*, *Hunting & Seamanship*, *Ancient Knowledge (Lore)*, *Smithing & Craft*, *Cunning & Thievery*, and *Persuasion & Command*—adding directly to **`d20` skill checks** on regional and bridging quest choices.
+- **Learning Points (`LP`) & 12 Regional Mastery Perks:** Completing quests awards `+2 LP` (`+3 LP` for bridging quests, `+1 LP` per newly discovered continent) to learn two iconic Masteries per continent once regional standing thresholds (`20–45%`) are met.

@@ -17,7 +17,7 @@ import { InteriorView } from './interior.js';
 import { GatherTool } from './gather-tool.js';
 import { HandheldTorch } from './handheld-torch.js';
 import { inferWorkStyle, triggerActorRecoil } from './actor-motion.js';
-import { WorldVessels } from './world-vessels.js';
+import { REALM_STATIONS, WorldVessels } from './world-vessels.js';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (x) => Math.max(0, Math.min(1, x));
@@ -624,19 +624,27 @@ function grass(scene, core, road, hasClearance) {
   const windStrength = { value: 1 };
   const heroFoot = { value: new T.Vector4(0, -99, 0, 0) };
   m.material.onBeforeCompile = (shader) => {
-    // Both sides of a thin leaf receive the sky above and the same canopy shadow.
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <normal_fragment_begin>',
-      '#include <normal_fragment_begin>\nnormal *= faceDirection;',
-    );
+    // Both sides of a thin leaf receive the sky above and the same canopy shadow, plus Witcher 3 golden tip sheen.
+    shader.fragmentShader =
+      'varying float vGrassTip;\n' +
+      shader.fragmentShader
+        .replace(
+          '#include <normal_fragment_begin>',
+          '#include <normal_fragment_begin>\nnormal *= faceDirection;',
+        )
+        .replace(
+          '#include <color_fragment>',
+          '#include <color_fragment>\ndiffuseColor.rgb += vec3(0.075, 0.062, 0.024) * (vGrassTip * vGrassTip);',
+        );
     shader.uniforms.wind = wind;
     shader.uniforms.windStrength = windStrength;
     shader.uniforms.heroFoot = heroFoot;
     shader.vertexShader =
-      'uniform float wind; uniform float windStrength; uniform vec4 heroFoot; attribute float tip;\n' +
+      'uniform float wind; uniform float windStrength; uniform vec4 heroFoot; attribute float tip; varying float vGrassTip;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
+         vGrassTip = tip;
          // Witcher 3 Remastered traveling wind-gust wave (study C11) layered over gentle valley breeze.
          float gust = 0.65 + 0.55 * sin(wind * 0.52 - position.x * 0.16 + position.z * 0.11);
          float sway = sin(wind * 1.05 + position.x * 0.43 + position.z * 0.32);
@@ -918,14 +926,23 @@ export class ValeScene {
       }
     }
     batch(decor);
+    reserve(REALM_STATIONS['sea-wharf'].x, REALM_STATIONS['sea-wharf'].z, 1.35);
+    reserve(REALM_STATIONS['sky-mast'].x, REALM_STATIONS['sky-mast'].z, 1.35);
+    reserve(REALM_STATIONS['realm-envoy'].x, REALM_STATIONS['realm-envoy'].z, 1.55);
     const grassField = grass(scene, core, road, hasClearance);
     this.wind = grassField.wind;
     this.windStrength = grassField.windStrength;
     this.grassFoot = grassField.heroFoot;
     this.realmAtmosphere = null;
-    this.vessels = new WorldVessels(scene);
+    this.vessels = new WorldVessels(scene, core, models);
+    if (this.vessels.wharf) this.lighting.add(this.vessels.wharf.group, 'post');
+    if (this.vessels.mast) this.lighting.add(this.vessels.mast.group, 'post');
+    if (this.vessels.outpost?.actor) addContactShadow(this.vessels.outpost.actor, 0.38);
     this.wildlife = new ValeWildlife(scene, core, { clearings, reduced: this.river.reduced });
     this.livingCast = new LivingCast(scene, core, models, this.residents.values());
+    if (this.vessels.outpost?.actor) {
+      this.livingCast.addStaticBody(this.vessels.outpost.actor.position, 0.42, () => true);
+    }
     for (const town of this.townSites.values()) {
       if (!town.actor) continue;
       const worldPos = V(
@@ -1198,6 +1215,7 @@ export class ValeScene {
       || this.sites[proxy.userData.site].visible).concat(this.world.pickers);
     if (activeGuard) proxies.push(this.guardPick);
     for (const entry of people) proxies.push(entry.proxy);
+    if (this.vessels?.pickProxies?.length) proxies.push(...this.vessels.pickProxies);
     const near = this.ray.intersectObjects(proxies, false)[0];
     if (near && near.distance < limit) {
       const target = this.focusAnchor(near.object.userData);
@@ -1218,6 +1236,18 @@ export class ValeScene {
   }
   focusAnchor(target) {
     if (target?.kind === 'room-action') return target;
+    if (target?.realmStation && REALM_STATIONS[target.realmStation]) {
+      const st = REALM_STATIONS[target.realmStation];
+      return {
+        kind: 'realm-station',
+        id: 'realm:' + st.id,
+        realmStation: st.id,
+        x: st.x,
+        z: st.z,
+        radius: st.radius,
+        lift: st.lift,
+      };
+    }
     if (target?.doorId !== undefined) {
       const door = this.doors[target.doorId];
       return door && { kind: 'door', doorId: door.id, id: 'door:' + door.id, x: door.x, z: door.z, radius: .55, lift: 1.12 };
@@ -1273,6 +1303,7 @@ export class ValeScene {
 
   focusObject(anchor) {
     if (!anchor) return null;
+    if (anchor.realmStation) return this.vessels?.stationVisuals.get(anchor.realmStation) ?? null;
     if (anchor.site !== undefined) return anchor.site === 3 && this.fixed.visible ? this.fixed : this.sites[anchor.site];
     if (anchor.guard) return this.guard;
     if (anchor.livingId) return this.livingCast.people.get(anchor.livingId)?.group;
@@ -1591,7 +1622,7 @@ export class ValeScene {
     }
   }
 
-  frame(s, dt, playing, encounter, hours = 7.55, transitClock = this.t) {
+  frame(s, dt, playing, encounter, hours = 7.55, transit = null) {
     this.t += dt;
     this.syncRoom(s, playing);
     if (this.interior) {
@@ -1635,7 +1666,7 @@ export class ValeScene {
       uniforms.dusk.value = this.atmosphere.setSolarTime(hour, this.bellNightBlend);
     }
     const landed = this.river.frame(this.t, dt);
-    this.vessels.frame(this.t, dt, transitClock, this.river.reduced.matches);
+    this.vessels.frame(this.t, dt, transit, this.river.reduced.matches, s);
     this.wildlife.frame(this.t, hours, s, playing);
     this.livingCast.frame(dt, s, this.river.reduced.matches, this.zoom, uniforms.dusk.value);
     this.wind.value = this.river.reduced.matches ? 0 : this.t;
@@ -1864,7 +1895,7 @@ export class ValeScene {
         heroLookAt = this._heroLook;
       } else {
         const focus = this.focusAnchor(this.selectedTarget ?? this.hoverTarget ?? this.nearbyTarget);
-        if (focus && (focus.kind === 'person' || focus.kind === 'guard' || focus.site === 5 || focus.site === 6)) {
+        if (focus && (focus.kind === 'person' || focus.kind === 'guard' || focus.site === 5 || focus.site === 6 || focus.realmStation === 'realm-envoy')) {
           this._heroLook.x = focus.x;
           this._heroLook.y = this.core.Height(focus.x, focus.z) + 1.54;
           this._heroLook.z = focus.z;

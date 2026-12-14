@@ -67,6 +67,28 @@ export class ValeMusic {
     this.bars = 0;
     this.notes = 0;
     this.mode = 'dawn';
+    this.realmId = 'mainland';
+  }
+
+  setRealm(realmId) {
+    if (typeof realmId === 'string' && realmId) {
+      this.realmId = realmId;
+    }
+  }
+
+  playVoyageCadence(theme = 'ship') {
+    if (!this.playing) return;
+    const at = this.ctx.currentTime + 0.06;
+    const motifs = {
+      ship: [[50, 'cello'], [57, 'lute'], [62, 'lute'], [69, 'flute']],
+      airship: [[55, 'cello'], [62, 'lute'], [67, 'flute'], [74, 'flute']],
+      finale: [[50, 'cello'], [57, 'cello'], [62, 'lute'], [69, 'lute'], [74, 'flute']],
+      default: [[50, 'cello'], [57, 'lute'], [64, 'flute']],
+    };
+    const notes = motifs[theme] ?? motifs.default;
+    notes.forEach(([midi, voice], idx) => {
+      this.note(midi, at + idx * 0.16, 1.45 - idx * 0.12, 0.068, voice === 'cello', voice);
+    });
   }
 
   start() {
@@ -143,8 +165,19 @@ export class ValeMusic {
     }
     if (this.next < now) this.next = now + .035;
     if (this.next > now + .48) return;
+    const realmShift = {
+      mainland: 0,
+      'ward-basin': -3,
+      'khorin-reach': 2,
+      'caldera-isle': -2,
+      'pale-archipelago': 5,
+      'rift-isles': -5,
+    }[this.realmId] ?? 0;
     const { tempo, chords, melody } = phrases[phase];
-    const beat = 60 / tempo, bar = this.bars++ % chords.length, chord = chords[bar];
+    const tempoAdj = this.realmId === 'pale-archipelago' ? 1.07 : this.realmId === 'rift-isles' ? 0.91 : 1;
+    const beat = 60 / (tempo * tempoAdj), bar = this.bars++ % chords.length;
+    const chord = chords[bar].map((n) => n + realmShift);
+    const barMelody = melody[bar].map((n) => n + realmShift);
     const at = this.next;
     this.mode = phase;
     // Bowed cello root + gentle open-fifth drone harmonic, plucked lute arpeggio, and wooden alto-flute motif.
@@ -159,7 +192,7 @@ export class ValeMusic {
         : [[1, .1], [2, .65], [3, 1.32], [2, 2.2], [1, 3.18]];
     for (const [interval, time] of arpeggio)
       this.note(chord[interval], at + beat * time, beat * (encounter ? .95 : 1.8), .072 - interval * .007, false, 'lute');
-    if (!encounter) for (const [i, note] of melody[bar].entries())
+    if (!encounter) for (const [i, note] of barMelody.entries())
       this.note(note, at + beat * (.51 + i * 1.12), beat * (phase === 'night' ? 2.8 : 1.48), .054, false, 'flute');
     this.next += beat * 4;
   }

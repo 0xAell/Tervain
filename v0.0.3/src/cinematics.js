@@ -1,8 +1,8 @@
 /**
  * Widescreen Letterbox Cinematic Director for Tervain 0.0.3.
- * Combines Risen 1's widescreen 2.35:1 dialogue/story letterbox framing,
- * Risen 3's sunlit maritime horizon sweep, and Witcher 3 Remastered's
- * bottom-right location/time title cards and layered aerial perspective.
+ * Combines Risen 1's widescreen 2.35:1 story letterbox framing,
+ * Risen 3's sunlit maritime horizon sweep & crepuscular sunbeams, and
+ * Witcher 3 Remastered's bottom-right location/time title cards and aerial ridges.
  */
 
 import { REALM_BY_ID } from './six-realms.js';
@@ -17,8 +17,12 @@ export const CINEMATIC_CATALOG = [
   { id: 'arrival-caldera-isle', title: 'Act IV · Caldera Isle', category: 'Continent' },
   { id: 'arrival-pale-archipelago', title: 'Act V · The Pale Archipelagos', category: 'Continent' },
   { id: 'arrival-rift-isles', title: 'Act VI · The Rift Isles', category: 'Continent' },
-  { id: 'ward-basin-finale', title: 'The Dome Breaks', category: 'Milestone' },
-  { id: 'bridge-voyage-seal', title: 'Steel Across the Strait', category: 'Milestone' },
+  { id: 'ward-basin-finale', title: 'Act I Finale · The Dome Breaks', category: 'Milestone' },
+  { id: 'bridge-voyage-seal', title: 'Bridge I · Steel Across the Strait', category: 'Milestone' },
+  { id: 'khorin-fleet-sails', title: 'Act II Finale · Sails Past Wyrm-Crag', category: 'Milestone' },
+  { id: 'mainland-gods-silent', title: 'Act III Finale · Silence of the Sky-Gods', category: 'Milestone' },
+  { id: 'caldera-colossus-bound', title: 'Act IV Finale · Chains of Obsidian', category: 'Milestone' },
+  { id: 'archipelago-leviathan-fall', title: 'Act V Finale · Fall of the Sea-Colossus', category: 'Milestone' },
   { id: 'six-realms-finale', title: 'Grand Finale · The Six-Realm Concord', category: 'Finale' },
 ];
 
@@ -40,13 +44,13 @@ export function buildCinematicScript(id, context = {}) {
       beats: [
         {
           speaker: 'Quartermaster’s Bell',
-          text: `Lines cast clear of ${origin.portName}. ${vesselName} catches the outer swell under ochre-banded canvas.`,
-          duration: 3.4,
+          text: `Gangplank hauled clear of ${origin.portName}. ${vesselName} leans into the outer swell under ochre-banded canvas.`,
+          duration: 3.3,
         },
         {
           speaker: 'Lookout at the Crosstrees',
-          text: `Landfall ahead — ${dest.name}, ${dest.subtitle}. All hands stand to the capstan as the harbor lanterns come abeam.`,
-          duration: 3.6,
+          text: `Landfall on the bow — ${dest.name}, ${dest.subtitle}. Stand by the mooring lines as the harbor beacons come abeam.`,
+          duration: 3.5,
         },
       ],
     };
@@ -65,13 +69,13 @@ export function buildCinematicScript(id, context = {}) {
       beats: [
         {
           speaker: 'Helm-Mate',
-          text: `Mooring hawser slipped at ${origin.skyPortName}. ${vesselName} climbs above the valley mist into the upper trade-stream.`,
-          duration: 3.4,
+          text: `Mooring ring released at ${origin.skyPortName}. ${vesselName} rises above the ridge mist into the upper trade-stream.`,
+          duration: 3.3,
         },
         {
           speaker: 'Wind-Navigator',
-          text: `Lowering ballast for ${dest.skyPortName}. Beneath the clouds, ${dest.name} opens across the horizon.`,
-          duration: 3.6,
+          text: `Valving lift for ${dest.skyPortName}. Through the sunlit cloud-breaks, ${dest.name} opens across the horizon.`,
+          duration: 3.5,
         },
       ],
     };
@@ -93,12 +97,12 @@ export function buildCinematicScript(id, context = {}) {
         {
           speaker: 'The Chronicler',
           text: 'Then the Mainland burned between three crowns until the sky-gods fell silent — and from the dark sea rose Caldera’s fire and the Leviathan’s tide.',
-          duration: 4.2,
+          duration: 4.1,
         },
         {
           speaker: 'The Chronicler',
-          text: 'Now violet rifts tear the eastern horizon. Six continents share one fate, bound only by the ships and sky-barges brave enough to sail between them.',
-          duration: 4.2,
+          text: 'Now violet rifts tear the eastern horizon. Six continents share one fate, bound by the ships and sky-barges brave enough to sail between them.',
+          duration: 4.1,
         },
       ],
     },
@@ -117,7 +121,7 @@ export function buildCinematicScript(id, context = {}) {
         {
           speaker: 'Foreman Darek',
           text: 'Three camps split the shafts here — Iron Keep, Mire-Reed, and Free Shafts. Pick your footing before night falls.',
-          duration: 3.8,
+          duration: 3.7,
         },
       ],
     },
@@ -150,7 +154,7 @@ export function buildCinematicScript(id, context = {}) {
         {
           speaker: 'Reeve Elowen',
           text: 'Westbank’s bridge lies broken, Rimeward’s snow-forges answer the Orc clans, and Saltward guards its southern wells.',
-          duration: 3.8,
+          duration: 3.7,
         },
         {
           speaker: 'Reeve Elowen',
@@ -169,7 +173,7 @@ export function buildCinematicScript(id, context = {}) {
         {
           speaker: 'Prior Casten',
           text: 'When the Mainland’s sky-gods ceased to answer prayer, this mountain broke the sea-floor in a single night.',
-          duration: 3.8,
+          duration: 3.7,
         },
         {
           speaker: 'Prior Casten',
@@ -212,47 +216,103 @@ export function buildCinematicScript(id, context = {}) {
         {
           speaker: 'Runesmith Vael',
           text: 'Keep the silver lanterns burning. When the six fleets answer the signal, the Rift will close for good.',
-          duration: 3.8,
+          duration: 3.7,
         },
       ],
     },
     'ward-basin-finale': {
       theme: 'dome',
       realmId: 'ward-basin',
-      title: 'The Dome Breaks',
+      title: 'Act I Finale · The Dome Breaks',
       locationCard: 'THE WARD-BASIN · DEEP GALLERY',
       timeCard: 'THE SKY OPENS',
       beats: [
         {
           speaker: 'The Chronicler',
           text: 'Beneath the flooded shaft, the false altar cracks in two. Above the crags, the runic storm-dome dissolves into clear rain.',
-          duration: 4.0,
+          duration: 3.9,
         },
         {
           speaker: 'Foreman Darek',
           text: 'The basin is free — and what slept beneath it has already carried its smoke toward Khorin Reach.',
-          duration: 3.8,
+          duration: 3.7,
         },
       ],
     },
     'bridge-voyage-seal': {
       theme: 'harbor',
       realmId: 'khorin-reach',
-      title: 'Steel Across the Strait',
+      title: 'Bridge I · Steel Across the Strait',
       locationCard: 'KHORIN REACH · HEARTH-FLAME FORGE',
       timeCard: 'BRIDGE I COMPLETE',
       beats: [
         {
           speaker: 'Archivist Soren',
           text: 'A shard from the Ward-Basin quenched in Khorin sea-water. For the first time in a generation, two shores forge one blade.',
+          duration: 3.9,
+        },
+      ],
+    },
+    'khorin-fleet-sails': {
+      theme: 'ship',
+      realmId: 'khorin-reach',
+      title: 'Act II Finale · Sails Past Wyrm-Crag',
+      locationCard: 'KHORIN STRAIT · OUTER LIGHTHOUSE',
+      timeCard: 'DAWN DEPARTURE FOR THE MAINLAND',
+      beats: [
+        {
+          speaker: 'Commander Valen',
+          text: 'The Wyrm-roosts lie cold above the pass. Signal the lighthouse — HMS Bellwether has clear water all the way south to Westbank.',
           duration: 4.0,
+        },
+      ],
+    },
+    'mainland-gods-silent': {
+      theme: 'vale',
+      realmId: 'mainland',
+      title: 'Act III Finale · Silence of the Sky-Gods',
+      locationCard: 'BELLWETHER VALE · VESPERGATE RIDGE',
+      timeCard: 'THE DIVINE MANDATE ENDS',
+      beats: [
+        {
+          speaker: 'Tower-Sage Xardath',
+          text: 'The three divine war-beacons go dark together. Neither king nor war-god holds the Mainland now — only the oaths sworn between living neighbors.',
+          duration: 4.1,
+        },
+      ],
+    },
+    'caldera-colossus-bound': {
+      theme: 'volcano',
+      realmId: 'caldera-isle',
+      title: 'Act IV Finale · Chains of Obsidian',
+      locationCard: 'CALDERA ISLE · INNER MAGMA VAULT',
+      timeCard: 'THE MOUNTAIN STEADIES',
+      beats: [
+        {
+          speaker: 'Prior Casten',
+          text: 'Five amber seals lock into quenched basalt. The Fire-Colossus sinks back beneath the crater floor, leaving Caldera’s harbor safe above the tide.',
+          duration: 4.1,
+        },
+      ],
+    },
+    'archipelago-leviathan-fall': {
+      theme: 'leviathan',
+      realmId: 'pale-archipelago',
+      title: 'Act V Finale · Fall of the Sea-Colossus',
+      locationCard: 'PALE ARCHIPELAGOS · SALT-COVE NARROWS',
+      timeCard: 'THE SOUTHERN LANES OPEN',
+      beats: [
+        {
+          speaker: 'Captain Maren Red-Sail',
+          text: 'Full broadside — and Omana’s Tidal Harpoon strikes true! The Leviathan rolls back into the trench, and the eastern trade-winds run free to the Rift.',
+          duration: 4.2,
         },
       ],
     },
     'six-realms-finale': {
       theme: 'finale',
       realmId: 'mainland',
-      title: 'The Six-Realm Concord',
+      title: 'Grand Finale · The Six-Realm Concord',
       locationCard: 'THE KNOWN SEA · CONVERGENCE OF SIX SHORES',
       timeCard: 'DAWN OVER BELLWETHER VALE',
       beats: [
@@ -278,7 +338,6 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
   const atm = realm.atmosphere;
   const drift = reduced ? 0 : t;
 
-  // Sky vertical gradient calibrated to realm atmosphere
   const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.72);
   skyGrad.addColorStop(0, atm.sky);
   skyGrad.addColorStop(0.65, atm.mist);
@@ -286,17 +345,31 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // Anisotropic golden / atmospheric sun disc & horizon glow (Witcher 3 / Gothic 3 B04)
   const sunX = w * (0.68 - Math.sin(drift * 0.08) * 0.03);
   const sunY = h * (script.theme === 'airship' ? 0.34 : 0.44);
-  const halo = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, w * 0.32);
+  const halo = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, w * 0.34);
   halo.addColorStop(0, atm.sun);
   halo.addColorStop(0.35, `${atm.sun}66`);
   halo.addColorStop(1, 'transparent');
   ctx.fillStyle = halo;
   ctx.fillRect(0, 0, w, h);
 
-  // Drifting volumetric cloud bands
+  // Crepuscular volumetric sun-shafts (observed in C13, C15, C17 & W3 golden-hour vistas)
+  ctx.save();
+  ctx.globalAlpha = reduced ? 0.12 : 0.14 + 0.04 * Math.sin(drift * 0.9);
+  for (let ray = -2; ray <= 2; ray++) {
+    const spread = ray * 0.14 + Math.sin(drift * 0.25 + ray) * 0.02;
+    ctx.fillStyle = atm.sun;
+    ctx.beginPath();
+    ctx.moveTo(sunX, sunY);
+    ctx.lineTo(sunX + spread * w - w * 0.045, h);
+    ctx.lineTo(sunX + spread * w + w * 0.045, h);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Drifting cloud bands
   ctx.fillStyle = `${atm.cloudTint}55`;
   for (let i = 0; i < 6; i++) {
     const cx = ((i * w * 0.24 + drift * (8 + i * 2.5)) % (w + 220)) - 110;
@@ -306,7 +379,6 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
     ctx.fill();
   }
 
-  // Three aerial-perspective mountain / island ridge planes (Witcher 3 multi-ridge depth)
   const drawRidge = (baseY, amp, freq, phase, color, parallax) => {
     ctx.beginPath();
     ctx.moveTo(0, h);
@@ -329,7 +401,6 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
     drawRidge(h * 0.78, h * 0.07, 4.4, 1.1, `${atm.mist}aa`, 0.05);
   }
 
-  // Special realm landmarks
   if (script.theme === 'dome') {
     ctx.save();
     ctx.strokeStyle = '#99d2ff88';
@@ -352,25 +423,34 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
     ctx.beginPath();
     ctx.ellipse(w * 0.52, h * 0.36, 48, 92, 0.18, 0, Math.PI * 2);
     ctx.stroke();
+    if (script.theme === 'finale') {
+      // Six glowing Concord lanterns orbiting the mended rift!
+      const cols = ['#8cd0ff', '#ffd57a', '#ffeaad', '#ff904d', '#6ef0e4', '#d1a3ff'];
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + drift * 0.45;
+        const lx = w * 0.52 + Math.cos(a) * 68;
+        const ly = h * 0.36 + Math.sin(a) * 34;
+        ctx.fillStyle = cols[k];
+        ctx.beginPath();
+        ctx.arc(lx, ly, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.restore();
   }
 
-  // Sea surface or cloud sea
   if (script.theme === 'airship') {
-    // Cloud deck below the Sky-Barge
     const cloudDeck = ctx.createLinearGradient(0, h * 0.66, 0, h);
     cloudDeck.addColorStop(0, `${atm.cloudTint}cc`);
     cloudDeck.addColorStop(1, `${atm.sky}ee`);
     ctx.fillStyle = cloudDeck;
     ctx.fillRect(0, h * 0.68, w, h * 0.32);
 
-    // Animated Wind Sky-Barge silhouette gliding right
     const bx = w * 0.32 + Math.sin(drift * 0.35) * 28 + drift * 12;
     const wrappedBx = ((bx % (w + 180)) + (w + 180)) % (w + 180) - 90;
     const by = h * 0.44 + Math.sin(drift * 1.4) * 5;
     ctx.save();
     ctx.translate(wrappedBx, by);
-    // Dirigible balloon envelope
     ctx.fillStyle = '#e8dcc0';
     ctx.beginPath();
     ctx.ellipse(0, -18, 54, 21, 0, 0, Math.PI * 2);
@@ -378,7 +458,6 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
     ctx.strokeStyle = '#9c7d48';
     ctx.lineWidth = 2;
     ctx.stroke();
-    // Tail fin & rigging
     ctx.fillStyle = '#c89b52';
     ctx.beginPath();
     ctx.moveTo(-48, -18);
@@ -393,7 +472,6 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
     ctx.moveTo(26, -1);
     ctx.lineTo(18, 16);
     ctx.stroke();
-    // Timber gondola hull & warm cabin lantern
     ctx.fillStyle = '#4f3827';
     ctx.beginPath();
     ctx.moveTo(-24, 15);
@@ -408,7 +486,6 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
     ctx.fill();
     ctx.restore();
   } else {
-    // Ocean / river water plane
     const seaY = h * 0.66;
     const seaGrad = ctx.createLinearGradient(0, seaY, 0, h);
     seaGrad.addColorStop(0, atm.waterFlow);
@@ -416,7 +493,6 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
     ctx.fillStyle = seaGrad;
     ctx.fillRect(0, seaY, w, h - seaY);
 
-    // Shimmering wave highlights
     ctx.strokeStyle = `${atm.sun}55`;
     ctx.lineWidth = 1.5;
     for (let row = 0; row < 8; row++) {
@@ -429,8 +505,24 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
       ctx.stroke();
     }
 
-    // Sailing Caravel / Fleet silhouette on maritime & finale scenes
-    if (script.theme === 'ship' || script.theme === 'harbor' || script.theme === 'archipelago' || script.theme === 'finale') {
+    if (script.theme === 'leviathan') {
+      // Towering abyssal crests breaking the surf ahead of the Free Captains' flagship
+      ctx.save();
+      ctx.fillStyle = '#143842';
+      for (let k = -1; k <= 1; k++) {
+        const tx = w * 0.66 + k * 34;
+        const sway = Math.sin(drift * 2.1 + k) * 10;
+        ctx.beginPath();
+        ctx.moveTo(tx - 12, seaY + 18);
+        ctx.quadraticCurveTo(tx + sway, seaY - 58, tx + 16 + sway, seaY - 72);
+        ctx.quadraticCurveTo(tx + 8 + sway, seaY - 26, tx + 12, seaY + 18);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (['ship', 'harbor', 'archipelago', 'leviathan', 'finale'].includes(script.theme)) {
       const count = script.theme === 'finale' ? 3 : 1;
       for (let s = 0; s < count; s++) {
         const sx = ((w * (0.28 + s * 0.22) + drift * (14 - s * 2)) % (w + 140)) - 70;
@@ -440,7 +532,6 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
         ctx.translate(sx, sy);
         ctx.scale(sc, sc);
         ctx.rotate(Math.sin(drift * 1.3 + s) * 0.03);
-        // Hull
         ctx.fillStyle = '#2d2018';
         ctx.beginPath();
         ctx.moveTo(-34, 0);
@@ -449,7 +540,6 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
         ctx.lineTo(-26, 12);
         ctx.closePath();
         ctx.fill();
-        // Masts & billowing square sails
         ctx.strokeStyle = '#3b2b1e';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -466,10 +556,8 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
         ctx.quadraticCurveTo(-12, -32, -20, -46);
         ctx.closePath();
         ctx.fill();
-        // Tervain ochre sail band
         ctx.fillStyle = '#d49a45';
         ctx.fillRect(-16, -34, 15, 5);
-        // Stern lantern
         ctx.fillStyle = '#ffd57a';
         ctx.beginPath();
         ctx.arc(-28, -2, 3, 0, Math.PI * 2);
@@ -479,7 +567,6 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
     }
   }
 
-  // Biome atmospheric particulates (embers, sea-mist, ash, rift-motes, golden pollen)
   if (!reduced) {
     ctx.fillStyle = atm.moteColor;
     for (let i = 0; i < 24; i++) {
@@ -494,7 +581,6 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
     ctx.globalAlpha = 1;
   }
 
-  // Subtle cinematic vignette
   const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.24, w * 0.5, h * 0.5, w * 0.65);
   vig.addColorStop(0, 'transparent');
   vig.addColorStop(1, 'rgba(8, 12, 15, 0.58)');
@@ -502,7 +588,7 @@ function drawLayeredPanorama(ctx, w, h, t, script, reduced) {
   ctx.fillRect(0, 0, w, h);
 }
 
-export function createCinematicDirector(root, { onComplete, onCue } = {}) {
+export function createCinematicDirector(root, { onComplete, onCue, onScoreCue } = {}) {
   const overlay = document.createElement('section');
   overlay.id = 'cinematic-overlay';
   overlay.setAttribute('role', 'dialog');
@@ -616,6 +702,7 @@ export function createCinematicDirector(root, { onComplete, onCue } = {}) {
       resizeCanvas();
       if (ctx) drawLayeredPanorama(ctx, canvas.width, canvas.height, 0, activeScript, reducedQuery.matches);
       onCue?.(activeScript.theme === 'ship' || activeScript.theme === 'airship' ? 'bell' : 'ui');
+      onScoreCue?.(activeScript.theme, activeScript.realmId);
       skipBtn.focus({ preventScroll: true });
       return activeScript;
     },

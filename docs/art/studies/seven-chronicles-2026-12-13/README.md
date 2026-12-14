@@ -1,34 +1,36 @@
-# Seven-Chronicles Frame-by-Frame Study (Gothic 1–3, Risen 1–3 & The Witcher 3 Remastered) — 13 December 2026
+# Seven-Chronicles Frame-by-Frame Study (Gothic 1–3, Risen 1–3 & The Witcher 3 Remastered) — 14 December 2026
 
-**Status: empirical multi-title visual, atmospheric, systemic, and audio study backing Tervain `0.0.3`'s Six-Realms World, Scheduled Maritime/Airship Transit, Letterbox Cinematics, and Next-Gen Atmosphere upgrade.**
+**Status: deep empirical 12-video visual, atmospheric, systemic-UI, maritime-transit, and audio study backing Tervain `0.0.3`'s Six-Realms World, 3D Harbor Wharf & Sky-Barge Mooring Mast, 42-Quest Chronicle, Gothic 3 Character/Perks UI, Letterbox Cinematics, and Witcher 3 Remastered–Calibrated 3D Horizons & Sun-Shafts.**
 
-This study inspects all **12 owner-supplied playthrough recordings** spanning **7 landmark open-world action RPGs** (`103.71` total hours, **`19,557,196` total frames**), pairing automated frame-accurate RGB/luminance/contrast/edge/audio telemetry with direct visual inspection of **573 macro frames** across **21 contact sheets** and **768 consecutive frame-by-frame images** across **22 micro-bursts** (`C01`–`C12` newly extracted here + `B01`–`B10` from the companion [Gothic 3 28.72h study](../gothic3-fullgame-2026-12-13/README.md)).
+This study inspects all **12 owner-supplied playthrough recordings** spanning **7 landmark open-world action RPGs** (`103.71` total hours, **`19,557,196` total frames**), pairing automated frame-accurate RGB/luminance/contrast/edge/audio telemetry with direct visual inspection of:
+- **753 Tier 1 macro frames** across **24 contact sheets** (`228` 11-video survey samples + **`180` high-density 9.6-minute full-campaign *Witcher 3 Remastered* samples** across `3` act sheets + `345` *Gothic 3* samples), and
+- **960 consecutive frame-by-frame images** across **30 micro-bursts** (`C01`–`C20` = `480` frames newly extracted here + `B01`–`B10` = `480` frames from the companion [Gothic 3 28.72h study](../gothic3-fullgame-2026-12-13/README.md)).
 
 No copyrighted video frames, commercial textures, 3D meshes, scripts, or audio files are copied into the repository or shipped in Tervain builds.
 
 ---
 
-## 1. Corpus Inventory & Two-Tier Empirical Method
+## 1. Corpus Inventory & Three-Pass Empirical Coverage
 
 | Series ID | Reference Title | Resolution & Rate | Duration | Total Frames | Tier 1 Macro Samples | Tier 2 Consecutive Bursts |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- |
-| `g1_remake` | *Gothic 1 Remake* (Part 1) | `1280 × 720 @ 60 fps` | `03:02:25` | `656,675` | `24` | `C01`, `C02` (`48` frames) |
-| `g2_main` | *Gothic II* (Full Main Quest) | `1280 × 720 @ 60 fps` | `08:52:27` | `1,916,839` | `36` | `C03`, `C04` (`48` frames) |
+| `g1_remake` | *Gothic 1 Remake* (Part 1) | `1280 × 720 @ 60 fps` | `03:02:25` | `656,675` | `24` | `C01`, `C02`, `C13` (`72` frames) |
+| `g2_main` | *Gothic II* (Full Main Quest) | `1280 × 720 @ 60 fps` | `08:52:27` | `1,916,839` | `36` | `C03`, `C04`, `C14` (`72` frames) |
 | `g3_full` | *Gothic 3* (Full Game) | `1920 × 1080 @ 60 fps` | `28:43:27` | `6,204,433` | `345` | `B01`–`B10` (`480` frames) |
-| `r1_p1..p6` | *Risen 1* (Parts 01–06 Finale) | `1280 × 540 @ 30 fps` | `26:19:44` | `2,843,541` | `72` | `C05`, `C06` (`48` frames) |
-| `r2_dark` | *Risen 2: Dark Waters* (Part 1) | `1280 × 720 @ 60 fps` | `03:15:55` | `705,313` | `24` | `C07`, `C08` (`48` frames) |
-| `r3_titan` | *Risen 3: Titan Lords* (Part 4) | `1280 × 720 @ 60 fps` | `04:37:53` | `1,000,394` | `24` | `C09`, `C10` (`48` frames) |
-| `w3_remaster` | *The Witcher 3 Remastered* (Full Game) | `1280 × 720 @ 60 fps` | `28:50:33` | `6,230,001` | `48` | `C11`, `C12` (`48` frames) |
-| **Total** | **7 Titles (12 Recordings)** | **`30–60 fps`** | **`103:42:24`** | **`19,557,196`** | **`573`** | **`22` bursts (`768` frames)** |
+| `r1_p1..p6` | *Risen 1* (Parts 01–06 Finale) | `1280 × 540 @ 30 fps` | `26:19:44` | `2,843,541` | `72` | `C05`, `C06`, `C15` (`72` frames) |
+| `r2_dark` | *Risen 2: Dark Waters* (Part 1) | `1280 × 720 @ 60 fps` | `03:15:55` | `705,313` | `24` | `C07`, `C08`, `C16` (`72` frames) |
+| `r3_titan` | *Risen 3: Titan Lords* (Part 4) | `1280 × 720 @ 60 fps` | `04:37:53` | `1,000,394` | `24` | `C09`, `C10`, `C17` (`72` frames) |
+| `w3_remaster` | *The Witcher 3 Remastered* (Full Game) | `1280 × 720 @ 60 fps` | `28:50:33` | `6,230,001` | `228` (`48 + 180`) | `C11`, `C12`, `C18`, `C19`, `C20` (`120` frames) |
+| **Total** | **7 Titles (12 Recordings)** | **`30–60 fps`** | **`103:42:24`** | **`19,557,196`** | **`753`** | **`30` bursts (`960` frames)** |
 
-Full sanitized machine-readable tables are archived in [`macro-summary-7-games.json`](macro-summary-7-games.json) and [`bursts-288-frames.json`](bursts-288-frames.json).
+Full sanitized machine-readable tables are archived in [`macro-summary-7-games.json`](macro-summary-7-games.json), [`w3-remastered-180-timeline.json`](w3-remastered-180-timeline.json), and [`bursts-480-frames.json`](bursts-480-frames.json).
 
 ---
 
 ## 2. Comparative Visual, Lighting, & Audio Telemetry (Tier 1 Survey)
 
 | Series | Mean Luma | Contrast (`P95−P05`) | Warmth (`R−B`) | Saturation | Sky / Ground Split | Edge Density | Mean Audio RMS | Audio Spectral Tilt (`ZCR`) |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| :--- | ---: | ---: | ---: | ---: | :---: | ---: | ---: | ---: |
 | `g1_remake` | `0.1735` | `0.3612` | `+0.0419` | `0.3374` | `0.182 / 0.154` | **`0.0959`** | `-46.27 dBFS` | `1004 Hz` |
 | `g2_main` | `0.1022` | `0.2915` | `+0.0513` | `0.5407` | `0.103 / 0.102` | `0.0848` | `-22.75 dBFS` | `632 Hz` |
 | `g3_full` | `0.2779` | `0.3960` | `+0.0539` | `0.0943`* | `0.312 / 0.244` | `0.0912` | `-35.04 dBFS` | `899 Hz` |
@@ -42,31 +44,27 @@ Full sanitized machine-readable tables are archived in [`macro-summary-7-games.j
 
 ---
 
-## 3. Direct Visual Inspection Notes & Consecutive 24-Frame Bursts (`C01`–`C12`)
+## 3. Deep 28.84-Hour *Witcher 3 Remastered* Timeline Analysis (`180` Samples Across 3 Act Sheets)
 
-| Burst ID | Source & Window | Direct Visual & Frame-to-Frame Findings | Metrics (`24` consecutive frames) | Engineering Translation into Tervain `0.0.3` |
-| :--- | :--- | :--- | :--- | :--- |
-| **`C01`** | *Gothic 1 Remake* (`00:25:00`) | Over-the-shoulder cliffside camp dialogue: desaturated slate rock walls, moss-muted palette, subtle shoulder/breathing micro-motion, parchment quest letters and hand-drawn torn continent map in UI. | `luma 0.2373`, `contrast 0.5662`, `max_delta 0.00282` | **Ward-Basin** biome profile (storm-slate sky, desaturated moss/ash haze, drifting storm-sparks) + parchment map visual grammar in `world-atlas.js`. |
-| **`C02`** | *Gothic 1 Remake* (`01:55:00`) | Torchlit timber-palisade night patrol: warm fire pools carving into cool cobalt shadows; sparse low-edge UI leaving full frame visibility. | `luma 0.1269`, `contrast 0.4071`, `warmth +0.0208` | Strong warm-vs-cool practical light separation preserved across night transitions in `art.js`. |
-| **`C03`** | *Gothic II* (`00:48:00`) | Harbor barracks interior dialogue: warm lantern key, clean top subtitle box, armor/guild identity readable immediately in silhouette. | `luma 0.0984`, `sat 0.7058`, `peak audio -12.28 dBFS` | **Khorin Reach** coastal mist & harbor faction hierarchy (Harbor Paladins, Free-Mercenaries, Hearth Circle) in `six-realms.js`. |
-| **`C04`** | *Gothic II* (`04:15:00`) | Frontier pass & wooden caravel sailing through grey sea fog (macro tile #31): maritime voyage bridges island chapter directly to the mainland. | `luma 0.1073`, `contrast 0.3716`, `peak audio -15.82 dBFS` | **Caravel *HMS Bellwether*** scheduled maritime route connecting Mainland ↔ Khorin Reach ↔ Ward-Basin in `world-transit.js` & 3D `world-vessels.js`. |
-| **`C05`** | *Risen 1* (`01:12:00`) | Dense coastal hillside traversal under warm filtered canopy light; automatic widescreen letterbox bars during story dialogue across Parts 1–5. | `luma 0.1474`, `max_delta 0.02287` | **Widescreen `2.35:1` Letterbox Cinematic Director** (`cinematics.js`) + **Caldera Isle** volcanic-amber biome profile. |
-| **`C06`** | *Risen 1* (`01:10:00` Finale) | High-warmth volcanic temple vault (`warmth +0.2684`) punctuated by violet/emerald arcane crystal glows and rising embers. | `luma 0.1622`, `warmth +0.2684`, `sat 0.6890` | Rising ember micro-climate particulates & warm volcanic horizon scatter when traveling to **Caldera Isle**. |
-| **`C07`** | *Risen 2* (`00:52:00`) | Candlelit harbor-port interior + macro sheet showing sun-washed tropical beaches, turquoise shallows, wooden taverns, nautical compass, and full-island sea chart. | `luma 0.1271`, `warmth +0.0724`, `max_delta 0.00289` | **Pale Archipelagos** sunlit turquoise-shallow biome profile, nautical compass rose & sea-lane charting in `world-atlas.js`. |
-| **`C08`** | *Risen 2* (`02:18:00`) | Coastal jungle foliage under soft humid haze (`contrast 0.1464`, `sat 0.4731`) with bright torchlight framing paths at night. | `luma 0.0749`, `contrast 0.1464`, `sat 0.4731` | Humid sun-glint coastal particulate layer & *Saltwind Caravel* / *Black-Tide Brigantine* trade lanes. |
-| **`C09`** | *Risen 3* (`00:42:00`) | Misty twilight harbor port & hand-painted parchment Sea Chart with crosshatched sea waves and crimson settlement routes. | `luma 0.1037`, `sat 0.4729`, `peak audio -12.13 dBFS` | Sea-chart bathymetry contours, island markers, and live moving ship icons on the **Six-Realms World Atlas**. |
-| **`C10`** | *Risen 3* (`02:50:00`) | Sunlit wooden galleon deck sailing open azure sea (`contrast 0.6600`, `max_delta 0.04043`), mast shadows & rolling deck perspective + twilight Rift shadow-lands in macro tiles. | `luma 0.2281`, `contrast 0.6600`, `peak audio -7.88 dBFS` | **Rift Isles** twilight amethyst biome profile, animated sailing voyage cinematics, and 3D coastal vessel rigging. |
-| **`C11`** | *The Witcher 3 Remastered* (`03:10:00`) | Sun-drenched Velen hillside stride: high golden-hour warmth (`+0.2351`), crisp dappled canopy shadow contrast (`0.5571`), rich vegetation saturation (`0.6992`), sweeping wind motion (`max_delta 0.04337`). | `luma 0.2944`, `warmth +0.2351`, `sat 0.6992` | **Witcher 3–grade traveling wind-gust wave modulation** on meadow grass (`scene.js`) + enhanced golden-hour Mie horizon scatter & volumetric cloud rim-lighting (`art.js`). |
-| **`C12`** | *The Witcher 3 Remastered* (`18:40:00`) | Intimate candlelit interior & world map / regional title-card storytelling (`VELEN, NORTHERN TEMERIA / A FEW WEEKS LATER`, deep blue-grey multi-ridge aerial perspective, moonlit stormy ship voyage). | `luma 0.0969`, `warmth +0.1394`, `sat 0.7343` | **Regional Location & Time Title Cards** inside every Tervain voyage/story cinematic (`cinematics.js`) + dark-brass topographic continent atlas styling (`world-atlas.css`). |
+| Act Window (`w3-remastered-180-timeline.json`) | Samples | Inspected Biomes, Harbors, UI & Cinematography | Direct 3D & UI Translation in Tervain `0.0.3` |
+| :--- | :---: | :--- | :--- |
+| **Act I** (`00:01:00 – 09:35:00`) | `#000 – #059` | White Orchard golden orchards; dark-brass **Quest Tree & Character Perk Synergy Matrix** (`#010`, `#059`); Velen misty birch wetlands with shallow water reflections (`#051`, `#055`) and warm candlelit interiors (`#003`, `#032`). | **Gothic 3 × Witcher 3 Character & Perks Tab (`C` key)** with Learning Points (`LP`) & 12 color-coded Six-Realms Masteries; forward-scattered golden foliage sheen & crepuscular sun-shafts. |
+| **Act II** (`09:36:00 – 19:15:00`) | `#060 – #119` | Sunlit brick-and-timber port streets & harbor cranes of Novigrad (`#075`, `#085`); full Character/Inventory paperdoll (`#092`); **wrecked tall-ship hulls & turquoise-slate sea stacks of Skellige fjords** (`#116`, `#117`). | **Physical 3D Sea-Wharf Pier, Sky-Barge Mooring Tower, & 3D Distant Horizon Ring (`WorldHorizon`)** that swaps sea-stacks, lighthouses, domes, volcanoes, atolls, and sky-spires per continent. |
+| **Act III** (`19:16:00 – 28:49:00`) | `#120 – #179` | High-alpine Kaer Morhen snow crags & stone bastions (`#133`, `#135`); **multi-world biome travel** (`#163` ochre badlands → `#169` turquoise spire coast → `#177` alpine frost battle → `#178` campfire epilogue). | **3D Continent Envoy Outpost & Six-Lantern Concord Ring** physically transforming architecture, banners, monuments, and regional music whenever a vessel docks at a new continent. |
 
 ---
 
-## 4. Synthesis: The Four Pillars Translated into Tervain `0.0.3`
+## 4. Consecutive 24-Frame (`16.67 ms`) Micro-Burst Findings (`C01`–`C20`)
 
-1. **Gothic 3 Systemic UI Backbone:** Transparent dark-slate/brass HUD, `0–100%` regional & faction standing bars across all six continents (`18` factions), unified chronicle quest log, and unencumbered world navigation.
-2. **All Six Gothic / Risen Narrative Arcs Unified as Original Tervain Lore:** Six distinct continents connected by **6 cross-continent bridging quests**, **18 regional story quests**, and **12 widescreen letterbox cinematics** (`v0.0.3/src/six-realms.js`, `v0.0.3/src/cinematics.js`, `docs/world/six-realms-chronicle.md`).
-3. **World-of-Warcraft–Style Continuous Scheduled Sea-Galleons & Sky-Barges:** Five live vessels (`3` Sea-Galleons, `2` Sky-Barges) running continuously on a deterministic real-time world clock with visible docking/boarding countdowns on the **Six-Realms World Atlas** (`v0.0.3/src/world-transit.js`, `v0.0.3/src/world-atlas.js`) plus live 3D Sky-Barge & Coastal Caravel silhouettes moving across Bellwether Vale (`v0.0.3/src/world-vessels.js`).
-4. **Witcher 3 Remastered Visual Craft:** Per-continent dynamic atmospheric blending (sky dome zenith/horizon/cloud density/sun scatter, river water palette, and biome micro-climate particulates), traveling wind-gust grass waves, and dramatic location/time title cards in every cinematic.
+| Burst ID | Source & Window | Direct Visual & Frame-to-Frame Findings | Metrics (`24` frames) | Tervain `0.0.3` System Built |
+| :--- | :--- | :--- | :--- | :--- |
+| **`C01`–`C02`** | *Gothic 1 Remake* (`00:25m`, `01:55m`) | Desaturated mossy slate cliffs, subtle dialogue breathing micro-motion, torchlit palisades, torn parchment colony map. | `luma 0.237`, `contrast 0.566` | **Ward-Basin** storm-slate atmosphere, runic dome horizon, and 6 camp/gallery quests. |
+| **`C13`** | *Gothic 1 Remake* (`01:12:00`) | Volumetric fog shafts cutting across timber scaffolding, red camp banners, and torch posts during full sprint. | `contrast 0.610`, `max_delta 0.0490` | **Crepuscular sun-shaft sky bands** (`art.js`) + 3D Ward-Basin runic obelisk & ore-cart monument. |
+| **`C03`–`C04`, `C14`** | *Gothic II* (`00:48m`, `04:15m`, `08:05m`) | Harbor barracks hierarchy, misty caravel deck sailing out of Khorinis, and subterranean dragon/crypt stonework. | `sat 0.706`, `audio -12.3 dBFS` | **Khorin Reach** 6-quest arc, **3D Caravel *HMS Bellwether*** physically docking at the Sea-Wharf, and Paladin/Hearth-Flame perks. |
+| **`C05`–`C06`, `C15`** | *Risen 1* (`P1 01:12m`, `P6 01:10m`, `P3 02:15m`) | Dense hillside foliage, **blazing amber stained-glass sunbeams inside Volcano Monastery (`C15`)** with `2.35:1` letterbox bars, and glowing magma titan vaults. | `contrast 0.567`, `warmth +0.268` | **Caldera Isle** 6-quest arc, 3D volcanic crater horizon + Amber Crystal lectern, and **18 Widescreen Letterbox Cinematics**. |
+| **`C07`–`C08`, `C16`** | *Risen 2* (`00:52m`, `02:18m`, `01:40m`) | Sun-bleached beaches, pirate captain head/brow gestures (`C16`), nautical compass rose, and full-island parchment sea chart. | `warmth +0.121`, `audio -18.1 dBFS` | **Pale Archipelagos** 6-quest arc, 3D corsair cannon bastion & coral altar, and interactive **Zoomable Regional Sub-Map** in `world-atlas.js`. |
+| **`C09`–`C10`, `C17`** | *Risen 3* (`00:42m`, `02:50m`, `01:28m`) | Sunlit wooden galleon deck on open ocean (`contrast 0.660`), crepuscular dust-mote sunbeams across dock timber (`C17`), and twilight shadow-rifts. | `luma 0.344`, `max_delta 0.0404` | **Rift Isles** 6-quest arc, 3D floating crystal sky-spire horizon & silver-glass fog beacon, and regional musical modes. |
+| **`C11`–`C12`, `C18`–`C20`** | *Witcher 3 Remastered* (`03:10m`–`21:10m`) | Golden-hour Velen foliage wind waves (`C11`), candlelit interior falloff (`C12`), crisp meadow/character rim light (`C18`), timber tavern warmth (`C19`), and alpine stone bastions (`C20`). | `warmth +0.235`, `contrast 0.557` | **Traveling wind-gust + sunward foliage sheen shader**, **3D multi-ridge aerial horizon ring**, and **location/time cinematic title cards**. |
 
 ---
 

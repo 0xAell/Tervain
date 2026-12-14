@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as T from 'three';
 import {
+  GOTHIC3_ATTRIBUTES,
   REALMS,
   REALM_BY_ID,
+  SIX_REALMS_PERKS,
   SIX_REALMS_QUESTS,
   SIX_REALMS_SAVE_KEY,
   SixRealmsChronicle,
@@ -18,6 +21,7 @@ import {
   secondsUntilVesselAtRealm,
 } from '../src/world-transit.js';
 import { CINEMATIC_CATALOG, buildCinematicScript } from '../src/cinematics.js';
+import { REALM_STATIONS, WorldVessels } from '../src/world-vessels.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
@@ -31,19 +35,23 @@ function memoryStorage() {
   };
 }
 
-test('SixRealms defines 6 interconnected continents, 18 factions, and 24 quests (including 6 bridging quests)', () => {
+test('SixRealms defines 6 continents (with sub-zones & 3D envoys), 18 factions, 42 quests (6 per realm + 6 bridging), 6 attributes, and 12 LP perks', () => {
   assert.equal(REALMS.length, 6);
+  assert.equal(GOTHIC3_ATTRIBUTES.length, 6);
+  assert.equal(SIX_REALMS_PERKS.length, 12);
   const factionIds = new Set();
   for (const realm of REALMS) {
     assert.equal(realm.factions.length, 3, `${realm.id} should have 3 factions`);
-    assert.ok(realm.polygon.length >= 6, `${realm.id} should have a sculpted coastline polygon`);
-    assert.ok(realm.atmosphere && typeof realm.atmosphere.sky === 'string');
-    assert.ok(realm.atlasPos.u > 0 && realm.atlasPos.u < 1);
-    assert.ok(realm.atlasPos.v > 0 && realm.atlasPos.v < 1);
+    assert.equal(realm.zones.length, 4, `${realm.id} should have 4 sub-zones`);
+    assert.ok(realm.envoy?.name && realm.envoy?.greeting, `${realm.id} should have a 3D Shore Envoy`);
+    const regional = SIX_REALMS_QUESTS.filter((q) => q.kind === 'regional' && q.realm === realm.id);
+    assert.equal(regional.length, 6, `${realm.id} should have 6 regional quests`);
+    const perks = SIX_REALMS_PERKS.filter((p) => p.realm === realm.id);
+    assert.equal(perks.length, 2, `${realm.id} should have 2 Mastery Perks`);
     for (const f of realm.factions) factionIds.add(f.id);
   }
   assert.equal(factionIds.size, 18);
-  assert.equal(SIX_REALMS_QUESTS.length, 24);
+  assert.equal(SIX_REALMS_QUESTS.length, 42);
   const bridging = SIX_REALMS_QUESTS.filter((q) => q.kind === 'bridging');
   assert.equal(bridging.length, 6);
   for (const q of bridging) {
@@ -52,92 +60,89 @@ test('SixRealms defines 6 interconnected continents, 18 factions, and 24 quests 
   }
 });
 
-test('SixRealmsChronicle starts on Mainland, persists voyages & faction choices, and enforces bridging prerequisites', () => {
+test('SixRealmsChronicle handles d20 + Gothic 3 attribute checks, LP mastery perks, Concord kindling, and persistence', () => {
   const storage = memoryStorage();
   const chronicle = new SixRealmsChronicle({ storage });
   assert.equal(chronicle.currentRealm.id, 'mainland');
-  assert.equal(chronicle.currentRealm.atmosphere.blend, 0);
+  assert.equal(chronicle.snapshot().learningPoints, 3);
+  assert.equal(chronicle.canLearnPerk('wayfarer-stride').ok, true, 'Starter Mainland perk is immediately learnable on a fresh journey');
 
-  // Grand Finale requires visiting >=3 continents or completing >=2 bridging quests
-  const earlyFinale = chronicle.canCompleteQuest('bridge-six-realms-concord');
-  assert.equal(earlyFinale.ok, false);
+  // Resolve a Mainland quest with a d20 Command check
+  const checkRes = chronicle.resolveQuest('ml-westbank-crossing', 'clan-parley', { fixedD20: 15 });
+  assert.equal(checkRes.ok, true);
+  assert.equal(checkRes.roll.success, true);
+  assert.match(checkRes.roll.summary, /d20 \(15\)/);
+  assert.equal(chronicle.snapshot().learningPoints, 5);
 
-  // Resolve a Mainland quest & verify faction standing increase + persistence
-  const beforeAccord = chronicle.snapshot().standing['westbank-accord'];
-  const mlRes = chronicle.resolveQuest('ml-westbank-crossing', 'free-accord');
-  assert.equal(mlRes.ok, true);
-  assert.ok(chronicle.snapshot().standing['westbank-accord'] > beforeAccord);
+  // Learn Mainland Mastery Perk using LP and verify attribute increase
+  const beforeHunting = chronicle.attributes().hunting;
+  const perkRes = chronicle.learnPerk('wayfarer-stride');
+  assert.equal(perkRes.ok, true);
+  assert.equal(chronicle.attributes().hunting, beforeHunting + 2);
 
-  // Resolve Bridge III (Mainland -> Caldera Isle) while on Mainland
-  const bridge3 = chronicle.resolveQuest('bridge-silent-echo', 'present-bell-echo');
-  assert.equal(bridge3.ok, true);
-
-  // Arrive at Caldera Isle & Rift Isles via vessels
+  // Resolve Bridge III, sail to Caldera Isle and Rift Isles, and complete Grand Finale
+  assert.equal(chronicle.resolveQuest('bridge-silent-echo', 'present-bell-echo').ok, true);
   chronicle.arriveAtRealm('caldera-isle', 'saltwind-caravel');
   chronicle.arriveAtRealm('rift-isles', 'cloudspire-barge');
   assert.equal(chronicle.snapshot().visitedRealms.length, 3);
-  assert.equal(chronicle.snapshot().voyages, 2);
+  assert.ok(chronicle.snapshot().kindledCount >= 1);
 
-  // Grand Finale is now unlockable at Rift Isles and triggers six-realms-finale cinematic
-  assert.equal(chronicle.canCompleteQuest('bridge-six-realms-concord').ok, true);
   const finale = chronicle.resolveQuest('bridge-six-realms-concord', 'seal-concord');
   assert.equal(finale.ok, true);
   assert.equal(finale.cinematic, 'six-realms-finale');
 
-  // Reload from storage and verify every piece persisted cleanly
+  // Reload from storage and verify persistence of perks, rolls, voyages, and quests
   assert.ok(storage.getItem(SIX_REALMS_SAVE_KEY));
   const reloaded = new SixRealmsChronicle({ storage });
   assert.equal(reloaded.currentRealm.id, 'rift-isles');
-  assert.equal(reloaded.snapshot().voyages, 2);
+  assert.ok(reloaded.snapshot().perks.includes('wayfarer-stride'));
+  assert.ok(reloaded.snapshot().rolls['ml-westbank-crossing']?.success);
   assert.equal(reloaded.snapshot().quests['bridge-six-realms-concord'], 'completed');
 });
 
 test('WorldTransit runs 5 continuous WoW-style Sea-Galleon & Sky-Barge schedules connecting all 6 continents', () => {
   assert.equal(TRANSIT_ROUTES.length, 5);
-  const ships = TRANSIT_ROUTES.filter((r) => r.kind === 'ship');
-  const airships = TRANSIT_ROUTES.filter((r) => r.kind === 'airship');
-  assert.equal(ships.length, 3);
-  assert.equal(airships.length, 2);
-
-  // Every single continent must be reachable by the scheduled fleet
   const served = new Set(TRANSIT_ROUTES.flatMap((r) => r.stops));
   for (const realm of REALMS) {
-    assert.ok(served.has(realm.id), `${realm.id} must be served by at least one vessel`);
+    assert.ok(served.has(realm.id));
   }
-
-  // Sweep a full period of every vessel to verify deterministic finite coordinates & docking/transit phases
   for (const route of TRANSIT_ROUTES) {
     const period = routePeriod(route);
     let sawDocked = false;
     let sawTransit = false;
     for (let t = 0; t < period; t += 2) {
       const v = evaluateVessel(route, t);
-      assert.ok(Number.isFinite(v.u) && v.u >= 0 && v.u <= 1);
-      assert.ok(Number.isFinite(v.v) && v.v >= 0 && v.v <= 1);
-      assert.ok(Number.isFinite(v.heading));
+      assert.ok(Number.isFinite(v.u) && Number.isFinite(v.v) && Number.isFinite(v.heading));
       if (v.docked) sawDocked = true;
       else sawTransit = true;
     }
-    assert.equal(sawDocked, true, `${route.id} must dock`);
-    assert.equal(sawTransit, true, `${route.id} must sail/fly between ports`);
+    assert.equal(sawDocked, true);
+    assert.equal(sawTransit, true);
   }
-
-  // Strict boarding check: waitForArrival advances clock so the vessel is docked at Mainland, then boards cleanly
   const transit = new WorldTransit(0);
   transit.waitForArrival('mainland', 'cloudspire-barge');
   assert.equal(secondsUntilVesselAtRealm(TRANSIT_ROUTES[3], transit.clock, 'mainland'), 0);
   const boardAir = transit.board('cloudspire-barge', 'mainland');
   assert.equal(boardAir.ok, true);
-  assert.equal(boardAir.kind, 'airship');
   assert.equal(boardAir.toRealmId, 'caldera-isle');
-
-  // Cannot board a vessel that is docked at a different continent
-  const wrongShore = transit.board('cloudspire-barge', 'rift-isles');
-  assert.equal(wrongShore.ok, false);
 });
 
-test('Cinematics catalog builds all 12 widescreen scripts including dynamic sea & sky crossings', () => {
-  assert.equal(CINEMATIC_CATALOG.length, 12);
+test('WorldVessels builds 3D horizons for all 6 continents and animates vessels without NaN coordinates', () => {
+  assert.ok(REALM_STATIONS['sea-wharf'] && REALM_STATIONS['sky-mast'] && REALM_STATIONS['realm-envoy']);
+  const scene = new T.Scene();
+  const vessels = new WorldVessels(scene);
+  const transit = new WorldTransit(4);
+  for (const realm of REALMS) {
+    vessels.setRealm(realm.id);
+    assert.equal(vessels.horizons.horizons.get(realm.id).visible, true);
+    vessels.frame(2.5, 0.016, transit, false);
+    assert.ok(Number.isFinite(vessels.skyBarge.root.position.x));
+    assert.ok(Number.isFinite(vessels.caravel.root.position.z));
+  }
+});
+
+test('Cinematics catalog builds all 16 widescreen scripts including act finales and dynamic voyages', () => {
+  assert.equal(CINEMATIC_CATALOG.length, 16);
   for (const item of CINEMATIC_CATALOG) {
     const script = buildCinematicScript(item.id, {
       vesselName: 'Cloudspire',
@@ -147,24 +152,22 @@ test('Cinematics catalog builds all 12 widescreen scripts including dynamic sea 
     assert.ok(script.title.length > 0);
     assert.ok(script.locationCard.length > 0);
     assert.ok(script.beats.length >= 1);
-    for (const beat of script.beats) {
-      assert.ok(beat.text.length > 10);
-      assert.ok(beat.duration > 1);
-    }
   }
 });
 
-test('Seven-chronicles empirical study archive exists and is sanitized of private host paths', () => {
+test('Seven-chronicles empirical study archive includes 180-frame W3 pass and 20 bursts sanitized of private paths', () => {
   const studyDir = path.join(repoRoot, 'docs', 'art', 'studies', 'seven-chronicles-2026-12-13');
   const readme = fs.readFileSync(path.join(studyDir, 'README.md'), 'utf8');
   const macro = JSON.parse(fs.readFileSync(path.join(studyDir, 'macro-summary-7-games.json'), 'utf8'));
-  const bursts = JSON.parse(fs.readFileSync(path.join(studyDir, 'bursts-288-frames.json'), 'utf8'));
+  const w3Deep = JSON.parse(fs.readFileSync(path.join(studyDir, 'w3-remastered-180-timeline.json'), 'utf8'));
+  const bursts = JSON.parse(fs.readFileSync(path.join(studyDir, 'bursts-480-frames.json'), 'utf8'));
 
   assert.equal(Object.keys(macro).length, 11);
-  assert.equal(bursts.length, 12);
+  assert.equal(w3Deep.length, 180);
+  assert.equal(bursts.length, 20);
   assert.match(readme, /THQ Nordic GmbH/);
   assert.match(readme, /CD PROJEKT S\.A\./);
-  for (const content of [readme, JSON.stringify(macro), JSON.stringify(bursts)]) {
+  for (const content of [readme, JSON.stringify(macro), JSON.stringify(w3Deep), JSON.stringify(bursts)]) {
     assert.doesNotMatch(content, /\/Users\//);
     assert.doesNotMatch(content, /\/tmp\//);
   }

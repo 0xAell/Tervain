@@ -27,6 +27,7 @@ import { SixRealmsChronicle } from './six-realms.js';
 import { WorldTransit } from './world-transit.js';
 import { createCinematicDirector } from './cinematics.js';
 import { createWorldAtlas } from './world-atlas.js';
+import { REALM_STATIONS } from './world-vessels.js';
 
 const el = (id) => document.getElementById(id);
 const saveKey = 'tervain:0.3:reed-crossing:1';
@@ -86,7 +87,8 @@ let packOpened = false;
 let townContext, trackedJob, benchRestriction = '';
 let nearby, nearbySignature = '', nextNearby = 0;
 let life, lifePollAt = 0, heardLivingAt = 0, nextLivingStep = 0, nextWildlifeCue = 0;
-let lastLivingId, lastLivingClip, pendingListener;
+let lastLivingId, lastLivingClip, pendingListener, pendingRealmStation;
+let lastPillUpdate = 0;
 let nextNeighborChatAt = 0, lastExchangePair = '', pendingExchangeReply = null;
 let hitFlashUntil = 0;
 let lastStanding = null, standingToastTimer = 0;
@@ -293,7 +295,7 @@ function start(fresh = false) {
   clearTarget();
   state = unpackState(core.State());
   seenLivingEvents.clear();
-  lastLivingId = lastLivingClip = pendingListener = undefined;
+  lastLivingId = lastLivingClip = pendingListener = pendingRealmStation = undefined;
   pendingExchangeReply = null;
   lastExchangePair = '';
   livingBubbles?.clear();
@@ -692,6 +694,41 @@ function targetInfo(hit) {
     }
     return { name: actor.name, detail: `${actor.role} · ${actor.activity}`, action: 'Talk', tone: 'conversation', icon: 'talk' };
   }
+  if (hit?.realmStation && REALM_STATIONS[hit.realmStation]) {
+    const realm = chronicle?.currentRealm;
+    if (hit.realmStation === 'realm-envoy') {
+      const envoy = realm?.envoy;
+      return {
+        name: envoy?.name ?? 'Shore Envoy',
+        detail: `${envoy?.title ?? 'Chronicle Envoy'} · ${realm?.name ?? 'Bellwether Vale'}`,
+        action: 'Talk',
+        tone: 'conversation',
+        icon: 'talk',
+      };
+    }
+    const isAir = hit.realmStation === 'sky-mast';
+    const sched = transit?.scheduleForRealm(realm?.id ?? 'mainland') ?? [];
+    const vessel = sched.find((v) => v.kind === (isAir ? 'airship' : 'ship'));
+    if (vessel?.canBoardNow) {
+      const dest = vessel.destinationName.replace('The Mainland · ', '');
+      return {
+        name: `${vessel.name} (${isAir ? 'Moored' : 'Docked'})`,
+        detail: `Boarding for ${dest} · Departs in ${Math.ceil(vessel.secondsUntilDeparture)}s`,
+        action: `Board → ${dest}`,
+        tone: 'movement',
+        icon: 'enter',
+      };
+    }
+    return {
+      name: isAir ? (realm?.skyPortName ?? 'Sky-Barge Mast') : (realm?.portName ?? 'Sea-Wharf Landing'),
+      detail: vessel
+        ? `${vessel.name} arrives in ${Math.ceil(vessel.waitSeconds)}s`
+        : 'Inspect Six-Realms fleet schedule',
+      action: isAir ? 'Sky-barge schedule' : 'Harbor schedule',
+      tone: 'record',
+      icon: 'objective',
+    };
+  }
   if (hit?.guard && town?.campaign?.sentinelReleased) return null;
   return describeTarget(hit, state, world, (site) => core.SiteName(site), (site) => core.ResidentActivity(site), town?.sites, benchRestriction);
 }
@@ -705,6 +742,7 @@ function clearTarget() {
   enemyAssessment?.hide();
   combatUI?.markInspected(false);
   pendingListener = undefined;
+  pendingRealmStation = undefined;
   selected = hovered = mouse = undefined;
   view?.setFocus(null);
   view?.setFocus(null, { selected: true });
@@ -747,7 +785,16 @@ function currentNearbyChoice() {
     if (info?.action && !info.disabled) return { hit: local, info, key: targetKey(local) };
   }
   if (state.room >= 0) return null;
-  return nearbyChoice(core.Nearby(), targetInfo, selected, hovered, trackedObjective(town, trackedJob)?.site);
+  const standardNearby = nearbyChoice(core.Nearby(), targetInfo, selected, hovered, trackedObjective(town, trackedJob)?.site);
+  if (standardNearby) return standardNearby;
+  for (const st of Object.values(REALM_STATIONS)) {
+    if (Math.hypot(state.x - st.x, state.z - st.z) <= st.reach) {
+      const hit = { realmStation: st.id };
+      const info = targetInfo(hit);
+      if (info?.action && !info.disabled) return { hit, info, key: targetKey(hit) };
+    }
+  }
+  return null;
 }
 function refreshNearby(now, force = false) {
   if (!canInteractNearby()) {
@@ -807,10 +854,69 @@ function interact() {
   if (info?.action && !info.disabled) useTarget(selected, info);
   else interactNearby();
 }
+function activateRealmStation(stationId) {
+  const realm = chronicle?.currentRealm;
+  if (!realm || !worldAtlas) return;
+  closeDialogue();
+  campaignPanel?.close();
+  marketPanel?.close();
+  field?.close();
+  keys.clear();
+  core?.ReleaseMovement();
+  if (stationId === 'realm-envoy') {
+    view?.vessels?.talkEnvoy(2.8, view.t);
+    sound.cue('ui');
+    worldAtlas.open('continent', realm.id, { parley: true });
+    el('atlas-toggle')?.setAttribute('aria-expanded', 'true');
+    return;
+  }
+  const isAir = stationId === 'sky-mast';
+  const sched = transit?.scheduleForRealm(realm.id) ?? [];
+  const vessel = sched.find((v) => v.kind === (isAir ? 'airship' : 'ship'));
+  if (vessel?.canBoardNow) {
+    const boarded = transit.board(vessel.id, realm.id);
+    if (boarded.ok) {
+      handleVesselBoarding(boarded);
+      return;
+    }
+  }
+  sound.cue('ui');
+  worldAtlas.open('transit', realm.id);
+  el('atlas-toggle')?.setAttribute('aria-expanded', 'true');
+}
+
+function handleVesselBoarding({ vessel, fromRealmId, toRealmId, kind }) {
+  el('atlas-toggle')?.setAttribute('aria-expanded', 'false');
+  const arrived = chronicle.arriveAtRealm(toRealmId, vessel.id);
+  if (arrived?.realm) {
+    applyActiveRealm(arrived.realm);
+    showStandingToast(`Arrived at ${arrived.realm.name} aboard ${vessel.name}`, true);
+  }
+  cinematics.play(kind === 'airship' ? 'voyage-airship' : 'voyage-ship', {
+    vesselName: vessel.name,
+    fromRealmId,
+    toRealmId,
+  });
+}
+
+function applyActiveRealm(realm) {
+  if (!realm) return;
+  view?.setRealmAtmosphere(realm.atmosphere);
+  view?.vessels?.setRealm(realm.id, chronicle?.snapshot());
+  sound.setRealm(realm.musicMode ?? realm.id);
+}
+
 function useTarget(hit, info) {
   if (pointer) {
     pointer.checkHold = false;
     pointer.steering = false;
+  }
+  if (hit.realmStation && REALM_STATIONS[hit.realmStation]) {
+    const st = REALM_STATIONS[hit.realmStation];
+    const dist = Math.hypot(state.x - st.x, state.z - st.z);
+    if (dist <= st.reach) activateRealmStation(st.id);
+    else if (core.Go(st.approachX, st.approachZ)) pendingRealmStation = st.id;
+    return;
   }
   if (hit.doorId !== undefined) core.VisitDoor(hit.doorId);
   else if (hit.lootId !== undefined) core.VisitLoot(hit.lootId);
@@ -898,7 +1004,7 @@ el('new').onclick = () => el('restart').showModal();
 el('confirm').onclick = () => {
   el('restart').close();
   chronicle?.reset();
-  if (view && chronicle) view.setRealmAtmosphere(chronicle.currentRealm.atmosphere);
+  if (chronicle) applyActiveRealm(chronicle.currentRealm);
   start(true);
 };
 el('keep').onclick = () => el('restart').close();
@@ -930,6 +1036,18 @@ function toggleWorldAtlas() {
   keys.clear();
   core?.ReleaseMovement();
   worldAtlas.toggle();
+  el('atlas-toggle')?.setAttribute('aria-expanded', String(worldAtlas.active));
+}
+function openCharacterLedger() {
+  if (!worldAtlas || cinematics?.active) return;
+  closeDialogue();
+  campaignPanel?.close();
+  marketPanel?.close();
+  field?.close();
+  keys.clear();
+  core?.ReleaseMovement();
+  if (worldAtlas.active) worldAtlas.close();
+  else worldAtlas.open('character');
   el('atlas-toggle')?.setAttribute('aria-expanded', String(worldAtlas.active));
 }
 if (el('atlas-toggle')) el('atlas-toggle').onclick = toggleWorldAtlas;
@@ -973,7 +1091,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (worldAtlas?.active) {
-    if ((e.code === 'Escape' || e.code === 'KeyN') && !e.repeat) {
+    if ((e.code === 'Escape' || e.code === 'KeyN' || e.code === 'KeyC') && !e.repeat) {
       e.preventDefault();
       toggleWorldAtlas();
     } else if (e.code === 'KeyM' && !e.repeat) {
@@ -1072,6 +1190,7 @@ addEventListener('keydown', (e) => {
     KeyI: () => field.toggle('craft'),
     KeyB: () => { if (state.room < 0 && state.heldResident < 0) field.toggle('place'); },
     KeyN: toggleWorldAtlas,
+    KeyC: openCharacterLedger,
     KeyG: () => field.toggleGrid(),
     KeyT: toggleTorch,
     KeyR: () => field.turn(),
@@ -1392,8 +1511,42 @@ function frame(now) {
     }
     el('world-interaction').hidden = !!encounter || dialoguePanel.active || campaignPanel.active || storyReader.active || marketPanel.active || worldAtlas?.active || cinematics?.active || field.placing;
     transit?.tick(dt);
+    if (pendingRealmStation) {
+      const st = REALM_STATIONS[pendingRealmStation];
+      if (!st || targetKey(selected) !== 'realm:' + pendingRealmStation) {
+        pendingRealmStation = undefined;
+      } else if (Math.hypot(state.x - st.x, state.z - st.z) <= st.reach) {
+        const id = pendingRealmStation;
+        pendingRealmStation = undefined;
+        core.ReleaseMovement();
+        activateRealmStation(id);
+      } else if (state.planned === 0) {
+        pendingRealmStation = undefined;
+      }
+    }
     worldAtlas?.update(now);
     cinematics?.update(dt);
+    if (now - lastPillUpdate > 650) {
+      lastPillUpdate = now;
+      const pill = el('realm-transit-pill');
+      if (pill && chronicle && transit) {
+        const hidePill = !playing || paused || state.room >= 0 || !!encounter || dialoguePanel.active ||
+          campaignPanel.active || storyReader.active || marketPanel.active || worldAtlas?.active || cinematics?.active;
+        pill.hidden = hidePill;
+        if (!hidePill) {
+          const realm = chronicle.currentRealm;
+          const sched = transit.scheduleForRealm(realm.id);
+          const nextV = sched[0];
+          pill.dataset.boarding = String(Boolean(nextV?.canBoardNow));
+          el('realm-pill-name').textContent = realm.name.replace('The Mainland · ', '');
+          el('realm-pill-eta').textContent = nextV
+            ? (nextV.canBoardNow
+              ? `${nextV.name} boarding (${Math.ceil(nextV.secondsUntilDeparture)}s)`
+              : `${nextV.name} in ${Math.ceil(nextV.waitSeconds)}s`)
+            : realm.act;
+        }
+      }
+    }
     updateConversation(now);
     if (storyCaptionUntil && now >= storyCaptionUntil) clearStoryCaption();
     if (hideAt && now > hideAt) {
@@ -1407,7 +1560,7 @@ function frame(now) {
   const objective = trackedObjective(town, trackedJob);
   if (!paused) {
     const visibleState = objective && objective.site !== state.objective ? { ...state, objective: objective.site } : state;
-    const landed = view.frame(visibleState, dt, playing, encounter, life?.hours, transit?.clock ?? view.t);
+    const landed = view.frame(visibleState, dt, playing, encounter, life?.hours, transit);
     if (playing) updateLifeAudio(now);
     if (playing && landed) {
       const dx = view.river.landed.x - state.x,
@@ -1544,9 +1697,10 @@ async function open() {
   });
   chronicle = new SixRealmsChronicle();
   transit = new WorldTransit();
-  view.setRealmAtmosphere(chronicle.currentRealm.atmosphere);
+  applyActiveRealm(chronicle.currentRealm);
   cinematics = createCinematicDirector(el('hud'), {
     onCue(kind) { sound.cue(kind); },
+    onScoreCue(theme) { sound.playVoyageCadence(theme); },
     onComplete(script) {
       if (script?.id) chronicle.markCinematicSeen(script.id);
       if (!paused) el('world').focus({ preventScroll: true });
@@ -1555,26 +1709,22 @@ async function open() {
   worldAtlas = createWorldAtlas(el('hud'), {
     chronicle,
     transit,
-    onBoardVessel({ vessel, fromRealmId, toRealmId, kind }) {
-      el('atlas-toggle')?.setAttribute('aria-expanded', 'false');
-      const arrived = chronicle.arriveAtRealm(toRealmId, vessel.id);
-      if (arrived?.realm) {
-        view.setRealmAtmosphere(arrived.realm.atmosphere);
-        showStandingToast(`Arrived at ${arrived.realm.name} aboard ${vessel.name}`, true);
-      }
-      cinematics.play(kind === 'airship' ? 'voyage-airship' : 'voyage-ship', {
-        vesselName: vessel.name,
-        fromRealmId,
-        toRealmId,
-      });
-    },
+    onBoardVessel: handleVesselBoarding,
     onPlayCinematic(id, context) {
       el('atlas-toggle')?.setAttribute('aria-expanded', 'false');
       cinematics.play(id, context);
     },
     onQuestResolved(result) {
+      view?.vessels?.syncConcord(chronicle.snapshot());
       if (result?.quest) {
-        showStandingToast(`${result.quest.title} · Completed`, true);
+        const rollSuffix = result.roll ? ` · ${result.roll.summary}` : '';
+        showStandingToast(`${result.quest.title}${rollSuffix}`, true);
+      }
+    },
+    onPerkLearned(res) {
+      if (res?.perk) {
+        sound.cue('craft');
+        showStandingToast(`Mastery Learned: ${res.perk.name}`, true);
       }
     },
     onClose() {
@@ -1622,10 +1772,12 @@ async function open() {
             const res = transit.board(routeId, chronicle.currentRealm.id);
             if (res.ok) {
               chronicle.arriveAtRealm(res.toRealmId, res.vessel.id);
-              view.setRealmAtmosphere(chronicle.currentRealm.atmosphere);
+              applyActiveRealm(chronicle.currentRealm);
             }
             return res;
           },
+          stations: REALM_STATIONS,
+          learnPerk: (perkId) => chronicle.learnPerk(perkId),
           playCinematic: (id, ctx) => cinematics.play(id, ctx),
           skipCinematic: () => cinematics.skip(),
           resolveQuest: (questId, choiceId) => chronicle.resolveQuest(questId, choiceId),

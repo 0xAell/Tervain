@@ -1064,9 +1064,13 @@ try {
   await atlasPage.goto(base.href);
   await atlasPage.getByRole('button', { name: 'New Journey', exact: true }).click({ timeout: routeTimeout });
   await atlasPage.waitForFunction(() => window.tervainQA?.sixRealms?.vessels().length === 5, null, { timeout: routeTimeout });
-  await atlasPage.locator('#atlas-toggle').click();
+  // Open Gothic 3 Character & Mastery Perks sheet with C, learn a Mainland Mastery Perk with LP, then switch to Atlas & board Cloudspire
+  await atlasPage.keyboard.press('KeyC');
   await atlasPage.locator('#world-atlas').waitFor({ state: 'visible' });
-  await atlasPage.getByRole('tab', { name: 'Ships & Airships' }).click();
+  await atlasPage.getByRole('button', { name: /Learn Mastery \(2 LP\)/ }).first().click();
+  const afterPerk = await atlasPage.evaluate(() => tervainQA.sixRealms.snapshot());
+  assert.equal(afterPerk.perks.length, 1);
+  assert.equal(afterPerk.totalQuests, 42);
   await atlasPage.evaluate(() => tervainQA.sixRealms.waitForArrival('mainland', 'cloudspire-barge'));
   await atlasPage.getByRole('tab', { name: 'Continent' }).click();
   await atlasPage.getByRole('button', { name: /Board → Caldera Isle/ }).first().click();

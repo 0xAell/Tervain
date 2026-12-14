@@ -161,6 +161,7 @@ export class Soundscape {
       softenWorld.Q.value = .42;
       this.worldGain.connect(softenWorld).connect(this.master);
       this.music = new ValeMusic(ctx, this.master);
+      if (this.pendingRealmId) this.music.setRealm(this.pendingRealmId);
       this.loops = ['audio/ferry-current.m4a', 'audio/water.mp3'].map((url, i) => {
         const media = new Audio();
         media.preload = 'none';
@@ -221,6 +222,14 @@ export class Soundscape {
   pause() {
     this.playing = false;
     this.sync();
+  }
+  setRealm(realmId) {
+    this.pendingRealmId = realmId;
+    this.music?.setRealm(realmId);
+  }
+  playVoyageCadence(theme) {
+    if (!this.ctx || !this.playing || this.muted) return;
+    this.music?.playVoyageCadence(theme);
   }
   toggle() {
     this.muted = !this.muted;

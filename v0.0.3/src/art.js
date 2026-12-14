@@ -165,6 +165,7 @@ function createSkyDome(scene) {
     cloudTint: { value: new T.Color('#f7f5f0') },
     cloudDensity: { value: 0.36 },
     scatterStrength: { value: 0.24 },
+    sunShafts: { value: 0.42 },
     sunDir: { value: new T.Vector3(-27, 48, 19).normalize() },
     night: { value: 0 },
     time: { value: 0 },
@@ -183,7 +184,7 @@ function createSkyDome(scene) {
     `,
     fragmentShader: `
       uniform vec3 horizon, zenith, sunTint, cloudTint, sunDir;
-      uniform float night, time, cloudDensity, scatterStrength;
+      uniform float night, time, cloudDensity, scatterStrength, sunShafts;
       varying vec3 vDir;
       float skyHash(vec2 p) {
         vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -219,6 +220,11 @@ function createSkyDome(scene) {
           vec3 cloudBase = mix(mix(horizon, cloudTint, 0.62), vec3(0.20, 0.27, 0.37), night * 0.82);
           vec3 cloudRim = sunTint * (0.20 + 0.32 * pow(sunDot, 3.8)) * (1.0 - 0.55 * night);
           sky = mix(sky, cloudBase + cloudRim, cloud * max(0.08, cloudDensity - 0.14 * night));
+          // Volumetric crepuscular sun-shafts fanning through cloud gaps (study C11, C13, C15, C17).
+          float rayAngle = atan(d.x - sDir.x, d.y - sDir.y + 0.18);
+          float rayBands = 0.5 + 0.5 * sin(rayAngle * 11.0 + time * 0.08);
+          float shaftMask = (1.0 - cloud) * pow(sunDot, 4.5) * smoothstep(0.02, 0.38, d.y) * (1.0 - 0.82 * night);
+          sky += sunTint * rayBands * shaftMask * sunShafts * 0.22;
         }
         if (night > 0.2 && d.y > 0.08) {
           vec2 cell = floor(d.xz / (d.y + 0.35) * 42.0);
@@ -270,6 +276,7 @@ export function daylight(scene, renderer) {
     cloudTint: new T.Color('#f7f5f0'),
     cloudDensity: 0.36,
     scatter: 0.24,
+    sunShafts: 0.42,
   };
   const applyRealmTint = (nightWeight = 0) => {
     const b = realmProfile.blend * (1 - nightWeight * 0.45);
@@ -284,6 +291,7 @@ export function daylight(scene, renderer) {
     skyDome.uniforms.cloudTint.value.copy(realmProfile.cloudTint);
     skyDome.uniforms.cloudDensity.value = realmProfile.cloudDensity;
     skyDome.uniforms.scatterStrength.value = realmProfile.scatter;
+    skyDome.uniforms.sunShafts.value = realmProfile.sunShafts;
   };
   return {
     sun,
@@ -294,6 +302,7 @@ export function daylight(scene, renderer) {
         realmProfile.cloudTint.set('#f7f5f0');
         realmProfile.cloudDensity = 0.36;
         realmProfile.scatter = 0.24;
+        realmProfile.sunShafts = 0.42;
         return;
       }
       realmProfile.blend = T.MathUtils.clamp(Number(profile.blend) || 0, 0, 1);
@@ -306,6 +315,7 @@ export function daylight(scene, renderer) {
       if (profile.cloudTint) realmProfile.cloudTint.set(profile.cloudTint);
       if (Number.isFinite(profile.cloudDensity)) realmProfile.cloudDensity = profile.cloudDensity;
       if (Number.isFinite(profile.scatter)) realmProfile.scatter = profile.scatter;
+      if (Number.isFinite(profile.sunShafts)) realmProfile.sunShafts = profile.sunShafts;
     },
     setTime(seconds) {
       skyDome.uniforms.time.value = seconds;

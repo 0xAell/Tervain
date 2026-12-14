@@ -178,7 +178,7 @@
 
 .atlas-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
   padding: 0.55rem 0.75rem;
   border-bottom: 1px solid rgba(230, 196, 122, 0.2);
@@ -540,6 +540,188 @@
 .atlas-btn-ghost:hover {
   border-color: rgba(230, 196, 122, 0.5);
   color: #fff2cf;
+}
+
+.atlas-envoy-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.68rem;
+  border-color: rgba(230, 196, 122, 0.34);
+  background: linear-gradient(135deg, rgba(32, 54, 51, 0.86), rgba(18, 32, 34, 0.86));
+}
+
+.atlas-envoy-card[data-parley='true'] {
+  border-color: rgba(154, 244, 204, 0.72);
+  box-shadow: 0 0 0 1px rgba(154, 244, 204, 0.25);
+}
+
+.atlas-envoy-portrait {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid rgba(230, 196, 122, 0.45);
+}
+
+.atlas-envoy-portrait svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.atlas-envoy-copy strong {
+  display: block;
+  margin-top: 2px;
+  font: 600 0.9rem/1.2 Georgia, serif;
+  color: #fff2cf;
+}
+
+.atlas-envoy-copy p {
+  margin: 0.28rem 0 0;
+  font: italic 0.8rem/1.38 Georgia, serif;
+  color: #e9dfc8;
+}
+
+.atlas-zone-grid {
+  list-style: none;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.38rem;
+}
+
+.atlas-zone-grid li {
+  padding: 0.34rem 0.48rem;
+  border-radius: 7px;
+  border: 1px solid rgba(230, 196, 122, 0.15);
+  background: rgba(12, 22, 24, 0.58);
+}
+
+.atlas-zone-grid strong {
+  display: block;
+  font: 600 0.74rem/1.2 system-ui, sans-serif;
+  color: #f4e7c6;
+}
+
+.atlas-zone-grid span {
+  display: block;
+  font: 500 0.67rem/1.25 system-ui, sans-serif;
+  color: #a9b8b0;
+}
+
+.atlas-attr-grid {
+  margin-top: 0.62rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.42rem;
+}
+
+.atlas-attr-box {
+  padding: 0.42rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid rgba(230, 196, 122, 0.22);
+  background: rgba(12, 22, 24, 0.68);
+  text-align: center;
+}
+
+.atlas-attr-box span {
+  display: block;
+  font: 600 0.68rem/1.15 system-ui, sans-serif;
+  color: #b7c6be;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.atlas-attr-box strong {
+  display: block;
+  margin-top: 3px;
+  font: 700 1.02rem/1.1 system-ui, sans-serif;
+  color: var(--gold, #e6c278);
+}
+
+.atlas-concord-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.38rem;
+}
+
+.atlas-concord-grid li {
+  padding: 0.38rem 0.52rem;
+  border-radius: 7px;
+  border: 1px solid rgba(230, 196, 122, 0.16);
+  background: rgba(12, 22, 24, 0.62);
+}
+
+.atlas-concord-grid li[data-kindled='true'] {
+  border-color: rgba(154, 242, 200, 0.48);
+  background: rgba(22, 52, 46, 0.68);
+}
+
+.atlas-concord-grid strong {
+  display: block;
+  font: 600 0.76rem/1.2 Georgia, serif;
+  color: #f6ecd2;
+}
+
+.atlas-concord-grid span {
+  display: block;
+  font: 600 0.68rem/1.2 system-ui, sans-serif;
+  color: #a9d9c2;
+}
+
+#realm-transit-pill {
+  position: absolute;
+  top: max(226px, calc(env(safe-area-inset-top) + 210px));
+  right: max(18px, env(safe-area-inset-right));
+  width: clamp(158px, 16vw, 192px);
+  padding: 6px 9px;
+  border-radius: var(--vale-panel-radius, 10px);
+  border: 1px solid var(--vale-glass-line, rgba(230, 196, 122, 0.24));
+  background: var(--vale-glass, rgba(19, 33, 32, 0.82));
+  backdrop-filter: var(--vale-glass-blur, blur(8px));
+  box-shadow: var(--vale-glass-shadow);
+  color: var(--paper, #f2e8d0);
+  text-align: left;
+  pointer-events: none;
+  display: grid;
+  gap: 2px;
+}
+
+#realm-transit-pill[hidden],
+#hud:has(#field-pack:not([hidden]), #placement:not([hidden])) #realm-transit-pill {
+  display: none !important;
+}
+
+#realm-transit-pill[data-boarding='true'] {
+  border-color: rgba(152, 242, 198, 0.62);
+}
+
+#realm-transit-pill strong {
+  font: 600 10.5px/1.2 system-ui, sans-serif;
+  color: var(--gold, #e6c278);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#realm-transit-pill span {
+  font: 500 10px/1.25 system-ui, sans-serif;
+  color: #cbe6d8;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 680px), (pointer: coarse) {
+  #realm-transit-pill {
+    display: none !important;
+  }
 }
 
 @media (max-width: 860px) {
