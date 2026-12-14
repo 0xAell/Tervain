@@ -10,7 +10,7 @@ What is here and where to start. Most pages are dated records: they say what was
 | Design a quest | [Gameplay](design/gameplay.md) → [factions](world/factions.md) → [quests and consequences](design/quests-and-consequences.md) → [narrative](world/narrative.md) → [quest compendium](design/quest-compendium.md). |
 | Write characters, NPCs or encounters | [Campaign structure](world/campaign-gothic3-structure.md) → [playable heroes](world/cast-heroes.md) → [NPCs & regional leaders](world/cast-npcs.md) → [bestiary](world/bestiary-enemies.md). |
 | Write dialogue, companions or ambient life | [Keeping the story human](design/narrative-soul.md) → [everyday life](world/life-in-tervain.md) → [companions and camp](world/companions-and-camp.md) → [voices of the road](world/voices-of-the-road.md) → [letters and found things](world/letters-and-found-things.md) → [history from below](world/history-from-below.md). |
-| Work on the browser build | [Decisions](decisions.md) → [architecture](engineering/architecture.md) → [the core](../src/core/README.md) → [prototype guide](engineering/prototype.md) → [play gate](engineering/play-gate.md). |
+| Work on the browser build | [Prototype catalog (`0.0.1`–`0.0.4`)](production/editions.md) → [decisions](decisions.md) → [architecture](engineering/architecture.md) → [the core](../src/core/README.md) → [prototype guide](engineering/prototype.md) → [play gate](engineering/play-gate.md). |
 | Port the game to Unreal Engine | [Porting notes](unreal/README.md) → [system mapping](unreal/system-mapping.md) → [conventions](unreal/conventions.md) → [roadmap](unreal/roadmap.md) → [portable data](../data/README.md) → [asset manifest](../data/assets/README.md) → [project seed](../unreal/README.md). |
 | Make environment or character art | [Art, audio and interface](art/art-audio-ui.md) → [visual cohesiveness & direction](art/visual-cohesiveness-direction.md) → [setting](world/setting.md) → [shared assets](engineering/shared-assets.md). |
 | Repaint a person | [Retexture guide](art/people-retexture.md) → [people sheets inventory](engineering/asset-inventory.md#replacement-people-sheets-008). |
@@ -42,7 +42,7 @@ What is here and where to start. Most pages are dated records: they say what was
 
 ## Production
 
-- [Roadmap](production/roadmap.md), [vertical slice](production/vertical-slice.md), [version policy](production/versioning.md).
+- [Prototype catalog (`0.0.1`–`0.0.4`)](production/editions.md), [roadmap](production/roadmap.md), [vertical slice](production/vertical-slice.md), [version policy](production/versioning.md).
 - [Release records](production/releases) for `0.0.4` to `0.0.18`, and for [`0.0.48`](production/releases/0.0.48.md), the first milestone tagged since `0.0.5`. The versions between are recorded in the decision register and the change records.
 - [Playtest records](playtests).
 - The [teaser](media/teaser) and how it was made: [teaser record](production/teaser-presentable.md).

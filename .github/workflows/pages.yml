@@ -2,14 +2,12 @@ name: Check and publish the prototype
 
 on:
   push:
-    branches: [main, 'v0.2/**', 'v0.3/**']
+    branches: [main, 'v0.0.2/**', 'v0.0.3/**', 'v0.0.4/**']
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages-${{ github.ref }}
@@ -17,21 +15,23 @@ concurrency:
 
 jobs:
   foundation:
-    name: Tervain 0.2 playable build
+    name: Tervain 0.0.2 playable build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     defaults:
       run:
-        working-directory: v0.2
+        working-directory: v0.0.2
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: v0.2/package-lock.json
+          cache-dependency-path: v0.0.2/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -41,84 +41,131 @@ jobs:
         run: |
           stage=$(mktemp -d)
           mkdir -p "$stage/Tervain"
-          ln -s "$PWD/dist" "$stage/Tervain/v0.2"
+          ln -s "$PWD/dist" "$stage/Tervain/v0.0.2"
           python3 -m http.server 4173 --bind 127.0.0.1 --directory "$stage" >"$stage/server.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/Tervain/v0.2/ >/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.2/ >/dev/null; then break; fi
             sleep 1
           done
-          npm run vale-qa -- http://127.0.0.1:4173/Tervain/v0.2/
+          npm run vale-qa -- http://127.0.0.1:4173/Tervain/v0.0.2/
       - name: Upload playable web build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tervain-0.2-web
-          path: v0.2/dist/
+          name: tervain-0.0.2-web
+          path: v0.0.2/dist/
           if-no-files-found: error
 
-  crossing:
-    name: Tervain 0.3 desktop and touch playthrough
+  crossing-build:
+    name: Build and test Witness Roads and Rillbank
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 35
     permissions:
       contents: read
     defaults:
       run:
-        working-directory: v0.3
+        working-directory: v0.0.3
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: v0.3/package-lock.json
-      - uses: actions/setup-dotnet@v4
+          cache-dependency-path: v0.0.3/package-lock.json
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          global-json-file: v0.3/global.json
+          global-json-file: v0.0.3/global.json
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tervain-0.0.3-web
+          path: v0.0.3/dist/
+          if-no-files-found: error
+
+  crossing-journeys:
+    name: Witness Roads and Rillbank (${{ matrix.journey }})
+    needs: crossing-build
+    strategy:
+      fail-fast: false
+      matrix:
+        journey: [browser, solo, solo-river, solo-caravan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: v0.0.3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: v0.0.3/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tervain-0.0.3-web
+          path: v0.0.3/dist
       - name: Play the crossing at its Pages path
         env:
           CHROME: /usr/bin/google-chrome
           SOFTWARE_GL: 1
+          JOURNEY: ${{ matrix.journey }}
         run: |
-          npm run preview -- --base /Tervain/v0.3/ --port 4173 --strictPort &
+          npm run preview -- --base /Tervain/v0.0.3/ --port 4173 --strictPort &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/Tervain/v0.3/ >/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.3/ >/dev/null; then break; fi
             sleep 1
           done
-          npm run test:browser -- http://127.0.0.1:4173/Tervain/v0.3/
-          npm run test:solo -- http://127.0.0.1:4173/Tervain/v0.3/solo.html
-          npm run test:solo-river -- http://127.0.0.1:4173/Tervain/v0.3/solo.html
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tervain-0.3-web
-          path: v0.3/dist/
-          if-no-files-found: error
+          site=http://127.0.0.1:4173/Tervain/v0.0.3/
+          if [[ "$JOURNEY" != browser ]]; then site+=solo.html; fi
+          npm run "test:$JOURNEY" -- "$site"
+
+  crossing:
+    # Branch protection requires this exact name. A skipped or failed journey must block it.
+    name: Tervain 0.3 desktop and touch playthrough
+    needs: [crossing-build, crossing-journeys]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require the build and all four browser journeys
+        env:
+          BUILD_RESULT: ${{ needs.crossing-build.result }}
+          PLAY_RESULT: ${{ needs.crossing-journeys.result }}
+        run: test "$BUILD_RESULT" = success && test "$PLAY_RESULT" = success
 
   island:
-    name: The Wandering Isle desktop and touch voyage
+    name: Tervain 0.0.4 Wandering Isle desktop and touch voyage
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
       contents: read
     defaults:
       run:
-        working-directory: v0.4
+        working-directory: v0.0.4
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: v0.4
-      - uses: actions/setup-node@v4
+          sparse-checkout: v0.0.4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: v0.4/package-lock.json
+          cache-dependency-path: v0.0.4/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
@@ -128,19 +175,19 @@ jobs:
         run: |
           stage=$(mktemp -d)
           mkdir -p "$stage/Tervain"
-          ln -s "$PWD/dist" "$stage/Tervain/v0.4"
+          ln -s "$PWD/dist" "$stage/Tervain/v0.0.4"
           python3 -m http.server 4173 --bind 127.0.0.1 --directory "$stage" >"$stage/server.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/Tervain/v0.4/ >/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:4173/Tervain/v0.0.4/ >/dev/null; then break; fi
             sleep 1
           done
-          npm run play -- http://127.0.0.1:4173/Tervain/v0.4/
-      - uses: actions/upload-artifact@v4
+          npm run play -- http://127.0.0.1:4173/Tervain/v0.0.4/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tervain-0.4-web
-          path: v0.4/dist/
+          name: tervain-0.0.4-web
+          path: v0.0.4/dist/
           if-no-files-found: error
 
   # Every job has a time limit several times its usual length (most take one to four minutes). On 16 November 2026 a
@@ -155,32 +202,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Typecheck and build
         run: npm run build
-      - name: Include Tervain 0.2 at its own address
-        uses: actions/download-artifact@v4
+      - name: Include Tervain 0.0.2 at its own address
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tervain-0.2-web
-          path: dist/v0.2/
-      - name: Include Tervain 0.3 at its own address
-        uses: actions/download-artifact@v4
+          name: tervain-0.0.2-web
+          path: dist/v0.0.2/
+      - name: Include Tervain 0.0.3 at its own address
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tervain-0.3-web
-          path: dist/v0.3/
-      - name: Include The Wandering Isle
-        uses: actions/download-artifact@v4
+          name: tervain-0.0.3-web
+          path: dist/v0.0.3/
+      - name: Include Tervain 0.0.4 Wandering Isle at its own address
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tervain-0.4-web
-          path: dist/v0.4/
+          name: tervain-0.0.4-web
+          path: dist/v0.0.4/
+      - name: Stage 0.0.1 alias and legacy path redirects
+        run: node tools/stage-edition-redirects.mjs dist
       - name: Upload site
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist
 
@@ -189,8 +240,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -211,7 +264,7 @@ jobs:
           node tools/software-webgl-check.mjs --out software-webgl-proof
       - name: Upload software-renderer assertions and capture
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: software-webgl-proof
           path: software-webgl-proof
@@ -226,8 +279,10 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -249,8 +304,10 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -269,8 +326,10 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -287,8 +346,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -307,8 +368,10 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -320,6 +383,9 @@ jobs:
           npx vitest run tests/gothic3-dialogue/engine-io-frame.test.ts --testNamePattern "$pattern" --testTimeout=180000
 
   deploy:
+    permissions:
+      pages: write
+      id-token: write
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
@@ -329,7 +395,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   # The published build itself, once it is live: it must load, draw, take input and log no error. The job waits for the
   # deployment to be whole and to be this commit, then plays it in a browser on the software renderer.
@@ -339,8 +405,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -351,7 +419,7 @@ jobs:
         run: node tools/live-smoke.mjs --url https://0xaell.github.io/Tervain/ --revision ${{ github.sha }} --out live-smoke-proof
       - name: Upload the smoke test's report and screenshot
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: live-smoke-proof
           path: live-smoke-proof

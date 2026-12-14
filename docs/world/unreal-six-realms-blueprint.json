@@ -1,0 +1,2535 @@
+{
+  "schema": "tervain.ue5.world-partition.blueprint/v1",
+  "engineTarget": "Unreal Engine 5 (World Partition)",
+  "sourcePrototype": "v0.0.3 (Three.js + C# WebAssembly)",
+  "totals": {
+    "continents": 6,
+    "totalAreaKm2": 30.7,
+    "towns": 25,
+    "factions": 18,
+    "quests": 42,
+    "transitRoutes": 5,
+    "cinematics": 18
+  },
+  "continents": [
+    {
+      "id": "ward-basin",
+      "act": "Act I",
+      "gameTitle": "Gothic 1",
+      "name": "The Ward-Basin",
+      "subtitle": "Valley of the Fractured Dome",
+      "climate": "Storm-slate ore basin & pine cliffs",
+      "portName": "Storm-Cove Landing",
+      "skyPortName": "Rim-Mast Crag",
+      "scale": {
+        "areaKm2": 1.2,
+        "widthM": 1200,
+        "depthM": 1000,
+        "elevationM": [
+          -80,
+          260
+        ],
+        "ueCellSizeM": 128,
+        "ueStreamingRangeM": 384,
+        "scaleLabel": "1.2 km² · Compact Vertical Ore-Basin"
+      },
+      "atmosphere": {
+        "blend": 0.85,
+        "sky": "#506478",
+        "mist": "#758796",
+        "fill": "#9ab4cc",
+        "ground": "#3c433e",
+        "sun": "#d8dfeb",
+        "rim": "#79a8d8",
+        "cloudTint": "#8da0b0",
+        "cloudDensity": 0.56,
+        "scatter": 0.18,
+        "sunShafts": 0.28,
+        "windStrength": 1.25,
+        "waterDeep": "#1d3640",
+        "waterFlow": "#2b4d5a",
+        "waterBank": "#577375",
+        "moteKind": "ash",
+        "moteColor": "#9fc5e8"
+      },
+      "factions": [
+        {
+          "id": "iron-keep",
+          "name": "Iron Keep Wardens",
+          "role": "Ore-barons holding the old keep and trade lift",
+          "base": 18
+        },
+        {
+          "id": "mire-reed",
+          "name": "Mire-Reed Brotherhood",
+          "role": "Fen-dwellers listening to the hum under the rock",
+          "base": 14
+        },
+        {
+          "id": "free-shafts",
+          "name": "Free Shaft Miners",
+          "role": "Runaway diggers forging a tunnel out through the crags",
+          "base": 22
+        }
+      ],
+      "envoy": {
+        "name": "Foreman Darek",
+        "title": "Envoy of the Free Shafts",
+        "slot": "ferryman",
+        "cloak": "SlateWool",
+        "accent": "CapNight",
+        "greeting": "You smell of clean sea-air, stranger. Up here under the cracked Dome, every lump of magic ore is bought in sweat—and whatever woke beneath our deepest shaft is shaking the whole Northern Sea."
+      }
+    },
+    {
+      "id": "khorin-reach",
+      "act": "Act II",
+      "gameTitle": "Gothic 2",
+      "name": "Khorin Reach",
+      "subtitle": "Harbor of the Wyrm-Sign",
+      "climate": "North-Sea mist, timber harbor & highland farms",
+      "portName": "Khorin Old Harbor",
+      "skyPortName": "Citadel Sky-Tower",
+      "scale": {
+        "areaKm2": 2.8,
+        "widthM": 1850,
+        "depthM": 1500,
+        "elevationM": [
+          0,
+          310
+        ],
+        "ueCellSizeM": 128,
+        "ueStreamingRangeM": 512,
+        "scaleLabel": "2.8 km² · Harbor Island & Uplands"
+      },
+      "atmosphere": {
+        "blend": 0.72,
+        "sky": "#6a899e",
+        "mist": "#9eb4be",
+        "fill": "#cadbe4",
+        "ground": "#4a5443",
+        "sun": "#f4dfbe",
+        "rim": "#a6c6dd",
+        "cloudTint": "#c8d6dc",
+        "cloudDensity": 0.48,
+        "scatter": 0.26,
+        "sunShafts": 0.36,
+        "windStrength": 1.35,
+        "waterDeep": "#204555",
+        "waterFlow": "#316272",
+        "waterBank": "#6f908e",
+        "moteKind": "sea-mist",
+        "moteColor": "#d9ecf5"
+      },
+      "factions": [
+        {
+          "id": "harbor-paladins",
+          "name": "Harbor Paladins",
+          "role": "Sworn knights rationing steel and ship charters",
+          "base": 20
+        },
+        {
+          "id": "highland-mercs",
+          "name": "Highland Free-Mercenaries",
+          "role": "Farmstead swords hired to defy royal levies",
+          "base": 16
+        },
+        {
+          "id": "hearth-circle",
+          "name": "Circle of the Hearth-Flame",
+          "role": "Monastery keepers preserving the old sea-ward runes",
+          "base": 15
+        }
+      ],
+      "envoy": {
+        "name": "Harbormaster Halden",
+        "title": "Keeper of the Khorin Quay",
+        "slot": "reeve",
+        "cloak": "ClothBlue",
+        "accent": "Gold",
+        "greeting": "Keep your papers dry and your steel sharp. Since the Ward-Basin’s dome came down, Ash-Wyrms have been circling the upland pass and every ship in Khorin Harbor is spoken for."
+      }
+    },
+    {
+      "id": "mainland",
+      "act": "Act III",
+      "gameTitle": "Gothic 3",
+      "name": "The Mainland · Bellwether Vale",
+      "subtitle": "The Three Crowns War",
+      "climate": "Golden river vale, frost peaks & ochre deserts",
+      "portName": "Westbank Wharf",
+      "skyPortName": "Rimeward Sky-Tower",
+      "scale": {
+        "areaKm2": 14.5,
+        "widthM": 4200,
+        "depthM": 3450,
+        "elevationM": [
+          -12,
+          640
+        ],
+        "ueCellSizeM": 256,
+        "ueStreamingRangeM": 768,
+        "scaleLabel": "14.5 km² · Tri-Biome Mainland"
+      },
+      "atmosphere": {
+        "blend": 0,
+        "sky": "#7ca7b5",
+        "mist": "#c5d7cf",
+        "fill": "#ddebe9",
+        "ground": "#5d664f",
+        "sun": "#fff1d4",
+        "rim": "#a9ced6",
+        "cloudTint": "#f7f5f0",
+        "cloudDensity": 0.36,
+        "scatter": 0.24,
+        "sunShafts": 0.44,
+        "windStrength": 1,
+        "waterDeep": "#244b52",
+        "waterFlow": "#36686c",
+        "waterBank": "#6f9482",
+        "moteKind": "pollen",
+        "moteColor": "#f5e7c4"
+      },
+      "factions": [
+        {
+          "id": "westbank-accord",
+          "name": "Westbank & Alder Accord",
+          "role": "River towns and free-rebels defending the crossing",
+          "base": 24
+        },
+        {
+          "id": "rimeward-clans",
+          "name": "Rimeward Orc & Frost Clans",
+          "role": "Highland war-forges and northern mountain smiths",
+          "base": 14
+        },
+        {
+          "id": "saltward-court",
+          "name": "Saltward Water-Court",
+          "role": "Southern desert caravans and cistern-judges",
+          "base": 14
+        }
+      ],
+      "envoy": {
+        "name": "Chronicler Seraphine",
+        "title": "Cartographer of the Six Shores",
+        "slot": "reeve",
+        "cloak": "Cloak",
+        "accent": "Ochre",
+        "greeting": "Bellwether Vale sits at the crossroads of the Known Sea. Watch the southern wharf and the northern sky-mast—ships and wind-barges call here on a living clock from every shore."
+      }
+    },
+    {
+      "id": "caldera-isle",
+      "act": "Act IV",
+      "gameTitle": "Risen 1",
+      "name": "Caldera Isle",
+      "subtitle": "Silence of the Gods",
+      "climate": "Volcanic peak, amber monastery & storm cliffs",
+      "portName": "Caldera Harbor",
+      "skyPortName": "Volcano Peak Mooring",
+      "scale": {
+        "areaKm2": 2.2,
+        "widthM": 1600,
+        "depthM": 1400,
+        "elevationM": [
+          0,
+          480
+        ],
+        "ueCellSizeM": 128,
+        "ueStreamingRangeM": 448,
+        "scaleLabel": "2.2 km² · Volcanic Peak Island"
+      },
+      "atmosphere": {
+        "blend": 0.88,
+        "sky": "#583f44",
+        "mist": "#a87052",
+        "fill": "#e3aa80",
+        "ground": "#4a3228",
+        "sun": "#ff9d57",
+        "rim": "#f07c48",
+        "cloudTint": "#c87c5d",
+        "cloudDensity": 0.54,
+        "scatter": 0.42,
+        "sunShafts": 0.52,
+        "windStrength": 1.18,
+        "waterDeep": "#2a262c",
+        "waterFlow": "#4b3838",
+        "waterBank": "#8a6953",
+        "moteKind": "embers",
+        "moteColor": "#ff9a44"
+      },
+      "factions": [
+        {
+          "id": "amber-order",
+          "name": "Monastery of the Amber Order",
+          "role": "Volcano inquisitors guarding the crystal seals",
+          "base": 16
+        },
+        {
+          "id": "marsh-freeholders",
+          "name": "Marsh Freeholders",
+          "role": "Swamp outlaws salvaging ancient vault relics",
+          "base": 18
+        },
+        {
+          "id": "caldera-guild",
+          "name": "Caldera Harbor Guild",
+          "role": "Shipwrights and merchants running the storm blockade",
+          "base": 20
+        }
+      ],
+      "envoy": {
+        "name": "Prior Casten",
+        "title": "Legate of the Amber Monastery",
+        "slot": "ferryman",
+        "cloak": "ClothRed",
+        "accent": "Ember",
+        "greeting": "The day your Mainland bells silenced the sky-gods, the sea-bed split beneath Caldera. Ash falls on our cloister tiles while the Fire-Colossus hammers against five ancient amber seals."
+      }
+    },
+    {
+      "id": "pale-archipelago",
+      "act": "Act V",
+      "gameTitle": "Risen 2: Dark Waters",
+      "name": "The Pale Archipelagos",
+      "subtitle": "The Dark Waters",
+      "climate": "Sun-bleached coral coves & turquoise sea lanes",
+      "portName": "Salt-Cove Anchorage",
+      "skyPortName": "Tradewind Beacon",
+      "scale": {
+        "areaKm2": 4.6,
+        "widthM": 2800,
+        "depthM": 2200,
+        "elevationM": [
+          0,
+          190
+        ],
+        "ueCellSizeM": 256,
+        "ueStreamingRangeM": 640,
+        "scaleLabel": "4.6 km² · Multi-Island Tropical Sea"
+      },
+      "atmosphere": {
+        "blend": 0.84,
+        "sky": "#4b98b8",
+        "mist": "#a8d5cf",
+        "fill": "#d9f0ec",
+        "ground": "#707b55",
+        "sun": "#fff2bf",
+        "rim": "#7be0d6",
+        "cloudTint": "#f7f8f4",
+        "cloudDensity": 0.3,
+        "scatter": 0.34,
+        "sunShafts": 0.48,
+        "windStrength": 1.42,
+        "waterDeep": "#155c6e",
+        "waterFlow": "#258a99",
+        "waterBank": "#63c5be",
+        "moteKind": "sun-glint",
+        "moteColor": "#fff0b2"
+      },
+      "factions": [
+        {
+          "id": "free-captains",
+          "name": "Free Captains of Salt-Cove",
+          "role": "Corsair crews armed with black-powder broadsides",
+          "base": 20
+        },
+        {
+          "id": "sugar-garrison",
+          "name": "Crown Sugar-Garrison",
+          "role": "Port forts securing the southern sea charts",
+          "base": 14
+        },
+        {
+          "id": "tide-weavers",
+          "name": "Reef Tide-Weavers",
+          "role": "Island spirit-navigators reading currents and omens",
+          "base": 18
+        }
+      ],
+      "envoy": {
+        "name": "Captain Maren Red-Sail",
+        "title": "Commodore of the Salt-Cove Accord",
+        "slot": "reeve",
+        "cloak": "Plum",
+        "accent": "Verdigris",
+        "greeting": "Mind the salt spray! Every merchantman south of Caldera is losing planks to the Leviathan’s reefs. Bring us quenched volcanic iron and steady hands, and my broadsides are yours."
+      }
+    },
+    {
+      "id": "rift-isles",
+      "act": "Act VI",
+      "gameTitle": "Risen 3: Titan Lords",
+      "name": "The Rift Isles",
+      "subtitle": "The Soul-Tide Convergence",
+      "climate": "Twilight fog archipelagos & astral sky-spires",
+      "portName": "Fog-Pier Anchorage",
+      "skyPortName": "Astral Sky-Spire",
+      "scale": {
+        "areaKm2": 5.4,
+        "widthM": 3100,
+        "depthM": 2400,
+        "elevationM": [
+          -20,
+          410
+        ],
+        "ueCellSizeM": 256,
+        "ueStreamingRangeM": 640,
+        "scaleLabel": "5.4 km² · Twilight Sky-Archipelago"
+      },
+      "atmosphere": {
+        "blend": 0.9,
+        "sky": "#2c2b48",
+        "mist": "#565078",
+        "fill": "#8f88bd",
+        "ground": "#2d2b3b",
+        "sun": "#cbb2f2",
+        "rim": "#84c6e8",
+        "cloudTint": "#726a99",
+        "cloudDensity": 0.62,
+        "scatter": 0.3,
+        "sunShafts": 0.34,
+        "windStrength": 0.86,
+        "waterDeep": "#1d2038",
+        "waterFlow": "#30345c",
+        "waterBank": "#635c8a",
+        "moteKind": "rift-motes",
+        "moteColor": "#c99eff"
+      },
+      "factions": [
+        {
+          "id": "rift-hunters",
+          "name": "Rift-Hunters of the Bastion",
+          "role": "Oath-bound wardens hunting twilight shade-lords",
+          "base": 18
+        },
+        {
+          "id": "crystal-guardians",
+          "name": "Crystal Guardians",
+          "role": "Runesmiths anchoring the floating sky-spires",
+          "base": 16
+        },
+        {
+          "id": "sky-corsairs",
+          "name": "Sky-Corsairs of the Veil",
+          "role": "Airship captains steering through astral storms",
+          "base": 18
+        }
+      ],
+      "envoy": {
+        "name": "Warden-Captain Ilian",
+        "title": "First Lantern of the Rift Bastion",
+        "slot": "ferryman",
+        "cloak": "Navy",
+        "accent": "GlowViolet",
+        "greeting": "Every broken ward since the Ward-Basin Dome bleeds into our eastern sky. Keep your lantern close—only when all six shores answer one signal can we bind the Soul-Tide."
+      }
+    }
+  ],
+  "towns": [
+    {
+      "id": "iron-keep",
+      "realmId": "ward-basin",
+      "name": "Iron Keep",
+      "kind": "fortress",
+      "factionId": "iron-keep",
+      "population": "~340 souls",
+      "architecture": "Ringed timber palisade surrounding a stone ore-baron citadel, arena pit, and cliffside trade winch.",
+      "lore": "The oldest stronghold in the Ward-Basin. Ore-Barons control the royal trade lift above the cliffs, rationing bread and steel to diggers in exchange for glowing magic-ore quotas.",
+      "notables": [
+        "Warden Diego (Shadow-Broker)",
+        "Smith Huno (Ore-Forge)",
+        "Arena Master Scatty"
+      ],
+      "services": [
+        "Ore-Forge",
+        "Arena Pit",
+        "Trade Lift",
+        "Bunks & Rest"
+      ],
+      "questIds": [
+        "wb-iron-keep-levy",
+        "wb-arena-ring"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 0,
+        "yM": 0,
+        "zM": 34
+      }
+    },
+    {
+      "id": "mire-reed-fen",
+      "realmId": "ward-basin",
+      "name": "Mire-Reed Fen",
+      "kind": "camp",
+      "factionId": "mire-reed",
+      "population": "~190 souls",
+      "architecture": "Elevated cypress-and-reed stilt walkways woven above steaming marsh pools and incense braziers.",
+      "lore": "Built on the misty eastern bog where the cracked storm-dome hums loudest. Novices harvest swampweed and chant toward the buried resonance stones beneath the cliff.",
+      "notables": [
+        "Seer Cor-Kalom (Alchemist)",
+        "Templar Gor-Na (Blade Trainer)",
+        "Novice Lester"
+      ],
+      "services": [
+        "Herbal Stills",
+        "Resonance Shrine",
+        "Blade Drill",
+        "Marsh Dock"
+      ],
+      "questIds": [
+        "wb-mire-reed-stills",
+        "wb-focus-stones"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 340,
+        "yM": 280,
+        "zM": 6
+      }
+    },
+    {
+      "id": "free-shafts",
+      "realmId": "ward-basin",
+      "name": "Free Shafts",
+      "kind": "camp",
+      "factionId": "free-shafts",
+      "population": "~260 souls",
+      "architecture": "Cavern-mouth timber galleries, terraced rice paddies, and a blue-glowing ore mound under a dam.",
+      "lore": "Founded by runaway diggers and water-mages who refused the Ore-Barons’ tithe. They stockpile raw ore in a flooded cavern, plotting to blow the fractured Dome open for good.",
+      "notables": [
+        "Foreman Darek (Envoy)",
+        "Water-Mage Saturas",
+        "Mercenary Lares"
+      ],
+      "services": [
+        "Smelter Cauldron",
+        "Rice Paddies",
+        "Lockpick Trainer",
+        "Tavern Raft"
+      ],
+      "questIds": [
+        "wb-free-shaft-tunnel",
+        "bridge-dome-shard"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": -410,
+        "yM": -95,
+        "zM": 52
+      }
+    },
+    {
+      "id": "deep-gallery",
+      "realmId": "ward-basin",
+      "name": "Deep Gallery Outpost",
+      "kind": "monastery",
+      "factionId": "mire-reed",
+      "population": "~45 scouts",
+      "architecture": "Subterranean basalt bridgeheads, ancient orcish obelisks, and torchlit mine-cart rails.",
+      "lore": "The forward camp outside the sunken Vault-Sleeper temple. Scouts listen to iron chimes hung across the chasm for tremors rising from the deepest shafts.",
+      "notables": [
+        "Scout Ur-Shak",
+        "Delver Grim",
+        "Runescribe Milten"
+      ],
+      "services": [
+        "Torch Supply",
+        "Campfire Rest",
+        "Crawler-Plate Bench"
+      ],
+      "questIds": [
+        "wb-sleeper-vault"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 120,
+        "yM": 420,
+        "zM": -58
+      }
+    },
+    {
+      "id": "khorin-harbor",
+      "realmId": "khorin-reach",
+      "name": "Khorin Old Harbor",
+      "kind": "capital",
+      "factionId": "harbor-paladins",
+      "population": "~780 souls",
+      "architecture": "Walled half-timbered port city with lower fish-quays, artisan square, upper Paladin quarter, and stone lighthouse.",
+      "lore": "The busiest northern seaport on the Known Sea. Since the Ward-Basin dome fell, Royal Paladins have sealed the drydocks while merchant ships wait for escort past the Wyrm-Sign cliffs.",
+      "notables": [
+        "Harbormaster Halden (Envoy)",
+        "Master Smith Harad",
+        "Commander Lord Hagen"
+      ],
+      "services": [
+        "Sea-Wharf Pier",
+        "Harbor Forge",
+        "Alchemist Shop",
+        "Inn & Gallows Square"
+      ],
+      "questIds": [
+        "kr-harbor-charter",
+        "kr-missing-citizens",
+        "bridge-bellwether-keel"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": -520,
+        "yM": 310,
+        "zM": 8
+      }
+    },
+    {
+      "id": "onar-estates",
+      "realmId": "khorin-reach",
+      "name": "Onar’s Upland Estate",
+      "kind": "camp",
+      "factionId": "highland-mercs",
+      "population": "~290 souls",
+      "architecture": "Broad stone manor surrounded by golden wheat fields, sheep pastures, smithy barn, and mercenary barracks.",
+      "lore": "The richest landholder on Khorin Reach hired free-mercenaries from the fallen Ward-Basin to defy the city’s war-tax. Grain wagons roll only when the mercenary captains say so.",
+      "notables": [
+        "Captain Lee (Sword Master)",
+        "Smith Bennet",
+        "Landholder Onar"
+      ],
+      "services": [
+        "Mercenary Forge",
+        "Grain Barns",
+        "Two-Handed Trainer",
+        "Farmstead Inn"
+      ],
+      "questIds": [
+        "kr-wyrm-scouts"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 640,
+        "yM": 180,
+        "zM": 74
+      }
+    },
+    {
+      "id": "hearth-monastery",
+      "realmId": "khorin-reach",
+      "name": "Hearth-Flame Monastery",
+      "kind": "monastery",
+      "factionId": "hearth-circle",
+      "population": "~140 souls",
+      "architecture": "Arched stone bridge spanning a mountain gorge into red-tiled cloisters, wine cellars, and a sunlit rune library.",
+      "lore": "Keepers of the ancient sea-ward runes and the Hearth-Eye Amulet. Novices tend highland vineyards by day and copy weather-charts by candlelight.",
+      "notables": [
+        "Archivist Soren",
+        "High Mage Pyrokar",
+        "Cellarer Gorax"
+      ],
+      "services": [
+        "Rune Table",
+        "Alchemy Vault",
+        "Cloister Library",
+        "Shrine Blessing"
+      ],
+      "questIds": [
+        "kr-hearth-circle-trial",
+        "kr-eye-of-hearth"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 190,
+        "yM": -480,
+        "zM": 192
+      }
+    },
+    {
+      "id": "wyrm-sign-pass",
+      "realmId": "khorin-reach",
+      "name": "Wyrm-Sign Pass",
+      "kind": "fortress",
+      "factionId": "harbor-paladins",
+      "population": "~85 garrison",
+      "architecture": "Fortified twin-tower stone gatehouse blocking the mountain tunnel toward the old ore valley.",
+      "lore": "Smoke curls over the crags above the gatehouse. Paladin pickets watch the sky for Ash-Wyrms while couriers risk the ridge path to bring ore reports back to Khorin Harbor.",
+      "notables": [
+        "Commander Valen",
+        "Paladin Marcos",
+        "Hunter Gestath"
+      ],
+      "services": [
+        "Gatehouse Armory",
+        "Sky-Watch Tower",
+        "Campfire Rest"
+      ],
+      "questIds": [
+        "kr-ash-wyrm-pass"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": -680,
+        "yM": -290,
+        "zM": 245
+      }
+    },
+    {
+      "id": "westbank-rillford",
+      "realmId": "mainland",
+      "name": "Westbank & Rillford",
+      "kind": "capital",
+      "factionId": "westbank-accord",
+      "population": "~510 souls",
+      "architecture": "Half-timbered river cottages, timber ferry-bridge, market square with common oven, and the Great Flood Bell.",
+      "lore": "The active 3D heart of Bellwether Vale. Travelers arrive on the west bank to repair the broken ferry bridge, settle disputes between Mara Venn and the carters, and board Sea-Galleons at Westbank Wharf.",
+      "notables": [
+        "Chronicler Seraphine (Envoy)",
+        "Reeve Mara Venn",
+        "Ferryman Torren",
+        "Sir Aldric Fen"
+      ],
+      "services": [
+        "Sea-Wharf Pier",
+        "Sky-Barge Mast",
+        "Westbank Market",
+        "Common Oven & Whetstone"
+      ],
+      "questIds": [
+        "ml-westbank-crossing",
+        "bridge-silent-echo"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 0,
+        "yM": 0,
+        "zM": 22
+      }
+    },
+    {
+      "id": "millhaven",
+      "realmId": "mainland",
+      "name": "Millhaven",
+      "kind": "harbor",
+      "factionId": "westbank-accord",
+      "population": "~620 souls",
+      "architecture": "Terraced river-mill town with stone waterwheels, grain warehouses, and an Orcish tribute courtyard.",
+      "lore": "Breadbasket of Alder Basin. Its twin waterwheels grind flour for half the Mainland, making its grain barges the prime prize between Free-Rebels and Orc commanders.",
+      "notables": [
+        "Guildmaster Sanford",
+        "Mercenary Marik",
+        "Miller Elber"
+      ],
+      "services": [
+        "Flour Mills",
+        "Arena Ring",
+        "Caravan Depot",
+        "Tavern & Rest"
+      ],
+      "questIds": [
+        "ml-alder-mill-siege"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": -1120,
+        "yM": -320,
+        "zM": 48
+      }
+    },
+    {
+      "id": "rimeward-hold",
+      "realmId": "mainland",
+      "name": "Rimeward Hammer-Hold",
+      "kind": "fortress",
+      "factionId": "rimeward-clans",
+      "population": "~390 souls",
+      "architecture": "Timber-and-granite longhalls anchored into glacial cliffs beside the Great Frost-Furnace and Sky-Tower.",
+      "lore": "Snow-swept highland bastion of the northern smith-clans. Its roaring ore furnace has cooled since the war-clans marched south, and only a proven champion can relight the hearth.",
+      "notables": [
+        "Warchief Kan",
+        "Master Smith Ingvar",
+        "Shaman Grok"
+      ],
+      "services": [
+        "Great Frost-Furnace",
+        "Rimeward Sky-Tower",
+        "Mead Hall",
+        "Heavy Weapon Trainer"
+      ],
+      "questIds": [
+        "ml-orc-arena-trial",
+        "ml-rimeward-furnace"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 960,
+        "yM": -1180,
+        "zM": 495
+      }
+    },
+    {
+      "id": "vespergate-keep",
+      "realmId": "mainland",
+      "name": "Vespergate Keep",
+      "kind": "fortress",
+      "factionId": "westbank-accord",
+      "population": "~460 souls",
+      "architecture": "Shattered royal stone citadel ringed by war-beacons, vaulted throne hall, and a high ridge observatory.",
+      "lore": "Once the seat of the Mainland’s three crowns. Now Tower-Sage Xardath watches from the eastern spire as the ancient sky-god beacons flicker toward silence.",
+      "notables": [
+        "Tower-Sage Xardath",
+        "Steward Roland",
+        "Knight-Captain Cobryn"
+      ],
+      "services": [
+        "Royal Shrine",
+        "Arcane Observatory",
+        "Armory"
+      ],
+      "questIds": [
+        "ml-banish-war-gods"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 210,
+        "yM": -940,
+        "zM": 210
+      }
+    },
+    {
+      "id": "qas-well-oasis",
+      "realmId": "mainland",
+      "name": "Qas-Well Oasis",
+      "kind": "oasis",
+      "factionId": "saltward-court",
+      "population": "~440 souls",
+      "architecture": "Ochre mudbrick domes, shaded bazaar awnings, sunken stone cisterns, and palm-lined caravan gates.",
+      "lore": "Southern desert crossroads where water is weighed like gold. Caravan-Judges arbitrate debt ledgers beneath cool arches while desert nomads guard the outer wells.",
+      "notables": [
+        "Judge Gonzales",
+        "Nomad Saturas",
+        "Merchant Masil"
+      ],
+      "services": [
+        "Desert Bazaar",
+        "Water Cisterns",
+        "Dual-Blade Trainer",
+        "Caravan Stables"
+      ],
+      "questIds": [
+        "ml-saltward-cistern"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 840,
+        "yM": 1260,
+        "zM": 32
+      }
+    },
+    {
+      "id": "caldera-harbor",
+      "realmId": "caldera-isle",
+      "name": "Caldera Harbor",
+      "kind": "harbor",
+      "factionId": "caldera-guild",
+      "population": "~480 souls",
+      "architecture": "Whitewashed Mediterranean stucco alleys, terracotta roofs, storm sea-wall, and busy tavern square.",
+      "lore": "Locked under evening curfew by the Amber Order since tremors began shaking the volcanic peak. Merchants, shipwrights, and smugglers all trade rumors along the stone quays.",
+      "notables": [
+        "Commandant Carlos",
+        "Shipwright Tomas",
+        "Tavernkeep Patty"
+      ],
+      "services": [
+        "Caldera Harbor Pier",
+        "Harbor Smithy",
+        "Curfew Tavern",
+        "Alchemist"
+      ],
+      "questIds": [
+        "ci-harbor-curfew",
+        "bridge-volcanic-lance"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": -420,
+        "yM": 440,
+        "zM": 10
+      }
+    },
+    {
+      "id": "marsh-freehold",
+      "realmId": "caldera-isle",
+      "name": "Marsh Freeholder Camp",
+      "kind": "camp",
+      "factionId": "marsh-freeholders",
+      "population": "~210 souls",
+      "architecture": "Banyan-root timber shacks, hanging lanterns, arena ring, and sunken ruin salvage tables.",
+      "lore": "Hidden deep in Caldera’s western swamp where Don Estéban’s freeholders hoard golden bowls pulled from rising temple fissures.",
+      "notables": [
+        "Don Estéban",
+        "Fighter Fincher",
+        "Hunter Sam"
+      ],
+      "services": [
+        "Swamp Arena",
+        "Salvage Forge",
+        "Bowyer",
+        "Campfire Rest"
+      ],
+      "questIds": [
+        "ci-golden-bowls"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": -560,
+        "yM": -110,
+        "zM": 18
+      }
+    },
+    {
+      "id": "amber-monastery",
+      "realmId": "caldera-isle",
+      "name": "Amber Volcano Monastery",
+      "kind": "monastery",
+      "factionId": "amber-order",
+      "population": "~175 souls",
+      "architecture": "Stained-glass basalt cloister perched on the smoking volcano rim, blazing with amber prism shafts.",
+      "lore": "Seat of the Amber Order. Novices train with iron-shod staves and crystal prisms while Prior Casten studies the five seal-discs holding the mountain’s Fire-Colossus.",
+      "notables": [
+        "Prior Casten (Envoy)",
+        "Master Ignatius",
+        "Master Vitus"
+      ],
+      "services": [
+        "Volcano Peak Sky-Mooring",
+        "Crystal Prism Hall",
+        "Staff Trainer",
+        "Archive"
+      ],
+      "questIds": [
+        "ci-monastery-staff",
+        "ci-five-discs"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 290,
+        "yM": -360,
+        "zM": 340
+      }
+    },
+    {
+      "id": "sunken-temple-crag",
+      "realmId": "caldera-isle",
+      "name": "Eastern Temple Crag",
+      "kind": "fortress",
+      "factionId": "amber-order",
+      "population": "~60 scholars",
+      "architecture": "Jagged basalt arches, glowing lava fissures, and ancient obsidian vault gates.",
+      "lore": "A field expedition camp perched above the Magma Vault where runesmiths quench basalt armor plates against the rising heat.",
+      "notables": [
+        "Runesmith Eldric",
+        "Marsh Elder Ren"
+      ],
+      "services": [
+        "Basalt Anvil",
+        "Expedition Tents"
+      ],
+      "questIds": [
+        "ci-titan-plate",
+        "ci-fire-colossus"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 110,
+        "yM": 80,
+        "zM": 410
+      }
+    },
+    {
+      "id": "salt-cove",
+      "realmId": "pale-archipelago",
+      "name": "Salt-Cove",
+      "kind": "harbor",
+      "factionId": "free-captains",
+      "population": "~430 souls",
+      "architecture": "Sun-bleached driftwood piers, careened pirate sloops, rum tavern, and powder magazine.",
+      "lore": "Free port of the southern corsairs. Captains trade charts, black powder, and tall tales while watching the outer reef for the Abyssal Sea-Colossus.",
+      "notables": [
+        "Captain Maren Red-Sail (Envoy)",
+        "Quartermaster Patty",
+        "Gunsmith Wilson"
+      ],
+      "services": [
+        "Salt-Cove Anchorage",
+        "Black-Powder Bench",
+        "Corsair Tavern",
+        "Shipyard"
+      ],
+      "questIds": [
+        "pa-salt-cove-crews",
+        "pa-sea-colossus"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": -480,
+        "yM": 210,
+        "zM": 6
+      }
+    },
+    {
+      "id": "fort-cane",
+      "realmId": "pale-archipelago",
+      "name": "Fort Cane",
+      "kind": "fortress",
+      "factionId": "sugar-garrison",
+      "population": "~360 souls",
+      "architecture": "Coral-stone colonial bastion with bronze cliffside culverins, governor’s veranda, and customs quay.",
+      "lore": "Stronghold of the Crown Sugar-Garrison overlooking the eastern narrows. Its cannon batteries guard the last charted merchant lane toward the Rift Isles.",
+      "notables": [
+        "Commandant Sebastiano",
+        "Quartermaster Carter"
+      ],
+      "services": [
+        "Culverin Battery",
+        "Musket Trainer",
+        "Garrison Store"
+      ],
+      "questIds": [
+        "pa-sugar-culverins"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 760,
+        "yM": -340,
+        "zM": 64
+      }
+    },
+    {
+      "id": "coral-reef-village",
+      "realmId": "pale-archipelago",
+      "name": "Coral Reef Village",
+      "kind": "camp",
+      "factionId": "tide-weavers",
+      "population": "~240 souls",
+      "architecture": "Palm-thatched roundhouses ringed by turquoise tide-pools and carved ancestral coral totems.",
+      "lore": "Home of the Reef Tide-Weavers, whose shell sextants and four-tide chants can calm the abyssal maelstrom.",
+      "notables": [
+        "Tide-Weaver Omana",
+        "Chani of the Reef"
+      ],
+      "services": [
+        "Tide-Altar",
+        "Herbal Remedies",
+        "Shell Sextant Craft"
+      ],
+      "questIds": [
+        "pa-reef-totems",
+        "pa-tidal-relics",
+        "bridge-astral-compass"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 90,
+        "yM": 580,
+        "zM": 12
+      }
+    },
+    {
+      "id": "dead-mans-atoll",
+      "realmId": "pale-archipelago",
+      "name": "Dead-Man’s Atoll",
+      "kind": "camp",
+      "factionId": "free-captains",
+      "population": "~50 salvagers",
+      "architecture": "Half-submerged flagship hull wedged across white coral shoals with rope bridges and salvage winches.",
+      "lore": "A fog-shrouded graveyard of ships on the edge of the Abyssal Maelstrom, rich with brass astrolabes and lost trade ledgers.",
+      "notables": [
+        "Salvage-Diver Hawkins"
+      ],
+      "services": [
+        "Tradewind Beacon",
+        "Wreckage Campfire"
+      ],
+      "questIds": [
+        "pa-ghost-galleon"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": -1120,
+        "yM": 690,
+        "zM": 4
+      }
+    },
+    {
+      "id": "fog-pier-bastion",
+      "realmId": "rift-isles",
+      "name": "Fog-Pier Bastion",
+      "kind": "capital",
+      "factionId": "rift-hunters",
+      "population": "~410 souls",
+      "architecture": "Iron-ribbed slate citadel and silver-glass lighthouse pier cutting through violet twilight mist.",
+      "lore": "Headquarters of the Rift-Hunters. Every ship entering the eastern twilight relies on its three silver-glass fog beacons to stay clear of shadow shoals.",
+      "notables": [
+        "Warden-Captain Ilian (Envoy)",
+        "Eldric of the Citadel"
+      ],
+      "services": [
+        "Fog-Pier Anchorage",
+        "Silver-Steel Forge",
+        "Rift-Hunter Drill",
+        "Barracks"
+      ],
+      "questIds": [
+        "ri-bastion-oath",
+        "ri-twilight-portals"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": -740,
+        "yM": 320,
+        "zM": 28
+      }
+    },
+    {
+      "id": "astral-sky-spire",
+      "realmId": "rift-isles",
+      "name": "Astral Sky-Spire",
+      "kind": "monastery",
+      "factionId": "crystal-guardians",
+      "population": "~220 souls",
+      "architecture": "Floating violet crystal pylons, brass wind-bridges, and the highest Sky-Barge mooring tower in the Known Sea.",
+      "lore": "Sanctuary of the Crystal Guardians, who anchor the sky-corridors above the Rift Isles and forge harmonic lanterns to restore hollowed mariners.",
+      "notables": [
+        "Runesmith Vael",
+        "High Guardian Magnus"
+      ],
+      "services": [
+        "Astral Sky-Spire Mooring",
+        "Crystal Forge",
+        "Arcane Library"
+      ],
+      "questIds": [
+        "ri-crystal-anchors",
+        "ri-soul-vessels"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 420,
+        "yM": -860,
+        "zM": 365
+      }
+    },
+    {
+      "id": "veil-cove",
+      "realmId": "rift-isles",
+      "name": "Veil Cove",
+      "kind": "harbor",
+      "factionId": "sky-corsairs",
+      "population": "~290 souls",
+      "architecture": "Sheltered volcanic cove strung with dirigible mooring cables, canvas hangars, and lantern-lit docks.",
+      "lore": "Rendezvous of the Sky-Corsairs of the Veil, who sail both storm-warded brigs and high-wind dirigibles through the twilight wall.",
+      "notables": [
+        "Sky-Admiral Alvarez",
+        "Navigator Bones"
+      ],
+      "services": [
+        "Dirigible Hangar",
+        "Corsair Tavern",
+        "Chart Room"
+      ],
+      "questIds": [
+        "ri-veil-armada"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": -180,
+        "yM": 740,
+        "zM": 14
+      }
+    },
+    {
+      "id": "rift-citadel",
+      "realmId": "rift-isles",
+      "name": "Rift Citadel",
+      "kind": "fortress",
+      "factionId": "rift-hunters",
+      "population": "~95 vanguard",
+      "architecture": "Shattered obsidian terrace ringed by six Concord Lantern pedestals facing the violet Soul-Tide tear.",
+      "lore": "The final staging ground at the edge of the world where fleets from all six continents converge to seal the Rift and mend the Shattered Crown.",
+      "notables": [
+        "Envoys of the Six Realms"
+      ],
+      "services": [
+        "Six-Lantern Concord Ring",
+        "Vanguard Camp"
+      ],
+      "questIds": [
+        "ri-soul-tide-lord",
+        "bridge-six-realms-concord"
+      ],
+      "ueWorldPartitionTransformM": {
+        "xM": 1080,
+        "yM": 40,
+        "zM": 290
+      }
+    }
+  ],
+  "transitRoutes": [
+    {
+      "id": "hms-bellwether",
+      "name": "HMS Bellwether",
+      "kind": "ship",
+      "className": "Northern Caravel",
+      "stops": [
+        "mainland",
+        "khorin-reach",
+        "ward-basin"
+      ],
+      "dockSeconds": 18,
+      "legSeconds": 20,
+      "phaseOffset": 2,
+      "curveBend": 0.06,
+      "color": "#e6c278",
+      "summary": "Refitted three-masted caravel linking Westbank Wharf, Khorin Old Harbor, and Storm-Cove."
+    },
+    {
+      "id": "saltwind-caravel",
+      "name": "Saltwind Caravel",
+      "kind": "ship",
+      "className": "Southern Trade Galleon",
+      "stops": [
+        "mainland",
+        "caldera-isle",
+        "pale-archipelago"
+      ],
+      "dockSeconds": 18,
+      "legSeconds": 22,
+      "phaseOffset": 24,
+      "curveBend": -0.075,
+      "color": "#d9a462",
+      "summary": "Deep-keel spice and basalt hauler running between Mainland, Caldera Harbor, and Salt-Cove."
+    },
+    {
+      "id": "corsair-brig",
+      "name": "Black-Tide Brigantine",
+      "kind": "ship",
+      "className": "Outer-Sea Brig",
+      "stops": [
+        "pale-archipelago",
+        "rift-isles",
+        "khorin-reach"
+      ],
+      "dockSeconds": 16,
+      "legSeconds": 20,
+      "phaseOffset": 11,
+      "curveBend": 0.08,
+      "color": "#72c9c2",
+      "summary": "Swift Free-Captain vessel threading the eastern reefs from Salt-Cove through Fog-Pier to Khorin."
+    },
+    {
+      "id": "cloudspire-barge",
+      "name": "Cloudspire",
+      "kind": "airship",
+      "className": "Wind Sky-Barge",
+      "stops": [
+        "mainland",
+        "caldera-isle",
+        "rift-isles"
+      ],
+      "dockSeconds": 16,
+      "legSeconds": 18,
+      "phaseOffset": 4,
+      "curveBend": -0.055,
+      "color": "#93d4f0",
+      "summary": "High-altitude linen-and-brass wind-airship crossing above storm walls from Rimeward Sky-Tower to Caldera Peak and the Astral Spire."
+    },
+    {
+      "id": "gilded-zephyr",
+      "name": "Gilded Zephyr",
+      "kind": "airship",
+      "className": "High-Wind Dirigible",
+      "stops": [
+        "mainland",
+        "khorin-reach",
+        "ward-basin"
+      ],
+      "dockSeconds": 16,
+      "legSeconds": 19,
+      "phaseOffset": 38,
+      "curveBend": -0.065,
+      "color": "#c6aff5",
+      "summary": "Courier dirigible riding northern jet-streams between Saltward Mast, Khorin Citadel, and Ward-Basin Rim-Mast."
+    }
+  ],
+  "progression": {
+    "attributes": [
+      {
+        "id": "might",
+        "name": "Might & Melee",
+        "short": "Might",
+        "base": 2,
+        "desc": "Heavy labour, boarding grapples, and front-line steel."
+      },
+      {
+        "id": "hunting",
+        "name": "Hunting & Seamanship",
+        "short": "Hunting",
+        "base": 2,
+        "desc": "Ranged aim, rigging balance, and wilderness tracking."
+      },
+      {
+        "id": "ancientKnowledge",
+        "name": "Ancient Knowledge",
+        "short": "Lore",
+        "base": 2,
+        "desc": "Runic domes, Hearth-Flame wards, Amber seals, and Soul-Tide rifts."
+      },
+      {
+        "id": "smithing",
+        "name": "Smithing & Craft",
+        "short": "Smithing",
+        "base": 2,
+        "desc": "Ore-tempering, caravel refits, and obsidian harpoon forging."
+      },
+      {
+        "id": "cunning",
+        "name": "Cunning & Thievery",
+        "short": "Cunning",
+        "base": 1,
+        "desc": "Curfew smuggling, lock-wards, and corsair reconnaissance."
+      },
+      {
+        "id": "persuasion",
+        "name": "Persuasion & Command",
+        "short": "Command",
+        "base": 2,
+        "desc": "Camp truces, harbor charters, and convening the Six-Realm Concord."
+      }
+    ],
+    "masteryPerks": [
+      {
+        "id": "ore-breaker",
+        "realm": "ward-basin",
+        "name": "Ore-Breaker’s Swing",
+        "costLp": 2,
+        "minStanding": 25,
+        "bonuses": {
+          "might": 2,
+          "smithing": 1
+        },
+        "desc": "Deep-shaft pick technique taught by the Free Shaft Miners (+2 Might, +1 Smithing)."
+      },
+      {
+        "id": "dome-ward",
+        "realm": "ward-basin",
+        "name": "Dome-Touched Ward",
+        "costLp": 3,
+        "minStanding": 40,
+        "bonuses": {
+          "ancientKnowledge": 2
+        },
+        "desc": "Mire-Reed resonance attunement that steadies the mind near storm-wards (+2 Lore)."
+      },
+      {
+        "id": "harbor-blade",
+        "realm": "khorin-reach",
+        "name": "Harbor Master’s Parry",
+        "costLp": 2,
+        "minStanding": 25,
+        "bonuses": {
+          "smithing": 2,
+          "might": 1
+        },
+        "desc": "Khorin Paladin & smith drill for turning heavy wyrm-scale blows (+2 Smithing, +1 Might)."
+      },
+      {
+        "id": "hearth-rune",
+        "realm": "khorin-reach",
+        "name": "Hearth-Flame Seal",
+        "costLp": 3,
+        "minStanding": 40,
+        "bonuses": {
+          "ancientKnowledge": 2,
+          "persuasion": 1
+        },
+        "desc": "Monastery sea-ward script respected across northern ports (+2 Lore, +1 Command)."
+      },
+      {
+        "id": "wayfarer-stride",
+        "realm": "mainland",
+        "name": "Wayfarer’s Endurance",
+        "costLp": 2,
+        "minStanding": 15,
+        "bonuses": {
+          "hunting": 2,
+          "might": 1
+        },
+        "desc": "Bellwether river-ranger conditioning across fens, snow-bridges, and dunes (+2 Hunting, +1 Might)."
+      },
+      {
+        "id": "accord-voice",
+        "realm": "mainland",
+        "name": "Voice of the Three Crowns",
+        "costLp": 3,
+        "minStanding": 40,
+        "bonuses": {
+          "persuasion": 2
+        },
+        "standingBonus": 4,
+        "desc": "Sworn witness rhetoric that earns +4% extra faction standing whenever a quest resolves."
+      },
+      {
+        "id": "amber-staff",
+        "realm": "caldera-isle",
+        "name": "Volcano Bastion Stance",
+        "costLp": 2,
+        "minStanding": 25,
+        "bonuses": {
+          "might": 2,
+          "ancientKnowledge": 1
+        },
+        "desc": "Balanced iron-shod staff defence from Caldera’s Amber Monastery (+2 Might, +1 Lore)."
+      },
+      {
+        "id": "colossus-binder",
+        "realm": "caldera-isle",
+        "name": "Obsidian Seal-Reader",
+        "costLp": 3,
+        "minStanding": 45,
+        "bonuses": {
+          "ancientKnowledge": 2,
+          "smithing": 1
+        },
+        "desc": "Deciphers buried Colossus vault discs and volcanic forge inscriptions (+2 Lore, +1 Smithing)."
+      },
+      {
+        "id": "corsair-cunning",
+        "realm": "pale-archipelago",
+        "name": "Salt-Cove Privateer",
+        "costLp": 2,
+        "minStanding": 25,
+        "bonuses": {
+          "cunning": 2,
+          "persuasion": 1
+        },
+        "desc": "Deck-fighting footwork and harbour smuggling craft (+2 Cunning, +1 Command)."
+      },
+      {
+        "id": "powder-broadside",
+        "realm": "pale-archipelago",
+        "name": "Tidal Harpoon & Powder",
+        "costLp": 3,
+        "minStanding": 45,
+        "bonuses": {
+          "hunting": 2,
+          "cunning": 1
+        },
+        "desc": "Combines black-powder timing with Reef Tide-Weaver current reading (+2 Hunting, +1 Cunning)."
+      },
+      {
+        "id": "rift-vow",
+        "realm": "rift-isles",
+        "name": "Rift-Hunter’s Vow",
+        "costLp": 2,
+        "minStanding": 25,
+        "bonuses": {
+          "might": 1,
+          "ancientKnowledge": 1,
+          "persuasion": 1
+        },
+        "desc": "Silver-glass lantern discipline that resists twilight soul-drain (+1 Might, +1 Lore, +1 Command)."
+      },
+      {
+        "id": "soul-navigator",
+        "realm": "rift-isles",
+        "name": "Soul-Tide Navigator",
+        "costLp": 3,
+        "minStanding": 45,
+        "bonuses": {
+          "ancientKnowledge": 2,
+          "hunting": 2
+        },
+        "desc": "Sky-Corsair astral sextant mastery across sea-lanes and upper wind-corridors (+2 Lore, +2 Hunting)."
+      }
+    ]
+  },
+  "quests": [
+    {
+      "id": "wb-three-camps",
+      "realm": "ward-basin",
+      "kind": "regional",
+      "title": "Oath of the Three Camps",
+      "giver": "Foreman Darek (Free Shafts)",
+      "summary": "Earn the trust of the Iron Keep, Mire-Reed Brotherhood, or Free Shaft Miners to gain passage into the deepest ore gallery.",
+      "choices": [
+        {
+          "id": "back-miners",
+          "label": "Arm the Free Shaft diggers",
+          "reward": "+18 Free Shaft Miners · +2 LP",
+          "standing": {
+            "free-shafts": 18,
+            "iron-keep": -4
+          }
+        },
+        {
+          "id": "broker-truce",
+          "label": "[Command DC 12] Broker an ore-ration truce across all three camps",
+          "check": {
+            "skill": "persuasion",
+            "dc": 12
+          },
+          "reward": "+14 all Ward-Basin factions · +2 LP",
+          "standing": {
+            "iron-keep": 14,
+            "mire-reed": 14,
+            "free-shafts": 14
+          }
+        }
+      ]
+    },
+    {
+      "id": "wb-fen-harvest",
+      "realm": "ward-basin",
+      "kind": "regional",
+      "title": "Harvest of the Mire-Reed Stills",
+      "giver": "Novice Talen (Mire-Reed Fen)",
+      "summary": "Clear bog-lurkers from the stilt-walks and decide which camp receives the calming reed-distillate needed by deep-shaft diggers.",
+      "choices": [
+        {
+          "id": "share-miners",
+          "label": "Divide the reed-tonics evenly with the shaft hospitals",
+          "reward": "+14 Mire-Reed · +10 Free Shafts · +2 LP",
+          "standing": {
+            "mire-reed": 14,
+            "free-shafts": 10
+          }
+        },
+        {
+          "id": "sell-keep",
+          "label": "Trade the harvest for Iron Keep steel rations",
+          "reward": "+16 Iron Keep · +6 Mire-Reed · +2 LP",
+          "standing": {
+            "iron-keep": 16,
+            "mire-reed": 6
+          }
+        }
+      ]
+    },
+    {
+      "id": "wb-crawler-plates",
+      "realm": "ward-basin",
+      "kind": "regional",
+      "title": "Chitin Plates of the Collapsed Vein",
+      "giver": "Armorer Wolf (Free Shafts)",
+      "summary": "Prized rock-crawler carapace from the dark side-tunnels can be riveted into light mining cuirasses that turn falling slate.",
+      "choices": [
+        {
+          "id": "forge-cuirass",
+          "label": "[Smithing DC 12] Rivet crawler-plate harnesses for the diggers",
+          "check": {
+            "skill": "smithing",
+            "dc": 12
+          },
+          "reward": "+16 Free Shafts · +2 LP",
+          "standing": {
+            "free-shafts": 16
+          }
+        },
+        {
+          "id": "ward-plates",
+          "label": "Inscribe storm-runes onto the plates for fen scouts",
+          "reward": "+14 Mire-Reed · +2 LP",
+          "standing": {
+            "mire-reed": 14
+          }
+        }
+      ]
+    },
+    {
+      "id": "wb-focus-stones",
+      "realm": "ward-basin",
+      "kind": "regional",
+      "title": "Four Stones of the Broken Dome",
+      "giver": "Seer Malen (Mire-Reed)",
+      "summary": "Recover the four cracked resonance stones that once held the storm-dome aloft before scavengers shatter them.",
+      "choices": [
+        {
+          "id": "attune-mire",
+          "label": "[Lore DC 13] Attune the four stones with Mire-Reed harmonics",
+          "check": {
+            "skill": "ancientKnowledge",
+            "dc": 13
+          },
+          "reward": "+18 Mire-Reed Brotherhood · +2 LP",
+          "standing": {
+            "mire-reed": 18
+          }
+        },
+        {
+          "id": "deliver-keep",
+          "label": "Seal the stones inside Iron Keep vaults",
+          "reward": "+16 Iron Keep Wardens · +2 LP",
+          "standing": {
+            "iron-keep": 16
+          }
+        }
+      ]
+    },
+    {
+      "id": "wb-free-smelter",
+      "realm": "ward-basin",
+      "kind": "regional",
+      "title": "Stand-Off at the Ore Heap",
+      "giver": "Captain Gorn (Free Shafts)",
+      "summary": "When Iron Keep guards seize the lower hoist, rally a relief party to retake the great ore mound without collapsing the timber props.",
+      "choices": [
+        {
+          "id": "retake-hoist",
+          "label": "[Might DC 13] Breach the palisade gate shoulder-to-shoulder",
+          "check": {
+            "skill": "might",
+            "dc": 13
+          },
+          "reward": "+18 Free Shafts · +2 LP",
+          "standing": {
+            "free-shafts": 18
+          }
+        },
+        {
+          "id": "buy-lift",
+          "label": "Negotiate shared hoist hours for royal ore shipments",
+          "reward": "+12 Iron Keep · +10 Free Shafts · +2 LP",
+          "standing": {
+            "iron-keep": 12,
+            "free-shafts": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "wb-vault-sleeper",
+      "realm": "ward-basin",
+      "kind": "regional",
+      "title": "The Sleeper Under the Gallery",
+      "giver": "Warden Kael (Iron Keep)",
+      "summary": "Descend beneath the flooded mine-shaft and shatter the false altar that kept the Ward-Basin sealed from the world.",
+      "cinematicOnComplete": "ward-basin-finale",
+      "choices": [
+        {
+          "id": "shatter-altar",
+          "label": "Shatter the resonance altar cleanly",
+          "reward": "+16 Free Shafts · +14 Mire-Reed · +2 LP",
+          "standing": {
+            "free-shafts": 16,
+            "mire-reed": 14
+          }
+        }
+      ]
+    },
+    {
+      "id": "kr-harbor-charter",
+      "realm": "khorin-reach",
+      "kind": "regional",
+      "title": "Citizen of Khorin Old Harbor",
+      "giver": "Harbormaster Halden",
+      "summary": "Apprentice with a harbor smith, alchemist, or shipwright to earn an upper-quarter writ and inspect the paladins’ manifest.",
+      "choices": [
+        {
+          "id": "guild-writ",
+          "label": "Earn the shipwright’s charter honestly",
+          "reward": "+16 Harbor Paladins · +10 Hearth Circle · +2 LP",
+          "standing": {
+            "harbor-paladins": 16,
+            "hearth-circle": 10
+          }
+        },
+        {
+          "id": "merc-pact",
+          "label": "Side with the Highland Free-Mercenaries on the farm road",
+          "reward": "+20 Highland Free-Mercenaries · +2 LP",
+          "standing": {
+            "highland-mercs": 20,
+            "harbor-paladins": -4
+          }
+        }
+      ]
+    },
+    {
+      "id": "kr-missing-folk",
+      "realm": "khorin-reach",
+      "kind": "regional",
+      "title": "Lanterns of the Missing Quay-Hands",
+      "giver": "Watcher Vatras (Harbor Square)",
+      "summary": "Follow smugglers’ cove signals along the northern sea-caves to free harbor apprentices impressed by raiders.",
+      "choices": [
+        {
+          "id": "slip-cove",
+          "label": "[Cunning DC 12] Slip the sea-cave chains before dawn watch",
+          "check": {
+            "skill": "cunning",
+            "dc": 12
+          },
+          "reward": "+16 Harbor Paladins · +12 Hearth Circle · +2 LP",
+          "standing": {
+            "harbor-paladins": 16,
+            "hearth-circle": 12
+          }
+        },
+        {
+          "id": "storm-cove",
+          "label": "March highland mercenaries down to clear the cove",
+          "reward": "+16 Highland Mercenaries · +2 LP",
+          "standing": {
+            "highland-mercs": 16
+          }
+        }
+      ]
+    },
+    {
+      "id": "kr-hearth-trial",
+      "realm": "khorin-reach",
+      "kind": "regional",
+      "title": "Trial of the Hearth-Flame Cloister",
+      "giver": "Master Pyrokar (Hearth Monastery)",
+      "summary": "Kindle the upland shrine braziers in blizzard wind and craft a sea-ward scroll inside the monastery scriptorium.",
+      "choices": [
+        {
+          "id": "inscribe-ward",
+          "label": "[Lore DC 13] Complete the sea-ward scroll without a blot",
+          "check": {
+            "skill": "ancientKnowledge",
+            "dc": 13
+          },
+          "reward": "+18 Circle of the Hearth-Flame · +2 LP",
+          "standing": {
+            "hearth-circle": 18
+          }
+        }
+      ]
+    },
+    {
+      "id": "kr-basin-scout",
+      "realm": "khorin-reach",
+      "kind": "regional",
+      "title": "Tally from the Ash-Choked Pass",
+      "giver": "Captain Garond (Pass Keep)",
+      "summary": "Carry siege dispatches back from the smoke-ringed pass proving three Ash-Wyrms are roosting on the broken dome crags.",
+      "choices": [
+        {
+          "id": "deliver-tally",
+          "label": "[Hunting DC 12] Outrun the ridge drakes through the pine gorge",
+          "check": {
+            "skill": "hunting",
+            "dc": 12
+          },
+          "reward": "+16 Harbor Paladins · +10 Highland Mercenaries · +2 LP",
+          "standing": {
+            "harbor-paladins": 16,
+            "highland-mercs": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "kr-hearth-eye",
+      "realm": "khorin-reach",
+      "kind": "regional",
+      "title": "Mend the Hearth-Eye Amulet",
+      "giver": "Archivist Soren (Hearth Circle)",
+      "summary": "Gather sea-salt silver and mountain amber to reforge the ancient amulet capable of forcing an Ash-Wyrm to parley.",
+      "choices": [
+        {
+          "id": "reforge-eye",
+          "label": "Restore the Hearth-Eye at the monastery circle",
+          "reward": "+20 Circle of the Hearth-Flame · +2 LP",
+          "standing": {
+            "hearth-circle": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "kr-wyrm-pass",
+      "realm": "khorin-reach",
+      "kind": "regional",
+      "title": "Ashes Above the Strait",
+      "giver": "Commander Valen (Harbor Paladins)",
+      "summary": "Drive the awakened Ash-Wyrms from the northern sea-island crags so the caravel lanes reopen to the Mainland.",
+      "cinematicOnComplete": "khorin-fleet-sails",
+      "choices": [
+        {
+          "id": "slay-wyrms",
+          "label": "Lead the combined harbor & mercenary vanguard",
+          "reward": "+16 Harbor Paladins · +16 Highland Mercenaries · +2 LP",
+          "standing": {
+            "harbor-paladins": 16,
+            "highland-mercs": 16
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-westbank-crossing",
+      "realm": "mainland",
+      "kind": "regional",
+      "title": "Hold the Bellwether Crossing",
+      "giver": "Reeve Elowen (Westbank)",
+      "summary": "Repair the spring-flood bridge, steady the market supply, and decide how Westbank and Rillford answer the Mainland war.",
+      "choices": [
+        {
+          "id": "free-accord",
+          "label": "Swear the Westbank & Alder Accord",
+          "reward": "+18 Westbank & Alder Accord · +2 LP",
+          "standing": {
+            "westbank-accord": 18
+          }
+        },
+        {
+          "id": "clan-parley",
+          "label": "[Command DC 12] Parley safe-passage tribute with Rimeward Clans",
+          "check": {
+            "skill": "persuasion",
+            "dc": 12
+          },
+          "reward": "+16 Rimeward Clans · +10 Westbank · +2 LP",
+          "standing": {
+            "rimeward-clans": 16,
+            "westbank-accord": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-alder-mills",
+      "realm": "mainland",
+      "kind": "regional",
+      "title": "Grain Barges of Alder Basin",
+      "giver": "Miller Joren (Millhaven)",
+      "summary": "Reopen the sluice-gates feeding Millhaven’s waterwheels so Westbank’s common oven never starves for flour.",
+      "choices": [
+        {
+          "id": "guard-barges",
+          "label": "Escort the flour skiffs downriver to Westbank",
+          "reward": "+16 Westbank & Alder Accord · +2 LP",
+          "standing": {
+            "westbank-accord": 16
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-ridge-arena",
+      "realm": "mainland",
+      "kind": "regional",
+      "title": "Trial of the Garrison Ring",
+      "giver": "Warmaster Ur-Shak (Highland Outpost)",
+      "summary": "Follow Orc custom in a non-lethal blunt-steel bout at the ridge ring to win respect for human and clan carters alike.",
+      "choices": [
+        {
+          "id": "win-bout",
+          "label": "[Might DC 13] Hold the chalk ring through three rounds",
+          "check": {
+            "skill": "might",
+            "dc": 13
+          },
+          "reward": "+18 Rimeward Orc & Frost Clans · +2 LP",
+          "standing": {
+            "rimeward-clans": 18
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-rimeward-furnace",
+      "realm": "mainland",
+      "kind": "regional",
+      "title": "Kindle the Great Frost-Furnace",
+      "giver": "Forge-Thane Borsk (Rimeward Heights)",
+      "summary": "Clear the snow-bridge approaches and relight the mountain smelter whose ore equips both Orc smiths and northern clans.",
+      "choices": [
+        {
+          "id": "relight-furnace",
+          "label": "[Smithing DC 13] Relight the Great Frost-Furnace",
+          "check": {
+            "skill": "smithing",
+            "dc": 13
+          },
+          "reward": "+22 Rimeward Orc & Frost Clans · +2 LP",
+          "standing": {
+            "rimeward-clans": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-saltward-cisterns",
+      "realm": "mainland",
+      "kind": "regional",
+      "title": "Judgement of Qas-Well",
+      "giver": "Water-Judge Nadir (Saltward Expanse)",
+      "summary": "Settle the desert water-rights ledger between merchant caravans and oasis nomads before the southern routes dry up.",
+      "choices": [
+        {
+          "id": "share-cisterns",
+          "label": "Inscribe shared rotation rights on the Water-Court stone",
+          "reward": "+22 Saltward Water-Court · +8 Westbank · +2 LP",
+          "standing": {
+            "saltward-court": 22,
+            "westbank-accord": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-silent-gods",
+      "realm": "mainland",
+      "kind": "regional",
+      "title": "Twilight of the Warring Crowns",
+      "giver": "Tower-Sage Xardath (Vespergate)",
+      "summary": "Unseal the five ancient royal focal relics and sever the sky-gods’ war mandate so mortals rule their own valleys.",
+      "cinematicOnComplete": "mainland-gods-silent",
+      "choices": [
+        {
+          "id": "sever-mandate",
+          "label": "[Lore DC 14] Extinguish the three divine war-beacons",
+          "check": {
+            "skill": "ancientKnowledge",
+            "dc": 14
+          },
+          "reward": "+14 all Mainland factions · +2 LP",
+          "standing": {
+            "westbank-accord": 14,
+            "rimeward-clans": 14,
+            "saltward-court": 14
+          }
+        }
+      ]
+    },
+    {
+      "id": "ci-harbor-storm",
+      "realm": "caldera-isle",
+      "kind": "regional",
+      "title": "Break the Harbor Curfew",
+      "giver": "Shipwright Tomas (Caldera Harbor)",
+      "summary": "Slip past the Amber Order’s curfew patrols to uncover why supply ships are vanishing inside the volcanic fog.",
+      "choices": [
+        {
+          "id": "aid-guild",
+          "label": "[Cunning DC 12] Open secret harbor beacons for the Guild",
+          "check": {
+            "skill": "cunning",
+            "dc": 12
+          },
+          "reward": "+18 Caldera Harbor Guild · +2 LP",
+          "standing": {
+            "caldera-guild": 18
+          }
+        },
+        {
+          "id": "aid-marsh",
+          "label": "Carry the manifest up to the Marsh Freeholders",
+          "reward": "+18 Marsh Freeholders · +2 LP",
+          "standing": {
+            "marsh-freeholders": 18
+          }
+        }
+      ]
+    },
+    {
+      "id": "ci-marsh-artifacts",
+      "realm": "caldera-isle",
+      "kind": "regional",
+      "title": "Golden Bowls of the Sunken Temple",
+      "giver": "Don Estéban (Marsh Camp)",
+      "summary": "Recover three ceremonial amber-gold bowls looted from volcano fissures and decide whether they fund rebellion or harbor grain.",
+      "choices": [
+        {
+          "id": "fund-freeholders",
+          "label": "Deliver the bowls to the Marsh Freeholder treasury",
+          "reward": "+18 Marsh Freeholders · +2 LP",
+          "standing": {
+            "marsh-freeholders": 18
+          }
+        },
+        {
+          "id": "fund-granary",
+          "label": "Auction them cleanly through the Harbor Guild granary",
+          "reward": "+18 Caldera Harbor Guild · +2 LP",
+          "standing": {
+            "caldera-guild": 18
+          }
+        }
+      ]
+    },
+    {
+      "id": "ci-monastery-staff",
+      "realm": "caldera-isle",
+      "kind": "regional",
+      "title": "Cloister of the Crystal Flame",
+      "giver": "Master Ignatius (Amber Monastery)",
+      "summary": "Pass the Amber Monastery’s staff-and-crystal examination to gain lawful entry to the upper caldera archive.",
+      "choices": [
+        {
+          "id": "pass-cloister",
+          "label": "[Lore DC 13] Focus the amber prism beam cleanly",
+          "check": {
+            "skill": "ancientKnowledge",
+            "dc": 13
+          },
+          "reward": "+18 Monastery of the Amber Order · +2 LP",
+          "standing": {
+            "amber-order": 18
+          }
+        }
+      ]
+    },
+    {
+      "id": "ci-five-discs",
+      "realm": "caldera-isle",
+      "kind": "regional",
+      "title": "Five Amber Seal-Discs",
+      "giver": "Prior Casten (Amber Monastery)",
+      "summary": "Assemble the five crystal seal-discs buried in Caldera’s coastal ruins to open the inner volcano gate.",
+      "choices": [
+        {
+          "id": "present-order",
+          "label": "Lay the five discs on the Monastery lectern",
+          "reward": "+20 Monastery of the Amber Order · +2 LP",
+          "standing": {
+            "amber-order": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "ci-titan-plate",
+      "realm": "caldera-isle",
+      "kind": "regional",
+      "title": "Panoply of the Basalt Warden",
+      "giver": "Runesmith Eldric (Caldera Crag)",
+      "summary": "Reassemble the three heat-warded basalt armor plates from sunken priest-crypts so a mortal can walk beside magma.",
+      "choices": [
+        {
+          "id": "temper-basalt",
+          "label": "[Smithing DC 13] Quench and bind the basalt panoply",
+          "check": {
+            "skill": "smithing",
+            "dc": 13
+          },
+          "reward": "+14 Amber Order · +12 Marsh Freeholders · +2 LP",
+          "standing": {
+            "amber-order": 14,
+            "marsh-freeholders": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "ci-fire-colossus",
+      "realm": "caldera-isle",
+      "kind": "regional",
+      "title": "The Vault Beneath the Caldera",
+      "giver": "Prior Casten & Marsh Elder Ren",
+      "summary": "Descend into the smoking lava chamber and bind the Fire-Colossus before the volcano buries the harbor.",
+      "cinematicOnComplete": "caldera-colossus-bound",
+      "choices": [
+        {
+          "id": "bind-colossus",
+          "label": "Seal the Fire-Colossus in obsidian rings",
+          "reward": "+16 Amber Order · +14 Marsh Freeholders · +10 Guild · +2 LP",
+          "standing": {
+            "amber-order": 16,
+            "marsh-freeholders": 14,
+            "caldera-guild": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "pa-salt-cove-crews",
+      "realm": "pale-archipelago",
+      "kind": "regional",
+      "title": "Parley of the Salt-Cove Captains",
+      "giver": "Captain Maren Red-Sail",
+      "summary": "Unite three feuding corsair crews and recover their stolen powder kegs from the Crown Sugar-Garrison.",
+      "choices": [
+        {
+          "id": "unite-captains",
+          "label": "Raise the Free Captains’ accord banner",
+          "reward": "+20 Free Captains of Salt-Cove · +2 LP",
+          "standing": {
+            "free-captains": 20
+          }
+        },
+        {
+          "id": "charter-crown",
+          "label": "[Command DC 12] Negotiate legal privateer letters with the Garrison",
+          "check": {
+            "skill": "persuasion",
+            "dc": 12
+          },
+          "reward": "+16 Crown Sugar-Garrison · +10 Free Captains · +2 LP",
+          "standing": {
+            "sugar-garrison": 16,
+            "free-captains": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "pa-sugar-culverins",
+      "realm": "pale-archipelago",
+      "kind": "regional",
+      "title": "Culverins of Fort Cane",
+      "giver": "Commandant Sebastiano (Fort Cane)",
+      "summary": "Re-sight or spike the cliffside bronze culverins overlooking the Salt-Cove narrows before sea-raiders strike at dusk.",
+      "choices": [
+        {
+          "id": "defend-narrows",
+          "label": "[Hunting DC 12] Range the culverins against deep-sea kraken spawn",
+          "check": {
+            "skill": "hunting",
+            "dc": 12
+          },
+          "reward": "+18 Crown Sugar-Garrison · +8 Free Captains · +2 LP",
+          "standing": {
+            "sugar-garrison": 18,
+            "free-captains": 8
+          }
+        },
+        {
+          "id": "smuggle-shot",
+          "label": "[Cunning DC 13] Divert powder casks to the Salt-Cove sloops",
+          "check": {
+            "skill": "cunning",
+            "dc": 13
+          },
+          "reward": "+18 Free Captains · +2 LP",
+          "standing": {
+            "free-captains": 18
+          }
+        }
+      ]
+    },
+    {
+      "id": "pa-reef-totems",
+      "realm": "pale-archipelago",
+      "kind": "regional",
+      "title": "Chants of the Coral Ancestors",
+      "giver": "Chani of the Reef Village",
+      "summary": "Cleanse corrupted black-oil tide pools around the ancestral coral totems and mediate peace with the plantation quay.",
+      "choices": [
+        {
+          "id": "cleanse-totems",
+          "label": "[Lore DC 12] Sing the four-tide purification cadence",
+          "check": {
+            "skill": "ancientKnowledge",
+            "dc": 12
+          },
+          "reward": "+18 Reef Tide-Weavers · +2 LP",
+          "standing": {
+            "tide-weavers": 18
+          }
+        }
+      ]
+    },
+    {
+      "id": "pa-tidal-relics",
+      "realm": "pale-archipelago",
+      "kind": "regional",
+      "title": "Four Relics of the Dark Waters",
+      "giver": "Tide-Weaver Omana",
+      "summary": "Trace drowned reef shrines to gather the four Tidal Relics needed to calm the abyssal maelstrom.",
+      "choices": [
+        {
+          "id": "weave-relics",
+          "label": "Weave the four relics into a bone-and-brass harpoon",
+          "reward": "+22 Reef Tide-Weavers · +2 LP",
+          "standing": {
+            "tide-weavers": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "pa-ghost-galleon",
+      "realm": "pale-archipelago",
+      "kind": "regional",
+      "title": "Helm of the Drowned Flagship",
+      "giver": "Quartermaster Patty (Salt-Cove)",
+      "summary": "Board a fog-bound wreck caught on Dead-Man’s Atoll to salvage its brass astrolabe and lost sea-charts.",
+      "choices": [
+        {
+          "id": "salvage-astrolabe",
+          "label": "[Hunting DC 13] Navigate the reef breakers and haul the astrolabe free",
+          "check": {
+            "skill": "hunting",
+            "dc": 13
+          },
+          "reward": "+14 Free Captains · +12 Sugar-Garrison · +2 LP",
+          "standing": {
+            "free-captains": 14,
+            "sugar-garrison": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "pa-sea-colossus",
+      "realm": "pale-archipelago",
+      "kind": "regional",
+      "title": "Broadside for the Sea-Colossus",
+      "giver": "Captain Maren & Tide-Weaver Omana",
+      "summary": "Sail into the storm-wall outside Salt-Cove and break the Leviathan’s hold on the southern trade winds.",
+      "cinematicOnComplete": "archipelago-leviathan-fall",
+      "choices": [
+        {
+          "id": "break-leviathan",
+          "label": "Strike the Leviathan with the Tidal Harpoon",
+          "reward": "+18 Free Captains · +16 Tide-Weavers · +2 LP",
+          "standing": {
+            "free-captains": 18,
+            "tide-weavers": 16
+          }
+        }
+      ]
+    },
+    {
+      "id": "ri-bastion-oath",
+      "realm": "rift-isles",
+      "kind": "regional",
+      "title": "Lanterns Along the Fog-Pier",
+      "giver": "Warden-Captain Ilian (Rift-Hunters)",
+      "summary": "Relight the three silver-glass fog beacons so incoming ships and sky-barges are not dragged into the twilight shoals.",
+      "choices": [
+        {
+          "id": "light-beacons",
+          "label": "Kindle all three silver-glass beacons",
+          "reward": "+18 Rift-Hunters · +14 Sky-Corsairs · +2 LP",
+          "standing": {
+            "rift-hunters": 18,
+            "sky-corsairs": 14
+          }
+        }
+      ]
+    },
+    {
+      "id": "ri-crystal-anchors",
+      "realm": "rift-isles",
+      "kind": "regional",
+      "title": "Anchor the Astral Sky-Spires",
+      "giver": "Runesmith Vael (Crystal Guardians)",
+      "summary": "Stabilize the drifting crystal pylons keeping the Sky-Barge moorings tethered above the Rift Isles.",
+      "choices": [
+        {
+          "id": "tune-pylons",
+          "label": "[Lore DC 13] Harmonic-lock the sky-spire anchors",
+          "check": {
+            "skill": "ancientKnowledge",
+            "dc": 13
+          },
+          "reward": "+22 Crystal Guardians · +10 Sky-Corsairs · +2 LP",
+          "standing": {
+            "crystal-guardians": 22,
+            "sky-corsairs": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "ri-veil-armada",
+      "realm": "rift-isles",
+      "kind": "regional",
+      "title": "Convoy of the Veil Corsairs",
+      "giver": "Sky-Admiral Alvarez (Veil Cove)",
+      "summary": "Break the shadow-reef blockade trapping three supply dirigibles and escort them safely to Fog-Pier.",
+      "choices": [
+        {
+          "id": "escort-dirigibles",
+          "label": "[Hunting DC 13] Ride the crosswind shear past the shadow-shoals",
+          "check": {
+            "skill": "hunting",
+            "dc": 13
+          },
+          "reward": "+20 Sky-Corsairs of the Veil · +2 LP",
+          "standing": {
+            "sky-corsairs": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "ri-twilight-portals",
+      "realm": "rift-isles",
+      "kind": "regional",
+      "title": "Collapse the Three Twilight Clefts",
+      "giver": "Eldric of the Citadel (Rift Bastion)",
+      "summary": "Drive iron-crystal ward spikes into the three outer portals pouring hollow shades onto the cliff roads.",
+      "choices": [
+        {
+          "id": "drive-wards",
+          "label": "[Might DC 14] Hammer the ward-spikes home under shade fire",
+          "check": {
+            "skill": "might",
+            "dc": 14
+          },
+          "reward": "+18 Rift-Hunters · +12 Crystal Guardians · +2 LP",
+          "standing": {
+            "rift-hunters": 18,
+            "crystal-guardians": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "ri-soul-vessels",
+      "realm": "rift-isles",
+      "kind": "regional",
+      "title": "Vigil of the Restored Soul-Tide",
+      "giver": "Runesmith Vael & Tide-Envoy Chani",
+      "summary": "Unite crystal geometry, Hearth-Flame runes, and Tide-Weaver chants so hollowed mariners regain their names and memory.",
+      "choices": [
+        {
+          "id": "restore-souls",
+          "label": "[Command DC 14] Hold the three orders together through the vigil",
+          "check": {
+            "skill": "persuasion",
+            "dc": 14
+          },
+          "reward": "+14 all Rift Isles factions · +2 LP",
+          "standing": {
+            "rift-hunters": 14,
+            "crystal-guardians": 14,
+            "sky-corsairs": 14
+          }
+        }
+      ]
+    },
+    {
+      "id": "ri-soul-tide-lord",
+      "realm": "rift-isles",
+      "kind": "regional",
+      "title": "Reclaim the Sundered Echo",
+      "giver": "Warden-Captain Ilian & Runesmith Vael",
+      "summary": "Confront the twilight Shade-Lord in the heart of the Rift and restore the stolen resonance of all six shores.",
+      "choices": [
+        {
+          "id": "seal-shade",
+          "label": "Bind the Shade-Lord beneath the crystal ring",
+          "reward": "+20 Rift-Hunters · +16 Crystal Guardians · +2 LP",
+          "standing": {
+            "rift-hunters": 20,
+            "crystal-guardians": 16
+          }
+        }
+      ]
+    },
+    {
+      "id": "bridge-dome-shard",
+      "realm": "ward-basin",
+      "toRealm": "khorin-reach",
+      "kind": "bridging",
+      "chapter": "Bridge I · Ward-Basin → Khorin Reach",
+      "title": "The Dome Shard Ledger",
+      "giver": "Foreman Darek → Archivist Soren",
+      "summary": "Carry a resonant shard of the shattered Ward-Basin dome aboard HMS Bellwether to Khorin’s Hearth-Flame smiths to forge Wyrm-warded steel.",
+      "vesselHint": "HMS Bellwether (Sea-Galleon) or Gilded Zephyr (Sky-Barge)",
+      "cinematicOnComplete": "bridge-voyage-seal",
+      "choices": [
+        {
+          "id": "deliver-shard",
+          "label": "Deliver the Dome Shard at Khorin Reach",
+          "reward": "+14 Free Shafts · +14 Hearth Circle · +3 LP",
+          "standing": {
+            "free-shafts": 14,
+            "hearth-circle": 14
+          }
+        }
+      ]
+    },
+    {
+      "id": "bridge-bellwether-keel",
+      "realm": "khorin-reach",
+      "toRealm": "mainland",
+      "kind": "bridging",
+      "chapter": "Bridge II · Khorin Reach → The Mainland",
+      "title": "Refit the Caravel Bellwether",
+      "giver": "Harbormaster Halden → Reeve Elowen",
+      "summary": "Secure harbor timber, recruit a sober navigator, and sail HMS Bellwether south from Khorin Reach to relieve Westbank Crossing.",
+      "vesselHint": "HMS Bellwether (Sea-Galleon)",
+      "cinematicOnComplete": "bridge-bellwether-landfall",
+      "choices": [
+        {
+          "id": "sail-bellwether",
+          "label": "Log the Bellwether manifest at Westbank Wharf",
+          "reward": "+15 Harbor Paladins · +15 Westbank Accord · +3 LP",
+          "standing": {
+            "harbor-paladins": 15,
+            "westbank-accord": 15
+          }
+        }
+      ]
+    },
+    {
+      "id": "bridge-silent-echo",
+      "realm": "mainland",
+      "toRealm": "caldera-isle",
+      "kind": "bridging",
+      "chapter": "Bridge III · The Mainland → Caldera Isle",
+      "title": "The Silent Bell Echo",
+      "giver": "Reeve Elowen → Prior Casten",
+      "summary": "Carry a brass tuning-fork cast from Rillford’s silent bell across the storm strait to Caldera’s Amber Monastery to prove why the ocean-floor Colossi woke.",
+      "vesselHint": "Saltwind Caravel (Sea-Galleon) or Cloudspire (Sky-Barge)",
+      "choices": [
+        {
+          "id": "present-bell-echo",
+          "label": "Strike the Mainland bell-tone in Caldera’s sanctuary",
+          "reward": "+14 Westbank Accord · +16 Amber Order · +3 LP",
+          "standing": {
+            "westbank-accord": 14,
+            "amber-order": 16
+          }
+        }
+      ]
+    },
+    {
+      "id": "bridge-volcanic-lance",
+      "realm": "caldera-isle",
+      "toRealm": "pale-archipelago",
+      "kind": "bridging",
+      "chapter": "Bridge IV · Caldera Isle → Pale Archipelagos",
+      "title": "Obsidian for the Salt-Tide",
+      "giver": "Shipwright Tomas → Captain Maren",
+      "summary": "Ship quenched Caldera volcanic basalt aboard the Saltwind Caravel to Salt-Cove so the Free Captains can tip their Leviathan harpoon.",
+      "vesselHint": "Saltwind Caravel (Sea-Galleon)",
+      "choices": [
+        {
+          "id": "deliver-obsidian",
+          "label": "Deliver quenched Caldera basalt to Salt-Cove",
+          "reward": "+14 Caldera Guild · +16 Free Captains · +3 LP",
+          "standing": {
+            "caldera-guild": 14,
+            "free-captains": 16
+          }
+        }
+      ]
+    },
+    {
+      "id": "bridge-astral-compass",
+      "realm": "pale-archipelago",
+      "toRealm": "rift-isles",
+      "kind": "bridging",
+      "chapter": "Bridge V · Pale Archipelagos → The Rift Isles",
+      "title": "Charting the Soul-Tide",
+      "giver": "Tide-Weaver Omana → Sky-Corsairs",
+      "summary": "Pair the Reef Tide-Weavers’ shell sextant with high-altitude sky-barge wind logs to plot a safe passage through the Rift Isles’ fog wall.",
+      "vesselHint": "Black-Tide Brigantine (Sea-Galleon) or Cloudspire (Sky-Barge)",
+      "cinematicOnComplete": "bridge-astral-sextant",
+      "choices": [
+        {
+          "id": "chart-rift-lane",
+          "label": "Pin the Soul-Tide bearing onto the Rift Spire chart",
+          "reward": "+16 Tide-Weavers · +16 Sky-Corsairs · +3 LP",
+          "standing": {
+            "tide-weavers": 16,
+            "sky-corsairs": 16
+          }
+        }
+      ]
+    },
+    {
+      "id": "bridge-six-realms-concord",
+      "realm": "rift-isles",
+      "toRealm": "mainland",
+      "kind": "bridging",
+      "chapter": "Grand Finale · All Six Continents",
+      "title": "The Six-Realm Concord",
+      "giver": "Envoys of the Six Realms",
+      "summary": "Call every Sea-Galleon and Sky-Barge line under one lantern signal, uniting Ward-Basin, Khorin, Mainland, Caldera, Pale Archipelagos, and Rift Isles to mend the Shattered Crown.",
+      "vesselHint": "Requires visiting at least 3 continents or completing 2 bridging quests",
+      "cinematicOnComplete": "six-realms-finale",
+      "choices": [
+        {
+          "id": "seal-concord",
+          "label": "Sound the Six-Realm Concord across sea and sky",
+          "reward": "+12 standing across all six continents · +4 LP · Grand Finale Cinematic",
+          "standing": {
+            "free-shafts": 12,
+            "harbor-paladins": 12,
+            "westbank-accord": 12,
+            "amber-order": 12,
+            "free-captains": 12,
+            "rift-hunters": 12
+          }
+        }
+      ]
+    }
+  ],
+  "cinematics": [
+    {
+      "id": "prologue-shattered-crown",
+      "title": "Prologue · The Shattered Crown",
+      "category": "Story"
+    },
+    {
+      "id": "voyage-ship",
+      "title": "Sea-Galleon Crossing",
+      "category": "Voyage"
+    },
+    {
+      "id": "voyage-airship",
+      "title": "Sky-Barge Ascent",
+      "category": "Voyage"
+    },
+    {
+      "id": "arrival-ward-basin",
+      "title": "Act I · The Ward-Basin",
+      "category": "Continent"
+    },
+    {
+      "id": "arrival-khorin-reach",
+      "title": "Act II · Khorin Old Harbor",
+      "category": "Continent"
+    },
+    {
+      "id": "arrival-mainland",
+      "title": "Act III · The Mainland",
+      "category": "Continent"
+    },
+    {
+      "id": "arrival-caldera-isle",
+      "title": "Act IV · Caldera Isle",
+      "category": "Continent"
+    },
+    {
+      "id": "arrival-pale-archipelago",
+      "title": "Act V · The Pale Archipelagos",
+      "category": "Continent"
+    },
+    {
+      "id": "arrival-rift-isles",
+      "title": "Act VI · The Rift Isles",
+      "category": "Continent"
+    },
+    {
+      "id": "ward-basin-finale",
+      "title": "Act I Finale · The Dome Breaks",
+      "category": "Milestone"
+    },
+    {
+      "id": "bridge-voyage-seal",
+      "title": "Bridge I · Steel Across the Strait",
+      "category": "Milestone"
+    },
+    {
+      "id": "khorin-fleet-sails",
+      "title": "Act II Finale · Sails Past Wyrm-Crag",
+      "category": "Milestone"
+    },
+    {
+      "id": "bridge-bellwether-landfall",
+      "title": "Bridge II · Caravel into Westbank",
+      "category": "Milestone"
+    },
+    {
+      "id": "mainland-gods-silent",
+      "title": "Act III Finale · Silence of the Sky-Gods",
+      "category": "Milestone"
+    },
+    {
+      "id": "caldera-colossus-bound",
+      "title": "Act IV Finale · Chains of Obsidian",
+      "category": "Milestone"
+    },
+    {
+      "id": "archipelago-leviathan-fall",
+      "title": "Act V Finale · Fall of the Sea-Colossus",
+      "category": "Milestone"
+    },
+    {
+      "id": "bridge-astral-sextant",
+      "title": "Bridge V · Sextant of the Soul-Tide",
+      "category": "Milestone"
+    },
+    {
+      "id": "six-realms-finale",
+      "title": "Grand Finale · The Six-Realm Concord",
+      "category": "Finale"
+    }
+  ]
+}

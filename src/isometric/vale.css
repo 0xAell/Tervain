@@ -218,6 +218,27 @@ button img {
   font-size: 14px;
   color: #e5d3af;
 }
+.edition-links {
+  position: absolute;
+  bottom: 22px;
+  left: 6vw;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: #dfd0b2;
+}
+.edition-links a {
+  color: #e5d3af;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  opacity: 0.88;
+}
+.edition-links a:hover,
+.edition-links a:focus-visible {
+  opacity: 1;
+  color: #fff2d0;
+}
 .menu-choices {
   display: flex;
   gap: 10px;
@@ -669,6 +690,9 @@ button img {
   }
   .version {
     bottom: 12px;
+  }
+  .edition-links {
+    display: none;
   }
   .modal-layer {
     padding: 8px;

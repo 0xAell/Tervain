@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "seed": 17392026,
+  "x": 0,
+  "z": 0,
+  "facing": 0.5235985,
+  "clock": 1165.3500176984817,
+  "stamina": 59.102455,
+  "pack": [
+    {"item":1,"count":2},
+    {"item":2,"count":1},
+    {"item":6,"count":2},
+    {"item":7,"count":3},
+    {"item":8,"count":1},
+    {"item":9,"count":1},
+    {"item":10,"count":1},
+    {"item":11,"count":5},
+    {"item":12,"count":2},
+    {"item":20,"count":2},
+    {"item":23,"count":1},
+    {"item":27,"count":2},
+    {"item":28,"count":2},
+    {"item":29,"count":1}
+  ],
+  "projects": [
+    {"id":"claim","kind":"claim","q":1,"r":-1,"delivered":[2,2,1],"labor":4,"cropReady":0},
+    {"id":"bench","kind":"bench","q":2,"r":-1,"delivered":[4,2,1],"labor":5,"cropReady":0},
+    {"id":"kiln","kind":"kiln","q":2,"r":-2,"delivered":[5,4],"labor":7,"cropReady":0},
+    {"id":"plot","kind":"plot","q":3,"r":-2,"delivered":[2,3,2],"labor":5,"cropReady":0},
+    {"id":"shelter","kind":"shelter","q":3,"r":-1,"delivered":[6,4,2],"labor":8,"cropReady":0}
+  ],
+  "stores": [
+    {"q":-2,"r":1,"items":[{"item":2,"count":1}]}
+  ],
+  "deposits": [
+    {"q":9,"r":5,"remaining":6,"recoverAt":1175.3833485301584}
+  ],
+  "experience": [1008,832,576,1826,341,0,148],
+  "batch": null,
+  "market": {"version":1,"crowns":36,"reserve":160,"deliveryWindow":9,"lines":[{"item":1,"stock":2,"demand":8},{"item":2,"stock":2,"demand":8},{"item":3,"stock":2,"demand":6},{"item":4,"stock":0,"demand":6},{"item":6,"stock":0,"demand":6},{"item":7,"stock":3,"demand":4},{"item":11,"stock":4,"demand":6},{"item":12,"stock":0,"demand":4},{"item":16,"stock":2,"demand":2},{"item":17,"stock":3,"demand":4},{"item":20,"stock":0,"demand":4},{"item":5,"stock":0,"demand":3},{"item":13,"stock":0,"demand":2}],"receipts":[{"direction":"sell","item":1,"quantity":8,"unitPrice":2,"total":16,"clock":629.350013108924},{"direction":"sell","item":6,"quantity":6,"unitPrice":2,"total":12,"clock":629.350013108924},{"direction":"sell","item":2,"quantity":8,"unitPrice":1,"total":8,"clock":629.350013108924}]},
+  "marketQ": -1,
+  "marketR": 4,
+  "passive": {"nextId":1,"jobs":[]},
+  "land": [],
+  "boat": null,
+  "boatFacing": 0,
+  "caravan": {"site":null,"stage":0,"mode":"land","facing":0,"aboard":false,"deckX":0,"deckZ":0,"firstHitch":null,"secondHitch":null,"animals":[],"rigged":false,"delivered":[0,0],"buildAt":0,"route":[],"nextStepAt":0,"storage":[]},
+  "crew": {"version":1,"randomState":2084356907,"flags":["briefed"],"rolls":[],"journal":[{"id":"briefed","title":"Taking the caravan road","text":"Elin wants a properly fitted wagon and a driver who will bring people home. Earn a claim, build the running gear at the common bench and speak to Ida."}]},
+  "refit": null,
+  "contracts": {"version":1,"window":6,"starterFilled":false,"completed":0,"fulfilled":[],"receipts":[]}
+}

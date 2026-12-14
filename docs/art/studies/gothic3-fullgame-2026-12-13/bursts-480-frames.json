@@ -1,0 +1,202 @@
+[
+  {
+    "burst": "B01_ardea_courtyard_combat",
+    "description": "Ardea liberation courtyard melee, weapon swing & hit cadence",
+    "start_sec": 308.0,
+    "global_frame_range": [
+      18480,
+      18527
+    ],
+    "frames_analyzed": 48,
+    "mean_luma": 0.302,
+    "luma_range": 0.0229,
+    "mean_warmth": 0.0535,
+    "mean_60fps_delta": 0.03432,
+    "max_60fps_delta": 0.08745,
+    "peak_motion_global_frame": 18512,
+    "peak_motion_local_frame": 32,
+    "mean_audio_rms_db": -16.25,
+    "peak_audio_db": -4.25,
+    "peak_audio_local_frame": 4
+  },
+  {
+    "burst": "B02_coastal_road_stride_foliage",
+    "description": "Third-person stride, camera damping, road shoulder & canopy sky-holes",
+    "start_sec": 1510.0,
+    "global_frame_range": [
+      90600,
+      90647
+    ],
+    "frames_analyzed": 48,
+    "mean_luma": 0.2165,
+    "luma_range": 0.0136,
+    "mean_warmth": -0.0931,
+    "mean_60fps_delta": 0.01479,
+    "max_60fps_delta": 0.03262,
+    "peak_motion_global_frame": 90624,
+    "peak_motion_local_frame": 24,
+    "mean_audio_rms_db": -35.14,
+    "peak_audio_db": -13.57,
+    "peak_audio_local_frame": 31
+  },
+  {
+    "burst": "B03_capedun_occupied_orc_human_town",
+    "description": "Cape Dun street: Orc patrol, human mercenaries, cauldron & social lanes",
+    "start_sec": 6310.0,
+    "global_frame_range": [
+      378600,
+      378647
+    ],
+    "frames_analyzed": 48,
+    "mean_luma": 0.2798,
+    "luma_range": 0.001,
+    "mean_warmth": 0.0671,
+    "mean_60fps_delta": 0.00062,
+    "max_60fps_delta": 0.00138,
+    "peak_motion_global_frame": 378618,
+    "peak_motion_local_frame": 18,
+    "mean_audio_rms_db": -25.3,
+    "peak_audio_db": -12.78,
+    "peak_audio_local_frame": 17
+  },
+  {
+    "burst": "B04_myrtana_golden_ridge_atmosphere",
+    "description": "Golden-hour woodland ridge, warm sun vs cool shadow & aerial fog rolloff",
+    "start_sec": 4210.0,
+    "global_frame_range": [
+      252600,
+      252647
+    ],
+    "frames_analyzed": 48,
+    "mean_luma": 0.29,
+    "luma_range": 0.0236,
+    "mean_warmth": 0.0483,
+    "mean_60fps_delta": 0.00392,
+    "max_60fps_delta": 0.01847,
+    "peak_motion_global_frame": 252646,
+    "peak_motion_local_frame": 46,
+    "mean_audio_rms_db": -35.8,
+    "peak_audio_db": -22.25,
+    "peak_audio_local_frame": 0
+  },
+  {
+    "burst": "B05_torchlight_dynamic_bounce",
+    "description": "Hand-held torch dynamic warm bounce, 60fps flicker cadence & cave readability",
+    "start_sec": 45610.0,
+    "global_frame_range": [
+      2736600,
+      2736647
+    ],
+    "frames_analyzed": 48,
+    "mean_luma": 0.2507,
+    "luma_range": 0.0012,
+    "mean_warmth": 0.0142,
+    "mean_60fps_delta": 0.00092,
+    "max_60fps_delta": 0.00206,
+    "peak_motion_global_frame": 2736613,
+    "peak_motion_local_frame": 13,
+    "mean_audio_rms_db": -25.73,
+    "peak_audio_db": -4.89,
+    "peak_audio_local_frame": 19
+  },
+  {
+    "burst": "B06_montera_town_architecture_life",
+    "description": "Montera stone-and-timber street, multi-tier rooflines & crowd traffic",
+    "start_sec": 11710.0,
+    "global_frame_range": [
+      702600,
+      702647
+    ],
+    "frames_analyzed": 48,
+    "mean_luma": 0.2137,
+    "luma_range": 0.0038,
+    "mean_warmth": 0.1032,
+    "mean_60fps_delta": 0.01046,
+    "max_60fps_delta": 0.02397,
+    "peak_motion_global_frame": 702639,
+    "peak_motion_local_frame": 39,
+    "mean_audio_rms_db": -24.47,
+    "peak_audio_db": -4.38,
+    "peak_audio_local_frame": 35
+  },
+  {
+    "burst": "B07_dialogue_reputation_live_world",
+    "description": "Dialogue framing with live background world & faction reputation feedback",
+    "start_sec": 13810.0,
+    "global_frame_range": [
+      828600,
+      828647
+    ],
+    "frames_analyzed": 48,
+    "mean_luma": 0.3122,
+    "luma_range": 0.0466,
+    "mean_warmth": 0.0603,
+    "mean_60fps_delta": 0.03274,
+    "max_60fps_delta": 0.06607,
+    "peak_motion_global_frame": 828640,
+    "peak_motion_local_frame": 40,
+    "mean_audio_rms_db": -36.03,
+    "peak_audio_db": -21.99,
+    "peak_audio_local_frame": 42
+  },
+  {
+    "burst": "B08_nordmar_snow_bridge_biome",
+    "description": "Nordmar high suspension bridge, snow pine silhouettes & cold atmospheric haze",
+    "start_sec": 53710.0,
+    "global_frame_range": [
+      3222600,
+      3222647
+    ],
+    "frames_analyzed": 48,
+    "mean_luma": 0.3436,
+    "luma_range": 0.0167,
+    "mean_warmth": -0.0498,
+    "mean_60fps_delta": 0.00973,
+    "max_60fps_delta": 0.02496,
+    "peak_motion_global_frame": 3222645,
+    "peak_motion_local_frame": 45,
+    "mean_audio_rms_db": -35.99,
+    "peak_audio_db": -24.14,
+    "peak_audio_local_frame": 30
+  },
+  {
+    "burst": "B09_cavern_handheld_torch_bounce",
+    "description": "Cavern handheld torch dynamic orange bounce, wall normal relief & 60fps flicker",
+    "start_sec": 44110.0,
+    "global_frame_range": [
+      2646600,
+      2646647
+    ],
+    "frames_analyzed": 48,
+    "mean_luma": 0.2775,
+    "luma_range": 0.0892,
+    "mean_warmth": 0.2389,
+    "mean_60fps_delta": 0.0257,
+    "max_60fps_delta": 0.06762,
+    "peak_motion_global_frame": 2646620,
+    "peak_motion_local_frame": 20,
+    "mean_audio_rms_db": -30.77,
+    "peak_audio_db": -20.65,
+    "peak_audio_local_frame": 38
+  },
+  {
+    "burst": "B10_varant_whetstone_desert_town",
+    "description": "Varant desert courtyard: live NPC whetstone sharpening, awning shade & warm sand haze",
+    "start_sec": 92710.0,
+    "global_frame_range": [
+      5562600,
+      5562647
+    ],
+    "frames_analyzed": 48,
+    "mean_luma": 0.3016,
+    "luma_range": 0.0012,
+    "mean_warmth": 0.1138,
+    "mean_60fps_delta": 0.00074,
+    "max_60fps_delta": 0.00148,
+    "peak_motion_global_frame": 5562604,
+    "peak_motion_local_frame": 4,
+    "mean_audio_rms_db": -25.37,
+    "peak_audio_db": -8.21,
+    "peak_audio_local_frame": 16
+  }
+]
