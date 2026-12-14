@@ -164,8 +164,9 @@ footer { margin-top: 2rem; padding: 1.4rem 0 2.5rem; color: var(--quiet); border
   footer { flex-wrap: wrap; }
 }
 @media (max-width: 24rem) {
-  #filters { flex-wrap: wrap; justify-content: start; gap: 0 1.1rem; }
-  #filters span { display: inline; margin-left: .25rem; }
+  #filters { gap: .15rem; }
+  #filters button { font-size: clamp(.7rem, 3.45vw, .82rem); }
+  #filters span { font-size: .72rem; }
   #pagination { flex-wrap: wrap; }
   #intro { max-width: 65%; }
   .coast { opacity: .44; }

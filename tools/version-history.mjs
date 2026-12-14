@@ -395,7 +395,24 @@ function markdown(ledger) {
 
 function stage(ledger, experiments, dest, head) {
   const main = ledger.builds.map(
-    ({ archivalLabels: labels, version, sha, date, summary, pr, tags, lineage, kind, branches }) => ({
+    ({
+      archivalLabels: labels,
+      version,
+      sha,
+      date,
+      summary,
+      pr,
+      tags,
+      lineage,
+      kind,
+      branches,
+      releaseRecord,
+    }) => ({
+      releaseTitle: tags.length
+        ? readFileSync(join(docs, 'releases', releaseRecord), 'utf8')
+            .split('\n')[0]
+            .replace(/^# Tervain [0-9.]+ — /, '')
+        : undefined,
       version,
       sha,
       date,

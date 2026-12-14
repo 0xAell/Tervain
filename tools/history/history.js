@@ -35,7 +35,7 @@ function index(entry, edition, experiment) {
   // Match whole version tokens so 0.0.11 does not pull in 0.0.1100, or every experiment based on it.
   const aliases = [...labels, ...tags].flatMap((name) =>
     name.toLowerCase().match(/\d+\.\d+\.\d+(?:[-+][\w.-]+)?/g) ?? []);
-  const text = [version, sha, summary, lineage, edition?.name, ...labels, ...tags, ...branches, pr && '#' + pr]
+  const text = [version, sha, summary, lineage, edition?.name, entry.releaseTitle, ...labels, ...tags, ...branches, pr && '#' + pr]
     .join(' ').toLowerCase();
   return { ...entry, tags, labels, branches, edition, experiment, aliases, text };
 }
@@ -57,7 +57,7 @@ function renderRow(row) {
   identity.append(element('code', version), element('time', timestamp.format(new Date(date))));
   const description = element('div', '', 'description');
   const name = edition?.name.split(' (')[0];
-  description.append(element('h2', name || summary));
+  description.append(element('h2', name || row.releaseTitle || summary));
   const metadata = element('div', '', 'metadata');
   if (experiment) {
     metadata.append(element('span', row.integrated ? 'Merged in ' + row.integrated : 'Branch experiment'));
@@ -74,7 +74,7 @@ function renderRow(row) {
   const stamps = labels.filter((label) => !label.startsWith('tag:') && label !== version);
   if (stamps.length) metadata.append(element('span', 'Package ' + stamps.join(' · ')));
   description.append(metadata);
-  if (edition) description.append(element('p', summary, 'note'));
+  if (edition || row.releaseTitle) description.append(element('p', summary, 'note'));
   if (branches.length === 1) {
     description.append(element('p', 'Branch · ' + branches[0], 'note'));
   } else if (branches.length > 1) {
@@ -155,8 +155,17 @@ function start({ main, experiments, editions }) {
     const exact = tokens.find((token) => fullVersion.test(token));
     if (exact) {
       const tag = exact.startsWith('v') ? exact : 'v' + exact;
-      const priority = (entry) => entry.version === exact ? 2 : entry.tags.includes(tag) ? 1 : 0;
+      const priority = (entry) => {
+        if (entry.version === exact) return 3;
+        if (entry.tags.includes(tag)) return 2;
+        return 'v' + entry.version === exact ? 1 : 0;
+      };
       rows.sort((a, b) => priority(b) - priority(a));
+    } else if (tokens.length) {
+      const phrase = tokens.join(' ');
+      const named = (entry) => entry.releaseTitle?.toLowerCase() === phrase ||
+        entry.edition?.name.split(' (')[0].toLowerCase() === phrase;
+      rows.sort((a, b) => Number(named(b)) - Number(named(a)));
     }
     const pages = Math.ceil(rows.length / pageSize);
     const requested = Number(params.get('page'));
