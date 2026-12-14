@@ -218,6 +218,7 @@ button img {
   font-size: 14px;
   color: #e5d3af;
 }
+.edition-toggle { display: none; }
 .edition-links {
   position: absolute;
   bottom: 22px;
@@ -691,12 +692,34 @@ button img {
   .version {
     bottom: 12px;
   }
-  .edition-links {
-    display: none;
-  }
   .modal-layer {
     padding: 8px;
   }
+}
+@media (max-width: 1100px), (max-height: 610px) {
+  .edition-toggle {
+    display: block;
+    position: absolute;
+    bottom: 8px;
+    left: 4vw;
+    padding: 8px 12px;
+    font-size: 15px;
+  }
+  .edition-links {
+    bottom: 56px;
+    left: 4vw;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    max-height: calc(100dvh - 74px);
+    overflow-y: auto;
+    gap: 0;
+    padding: 6px;
+    border: 1px solid #907754;
+    background: #111d1e;
+    box-shadow: 0 8px 28px #0008;
+  }
+  .edition-links a { padding: 12px 16px; font-size: 16px; }
+  .edition-toggle[aria-expanded='false'] + .edition-links { display: none; }
 }
 @media (pointer: coarse) {
   .attack-touch {

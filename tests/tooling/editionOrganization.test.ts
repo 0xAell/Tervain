@@ -14,6 +14,7 @@ const EDITIONS = [
   { folder: 'v0.0.2', expected: '0.0.2' },
   { folder: 'v0.0.3', expected: '0.0.3' },
   { folder: 'v0.0.4', expected: '0.0.4' },
+  { folder: 'v0.0.5', expected: '0.0.5' },
 ] as const;
 
 describe('pre-0.1 0.0.x prototype edition organization', () => {
@@ -33,7 +34,7 @@ describe('pre-0.1 0.0.x prototype edition organization', () => {
     for (const legacy of ['v0.1', 'v0.2', 'v0.3', 'v0.4']) {
       expect(existsSync(join(root, legacy)), `${legacy}/ should not exist at repo root`).toBe(false);
     }
-    for (const active of ['v0.0.2', 'v0.0.3', 'v0.0.4', 'docs/production/editions.md']) {
+    for (const active of ['v0.0.2', 'v0.0.3', 'v0.0.4', 'v0.0.5', 'docs/production/editions.md']) {
       expect(existsSync(join(root, active)), `${active} must exist`).toBe(true);
     }
   });
@@ -43,6 +44,7 @@ describe('pre-0.1 0.0.x prototype edition organization', () => {
     expect(read('v0.0.3/index.html')).toContain('TERVAIN &nbsp; 0.0.3');
     expect(read('v0.0.3/solo.html')).toContain('Tervain · 0.0.3');
     expect(read('v0.0.4/src/ui.js')).toContain('TERVAIN &nbsp; 0.0.4');
+    expect(read('v0.0.5/index.html')).toContain('TERVAIN &nbsp; 0.0.5');
   });
 
   it('stages query-preserving legacy URL redirects for GitHub Pages', () => {
@@ -71,6 +73,13 @@ describe('pre-0.1 0.0.x prototype edition organization', () => {
     expect(pagesWorkflow).toContain('dist/v0.0.2/');
     expect(pagesWorkflow).toContain('dist/v0.0.3/');
     expect(pagesWorkflow).toContain('dist/v0.0.4/');
+    expect(pagesWorkflow).toContain('dist/v0.0.5/');
+  });
+
+  it('links to each published edition from the title screen', () => {
+    const menu = read('src/isometric/interface.ts');
+    for (const { folder } of EDITIONS.slice(1)) expect(menu).toContain(`'./${folder}/'`);
+    expect(menu).toContain("'./v0.0.3/solo.html'");
   });
 
   it('runs all four playthroughs under the protected status name after renaming the edition', () => {
