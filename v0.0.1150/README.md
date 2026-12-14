@@ -1,6 +1,6 @@
 # Tervain 0.0.1150 · The Grey Strand
 
-> **Tervain Portfolio Hub** · [Main Repository](../README.md) · [**Play `0.0.1150` Live**](https://0xaell.github.io/Tervain/v0.0.1150/) · [Complete `0.0.x` Version Ledger](../docs/production/version-ledger.md) · [All `0.0.x` Editions](../docs/production/editions.md) · [Architecture & AI R&D Case Study](../docs/production/case-study.md)
+> **Tervain Portfolio Hub** · [Main Repository](../README.md) · [**Play `0.0.1150` Live**](https://0xaell.github.io/Tervain/v0.0.1150/) · [Complete `0.0.x` Version Ledger](../docs/production/version-ledger.md) · [All `0.0.x` Editions](../docs/production/editions.md) · [Engineering case study](../docs/production/case-study.md)
 
 Select **New Journey** to start beside the wreck with the Reaver’s blade and cleave. Fight through the strand trail and follow the grain road past Joss Merrin’s wagon. In Rillford, cross the ford to face the Barrow Knight. Clear the sluice road and return to ring the village bell, then explore the Vale at your own pace.
 

@@ -1,12 +1,12 @@
 # Tervain documentation
 
-What is here and where to start. Most pages are dated records: they say what was decided or built at a version and are not rewritten afterwards. `package.json` holds the current version; the [decision register](decisions.md) has a row for every change since.
+What is here and where to start. Most pages are dated records: they say what was decided or built at a version and are not rewritten afterwards. `package.json` holds the current version; the [decision register](decisions.md) records design choices and later corrections.
 
 ## Reading paths
 
 | Reader / task | Read in order |
 | --- | --- |
-| **Portfolio & R&D overview** | **[Case study: multi-game synthesis, custom IP & AI R&D](production/case-study.md)** → [complete `0.0.x` version ledger (`1,193+` builds)](production/version-ledger.md) → [prototype catalog (`0.0.1146`–`0.0.1191`)](production/editions.md) → [vision](vision.md). |
+| **Start here** | [The Moot ferry case study](production/case-study.md) → [Git and CI evidence](production/case-study.md#the-evidence) → [playable editions](production/editions.md) → [version history](production/version-ledger.md). |
 | Understand the game | [Vision](vision.md) → [setting](world/setting.md) → [factions](world/factions.md) → [campaign structure](world/campaign-gothic3-structure.md) → [slice](production/vertical-slice.md). |
 | Design a quest | [Gameplay](design/gameplay.md) → [factions](world/factions.md) → [quests and consequences](design/quests-and-consequences.md) → [narrative](world/narrative.md) → [quest compendium](design/quest-compendium.md). |
 | Write characters, NPCs or encounters | [Campaign structure](world/campaign-gothic3-structure.md) → [playable heroes](world/cast-heroes.md) → [NPCs & regional leaders](world/cast-npcs.md) → [bestiary](world/bestiary-enemies.md). |
@@ -43,11 +43,11 @@ What is here and where to start. Most pages are dated records: they say what was
 
 ## Production
 
-- [Case study: multi-game synthesis, custom-IP architecture & AI R&D](production/case-study.md), [complete `0.0.x` version & experimentation ledger (`0.0.1`–`0.0.1193+`)](production/version-ledger.md), [prototype catalog (`0.0.1146`–`0.0.1191`)](production/editions.md), [roadmap](production/roadmap.md), [vertical slice](production/vertical-slice.md), [version policy](production/versioning.md).
+- [Engineering case study](production/case-study.md), [version ledger](production/version-ledger.md), [edition catalog](production/editions.md), [roadmap](production/roadmap.md), [vertical slice](production/vertical-slice.md) and [version policy](production/versioning.md).
 - [Release records](production/releases) for `0.0.4` to `0.0.18`, and for [`0.0.48`](production/releases/0.0.48.md), the first milestone tagged since `0.0.5`. The versions between are recorded in the decision register and the change records.
 - [Playtest records](playtests).
 - The [teaser](media/teaser) and how it was made: [teaser record](production/teaser-presentable.md).
-- The README's two screenshots, [the village road](media/screenshots/village-road.jpg) and [the meadow in the evening](media/screenshots/meadow-evening.jpg): frames of the `0.0.48` build on the High preset, with the interface hidden, taken on 16 November 2026 from a local build in a headless browser through the game's capture mode. The wanderer walks into the village in the morning, and through the meadow by the ford in the early evening.
+- Two historical screenshots, [the village road](media/screenshots/village-road.jpg) and [the meadow in the evening](media/screenshots/meadow-evening.jpg): frames of the `0.0.48` build on the High preset, with the interface hidden, taken on 16 November 2026 from a local build in a headless browser through the game's capture mode. The wanderer walks into the village in the morning, and through the meadow by the ford in the early evening.
 
 ## The separate Gothic 3 study
 

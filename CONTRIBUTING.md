@@ -47,7 +47,7 @@ and tests, the check of the exported data and the hygiene check in turn; the C++
 - `npm run typecheck:game` and `npm run test:game`: the game and the port seed. `npm run typecheck` and `npm test` add the separate Gothic 3 study and take much longer.
 - `npm run unreal:check`: the exported data matches the core, and the Unreal ids, row structs, mirrored rules and C++ seed agree with it. After changing the core's content, `npm run data:export` regenerates `data/`; after adding or changing a shipped file, `npm run assets:manifest` regenerates the asset manifest and `node tools/model-files.mjs` the model table.
 - `npm run hygiene:check -- --base origin/main`: nothing private in the new commits (below).
-- The play gate on the pull request's head, which branch protection requires: `npm run build`, `npm run preview`, then `npm run play-gate -- --budget-url https://0xaell.github.io/Tervain/ --url http://127.0.0.1:4173/ --head <head commit>`, and its last line, `play-gate: PASS <commit>`, in the pull request's description or a comment. [The play gate](docs/engineering/play-gate.md) says how to run it without a GPU.
+- Follow the [manual play gate](docs/engineering/play-gate.md) for the head under review. Report the command, revision and result. If skipped, say why. The separate report workflow was disabled at the [December review](docs/production/case-study.md#pull-requests-and-checks). Check current branch rules on GitHub.
 
 ## Repository privacy
 
