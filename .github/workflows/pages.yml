@@ -160,13 +160,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: v0.0.1189
+          sparse-checkout: |
+            v0.0.1189
+            scripts
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: v0.0.1189/package-lock.json
       - run: npm ci --ignore-scripts
+      - run: node ../scripts/patch-playwright-semver.mjs
       - run: npm test
       - run: npm run build
       - name: Play Bellhaven and restore the deck save at the Pages path
@@ -203,13 +206,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: v0.0.1191
+          sparse-checkout: |
+            v0.0.1191
+            scripts
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: v0.0.1191/package-lock.json
       - run: npm ci --ignore-scripts
+      - run: node ../scripts/patch-playwright-semver.mjs
       - run: npm test
       - run: npm run build
       - name: Play the quay, the chart and a sky-barge passage at the Pages path
