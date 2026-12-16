@@ -167,6 +167,7 @@ jobs:
           cache: npm
           cache-dependency-path: v0.0.1189/package-lock.json
       - run: npm ci --ignore-scripts
+      - run: node ../scripts/patch-playwright-semver.mjs
       - run: npm test
       - run: npm run build
       - name: Play Bellhaven and restore the deck save at the Pages path
@@ -210,6 +211,7 @@ jobs:
           cache: npm
           cache-dependency-path: v0.0.1191/package-lock.json
       - run: npm ci --ignore-scripts
+      - run: node ../scripts/patch-playwright-semver.mjs
       - run: npm test
       - run: npm run build
       - name: Play the quay, the chart and a sky-barge passage at the Pages path
