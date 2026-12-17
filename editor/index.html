@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1b20">
+  <meta name="description" content="Tervain Asset &amp; Animation Studio — inspect, animate, retarget, scale-check, and export 3D characters, rigs, foliage, buildings, hex footprints, and custom local GLBs.">
+  <title>Asset &amp; Animation Studio · Tervain</title>
+  <link rel="stylesheet" href="./src/styles.css">
+  <script type="module" src="./src/main.ts"></script>
+</head>
+<body>
+  <div id="app" class="studio-shell">
+    <!-- Top Brand & Quick Toolbar -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <a class="brand-link" href="../" title="Return to Bellwether Vale">
+          <svg aria-hidden="true" width="28" height="28" viewBox="0 0 40 40" fill="none" stroke="currentColor">
+            <circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="17" stroke-dasharray="1 3.45"/>
+            <path d="M20 1l4 15 15 4-15 4-4 15-4-15-15-4 15-4z" fill="#102027"/>
+            <path d="M20 1v19l-4-4zm0 19 4 4-4 15zm0 0-4 4-15-4zm0 0 4-4 15 4z" fill="currentColor"/>
+          </svg>
+          <span class="brand-word">Tervain</span>
+        </a>
+        <span class="topbar-divider" aria-hidden="true">/</span>
+        <h1 class="studio-title">Asset &amp; Animation Studio</h1>
+        <span id="build-stamp" class="build-pill">0.0.x</span>
+      </div>
+
+      <div class="topbar-controls" role="toolbar" aria-label="Viewport overlays and lighting">
+        <div class="pill-group" role="group" aria-label="Scene overlays">
+          <button type="button" id="btn-human" class="tool-pill" aria-pressed="true" title="Toggle 1.80 m human scale silhouette &amp; door gauge (H)">1.8m Scale <kbd>H</kbd></button>
+          <button type="button" id="btn-hex" class="tool-pill" aria-pressed="true" title="Toggle BitCraft pointy-top axial hex grid (G)">Hex <kbd>G</kbd></button>
+          <button type="button" id="btn-bounds" class="tool-pill" aria-pressed="false" title="Toggle metre bounding box wireframe (B)">Bounds <kbd>B</kbd></button>
+          <button type="button" id="btn-skeleton" class="tool-pill" aria-pressed="false" title="Toggle skeleton joint hierarchy overlay (K)">Rig <kbd>K</kbd></button>
+          <button type="button" id="btn-turntable" class="tool-pill" aria-pressed="false" title="Toggle turntable rotation (T)">Spin <kbd>T</kbd></button>
+          <button type="button" id="btn-torch" class="tool-pill" aria-pressed="false" title="Toggle warm handheld pine-resin torch light (L)">Torch <kbd>L</kbd></button>
+        </div>
+
+        <label class="compact-select" title="Lighting &amp; environment preset">
+          <span class="sr-only">Lighting preset</span>
+          <select id="select-env" aria-label="Lighting preset">
+            <option value="morning">Morning</option>
+            <option value="noon">High Noon</option>
+            <option value="dusk">Golden Dusk</option>
+            <option value="night">Lantern Night</option>
+            <option value="grotto">Under-Spring Grotto</option>
+            <option value="studio">Neutral Studio</option>
+          </select>
+        </label>
+
+        <label class="compact-select" title="Material &amp; geometry diagnostic shader">
+          <span class="sr-only">Shader mode</span>
+          <select id="select-shader" aria-label="Shader diagnostic mode">
+            <option value="lit">Lit (ACES sRGB)</option>
+            <option value="lit-wire">Lit + Wireframe</option>
+            <option value="wireframe">Pure Wireframe</option>
+            <option value="normals">World Normals</option>
+            <option value="vertex-color">Vertex Colors</option>
+            <option value="clay">Matte Clay Form</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="topbar-actions">
+        <input type="file" id="file-glb-input" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden>
+        <button type="button" id="btn-import-glb" class="action-btn accent" title="Import a local .glb or .gltf model (or drag &amp; drop onto viewport)">Import .glb</button>
+        <button type="button" id="btn-screenshot" class="action-btn" title="Download clean PNG capture of current viewport">PNG</button>
+        <button type="button" id="btn-share" class="action-btn" title="Copy deep-link URL to current asset, clip, and lighting">Share URL</button>
+        <a class="nav-ext" href="../history/" title="Version archive">Archive</a>
+        <a class="nav-ext" href="https://github.com/0xAell/Tervain" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Workbench -->
+    <div class="workbench">
+      <!-- Left Drawer: Asset, Cast, Palette & Icon Catalog -->
+      <aside class="catalog-pane" aria-label="Asset catalog">
+        <div class="catalog-search-bar">
+          <label class="search-box">
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/>
+            </svg>
+            <input type="search" id="catalog-search" placeholder="Search 220+ models, clips, slots…" autocomplete="off" spellcheck="false">
+            <kbd>/</kbd>
+          </label>
+          <div class="catalog-subfilters">
+            <select id="filter-edition" aria-label="Filter by edition">
+              <option value="all">All Editions</option>
+              <option value="0.0.1190 · Witness Roads">0.0.1190 · Witness Roads</option>
+              <option value="0.0.1146 · Bellwether Vale">0.0.1146 · Bellwether Vale</option>
+              <option value="Vale 3D Kit">Vale 3D Hex Kit</option>
+              <option value="0.0.1150 · Grey Strand">0.0.1150 · Grey Strand</option>
+              <option value="Local Workspace Import">Local Imports</option>
+            </select>
+            <label class="chk-inline">
+              <input type="checkbox" id="filter-animated">
+              <span>Animated</span>
+            </label>
+          </div>
+        </div>
+
+        <nav class="category-tabs" id="category-tabs" aria-label="Asset categories">
+          <button type="button" data-cat="all" aria-pressed="true">All <span id="cnt-all">0</span></button>
+          <button type="button" data-cat="heroes-cast" aria-pressed="false">Heroes &amp; Cast <span id="cnt-heroes-cast">0</span></button>
+          <button type="button" data-cat="hostiles-fauna" aria-pressed="false">Hostiles &amp; Fauna <span id="cnt-hostiles-fauna">0</span></button>
+          <button type="button" data-cat="trees-flora" aria-pressed="false">Trees &amp; Flora <span id="cnt-trees-flora">0</span></button>
+          <button type="button" data-cat="buildings" aria-pressed="false">Buildings <span id="cnt-buildings">0</span></button>
+          <button type="button" data-cat="props-tools" aria-pressed="false">Props &amp; Tools <span id="cnt-props-tools">0</span></button>
+          <button type="button" data-cat="grotto" aria-pressed="false">Grotto <span id="cnt-grotto">0</span></button>
+          <button type="button" data-cat="palette-icons" aria-pressed="false">Palette &amp; Icons <span id="cnt-palette-icons">0</span></button>
+        </nav>
+
+        <div class="catalog-count-row">
+          <span id="catalog-summary">Loading catalog…</span>
+          <button type="button" id="btn-clear-filters" class="link-btn" hidden>Reset</button>
+        </div>
+
+        <ul id="asset-list" class="asset-list" role="listbox" aria-label="3D Assets"></ul>
+      </aside>
+
+      <!-- Center Pane: WebGL2 Stage + Transport Timeline (or Palette & Icon Board) -->
+      <main class="stage-pane">
+        <div id="viewport-wrap" class="viewport-wrap">
+          <div id="webgl-mount" class="webgl-mount"></div>
+
+          <!-- Top-Left Live Asset Telemetry HUD -->
+          <div class="hud-overlay hud-top-left" id="hud-telemetry">
+            <div class="hud-asset-title">
+              <strong id="hud-title">Loading…</strong>
+              <span id="hud-edition" class="hud-badge">Edition</span>
+            </div>
+            <div class="hud-metrics">
+              <span><b id="stat-tris">0</b> tris</span>
+              <span><b id="stat-verts">0</b> verts</span>
+              <span><b id="stat-meshes">0</b> meshes</span>
+              <span><b id="stat-mats">0</b> mats</span>
+              <span><b id="stat-bones">0</b> bones</span>
+            </div>
+            <div class="hud-metrics">
+              <span>Size <b id="stat-dims">0 × 0 × 0 m</b></span>
+              <span id="stat-pivot-badge" class="pivot-ok">Ground Y: 0.000 m</span>
+            </div>
+          </div>
+
+          <!-- Top-Right Camera View Presets -->
+          <div class="hud-overlay hud-top-right" role="group" aria-label="Camera framing presets">
+            <button type="button" data-cam="iso" title="Isometric 3/4 view (F)">3/4</button>
+            <button type="button" data-cam="front" title="Front +Z elevation">Front</button>
+            <button type="button" data-cam="right" title="Right +X profile">Side</button>
+            <button type="button" data-cam="top" title="Top hex footprint plan">Top</button>
+            <button type="button" data-cam="eye" title="1.68 m eye-level inspection">Eye</button>
+          </div>
+
+          <!-- Loading / Status Toast -->
+          <div id="stage-toast" class="stage-toast" role="status" aria-live="polite" hidden></div>
+
+          <!-- Drag & Drop GLB Overlay -->
+          <div id="dropzone-overlay" class="dropzone-overlay" hidden>
+            <div class="dropzone-card">
+              <strong>Drop .glb or .gltf to inspect in Tervain Studio</strong>
+              <p>Tests scale against the 1.80 m reference, BitCraft 0.75 m hex grid, lighting presets, and 24-joint animation retargeting.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Palette & 2D D&D HUD Icons Reference Drawer (shown when Palette & Icons tab is active) -->
+        <section id="palette-icons-board" class="palette-board" hidden aria-label="Vale Material Palette and HUD Icons">
+          <div class="board-header">
+            <div>
+              <h2>Vale Pigment Palette &amp; D&amp;D Action Icons</h2>
+              <p>Click any pigment swatch to copy its lit/shade sRGB hex pair, or inspect HUD icons at production 20 px, 32 px, and 56 px sizes.</p>
+            </div>
+            <button type="button" id="btn-close-board" class="action-btn">Back to 3D Stage</button>
+          </div>
+          <div class="board-section">
+            <h3>HUD Icons (<span id="board-icon-count">0</span>)</h3>
+            <div class="icon-size-bar">
+              <span>Preview size:</span>
+              <button type="button" data-iconsize="24">24 px</button>
+              <button type="button" data-iconsize="36" aria-pressed="true">36 px</button>
+              <button type="button" data-iconsize="56">56 px</button>
+            </div>
+            <div id="hud-icon-grid" class="hud-icon-grid"></div>
+          </div>
+          <div class="board-section">
+            <h3>Vale 3D Kit sRGB Material Swatches (<span id="board-swatch-count">0</span>)</h3>
+            <div id="palette-swatch-grid" class="palette-swatch-grid"></div>
+          </div>
+        </section>
+
+        <!-- Bottom Animation & Locomotion Transport Bar -->
+        <section class="transport-bar" aria-label="Animation transport controls">
+          <div class="transport-row-main">
+            <label class="clip-picker">
+              <span class="field-tag">Clip</span>
+              <select id="select-clip" aria-label="Active animation clip">
+                <option value="">Static mesh (no clips)</option>
+              </select>
+            </label>
+
+            <div class="transport-buttons" role="group" aria-label="Playback controls">
+              <button type="button" id="btn-step-back" title="Step back 1 frame (,)">−1f</button>
+              <button type="button" id="btn-play-pause" class="play-btn" title="Play / Pause (Space)">Pause</button>
+              <button type="button" id="btn-step-fwd" title="Step forward 1 frame (.)">+1f</button>
+              <button type="button" id="btn-reset-time" title="Rewind clip to frame 0 (0)">0f</button>
+            </div>
+
+            <div class="timeline-scrub">
+              <input type="range" id="slider-timeline" min="0" max="1" step="0.001" value="0" aria-label="Animation timeline scrubber">
+              <div class="timeline-readout">
+                <span id="readout-frame">f 0 / 0</span>
+                <span id="readout-time">0.00s / 0.00s</span>
+                <span id="readout-pace" title="Implied locomotion cycle pace">0.00 m/s</span>
+              </div>
+            </div>
+
+            <label class="compact-select" title="Playback speed multiplier">
+              <span class="sr-only">Speed</span>
+              <select id="select-speed" aria-label="Playback speed">
+                <option value="0.1">0.1×</option>
+                <option value="0.25">0.25×</option>
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1.0×</option>
+                <option value="1.25">1.25×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2.0×</option>
+              </select>
+            </label>
+
+            <label class="compact-select" title="Animation loop mode">
+              <span class="sr-only">Loop mode</span>
+              <select id="select-loop" aria-label="Loop mode">
+                <option value="repeat" selected>Loop</option>
+                <option value="once">Once</option>
+                <option value="pingpong">Ping-Pong</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="transport-row-sub">
+            <label class="chk-inline" title="Strip horizontal pelvis drift so locomotion plays cleanly on the origin">
+              <input type="checkbox" id="chk-inplace" checked>
+              <span>In-Place Lock</span>
+            </label>
+
+            <div class="treadmill-ctrl">
+              <label for="slider-treadmill">Floor Treadmill:</label>
+              <input type="range" id="slider-treadmill" min="0" max="7" step="0.05" value="0">
+              <span id="readout-treadmill" class="mono">0.00 m/s</span>
+              <button type="button" id="btn-match-pace" class="mini-btn" title="Match floor scroll speed to clip stride cycle (or 1.75 m/s walk)">Match Walk</button>
+              <button type="button" id="btn-zero-treadmill" class="mini-btn" title="Stop floor scroll">Stop Floor</button>
+            </div>
+
+            <div class="sun-ctrl">
+              <label for="slider-sun">Sun Angle:</label>
+              <input type="range" id="slider-sun" min="0" max="360" step="1" value="42">
+              <span id="readout-sun" class="mono">42°</span>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right Pane: Deep Inspector (Motion & Rig / Scale & Hex / Transform & Export) -->
+      <aside class="inspector-pane" aria-label="Asset and rig inspector">
+        <nav class="inspector-tabs" role="tablist" aria-label="Inspector sections">
+          <button type="button" role="tab" data-itab="motion" aria-selected="true">Motion &amp; Rig</button>
+          <button type="button" role="tab" data-itab="scale" aria-selected="false">Scale &amp; Hex</button>
+          <button type="button" role="tab" data-itab="export" aria-selected="false">Slot &amp; Export</button>
+        </nav>
+
+        <!-- Tab 1: Motion, Crossfade, Hand Props & Bone Hierarchy -->
+        <div class="inspector-body" id="itab-motion" role="tabpanel">
+          <section class="insp-card">
+            <h3>Role Clips</h3>
+            <div id="role-clip-pills" class="pill-wrap">
+              <span class="muted">Select an animated rig to trigger mapped role clips.</span>
+            </div>
+            <div id="retarget-banner" class="callout-box" hidden>
+              <p>24-joint Tervain humanoid rig detected on this model.</p>
+              <button type="button" id="btn-bind-resident-lib" class="action-btn accent full">Bind 42-Clip Resident Motion Library</button>
+            </div>
+          </section>
+
+          <section class="insp-card">
+            <h3>A → B Crossfade Tester</h3>
+            <div class="form-row">
+              <label>Target Clip
+                <select id="select-crossfade-clip"></select>
+              </label>
+            </div>
+            <div class="form-row split">
+              <label>Blend (s)
+                <input type="number" id="input-crossfade-sec" min="0.02" max="1.5" step="0.02" value="0.22">
+              </label>
+              <button type="button" id="btn-trigger-crossfade" class="action-btn">Crossfade <kbd>X</kbd></button>
+            </div>
+          </section>
+
+          <section class="insp-card">
+            <h3>Hand-Socket Tool Attachment</h3>
+            <div class="form-row split">
+              <label>Held Prop
+                <select id="select-hand-tool">
+                  <option value="">None (empty hands)</option>
+                </select>
+              </label>
+              <label>Socket
+                <select id="select-hand-side">
+                  <option value="right">Right Hand</option>
+                  <option value="left">Left Hand</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-row split">
+              <label>Grip Pitch (°)
+                <input type="range" id="slider-tool-pitch" min="-180" max="180" step="2" value="0">
+              </label>
+              <label>Grip Yaw (°)
+                <input type="range" id="slider-tool-yaw" min="-180" max="180" step="2" value="0">
+              </label>
+            </div>
+            <p id="hand-socket-status" class="micro-note">Attaches Vale Kit tools at metre scale onto hand bones.</p>
+          </section>
+
+          <section class="insp-card">
+            <div class="card-head-inline">
+              <h3>Skeleton Joints (<span id="bone-count-label">0</span>)</h3>
+              <button type="button" id="btn-reset-bone" class="link-btn">Reset Pose</button>
+            </div>
+            <input type="search" id="bone-search" class="sub-search" placeholder="Filter bone hierarchy…">
+            <div id="bone-pose-sliders" class="pose-sliders" hidden>
+              <div class="micro-note">Selected: <strong id="selected-bone-name">—</strong> <span id="selected-bone-pos" class="mono"></span></div>
+              <label>Pitch <input type="range" id="bone-pitch" min="-90" max="90" step="1" value="0"><span id="bone-pitch-val" class="mono">0°</span></label>
+              <label>Yaw <input type="range" id="bone-yaw" min="-90" max="90" step="1" value="0"><span id="bone-yaw-val" class="mono">0°</span></label>
+              <label>Roll <input type="range" id="bone-roll" min="-90" max="90" step="1" value="0"><span id="bone-roll-val" class="mono">0°</span></label>
+            </div>
+            <ul id="bone-tree" class="bone-tree"></ul>
+          </section>
+        </div>
+
+        <!-- Tab 2: Scale, Comparison, Hex Footprint & Provenance -->
+        <div class="inspector-body" id="itab-scale" role="tabpanel" hidden>
+          <section class="insp-card">
+            <h3>Human Scale &amp; Comparison</h3>
+            <div class="form-row split">
+              <label>Target Height (m)
+                <input type="number" id="input-target-height" min="0.05" max="40" step="0.02" placeholder="Authored">
+              </label>
+              <label>Scale Multiplier
+                <input type="number" id="input-scale-mult" min="0.1" max="10" step="0.05" value="1">
+              </label>
+            </div>
+            <div class="form-row">
+              <label>Side-by-Side Reference Asset
+                <select id="select-reference-asset">
+                  <option value="">None (solo stage)</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section class="insp-card">
+            <h3>BitCraft Axial Hex Footprint (0.75 m)</h3>
+            <p class="micro-note">Pointy-top axial <code>(q, r)</code> tiles used for collision, approach clearance, and placement.</p>
+            <div class="form-row">
+              <label class="chk-inline">
+                <input type="checkbox" id="chk-paint-hex">
+                <span>Interactive Hex Tile Painter (click ground hexes)</span>
+              </label>
+            </div>
+            <div class="pill-wrap" id="hex-brush-group">
+              <button type="button" class="tool-pill" data-brush="hitbox" aria-pressed="true">Hitbox</button>
+              <button type="button" class="tool-pill" data-brush="walkable" aria-pressed="false">Walkable</button>
+              <button type="button" class="tool-pill" data-brush="perimeter" aria-pressed="false">Perimeter</button>
+              <button type="button" class="tool-pill" data-brush="erase" aria-pressed="false">Erase</button>
+            </div>
+            <div class="form-row split">
+              <button type="button" id="btn-reset-hex" class="mini-btn">Reset Default</button>
+              <button type="button" id="btn-clear-hex" class="mini-btn">Clear Tiles</button>
+            </div>
+            <div id="hex-tile-summary" class="mono-box">0 footprint tiles</div>
+          </section>
+
+          <section class="insp-card">
+            <h3>Asset Telemetry &amp; Provenance</h3>
+            <dl class="meta-dl" id="asset-meta-dl"></dl>
+          </section>
+        </div>
+
+        <!-- Tab 3: Transform Tuning & models.json Slot Export -->
+        <div class="inspector-body" id="itab-export" role="tabpanel" hidden>
+          <section class="insp-card">
+            <h3>Placement &amp; Pivot Tuning</h3>
+            <div class="form-row split">
+              <label>Slot Key
+                <input type="text" id="input-slot-key" placeholder="e.g. traveler">
+              </label>
+              <label>Yaw (°)
+                <input type="number" id="input-yaw-deg" min="-360" max="360" step="5" value="0">
+              </label>
+            </div>
+            <div class="form-row triple">
+              <label>Offset X (m)
+                <input type="number" id="input-off-x" step="0.02" value="0">
+              </label>
+              <label>Offset Y (m)
+                <input type="number" id="input-off-y" step="0.02" value="0">
+              </label>
+              <label>Offset Z (m)
+                <input type="number" id="input-off-z" step="0.02" value="0">
+              </label>
+            </div>
+            <button type="button" id="btn-ground-snap" class="mini-btn">Snap Bottom to Ground (Y = 0)</button>
+          </section>
+
+          <section class="insp-card">
+            <div class="card-head-inline">
+              <h3><code>models.json</code> Slot Snippet</h3>
+              <div class="inline-actions">
+                <button type="button" id="btn-copy-json" class="action-btn accent">Copy JSON</button>
+                <button type="button" id="btn-download-json" class="mini-btn">Save</button>
+              </div>
+            </div>
+            <pre id="export-json-pre" class="code-pre">{}</pre>
+          </section>
+
+          <section class="insp-card">
+            <h3>Keyboard Shortcuts</h3>
+            <ul class="shortcut-list">
+              <li><kbd>Space</kbd> Play / Pause clip</li>
+              <li><kbd>,</kbd> / <kbd>.</kbd> Step −1 / +1 frame</li>
+              <li><kbd>X</kbd> Trigger A → B crossfade</li>
+              <li><kbd>F</kbd> Frame active asset</li>
+              <li><kbd>H</kbd> 1.80 m human scale gauge</li>
+              <li><kbd>G</kbd> BitCraft axial hex grid</li>
+              <li><kbd>B</kbd> Metre bounding box</li>
+              <li><kbd>K</kbd> Skeleton joint overlay</li>
+              <li><kbd>T</kbd> Turntable rotation</li>
+              <li><kbd>/</kbd> Focus asset catalog search</li>
+            </ul>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </div>
+</body>
+</html>

@@ -13,7 +13,7 @@ What is here and where to start. Most pages are dated records: they say what was
 | Write dialogue, companions or ambient life | [Keeping the story human](design/narrative-soul.md) → [everyday life](world/life-in-tervain.md) → [companions and camp](world/companions-and-camp.md) → [voices of the road](world/voices-of-the-road.md) → [letters and found things](world/letters-and-found-things.md) → [history from below](world/history-from-below.md). |
 | Work on the browser build | [Prototype catalog (`0.0.1146`–`0.0.1191`)](production/editions.md) → [version ledger](production/version-ledger.md) → [decisions](decisions.md) → [architecture](engineering/architecture.md) → [the core](../src/core/README.md) → [prototype guide](engineering/prototype.md) → [play gate](engineering/play-gate.md). |
 | Port the game to Unreal Engine | [Porting notes](unreal/README.md) → [system mapping](unreal/system-mapping.md) → [conventions](unreal/conventions.md) → [roadmap](unreal/roadmap.md) → [portable data](../data/README.md) → [asset manifest](../data/assets/README.md) → [project seed](../unreal/README.md). |
-| Make environment or character art | [Art, audio and interface](art/art-audio-ui.md) → [visual cohesiveness & direction](art/visual-cohesiveness-direction.md) → [setting](world/setting.md) → [shared assets](engineering/shared-assets.md). |
+| Make environment or character art | [Asset & Animation Studio](engineering/asset-animation-studio.md) → [Art, audio and interface](art/art-audio-ui.md) → [visual cohesiveness & direction](art/visual-cohesiveness-direction.md) → [setting](world/setting.md) → [shared assets](engineering/shared-assets.md). |
 | Repaint a person | [Retexture guide](art/people-retexture.md) → [people sheets inventory](engineering/asset-inventory.md#replacement-people-sheets-008). |
 | Check where an asset came from and its terms | [Model license ledger](engineering/model-licenses.md) → [asset inventory](engineering/asset-inventory.md) → [asset manifest](../data/assets/README.md) → [NOTICE](../NOTICE). |
 | Check a source or assumption | [Reference ledger](references.md) → the dated upstream record named there. |
@@ -30,6 +30,7 @@ What is here and where to start. Most pages are dated records: they say what was
 ## Engineering
 
 - [Architecture](engineering/architecture.md) and the [engine-agnostic core](../src/core/README.md).
+- [Asset & Animation Studio](engineering/asset-animation-studio.md): hosted 3D model, skeleton, retargeted animation, hex footprint, and local `.glb` testing workbench (`https://0xaell.github.io/Tervain/editor/`).
 - [Prototype guide](engineering/prototype.md): controls, what is implemented, and its limits.
 - [Improvement suggestions, December 2026](engineering/improvement-suggestions.md): eight prioritised, non-binding suggestions for repository weight, UI consolidation, accessibility, tests, tokens, CI and onboarding.
 - [Play gate](engineering/play-gate.md): the check a pull request must pass, with the latest [GPU run](perf/LATEST.md), the [Mac budget](perf/MAC-BUDGET.md) and the [cuts made toward it](perf/AIR-CUTS.md).

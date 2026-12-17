@@ -12,7 +12,7 @@ Tervain is a playable browser prototype and the seed of an Unreal Engine port ([
 
 ## Proposing a change
 
-For a `0.0.1190` 3D art or gameplay PR, work under `v0.0.1190/` against `main`. The model catalogue names each replaceable character, prop and building and sets its dimensions. [3D model contribution guide](v0.0.1190/README.md#replace-a-model).
+For a `0.0.1190` 3D art or gameplay PR, work under `v0.0.1190/` against `main`. The model catalogue names each replaceable character, prop and building and sets its dimensions. [3D model contribution guide](v0.0.1190/README.md#replace-a-model) · [Hosted Asset & Animation Studio](https://0xaell.github.io/Tervain/editor/) ([studio guide](docs/engineering/asset-animation-studio.md)).
 
 Explain the player problem, the proposed behavior, the smallest useful implementation, and how we can evaluate it. For a narrative change, identify affected faction motives, quest evidence, and later consequences. For an asset change, identify its source, intended use, and verification state.
 

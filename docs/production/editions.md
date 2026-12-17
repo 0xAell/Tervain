@@ -1,6 +1,6 @@
 # Tervain · Playable editions
 
-[Project](../../README.md) · [Case study](case-study.md) · [Version ledger](version-ledger.md) · [Search the archive](https://0xaell.github.io/Tervain/history/)
+[Project](../../README.md) · [Asset & Animation Studio](https://0xaell.github.io/Tervain/editor/) · [Case study](case-study.md) · [Version ledger](version-ledger.md) · [Search the archive](https://0xaell.github.io/Tervain/history/)
 
 Six playable editions share five packages. A build number identifies a milestone in a particular experiment. The root still opens Bellwether Vale. Choose a title below to start a different game.
 
@@ -24,6 +24,7 @@ Use Node.js 24. In the package directory for your edition, run `npm ci`, then `n
 | [v0.0.1189](../../v0.0.1189/) | `/` | `npm test` |
 | [v0.0.1190](../../v0.0.1190/) | `/` for The Witness Roads, `/solo.html` for Rillbank Commons | `npm test` |
 | [v0.0.1191](../../v0.0.1191/) | `/` | `npm test` |
+| [editor](../../editor/) | `/` via `npm run dev:editor` at root (`/Tervain/editor/` on Pages) | `npm run test:editor` |
 
 The [root scripts](../../package.json) also provide versioned commands such as `npm run dev:0.0.1191` once that edition’s dependencies are installed. The [Unreal checks](../../unreal/README.md) run with `npm run unreal:check` in the root package.
 
