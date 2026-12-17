@@ -1,6 +1,8 @@
+**[Asset & Animation Studio](https://0xaell.github.io/Tervain/editor/)** · [https://0xaell.github.io/Tervain/editor/](https://0xaell.github.io/Tervain/editor/) — Test 3D assets, character rigs, 42-clip resident retargeting, hex footprints, lighting, and local `.glb` imports in the browser ([studio guide](docs/engineering/asset-animation-studio.md)).
+
 [![Tervain · Six playable RPG prototypes. The sea and sky routes of the Sundered Accord.](docs/media/portfolio/hero-banner.svg)](https://0xaell.github.io/Tervain/v0.0.1191/)
 
-**[Play The Sundered Accord](https://0xaell.github.io/Tervain/v0.0.1191/)** · [Read the case study](docs/production/case-study.md) · [Trailer · MP4, 5 MB](https://raw.githubusercontent.com/0xAell/Tervain/main/docs/media/portfolio/tervain-showcase-trailer.mp4) · [Search the history](https://0xaell.github.io/Tervain/history/)
+**[Play The Sundered Accord](https://0xaell.github.io/Tervain/v0.0.1191/)** · **[Asset & Animation Studio](https://0xaell.github.io/Tervain/editor/)** · [Read the case study](docs/production/case-study.md) · [Trailer · MP4, 5 MB](https://raw.githubusercontent.com/0xAell/Tervain/main/docs/media/portfolio/tervain-showcase-trailer.mp4) · [Search the history](https://0xaell.github.io/Tervain/history/)
 
 When the ferry to Moot Isle docks at Wellcross, you can walk right up to the gangway. The captain won’t take you until you present the six seals to Iselde Varr. Who gets to travel is a question of politics as much as geography.
 
@@ -55,7 +57,7 @@ npm --prefix v0.0.1191 test
 npm --prefix v0.0.1191 run dev
 ```
 
-For Bellwether Vale, run `npm ci` and `npm run dev` at the root. [All edition commands](docs/production/editions.md) include the shared package for The Witness Roads and Rillbank Commons. See the [technical guide](docs/README.md), [decisions](docs/decisions.md) and [contribution guide](CONTRIBUTING.md) for tests and review.
+For Bellwether Vale, run `npm ci` and `npm run dev` at the root. Run `npm run dev:editor` to open the [Asset & Animation Studio](docs/engineering/asset-animation-studio.md) locally. [All edition commands](docs/production/editions.md) include the shared package for The Witness Roads and Rillbank Commons. See the [technical guide](docs/README.md), [decisions](docs/decisions.md) and [contribution guide](CONTRIBUTING.md) for tests and review.
 
 ## Rights and credits
 
