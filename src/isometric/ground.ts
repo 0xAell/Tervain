@@ -1,3 +1,4 @@
+import { lowWaterBounds, submergedRect } from './shoalMask';
 import { landHeightAtPixel } from './relief';
 import { risePixels, PROJECTION } from './projection';
 import { riverSpark } from './riverLight';
@@ -79,6 +80,7 @@ export class Ground {
   private shingle: Texture;
   private chunks = new Map<string, Chunk>();
   private visible: VisibleChunk[] = [];
+  private waterBounds: number[] = [];
   private currents = [0, 0, 0, 0, 0];
   private lastTime = -1;
   private terrainView?: TerrainView;
@@ -645,6 +647,7 @@ export class Ground {
         this.currents[i] = this.currents[i]! + (time - this.lastTime) * rates[i]!;
     this.lastTime = time;
     this.hasWater = false;
+    this.waterBounds = lowWaterBounds(flow);
     this.visible.length = 0;
     for (let by = y0; by <= y1; by++)
       for (let bx = x0; bx <= x1; bx++) {
@@ -697,6 +700,9 @@ export class Ground {
         }
       }
     return (x1 - x0 + 1) * (y1 - y0 + 1);
+  }
+  submerged(rect: Rect) {
+    return submergedRect(this.visible, this.waterBounds, rect);
   }
   drawMask(ctx: CanvasRenderingContext2D) {
     if (this.hasWater && this.accelerated) {
