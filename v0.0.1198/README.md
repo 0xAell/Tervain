@@ -74,6 +74,14 @@ You can take one companion at a time. Ask the keeper at the destination about th
 | Lale Tam | Halcyra | Mirage Wells | Fifteen more health per draught |
 | Sen Lark | Stiltwater | Reedholm | Twice the supplies at fishing camps |
 
+### Reading the Upper Rill
+
+Follow the river uphill from Millrest. Look for the red standards and walk along the deck to the two blue towers. Press **E** at the book. The duty roster tells you who has the water. Come back after the ruling to read the new hours. If the gate is up and the wheel is still, ask Willa about the axle.
+
+[![The old riverbed on the left and the same approach to the working sluice on the right](../docs/media/tidebound/rill.gif)](../docs/media/tidebound/SOURCES.md#the-upper-rill)
+
+*The same four seconds before and after the repair.* On the left, you could swim where no water was visible. On the right, the gate lifts and the current breaks into foam. The deck is passable from either bank.
+
 ### A first fight
 
 Equip a better blade from **I** when you find one. Face the animal. A raised guard softens a hit while you have stamina. Start the guard just before impact to open a counterattack, or sidestep once the animal commits. To train with Corvin, buy strength first and then take a blade lesson. Learning costs points and coin.
@@ -117,6 +125,8 @@ npm run streets -- http://127.0.0.1:4173/
 npm run campaign -- http://127.0.0.1:4173/
 ```
 
+The [river checks](tests/rill.test.js) sample the channel from above, walk both banks, exercise the moving gate and load journeys saved in the old riverbed. They also verify the height of each gatherable.
+
 The [offline check](tests/offline.mjs) disables the network, opens the file, reloads a save and brings a downloaded journey into a clean browser profile. The [crossings check](tests/play.mjs) uses the production interface for the quay, freight, a workroom, a companion, a cart, sea and air travel, saving and recovery. The [street check](tests/streets.mjs) walks from Teodor to Iselde by keyboard, then samples a day worker and a night watch on their [rounds](src/sim/neighbours.js). The [campaign check](tests/campaign.mjs) plays the conversations, fights, errands, songs and three readings. It uses `?review=1` to place the runner near encounters, points the camera during fights and reuses the same pre-decision save. Those shortcuts leave long-distance navigation and difficulty for human playtests. Normal play exposes no review object.
 
 | Build on this | Start here |
@@ -124,7 +134,7 @@ The [offline check](tests/offline.mjs) disables the network, opens the file, rel
 | Chart and sailing | [Settlement layouts](src/sim/settlements.js) · [routes](src/sim/routes.js) · [directions](src/sim/itinerary.js) · [deck movement](src/sim/player.js) |
 | Field book | [Journal, pack and teachers](src/ui/ledger.js) · [seals and inventory](src/ui/engraving.js) · [moonrise at Wellcross](src/ui/wellcross.svg) |
 | Writing | [Charter](src/data/chronicle.json) · [keepers and verses](src/data/houses.js) · [letters and measures](src/data/measures.js) |
-| Consequences | [Game state](src/sim/game.js) · [post road](src/sim/posts.js) · [Moot Isle](src/sim/moot.js) |
+| Consequences | [Game state](src/sim/game.js) · [post road](src/sim/posts.js) · [water ledger](src/view/sluice.js) · [Moot Isle](src/sim/moot.js) |
 | Visuals | [Figures](src/view/figures.js) · [harbours](src/view/harbours.js) · [workrooms](src/view/wayhouse.js) · [Concord Bell](src/view/moot.js) |
 | Music and credits | [Web Audio score](src/audio.js) · [third-party notices](public/credits.txt) |
 

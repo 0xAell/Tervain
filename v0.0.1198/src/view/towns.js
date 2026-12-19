@@ -1,5 +1,6 @@
 // Settlements, harbours, mooring masts, bridges, quest objects, lore stones and gathering spots.
 import * as THREE from 'three'
+import { upperSluice } from './sluice.js'
 import { MootHall } from './moot.js'
 import { Kit, G, placeMatrix } from './kit.js'
 import { shared, swaying } from './materials.js'
@@ -185,6 +186,11 @@ export class Towns {
           this.blocks.delete(t.id)
         }
       }
+    }
+    const sluice = this.objectMeshes.rill_sluice
+    if (sluice) {
+      sluice.visible = Math.hypot(cam.x - sluice.position.x, cam.z - sluice.position.z) < 2200
+      if (sluice.visible && game) this.sluiceFlow = sluice.userData.updateSluice(game, shared.time.value)
     }
     const stone = this.world.objectById.moot_stone
     const atMoot = Math.hypot(cam.x - stone.x, cam.z - stone.z) < 850
@@ -861,18 +867,16 @@ export class Towns {
 
   buildObjects() {
     for (const o of this.world.objects) {
+      if (o.kind === 'sluice') {
+        const g = upperSluice(this.world.sluice, this.mats, this.world.terrain)
+        this.objectMeshes[o.id] = g
+        this.scene.add(g)
+        continue
+      }
       const kit = new Kit()
       const { x, y, z } = o
       const wood = C(0x6a5034)
       switch (o.kind) {
-        case 'sluice':
-          for (const s of [-1, 1]) kit.add('solid', G.box(1.4, 7, 1.4), C(0x8a8478), [x + s * 5, y - 2, z])
-          kit.add('solid', G.box(11.4, 1, 1.6), C(0x8a8478), [x, y + 5, z])
-          kit.add('solid', G.box(8.6, 5, 0.4), wood, [x, y - 1, z])
-          for (let i = -3; i <= 3; i++)
-            kit.add('solid', G.box(0.18, 5.2, 0.6), C(0x2e2c2a), [x + i * 1.2, y - 1, z])
-          kit.add('solid', G.torus(0.8, 0.12), C(0x2e2c2a), [x + 5.9, y + 4, z])
-          break
         case 'chest':
           kit.add('solid', G.box(1.3, 0.75, 0.8), C(0x5a3e26), [x, y, z])
           kit.add('solid', G.box(1.36, 0.12, 0.86), C(0x8a6a2a), [x, y + 0.35, z])
