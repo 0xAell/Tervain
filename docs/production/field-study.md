@@ -100,6 +100,16 @@ The new scene uses code-built stand-ins. Folds in a cloak, a shadow under a lift
 
 The [figures](../../v0.0.1198/src/view/figures.js), [rigging](../../v0.0.1198/src/view/vessels.js) and [coast](../../v0.0.1198/src/view/headland.js) have separate animation code. The [title melody](../../v0.0.1198/src/audio-score.js) returns in the [short film](../media/tidebound/SOURCES.md). Each gesture, camera and musical cue can change before final art production.
 
+### Keeping the road underfoot
+
+A sprint up from Wellcross used to trigger the construction of a distant town in the middle of a step. [Town building](../../v0.0.1198/src/view/towns.js) now yields between streets and batches of geometry. A cart ride can still bring you to that town before the work is finished. In that case the builder picks up where it left off, so the street is ready when the curtain lifts.
+
+The [landscape](../../v0.0.1198/src/view/land.js) used to ask for the height of the same point several times, once for the shape of the ground and again for its slope and colour. We checked 3,297 tiles before and after sharing samples. Geometry, colours, surface markings and the grid under the runner matched byte for byte. The [streaming tests](../../v0.0.1198/tests/streaming.test.js) check how tiles meet and what gets discarded as you move on.
+
+The older, isometric **Bellwether Vale** hit a similar pause at its footbridge. Here the expensive work is painting the next strip of river. A [background worker](../../src/isometric/groundWorker.ts) prepares one tile at a time just beyond the camera. A turn or a jump across the world can make that tile irrelevant before it arrives. The renderer drops it. Browsers that block workers use the [same painter](../../src/isometric/groundRaster.ts) on the main thread.
+
+[Compare the pixels in a test](../../tests/isometric/groundStream.test.ts) · [Run the bridge, loft and archery checks](../engineering/play-gate.md)
+
 ## A route through the source history
 
 We followed the graph from [the foundation](https://github.com/0xAell/Tervain/commit/8a1726b5) to [the Studio integration](https://github.com/0xAell/Tervain/commit/418a97e34536d27bcf95ccc70d814f16d25ac638), the last build before this edition. On 19 December that checkout contained 4,403 distinct commits. We indexed their parents, subjects and changed paths. There were 1,197 mainline revisions, 1,068 other ancestors of main and 2,138 revisions on side branches.

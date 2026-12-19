@@ -264,6 +264,10 @@ jobs:
       - run: node ../scripts/patch-playwright-semver.mjs
       - run: npm test
       - run: npm run build
+      - name: Reopen the standalone game and carry a save to a clean browser profile
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: npm run test:offline
       - name: Play a shift, hire Kit, load freight and ride the post roads before the sky crossing
         env:
           CHROME: /usr/bin/google-chrome
