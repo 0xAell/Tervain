@@ -3,7 +3,10 @@
 import { CREW, GOODS, HOUSES } from '../data/houses.js'
 import { balanced } from '../data/measures.js'
 import { PostRoad } from './posts.js'
+import { settleRunner } from './grade.js'
+
 export const SAVE_KEY = 'tervain.tidebound.save'
+
 export const SAVE_FORMAT = 1
 export const ATTRS = { str: 'Strength', dex: 'Dexterity', vig: 'Vigour', ins: 'Insight' }
 export const SKILLS = {
@@ -60,7 +63,11 @@ export class Game {
     this.events = []
     this.downTime = 0
     this.s = save ? migrate(save) : this.fresh()
-    if (save && !this.s.onboard) world.sluice.restore(this.s.player)
+    if (save && !this.s.onboard) {
+      if (!save.gradedRoads) settleRunner(world, this.s.player)
+      world.sluice.restore(this.s.player)
+    }
+    this.s.gradedRoads = true
     this.post = new PostRoad(this)
     if (!save) this.autoStart()
   }

@@ -2,6 +2,8 @@
 // Rendering, collision, the chart, vegetation and the tests all sample this, so they always agree.
 import { fbm, noise, ridged, smoothstep, clamp, lerp, polylineDistance, spline, hash } from './noise.js'
 
+import { bench, profile } from './grade.js'
+
 const DEG = Math.PI / 180
 export const BIOMES = ['heartland', 'fjord', 'ember', 'highland', 'desert', 'fen', 'isle']
 const CELL = 64
@@ -294,7 +296,7 @@ export class Terrain {
   // Full sample: height, realm, water level and the surface marks used for colour and placement.
   // Most callers consume this.s immediately. Tile construction supplies reusable
   // destinations so neighbouring samples survive until their slopes are known.
-  sample(x, z, s = this.s) {
+  sample(x, z, s = this.s, oldSurvey = false) {
     let h = this.raw(x, z)
     const R = this._realm
     s.realm = R
@@ -327,7 +329,7 @@ export class Terrain {
           const hr = lerp(it.road.hs[it.i], it.road.hs[it.i + 1], this._seg.t)
           s.road = Math.max(s.road, smoothstep(ROAD_HALF * 1.15, ROAD_HALF * 0.55, d))
           if (it.road.bridge[it.i] && it.road.bridge[it.i + 1]) continue
-          h = lerp(h, hr, smoothstep(ROAD_HALF * 3, ROAD_HALF * 0.9, d))
+          if (oldSurvey || !it.road.graded) h = lerp(h, hr, smoothstep(ROAD_HALF * 3, ROAD_HALF * 0.9, d))
         }
       }
     }
@@ -345,6 +347,8 @@ export class Terrain {
       s.pave = Math.max(s.pave, smoothstep(T.R * 0.3, T.R * 0.16, d) * T.paving)
       s.yard = Math.max(s.yard, smoothstep(T.R * 1.05, T.R * 0.6, d))
     }
+    const works = !oldSurvey && R.earthworks?.get(k)
+    if (works) h = bench(works, x, z, h, segDistance, this._seg)
     if (R.river && R.river.grid) {
       const list = R.river.grid.get(k)
       if (list) {
@@ -396,6 +400,22 @@ export class Terrain {
       for (const f of R.flowLines) {
         const fd = distanceToBand(f, x, z)
         if (fd < f.width) s.glow = Math.max(s.glow, smoothstep(f.width, f.width * 0.3, fd) * 0.85)
+      }
+    }
+    // A small shelf follows the contour by each steep ore vein or
+    // alpine herb. Both its approaches taper into the parent rock.
+    const ledges = !oldSurvey && this.shelves?.get(k)
+    if (ledges) {
+      for (const p of ledges) {
+        const dx = x - p.x,
+          dz = z - p.z
+        const u = dx * p.nx + dz * p.nz,
+          v = (dx * p.nz - dz * p.nx) * 0.62
+        const distance = Math.hypot(u, v)
+        if (distance < 8 && h > s.water + 0.5 && s.roadDistance > 3) {
+          const mask = smoothstep(0.5, 1.5, h - s.water) * smoothstep(3, 7, s.roadDistance)
+          h = lerp(h, p.y, mask * smoothstep(8, 3.8, distance))
+        }
       }
     }
     s.h = h
@@ -561,6 +581,62 @@ export class Terrain {
         x: C.x + dir[0] * (L - 21) + perp[0] * side * 7.4,
         z: C.z + dir[1] * (L - 21) + perp[1] * side * 7.4,
       }),
+    }
+  }
+
+  cutShelves(nodes) {
+    const grid = new Map()
+    for (const { x, z } of nodes) {
+      const dx = this.height(x + 1.5, z) - this.height(x - 1.5, z)
+      const dz = this.height(x, z + 1.5) - this.height(x, z - 1.5)
+      const strength = Math.hypot(dx, dz)
+      if (strength < 3 * 0.83) continue
+      const y = this.height(x, z)
+      addToGrid(grid, x - 13, z - 13, x + 13, z + 13, { x, y, z, nx: dx / strength, nz: dz / strength })
+    }
+    this.shelves = grid
+  }
+
+  gradeRoads() {
+    for (const R of this.realms) {
+      const grid = new Map()
+      for (const road of R.roads) {
+        const { pts, from, to } = road
+        const work = profile(road, this.townById[from], this.townById[to], (x, z) => this.raw(x, z))
+        if (!work) continue
+        // Flat roads already follow the earth. Keep the original river
+        // and fen earthworks wherever there's no hill to climb.
+        if (
+          road.hs.every(
+            (h, i) =>
+              Math.abs(h - work.path[i]) < 14 &&
+              (i === 0 ||
+                Math.abs(h - road.hs[i - 1]) <=
+                  0.42 * Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])),
+          )
+        )
+          continue
+        road.graded = true
+        for (let i = 1; i < pts.length; i++) {
+          const [x, z] = pts[i - 1],
+            [u, v] = pts[i]
+          const m = Math.max(work.widths[i - 1], work.widths[i])
+          addToGrid(grid, Math.min(x, u) - m, Math.min(z, v) - m, Math.max(x, u) + m, Math.max(z, v) + m, {
+            pts,
+            work,
+            i: i - 1,
+          })
+        }
+      }
+      for (const [k, entries] of grid) {
+        const spans = new Map()
+        for (const { pts, work, i } of entries) {
+          if (!spans.has(pts)) spans.set(pts, { pts, ...work, segments: [] })
+          spans.get(pts).segments.push(i)
+        }
+        grid.set(k, [...spans.values()])
+      }
+      R.earthworks = grid
     }
   }
 

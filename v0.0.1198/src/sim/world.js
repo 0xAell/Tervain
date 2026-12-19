@@ -1,4 +1,5 @@
 // The assembled world: land, settlements, people, routes, gatherables and the collision they share.
+import { setFoundations } from './grade.js'
 import { deckHeight, layApproaches } from './crossings.js'
 import { installSignals } from './signals.js'
 import { reserveOutposts } from './relics.js'
@@ -97,7 +98,10 @@ export class World {
     this.network = connect(this)
     reserveOutposts(this)
     installSignals(this)
+    T.gradeRoads()
     layApproaches(this)
+    T.cutShelves(this.nodes)
+    setFoundations(this)
     this.landscape = new Landscape(this)
   }
 
