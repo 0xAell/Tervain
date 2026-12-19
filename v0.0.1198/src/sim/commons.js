@@ -1,5 +1,6 @@
 // A walkable ring of small gardens around squares and along the outside of
 // streets. These trunks exist even if detail rendering is turned down.
+import { inSightline } from './workyards.js'
 import { hash, stringSeed } from './noise.js'
 
 export function local(s, x, z) {
@@ -22,6 +23,7 @@ export function commons(world) {
     // well as in front of them, so the camera can pull back in the square.
     const plaza = plan.anchors.plaza
     const hall = plan.buildings.find((b) => b.kind === 'landmark')
+    const instrument = world.objects.find((o) => o.town === town.id && o.anchor)?.kind
     const length = Math.hypot(hall.x - plaza.x, hall.z - plaza.z)
     const ux = (hall.x - plaza.x) / length,
       uz = (hall.z - plaza.z) / length
@@ -30,6 +32,7 @@ export function commons(world) {
       const width = Math.abs((z - plaza.z) * ux - (x - plaza.x) * uz)
       const nearHall = along >= -14.25 && along <= length
       if (nearHall && width < 2.65) return
+      if (inSightline(hall, instrument, x, z)) return
 
       if (world.surfaceAt(x, z) || world.terrain.slope(x, z) > 0.28) return
       if (plan.surfaces.some((s) => s.kind === 'pier' && Math.hypot(x - s.x, z - s.z) < s.hd + 4)) return

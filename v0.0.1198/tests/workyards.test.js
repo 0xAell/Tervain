@@ -14,6 +14,11 @@ test('all five instruments have an unobstructed approach and a clear conversatio
   assert.equal(W.yards.length, 5)
   for (const o of W.yards) {
     const d = (p) => Math.hypot(o.x - p.x, o.z - p.z)
+    for (let v = 2.3; v <= 10; v += 0.2) {
+      const spot = yardPoint(o, 0, v)
+      const boom = W.resolve(spot.x, spot.z, 0.25)
+      assert.ok(Math.hypot(boom.x - spot.x, boom.z - spot.z) < 0.005, o.id + ' camera at ' + v)
+    }
     const keeper = W.npcs.find((p) => d(p) < 7)
     assert.ok(keeper && d(keeper) > 2.75, o.id)
     for (const spot of [keeper, yardPoint(o, 0, 2.3), yardPoint(o, 0, 2.9)]) {

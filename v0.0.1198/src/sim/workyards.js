@@ -13,6 +13,18 @@ export function yardPoint(o, u, v) {
     s = Math.sin(o.yaw)
   return { x: o.x + c * u + s * v, z: o.z - s * u + c * v }
 }
+// Reserve both the work area and the chase camera's approach before
+// gardens are planted. Colliders themselves follow the final road grade.
+export function inSightline(hall, kind, x, z) {
+  const stall = stalls[kind]
+  if (!stall) return false
+  const [u, v] = stall
+  const c = Math.cos(hall.yaw)
+  const s = Math.sin(hall.yaw)
+  const across = c * (x - hall.x) - s * (z - hall.z) - u
+  const along = s * (x - hall.x) + c * (z - hall.z) - hall.d / 2 - v
+  return along > -1.8 && along < 11 && Math.abs(across) < (kind === 'bells' ? 4.9 : 3.25)
+}
 export function openYards(world) {
   world.yards = []
   for (const o of world.objects) {
