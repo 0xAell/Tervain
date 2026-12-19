@@ -25,5 +25,11 @@ export function stageExperiments(
   refs: ReadonlyMap<string, string>,
 ): Experiment[];
 
+export function stageMilestones<T extends { sha: string; version: string; tags: string[] }>(
+  builds: T[],
+  tagLines: string[],
+  heading: (id: string) => string | undefined,
+): (T & { releaseTitle?: string })[];
+
 export function validate(ledger: unknown, experiments: unknown): void;
 export function tableText(value: string): string;

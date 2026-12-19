@@ -14,7 +14,9 @@ Tervain is an original, single-player fantasy RPG project. Each playable edition
 
 **[50-second film with captions](https://0xaell.github.io/Tervain/showcase/#tidebound)**　·　[MP4](https://0xaell.github.io/Tervain/showcase/media/tidebound/tidebound.mp4)　·　[Offline edition](https://0xaell.github.io/Tervain/showcase/#offline)　·　[Player’s guide](v0.0.1198/README.md)　·　[Design study](docs/production/field-study.md)
 
-Start in Wellcross on a desktop browser with WebGL 2. Press **E** to talk to Teodor. Walk uphill through the gate to meet Iselde. **M** opens the chart, **J** tracks the Charter, and **R** shows the post road. To take the game offline, use **Esc → Download save**, then **Open save** on the downloaded game’s title screen.
+**[Download the Field Edition](https://github.com/0xAell/Tervain/releases/download/v0.0.1199/Tervain-Field-Edition-0.0.1198.zip)** · Extract the whole folder and open `Start.html` for the game, three captioned films, guides, illustrations and a searchable snapshot of the project. [Release notes and test recordings](https://github.com/0xAell/Tervain/releases/tag/v0.0.1199).
+
+Start in Wellcross on a desktop browser with WebGL 2. Press **E** to talk to Teodor. Walk uphill through the gate to meet Iselde. **M** opens the chart, **J** tracks the Charter, and **R** shows the post road. To bring an existing journey offline, use **Esc → Download save**, then **Open save** on the downloaded game’s title screen.
 
 | Carry something worth selling | Find a third answer |
 | --- | --- |
@@ -25,11 +27,19 @@ The world retains the Accord’s **32 × 24 km** chart, including open sea. It c
 
 [**Compare the two worlds**](https://0xaell.github.io/Tervain/showcase/#compare)　·　Drag the line over four matching views of Wellcross and Halcyra.
 
+### The Mill at One　·　A design study
+
+[![The runner beneath the spokes of Millrest’s waterwheel](docs/media/mill/mill-poster.jpg)](https://0xaell.github.io/Tervain/showcase/#mill)
+
+**[Watch the study · 1 min 36 sec](https://0xaell.github.io/Tervain/showcase/#mill)**　·　[Shot list and captions](docs/media/mill/SOURCES.md)　·　[See the river repair](docs/media/tidebound/SOURCES.md#the-upper-rill)
+
+Arno has forged a new hub. At one in the afternoon the mill is still. Follow the river from the first jetty to the Upper Rill, then watch the same hour play out under two different rulings.
+
 ## Six earlier experiments
 
 [![Six recorded journeys, from Bellwether Vale to The Sundered Accord.](docs/media/journeys/six-journeys.gif)](https://0xaell.github.io/Tervain/showcase/#six-journeys)
 
-[**Watch the retrospective · 28 seconds**](https://0xaell.github.io/Tervain/showcase/#six-journeys)　·　[MP4](https://0xaell.github.io/Tervain/showcase/media/journeys/six-journeys.mp4)　·　[Capture notes and captions](docs/media/journeys/SOURCES.md)　·　[Earlier showcase trailer](https://raw.githubusercontent.com/0xAell/Tervain/main/docs/media/portfolio/tervain-showcase-trailer.mp4)
+[**Watch the retrospective · 28 seconds**](https://0xaell.github.io/Tervain/showcase/#six-journeys)　·　[MP4](https://0xaell.github.io/Tervain/showcase/media/journeys/six-journeys.mp4)　·　[Capture notes and captions](docs/media/journeys/SOURCES.md)　·　[All eight films and clips](docs/media/README.md)
 
 | 01　[Bellwether Vale](https://0xaell.github.io/Tervain/) · `0.0.1146` | 02　[The Grey Strand](https://0xaell.github.io/Tervain/v0.0.1150/) · `0.0.1150` |
 | --- | --- |
@@ -62,6 +72,8 @@ Bellwether Vale covers one small region, 580 m by 340 m. Its [TypeScript core](s
 [**Step through the illustrated archive**](https://0xaell.github.io/Tervain/showcase/#gallery)　·　[Read it on GitHub](docs/production/release-gallery.md)　·　[Match old tags to builds](docs/production/release-map.md)
 
 ## Study the project
+
+**[Illustrated case study · PDF](https://github.com/0xAell/Tervain/releases/download/v0.0.1199/Tervain-Field-Study.pdf)**　·　Seven editions, a comparison of the two coasts and a visual index of 50 builds.
 
 | Start here | What you can inspect |
 | --- | --- |

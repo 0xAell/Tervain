@@ -1,0 +1,15 @@
+{
+  "name": "tervain-field-edition",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test markup.test.mjs"
+  },
+  "dependencies": {
+    "marked": "16.4.2",
+    "parse5": "8.1.1"
+  }
+}

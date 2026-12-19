@@ -3,7 +3,8 @@
   "version": "0.0.1146",
   "private": true,
   "type": "module",
-  "description": "Tervain exploration prototype: silent Grey Strand arrival / Templar deepwood",
+  "description": "Tervain · Bellwether Vale, the isometric RPG and shared build tools for seven browser games.",
+  "homepage": "https://0xaell.github.io/Tervain/showcase/",
   "scripts": {
     "play-gate": "node tools/play-gate.mjs",
     "perf:load": "node tools/load-stages.mjs",

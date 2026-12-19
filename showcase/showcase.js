@@ -2,8 +2,17 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const films = {
   tidebound: { name: 'The Tidebound', dir: 'tidebound' },
+  mill: { name: 'The Mill at One', dir: 'mill' },
   'six-journeys': { name: 'Six Journeys', dir: 'journeys' },
 };
+
+// The field edition embeds the same captions for file: browsers that block sibling tracks.
+// The packager fills this constant from the three known media files.
+// No browser text or URL is read back to construct media destinations.
+const localFilms = {};
+for (const film of Object.values(localFilms)) {
+  film.track = URL.createObjectURL(new Blob([film.captions], { type: 'text/vtt' }));
+}
 
 const cinema = $('#cinema');
 const viewer = $('#viewer');
@@ -49,7 +58,7 @@ function close(dialog) {
   if (dialog === cinema) player.pause();
   dialog.close();
   if (history.state?.media) history.back();
-  else history.replaceState(null, '', location.pathname + location.search);
+  else history.replaceState(null, '', location.href.split('#')[0]);
 }
 
 function showFilm(id, start) {
@@ -58,14 +67,16 @@ function showFilm(id, start) {
   const src = base + '.mp4';
   if (player.getAttribute('src') !== src) {
     $('#film-title').textContent = film.name;
-    $('#notes').href = 'https://github.com/0xAell/Tervain/blob/main/docs/media/' + film.dir + '/SOURCES.md';
+    $('#notes').href =
+      localFilms[id]?.notes ??
+      'https://github.com/0xAell/Tervain/blob/main/docs/media/' + film.dir + '/SOURCES.md';
     $('#download').href = src;
     player.poster = base + '-poster.jpg';
     const track = document.createElement('track');
     track.kind = 'captions';
     track.srclang = 'en';
     track.label = 'English';
-    track.src = base + '.vtt';
+    track.src = localFilms[id]?.track ?? base + '.vtt';
     player.replaceChildren(track);
     player.src = src;
   }
@@ -95,7 +106,8 @@ function showFrame(frame) {
   link.setAttribute('aria-label', 'Open image at full size');
   link.append(img);
   $('.details').replaceChildren(link, title, body);
-  $('#ordinal').textContent = '0.0.' + frame.dataset.build + '　 ·　 ' + (ordinal + 1) + ' / ' + selection.length;
+  $('#ordinal').textContent =
+    '0.0.' + frame.dataset.build + '　 ·　 ' + (ordinal + 1) + ' / ' + selection.length;
   for (const button of $$('[data-shift]')) button.hidden = selection.length === 1;
   if (!viewer.open) viewer.showModal();
   viewer.scrollTop = 0;
@@ -144,7 +156,8 @@ for (const modal of [viewer, cinema]) {
     if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) close(modal);
   });
 }
-for (const btn of $$('[data-shift]')) btn.addEventListener('click', () => shiftFrame(Number(btn.dataset.shift)));
+for (const btn of $$('[data-shift]'))
+  btn.addEventListener('click', () => shiftFrame(Number(btn.dataset.shift)));
 viewer.addEventListener('keydown', (event) => {
   if (event.altKey || event.metaKey || event.shiftKey || event.ctrlKey) return;
   if (event.key === 'ArrowLeft') shiftFrame(-1);

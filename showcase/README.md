@@ -9,12 +9,12 @@ This page sits beside the games on GitHub Pages. The opening image, games, capti
 | Area | Authoring source | Check before publishing |
 | --- | --- | --- |
 | Playable games | [Seven routes](../docs/production/editions.md) and [page](index.html) | Each card goes to the game itself. Rillbank and Witness Roads share one build. |
-| Two films | [Six Journeys](../docs/media/journeys/SOURCES.md) and [The Tidebound](../docs/media/tidebound/SOURCES.md) | Keep the poster, video and WebVTT track together. The GIFs are excerpts for GitHub. |
+| Three films | [Six Journeys](../docs/media/journeys/SOURCES.md), [The Mill at One](../docs/media/mill/SOURCES.md) and [The Tidebound](../docs/media/tidebound/SOURCES.md) | Keep the poster, video and WebVTT track together. The GIFs are excerpts for GitHub. |
 | Compare | [Camera pairs](../docs/media/tidebound/) | Match position, hour and camera between the two games. Try dragging and then using the arrow keys. |
-| Historical stills | [Frame list](../docs/media/releases/frames.json), [release notes](../docs/production/releases/), [capture method](../docs/production/release-gallery.md#capture-notes) | Check the commit behind each frame. A tag, a package label and an integration date can all differ. |
+| Historical stills | [Release frames](../docs/media/releases/frames.json), [playable frames](../docs/media/releases/studies.json), [release notes](../docs/production/releases/), [capture method](../docs/production/release-gallery.md#capture-notes) | Check the commit behind each frame. A tag, a package label and an integration date can all differ. |
 | History | [Version history tool](../tools/version-history.mjs) | Preserve the dated ledgers. Newer commits appear when the site builds from Git. |
 
-The [gallery tool](../tools/release-gallery.mjs) checks every release note against one of the 43 illustrated builds and produces both the Markdown gallery and the navigation inside each note. After changing captions, run `node tools/release-gallery.mjs --write` and review the diff. Preserve the original prose and links.
+The [gallery tool](../tools/release-gallery.mjs) checks every historical release note against one of 43 early builds, adds seven plates from the playable editions and produces both the Markdown gallery and the navigation inside each note. After changing captions, run `node tools/release-gallery.mjs --write` and review the diff. Preserve the original prose and links.
 
 ## Preview just the gallery
 

@@ -1,6 +1,10 @@
 const repository = 'https://github.com/0xAell/Tervain';
 const pageSize = 24;
 const byId = (id) => document.getElementById(id);
+// file: readers cannot fetch JSON or change the current file's query string.
+const fieldData = byId('field-index');
+const gallery = fieldData ? 'Start.html' : '../showcase/';
+const query = () => new URLSearchParams(fieldData ? location.hash.slice(1) : location.search);
 const search = byId('search');
 const order = byId('order');
 const status = byId('status');
@@ -72,7 +76,7 @@ function renderRow(row) {
     metadata.append(link(tag, repository + '/releases/tag/' + encodeURIComponent(tag), 'release'));
   }
   if (Number.isSafeInteger(row.picture)) {
-    const image = link('View frame', '../showcase/#release-' + row.picture, 'release');
+    const image = link('View frame', gallery + '#release-' + row.picture, 'release');
     image.setAttribute('aria-label', 'View ' + version + ' in the illustrated archive');
     metadata.append(image);
   }
@@ -90,7 +94,9 @@ function renderRow(row) {
   }
   item.append(identity, description);
   if (edition && /^\/Tervain\/[A-Za-z0-9./_-]*$/.test(edition.route) && !edition.route.includes('..')) {
-    const play = link('Play', edition.route, 'action play');
+    const local = fieldData && edition.version === fieldData.dataset.version;
+    const route = local ? fieldData.dataset.game : fieldData ? new URL(edition.route, 'https://0xaell.github.io').href : edition.route;
+    const play = link(fieldData && !local ? 'Play online ↗' : 'Play', route, 'action play');
     play.setAttribute('aria-label', 'Play ' + name);
     item.append(play);
   } else if (tags.length) {
@@ -129,13 +135,16 @@ function start({ main, experiments, editions }) {
   // URL state allows a filtered view to be shared, refreshed or revisited with Back.
   function update(changes, replace = false) {
     const url = new URL(location.href);
+    const params = query();
     for (const [key, value] of Object.entries(changes)) {
       if (!value || (key === 'page' && value === 1) || (key === 'order' && value === 'newest')) {
-        url.searchParams.delete(key);
+        params.delete(key);
       } else {
-        url.searchParams.set(key, String(value));
+        params.set(key, String(value));
       }
     }
+    if (fieldData) url.hash = params.toString();
+    else url.search = params.toString();
     history[replace ? 'replaceState' : 'pushState'](null, '', url);
     render();
   }
@@ -147,7 +156,7 @@ function start({ main, experiments, editions }) {
   }
 
   function render() {
-    const params = new URLSearchParams(location.search);
+    const params = query();
     // A hand-written URL can use a literal +, decoded as a space by URLSearchParams.
     const q = (params.get('q') || '').replace(/^(0\.0\.\d+) exp\./, '$1+exp.').slice(0, search.maxLength);
     const view = tabs.has(params.get('view')) ? params.get('view') : q.trim() ? 'all' : 'main';
@@ -213,10 +222,14 @@ function start({ main, experiments, editions }) {
   render();
 }
 
-fetch('./history.json').then((response) => {
+async function loadIndex() {
+  if (fieldData) return JSON.parse(fieldData.textContent);
+  const response = await fetch('./history.json');
   if (!response.ok) throw new Error('Cannot load archive');
   return response.json();
-}).then(start).catch(() => {
+}
+
+loadIndex().then(start).catch(() => {
   byId('tools').hidden = true;
   status.textContent = 'The archive could not load. ';
   status.append(link('Read the ledger on GitHub ↗', repository + '/blob/main/docs/production/version-ledger.md'));

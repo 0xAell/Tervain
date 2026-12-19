@@ -41,6 +41,8 @@ Review changes to old branch tips and preserve the previous snapshot in Git. The
 
 After the target commit passes the Pages workflow on main, add `docs/production/milestones/0.0.N.md` with a short level-one heading and the release notes. The [release workflow](../../.github/workflows/release.yml) derives N from the target commit, verifies the successful run and rejects conflicting tags. It can also run manually for an explicit mainline SHA. The root package identifies Bellwether Vale and stays independent of new milestones.
 
+The history page adds a release link when the fetched tag, the first-parent commit and the milestone note agree. A new edition can appear under **Playable** before its tag exists. A deployment staged before a tag arrives will show the link on the next build.
+
 Use `/Tervain/v0.0.N/version.json` to check the edition, route and deployed revision. Rillbank Commons and The Witness Roads share a package and have separate entry points. The root stamp remains compatible with existing clients.
 
 ## Gate criteria for moving to `0.1.0`

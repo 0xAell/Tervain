@@ -57,8 +57,9 @@ try {
   console.log('PASS download The Tidebound as a complete offline file');
   await page.evaluate(() => window.scrollTo(0, 0));
   assert.equal(await page.locator('#editions h3 a, #editions a.game').count(), 7);
-  assert.equal(await page.locator('.plate').count(), 43);
-  assert.equal(await page.locator('.plate .explanation nav a:not(.commit)').count(), 46);
+  assert.equal(await page.locator('.plate').count(), 50);
+  assert.equal(await page.locator('.plate .explanation nav a[href*="/production/releases/"]').count(), 46);
+  assert.equal(await page.locator('.plate[data-chapter="4"] .explanation a.study').count(), 7);
   await page.evaluate(async () =>
     Promise.all(
       [...document.images].map((img) => {
@@ -97,9 +98,16 @@ try {
   await page.locator('#filter button').click();
   await page.locator('.plate').first().waitFor({ state: 'visible' });
   const chapter = page.locator('select[name="chapter"]');
+  await chapter.selectOption('4');
+  assert.equal(await page.locator('.plate:visible').count(), 7);
+  assert.ok(
+    (await page.locator('[data-build="1199"] a.study').getAttribute('href')).endsWith(
+      '/milestones/0.0.1199.md',
+    ),
+  );
   await chapter.selectOption('0');
   const matches = await page.locator('.plate:visible').count();
-  assert.ok(matches > 1 && matches < 43);
+  assert.ok(matches > 1 && matches < 50);
   const first = page.locator('.plate:visible a.expand').first();
   await first.click();
   await page.locator('#viewer[open] img').waitFor();
@@ -113,10 +121,13 @@ try {
   assert.equal(await page.locator('.plate:visible').count(), matches);
   assert.ok(await first.evaluate((a) => document.activeElement === a));
   await chapter.selectOption('');
-  console.log('PASS 43 plates, 46 records, seven games, all images, filtering, history and keyboard focus');
+  console.log(
+    'PASS 50 plates, 46 historical records, seven games, all images, filtering, history and keyboard focus',
+  );
   for (const [name, sec] of [
     ['tidebound', 50],
     ['six-journeys', 28],
+    ['mill', 96],
   ]) {
     await page.locator('a[data-film="' + name + '"]').click();
     await page.waitForFunction(() => document.querySelector('video').currentTime > 0.2);
