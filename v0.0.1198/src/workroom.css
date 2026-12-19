@@ -1,0 +1,208 @@
+#workroom {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  --pad: clamp(16px, 3vmin, 54px);
+  --gold: #f6c46c;
+  font-size: clamp(14px, 1.64vmin, 21px);
+  color: var(--paper);
+  background: radial-gradient(ellipse at 48% 50%, transparent 51%, #0110196b 78%, #030f19af 110%);
+}
+#workroom.room-photo {
+  opacity: 0;
+  pointer-events: none;
+}
+#workroom h2 {
+  margin: 0;
+  font: 500 clamp(22px, 3.72vmin, 49px)/1.1 var(--serif);
+  letter-spacing: -0.037em;
+}
+#workroom small {
+  display: block;
+  font: 800 0.73em/1.4 var(--sans);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin: 0.2em 0 0.63em;
+  color: var(--gold);
+}
+#workroom b {
+  font-weight: 800;
+}
+#workroom button {
+  border: 1px solid #f6cb808c;
+  background: #0a222bf2;
+  color: var(--paper);
+  border-radius: 6px;
+  font-size: 0.99em;
+  line-height: 1.3;
+  font-weight: 730;
+  padding: 0.716em 1.12em;
+  text-align: left;
+}
+#workroom button:is(:hover, .near, [aria-pressed='true']):enabled {
+  color: #0d2630;
+  background: #ffe1a6;
+}
+#workroom kbd {
+  font-size: 0.83em;
+  padding: 0.025em 0.37em;
+  opacity: 0.81;
+}
+.room-banner {
+  display: flex;
+  align-items: center;
+  gap: 2em;
+  padding: var(--pad);
+  background: linear-gradient(180deg, #061620, transparent);
+  text-shadow: 0 1px 3px #080f13;
+}
+.room-banner > :first-child {
+  margin-right: auto;
+}
+.room-map button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 4px 17px #1b100854;
+  transition:
+    color 0.16s,
+    background-color 0.16s;
+}
+.room-map button:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -0.64em;
+  background: #ffdc8f;
+  border: 1px solid #432317;
+  width: 0.51em;
+  height: 0.51em;
+  transform: translateX(-50%) rotate(45deg);
+}
+.room-foot {
+  position: absolute;
+  bottom: var(--pad);
+  width: 100%;
+  text-align: center;
+}
+.room-foot span {
+  background: #071b24ed;
+  border-radius: 24px;
+  padding: 0.52em 1.5em;
+  display: inline-block;
+  line-height: 1.27;
+}
+.room-paper {
+  position: absolute;
+  right: var(--pad);
+  top: 52%;
+  transform: translateY(-50%);
+  width: clamp(315px, 28%, 556px);
+  max-height: 74%;
+  overflow: auto;
+  box-sizing: border-box;
+  background: linear-gradient(147deg, #14343aff, #081923fc);
+  border: 1px solid #ffe4b285;
+  padding: clamp(17px, 2.97vmin, 41px);
+  color: var(--paper);
+  box-shadow: 0 16px 82px #080f168c;
+  border-radius: 8px;
+}
+.room-paper p,
+.room-paper blockquote {
+  margin: 0.91em 0 1.22em;
+  line-height: 1.48;
+}
+.room-paper blockquote {
+  font: italic 422 1.14em/1.46 var(--serif);
+  border-left: 2px solid #edc48d;
+  padding-left: 1em;
+  color: #fff2cf;
+}
+#workroom .room-paper button {
+  width: 100%;
+  margin: 0.33em 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-color: #ffffff3d;
+}
+#workroom button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#workroom button[data-room='seal']:enabled {
+  background: #f7cb82;
+  color: #0d232b;
+}
+#workroom .room-paper .room-back {
+  margin-top: 0.87em;
+  color: #fcd698;
+  background: transparent;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  padding: 0.88em 0.1em 0.1em;
+}
+.room-pieces,
+.room-reading {
+  display: flex;
+  gap: 0.38em;
+  align-items: center;
+  justify-content: space-evenly;
+}
+#workroom .room-pieces button {
+  font: 600 1.47em var(--serif);
+  padding: 0.52em 0;
+  gap: 0.31em;
+  flex-direction: column;
+}
+#workroom .room-pieces kbd {
+  margin: 0;
+  font-size: 0.49em;
+}
+.room-reading {
+  padding-bottom: 0.26em;
+  font: 460 1.71em var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+.room-reading i {
+  color: #ffce85;
+}
+.room-paper .room-note {
+  color: #fcd89c;
+}
+.room-paper .room-note:empty {
+  display: none;
+}
+@media (max-width: 800px), (max-height: 540px) {
+  .room-paper {
+    width: min(46vw, 355px);
+    max-height: 72%;
+    top: 57%;
+    padding: 14px;
+  }
+  #workroom {
+    font-size: 13px;
+  }
+  .room-banner {
+    gap: 1em;
+  }
+  .room-map button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .room-banner b {
+    display: none;
+  }
+  .room-paper {
+    width: calc(100% - 2 * var(--pad));
+    max-height: 63%;
+    top: 63%;
+  }
+  #workroom[data-view='bench'] .room-paper {
+    top: 64%;
+  }
+  .room-foot {
+    font-size: 0.88em;
+  }
+}

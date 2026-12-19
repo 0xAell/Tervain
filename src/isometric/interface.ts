@@ -528,6 +528,7 @@ export class Interface {
       ['0.0.1189 Wandering Isle', './v0.0.1189/'],
       ['0.0.1190 Witness Roads', './v0.0.1190/'],
       ['0.0.1191 Sundered Accord', './v0.0.1191/'],
+      ['0.0.1198 The Tidebound', './v0.0.1198/'],
     ] as const) {
       const link = document.createElement('a');
       link.href = href;

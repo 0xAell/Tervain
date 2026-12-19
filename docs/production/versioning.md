@@ -11,7 +11,7 @@ Tervain uses **0.0.x** for pre-alpha development. We reserve **0.1.0** for a uni
 | A build number | Search [0.0.17](https://0xaell.github.io/Tervain/history/?q=0.0.17) for the seventeenth revision on main. |
 | A download or old tag | Include the **v**. [v0.0.5](https://0xaell.github.io/Tervain/history/?q=v0.0.5) shipped at `0.0.17`. [v0.0.5-npc](https://0xaell.github.io/Tervain/history/?q=v0.0.5-npc) shipped at `0.0.18`. The old filenames and links still work. |
 | A branch, PR or commit | Search by branch name, `#1014` or a Git hash. Branches identify their tip at the time of the snapshot. |
-| A playable game | Use [Playable](https://0xaell.github.io/Tervain/history/?view=playable). Each of the six editions keeps its own number, launch address and save format. |
+| A playable game | Use [Playable](https://0xaell.github.io/Tervain/history/?view=playable). Each of the seven editions keeps its own number, launch address and save format. |
 
 ## How we number revisions
 

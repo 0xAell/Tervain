@@ -15,6 +15,7 @@ const EDITIONS = [
   { folder: 'v0.0.1189', expected: '0.0.1189' },
   { folder: 'v0.0.1190', expected: '0.0.1190' },
   { folder: 'v0.0.1191', expected: '0.0.1191' },
+  { folder: 'v0.0.1198', expected: '0.0.1198' },
 ] as const;
 
 describe('pre-0.1 0.0.x chronological prototype edition organization', () => {
@@ -42,6 +43,7 @@ describe('pre-0.1 0.0.x chronological prototype edition organization', () => {
       'v0.0.1189',
       'v0.0.1190',
       'v0.0.1191',
+      'v0.0.1198',
       'docs/production/editions.md',
       'docs/production/version-ledger.md',
       'docs/production/version-ledger.json',
@@ -79,6 +81,7 @@ describe('pre-0.1 0.0.x chronological prototype edition organization', () => {
     expect(read('v0.0.1190/index.html')).toContain('TERVAIN &nbsp; 0.0.1190');
     expect(read('v0.0.1190/solo.html')).toContain('Tervain · 0.0.1188');
     expect(read('v0.0.1189/src/ui.js')).toContain('TERVAIN &nbsp; 0.0.1189');
+    expect(read('v0.0.1198/index.html')).toContain('0.0.1198 &nbsp; · &nbsp; Pre-alpha');
     expect(read('v0.0.1191/index.html')).toContain('TERVAIN &nbsp; 0.0.1191');
   });
 
@@ -116,6 +119,8 @@ describe('pre-0.1 0.0.x chronological prototype edition organization', () => {
     expect(pagesWorkflow).toContain('dist/v0.0.1189/');
     expect(pagesWorkflow).toContain('dist/v0.0.1190/');
     expect(pagesWorkflow).toContain('dist/v0.0.1191/');
+    expect(pagesWorkflow).toContain('dist/v0.0.1198/');
+    expect(pagesWorkflow).toContain('node tools/stage-showcase.mjs dist');
   });
 
   it('links to each published edition from the title screen', () => {

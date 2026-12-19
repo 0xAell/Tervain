@@ -1,63 +1,89 @@
-**[Asset & Animation Studio](https://0xaell.github.io/Tervain/editor/)** · [https://0xaell.github.io/Tervain/editor/](https://0xaell.github.io/Tervain/editor/) — Test 3D assets, character rigs, 42-clip resident retargeting, hex footprints, lighting, and local `.glb` imports in the browser ([studio guide](docs/engineering/asset-animation-studio.md)).
+# Tervain
 
-[![Tervain · Six playable RPG prototypes. The sea and sky routes of the Sundered Accord.](docs/media/portfolio/hero-banner.svg)](https://0xaell.github.io/Tervain/v0.0.1191/)
+**[Play The Tidebound](https://0xaell.github.io/Tervain/v0.0.1198/)**　·　[Watch the trailer](https://0xaell.github.io/Tervain/showcase/#tidebound)　·　[Explore all seven editions](https://0xaell.github.io/Tervain/showcase/#editions)　·　[Asset & Animation Studio](https://0xaell.github.io/Tervain/editor/)
 
-**[Play The Sundered Accord](https://0xaell.github.io/Tervain/v0.0.1191/)** · **[Asset & Animation Studio](https://0xaell.github.io/Tervain/editor/)** · [Read the case study](docs/production/case-study.md) · [Trailer · MP4, 5 MB](https://raw.githubusercontent.com/0xAell/Tervain/main/docs/media/portfolio/tervain-showcase-trailer.mp4) · [Search the history](https://0xaell.github.io/Tervain/history/)
+[![The Tidebound. Wellcross Harbour and its tide clock at the opening of the sailing season.](docs/media/tidebound/hero.jpg)](https://0xaell.github.io/Tervain/v0.0.1198/)
 
-When the ferry to Moot Isle docks at Wellcross, you can walk right up to the gangway. The captain won’t take you until you present the six seals to Iselde Varr. Who gets to travel is a question of politics as much as geography.
+The packet ships are sailing for the first time in fifty years. You have one season to carry a charter between six shores. A miller wants the water back. A quarry needs it too. Both remember who turned the wheel.
 
-**Tervain** is a series of browser RPG experiments. Each asks a different question about a living world. Can a conversation open a sea route? Can a village economy pay for a caravan? What happens to a settlement when the player leaves?
+Tervain is an original, single-player fantasy RPG project. Each playable edition tests a different part of life in the same world. This repository keeps the games, the failed experiments and the evidence behind the design decisions.
 
-## Choose an edition
+## The Tidebound　·　0.0.1198
 
-Each title opens a browser game with its own save. The numbers mark [pre-alpha milestones](docs/production/versioning.md).
+[![A moving excerpt from The Tidebound. Follow the runner through the new edition.](docs/media/tidebound/tidebound.gif)](https://0xaell.github.io/Tervain/showcase/#tidebound)
 
-| Play | Try this first |
+**[50-second film with captions](https://0xaell.github.io/Tervain/showcase/#tidebound)**　·　[MP4](https://0xaell.github.io/Tervain/showcase/media/tidebound/tidebound.mp4)　·　[Offline edition](https://0xaell.github.io/Tervain/showcase/#offline)　·　[Player’s guide](v0.0.1198/README.md)　·　[Design study](docs/production/field-study.md)
+
+Start in Wellcross on a desktop browser with WebGL 2. Press **E** to talk to Teodor. Walk uphill through the gate to meet Iselde. **M** opens the chart, **J** tracks the Charter, and **R** shows the post road.
+
+| Carry something worth selling | Find a third answer |
 | --- | --- |
-| [The Sundered Accord](https://0xaell.github.io/Tervain/v0.0.1191/)<br>`0.0.1191` | Press **E** to ask Teodor Brine about sailings. Press **Esc**, then **M**. Select Wellcross to compare departures. |
-| [The Witness Roads](https://0xaell.github.io/Tervain/v0.0.1190/)<br>`0.0.1190` | Repair Rillford’s bridge. Earn rope by helping the carters or braid your own from rushes. |
-| [The Wandering Isle](https://0xaell.github.io/Tervain/v0.0.1189/)<br>`0.0.1189` | Steer a village on the back of a turtle. Ring the bell and watch the reefs emerge. |
-| [Rillbank Commons](https://0xaell.github.io/Tervain/v0.0.1190/solo.html)<br>`0.0.1188` | Find Elin and take a commission to start building a caravan. |
-| [The Grey Strand](https://0xaell.github.io/Tervain/v0.0.1150/)<br>`0.0.1150` | Leave the wreck with a blade and fight through to the grain road. |
-| [Bellwether Vale](https://0xaell.github.io/Tervain/)<br>`0.0.1146` | Explore the original isometric valley and follow the residents through a working day. |
+| [![The freight post in Wellcross](docs/media/tidebound/freight.jpg)](v0.0.1198/src/sim/posts.js) | [![The mill at Millrest](docs/media/tidebound/millrest.jpg)](v0.0.1198/src/data/houses.js) |
+| Mend Sella’s pennant, take Kit along and load sailcloth. The extra pack space lasts only while Kit travels with you. | Work for the keepers in Rillford and Millrest. Bring both signatures to the sluice and propose sharing the water by the clock. |
 
-<p align="center">
-  <a href="https://0xaell.github.io/Tervain/v0.0.1190/"><img src="docs/media/screenshots/westbank-golden-dusk.jpg" width="51.4%" alt="Play The Witness Roads. Westbank’s market at sunset."></a>
-  <a href="https://0xaell.github.io/Tervain/v0.0.1189/"><img src="v0.0.1189/wandering-isle.jpg" width="46.6%" alt="Play The Wandering Isle. A lighthouse and village ride on Mallow’s shell."></a>
-</p>
+The world retains the Accord’s **32 × 24 km** chart, including open sea. It covers 6 realms plus Moot Isle, 25 settlements, 9 routes and 12 factions. Of 47 authored NPCs, 13 are trainers. The Tidebound brings 334 named inhabitants into the streets on day and night rounds. It adds a household project at each post, six travelling companions and 224 roadside stops. The 18 lines of an old song open another ending at the Moot.
 
-## What the prototypes taught us
+[**Compare the two worlds**](https://0xaell.github.io/Tervain/showcase/#compare)　·　Drag the line over four matching views of Wellcross and Halcyra.
 
-**One clock can serve a whole voyage.** The Accord’s 32 × 24 km chart covers 6 realms plus Moot Isle. It contains 25 settlements, 9 routes and 12 factions. Of 47 authored NPCs, 13 are trainers. The [timetable](v0.0.1191/src/sim/routes.js) gives both the chart marker and the deck their positions. The [ferry test](v0.0.1191/tests/world.test.js) checks whether a player can actually board.
+## Six earlier experiments
 
-**The Vale has the clearest path to Unreal.** Bellwether Vale covers one small region, 580 m by 340 m.
+[![Six recorded journeys, from Bellwether Vale to The Sundered Accord.](docs/media/journeys/six-journeys.gif)](https://0xaell.github.io/Tervain/showcase/#six-journeys)
+
+[**Watch the retrospective · 28 seconds**](https://0xaell.github.io/Tervain/showcase/#six-journeys)　·　[MP4](https://0xaell.github.io/Tervain/showcase/media/journeys/six-journeys.mp4)　·　[Capture notes and captions](docs/media/journeys/SOURCES.md)　·　[Earlier showcase trailer](https://raw.githubusercontent.com/0xAell/Tervain/main/docs/media/portfolio/tervain-showcase-trailer.mp4)
+
+| 01　[Bellwether Vale](https://0xaell.github.io/Tervain/) · `0.0.1146` | 02　[The Grey Strand](https://0xaell.github.io/Tervain/v0.0.1150/) · `0.0.1150` |
+| --- | --- |
+| [![Crossing the wooden footbridge at Rillford](docs/media/journeys/bellwether-vale.jpg)](https://0xaell.github.io/Tervain/) | [![Three husks at the signpost above the wreck](docs/media/journeys/grey-strand.jpg)](https://0xaell.github.io/Tervain/v0.0.1150/) |
+| **Can a village keep its own hours?** Follow a resident from home to work, then move cargo across the ford. | **Can a familiar road feel dangerous?** Leave the wreck, read the enemy wind-up and use the grain road to manage distance. |
+| **03　[Rillbank Commons](https://0xaell.github.io/Tervain/v0.0.1190/solo.html) · `0.0.1188`** | **04　[The Wandering Isle](https://0xaell.github.io/Tervain/v0.0.1189/) · `0.0.1189`** |
+| [![Gathering timber by the common workbench](docs/media/journeys/rillbank-commons.jpg)](https://0xaell.github.io/Tervain/v0.0.1190/solo.html) | [![Mallow carries a village and lighthouse off Bellhaven](docs/media/journeys/wandering-isle.jpg)](https://0xaell.github.io/Tervain/v0.0.1189/) |
+| **What pays for a caravan?** Find Elin, fill a commission and turn the proceeds into transport. | **What if home could move?** Steer Mallow with the village on its shell. Sound the chimes and watch the reefs emerge. |
+| **05　[The Witness Roads](https://0xaell.github.io/Tervain/v0.0.1190/) · `0.0.1190`** | **06　[The Sundered Accord](https://0xaell.github.io/Tervain/v0.0.1191/) · `0.0.1191`** |
+| [![The broken bridge at Westbank](docs/media/journeys/witness-roads.jpg)](https://0xaell.github.io/Tervain/v0.0.1190/) | [![The Highwind barge climbs over Wellcross](docs/media/journeys/sundered-accord.jpg)](https://0xaell.github.io/Tervain/v0.0.1191/) |
+| **Who sees a repair?** Earn rope from the carters or braid it from rushes, then reopen the crossing. | **Can politics close a route?** Compare the timetable to the ships at the quay. The Concord needs Iselde’s permission to carry you. |
 
 <details>
-<summary>What is in the Vale?</summary>
+<summary>Why the first edition still matters for the desktop game</summary>
 
-- **People** · Twelve named residents follow daily schedules.
-- **Wildlife** · Nineteen animals of eight kinds. Thirteen can be hunted. The cats, the dogs and the saddled deer are left alone.
-- **Combat** · The player has a ten-slot hotbar and fights against four kinds of hostile.
+Bellwether Vale covers one small region, 580 m by 340 m. Its [TypeScript core](src/core/README.md) supplies the [data tables](data/README.md) for the [Unreal project](unreal/README.md). The other six games are independent experiments.
+
+- Twelve named residents keep daily schedules. Follow one across the ford to work.
+- Nineteen animals of eight kinds. Thirteen can be hunted. The cats, the dogs and the saddled deer are left alone.
+- Use a ten-slot hotbar to switch tactics against four kinds of hostile creature.
 
 </details>
 
-Only the Vale’s [TypeScript core](src/core/README.md) feeds the [exported tables](data/README.md) and [C++ seed](unreal/README.md). The shipping lanes, hex settlements and turtle voyage live in their own implementations. No unified importer or playable Unreal build exists here.
+## Before the playable editions
 
-**The next decision is smaller than the map.** [The Dry Bell](docs/production/vertical-slice.md) asks who gets water when the fields, quarry and spring all need it. Version `0.1.0` is reserved for a single tested desktop slice in which the player can see the consequences after saving and returning.
+| [The first jetty · 0.0.12](docs/production/releases/0.0.4.md) | [Rillford in 3D · 0.0.1033](docs/production/releases/0.0.48.md) | [Guard at the ford · 0.0.1144](docs/production/releases/0.1.25.md) |
+| --- | --- | --- |
+| [![A wooden jetty among breaking waves](docs/media/releases/12.jpg)](https://0xaell.github.io/Tervain/showcase/#release-12) | [![The village notice board in the first 3D world](docs/media/releases/1033.jpg)](https://0xaell.github.io/Tervain/showcase/#release-1033) | [![A Toll-jumper attacks at the river in the isometric game](docs/media/releases/1144.jpg)](https://0xaell.github.io/Tervain/showcase/#release-1144) |
 
-[Follow the ferry from dialogue to collision](docs/production/case-study.md#the-moot-ferry) · [Inspect the measurements](docs/production/case-study.md#what-broke) · [Audit the Git and CI record](docs/production/case-study.md#the-evidence)
+[**Step through the illustrated archive**](https://0xaell.github.io/Tervain/showcase/#gallery)　·　[Read it on GitHub](docs/production/release-gallery.md)　·　[Match old tags to builds](docs/production/release-map.md)
 
-## Run it locally
+## Study the project
 
-With Node.js 24, run these commands from the repository root for The Sundered Accord.
+| Start here | What you can inspect |
+| --- | --- |
+| [Design history](docs/production/field-study.md) · [Ferry case study](docs/production/case-study.md) | How early terrain, settlements, combat and trade experiments shaped the playable world. |
+| [Search the revision history](https://0xaell.github.io/Tervain/history/) · [Version ledger](docs/production/version-ledger.md) | Mainline builds and side experiments with links to their Git records. |
+| [Studio](https://0xaell.github.io/Tervain/editor/) · [Studio guide](docs/engineering/asset-animation-studio.md) | Preview rigs, lighting, hex footprints, resident animation and local GLB imports. |
+| [Engineering guides](docs/README.md) · [Decision log](docs/decisions.md) | Source ownership, tests, data exports and where the [Unreal seed](unreal/README.md) stops. |
+| [Review archive](docs/production/review-2026-12.md) · [The Dry Bell](docs/production/vertical-slice.md) | What shipped, which performance targets remain unproven and what the first desktop slice needs. |
+
+## Run locally
+
+Use Node.js 24. From the repository root, run
 
 ```sh
-npm --prefix v0.0.1191 ci
-npm --prefix v0.0.1191 test
-npm --prefix v0.0.1191 run dev
+npm --prefix v0.0.1198 ci
+npm --prefix v0.0.1198 test
+npm --prefix v0.0.1198 run dev
 ```
 
-For Bellwether Vale, run `npm ci` and `npm run dev` at the root. Run `npm run dev:editor` to open the [Asset & Animation Studio](docs/engineering/asset-animation-studio.md) locally. [All edition commands](docs/production/editions.md) include the shared package for The Witness Roads and Rillbank Commons. See the [technical guide](docs/README.md), [decisions](docs/decisions.md) and [contribution guide](CONTRIBUTING.md) for tests and review.
+For Bellwether Vale, run `npm ci` and `npm run dev` at the root. Use `npm run dev:editor` for the Studio. The [edition guide](docs/production/editions.md) lists every package, including the two games built from the same directory. See [Contributing](CONTRIBUTING.md) for review and testing.
+
+The editions are pre-alpha milestones with separate browser saves. [Version 0.1.0](docs/production/versioning.md) is reserved for a playtested desktop slice.
 
 ## Rights and credits
 

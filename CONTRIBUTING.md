@@ -2,10 +2,12 @@
 
 Tervain is a playable browser prototype and the seed of an Unreal Engine port ([README](README.md)). Contributions should make the next production decision or playable milestone more concrete.
 
+For the latest game, see [The Tidebound](v0.0.1198/README.md) and the [design study](docs/production/field-study.md).
+
 ## Read before working
 
 1. [Vision](docs/vision.md) for the intended experience.
-2. [Pre-Alpha `0.0.x` Prototype Catalog](docs/production/editions.md), [Complete `0.0.x` Version Ledger](docs/production/version-ledger.md), and [version policy](docs/production/versioning.md) for which folder owns each `0.0.x` prototype (`/` `0.0.1146`, `v0.0.1150/`, `v0.0.1189/`, `v0.0.1190/`, `v0.0.1191/`).
+2. [Pre-Alpha `0.0.x` Prototype Catalog](docs/production/editions.md), [Complete `0.0.x` Version Ledger](docs/production/version-ledger.md), and [version policy](docs/production/versioning.md) for which folder owns each `0.0.x` prototype (`/` `0.0.1146`, `v0.0.1150/`, `v0.0.1189/`, `v0.0.1190/`, `v0.0.1191/`, `v0.0.1198/`).
 3. [Decision register](docs/decisions.md) for the distinction between accepted direction and working proposals.
 4. [Vertical slice](docs/production/vertical-slice.md) for the first bounded delivery required before moving to `0.1.0`.
 5. The relevant design document and its linked dependencies.

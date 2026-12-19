@@ -1,4 +1,6 @@
 /** Tervain version index. No network, timestamps from the clock, or local-only branches. */
+import { laterEditions } from './edition-index.mjs';
+import { getFrames } from './release-gallery.mjs';
 import { findInText } from './commit-hygiene.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
@@ -329,7 +331,7 @@ function markdown(ledger) {
   const out = [
     '# Tervain revision history',
     '',
-    '[Search all revisions](https://0xaell.github.io/Tervain/history/) · [Play the six editions](editions.md) · [Release map](release-map.md) · [Numbering rules](versioning.md)',
+    '[Search all revisions](https://0xaell.github.io/Tervain/history/) · [Play all editions](editions.md) · [Release map](release-map.md) · [Numbering rules](versioning.md)',
     '',
     'Snapshot through [' +
       ledger.baselineHeadCommit +
@@ -488,13 +490,34 @@ function stage(ledger, experiments, dest, head) {
         .sort((a, b) => a.date.localeCompare(b.date) || a.sha.localeCompare(b.sha));
     }
   }
+  // The two canonical ledgers are a frozen graph. Only attach a later
+  // edition when staging its real first-parent build and checkout.
+  const editions = [...ledger.activeEditions];
+  if (head) {
+    for (const { version, name, folder, route } of laterEditions) {
+      if (editions.some((e) => e.version === version)) continue;
+      const build = main.find((r) => r.version === version);
+      if (!build || !git(['ls-tree', '--name-only', build.sha, '--', folder + '/index.html'])) continue;
+      editions.push({
+        version,
+        name,
+        folder,
+        route,
+        culminatingCommit: build.sha.slice(0, 8),
+        culminatingPr: build.pr,
+        formerLabels: [],
+      });
+    }
+  }
+  const pictures = new Map(getFrames().map(f=>[f.sha, f.build]));
+  for(const row of main) if (pictures.has(row.sha)) row.picture=pictures.get(row.sha);
   const dir = join(dest, 'history');
   mkdirSync(dir, { recursive: true });
   for (const name of ['index.html', 'history.js', 'history.css'])
     copyFileSync(join(root, 'tools/history', name), join(dir, name));
   writeFileSync(
     join(dir, 'history.json'),
-    JSON.stringify({ main, experiments, editions: ledger.activeEditions }),
+    JSON.stringify({ main, experiments, editions }),
   );
 }
 

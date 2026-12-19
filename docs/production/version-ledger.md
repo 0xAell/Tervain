@@ -1,6 +1,6 @@
 # Tervain revision history
 
-[Search all revisions](https://0xaell.github.io/Tervain/history/) · [Play the six editions](editions.md) · [Release map](release-map.md) · [Numbering rules](versioning.md)
+[Search all revisions](https://0xaell.github.io/Tervain/history/) · [Play all editions](editions.md) · [Release map](release-map.md) · [Numbering rules](versioning.md)
 
 Snapshot through [e7f132b6](https://github.com/0xAell/Tervain/commit/e7f132b6062eb6b22d84aa0021a1c21ad58d94bc). 1193 mainline revisions and 3195 parallel revisions cover 939 branch heads. The combined history has 3764 distinct Git trees. The live index includes later mainline changes.
 

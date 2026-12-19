@@ -1,0 +1,118 @@
+# Tervain · The Tidebound
+
+**[Play in your browser](https://0xaell.github.io/Tervain/v0.0.1198/)**　·　[Watch the film](https://0xaell.github.io/Tervain/showcase/#tidebound)　·　[Compare editions](../docs/production/editions.md)　·　[Read the design study](../docs/production/field-study.md)
+
+[![The tide clock and the packet ships outside Wellcross](../docs/media/tidebound/hero.jpg)](https://0xaell.github.io/Tervain/v0.0.1198/)
+
+You carry a charter that six courts must seal before a ship can take you to Moot Isle. In the first valley, two towns claim the same water. Up the road a millwright is waiting for three pieces of iron. Where you go first matters.
+
+This is the seventh playable Tervain study, an original single-player, third-person RPG for a desktop browser with WebGL 2. There are eight chapters including the prologue and finale, fourteen optional tasks and three endings. You can keep travelling after the reading of the Charter. A season is the setting. There is no real-time deadline.
+
+**[Download the offline edition](https://0xaell.github.io/Tervain/showcase/#offline)** and open the saved HTML file in a WebGL 2 desktop browser. The game, score, fonts and credits travel together. Keep the same browser profile and file location for saves. A local file and the website do not share a save.
+
+## First morning in Wellcross
+
+1. **On the quay** press **E** beside Teodor. Ask about the packet and watch its time change. Follow the gold diamond uphill to Iselde Varr at the keep. If two people share a prompt, **Tab** cycles between them.
+2. **At the keep** take the Charter. Meet Teodor and Corvin for Iselde, then report back to open the six chapters. Pick one in **J**. The chart in **M** shows the towns and scheduled routes.
+3. **At the striped counter** speak to Sella Marr. Spend 90 game minutes on the pennant or bring rush cord. A repaired post gives you a place to work, read and sleep. Ask Kit Marr to join you.
+4. **In the sail loft** walk up to the scales or click their label. Select brass weights until the total matches the sealed parcel. Press **E** to stamp it. Keep one cargo space free. Read the ledger for a buyer and mark the post on your compass.
+5. **At Millrest** ask Willa about Kit’s visit. For a quick trip, open **R** in Wellcross and choose the neighbouring post cart. For the long way, follow the road and stop at the singing stones.
+
+| The keeper’s counter | Inside the sail loft |
+| --- | --- |
+| [![The runner at Sella’s freight counter](../docs/media/tidebound/freight.jpg)](../docs/media/tidebound/freight.jpg) | [![The workroom, with a guest bed, ledger and scales](../docs/media/tidebound/workroom.jpg)](../docs/media/tidebound/workroom.jpg) |
+| **A household has one repair.** Its stock replenishes each day. | **Each scale has one solution.** The marked weights stay on the pans. |
+
+## Controls
+
+| Action | Keys |
+| --- | --- |
+| Move, sprint, walk slowly, jump | **W A S D** · **Shift** · **Control** · **Space** |
+| Look and zoom | Click the view to capture the mouse, then move and scroll. Arrow keys also turn and tilt the camera. |
+| Use, change target, choose, advance text | **E** · **Tab** · number keys or click · **Space** |
+| Strike, guard, drink a draught | **F** · **V** · **Q** |
+| Chart, journal, post road | **M** · **J** · **R** |
+| Character, pack, rest | **C** · **I** · **T** |
+| Board or leave at the gangway, change deck view | **E** · **B** |
+| Choose weights in the workroom | **1–5** toggle brass pieces. **E** stamps a balanced measure. |
+| Hide the display, save, leave a conversation or open the menu | **H** · **F5** · **Escape** |
+
+### Finding your way
+
+A turquoise mark is your personal destination. A gold diamond follows the selected chapter. A trip across water can start with an overland journey to a different port. Check the next leg, then the board beside the gangway. Press **E** there to wait or board. At sea, **T** lets you rest through the passage. Check the destination before stepping off. Carts run only between linked settlements. A pair of repaired posts waives the fare.
+
+### Ask someone on the street
+
+The 334 people who work the streets have names and rounds. Ask who keeps the local post, ask what the town needs or have someone point you to the counter. Come back at night and the watch carries the news. In Millrest and Rillford, the answer changes with the vote and the hour.
+
+| [![A runner quotes the day’s prices](../docs/media/tidebound/day-reply.jpg)](../docs/media/tidebound/day-reply.jpg) | [![The night watch shares local prices with a traveller](../docs/media/tidebound/night-reply.jpg)](../docs/media/tidebound/night-reply.jpg) |
+| --- | --- |
+| Tova Orrel · Runner | Tallis Anders · Night watch |
+
+### Living off the road
+
+Bring a bundle from a scale you have signed to a post that wants it. Sell it there or put it into the repair to earn the trade’s first receipt. The six trades are sailcloth, lamp oil, bar iron, windglass, salt and rush cord. A full set changes the closing account. The price, stock, cost of each bundle and recorded sales are in **R**.
+
+You can take one companion at a time. Ask the keeper at the destination about the visit. The bonus applies while you travel together.
+
+| Traveller | Meet in | Visit | Benefit |
+| --- | --- | --- | --- |
+| Kit Marr | Wellcross | Millrest | Two more bundles |
+| Vera Senn | Hoarhaven | Greyhowe | Free post carts |
+| Rusk Coil | Cinderholt | Ashquay | Three more blade damage |
+| Nel Kite | Aerie | Windhallow | A second glass shard at each singing stone |
+| Lale Tam | Halcyra | Mirage Wells | Fifteen more health per draught |
+| Sen Lark | Stiltwater | Reedholm | Twice the supplies at fishing camps |
+
+### A first fight
+
+Equip a better blade from **I** when you find one. Face the animal. A raised guard softens a hit while you have stamina. Start the guard just before impact to open a counterattack, or sidestep once the animal commits. To train with Corvin, buy strength first and then take a blade lesson. Learning costs points and coin.
+
+<details>
+<summary><strong>Optional routes and ending conditions</strong> · spoilers</summary>
+
+- Help both Tabin Rue at Rillford and Willa at Millrest **before** deciding what to do at the sluice. Their signatures allow a rotating water schedule. The choice sets the hours of the wheel. A repaired axle lets you grind once per day. Finish Arno’s iron task to double the pay.
+- For the Lanterns, learn alchemy or pay the herbalist for the remedy. Keep enough coin if you choose the latter.
+- The 45 singing stones hold 18 distinct verses. Choose low, middle or high in the order shown. You can replay the phrase and retry without losing a verse. The songs page in **R** marks missing lines. Each shore needs three.
+- Return to Iselde with the six seals to release the Concord. There are two readings available to every runner. With all six songs, you can offer the post keepers a seventh chair. Make a bookmark **before** laying the Charter on the stone if you want to try another reading.
+
+</details>
+
+## Saves and settings
+
+**Escape** opens picture and audio settings, the rolling save and three bookmarks. The current journey saves on travel, at regular intervals and after key decisions. A previous valid entry provides a fallback if the rolling entry is damaged. A bookmark is a separate manual snapshot. Loading one replaces the rolling save.
+
+Saves belong to this browser and origin under `tervain.tidebound.*`. A private tab or cleared site data can lose them. No account or server holds a copy. Other Tervain editions have their own save formats. If the game reports that browser storage is unavailable, resolve it before relying on a bookmark.
+
+## Build and verify
+
+From this directory with Node.js 24 and npm installed, run
+
+```sh
+npm ci
+npm test
+npm run build
+npm run preview -- --port 4173 --strictPort
+```
+
+The build includes `dist/Tervain-The-Tidebound.html` for offline play. For the hosted version, open the loopback URL Vite prints. To run the browser checks, keep the preview running and use another terminal in this directory.
+
+```sh
+npx playwright install chromium
+npm run test:offline
+npm run play -- http://127.0.0.1:4173/
+npm run streets -- http://127.0.0.1:4173/
+npm run campaign -- http://127.0.0.1:4173/
+```
+
+The [offline check](tests/offline.mjs) disables the network, starts a journey from the file and reloads a save. The [crossings check](tests/play.mjs) uses the production interface for the quay, freight, a workroom, a companion, a cart, sea and air travel, saving and recovery. The [street check](tests/streets.mjs) walks from Teodor to Iselde by keyboard, then samples a day worker and a night watch on their [rounds](src/sim/neighbours.js). The [campaign check](tests/campaign.mjs) plays the conversations, fights, errands, songs and three readings. It uses `?review=1` to place the runner near encounters, points the camera during fights and reuses the same pre-decision save. Those shortcuts leave long-distance navigation and difficulty for human playtests. Normal play exposes no review object.
+
+| Build on this | Start here |
+| --- | --- |
+| Chart and sailing | [Settlement layouts](src/sim/settlements.js) · [routes](src/sim/routes.js) · [directions](src/sim/itinerary.js) · [deck movement](src/sim/player.js) |
+| Writing | [Charter](src/data/chronicle.json) · [keepers and verses](src/data/houses.js) · [letters and measures](src/data/measures.js) |
+| Consequences | [Game state](src/sim/game.js) · [post road](src/sim/posts.js) · [Moot Isle](src/sim/moot.js) |
+| Visuals | [Figures](src/view/figures.js) · [harbours](src/view/harbours.js) · [workrooms](src/view/wayhouse.js) · [Concord Bell](src/view/moot.js) |
+| Music and credits | [Web Audio score](src/audio.js) · [third-party notices](public/credits.txt) |
+
+This pre-alpha uses original, code-built placeholder figures, props, terrain and instruments. The workrooms share a floor plan. The game does not simulate every building interior or a full economic supply chain. Each town’s counter, prices, commissions and schedule are the playable parts of that experiment.
