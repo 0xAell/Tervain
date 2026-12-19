@@ -53,7 +53,6 @@ The links in the first column open the relevant editions. The last column is a d
 
 **Make the longer path worth taking.** A cart can get you to a town quickly. On foot you can rest at a fire or learn a phrase at a stone. Forty-five stones teach 18 distinct phrases, three per shore. The same four notes appear as lights and sounds. A mistaken note lets you start again. Collect the verses and listen for another voice at the Moot.
 
-
 | Learning a phrase | Bringing it to the Moot |
 | --- | --- |
 | [![Light rising from a stone among the fens](../media/tidebound/stones.jpg)](../media/tidebound/stones.jpg) | [![The broken bell and the six coloured seals on Moot Isle](../media/tidebound/moot.jpg)](../media/tidebound/moot.jpg) |
@@ -103,9 +102,9 @@ The [figures](../../v0.0.1198/src/view/figures.js), [rigging](../../v0.0.1198/sr
 
 ## A route through the source history
 
-On 19 December the [starting revision](https://github.com/0xAell/Tervain/commit/418a97e34536d27bcf95ccc70d814f16d25ac638) was mainline build 1197. Across the fetched branches we counted 4,403 distinct commits. We grouped them by ancestry, subject and changed paths, then examined the source and ran representative builds. A commit can be a merge, a test or a change to the separate study. The [illustrated gallery](release-gallery.md) follows builds with release records. The [revision archive](https://0xaell.github.io/Tervain/history/?view=all) also indexes the work between them.
+We followed the graph from [the foundation](https://github.com/0xAell/Tervain/commit/8a1726b5) to [the Studio integration](https://github.com/0xAell/Tervain/commit/418a97e34536d27bcf95ccc70d814f16d25ac638), the last build before this edition. On 19 December that checkout contained 4,403 distinct commits. We indexed their parents, subjects and changed paths. There were 1,197 mainline revisions, 1,068 other ancestors of main and 2,138 revisions on side branches.
 
-The review starts with [the foundation](https://github.com/0xAell/Tervain/commit/8a1726b5) and ends at [the editor integration](https://github.com/0xAell/Tervain/commit/418a97e3), immediately before this edition. We indexed the parents, subjects and changed paths of all 4,403 reachable commits in that checkout. They split into 1,197 mainline revisions, 1,068 further ancestors of main and 2,138 side revisions. We read source and decisions at the changes below, replayed the playable editions and examined the release frames. The counts describe the graph, including merges, experiments and tooling. They do not imply a line-by-line audit or an individual playthrough of every commit.
+The [revision archive](https://0xaell.github.io/Tervain/history/?view=all) lets you look up individual changes. For the study we read the source and decisions at the turning points below, replayed the seven playable editions and checked historical frames against their [release records](release-gallery.md). The counts include merges, tools and the separate research project. Only selected revisions were played.
 
 | Mainline builds | What changed | Where to look |
 | --- | --- | --- |

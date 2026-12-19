@@ -8,7 +8,7 @@ You carry a charter that six courts must seal before a ship can take you to Moot
 
 This is the seventh playable Tervain study, an original single-player, third-person RPG for a desktop browser with WebGL 2. There are eight chapters including the prologue and finale, fourteen optional tasks and three endings. You can keep travelling after the reading of the Charter. A season is the setting. There is no real-time deadline.
 
-**[Download the offline edition](https://0xaell.github.io/Tervain/showcase/#offline)** and open the saved HTML file in a WebGL 2 desktop browser. The game, score, fonts and credits travel together. Keep the same browser profile and file location for saves. A local file and the website do not share a save.
+**[Download the offline edition](https://0xaell.github.io/Tervain/showcase/#offline)** and open the saved HTML file in a WebGL 2 desktop browser. The game, score, fonts and credits travel together. The website and the downloaded file keep separate saves. Use **Download save** and **Open save** to move your journey between them.
 
 ## First morning in Wellcross
 
@@ -82,6 +82,8 @@ Equip a better blade from **I** when you find one. Face the animal. A raised gua
 
 **Escape** opens picture and audio settings, the rolling save and three bookmarks. The current journey saves on travel, at regular intervals and after key decisions. A previous valid entry provides a fallback if the rolling entry is damaged. A bookmark is a separate manual snapshot. Loading one replaces the rolling save.
 
+**Taking a journey with you.** In the menu, choose **Download save**. On the other device or in the offline game, choose **Open save** at the foot of the title screen and select the JSON file. Check the day, location and level. **Open journey** replaces the rolling save. Cancel to keep the current one. The file carries your character, decisions, cargo, songs and position. Preferences and bookmarks stay on the original device.
+
 Saves belong to this browser and origin under `tervain.tidebound.*`. A private tab or cleared site data can lose them. No account or server holds a copy. Other Tervain editions have their own save formats. If the game reports that browser storage is unavailable, resolve it before relying on a bookmark.
 
 ## Build and verify
@@ -105,7 +107,7 @@ npm run streets -- http://127.0.0.1:4173/
 npm run campaign -- http://127.0.0.1:4173/
 ```
 
-The [offline check](tests/offline.mjs) disables the network, starts a journey from the file and reloads a save. The [crossings check](tests/play.mjs) uses the production interface for the quay, freight, a workroom, a companion, a cart, sea and air travel, saving and recovery. The [street check](tests/streets.mjs) walks from Teodor to Iselde by keyboard, then samples a day worker and a night watch on their [rounds](src/sim/neighbours.js). The [campaign check](tests/campaign.mjs) plays the conversations, fights, errands, songs and three readings. It uses `?review=1` to place the runner near encounters, points the camera during fights and reuses the same pre-decision save. Those shortcuts leave long-distance navigation and difficulty for human playtests. Normal play exposes no review object.
+The [offline check](tests/offline.mjs) disables the network, opens the file, reloads a save and brings a downloaded journey into a clean browser profile. The [crossings check](tests/play.mjs) uses the production interface for the quay, freight, a workroom, a companion, a cart, sea and air travel, saving and recovery. The [street check](tests/streets.mjs) walks from Teodor to Iselde by keyboard, then samples a day worker and a night watch on their [rounds](src/sim/neighbours.js). The [campaign check](tests/campaign.mjs) plays the conversations, fights, errands, songs and three readings. It uses `?review=1` to place the runner near encounters, points the camera during fights and reuses the same pre-decision save. Those shortcuts leave long-distance navigation and difficulty for human playtests. Normal play exposes no review object.
 
 | Build on this | Start here |
 | --- | --- |

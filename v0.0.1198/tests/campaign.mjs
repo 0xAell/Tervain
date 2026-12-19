@@ -1,6 +1,10 @@
 // Production UI playthrough. Review mode shortens travel between encounters.
 // No grants, hand-set quest flags, mocked kills, or calls to quest logic to advance.
 import assert from 'node:assert/strict'
+import { World } from '../src/sim/world.js'
+import { readJourney } from '../src/sim/folio.js'
+import data from '../src/data/world.json' with { type: 'json' }
+import story from '../src/data/chronicle.json' with { type: 'json' }
 import { setup } from './browser.mjs'
 
 const { browser, page, errors, shot, until, review } = await setup()
@@ -300,6 +304,7 @@ try {
   await press('F5')
   const snapshot = await page.evaluate(() => localStorage.getItem('tervain.tidebound.save'))
   assert.equal(JSON.parse(snapshot).quests.main_moot.step, 2)
+  const world = new World(data, story)
   for (const [index, flag] of ['written', 'amended', 'common'].entries()) {
     if (index) {
       await page.evaluate((s) => localStorage.setItem('tervain.tidebound.save', s), snapshot)
@@ -309,6 +314,10 @@ try {
     await until(() => window.__accord.state().cine)
     const outcome = await page.evaluate(() => window.__accord.game.s)
     assert.ok(outcome.flags[flag])
+    assert.deepEqual(
+      readJourney(JSON.stringify({ edition: 'tervain.tidebound', journey: outcome }), world),
+      JSON.parse(JSON.stringify(outcome)),
+    )
     assert.equal(Object.values(outcome.quests).filter((q) => q.state === 'done').length, 22)
     await page.waitForTimeout(1100)
     await shot(flag + '-epilogue')

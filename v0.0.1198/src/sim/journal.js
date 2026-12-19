@@ -71,10 +71,15 @@ export class Journal {
   }
   restore(n, world) {
     const saved = this.folio(n, world)
+    return this.replace(saved, world)
+  }
+  replace(saved, world) {
     if (!saved) return false
+    const text = JSON.stringify(saved)
+    if (!readSave(text, world)) return false
     const previous = this.read(SAVE_KEY)
-    if (readSave(previous, world)) this.write(SAVE_KEY + '.previous', previous)
-    return this.write(SAVE_KEY, JSON.stringify(saved))
+    if (readSave(previous, world) && !this.write(SAVE_KEY + '.previous', previous)) return false
+    return this.write(SAVE_KEY, text)
   }
 }
 

@@ -89,11 +89,25 @@
         <p class="saveinfo" hidden></p>
       </main>
       <footer>
+        <button type="button" id="open-journey" hidden>Open save</button>
+        <input type="file" id="journey-file" accept=".json,application/json" hidden aria-label="Choose a Tidebound journey" />
         <a class="edition-link" href="../showcase/">All editions</a>
         <a href="credits.txt" target="_blank" rel="noopener">Credits ↗</a>
         <span>Wellcross &nbsp; / &nbsp; Rillmarch</span>
       </footer>
     </div>
+    <dialog id="journey" aria-labelledby="journey-heading">
+      <form method="dialog">
+        <small>The Tidebound</small>
+        <h2 id="journey-heading">Open this journey?</h2>
+        <p class="entry"></p>
+        <p class="previous"></p>
+        <div class="actions">
+          <button class="cancel" autofocus>Cancel</button>
+          <button type="button" class="accept">Open journey</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="instructions" aria-labelledby="keys-heading">
       <form method="dialog">
         <button class="close" aria-label="Close controls">×</button>

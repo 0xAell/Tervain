@@ -35,6 +35,7 @@ import { shared } from './view/materials.js'
 import { Chart } from './ui/chart.js'
 import { openSite, pin, metres, distance } from './ui/postbook.js'
 import { UI } from './ui/ui.js'
+import { offerJourney } from './ui/portable.js'
 import { Sound } from './audio.js'
 
 const $ = (s) => document.querySelector(s)
@@ -123,6 +124,7 @@ async function boot() {
     info.textContent = (recovered ? 'Recovered · ' : 'Saved · ') + byline(save, world)
   } else if (journal.unavailable) status('Storage unavailable. You can play, but progress will not be saved.')
   $('#title [data-act=continue]').onclick = () => start(save)
+  offerJourney(world, journal, status, start, () => running)
   titleLoop()
   if (review) window.__accord.ready = true
 }

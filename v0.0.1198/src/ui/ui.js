@@ -1,4 +1,5 @@
 // HUD, conversation, journal, character sheet, pack, trainers and traders.
+import { downloadJourney } from './portable.js'
 import { slots, byline } from '../sim/journal.js'
 import { residentTopics } from '../sim/neighbours.js'
 import { postBook, distance, metres, pin } from './postbook.js'
@@ -547,6 +548,14 @@ export class UI {
       this.game.use(el.dataset.k)
       this.renderPack()
     }
+    if (act === 'export') {
+      this.renderMenu(
+        downloadJourney(this.game)
+          ? 'Open the downloaded file from the title screen on another browser or device.'
+          : 'Could not export this journey. Your saved games are unchanged.',
+      )
+      return
+    }
     if (act === 'save')
       this.renderMenu(
         this.hooks.save() ? 'Saved in this browser.' : 'Could not save. Check your browser storage.',
@@ -673,8 +682,9 @@ export class UI {
       <p class="notice" role="status">${esc(message)}</p>
       <div class="saveactions">
       <button data-act="save">Save now</button>
+      <button data-act="export">Download save</button>
       <button data-act="load">Return to title</button></div>
-      <p>Travel and a two-minute timer update your rolling save. Return to the title to continue it.</p>
+      <p>Travel and a two-minute timer update your rolling save. Download a copy to travel between the web and offline editions.</p>
       <h3>Bookmarks</h3>${bookmarks}<p>Write before a choice. Your bookmarks stay in this browser, even when you start over.</p>
       </div><div class="options"><h2>Settings</h2>
       <label>Picture quality <select data-set="quality">${['low', 'medium', 'high'].map((k) => `<option ${q === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>

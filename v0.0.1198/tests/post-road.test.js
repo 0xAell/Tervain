@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { World } from '../src/sim/world.js'
 import { Game, SAVE_KEY, readSave } from '../src/sim/game.js'
+import { readJourney, writeJourney, JOURNEY_LIMIT } from '../src/sim/folio.js'
 import { Journal } from '../src/sim/journal.js'
 import { pin } from '../src/ui/postbook.js'
 import { CREW, GOODS, HOUSES, VERSES } from '../src/data/houses.js'
@@ -47,6 +48,7 @@ test('25 working posts and 224 roadside stops have a walkable approach and stabl
   assert.equal(g.post.capacity, 6)
   for (const realm in VERSES) assert.ok(g.post.hasSong(realm))
   assert.deepEqual(new Game(W, readSave(g.serialize(), W)).post.s, g.post.s)
+  assert.deepEqual(readJourney(writeJourney(g), W), g.s)
 })
 
 test('a shift spends 90 minutes, improves terms and increases remaining daily supply once', () => {
@@ -350,4 +352,69 @@ test('workroom rests skip only the promised hours and preserve the outdoor locat
   assert.equal(g.hour(), 7)
   assert.equal(g.p.x, x)
   assert.equal(g.p.z, z)
+})
+
+test('portable journeys carry cargo, ship position and a chart pin between browser profiles', () => {
+  const g = newGame()
+  visit(g, 'wellcross')
+  assert.ok(g.post.work('wellcross', 'time').ok)
+  assert.ok(g.post.buy('wellcross').ok)
+  pin(g, W.posts.millrest.id)
+  g.s.onboard = { route: W.routes[0].id, ship: 0, lx: -1, ly: 0, lz: 2, yaw: 0 }
+  const before = g.serialize()
+  const body = writeJourney(g)
+  assert.deepEqual(new Game(W, readJourney(body, W)).s, g.s)
+  assert.equal(before, g.serialize())
+  assert.equal(readJourney(before, W), null, 'plain save data lacks edition identification')
+  assert.equal(readJourney('unfinished', W), null)
+  assert.equal(readJourney(body.padEnd(JOURNEY_LIMIT + 1), W), null)
+  assert.equal(readJourney(body.replace('tervain.tidebound', 'tervain.accord'), W), null)
+  for (const edit of [
+    (s) => (s.onboard.ship = 999),
+    (s) => (s.player.x = 1000000),
+    (s) => (s.player.hp = 0),
+    (s) => (s.player.inv.missing = 5),
+    (s) => (s.player.skills.blade = 999),
+    (s) => (s.post.lines['rillmarch:1'] = 'unrecorded verse'),
+    (s) => (s.post.sales = 'one'),
+    (s) => (s.post.stock.wellcross.left = -1),
+    (s) => (s.quests.main_prologue.count = 'two'),
+    (s) => (s.waypoint.name = null),
+    (s) => (s.flags = []),
+  ]) {
+    const file = JSON.parse(body)
+    edit(file.journey)
+    assert.equal(readJourney(JSON.stringify(file), W), null, String(edit))
+  }
+  g.p.hp = 0
+  assert.equal(writeJourney(g), null)
+})
+
+test('replacing a journey keeps local bookmarks and requires space for recovery', () => {
+  const data = new Map()
+  const j = new Journal(() => ({
+    getItem: (k) => data.get(k),
+    setItem: (k, v) => data.set(k, v),
+  }))
+  const previous = newGame()
+  previous.tick(12)
+  j.store(previous)
+  j.bookmark(1, previous)
+  const incoming = newGame()
+  incoming.tick(73)
+  assert.equal(j.replace(null, W), false)
+  const full = new Journal(() => ({
+    getItem: (k) => data.get(k),
+    setItem: (k, v) => {
+      if (k === SAVE_KEY + '.previous') throw Error('No space for backup')
+      data.set(k, v)
+    },
+  }))
+  assert.equal(full.replace(incoming.s, W), false)
+  assert.equal(j.current(W).save.t, 12)
+  assert.ok(j.replace(readJourney(writeJourney(incoming), W), W))
+  assert.equal(j.current(W).save.t, 73)
+  assert.equal(j.folio(1, W).t, 12)
+  data.set(SAVE_KEY, 'corrupted')
+  assert.equal(j.current(W).save.t, 12)
 })

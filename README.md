@@ -14,7 +14,7 @@ Tervain is an original, single-player fantasy RPG project. Each playable edition
 
 **[50-second film with captions](https://0xaell.github.io/Tervain/showcase/#tidebound)**　·　[MP4](https://0xaell.github.io/Tervain/showcase/media/tidebound/tidebound.mp4)　·　[Offline edition](https://0xaell.github.io/Tervain/showcase/#offline)　·　[Player’s guide](v0.0.1198/README.md)　·　[Design study](docs/production/field-study.md)
 
-Start in Wellcross on a desktop browser with WebGL 2. Press **E** to talk to Teodor. Walk uphill through the gate to meet Iselde. **M** opens the chart, **J** tracks the Charter, and **R** shows the post road.
+Start in Wellcross on a desktop browser with WebGL 2. Press **E** to talk to Teodor. Walk uphill through the gate to meet Iselde. **M** opens the chart, **J** tracks the Charter, and **R** shows the post road. To take the game offline, use **Esc → Download save**, then **Open save** on the downloaded game’s title screen.
 
 | Carry something worth selling | Find a third answer |
 | --- | --- |

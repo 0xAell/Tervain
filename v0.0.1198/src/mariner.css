@@ -111,7 +111,7 @@ a {
   flex-wrap: wrap;
 }
 #title .buttons button,
-#instructions button.accept {
+:is(#instructions, #journey) button.accept {
   display: flex;
   align-items: center;
   gap: 1.5em;
@@ -134,14 +134,14 @@ a {
 }
 #title .buttons [data-act='continue'],
 #title .buttons [hidden] + button,
-#instructions button.accept {
+:is(#instructions, #journey) button.accept {
   background: #f4c57b;
   border-color: #fcdba5;
   color: #102733;
   box-shadow: 0 9px 23px #00151f4d;
 }
 #title .buttons button:hover,
-#instructions button.accept:hover {
+:is(#instructions, #journey) button.accept:hover {
   color: #102733;
   background: #ffe6b0;
   transform: translateY(-2px);
@@ -160,17 +160,24 @@ a {
 #title footer {
   gap: 26px;
 }
-#title footer a {
+#open-journey {
+  background: transparent;
+  padding: 0;
+  border: none;
+}
+#title footer a,
+#open-journey {
   font-size: 13px;
   font-weight: 680;
   color: #ede5ce;
   text-decoration: none;
   border-bottom: 1px solid #fff4d547;
 }
-#title footer a:hover {
+#title footer a:hover,
+#open-journey:hover {
   border-color: var(--brass);
 }
-#instructions {
+:is(#instructions, #journey) {
   position: fixed;
   color: #f8edd5;
   background: #0c252e;
@@ -179,7 +186,7 @@ a {
   width: min(530px, 92vw);
   padding: 28px 34px;
 }
-#instructions::backdrop {
+:is(#instructions, #journey)::backdrop {
   background: #091b25b7;
   backdrop-filter: blur(5px);
 }
@@ -192,13 +199,34 @@ a {
   border: none;
   font-size: 28px;
 }
-#instructions h2 {
+:is(#instructions, #journey) h2 {
   font: 480 32px var(--serif);
   margin: 12px 0;
 }
-#instructions p {
+:is(#instructions, #journey) p {
   font-size: 15px;
   line-height: 1.45;
+}
+#journey .entry {
+  border-block: 1px solid var(--thread);
+  color: var(--brass);
+  font-weight: 720;
+  padding: 16px 0;
+}
+#journey .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+#journey .cancel {
+  padding-inline: 1em;
+  color: var(--paper);
+  background: none;
+  border: 0;
+}
+#journey .cancel:hover {
+  color: var(--brass);
 }
 #instructions dl {
   display: grid;
@@ -792,6 +820,9 @@ body:has(#dialogue:not([hidden]), #shop:not([hidden]), #panel:not([hidden]), #le
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+.menu .saveactions {
+  flex-wrap: wrap;
 }
 .menu .saveactions,
 .menu .bookmark {

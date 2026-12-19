@@ -31,6 +31,12 @@ try {
   await page.keyboard.press('Escape')
   await page.keyboard.press('F5')
   await page.waitForFunction(() => localStorage.getItem('tervain.tidebound.save'))
+  await page.keyboard.press('Escape')
+  await page.locator('[data-act="export"]').waitFor()
+  await shot('offline-export')
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-act="export"]')])
+  const path = await download.path()
+  assert.match(download.suggestedFilename(), /Tervain-The-Tidebound-Day-1\.json/)
   await page.close()
   const reopened = await context.newPage()
   reopened.on('pageerror', (e) => errors.push(e.message))
@@ -38,6 +44,38 @@ try {
   await reopened.goto(url.href)
   await reopened.click('#title [data-act=continue]')
   await reopened.locator('#hud .prompt', { hasText: 'Teodor' }).waitFor()
+  const other = await browser.newContext({ offline: true, viewport: { width: 1024, height: 690 } })
+  other.on('request', (req) => {
+    if (/^https?:/.test(req.url())) requests.push(req.url())
+  })
+  const reader = await other.newPage()
+  reader.on('pageerror', (e) => errors.push(e.message))
+  reader.setDefaultTimeout(120000)
+  await reader.goto(url.href)
+  await reader.locator('#open-journey').waitFor()
+  const saved = () => reader.evaluate(() => localStorage.getItem('tervain.tidebound.save'))
+  assert.equal(await saved(), null)
+  await reader.setInputFiles('#journey-file', {
+    name: 'incomplete.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{}'),
+  })
+  await reader.locator('#title .status', { hasText: 'Nothing has changed' }).waitFor()
+  assert.equal(await saved(), null)
+  const choose = async () => {
+    const [chooser] = await Promise.all([reader.waitForEvent('filechooser'), reader.click('#open-journey')])
+    await chooser.setFiles(path)
+    await reader.locator('#journey .entry', { hasText: 'Wellcross' }).waitFor()
+  }
+  await choose()
+  await reader.click('#journey .cancel')
+  assert.equal(await saved(), null)
+  await choose()
+  await reader.click('#journey .accept')
+  await reader.locator('#hud .prompt', { hasText: 'Teodor' }).waitFor()
+  assert.ok(JSON.parse(await saved()).seen.intro)
+  await other.close()
+  console.log('PASS portable journey across browser profiles, incomplete file, cancel and confirm')
   assert.deepEqual(requests, [])
   assert.deepEqual(errors, [])
   console.log(
