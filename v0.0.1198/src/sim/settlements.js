@@ -579,7 +579,8 @@ export function pushOut(colliders, x, z, radius, out) {
       const dz = out.z - c.z
       const d = Math.hypot(dx, dz)
       const m = c.r + radius
-      if (d < m && d > 1e-6) {
+      if (d < 1e-6) out.x = c.x + m
+      else if (d < m) {
         out.x = c.x + (dx / d) * m
         out.z = c.z + (dz / d) * m
       }

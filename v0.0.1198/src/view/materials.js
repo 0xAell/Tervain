@@ -30,16 +30,16 @@ export function terrainMaterial() {
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float aGlow; attribute float aRoad; varying float vRoad;\nvarying float vGlow;\nvarying vec3 vWPos; varying float vCliff;',
+        '#include <common>\nattribute float aCrop; attribute float aGlow; attribute float aRoad; varying float vRoad; varying float vCrop;\nvarying float vGlow;\nvarying vec3 vWPos; varying float vCliff;',
       )
       .replace(
         '#include <worldpos_vertex>',
-        '#include <worldpos_vertex>\nvGlow = aGlow; vRoad = aRoad; vCliff = 1.0 - smoothstep(.39,.82,abs(normal.y));\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+        '#include <worldpos_vertex>\nvGlow = aGlow; vRoad = aRoad; vCrop=aCrop; vCliff = 1.0 - smoothstep(.39,.82,abs(normal.y));\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
       )
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform float uTime;\nuniform float uNight; uniform sampler2D uPaint; varying float vRoad;\nvarying float vGlow;\nvarying vec3 vWPos; varying float vCliff;\n' +
+        '#include <common>\nuniform float uTime;\nuniform float uNight; uniform sampler2D uPaint; varying float vRoad; varying float vCrop;\nvarying float vGlow;\nvarying vec3 vWPos; varying float vCliff;\n' +
           NOISE_GLSL,
       )
       .replace(
@@ -58,6 +58,17 @@ export function terrainMaterial() {
         diffuseColor.rgb*=mix(.84,1.18,ridges.a);
         diffuseColor.rgb *= 0.9 + 0.2 * mix(0.5, n2, mid);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.06, 1.02, 0.9), (n3 - 0.5) * 0.8);
+        // Bands of wind travel across ploughed fields. The furrows lose
+        // contrast before they become narrower than a screen pixel.
+        vec2 field=vec2(dot(vWPos.xz,vec2(.932327,-.361615)),dot(vWPos.xz,vec2(.361615,.932327)));
+        float cropRow=field.x+sin(.044*field.y)*1.8+.016*field.y;
+        float rows=.5+.5*cos(cropRow*7.9);
+        float gust=.5+.5*sin(.56*field.y+field.x*.16-uTime*1.7+n2*3.5);
+        float furrow=mix(1.,.69+.44*rows,1.-smoothstep(.14,.62,fwidth(cropRow)));
+        diffuseColor.rgb*=mix(1.,furrow*(.97+.22*gust),vCrop*mid);
+        // Slow travelling cloud shade helps distant ridges stay distinct.
+        float cloud=smoothstep(.22,.79,vnoise(vWPos.xz*.0037+vec2(uTime*.011,0.)));
+        diffuseColor.rgb*=mix(.77,1.08,cloud);
         // Project the rock strata vertically where ground UVs stretch
         // into stripes. The rift pattern stays continuous around a spur.
         float rockMask=vCliff*(1.-smoothstep(.15,.9,vRoad));
@@ -242,19 +253,15 @@ export function waterMaterial(heightTex, bounds, river = false) {
   return m
 }
 
-// Wind sway for trees and grass. Height above the model's base sets how far a vertex moves.
-export function swaying(material, amount = 1, grass = false, canopy = false) {
-  material.customProgramCacheKey = () => 'tide-wind-' + amount + '-' + grass + '-' + canopy
+// Wind sway for trees and cloth. Height above the model's base sets how far a vertex moves.
+export function swaying(material, amount = 1, canopy = false) {
+  material.customProgramCacheKey = () => 'tide-wind-' + amount + '-' + canopy
   material.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = shared.time
     sh.uniforms.uWind = shared.wind
-    sh.uniforms.uPlayer = shared.player
     if (canopy) sh.vertexShader = 'attribute float localHeight;\n' + sh.vertexShader
     sh.vertexShader = sh.vertexShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nuniform float uTime;\nuniform vec2 uWind;\nuniform vec3 uPlayer;',
-      )
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform vec2 uWind;')
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -271,7 +278,7 @@ export function swaying(material, amount = 1, grass = false, canopy = false) {
           #endif
           float phase = wb.x * 0.21 + wb.z * 0.17;
           float sway = sin(uTime * 1.6 + phase) * 0.6 + sin(uTime * 2.9 + phase * 1.7) * 0.25;
-          float k = ${grass ? 'hgt * 0.32' : 'hgt * hgt * 0.0026'} * ${amount.toFixed(3)};
+          float k = hgt * hgt * 0.0026 * ${amount.toFixed(3)};
           vec2 bend = uWind * sway * k;
           #ifdef USE_INSTANCING
             // Transform the wind back into each rotated trunk's local frame.
@@ -280,13 +287,6 @@ export function swaying(material, amount = 1, grass = false, canopy = false) {
             bend=vec2(dot(bend,right),dot(bend,front));
           #endif
           transformed.xz += bend;
-          ${
-            grass
-              ? `float pd = distance(wb.xz, uPlayer.xz);
-          transformed.xz += normalize(wb.xz - uPlayer.xz + 0.001) * (1.0 - smoothstep(0.2, 1.4, pd)) * hgt * 0.7;
-          transformed *= 1.0 - smoothstep(25.0, 39.5, distance(wb.xz, uPlayer.xz));`
-              : ''
-          }
         }`,
       )
   }

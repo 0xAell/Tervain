@@ -1,5 +1,6 @@
 // The ground: a quadtree of tiles, finest near the camera, coloured from the same samples the simulation uses.
 import * as THREE from 'three'
+import { crops, planting } from '../sim/holdings.js'
 import { terrainMaterial } from './materials.js'
 import { smoothstep, clamp, fbm } from '../sim/noise.js'
 
@@ -97,10 +98,19 @@ const DUNE = col(0xe4c890)
 const SALT = col(0xeee8da)
 const ASH = col(0x2a2624)
 const tmp = new THREE.Color()
+const soil = crops.map((c) => c && col(c.soil))
+const bankGreen = col(0x3a7349)
+const grassShadow = col(0x385b35)
+const heath = col(0x945a68)
+const samphire = col(0x647f71)
+const rust = col(0x823f27)
+const mica = col(0xbe8857)
+const tarn = col(0x2a5c51)
 
-export function groundColour(t, s, x, z, slope, out) {
+export function groundColour(t, s, x, z, slope, out, plot = {}) {
   const P = PAL[s.biome] || PAL[6]
   const h = s.h
+  plot.cover = 0
   if (h < s.water - 0.2 || (h < 0.4 && s.water <= 0)) {
     out.copy(SEABED).lerp(DEEP, smoothstep(-1, -26, h - s.water))
     if (s.river || s.water > 0) out.lerp(P.floor, 0.35)
@@ -110,9 +120,22 @@ export function groundColour(t, s, x, z, slope, out) {
   // Beaches and banks.
   const shore = smoothstep(2.4, 0.6, h - Math.max(s.water, 0))
   out.copy(P.grass).lerp(P.lush, clamp(0.5 + n * 1.6, 0, 1))
+  if (!s.town && s.realm) {
+    const wash = fbm(x / 166, z / 166, 2, 147)
+    const bloom = smoothstep(0.01, 0.46, wash + n * 0.38)
+    if (s.biome === 0) {
+      out.lerp(wash < -0.09 ? bankGreen : grassShadow, clamp(0.27 - wash, 0, 0.62))
+      const crop = planting(s, x, z, slope, plot)
+      if (crop) out.lerp(soil[crop], plot.cover * (0.84 + n * 0.24))
+    } else if (s.biome === 1) out.lerp(samphire, bloom * 0.87)
+    else if (s.biome === 2) out.lerp(rust, bloom * 0.72)
+    else if (s.biome === 3) out.lerp(heath, bloom * 0.68)
+    else if (s.biome === 5) out.lerp(tarn, bloom * 0.85)
+  }
   if (s.biome === 4) {
     // Sunmere: sand everywhere but the oases and riverbanks.
     out.copy(P.sand).lerp(DUNE, clamp(0.5 + n * 2, 0, 1))
+    out.lerp(mica, smoothstep(0.02, 0.55, fbm(x / 135, z / 135, 2, 43)) * 0.67)
     const R = s.realm
     if (R?.saltflat) {
       const d = Math.hypot(x - R.saltflat.x, z - R.saltflat.z)
@@ -204,6 +227,7 @@ export class Land {
     const pos = new Float32Array(nv * 3)
     const colr = new Float32Array(nv * 3)
     const flags = new Float32Array(nv)
+    const crop = new Float32Array(nv)
     const glow = new Float32Array(nv)
     const hs = this.heights
     const T = this.terrain
@@ -214,7 +238,8 @@ export class Land {
         hs[(j + 1) * (V + 2) + (i + 1)] = T.sample(ox + i * step, oz + j * step, dest).h
       }
     const H = (i, j) => hs[(j + 1) * (V + 2) + (i + 1)]
-    const c = new THREE.Color()
+    const c = new THREE.Color(),
+      plot = {}
     const nor = new Float32Array(nv * 3)
     let minY = Infinity
     let maxY = -Infinity
@@ -227,7 +252,7 @@ export class Land {
         const dx = (H(i + 1, j) - H(i - 1, j)) / (2 * step)
         const dz = (H(i, j + 1) - H(i, j - 1)) / (2 * step)
         const slope = Math.hypot(dx, dz)
-        groundColour(tile, s, x, z, slope, c)
+        groundColour(tile, s, x, z, slope, c, plot)
         pos[k * 3] = x - cx
         pos[k * 3 + 1] = s.h
         pos[k * 3 + 2] = z - cz
@@ -239,6 +264,7 @@ export class Land {
         colr[k * 3 + 1] = c.g
         colr[k * 3 + 2] = c.b
         flags[k] = Math.max(s.yard * 0.58, s.road * 0.92, s.pave || 0)
+        crop[k] = plot.cover
         glow[k] = s.glow
         minY = Math.min(minY, s.h)
         maxY = Math.max(maxY, s.h)
@@ -255,6 +281,7 @@ export class Land {
         nor[d * 3 + q] = nor[a * 3 + q]
       }
       flags[d] = flags[a]
+      crop[d] = crop[a]
       glow[d] = glow[a]
     }
     const g = new THREE.BufferGeometry()
@@ -262,6 +289,7 @@ export class Land {
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 3))
     g.setAttribute('color', new THREE.BufferAttribute(colr, 3))
     g.setAttribute('aRoad', new THREE.BufferAttribute(flags, 1))
+    g.setAttribute('aCrop', new THREE.BufferAttribute(crop, 1))
     g.setAttribute('aGlow', new THREE.BufferAttribute(glow, 1))
     g.setIndex(new THREE.BufferAttribute(this.index, 1))
     g.boundingBox = new THREE.Box3(

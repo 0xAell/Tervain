@@ -158,7 +158,10 @@ export class Terrain {
         if (best < VALLEY) {
           const level = lerp(rv.level[bi], rv.level[bi + 1], bt)
           const q = best / VALLEY
-          h = Math.min(h, level + 1.1 + q * q * 46 + q * 6 * (1 + noise(x / 140, z / 140, R.seed + 9)))
+          // Return gently to the ridge. A hard cut at the survey radius
+          // left a circular cliff up to 97 m tall above the Upper Rill.
+          const floor = level + 1.1 + q * q * 46 + q * 6 * (1 + noise(x / 140, z / 140, R.seed + 9))
+          h = lerp(h, Math.min(h, floor), smoothstep(VALLEY, VALLEY * 0.54, best))
         }
       }
     }
@@ -297,6 +300,7 @@ export class Terrain {
     s.realm = R
     s.edge = this._edgeBest
     s.road = 0
+    s.roadDistance = Infinity
     s.pave = 0
     s.glow = 0
     s.water = 0
@@ -319,6 +323,7 @@ export class Terrain {
           const b = it.road.pts[it.i + 1]
           const d = segDistance(a[0], a[1], b[0], b[1], x, z, this._seg)
           if (d > ROAD_HALF * 3) continue
+          s.roadDistance = Math.min(s.roadDistance, d)
           const hr = lerp(it.road.hs[it.i], it.road.hs[it.i + 1], this._seg.t)
           s.road = Math.max(s.road, smoothstep(ROAD_HALF * 1.15, ROAD_HALF * 0.55, d))
           if (it.road.bridge[it.i] && it.road.bridge[it.i + 1]) continue

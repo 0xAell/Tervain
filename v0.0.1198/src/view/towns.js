@@ -92,7 +92,6 @@ export class Towns {
       canopy: swaying(
         new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.91 }),
         0.62,
-        false,
         true,
       ),
       glass: glassMaterial(),

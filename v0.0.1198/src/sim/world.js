@@ -1,4 +1,5 @@
 // The assembled world: land, settlements, people, routes, gatherables and the collision they share.
+import { Landscape } from './landscape.js'
 import { surveySluice } from './sluice.js'
 import { reserveMoot } from './moot.js'
 import { connect } from './itinerary.js'
@@ -91,6 +92,7 @@ export class World {
     placePosts(this)
     commons(this)
     this.network = connect(this)
+    this.landscape = new Landscape(this)
   }
 
   addToGrid(grid, x, z, r, item) {
@@ -132,7 +134,9 @@ export class World {
   }
 
   resolve(x, z, radius, out = {}) {
-    return pushOut(this.collidersNear(x, z), x, z, radius, out)
+    pushOut(this.collidersNear(x, z), x, z, radius, out)
+    if (this.landscape) this.landscape.resolve(out.x,out.z,radius,out)
+    return out
   }
 
   placeNpcs() {
@@ -261,7 +265,17 @@ export class World {
         }
       }
       place(herbs, 'herb', R.herb, (x, z) => T.slope(x, z) < 0.45)
-      if (R.ore === 'obsidian') {
+      if (R.veins) {
+        // The first Rillmarch survey is part of the save contract. A
+        // smoother valley should change the height of a seam, never its
+        // number, location or which deposits a returning player can mine.
+        for (const [index, [x, z]] of R.veins.entries()) {
+          this.nodes.push({
+            id: `ore:${R.id}:${index}`,
+            kind: 'ore', item: R.ore, realm: R.id, x, z, y: T.height(x, z),
+          })
+        }
+      } else if (R.ore === 'obsidian') {
         const V = R.volcano
         // The caldera rim carries most of the obsidian.
         let made = 0
