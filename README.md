@@ -73,6 +73,8 @@ Bellwether Vale covers one small region, 580 m by 340 m. Its [TypeScript core](s
 
 ## Study the project
 
+**[Illustrated case study · PDF](https://github.com/0xAell/Tervain/releases/download/v0.0.1199/Tervain-Field-Study.pdf)**　·　Seven editions, a comparison of the two coasts and a visual index of 50 builds.
+
 | Start here | What you can inspect |
 | --- | --- |
 | [Design history](docs/production/field-study.md) · [Ferry case study](docs/production/case-study.md) | How early terrain, settlements, combat and trade experiments shaped the playable world. |

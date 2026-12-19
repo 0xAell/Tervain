@@ -72,7 +72,9 @@ const addData = (rel, mime) =>
 const inert = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
 if (existsSync(destination)) throw new Error('Choose a fresh output directory');
 copy('dist/' + v + '/' + game, game);
-copy('dist/' + v + '/tide.svg', 'Tervain.svg');
+// Rapid page changes can cancel Chromium’s late file: favicon request.
+// Carry the 512-byte mark with each page, as the game itself does.
+const mark = 'data:image/svg+xml;base64,' + readFileSync(join(build, v, 'tide.svg')).toString('base64');
 for (const [from, to] of asset) copy(from, to);
 for (const dir of ['journeys', 'tidebound', 'mill', 'releases']) {
   for (const file of readdirSync(join(build, 'showcase/media', dir))) {
@@ -166,7 +168,7 @@ let start = read(resolve(build, 'showcase/index.html'))
       style +
       '\n.game[href^="https:"] .index::after {content:"　·　ONLINE";font-size:.86em}\n</style>'
   )
-  .replaceAll('../' + v + '/tide.svg', 'Tervain.svg')
+  .replaceAll('../' + v + '/tide.svg', mark)
   .replaceAll('../' + v + '/credits.txt', 'book/Credits.txt')
   .replace(
     'id="offline" download href="../' + v + '/' + game + '">Game only · HTML ↓',
@@ -293,7 +295,11 @@ for (const [file, label] of sections) {
   bytes(
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
       esc(heading) +
-      ' · Field edition</title><link rel="icon" href="../Tervain.svg"><link rel="stylesheet" href="reading.css"></head><body><header id="top"><nav><a href="../Start.html" class="brand"><img src="../Tervain.svg" alt="" width="34" height="34">Tervain</a><a href="../' +
+      ' · Field edition</title><link rel="icon" href="' +
+      mark +
+      '"><link rel="stylesheet" href="reading.css"></head><body><header id="top"><nav><a href="../Start.html" class="brand"><img src="' +
+      mark +
+      '" alt="" width="34" height="34">Tervain</a><a href="../' +
       game +
       '">Play</a><a href="Contents.html">Contents</a><a href="Guide.html">Guide</a><a href="Field-study.html">Study</a><a href="../Start.html#gallery">Gallery</a><a href="../History.html">History</a></nav></header><main><div class="label">' +
       cat +
