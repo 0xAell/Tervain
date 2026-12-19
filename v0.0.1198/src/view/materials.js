@@ -102,6 +102,7 @@ export function waterMaterial(heightTex, bounds, river = false) {
       uHeight: { value: heightTex },
       uLight: { value: new THREE.Vector2() },
       uShip: { value: new THREE.Vector4() },
+      uGate: { value: new THREE.Vector4() },
       uBounds: { value: new THREE.Vector4(...bounds) },
       uRiver: { value: river ? 1 : 0 },
       uFogColor: { value: new THREE.Color() },
@@ -121,7 +122,7 @@ export function waterMaterial(heightTex, bounds, river = false) {
       #include <common>
       #include <logdepthbuf_pars_fragment>
       uniform float uTime; uniform vec3 uSun; uniform vec3 uSunColor; uniform vec3 uHorizon; uniform vec3 uZenith;
-      uniform float uNight; uniform sampler2D uHeight; uniform vec4 uBounds; uniform float uRiver; uniform vec2 uLight; uniform vec4 uShip;
+      uniform float uNight; uniform sampler2D uHeight; uniform vec4 uBounds; uniform float uRiver; uniform vec2 uLight; uniform vec4 uShip; uniform vec4 uGate;
       uniform vec3 uFogColor; uniform float uFogDensity;
       varying vec3 vW;
       ${NOISE_GLSL}
@@ -207,6 +208,26 @@ export function waterMaterial(heightTex, bounds, river = false) {
           }
           float f = vnoise(p * 0.6 + uTime * 0.3) * 0.5 + vnoise(p * 1.7 - uTime * 0.2) * 0.5;
           foam += (1.0 - smoothstep(0.15, 2.9, depth)) * smoothstep(0.35, 0.75, f + 0.25 * sin(uTime * 1.3 - depth * 3.0));
+        } else {
+          // Broken current below the moving shutter. The millrace only
+          // foams while the opening clears the surface of the river.
+          vec2 bank=p-uGate.xy;
+          if (dot(bank,bank)<145.*145.) {
+            vec2 axis=vec2(sin(uGate.z),cos(uGate.z));
+            float run=dot(bank,axis);
+            float x=dot(bank,vec2(axis.y,-axis.x));
+            vec2 drift=vec2(x+.44*sin(run*.25+uTime),run-3.7*uTime);
+            float fleck=fbm3(drift*vec2(1.,.35));
+            float stream=fbm3(drift*vec2(.5,.083));
+            float over=smoothstep(.4,1.,uGate.w)*smoothstep(.01,1.,run);
+            float wake=over*(1.-smoothstep(7.,44.,run));
+            float race=1.-smoothstep(2.,4.1+.23*max(0.,run),abs(x+stream-.5));
+            float boil=(.32+.68*race)*smoothstep(.42,.75,fleck)*smoothstep(.3,.74,stream);
+            float wall=(1.-smoothstep(.52,2.2,abs(run+.1)))*smoothstep(.22,.69,fleck);
+            float wash=(1.-smoothstep(28.,51.,abs(x)))*(1.-smoothstep(50.,131.,abs(run)));
+            foam=wash*(.38*wall+boil*(.43+1.6*wake)+.57*race*wake*smoothstep(.47,.72,fleck));
+            col+=light*wash*(vec3(.002,.055,.07)*stream+vec3(.024,.16,.17)*race*wake);
+          }
         }
         col = mix(col, vec3(0.92) * light + 0.05, min(foam,1.) * 0.8);
         float alpha = mix(smoothstep(-0.1, 1.6, depth), 0.92, uRiver);

@@ -60,6 +60,7 @@ export class Game {
     this.events = []
     this.downTime = 0
     this.s = save ? migrate(save) : this.fresh()
+    if (save && !this.s.onboard) world.sluice.restore(this.s.player)
     this.post = new PostRoad(this)
     if (!save) this.autoStart()
   }

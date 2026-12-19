@@ -360,6 +360,15 @@ export class Terrain {
         if (best < W * 4) {
           const level = lerp(R.river.level[bi], R.river.level[bi + 1], bt)
           h = Math.min(h, lerp(h, level - 2.6, smoothstep(W * 2.2, W * 0.6, best)))
+          // Where the valley falls away below the channel, roll up a
+          // bank before the water mesh ends. Keep the channel bed, blend
+          // into the existing hills and let the final reach join the sea.
+          if (best > W * 0.8 && level > 0) {
+            const shoulder = Math.max(0, W * 1.67 - best) * 0.31 + Math.max(0, best - W * 1.82) * 0.37
+            const bank = level + 1.8 - shoulder
+            const blend = smoothstep(0, 2.4, level) * smoothstep(W * 3.85, W * 2.4, best)
+            if (h < bank) h = lerp(h, bank, blend * smoothstep(W * 0.8, W * 1.2, best))
+          }
           if (best < W * 1.9) {
             s.water = Math.max(s.water, level)
             s.river = smoothstep(W * 1.9, W * 0.8, best)

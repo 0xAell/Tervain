@@ -281,7 +281,8 @@ export class PostRoad {
       close = 12
       rule = 'Warden ledger. The mill draws water daily, 06–12.'
     }
-    const running = sound && flows && h >= open && h < close
+    const hasWater = flows && h >= open && h < close
+    const running = sound && hasWater
     const available = running && h + 0.5 <= close && this.s.millDay !== day
     const pay = forged ? 8 : 4
     const report = !sound
@@ -295,7 +296,7 @@ export class PostRoad {
             : forged
               ? 'The new iron hub carries a full load.'
               : 'Willa’s brace takes half a load. Arno can forge a stronger hub.'
-    return { running, available, forged, pay, report, rule }
+    return { hasWater, running, available, forged, pay, report, rule }
   }
   grind() {
     if (!this.canUse('millrest')) return { ok: false, why: 'Ask Willa at the Millrest post.' }

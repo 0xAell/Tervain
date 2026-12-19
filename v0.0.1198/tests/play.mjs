@@ -148,9 +148,11 @@ try {
   await road('[data-road=page][data-id=route]')
   await shot('post-road')
   await road('[data-road=cart][data-id=millrest]')
+  // Wait through the 3.2 s arrival. A late Escape after the camera has
+  // already handed control back would open the pause menu over Willa.
   await until(() => window.__accord.state().town === 'millrest')
-  await press('Escape')
   await until(() => !window.__accord.state().cine)
+  assert.ok(await page.locator('#panel').isHidden(), 'the post cart hands control back to the walker')
   const cargo = await page.evaluate(() => window.__accord.game.post.s)
   assert.equal(cargo.partner, 'wellcross')
   assert.equal(cargo.holds[0].good, 'linen')

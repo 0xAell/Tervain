@@ -690,7 +690,19 @@ function interact() {
         ui.objectScene(o, { lines: r.step.lines }, null)
       } else if (r.partial) ui.feed(`${o.name} lit.`, 'gold')
     } else if (r.why) ui.feed(r.why, 'bad')
-    else ui.feed(o.kind === 'lantern' ? 'The lantern is cold and dry.' : 'Nothing to be done here yet.')
+    else if (o.kind === 'sluice') {
+      document.exitPointerLock?.()
+      const m = game.post.mill()
+      const lines = [
+        ['narrator', m.rule],
+        ['narrator', m.hasWater ? 'Water runs to Millrest. ' + m.report : 'The millrace is closed.'],
+      ]
+      const f = game.s.flags
+      if (!(f.wells_turn || f.wells_free || f.wells_kept)) {
+        lines.push(['narrator', 'For a change of hours, speak with Odo Fenn in Rillford and Hanne Lusk at Millrest.'])
+      }
+      ui.objectScene({ name: 'Upper Rill · Water ledger' }, { lines }, null)
+    } else ui.feed(o.kind === 'lantern' ? 'The lantern is cold and dry.' : 'Nothing to be done here yet.')
   } else if (it.kind === 'station') {
     document.exitPointerLock?.()
     ui.openCraft(it.o)
@@ -964,6 +976,7 @@ function frame(dt) {
   shared.player.value.set(p.x, p.y, p.z)
   const night = shared.night.value
   towns.update(cam, night, game)
+  waters.fresh.uniforms.uGate.value.w = towns.sluiceFlow ?? 0
   towns.updateNodes(p, game)
   vessels.update(dt, poses, cam)
   player.root.visible = !rig.dialogue?.stone || !obscuresFace(p.x, p.y, p.z)

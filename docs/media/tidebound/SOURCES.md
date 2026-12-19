@@ -35,3 +35,11 @@ Both columns use high settings, the same world position, camera yaw, pitch, requ
 | Halcyra market | [1191](1191-arch.jpg) | [1198](1198-arch.jpg) | 17:51 | 1.200, 0.300 | 6.0 m |
 
 The quay stands at x = −5833.168 m, z = 785.455 m in the east/south chart. The other two positions are the towns’ plaza and market anchors. [See them side by side](https://0xaell.github.io/Tervain/showcase/#compare).
+
+## The Upper Rill
+
+[![Two views of the same reach of river, with the bare bed at left and a raised sluice at right](rill.gif)](rill.gif)
+
+These paired captures use the same camera path, clock and starting coordinates. On the [first build](https://github.com/0xAell/Tervain/tree/01d284d01ac7535b58e3e31b92d7d6a609f3b0a4/v0.0.1198), the simulation detected water but the river triangles faced the bed. The figure swam in apparently dry ground. The [repaired river](../../../v0.0.1198/src/view/water.js) is visible from above. The new [gatehouse](../../../v0.0.1198/src/view/sluice.js) and walkable deck share a [survey](../../../v0.0.1198/src/sim/sluice.js).
+
+The camera moves for four seconds around one in the afternoon. The review tool switches from shared water to an open gate during the shot to show the mechanism. In normal play, each save records one ruling. Test the [river, banks, crossing and schedule](../../../v0.0.1198/tests/rill.test.js) with `node --test tests/rill.test.js` from the edition directory.

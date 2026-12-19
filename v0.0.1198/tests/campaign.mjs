@@ -253,6 +253,13 @@ async function turn(id, index = 0) {
     await press(String(index + 1))
     await lines()
     assert.ok(await page.evaluate((flag) => window.__accord.game.s.flags[flag], choices[index]))
+    if (choices[index] === 'wells_turn') {
+      await close()
+      await interact(target, target.verb, 3)
+      await talk.getByText(/Shared water/).waitFor()
+      await shot('rill-ledger')
+      await lines()
+    }
   }
   await close()
 }

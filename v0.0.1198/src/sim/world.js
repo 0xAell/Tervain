@@ -1,4 +1,5 @@
 // The assembled world: land, settlements, people, routes, gatherables and the collision they share.
+import { surveySluice } from './sluice.js'
 import { reserveMoot } from './moot.js'
 import { connect } from './itinerary.js'
 import { commons } from './commons.js'
@@ -61,6 +62,13 @@ export class World {
         y: b.deck,
         bridge: b,
       })
+    }
+    this.sluice = surveySluice(this)
+    this.surfaces.push(this.sluice.path)
+    // The race has a solid masonry wall. The downstream parapet stops
+    // short of either bank, leaving a route out of the water.
+    for (const [v, hw, hd] of [[0, 41, 1.03], [4.89, 36, 0.08]]) {
+      this.addCollider({ ...this.sluice.point(0, v), yaw: this.sluice.yaw, type: 'box', hw, hd })
     }
     this.surfGrid = new Map()
     for (const s of this.surfaces) {
@@ -212,6 +220,12 @@ export class World {
         z = p[1] - ((q[0] - p[0]) / len) * 3.6
       }
       const obj = { ...o, x, z, y: this.groundAt(x, z) }
+      if (o.id === 'rill_sluice') {
+        // Keep the map pin on the old channel. Reach the mechanism
+        // from the adjacent deck instead of diving to the riverbed.
+        obj.y = this.sluice.deck
+        obj.yaw = this.sluice.yaw
+      }
       this.objects.push(obj)
       this.objectById[o.id] = obj
     }
@@ -236,9 +250,13 @@ export class World {
         for (let tries = 0; tries < count * 60 && made < count; tries++) {
           const [x, z] = T.toWorld(R, (r() * 2 - 1) * 0.95, (r() * 2 - 1) * 0.95)
           const s = T.sample(x, z)
-          if (s.realm !== R || s.h < s.water + 1.2 || s.town || s.road > 0.05) continue
+          // The raised banks are new. Keep the floodplain out of the
+          // seed sequence so existing saves still identify the same ore.
+          if (s.realm !== R || s.h < s.water + 1.2 || s.town || s.road > 0.05 || s.river > 0) continue
+          // A slope check samples four neighbours into the same scratch record.
+          const y = s.h
           if (!test(x, z, s)) continue
-          this.nodes.push({ id: `${kind}:${R.id}:${made}`, kind, item, realm: R.id, x, z, y: s.h })
+          this.nodes.push({ id: `${kind}:${R.id}:${made}`, kind, item, realm: R.id, x, z, y })
           made++
         }
       }
