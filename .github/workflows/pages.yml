@@ -375,7 +375,7 @@ jobs:
           path: dist/editor/
       - name: Stage canonical 0.0.x alias and legacy path redirects
         run: node tools/stage-edition-redirects.mjs dist
-      - name: Stage the seven games and both captioned films in the showcase
+      - name: Stage the seven games and three captioned films in the showcase
         run: |
           node tools/release-gallery.mjs --check
           node tools/stage-showcase.mjs dist
@@ -575,7 +575,11 @@ jobs:
           curl -fsSL https://0xaell.github.io/Tervain/editor/version.json | grep -F "\"revision\":\"${GITHUB_SHA:0:7}\""
           curl -fsSL https://0xaell.github.io/Tervain/v0.0.1198/ | grep -F 'The Tidebound'
           curl -fsSL https://0xaell.github.io/Tervain/v0.0.1198/version.json | grep -F "\"revision\":\"${GITHUB_SHA:0:7}\""
-          curl -fsSL https://0xaell.github.io/Tervain/showcase/ | grep -F 'six-journeys.mp4'
+          curl -fsSL https://0xaell.github.io/Tervain/showcase/ -o "$RUNNER_TEMP/tervain-showcase.html"
+          for film in tidebound six-journeys mill; do
+            grep -F "$film.mp4" "$RUNNER_TEMP/tervain-showcase.html"
+          done
+          grep -F 'data-build="1199"' "$RUNNER_TEMP/tervain-showcase.html"
       - name: Upload the smoke test's report and screenshot
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

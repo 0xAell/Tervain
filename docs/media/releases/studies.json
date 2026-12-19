@@ -1,0 +1,58 @@
+[
+  {
+    "build": 1150,
+    "sha": "67539228b9e215239cc57d8a15ab0b6e7475a307",
+    "title": "The Grey Strand",
+    "alt": "A Reaver faces three husks above a beach littered with wreckage.",
+    "note": "How close can you let a crowd get? The Reaver draws three husks uphill and turns to fight on a narrow stretch of road.",
+    "study": "editions.md"
+  },
+  {
+    "build": 1188,
+    "sha": "1b8bfe86b8edfdb8cb113576956b934f8723321a",
+    "title": "Rillbank Commons",
+    "alt": "A settler gathers standing timber beside the common workbench.",
+    "note": "A settlement starts with one tree. Carry the timber to the workbench, then decide what to build while the tools are busy.",
+    "study": "editions.md"
+  },
+  {
+    "build": 1189,
+    "sha": "9ab56d6df0d6528091514dcb4b1eaf95d27962c6",
+    "title": "The Wandering Isle",
+    "alt": "A traveler walks up the beach toward Iva, six metres away in Bellhaven.",
+    "note": "Leave Mallow the turtle offshore and walk up the beach to Iva. The chime you learn here can uncover a reef on the other side of the world.",
+    "study": "editions.md"
+  },
+  {
+    "build": 1190,
+    "sha": "4914526cf236b54a52c0281c1f8290becc60ca76",
+    "title": "The Witness Roads",
+    "alt": "A courier stops at the Westbank crossing with a prompt to repair the bridge.",
+    "note": "A missing stretch of bridge stops the journey. Earn a length of rope from the carters or braid one yourself at the ferryman’s bench.",
+    "study": "editions.md"
+  },
+  {
+    "build": 1191,
+    "sha": "60c770eff2c141cafb56115d4f73599b8b24ebb3",
+    "title": "The Sundered Accord",
+    "alt": "The Highwind sky-barge lifts off over the headland at Wellcross.",
+    "note": "From the deck of the Highwind, follow the coastline from Wellcross to Aerie or rest until landfall.",
+    "study": "editions.md"
+  },
+  {
+    "build": 1198,
+    "sha": "01d284d01ac7535b58e3e31b92d7d6a609f3b0a4",
+    "title": "The Tidebound",
+    "alt": "Two townspeople stand at the foot of Millrest’s timber wheel.",
+    "note": "The wheel has a new hub. Whether it turns this afternoon depends on what you promised the quarry crew.",
+    "study": "field-study.md"
+  },
+  {
+    "build": 1199,
+    "sha": "e846bd8866813573a0f5b092e2771d6d85c33474",
+    "title": "The Upper Rill",
+    "alt": "A courier stands beside the lifting gate and brass pinion on a timber crossing.",
+    "note": "The river that feeds the wheel now has a working gate. Walk out onto the planks to read the hours and see where the water goes.",
+    "study": "milestones/0.0.1199.md"
+  }
+]

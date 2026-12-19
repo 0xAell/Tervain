@@ -3,7 +3,7 @@ import { laterEditions } from './edition-index.mjs';
 import { getFrames } from './release-gallery.mjs';
 import { findInText } from './commit-hygiene.mjs';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -439,8 +439,25 @@ export function stageExperiments(archive, { commits, base, integrated, numbers }
     .sort((a, b) => a.date.localeCompare(b.date) || a.sha.localeCompare(b.sha));
 }
 
+// A package name, a canonical alias and even a proposed release note can
+// all predate a release. Match the actual tag to its first-parent commit.
+export function stageMilestones(builds, tagLines, heading) {
+  const targets = new Map();
+  for (const line of tagLines) {
+    const [name, direct, peeled] = line.split('\t');
+    if (/^v0\.0\.[1-9]\d*$/.test(name)) targets.set(name, peeled || direct);
+  }
+  return builds.map((row) => {
+    const tag = 'v' + row.version;
+    if (row.tags.length || targets.get(tag) !== row.sha) return row;
+    const title = heading(row.version)?.match(/^# +(.+?)\s*$/)?.[1];
+    if (!title) return row;
+    return { ...row, tags: [tag], releaseTitle: safeSummary(title) };
+  });
+}
+
 function stage(ledger, experiments, dest, head) {
-  const main = ledger.builds.map(
+  let main = ledger.builds.map(
     ({
       archivalLabels: labels,
       version,
@@ -511,6 +528,15 @@ function stage(ledger, experiments, dest, head) {
     // build. A single-branch checkout still retains the frozen experiments.
     const refs = deploymentHeads(head);
     experiments = stageExperiments(experiments, graph(refs), refs);
+    const refsByTag = lines(git([
+      'for-each-ref',
+      '--format=%(refname:strip=2)%09%(objectname)%09%(*objectname)',
+      'refs/tags/v0.0.*',
+    ]));
+    main = stageMilestones(main, refsByTag, (id) => {
+      const path = join(docs, 'milestones', id + '.md');
+      if (existsSync(path)) return readFileSync(path, 'utf8').split('\n', 1)[0];
+    });
   }
   // The two canonical ledgers are a frozen graph. Only attach a later
   // edition when staging its real first-parent build and checkout.
@@ -531,7 +557,13 @@ function stage(ledger, experiments, dest, head) {
       });
     }
   }
-  const pictures = new Map(getFrames().map((f) => [f.sha, f.build]));
+  const pictures = new Map();
+  for (const frame of getFrames()) {
+    const row = main[frame.build - 1];
+    if (row && row.sha !== frame.sha)
+      throw new Error('Frame does not match mainline build ' + frame.build);
+    pictures.set(frame.sha, frame.build);
+  }
   for (const row of main) if (pictures.has(row.sha)) row.picture = pictures.get(row.sha);
   const dir = join(dest, 'history');
   mkdirSync(dir, { recursive: true });

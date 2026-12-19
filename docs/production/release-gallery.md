@@ -1,10 +1,10 @@
-# Tervain · A world in 43 frames
+# Tervain · A world in 50 frames
 
 [View full screen](https://0xaell.github.io/Tervain/showcase/#gallery) · [Play the editions](editions.md) · [Release map](release-map.md) · [Search by build or commit](https://0xaell.github.io/Tervain/history/)
 
-Follow the same stretch of river from the first jetty to the last Bell Road build. Each thumbnail links to the larger frame. The numbers on the left follow the order on main. Only original release tags carry a leading **v**.
+Start on a jetty. Cross the valley, board a sky-barge and follow the Upper Rill to a working sluice. Each thumbnail links to the larger frame. The numbers on the left follow the order on main. Only original release tags carry a leading **v**.
 
-The archive covers 27 tagged releases and 16 integrations with their own development notes. The [seven playable editions](../../README.md) continue the story.
+The archive covers 27 tagged releases and 16 integrations with their own development notes. The last chapter follows the [playable editions](editions.md) through the repair of the Upper Rill.
 
 [How the frames were made](#capture-notes)
 
@@ -148,10 +148,38 @@ The team tested the new traveler against a denser woodland. Watch the narrow ban
 | Closing the distance while swinging tested how movement and the arc of a blade worked together. | The wreck, lost blade and silent mill came together in one route. Walk to the gate, inspect the damage and decide where to send the water. |
 | [v0.1.26](releases/0.1.26.md) | [0.1.27](releases/0.1.27.md) |
 
+## From the strand to six shores
+
+[**0.0.1150**](https://github.com/0xAell/Tervain/commit/67539228b9e215239cc57d8a15ab0b6e7475a307)　The Grey Strand
+
+[![A Reaver faces three husks above a beach littered with wreckage.](../media/releases/1150.jpg)](../media/releases/1150.jpg)
+
+How close can you let a crowd get? The Reaver draws three husks uphill and turns to fight on a narrow stretch of road. [Edition guide](editions.md)
+
+| [**0.0.1188**](https://github.com/0xAell/Tervain/commit/1b8bfe86b8edfdb8cb113576956b934f8723321a)　Rillbank Commons | [**0.0.1189**](https://github.com/0xAell/Tervain/commit/9ab56d6df0d6528091514dcb4b1eaf95d27962c6)　The Wandering Isle |
+| --- | --- |
+| [![A settler gathers standing timber beside the common workbench.](../media/releases/1188.jpg)](../media/releases/1188.jpg) | [![A traveler walks up the beach toward Iva, six metres away in Bellhaven.](../media/releases/1189.jpg)](../media/releases/1189.jpg) |
+| A settlement starts with one tree. Carry the timber to the workbench, then decide what to build while the tools are busy. | Leave Mallow the turtle offshore and walk up the beach to Iva. The chime you learn here can uncover a reef on the other side of the world. |
+| [Edition guide](editions.md) | [Edition guide](editions.md) |
+
+| [**0.0.1190**](https://github.com/0xAell/Tervain/commit/4914526cf236b54a52c0281c1f8290becc60ca76)　The Witness Roads | [**0.0.1191**](https://github.com/0xAell/Tervain/commit/60c770eff2c141cafb56115d4f73599b8b24ebb3)　The Sundered Accord |
+| --- | --- |
+| [![A courier stops at the Westbank crossing with a prompt to repair the bridge.](../media/releases/1190.jpg)](../media/releases/1190.jpg) | [![The Highwind sky-barge lifts off over the headland at Wellcross.](../media/releases/1191.jpg)](../media/releases/1191.jpg) |
+| A missing stretch of bridge stops the journey. Earn a length of rope from the carters or braid one yourself at the ferryman’s bench. | From the deck of the Highwind, follow the coastline from Wellcross to Aerie or rest until landfall. |
+| [Edition guide](editions.md) | [Edition guide](editions.md) |
+
+| [**0.0.1198**](https://github.com/0xAell/Tervain/commit/01d284d01ac7535b58e3e31b92d7d6a609f3b0a4)　The Tidebound | [**0.0.1199**](https://github.com/0xAell/Tervain/commit/e846bd8866813573a0f5b092e2771d6d85c33474)　The Upper Rill |
+| --- | --- |
+| [![Two townspeople stand at the foot of Millrest’s timber wheel.](../media/releases/1198.jpg)](../media/releases/1198.jpg) | [![A courier stands beside the lifting gate and brass pinion on a timber crossing.](../media/releases/1199.jpg)](../media/releases/1199.jpg) |
+| The wheel has a new hub. Whether it turns this afternoon depends on what you promised the quarry crew. | The river that feeds the wheel now has a working gate. Walk out onto the planks to read the hours and see where the water goes. |
+| [Design study](field-study.md) | [Release notes](milestones/0.0.1199.md) |
+
 ## Capture notes
 
-The two forest menu images come directly from the [original vigil](releases/0.0.5-menu-vigil.md) and [grove sequence](releases/0.0.7.md). The other stills are new browser captures of the source and art checked out at each linked revision. These reconstructions used a current local Vite toolchain and Chromium at 1280 × 720. They document what was on screen without making performance claims about the old releases.
+The two forest menu images come directly from the [original vigil](releases/0.0.5-menu-vigil.md) and [grove sequence](releases/0.0.7.md). The other stills in the first four chapters are new browser captures of the source and art checked out at each linked revision. These reconstructions used a current local Vite toolchain and Chromium at 1280 × 720. They document what was on screen without making performance claims about the old releases.
+
+The final chapter shows maintained games. The commit links identify the builds that introduced these editions or changes. The frames come from the working copies used for the [six-game reel](../media/journeys/SOURCES.md), [Tidebound trailer](../media/tidebound/SOURCES.md) and [mill study](../media/mill/SOURCES.md). Rillbank runs from the Witness Roads folder. Its number still refers to the original solo game.
 
 To isolate a feature, we used the game’s camera tools, fixed the hour and positioned the traveler. The combat frames start with a weapon equipped. A still can show a guard prompt or the crest on a flag. Animation and timing need a running build. The [films](https://0xaell.github.io/Tervain/showcase/) cover the playable editions.
 
-Edit [the captions](../media/releases/frames.json) and run `node tools/release-gallery.mjs --write` to refresh this file and the preview blocks in the release notes. The [revision ledger](version-ledger.md) is the authority for build numbers.
+Edit the [historical captions](../media/releases/frames.json) or [edition captions](../media/releases/studies.json) and run `node tools/release-gallery.mjs --write` to refresh this file and the preview blocks in the release notes. The [revision ledger](version-ledger.md) records the original numbers. [Build history](https://0xaell.github.io/Tervain/history/) adds the latest work.

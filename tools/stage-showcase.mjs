@@ -28,24 +28,36 @@ const markup = frames
     const { build, version, title, alt, note, tag, records, sha, chapter } = f;
     const image = 'media/releases/' + build + '.jpg';
     put(resolve(root, 'docs/production', f.source), image);
-    const notes = records
-      .map((file) => {
-        const title = esc(tag ?? file.slice(0, -3));
-        return (
-          '<a class="link" href="' +
-          github +
-          '/blob/main/docs/production/releases/' +
-          encodeURIComponent(file) +
-          '">' +
-          title +
-          ' ↗</a>'
-        );
-      })
-      .join(' ');
+    const notes = f.study
+      ? '<a class="link study" href="' +
+        github +
+        '/blob/main/docs/production/' +
+        f.study +
+        '">' +
+        (f.study.startsWith('milestones/')
+          ? 'Release notes'
+          : f.study === 'field-study.md'
+            ? 'Design study'
+            : 'Edition guide') +
+        ' ↗</a>'
+      : records
+          .map((file) => {
+            const title = esc(tag ?? file.slice(0, -3));
+            return (
+              '<a class="link" href="' +
+              github +
+              '/blob/main/docs/production/releases/' +
+              encodeURIComponent(file) +
+              '">' +
+              title +
+              ' ↗</a>'
+            );
+          })
+          .join(' ');
     return `<article class="plate" data-chapter="${chapter}" data-build="${build}">
     <a class="expand" href="${image}" aria-label="View ${version} · ${esc(title)}">
       <div class="still"><img loading="lazy" width="1280" height="720" src="${image}" alt="${esc(alt)}"></div>
-      <div class="index">${version}　/　${esc(tag || 'Development')}</div>
+      <div class="index">${version}　/　${esc(tag || (f.study ? 'Playable' : 'Development'))}</div>
       <h3>${esc(title)}</h3>
     </a>
     <div class="explanation">
@@ -70,7 +82,11 @@ const assetDir = join(edition, 'assets');
 if (!statSync(join(edition, 'Tervain-The-Tidebound.html')).size)
   throw new Error('Build the standalone game before staging the gallery.');
 const fonts = readdirSync(assetDir);
-for (const name of ['fraunces-latin-wght-normal', 'fraunces-latin-wght-italic', 'nunito-sans-latin-wght-normal']) {
+for (const name of [
+  'fraunces-latin-wght-normal',
+  'fraunces-latin-wght-italic',
+  'nunito-sans-latin-wght-normal',
+]) {
   const file = fonts.find((s) => s.startsWith(name + '-') && s.endsWith('.woff2'));
   if (!file) throw new Error('Missing font ' + name);
   put(join(assetDir, file), 'media/' + name + '.woff2');
@@ -86,6 +102,7 @@ const artwork = {
     'tidebound.mp4',
     'tidebound.vtt',
   ],
+  mill: ['mill-poster.jpg', 'mill.mp4', 'mill.vtt'],
   journeys: [
     'bellwether-vale.jpg',
     'grey-strand.jpg',
@@ -102,4 +119,4 @@ for (const [dir, names] of Object.entries(artwork)) {
   for (const name of names) put(join(root, 'docs/media', dir, name), 'media/' + dir + '/' + name);
 }
 writeFileSync(join(out, 'index.html'), html);
-console.log('Staged two films, seven playable links and ' + frames.length + ' illustrated builds.');
+console.log('Staged three films, seven playable links and ' + frames.length + ' illustrated builds.');

@@ -1,6 +1,6 @@
 # Tervain documentation
 
-[Play the seven editions](https://0xaell.github.io/Tervain/showcase/) · [Watch the trailer](https://0xaell.github.io/Tervain/showcase/#tidebound) · [Browse 43 builds](production/release-gallery.md) · [Search revisions](https://0xaell.github.io/Tervain/history/)
+[Play the seven editions](https://0xaell.github.io/Tervain/showcase/) · [Watch the trailer](https://0xaell.github.io/Tervain/showcase/#tidebound) · [Film archive](media/README.md) · [Browse 50 builds](production/release-gallery.md) · [Search revisions](https://0xaell.github.io/Tervain/history/)
 
 Start with [the design study](production/field-study.md) for the story of the project or [the player’s guide](../v0.0.1198/README.md) for your first morning in Wellcross. Dated records describe the game at the time of writing. The root package identifies Bellwether Vale. Each later [edition](production/editions.md) has its own version. The [decision register](decisions.md) records choices and later corrections.
 
@@ -9,7 +9,7 @@ Start with [the design study](production/field-study.md) for the story of the pr
 | Reader / task | Read in order |
 | --- | --- |
 | Trace a repair from report to deployment | [The Moot ferry case study](production/case-study.md) → [Git and CI evidence](production/case-study.md#the-evidence) → [playable editions](production/editions.md) → [version history](production/version-ledger.md). |
-| Maintain the gallery | [Publishing and capture guide](../showcase/README.md) → [Film notes](media/tidebound/SOURCES.md) → [Retrospective](media/journeys/SOURCES.md) |
+| Maintain the gallery | [Publishing and capture guide](../showcase/README.md) → [Film notes](media/tidebound/SOURCES.md) → [Retrospective](media/journeys/SOURCES.md) → [Package the offline book](../tools/field-edition/README.md) |
 | Understand the game | [Vision](vision.md) → [setting](world/setting.md) → [factions](world/factions.md) → [campaign structure](world/campaign-gothic3-structure.md) → [slice](production/vertical-slice.md). |
 | Design a quest | [Gameplay](design/gameplay.md) → [factions](world/factions.md) → [quests and consequences](design/quests-and-consequences.md) → [narrative](world/narrative.md) → [quest compendium](design/quest-compendium.md). |
 | Write characters, NPCs or encounters | [Campaign structure](world/campaign-gothic3-structure.md) → [playable heroes](world/cast-heroes.md) → [NPCs & regional leaders](world/cast-npcs.md) → [bestiary](world/bestiary-enemies.md). |

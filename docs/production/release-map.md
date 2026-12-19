@@ -2,6 +2,14 @@
 
 [Illustrated gallery](release-gallery.md) · [Playable editions](editions.md) · [All mainline revisions](version-ledger.md) · [Version policy](versioning.md)
 
+## The Tidebound
+
+[**0.0.1198**](https://github.com/0xAell/Tervain/commit/01d284d01ac7535b58e3e31b92d7d6a609f3b0a4) · First playable build
+
+[**0.0.1199**](https://github.com/0xAell/Tervain/commit/e846bd8866813573a0f5b092e2771d6d85c33474) · [v0.0.1199](https://github.com/0xAell/Tervain/releases/tag/v0.0.1199) · [Milestone notes](milestones/0.0.1199.md) · [Play](https://0xaell.github.io/Tervain/v0.0.1198/)
+
+The release is named for the build with the repaired crossing. The folder and the save format keep the number of the first playable build. The earlier numbering systems below are preserved for old bookmarks and saved games.
+
 ## Tagged releases
 
 The 27 public release tags below keep their original names and downloads. **Released build** links to the exact commit behind each tag. **First package** shows when `main` first used that historical version in `package.json`. A tag sometimes came several revisions later.

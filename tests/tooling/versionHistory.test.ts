@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { chronology, stageExperiments, tableText, validate } from '../../tools/version-history.mjs';
+import { chronology, stageExperiments, stageMilestones, tableText, validate } from '../../tools/version-history.mjs';
 
 const read = (name: string) => JSON.parse(readFileSync(join('docs/production', name), 'utf8'));
 const ledger = read('version-ledger.json');
@@ -49,6 +49,19 @@ describe('mainline and parallel revision identities', () => {
     });
     expect(rows.find((row) => row.sha === 'merged')).toMatchObject({ integrated: '0.0.3' });
     expect(archive[0]).not.toHaveProperty('integrated');
+  });
+
+  it('links a milestone only when the note, number and peeled Git target agree', () => {
+    const builds = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((sha, i) => ({
+      sha, version: '0.0.' + (i + 1), tags: i === 0 ? ['v0.0.12'] : [],
+    }));
+    const tags = ['v0.0.1\ta', 'v0.0.2\tb', 'v0.0.3\ttagObject\tc', 'v0.0.4\tb',
+      'v0.0.5\te', 'v0.0.6\tf', 'v0.0.7-snapshot\tg'];
+    const pending = new Map([['0.0.5', undefined], ['0.0.6', 'Text without a heading']]);
+    const result = stageMilestones(builds, tags, (id) => pending.has(id) ? pending.get(id) : '# The ford');
+    expect(result.map((r) => r.tags)).toEqual([['v0.0.12'], ['v0.0.2'], ['v0.0.3'], [], [], [], []]);
+    expect(result[2]?.releaseTitle).toBe('The ford');
+    expect(builds[2]?.tags).toEqual([]);
   });
 
   it('checks every identity and rejects a rewritten historical row', () => {

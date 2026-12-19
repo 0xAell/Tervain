@@ -1,12 +1,12 @@
 # Who gets the water?
 
-[Tervain](../../README.md) · [Play The Tidebound](https://0xaell.github.io/Tervain/v0.0.1198/) · [Compare four viewpoints](https://0xaell.github.io/Tervain/showcase/#compare) · [Watch both films](https://0xaell.github.io/Tervain/showcase/) · [Illustrated archive](release-gallery.md)
+[Tervain](../../README.md) · [Play The Tidebound](https://0xaell.github.io/Tervain/v0.0.1198/) · [Compare four viewpoints](https://0xaell.github.io/Tervain/showcase/#compare) · [Watch The Mill at One · 1:36](https://0xaell.github.io/Tervain/showcase/#mill) · [Illustrated archive](release-gallery.md)
 
-Walk into Millrest at one in the afternoon. The millwright says he fixed the wheel. His work is sound. The wheel is still.
+Walk into Millrest at one in the afternoon. You carried three pieces of iron ore to Arno that morning. The millwright’s work is sound. The wheel is still.
 
-If you have already settled the local dispute, you might know why. The quarry has the water this afternoon. You can come back in the morning for paid work. Under a third arrangement, every third night the mill crew returns for an extra shift. The same decision changes the silhouette of the mill, the hours on the job board and the amount of money you can take down the road.
+Look up the river. The gate is down. You agreed to share the water and the quarry has the afternoon shift. Come back after eight on the third night and the mill crew will be at work again. If you had opened the gate, the wheel would be turning right now. You could ask the keeper for work.
 
-[![The timber waterwheel on the pale stone mill at Millrest](../media/tidebound/millrest.jpg)](https://0xaell.github.io/Tervain/showcase/#tidebound)
+[![The Mill at One, a short film about the water ruling](../media/mill/mill-poster.jpg)](https://0xaell.github.io/Tervain/showcase/#mill)
 
 This is the question behind the seventh Tervain prototype. **Can you tell who won an argument by going back to work?**
 
@@ -75,6 +75,16 @@ At the Moot, a runner with the six seals may read the Charter as written or amen
 
 </details>
 
+### Where the river went
+
+We went upstream to film the water decision. A few steps off the bank, the runner began swimming through what looked like dry ground. The game knew how deep the Rill was. The river surface faced down and the camera could only see it from below.
+
+[![Matching views of the riverbed before the repair and the working gate after it](../media/tidebound/rill.gif)](../media/tidebound/SOURCES.md#the-upper-rill)
+
+Getting the [water](../../v0.0.1198/src/view/water.js) back in the picture answered one question and raised another. Where could a traveler stand to see the ruling take effect? The new [gatehouse](../../v0.0.1198/src/view/sluice.js) carries a ledger out over the river. Read it from the deck, then look down at the pinion and the shutter. The upstream gate follows the schedule even if the hub downstream is broken. That distinction gives the player a way to work out which problem to fix.
+
+The two halves of this shot use the same clock and camera. We switched the ruling during capture to show the mechanism. During play, the council hears your case first. [Regression checks](../../v0.0.1198/tests/rill.test.js) cover the bank, gate, earlier saves and all 504 gathering sites.
+
 ### A book for the road
 
 The runner can have a quest, a delivery and a lesson in mind at once. The compass has room for one immediate direction. An earlier journal said “Tracked” even when a map pin had taken over. The [field book](../../v0.0.1198/src/ui/ledger.js) now names the detour and offers to restore the quest. The itinerary uses the same route as the compass.
@@ -135,8 +145,10 @@ The [revision archive](https://0xaell.github.io/Tervain/history/?view=all) lets 
 | 1114–1150 | An overhead camera turned the river into a legible plan. Enterable houses, wages and combat made errands worth replaying. | [Houses](https://0xaell.github.io/Tervain/showcase/#release-1115) · [Wages](https://0xaell.github.io/Tervain/showcase/#release-1129) · [Stairs](https://0xaell.github.io/Tervain/showcase/#release-1131) · [Steel](https://0xaell.github.io/Tervain/showcase/#release-1144) |
 | 1151–1191 | The experiments split into settlement economics, a moving island, hex travel and the Accord’s six shores. | [Punt](https://github.com/0xAell/Tervain/commit/1b8bfe86) · [Mallow](https://github.com/0xAell/Tervain/commit/9ab56d6d) · [Crossings](../../v0.0.1190/) · [Accord](https://github.com/0xAell/Tervain/commit/60c770ef) |
 | 1192–1197 | Source names, historical tags and playable addresses were reconciled. A studio joined the archive. | [Version policy](versioning.md) · [Receipts](case-study.md) · [Studio](../engineering/asset-animation-studio.md) |
+| 1198 | The Tidebound kept the Accord’s coastline. Households along the road put new demands on cargo space, time and the player’s loyalties. | [The game](https://0xaell.github.io/Tervain/v0.0.1198/) · [Initial build](https://github.com/0xAell/Tervain/commit/01d284d01ac7535b58e3e31b92d7d6a609f3b0a4) · [Field journal](../../v0.0.1198/README.md) |
+| 1199 | Filming the mill exposed a gap between where the runner could swim and what the camera showed. The repair gave travelers a place to check their ruling at the source. | [The crossing](https://github.com/0xAell/Tervain/commit/e846bd8866813573a0f5b092e2771d6d85c33474) · [Release notes](milestones/0.0.1199.md) |
 
-[Browse 43 illustrated builds](release-gallery.md) · [Search revisions](https://0xaell.github.io/Tervain/history/) · [Read the original decisions](../decisions.md) · [See the December review](review-2026-12.md)
+[Browse 50 illustrated builds](release-gallery.md) · [Search revisions](https://0xaell.github.io/Tervain/history/) · [Read the original decisions](../decisions.md) · [See the December review](review-2026-12.md)
 
 ## What still needs a player
 
