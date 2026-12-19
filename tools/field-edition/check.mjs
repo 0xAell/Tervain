@@ -87,6 +87,12 @@ try {
   await page.locator('a[href*="#release-1199"]').first().click();
   await page.locator('#viewer[open] .details a.study').click();
   await page.waitForURL(/book\/Milestone\.html/);
+  // The milestone cover is lazy. Leaving as soon as the URL changes can
+  // cancel its first file read before the browser paints the article.
+  const cover = page.locator('img[src$="/tidebound/hero.jpg"]');
+  await cover.scrollIntoViewIfNeeded();
+  await cover.evaluate((img) => img.decode());
+  assert.ok(await cover.evaluate((img) => img.naturalWidth > 0));
   await page.goto(file('History.html') + '#q=0.0.12');
   await page.reload();
   await page.locator('a[href*="#release-12"]').first().click();

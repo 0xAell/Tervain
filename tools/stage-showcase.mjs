@@ -96,6 +96,7 @@ const artwork = {
     ...['lantern', 'quay', 'market', 'arch'].flatMap((s) => ['1191-' + s + '.jpg', '1198-' + s + '.jpg']),
     'harbour.jpg',
     'hero.jpg',
+    'preview.jpg',
     'freight.jpg',
     'millrest.jpg',
     'tidebound-poster.jpg',
