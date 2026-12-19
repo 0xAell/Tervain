@@ -1,4 +1,5 @@
 // The assembled world: land, settlements, people, routes, gatherables and the collision they share.
+import { deckHeight, layApproaches } from './crossings.js'
 import { installSignals } from './signals.js'
 import { reserveOutposts } from './relics.js'
 import { Landscape } from './landscape.js'
@@ -96,6 +97,7 @@ export class World {
     this.network = connect(this)
     reserveOutposts(this)
     installSignals(this)
+    layApproaches(this)
     this.landscape = new Landscape(this)
   }
 
@@ -125,8 +127,9 @@ export class World {
     if (list)
       for (const s of list) {
         if (!onSurface(s, x, z)) continue
-        if (feet != null && s.y > feet + 0.75) continue
-        if (s.y > h || feet == null || feet > s.y - 0.75) h = Math.max(h, s.y)
+        const level = deckHeight(s, x, z)
+        if (feet != null && level > feet + 0.75) continue
+        h = Math.max(h, level)
       }
     return h
   }

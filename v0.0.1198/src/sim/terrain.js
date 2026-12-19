@@ -698,6 +698,7 @@ export class Terrain {
           this.bridges.push({
             realm: R.id,
             kind: 'river',
+            roadFrom: road.from,
             pts: [
               [x - dir[0] * span * 0.5, z - dir[1] * span * 0.5],
               [x + dir[0] * span * 0.5, z + dir[1] * span * 0.5],

@@ -1,5 +1,6 @@
 // Settlements, harbours, mooring masts, bridges, quest objects, lore stones and gathering spots.
 import * as THREE from 'three'
+import { buildCrossing } from './crossings.js'
 import { outpost } from './relics.js'
 import { upperSluice } from './sluice.js'
 import { MootHall } from './moot.js'
@@ -163,6 +164,16 @@ export class Towns {
 
   update(cam, night, game) {
     this.prepare(cam)
+    for (const c of this.world.crossings) {
+      const close = Math.hypot(c.x - cam.x, c.z - cam.z) < 1700
+      let root = this.crossingViews.get(c)
+      if (!root && close) {
+        root = buildCrossing(c, this.mats, this.lampsAt)
+        this.crossingViews.set(c, root)
+        this.scene.add(root)
+      }
+      if (root) root.visible = close
+    }
     for (const t of this.world.towns) {
       const d = Math.hypot(t.x - cam.x, t.z - cam.z)
       const g = this.built[t.id]
@@ -819,8 +830,10 @@ export class Towns {
   }
 
   buildBridges() {
+    this.crossingViews = new Map()
     const kit = new Kit()
     for (const b of this.world.terrain.bridges) {
+      if (this.world.surfaces.some((s) => s.bridge === b && s.crossing)) continue
       const a = b.pts[0]
       const z = b.pts[b.pts.length - 1]
       const len = Math.hypot(z[0] - a[0], z[1] - a[1])

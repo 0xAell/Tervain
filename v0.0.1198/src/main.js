@@ -575,7 +575,7 @@ function interactables() {
     }
   if (ctl.swimming) {
     const grip=ropeAt(world,p)
-    if(grip)out.push({kind:'rope',o:grip,text:'Climb the pier rope'})
+    if(grip)out.push({kind:'rope',o:grip,text:grip.land && grip.side ? 'Climb the bridge ladder' : 'Climb the pier rope'})
   }
   for (const l of world.lamps)
     if (!ob && !ctl.swimming && near(l, 4.5)) {

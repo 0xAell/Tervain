@@ -1,5 +1,6 @@
 // Coordinates are measured from a pier's centre. Posts and escape
 // lines share their spacing with the rendered dock.
+import { alongRail, rescuePoint } from './crossings.js'
 import { clamp } from './noise.js'
 
 export function pierSpacing(pier) {
@@ -23,6 +24,7 @@ function local(pier, p) {
 // the boat is actually alongside. Jumping the rail is always deliberate.
 export function rail(W, p, next, poses) {
   const pier = W.surfaceAt(p.x, p.z)
+  if (pier?.crossing) return alongRail(pier.crossing, p, next)
   if (pier?.kind !== 'pier' || Math.abs(p.y - pier.y) > 0.53) return
   const { u, v } = local(pier, next)
   const span = pier.hw - 0.42
@@ -64,5 +66,5 @@ export function ropeAt(W, p) {
       distance = d
     }
   }
-  return best
+  return best || rescuePoint(W, p)
 }
