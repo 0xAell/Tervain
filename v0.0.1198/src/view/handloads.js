@@ -126,3 +126,59 @@ export function sway(figure, step, breath) {
   move.set(0.143 * step, 0.12 + 0.04 * step, -0.052 + 0.023 * breath)
   figure.load.quaternion.setFromEuler(move).premultiply(hanger)
 }
+
+// Six small enamel tokens sit below the brass clasp. A leather loop and
+// a spare roll are fitted to the outside of the bag at each third delivery.
+const enamel = {
+  rillmarch: 0x12846a,
+  saltreach: 0x2568ac,
+  ember: 0xe73c17,
+  skyreach: 0x9364ca,
+  sunmere: 0xeab12e,
+  lanternfen: 0x79a640,
+}
+export function receipts(figure, letters) {
+  let mask = 0,
+    i = 0
+  for (const region in enamel) {
+    if (letters[region]) mask |= 1 << i
+    i++
+  }
+  if (mask === figure.letterMask) return
+  figure.letterMask = mask
+  if (!mask) {
+    if (figure.seals) figure.seals.visible = false
+    return
+  }
+  const key = 'letters:' + mask
+  if (!materials.has(key)) {
+    const m = new Pattern()
+    let count = 0
+    for (const [slot, color] of Object.values(enamel).entries()) {
+      if (!(mask & (1 << slot))) continue
+      const x = 0.043 * (slot - 2.5)
+      m.bead(0, brass, x, -0.093, -0.092, 0.022, 0.023, 0.009, 8)
+      m.bead(0, color, x, -0.093, -0.101, 0.016, 0.017, 0.006, 8)
+      count++
+    }
+    for (let n = 1; n <= Math.floor(count / 3); n++) {
+      const s = n === 1 ? 1 : -1
+      const x = 0.168 * s
+      m.tube(0, n === 1 ? 0xedd3a1 : 0x237075, [x, -0.106, -0.041], [x, 0.082, -0.041], 0.047)
+      for (const y of [-0.073, 0.031]) {
+        m.tube(0, rim, [x, y, -0.041], [x, y + 0.027, -0.041], 0.052)
+        m.box(0, brass, x, y + 0.014, -0.095, 0.03, 0.021, 0.006)
+      }
+    }
+    materials.set(key, m.finish().geo)
+  }
+  if (!figure.seals) {
+    const badges = (figure.seals = new THREE.Mesh(materials.get(key), cloth))
+    badges.position.set(-0.009, -0.127, -0.029)
+    badges.rotation.set(0.04, 0.079, -0.115)
+    badges.name = 'Six receipts'
+    figure.joints.bag.add(badges)
+  }
+  figure.seals.geometry = materials.get(key)
+  figure.seals.visible = true
+}

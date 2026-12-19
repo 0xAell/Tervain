@@ -1,3 +1,4 @@
+import { marketRule } from './letters.js'
 import { RECEIPTS, measure, balanced } from '../data/measures.js'
 // The post road is laid out *on* the same paths as the terrain. No artist
 // coordinates, timer callbacks or second clock are involved in the simulation.
@@ -163,11 +164,21 @@ export function freshPost() {
   }
 }
 
+export function cargoCapacity(post, partner = post.partner) {
+  return (
+    4 +
+    (partner === 'wellcross' ? 2 : 0) +
+    (post.bells >= 6 ? 2 : 0) +
+    Math.floor(Object.keys(post.letters ?? {}).length / 3)
+  )
+}
+
 export class PostRoad {
   constructor(game) {
     this.g = game
     this.W = game.world
     this.s = game.s.post ||= freshPost()
+    this.s.letters ||= {}
     this.s.stamps ||= {}
     this.s.proofs ||= {}
   }
@@ -222,7 +233,7 @@ export class PostRoad {
     return Math.floor((this.g.s.t + 450) / 1440)
   }
   get capacity() {
-    return 4 + (this.s.partner === 'wellcross' ? 2 : 0) + (this.s.bells >= 6 ? 2 : 0)
+    return cargoCapacity(this.s)
   }
   get projectCount() {
     return Object.keys(this.s.helped).length
@@ -309,16 +320,21 @@ export class PostRoad {
       'A dusting of flour on your sleeves and ' + m.pay + ' coin for the shift. Come back another day.',
     )
   }
+  quota(id) {
+    return (this.s.helped[id] ? 5 : 3) + (marketRule(this.g, id) === 'stock' ? 2 : 0)
+  }
   stock(id) {
     const now = this.day,
       saved = this.s.stock[id]
-    return saved?.day === now ? saved.left : this.s.helped[id] ? 5 : 3
+    return saved?.day === now ? saved.left : this.quota(id)
   }
   price(id, good) {
     const h = HOUSES[id]
     const closed = this.s.helped[id] ? 0 : 1
-    if (good === h.supply) return GOODS[good].base + closed
-    if (good === h.demand) return GOODS[good].base + 9 - closed + (this.s.completed[id] ? 2 : 0)
+    const rule = marketRule(this.g, id)
+    if (good === h.supply) return GOODS[good].base + closed - (rule === 'buy' ? 1 : 0)
+    if (good === h.demand)
+      return GOODS[good].base + 9 - closed + (this.s.completed[id] ? 2 : 0) + (rule === 'offer' ? 2 : 0)
     return Math.max(1, GOODS[good].base - 3)
   }
   result(text) {
@@ -343,10 +359,11 @@ export class PostRoad {
       // may cost a departure. The post remains usable even with no money.
       this.g.tick(90)
     } else return { ok: false, why: 'Choose a shift or bring supplies.' }
+    const left = this.stock(id)
     this.s.helped[id] = method
     this.s.stock[id] = {
       day: this.day,
-      left: Math.min(5, (this.s.stock[id]?.day === this.day ? this.s.stock[id].left : 3) + 2),
+      left: Math.min(this.quota(id), left + 2),
     }
     const f = this.W.townById[id].faction
     this.g.reward({
@@ -398,7 +415,7 @@ export class PostRoad {
       return { ok: false, why: 'Meet them at their post first.' }
     if (this.g.s.onboard || !this.W.locate(this.g.p.x, this.g.p.z).town)
       return { ok: false, why: 'Change travelling companions in town.' }
-    if (this.s.holds.length > 4 + (id === 'wellcross' ? 2 : 0) + (this.s.bells >= 6 ? 2 : 0))
+    if (this.s.holds.length > cargoCapacity(this.s, id))
       return { ok: false, why: 'Unload the extra bundles first.' }
     if (id !== null) this.s.crew[id] = true
     this.s.partner = id

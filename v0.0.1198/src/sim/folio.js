@@ -1,6 +1,8 @@
 // A portable journey includes game state only. Preferences and the three
 // manual bookmarks stay in the browser that owns them.
 import { ATTRS, SKILLS, readSave } from './game.js'
+import { cargoCapacity } from './posts.js'
+import { marketRule } from './letters.js'
 import { CREW, HOUSES, VERSES } from '../data/houses.js'
 
 export const JOURNEY_LIMIT = 1024 * 1024
@@ -13,7 +15,7 @@ const table = (obj, valid) =>
   typeof obj === 'object' &&
   !Array.isArray(obj) &&
   Object.entries(obj).every(([id, value]) => valid(value, id))
-const known = (ids, check) => (val, id) => Object.hasOwn(ids, id) && check(val)
+const known = (ids, check) => (val, id) => Object.hasOwn(ids, id) && check(val, id)
 
 export function writeJourney(game) {
   if (game.p.hp <= 0) return null
@@ -77,7 +79,13 @@ export function readJourney(text, world) {
     if (
       !table(
         f.stock,
-        known(HOUSES, (x) => count(x?.day) && count(x.left) && x.left <= 5),
+        known(
+          HOUSES,
+          (x, id) =>
+            count(x?.day) &&
+            count(x.left) &&
+            x.left <= (f.helped[id] ? 5 : 3) + (marketRule({ world, s }, id) === 'stock' ? 2 : 0),
+        ),
       )
     )
       return null
@@ -92,10 +100,19 @@ export function readJourney(text, world) {
     if (!table(f.crew, known(CREW, flag)) || !table(f.completed, known(CREW, flag))) return null
     if (
       !table(f.landmarks, known(world.siteById, flag)) ||
-      (f.focus && !Object.hasOwn(world.siteById, f.focus) && !Object.hasOwn(world.lampById, f.focus))
+      (f.focus &&
+        !Object.hasOwn(world.siteById, f.focus) &&
+        !Object.hasOwn(world.lampById, f.focus) &&
+        !Object.hasOwn(world.courierById, f.focus))
     )
       return null
-    if (!count(f.bells) || !count(f.sales) || !Number.isSafeInteger(f.profit) || f.holds.length > 8) return null
+    if (
+      !count(f.bells) ||
+      !count(f.sales) ||
+      !Number.isSafeInteger(f.profit) ||
+      f.holds.length > cargoCapacity(f)
+    )
+      return null
     for (const [key, line] of Object.entries(f.lines)) {
       const [realm, i] = key.split(':')
       if (

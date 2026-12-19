@@ -285,7 +285,7 @@ export class Figure extends Actor {
 
 // Deduce link lengths and signed bends from the authored resting pose. A wolf's
 // elbows fold backwards, the stifles forward. The lower hock stays in the mesh.
-function limbLinks(knee, foot, sign) {
+export function limbLinks(knee, foot, sign) {
   const k = knee.position,
     f = foot.position
   const a = hypot(k.y, k.z),
@@ -302,7 +302,7 @@ function limbLinks(knee, foot, sign) {
   }
 }
 
-function strideAnimal(leg, knee, foot, link, cycle, travel, move, run, ground) {
+export function strideAnimal(leg, knee, foot, link, cycle, travel, move, run, ground) {
   const { a, b, sign, pitch, bend, height, offset } = link
   const q = cycle - Math.floor(cycle + 0.5)
   const duty = 0.59 - 0.29 * run

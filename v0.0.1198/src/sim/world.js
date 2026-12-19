@@ -1,6 +1,7 @@
 // The assembled world: land, settlements, people, routes, gatherables and the collision they share.
 import { openYards } from './workyards.js'
 import { setFoundations } from './grade.js'
+import { mailRoutes } from './caravan.js'
 import { deckHeight, layApproaches } from './crossings.js'
 import { installSignals } from './signals.js'
 import { reserveOutposts } from './relics.js'
@@ -105,6 +106,9 @@ export class World {
     setFoundations(this)
     openYards(this)
     this.landscape = new Landscape(this)
+    this.mailRoutes = mailRoutes(this)
+    this.trains = this.mailRoutes.map((route) => route.courier)
+    this.courierById = Object.fromEntries(this.trains.map((c) => [c.id, c]))
   }
 
   addToGrid(grid, x, z, r, item) {

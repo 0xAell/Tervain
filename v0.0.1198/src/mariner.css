@@ -907,3 +907,48 @@ body:has(#dialogue:not([hidden]), #shop:not([hidden]), #panel:not([hidden]), #le
   margin: 6px -5px -3px;
   padding: 3px;
 }
+
+.winter-letter .seal-die {
+  float: right;
+  width: 3em;
+  height: 3em;
+  margin: 0 0 .4em .6em;
+  transform: rotate(7deg);
+}
+.roadgrid article.winter-letter.unsent {
+  background: #f1e5cb4d;
+  border-left-color: #a48860;
+}
+.winter-letter.unsent .letter-to {
+  font-weight: 460;
+}
+.winter-letter button {
+  margin: .25em .45em 0 0;
+}
+.winter-intro {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  justify-content: space-between;
+}
+.winter-intro .talent {
+  flex: 0 1 14em;
+}
+.winter-letter .letter-to {
+  clear: both;
+  font-weight: 730;
+}
+.winter-letter .letter-from,
+#panel [data-view='road'] .letter-after {
+  font-family: Fraunces Variable, Georgia, serif;
+  font-style: italic;
+  line-height: 1.46;
+  border-top: 1px solid #7f552c43;
+  padding-top: .66rem;
+}
+.roadgrid.winter-pages {
+  grid-template-columns: repeat(auto-fit,minmax(min(18em,100%),1fr));
+}
+@media(max-width:710px) {
+  .winter-intro {display: block;}
+}

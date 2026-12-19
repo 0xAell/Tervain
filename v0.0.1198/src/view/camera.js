@@ -136,6 +136,19 @@ export class Rig {
     const D = this.dialogue
     const a = D.a
     const b = D.b
+    if (D.courier) {
+      // Frame the bell, the courier's face and both antlers above the
+      // conversation panel. Stay on the centreline through narrow bridges.
+      const hart = b.pack
+      const mx = (b.x + hart.x) * 0.5, mz = (b.z + hart.z) * 0.5
+      const yaw = hart.yaw + (b.heading === b.to ? 0.16 : -0.16)
+      const arm = Math.min(6.8, Math.max(3.35, 3.4 / this.cam.aspect))
+      const x = mx + Math.sin(yaw) * arm, z = mz + Math.cos(yaw) * arm
+      const y = (b.y + hart.y) * 0.5
+      this.cam.position.set(x, Math.max(y + 1.72, this.floor(x,z) + 0.93), z)
+      this.cam.lookAt(mx, y + 1.12, mz)
+      return
+    }
     if (D.lamp) {
       // The watch report fills the lower third. Keep the moving shutters
       // and gimbal above it, even when the runner faces away from the lens.

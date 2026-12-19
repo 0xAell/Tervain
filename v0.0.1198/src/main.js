@@ -6,12 +6,13 @@ import './mariner.css'
 import './workroom.css'
 import './ledger.css'
 import './signals.css'
+import { lettersHeld, postscript } from './sim/letters.js'
 import { openLens } from './ui/signals.js'
 import { SignalLines } from './view/signals.js'
 import { returnWithWatch } from './sim/signals.js'
 import { Workroom } from './ui/workroom.js'
 import { townRounds, watchAt } from './sim/neighbours.js'
-import { carry } from './view/handloads.js'
+import { carry, receipts } from './view/handloads.js'
 import { local } from './sim/commons.js'
 import * as THREE from 'three'
 import worldData from './data/world.json'
@@ -31,6 +32,7 @@ import { Waters } from './view/water.js'
 import { Flora } from './view/flora.js'
 import { Footing } from './view/footing.js'
 import { Headland } from './view/headland.js'
+import { Caravans } from './view/caravan.js'
 import { PostLife } from './view/postlife.js'
 import { Towns } from './view/towns.js'
 import { Vessels } from './view/vessels.js'
@@ -53,7 +55,7 @@ const sound = new Sound()
 if (prefs.volumes) for (const [k, v] of Object.entries(prefs.volumes)) sound.vol[k] = v
 
 let world, game, stage, land, waters, flora, towns, vessels, rig, ctl, beasts, ui, chart
-let player, postLife, headland, footing, steel
+let player, postLife, caravans, headland, footing, steel
 const npcViews = new Map()
 const residentViews = new Map()
 const rounds = new Map()
@@ -96,6 +98,7 @@ async function boot() {
   await nextFrame()
   flora = new Flora(world, stage.scene, stage.Q)
   towns = new Towns(world, stage.scene)
+  caravans = new Caravans(world, stage.scene)
   postLife = new PostLife(world, stage.scene, towns.mats)
   signalLines = new SignalLines(world, stage.scene, towns.mats)
   headland = new Headland(world, stage.scene, towns.mats)
@@ -414,6 +417,8 @@ function finale(ending) {
     lines.push(
       'At six very different counters, a pound now weighs a pound. The first fair scale bears your mark.',
     )
+  const closing = postscript(game)
+  if (closing) lines.push(closing)
   lines.push('The chronicle is complete. The six shores are yours to wander.')
   const st = world.places.moot_stone
   const y = st.y
@@ -581,6 +586,9 @@ function interactables() {
       const text = (game.s.flags[l.id] ? 'Visit the watch · ' : 'Turn the mirrors · ') + l.name
       out.push({ kind: 'lamp', o: l, text })
     }
+  if (!ob && !ctl.swimming)
+    for (const c of world.trains)
+      if (c.time != null && near(c, 4.6)) out.push({ kind: 'road', o: c, text: 'Hail ' + c.name + ' · bellhart post' })
   for (const s of world.sites)
     if (
       Math.abs(s.x - p.x) < 4.5 &&
@@ -690,7 +698,7 @@ function interact() {
   if (it.kind === 'road') {
     document.exitPointerLock?.()
     if (beasts.inCombat()) return ui.feed('Finish the fight first.', 'bad')
-    if (it.o.kind === 'post' || it.o.kind === 'song') {
+    if (it.o.kind === 'post' || it.o.kind === 'song' || it.o.kind === 'courier') {
       const s = it.o
       p.yaw = Math.atan2(s.x - p.x, s.z - p.z)
       rig.dialogue = {
@@ -700,6 +708,7 @@ function interact() {
         snap: true,
         post: true,
         stone: s.kind === 'song',
+        courier: s.kind === 'courier',
       }
     }
     openSite(ui, it.o, sound)
@@ -1027,7 +1036,7 @@ function frame(dt) {
   waters.fresh.uniforms.uGate.value.w = towns.sluiceFlow ?? 0
   towns.updateNodes(p, game)
   vessels.update(dt, poses, cam)
-  player.root.visible = !rig.dialogue?.stone || !obscuresFace(p.x, p.y, p.z)
+  player.root.visible = !(rig.dialogue?.stone || rig.dialogue?.courier) || !obscuresFace(p.x, p.y, p.z)
   player.root.position.set(p.x, p.y, p.z)
   player.root.rotation.y = p.yaw
   if (game.s.onboard && ctl.vessel) {
@@ -1036,6 +1045,7 @@ function frame(dt) {
   } else player.root.rotation.set(0, p.yaw, 0)
   recoil = Math.max(0, recoil - dt)
   alertTime = swing || ctl.blocking || beasts.inCombat() ? 3 : Math.max(0, alertTime - dt)
+  receipts(player, game.s.post.letters)
   player.animate(dt, ctl.moving ? ctl.speed : 0, {
     weapon: p.weapon,
     peaceful: alertTime <= 0 || !!ui.talk || !!game.s.onboard,
@@ -1050,6 +1060,7 @@ function frame(dt) {
   steel.update(dt, player.blade, swing)
   updateFootsteps()
   headland.update(shared.time.value, game.hour(), night, cam)
+  caravans.update(game, ui, dt, sound, obscuresFace)
   postLife.update(dt, game, ui, sound)
   signalLines.update(game, dt)
   if (postLife.friend) {
@@ -1219,6 +1230,10 @@ function handleEvent(e) {
       break
     case 'quest-done':
       ui.feed(`Done: ${e.title}`, 'gold')
+      if (e.id.startsWith('main_')) {
+        const note = lettersHeld(game).find(l => !l.sent && e.id === l.quest)
+        if (note) ui.feed('A letter for ' + W.townById[note.town].name + '. Press R → Letters.')
+      }
       sound.chime('done')
       saveGame(false)
       break
@@ -1343,7 +1358,8 @@ function updatePeople(dt, night) {
   }
   if (rig.dialogue && ui.talk?.npc?.x != null) {
     const n = ui.talk.npc
-    rig.dialogue.b = { x: n.x, y: n.y, z: n.z, yaw: n.yaw }
+    // Keep the full two-actor pose while framing a bellhart courier.
+    rig.dialogue.b = rig.dialogue.courier ? n : { x: n.x, y: n.y, z: n.z, yaw: n.yaw }
     rig.dialogue.a = { x: p.x, y: p.y, z: p.z }
   }
   // A shift can be sampled at any hour, including after rest and travel.

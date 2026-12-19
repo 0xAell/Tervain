@@ -1,3 +1,4 @@
+import { mandate } from './letters.js'
 import { HOUSES, GOODS } from '../data/houses.js'
 import { rng, stringSeed } from './noise.js'
 
@@ -280,6 +281,18 @@ export function residentTopics(game, q) {
       post.price(town, h.demand) +
       ' coins.',
   })
+  const act = mandate(game, game.world.townById[town].realm)
+  if (act) {
+    lines.push({
+      prompt: 'Did word of the ruling reach you?',
+      answer: act.sent
+        ? act.house.name + ' wrote, “' + act.reply + '” ' + act.reward
+        : 'We heard a rumour. Take the letter to ' +
+          act.house.name +
+          ' in ' +
+          game.world.townById[act.town].name + ', or flag down a bellhart on our roads.',
+    })
+  }
   const line = game.world.watchByRealm[game.world.townById[town].realm]
   if (line) {
     const lit = line.lamps.filter((l) => game.s.flags[l.id]).length

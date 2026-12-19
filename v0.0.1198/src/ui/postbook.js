@@ -1,3 +1,5 @@
+import { LETTERS } from '../data/letters.js'
+import { mandate, deliver, lettersHeld, postscript } from '../sim/letters.js'
 import { lineState, settleLine } from '../sim/signals.js'
 import { stamp } from './engraving.js'
 import { currentGuide, legText } from '../sim/itinerary.js'
@@ -32,7 +34,12 @@ export function openSite(ui, site, sound) {
     W = ui.world
   const id = site.town,
     home = HOUSES[id]
-  const title = home ? home.role + ' · ' + names(W, id) : names(W, site.from) + ' to ' + names(W, site.to)
+  const title =
+    site.kind === 'courier'
+      ? 'Bellhart post · ' + site.hart
+      : home
+        ? home.role + ' · ' + names(W, id)
+        : names(W, site.from) + ' to ' + names(W, site.to)
   ui.talk = { npc: { ...site, title }, queue: [], waiting: false }
   ui.dlg.hidden = false
   function show(text, ...choices) {
@@ -41,6 +48,42 @@ export function openSite(ui, site, sound) {
   }
   function finish(res, next) {
     show(res.ok ? res.text : res.why, ...(next ? [{ text: 'Back to the post.', fn: next }] : []))
+  }
+  if (site.kind === 'courier') {
+    const letter = mandate(g, site.realm)
+    const choices = []
+    const follow = W.posts[site.heading]
+    if (letter && !letter.sent)
+      choices.push({
+        cls: 'quest',
+        text: 'Entrust the letter for ' + names(W, letter.town) + '.',
+        fn: () =>
+          show(letter.request + ' ' + letter.reward + ' A personal visit would also earn local standing.', {
+            text: 'Give it to the bellhart post.',
+            fn: () => finish(deliver(g, site)),
+          }),
+      })
+    choices.push({
+      text: 'Mark ' + W.townById[site.heading].name + ' on my compass.',
+      fn: () => {
+        pin(g, follow.id)
+        ui.closeTalk()
+        ui.feed('The next post is marked.')
+      },
+    })
+    const dose = 'healing_draught'
+    choices.push({
+      text: 'Buy a healing draught · 30 coin',
+      fn: () => {
+        if (g.p.coin < 30 || !P.near(site)) return show('Keep your coin. There are herbs along the verge.')
+        g.p.coin -= 30
+        g.reward({ items: { [dose]: 1 } })
+        show('Loosen the cork before you need it.')
+      },
+    })
+    const reply = letter?.sent ? ' ' + letter.reward : ''
+    show(site.greeting + ' I’m bound for ' + names(W, site.heading) + '.' + reply, ...choices)
+    return
   }
   if (!home) {
     if (s.landmarks[site.id]) {
@@ -158,6 +201,18 @@ export function openSite(ui, site, sound) {
     const choices = [],
       c = CREW[id],
       withMe = CREW[s.partner]
+    const letter = mandate(g, site.realm)
+    if (letter?.town === id && !letter.sent)
+      choices.push({
+        cls: 'quest',
+        text: 'Deliver the letter · ' + letter.title,
+        fn: () =>
+          show(
+            letter.request + ' ' + letter.reward,
+            { text: 'Hand it over · +3 standing', fn: () => finish(deliver(g, site), post) },
+            { text: 'Read it later.', fn: post },
+          ),
+      })
     if (!s.helped[id]) {
       choices.push({
         cls: 'quest',
@@ -195,6 +250,7 @@ export function openSite(ui, site, sound) {
         choices.push({ text: 'Grind flour · 30 min for ' + coin(m.pay), fn: () => finish(P.grind(), post) })
       if (s.helped[id] || m.forged) words = m.report + ' ' + m.rule
     }
+    if (letter?.sent && letter.town === id) words = letter.reply
     choices.push({ text: 'Trade freight · ' + GOODS[home.supply].name + ' for sale', fn: wares })
     choices.push({
       text: 'See roads and companions.',
@@ -248,7 +304,7 @@ export function routeLabel(g, site) {
 }
 
 export function pin(g, id) {
-  const target = g.world.siteById[id] || g.world.lampById[id]
+  const target = g.world.siteById[id] || g.world.lampById[id] || g.world.courierById[id]
   g.s.post.focus = target?.id || null
   g.s.waypoint = target ? { x: target.x, z: target.z, name: routeLabel(g, target) } : null
 }
@@ -260,7 +316,7 @@ export function postBook(ui) {
     W = g.world
   const view = ui.panel.querySelector('[data-view=road]')
   const town = W.locate(g.p.x, g.p.z).town
-  const sel = W.siteById[s.focus] || W.lampById[s.focus]
+  const sel = W.siteById[s.focus] || W.lampById[s.focus] || W.courierById[s.focus]
   const order = (a, b) => distance(a, g.p) - distance(b, g.p)
   const mark = (p, label) =>
     btn((p.id === s.focus ? 'Unmark' : 'Pin ' + label) + ' · ' + metres(distance(g.p, p)), 'pin', p.id)
@@ -355,7 +411,16 @@ export function postBook(ui) {
     .map((l) => GOODS[l.good].name + ' from ' + names(W, l.from) + ' (' + l.cost + ')')
     .join(' · ')
   const tab = ui.roadPage || 'route'
-  const tabs = { route: 'On the road', crew: 'Companions', trade: 'Freight', songs: 'Songs', lights: 'Lamps' }
+  const letters = lettersHeld(g)
+  const ready = letters.filter((l) => !l.sent).length
+  const tabs = {
+    route: 'On the road',
+    crew: 'Companions',
+    trade: 'Freight',
+    songs: 'Songs',
+    lights: 'Lamps',
+    letters: ready ? 'Letters · ' + ready : 'Letters',
+  }
   const head =
     '<div class="roadtop"><div><small>' +
     (town ? town.name : 'Travelling') +
@@ -378,6 +443,7 @@ export function postBook(ui) {
         '</ol>'
       : ''
   const body = {
+    letters: tab === 'letters' ? lettersPage(g, letters, mark) : '',
     lights:
       tab === 'lights'
         ? '<p>' +
@@ -501,4 +567,48 @@ export function postBook(ui) {
     }
     postBook(ui)
   }
+}
+
+// Show the keeper's side of each ruling only after it is earned.
+function lettersPage(g, letters, mark) {
+  const signed = letters.filter((l) => l.sent).length
+  const entries = letters
+    .map((l) => {
+      const place = g.world.townById[l.town]
+      const post = g.world.posts[l.town]
+      const courier = g.world.trains
+        .filter((c) => c.realm === l.realm)
+        .sort((a, b) => distance(a, g.p) - distance(b, g.p))[0]
+      const kind = l.sent === 'hand' ? 'Hand delivered' : l.sent ? 'Sent by bellhart' : 'Awaiting delivery'
+      return `<article class="winter-letter">
+    <div>${stamp(l.realm, !!l.sent)}<small>${esc(g.world.realmById[l.realm].name)} · ${kind}</small>
+    <h3>${esc(l.title)}</h3></div>
+    <p class="letter-to">To ${esc(l.house.name)} in ${esc(place.name)}</p>
+    <p>${esc(l.request)}</p>
+    ${l.sent ? `<p class="letter-from">“${esc(l.reply)}”</p>` : ''}
+    <p class="talent">${l.sent ? 'Now in force' : 'On delivery'} · ${esc(l.reward)}</p>
+    ${l.sent ? '' : mark(post, place.name) + mark(courier, 'courier ' + courier.name)}
+    </article>`
+    })
+    .join('')
+  const waiting = Object.entries(LETTERS)
+    .filter(([region]) => !letters.some((l) => l.realm === region))
+    .map(([region, l]) => {
+      const q = g.quest(l.quest)
+      const step = g.qs(l.quest)?.step || 0
+      const name = g.world.realmById[region].name
+      return `<article class="winter-letter unsent">
+      <div>${stamp(region, false)}<small>${esc(name)} · Awaiting seal</small><h3>${esc(q.title)}</h3></div>
+      <p class="letter-to">${esc(q.steps[step]?.text || q.steps[0].text)}</p>
+      </article>`
+    })
+    .join('')
+  const note = postscript(g)
+  const intro = letters.length
+    ? 'Deliver a ruling in person for local standing, or stop a bellhart courier on any road in that region. Both routes change trade at every post on the shore.'
+    : 'Each seal you win gives you a letter to carry. The keeper who receives it puts your ruling into practice at the posts on that shore.'
+  return `<div class="winter-intro"><div><h3>Letters home · ${signed} of 6 delivered</h3><p>${intro}</p></div>
+ <p class="talent">${signed === 6 ? 'Both extra cargo loops fitted.' : signed >= 3 ? 'One extra cargo loop. Deliver all six for the second.' : 'Extra cargo space at three and six deliveries.'}</p></div>
+ ${note ? `<p class="letter-after">${esc(note)}</p>` : ''}
+ <div class="roadgrid winter-pages">${entries}${waiting}</div>`
 }

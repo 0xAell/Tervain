@@ -11,6 +11,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "play": "node tests/play.mjs",
     "passage": "node tests/long-road.mjs",
+    "letters": "node tests/post-riders.mjs",
     "watches": "node tests/signals.mjs",
     "campaign": "node tests/campaign.mjs",
     "streets": "node tests/streets.mjs",

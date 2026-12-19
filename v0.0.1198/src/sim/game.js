@@ -3,6 +3,7 @@
 import { CREW, GOODS, HOUSES } from '../data/houses.js'
 import { balanced } from '../data/measures.js'
 import { PostRoad } from './posts.js'
+import { validLetters } from './letters.js'
 import { settleRunner } from './grade.js'
 
 export const SAVE_KEY = 'tervain.tidebound.save'
@@ -691,6 +692,7 @@ export function readSave(text, world) {
     if (s.waypoint && !numbers(s.waypoint, ['x', 'z'])) return null
     if (
       !record(post) ||
+      !validLetters(s) ||
       !Array.isArray(post.holds) ||
       !Number.isFinite(post.bells) ||
       !['helped', 'crew', 'lines', 'completed', 'stock', 'leads', 'landmarks'].every((k) => record(post[k]))
