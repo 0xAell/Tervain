@@ -93,6 +93,7 @@ const PAL = [
 const SEABED = col(0x8a8064)
 const DEEP = col(0x3a4a48)
 const SNOW = col(0xeef1f4)
+const DUNE = col(0xe4c890)
 const SALT = col(0xeee8da)
 const ASH = col(0x2a2624)
 const tmp = new THREE.Color()
@@ -100,18 +101,18 @@ const tmp = new THREE.Color()
 export function groundColour(t, s, x, z, slope, out) {
   const P = PAL[s.biome] || PAL[6]
   const h = s.h
-  const n = fbm(x / 60, z / 60, 2, 9)
   if (h < s.water - 0.2 || (h < 0.4 && s.water <= 0)) {
     out.copy(SEABED).lerp(DEEP, smoothstep(-1, -26, h - s.water))
     if (s.river || s.water > 0) out.lerp(P.floor, 0.35)
     return out
   }
+  const n = fbm(x / 60, z / 60, 2, 9)
   // Beaches and banks.
   const shore = smoothstep(2.4, 0.6, h - Math.max(s.water, 0))
   out.copy(P.grass).lerp(P.lush, clamp(0.5 + n * 1.6, 0, 1))
   if (s.biome === 4) {
     // Sunmere: sand everywhere but the oases and riverbanks.
-    out.copy(P.sand).lerp(col(0xe4c890), clamp(0.5 + n * 2, 0, 1))
+    out.copy(P.sand).lerp(DUNE, clamp(0.5 + n * 2, 0, 1))
     const R = s.realm
     if (R?.saltflat) {
       const d = Math.hypot(x - R.saltflat.x, z - R.saltflat.z)
@@ -162,6 +163,8 @@ export class Land {
     this.cache = new Map()
     this.frame = 0
     this.index = new Uint32Array(this.makeIndex())
+    this.heights = new Float32Array((N + 3) ** 2)
+    this.samples = Array.from({ length: (N + 1) ** 2 }, () => ({ h: 0 }))
   }
 
   makeIndex() {
@@ -202,11 +205,14 @@ export class Land {
     const colr = new Float32Array(nv * 3)
     const flags = new Float32Array(nv)
     const glow = new Float32Array(nv)
-    const hs = new Float32Array((V + 2) * (V + 2))
+    const hs = this.heights
     const T = this.terrain
     // Heights with a one-sample border for slopes and normals.
     for (let j = -1; j <= V; j++)
-      for (let i = -1; i <= V; i++) hs[(j + 1) * (V + 2) + (i + 1)] = T.sample(ox + i * step, oz + j * step).h
+      for (let i = -1; i <= V; i++) {
+        const dest = i >= 0 && i < V && j >= 0 && j < V ? this.samples[j * V + i] : undefined
+        hs[(j + 1) * (V + 2) + (i + 1)] = T.sample(ox + i * step, oz + j * step, dest).h
+      }
     const H = (i, j) => hs[(j + 1) * (V + 2) + (i + 1)]
     const c = new THREE.Color()
     const nor = new Float32Array(nv * 3)
@@ -216,8 +222,8 @@ export class Land {
       for (let i = 0; i < V; i++) {
         const x = ox + i * step
         const z = oz + j * step
-        const s = T.sample(x, z)
         const k = j * V + i
+        const s = this.samples[k]
         const dx = (H(i + 1, j) - H(i - 1, j)) / (2 * step)
         const dz = (H(i, j + 1) - H(i, j - 1)) / (2 * step)
         const slope = Math.hypot(dx, dz)

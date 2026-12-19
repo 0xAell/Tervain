@@ -30,6 +30,27 @@ function segDistance(ax, az, bx, bz, x, z, out) {
   return Math.hypot(ax + dx * t - x, az + dz * t - z)
 }
 
+// An inlet or lava flow has a finite reach. The expanded box can reject
+// distant samples without walking its entire spline, including under the sea.
+function band(pts, width, reach) {
+  const xs = pts.map((p) => p[0])
+  const zs = pts.map((p) => p[1])
+  const m = width * reach
+  return {
+    pts,
+    width,
+    x0: Math.min(...xs) - m,
+    x1: Math.max(...xs) + m,
+    z0: Math.min(...zs) - m,
+    z1: Math.max(...zs) + m,
+  }
+}
+
+function distanceToBand(b, x, z) {
+  if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) return Infinity
+  return polylineDistance(b.pts, x, z)
+}
+
 export class Terrain {
   constructor(data) {
     this.data = data
@@ -66,9 +87,9 @@ export class Terrain {
     R.z0 = R.cz - ext
     R.z1 = R.cz + ext
     const W = (uv) => this.toWorld(R, uv[0], uv[1])
-    R.ridgeLines = (r.ridges || []).map((g) => ({ pts: g.uv.map(W), height: g.height, width: g.width }))
-    R.inletLines = (r.inlets || []).map((g) => ({ pts: spline(g.uv.map(W), 40), width: g.width }))
-    R.flowLines = (r.flows || []).map((g) => ({ pts: spline(g.uv.map(W), 30), width: g.width }))
+    R.ridgeLines = (r.ridges || []).map((g) => ({ ...band(g.uv.map(W), g.width, 2.6), height: g.height }))
+    R.inletLines = (r.inlets || []).map((g) => band(spline(g.uv.map(W), 40), g.width, 2.6))
+    R.flowLines = (r.flows || []).map((g) => band(spline(g.uv.map(W), 30), g.width, 1.6))
     if (r.volcano) {
       const [x, z] = W(r.volcano.uv)
       R.volcano = { x, z, ...r.volcano }
@@ -113,7 +134,7 @@ export class Terrain {
     this._edge = edge
     let h = edge <= 0 ? Math.max(edge * 300, -240) : edge * 38 + this.interior(R, x, z, edge)
     for (const I of R.inletLines) {
-      const d = polylineDistance(I.pts, x, z)
+      const d = distanceToBand(I, x, z)
       if (d < I.width * 2.6) h = lerp(h, Math.min(h, -26), smoothstep(I.width * 2.6, I.width * 0.55, d))
     }
     // A river carves a broad valley down to its own water level.
@@ -155,7 +176,7 @@ export class Terrain {
             24 + fbm(x / 1300, z / 1300, 4, R.seed + 1) * 52 + fbm(x / 240, z / 240, 3, R.seed + 2) * 6,
           )
         for (const g of R.ridgeLines) {
-          const d = polylineDistance(g.pts, x, z)
+          const d = distanceToBand(g, x, z)
           if (d < g.width * 2.6)
             h +=
               g.height *
@@ -197,7 +218,7 @@ export class Terrain {
           }
         }
         for (const f of R.flowLines) {
-          const d = polylineDistance(f.pts, x, z)
+          const d = distanceToBand(f, x, z)
           if (d < f.width * 1.6) h -= 2.4 * smoothstep(f.width * 1.6, f.width * 0.4, d)
         }
         return h
@@ -268,8 +289,9 @@ export class Terrain {
   }
 
   // Full sample: height, realm, water level and the surface marks used for colour and placement.
-  sample(x, z) {
-    const s = this.s
+  // Most callers consume this.s immediately. Tile construction supplies reusable
+  // destinations so neighbouring samples survive until their slopes are known.
+  sample(x, z, s = this.s) {
     let h = this.raw(x, z)
     const R = this._realm
     s.realm = R
@@ -358,7 +380,7 @@ export class Terrain {
       const d = Math.hypot(x - V.x, z - V.z)
       if (d < V.crater * 0.72) s.glow = smoothstep(V.crater * 0.72, V.crater * 0.45, d)
       for (const f of R.flowLines) {
-        const fd = polylineDistance(f.pts, x, z)
+        const fd = distanceToBand(f, x, z)
         if (fd < f.width) s.glow = Math.max(s.glow, smoothstep(f.width, f.width * 0.3, fd) * 0.85)
       }
     }

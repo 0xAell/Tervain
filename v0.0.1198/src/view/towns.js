@@ -125,12 +125,46 @@ export class Towns {
     return STYLE[this.world.realmById[town.realm].biome] || STYLE.heartland
   }
 
-  // Build settlements near the camera, keep them, hide the distant ones.
+  // Only one unfinished town occupies memory. Start before the old 3.6 km
+  // threshold and publish the whole silhouette together. A fast crossing
+  // can move us into a job mid-build, so finish nearby geometry immediately.
+  prepare(cam, budgetMs = 2) {
+    let next = null
+    let range = 3950
+    for (const t of this.world.towns) {
+      if (this.built[t.id]) continue
+      const d = Math.hypot(t.x - cam.x, t.z - cam.z)
+      if (d < 1350) {
+        const active = this.job?.town === t
+        const builder = active ? this.job.builder : this.buildTown(t)
+        let step
+        do step = builder.next()
+        while (!step.done)
+        this.built[t.id] = step.value
+        if (active) this.job = null
+      } else if (d < range) {
+        next = t
+        range = d
+      }
+    }
+    if (!this.job && next) this.job = { town: next, builder: this.buildTown(next) }
+    if (!this.job) return
+    const until = performance.now() + budgetMs
+    do {
+      const step = this.job.builder.next()
+      if (step.done) {
+        this.built[this.job.town.id] = step.value
+        this.job = null
+        return
+      }
+    } while (performance.now() < until)
+  }
+
   update(cam, night, game) {
+    this.prepare(cam)
     for (const t of this.world.towns) {
       const d = Math.hypot(t.x - cam.x, t.z - cam.z)
-      let g = this.built[t.id]
-      if (!g && d < 3600) g = this.built[t.id] = this.buildTown(t)
+      const g = this.built[t.id]
       if (g) g.visible = d < 4800
       if (g?.visible && g.userData.seal) turnSeal(g.userData.seal, game, shared.time.value)
       let block = this.blocks.get(t.id)
@@ -169,20 +203,35 @@ export class Towns {
     this.lampCol = lampCol
   }
 
-  buildTown(T) {
+  *buildTown(T) {
     const W = this.world
     const plan = W.plans[T.id]
     const S = this.style(T)
     const kit = new Kit()
     const r = (k) => hash(Math.round(T.x), Math.round(T.z), k)
     let k = 0
-    for (const b of plan.buildings) this.building(kit, b, S, r(k++), r(k++))
-    for (const w of plan.walls) this.wall(kit, w, S)
-    for (const t of plan.towers) this.tower(kit, t, S)
-    for (const p of plan.props) this.prop(kit, p, S, T)
-    for (const s of plan.surfaces) this.surface(kit, s, S, T)
-    this.streets(kit, plan, S, T)
-    const g = kit.build(this.mats)
+    for (const b of plan.buildings) {
+      this.building(kit, b, S, r(k++), r(k++))
+      yield
+    }
+    for (const w of plan.walls) {
+      this.wall(kit, w, S)
+      yield
+    }
+    for (const t of plan.towers) {
+      this.tower(kit, t, S)
+      yield
+    }
+    for (const p of plan.props) {
+      this.prop(kit, p, S, T)
+      yield
+    }
+    for (const s of plan.surfaces) {
+      this.surface(kit, s, S, T)
+      yield
+    }
+    yield* this.streets(kit, plan, S, T)
+    const g = yield* kit.batches(this.mats)
     g.name = 'town:' + T.id
     const seal = insignia(plan, T, this.mats)
     if (seal) {
@@ -194,7 +243,7 @@ export class Towns {
     return g
   }
 
-  streets(kit, plan, S, T) {
+  *streets(kit, plan, S, T) {
     const stone = C(S.base).lerp(
       C(S.name === 'desert' ? 0xd8c09a : S.name === 'ember' ? 0x4a4440 : 0x8a7c66),
       0.55,
@@ -226,6 +275,7 @@ export class Towns {
         // Record UV in road metres before placing the ribbon in the world.
         surface.computeVertexNormals()
         kit.add('paving', surface, stone, [x, 0, z, yaw])
+        yield
       }
     }
   }

@@ -9,6 +9,9 @@ import { standingWord } from './chart.js'
 const $ = (s, r = document) => r.querySelector(s)
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const setText = (el, text) => {
+  if (el.textContent !== text) el.textContent = text
+}
 const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 
 export class UI {
@@ -38,33 +41,36 @@ export class UI {
   updateHud(state) {
     const g = this.game
     const p = g.p
-    $('.level', this.hud).textContent = 'Level ' + p.level
+    setText($('.level', this.hud), 'Level ' + p.level)
     const hp = $('.bar.hp i', this.hud)
     hp.style.width = (p.hp / g.maxHp()) * 100 + '%'
-    $('.bar.hp span', this.hud).textContent = `${Math.ceil(p.hp)} / ${g.maxHp()}`
+    setText($('.bar.hp span', this.hud), `${Math.ceil(p.hp)} / ${g.maxHp()}`)
     $('.bar.sp i', this.hud).style.width = (p.sp / g.maxSp()) * 100 + '%'
     const prev = p.level > 1 ? xpForLevel(p.level - 1) : 0
     $('.bar.xp i', this.hud).style.width = ((p.xp - prev) / (xpForLevel(p.level) - prev)) * 100 + '%'
     const h = g.hour()
     const hh = Math.floor(h)
     const mm = Math.floor((h - hh) * 60)
-    $('.clock', this.hud).textContent =
-      `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · Day ${Math.floor((g.s.t / 60 + 7.5) / 24) + 1}`
+    setText(
+      $('.clock', this.hud),
+      `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · Day ${Math.floor((g.s.t / 60 + 7.5) / 24) + 1}`,
+    )
     const where = $('.where', this.hud)
-    $('b', where).textContent = state.place
-    $('span', where).textContent = state.region
+    setText($('b', where), state.place)
+    setText($('span', where), state.region)
     this.compass(state.camYaw, state.marks)
     this.tracker()
     const pr = $('.prompt', this.hud)
-    if (state.prompt) {
-      pr.hidden = false
-      pr.innerHTML = `<kbd>E</kbd>${esc(state.prompt)}`
-    } else pr.hidden = true
+    if (this.prompt !== state.prompt) {
+      this.prompt = state.prompt
+      pr.hidden = !state.prompt
+      pr.innerHTML = state.prompt ? `<kbd>E</kbd>${esc(state.prompt)}` : ''
+    }
   }
 
   compass(yaw, marks) {
     const strip = $('.compass .strip', this.hud)
-    const w = strip.clientWidth || 500
+    // Percentage bearings avoid forcing a synchronous layout after every HUD update.
     const fov = Math.PI * 0.9
     const facing = Math.atan2(-Math.sin(yaw), Math.cos(yaw))
     const html = []
@@ -73,7 +79,7 @@ export class UI {
       let d = ang - facing
       d = Math.atan2(Math.sin(d), Math.cos(d))
       if (Math.abs(d) > fov / 2) return
-      html.push(`<span class="${cls}" style="left:${(0.5 + d / fov) * w}px">${text}</span>`)
+      html.push(`<span class="${cls}" style="left:${((0.5 + d / fov) * 100).toFixed(3)}%">${text}</span>`)
     }
     for (let i = 0; i < 8; i++) place((i / 8) * Math.PI * 2, i % 2 ? 'tick' : '', DIRS[i])
     for (let i = 0; i < 24; i++) if (i % 3) place((i / 24) * Math.PI * 2, 'tick', '·')
@@ -89,14 +95,13 @@ export class UI {
     const mark = g.s.waypoint
     const pin = $('.roadpin', this.hud)
     pin.hidden = !mark
-    if (mark) pin.textContent = '▽  ' + mark.name + '  ·  ' + metres(distance(g.p, mark))
+    if (mark) setText(pin, '▽  ' + mark.name + '  ·  ' + metres(distance(g.p, mark)))
     const belt = $('.satchel', this.hud)
     const doses = g.count('healing_draught') + g.count('strong_draught')
     const beltText = '<kbd>Q</kbd> Heal × ' + doses + ' <i></i> ' + g.p.coin + ' coin'
     if (this.beltText !== beltText) belt.innerHTML = this.beltText = beltText
     if (!q) {
-      this.trackerHtml = ''
-      el.innerHTML = ''
+      if (this.trackerHtml !== '') el.innerHTML = this.trackerHtml = ''
       return
     }
     const st = g.step(q.id)

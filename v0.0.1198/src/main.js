@@ -155,6 +155,7 @@ function titleLoop() {
   titleAngle(t)
   shared.time.value = t
   land.update(stage.camera.position, 4)
+  towns.prepare(stage.camera.position, 3)
   const p = []
   for (const r of world.routes) for (const s of r.ships) p.push(vesselPose(r, t * 3, {}, s.k))
   vessels.update(0.016, p, stage.camera.position)

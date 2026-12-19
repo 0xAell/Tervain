@@ -66,6 +66,15 @@ export class Kit {
   }
 
   build(materials) {
+    const batches = this.batches(materials)
+    let step
+    do step = batches.next()
+    while (!step.done)
+    return step.value
+  }
+
+  // A streaming builder can yield between merges without attaching half a town.
+  *batches(materials) {
     const out = new THREE.Group()
     for (const [k, list] of Object.entries(this.parts)) {
       if (!list.length || !materials[k]) continue
@@ -76,6 +85,7 @@ export class Kit {
         mesh.receiveShadow = k !== 'glow'
         mesh.name = k
         out.add(mesh)
+        yield
       }
       for (const g of list) g.dispose()
     }
