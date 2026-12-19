@@ -86,7 +86,7 @@ export class Game {
         attrs: { str: 10, dex: 10, vig: 10, ins: 10 },
         skills: { blade: 0, guard: 0, hunting: 0, alchemy: 0, smithing: 0 },
         coin: 40,
-        inv: { healing_draught: 2 },
+        inv: { healing_draught: 2, worn_blade: 1 },
         weapon: 'worn_blade',
         home: this.world.data.start.town,
       },
@@ -727,6 +727,9 @@ export function readSave(text, world) {
 }
 
 function migrate(s) {
+  // The old kit equipped a blade without putting it in the pack. Restore
+  // just the equipped copy, so a sword that was sold stays sold.
+  if (s.player.weapon === 'worn_blade') s.player.inv.worn_blade ??= 1
   s.flags ||= {}
   s.seen ||= {}
   s.lore ||= {}

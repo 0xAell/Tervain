@@ -117,27 +117,6 @@ kbd { font-family: var(--sans); font-size: 10px; opacity: 0.65; border: 1px soli
 .standing.s1 { color: #2a6a2a; }
 .standing.s-1 { color: #9a2a1a; }
 
-.journal { display: grid; grid-template-columns: 300px 1fr; gap: 26px; height: 100%; }
-.journal ul { list-style: none; padding: 0; margin: 0; }
-.journal li { padding: 6px 8px; cursor: pointer; border-left: 3px solid transparent; }
-.journal li.on { background: rgba(176, 134, 62, 0.18); border-color: var(--bronze); }
-.journal li.done { opacity: 0.55; }
-.journal li small { display: block; color: #8a6a3a; font-size: 11px; }
-.journal .steps li { cursor: default; border-left: 0; padding: 4px 0; }
-.journal .steps li.done { text-decoration: line-through; }
-.journal .lore { font-family: var(--serif); font-style: italic; color: #4a3420; }
-
-.sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
-.sheet table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.sheet td { padding: 5px 4px; border-bottom: 1px dotted rgba(80, 50, 20, 0.25); }
-.sheet td:last-child { text-align: right; font-weight: 600; }
-.pack { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-.pack .item { border: 1px solid rgba(120, 90, 50, 0.4); padding: 8px 10px; background: rgba(255, 250, 235, 0.5); cursor: default; }
-.pack .item b { display: block; font-size: 14px; }
-.pack .item span { font-size: 12px; color: #6a4a2a; }
-.pack .item.use { cursor: pointer; }
-.pack .item.use:hover { border-color: var(--bronze); }
-.pack .item.wield { border-color: #7a2a14; }
 .menu { display: flex; flex-direction: column; gap: 10px; max-width: 420px; }
 .menu label { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
 .menu select { font: inherit; padding: 4px; }

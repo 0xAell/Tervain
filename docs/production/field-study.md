@@ -75,6 +75,14 @@ At the Moot, a runner with the six seals may read the Charter as written or amen
 
 </details>
 
+### A book for the road
+
+The runner can have a quest, a delivery and a lesson in mind at once. The compass has room for one immediate direction. An earlier journal said “Tracked” even when a map pin had taken over. The [field book](../../v0.0.1198/src/ui/ledger.js) now names the detour and offers to restore the quest. The itinerary uses the same route as the compass.
+
+| [![The pack shows the price of a pair of sailcloth bundles](../media/tidebound/pack-freight.jpg)](../media/tidebound/pack-freight.jpg) | [![The journal shows the return route with all six seals in wax](../media/tidebound/six-seals.jpg)](../media/tidebound/six-seals.jpg) |
+| --- | --- |
+| **What is this cargo worth?** One bundle came from a shop and one from the workroom. Grouping them reveals the gain on the whole load. | **How do I get home?** From Lanternfen the runner needs a road, a ship and two more roads. The [seals](../../v0.0.1198/src/ui/engraving.js) carry the same marks as the songs. |
+
 ## What changed on the map
 
 The [original coast](../../v0.0.1191/src/data/world.json) and [this one](../../v0.0.1198/src/data/world.json) use the same coordinate system. We constructed each edition’s world, counted its objects before the first step and measured the overland paths. The extent includes the sea. A scheduled crossing and a path between settlements have different jobs.
@@ -107,6 +115,8 @@ A sprint up from Wellcross used to trigger the construction of a distant town in
 The [landscape](../../v0.0.1198/src/view/land.js) used to ask for the height of the same point several times, once for the shape of the ground and again for its slope and colour. We checked 3,297 tiles before and after sharing samples. Geometry, colours, surface markings and the grid under the runner matched byte for byte. The [streaming tests](../../v0.0.1198/tests/streaming.test.js) check how tiles meet and what gets discarded as you move on.
 
 The older, isometric **Bellwether Vale** hit a similar pause at its footbridge. Here the expensive work is painting the next strip of river. A [background worker](../../src/isometric/groundWorker.ts) prepares one tile at a time just beyond the camera. A turn or a jump across the world can make that tile irrelevant before it arrives. The renderer drops it. Browsers that block workers use the [same painter](../../src/isometric/groundRaster.ts) on the main thread.
+
+The trout at that bridge once required a full-screen mask whenever a school swam into view. The [shoal check](../../src/isometric/shoalMask.ts) asks whether the **entire** fish stays underwater at the lowest point of the wave, given the current sluice setting. If a single pixel is uncertain, the game uses the original mask. This keeps the trout on the wet side of a moving bank. [Boundary tests](../../tests/isometric/shoalMask.test.ts) cover the sea, the pool, four channels and the gap between tiles.
 
 [Compare the pixels in a test](../../tests/isometric/groundStream.test.ts) · [Run the bridge, loft and archery checks](../engineering/play-gate.md)
 

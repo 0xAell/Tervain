@@ -19,6 +19,10 @@ We captured 1,200 frames at 1920 × 1080 with the high picture setting, then enc
 
 The music uses the game’s own [score](../../../v0.0.1198/src/audio-score.js), [strings](../../../v0.0.1198/src/audio-strings.js) and [synthesized instruments](../../../v0.0.1198/src/audio-voices.js). The title arrangement was rendered offline at 48 kHz. There is no recorded dialogue or sampled music. [Game credits](../../../v0.0.1198/public/credits.txt) · [Rights and scope](../../../LICENSE-SCOPE.md)
 
+## Reading the field book
+
+The [outbound journal](field-journal.jpg) and [sailcloth quote](pack-freight.jpg) are frames from the [Wellcross playthrough](../../../v0.0.1198/tests/play.mjs). The [return journey](six-seals.jpg) comes from the [campaign check](../../../v0.0.1198/tests/campaign.mjs) after the eighteen melodies. These tests shorten the distances between encounters. The displayed clock records simulation time in those runs. The inventory, seals and route come from the running game. The [harbour illustration](../../../v0.0.1198/src/ui/wellcross.svg) is part of the book itself.
+
 ## Four comparisons
 
 Both columns use high settings, the same world position, camera yaw, pitch, requested follow distance and in-game hour. The player faces the view. The HUD is hidden. The camera still responds to local obstructions and the games advance while each view settles.

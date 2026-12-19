@@ -2,14 +2,13 @@
 import { downloadJourney } from './portable.js'
 import { slots, byline } from '../sim/journal.js'
 import { residentTopics } from '../sim/neighbours.js'
-import { postBook, distance, metres, pin } from './postbook.js'
+import { postBook, distance, metres, pin, esc } from './postbook.js'
 import { ATTRS, SKILLS, attrCost, xpForLevel } from '../sim/game.js'
 import { nextDeparture, fmtTime } from '../sim/routes.js'
-import { standingWord } from './chart.js'
+import { characterPage, journalPage, packPage, plate, trackQuest } from './ledger.js'
+import scene from './wellcross.svg?inline'
 
 const $ = (s, r = document) => r.querySelector(s)
-const esc = (s) =>
-  String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const setText = (el, text) => {
   if (el.textContent !== text) el.textContent = text
 }
@@ -510,15 +509,22 @@ export class UI {
   openPanel(tab) {
     this.panel.hidden = false
     this.tab = tab
-    for (const b of this.panel.querySelectorAll('nav [data-tab]'))
+    for (const b of this.panel.querySelectorAll('nav [data-tab]')) {
       b.classList.toggle('on', b.dataset.tab === tab)
-    for (const s of this.panel.querySelectorAll('section')) s.hidden = s.dataset.view !== tab
+      b.setAttribute('aria-pressed', String(b.dataset.tab === tab))
+    }
+    for (const s of this.panel.querySelectorAll(':scope > section')) {
+      s.hidden = s.dataset.view !== tab
+      if (!s.hidden) s.scrollTop = 0
+    }
+    if (tab === 'journal') this.journalSel = null
     if (tab === 'road') postBook(this)
     if (tab === 'journal') this.renderJournal()
     if (tab === 'character') this.renderCharacter()
     if (tab === 'pack') this.renderPack()
     if (tab === 'menu') this.renderMenu()
     this.hooks.panel?.(tab)
+    this.panel.querySelector('nav button.on')?.focus({ preventScroll: true })
   }
 
   closePanel() {
@@ -537,12 +543,37 @@ export class UI {
     if (act === 'quest') {
       this.journalSel = el.dataset.k
       this.renderJournal()
+      const record = this.panel.querySelector('.record')
+      if (record) {
+        record.tabIndex = -1
+        record.focus({ preventScroll: true })
+        const rect = record.getBoundingClientRect()
+        if (
+          rect.top < this.panel.querySelector('nav').getBoundingClientRect().bottom ||
+          rect.top > innerHeight * 0.55
+        )
+          record.scrollIntoView({ block: 'start' })
+      }
     }
     if (act === 'track') {
-      this.game.s.waypoint = null
-      this.game.s.post.focus = null
-      this.game.s.track = el.dataset.k
-      this.renderJournal()
+      if (trackQuest(this.game, el.dataset.k)) this.renderJournal()
+    }
+    if (act === 'freight') {
+      this.roadPage = 'trade'
+      return this.openPanel('road')
+    }
+    if (act === 'tutor' || act === 'mark-post') {
+      const g = this.game,
+        id = el.dataset.k
+      if (act === 'tutor') {
+        const tutor = g.world.npcById[id]
+        if (!tutor?.trainer) return
+        g.s.post.focus = null
+        g.s.waypoint = g.s.waypoint?.name === tutor.name ? null : g.npcPos(id)
+      } else pin(g, g.s.post.focus === id ? null : id)
+      this.closePanel()
+      this.feed(g.s.waypoint ? 'Marked on the compass.' : 'Mark cleared.')
+      return
     }
     if (act === 'use') {
       this.game.use(el.dataset.k)
@@ -577,82 +608,22 @@ export class UI {
     if (act === 'restart') this.hooks.restart()
   }
 
+  renderSheet(view, title, content) {
+    const page = this.panel.querySelector('[data-view=' + view + ']')
+    page.innerHTML = plate(this.game, title) + content
+    page.querySelector('.bookplate img').src = scene
+  }
+
   renderJournal() {
-    const g = this.game
-    const W = this.world
-    const all = Object.keys(g.s.quests).map((id) => W.quests[id])
-    const sel = W.quests[this.journalSel] || g.tracked() || all[0]
-    const order = (q) => (g.done(q.id) ? 2 : 0) + (q.kind === 'main' ? 0 : 1)
-    const list = all.sort((a, b) => order(a) - order(b))
-    let detail = '<p>No quests yet.</p>'
-    if (sel) {
-      const qs = g.qs(sel.id)
-      const steps = sel.steps.slice(0, qs.state === 'done' ? sel.steps.length : qs.step + 1)
-      const R = W.realmById[sel.realm]
-      detail = `<small>${sel.kind === 'main' ? `Chronicle · ${sel.chapter === 'Prologue' || sel.chapter === 'Finale' ? sel.chapter : 'Chapter ' + sel.chapter}` : 'Side task'} · ${R ? R.name : ''}</small><h2>${esc(sel.title)}</h2><p>${esc(sel.summary || '')}</p><ul class="steps">${steps.map((s, i) => `<li class="${i < qs.step || qs.state === 'done' ? 'done' : ''}">${esc(s.text)}</li>`).join('')}</ul>${qs.state === 'active' ? `<button data-act="track" data-k="${sel.id}" ${g.tracked()?.id === sel.id ? 'disabled' : ''}>${g.tracked()?.id === sel.id ? 'Tracked' : 'Track this'}</button>` : '<p><b>Done.</b></p>'}`
-    }
-    const lore = W.loreStones.filter((l) => g.s.lore[l.id])
-    this.panel.querySelector('[data-view=journal]').innerHTML =
-      `<div class="journal"><div><h3>Quests</h3><ul>${list
-        .map(
-          (q) =>
-            `<li data-act="quest" data-k="${q.id}" class="${q === sel ? 'on' : ''} ${g.done(q.id) ? 'done' : ''}"><small>${q.kind === 'main' ? 'Chronicle' : 'Task'}</small>${esc(q.title)}</li>`,
-        )
-        .join(
-          '',
-        )}</ul><h3>Stones read</h3>${lore.length ? lore.map((l) => `<p class="lore">${esc(l.text)}</p>`).join('') : '<p>None yet. Look for carved stones by the wells.</p>'}</div><div>${detail}</div></div>`
+    this.renderSheet('journal', 'Field journal', journalPage(this.game, this.journalSel))
   }
 
   renderCharacter() {
-    const g = this.game
-    const p = g.p
-    const W = this.world
-    const rows = (o) =>
-      Object.entries(o)
-        .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
-        .join('')
-    const st = Object.entries(g.s.standing)
-      .filter(([f]) => W.factions[f])
-      .map(
-        ([f, n]) =>
-          `<tr><td>${esc(W.factions[f].name)}<br><small>${esc(W.realmById[W.factions[f].realm]?.name || '')}</small></td><td>${standingWord(n)} (${n > 0 ? '+' : ''}${n})</td></tr>`,
-      )
-      .join('')
-    const w = g.weapon()
-    this.panel.querySelector('[data-view=character]').innerHTML =
-      `<div class="sheet"><div><h2>The charter-runner</h2><table>${rows({
-        Level: p.level,
-        Experience: `${p.xp} / ${xpForLevel(p.level)}`,
-        'Learning points': p.lp,
-        Coin: p.coin,
-        Health: `${Math.ceil(p.hp)} / ${g.maxHp()}`,
-        Stamina: `${Math.ceil(p.sp)} / ${g.maxSp()}`,
-      })}</table><h3>Attributes</h3><table>${Object.entries(ATTRS)
-        .map(([k, n]) => `<tr><td>${n}</td><td>${p.attrs[k]}</td></tr>`)
-        .join('')}</table><h3>Skills</h3><table>${Object.entries(SKILLS)
-        .map(([k, S]) => `<tr><td>${S.name}</td><td>${p.skills[k] ? S.tiers[p.skills[k] - 1] : '—'}</td></tr>`)
-        .join(
-          '',
-        )}</table><h3>In hand</h3><table>${rows({ Weapon: w.name, Damage: g.damage(), 'Guard lets through': Math.round(g.blockFactor() * 100) + '%' })}</table></div><div><h3>Standing</h3><table>${st}</table><h3>Shores visited</h3><p>${
-        W.realms
-          .filter((R) => g.s.visited[R.id])
-          .map((R) => R.name)
-          .join(', ') || 'None yet.'
-      }</p></div></div>`
+    this.renderSheet('character', 'The charter-runner', characterPage(this.game))
   }
 
   renderPack() {
-    const g = this.game
-    const W = this.world
-    const items = Object.entries(g.p.inv).filter(([k]) => W.items[k])
-    this.panel.querySelector('[data-view=pack]').innerHTML =
-      `<h2>Pack</h2><p>Coin: <b>${g.p.coin}</b></p><div class="pack">${items
-        .map(([k, n]) => {
-          const it = W.items[k]
-          const usable = it.kind === 'potion' || it.kind === 'weapon'
-          return `<div class="item ${usable ? 'use' : ''} ${g.p.weapon === k ? 'wield' : ''}" ${usable ? `data-act="use" data-k="${k}"` : ''}><b>${esc(it.name)} ${n > 1 ? '×' + n : ''}</b><span>${esc(it.about || '')}${it.damage ? ` Damage ${it.damage}.` : ''}${it.heal ? ` Heals ${it.heal}.` : ''}${usable ? (it.kind === 'weapon' ? (g.p.weapon === k ? ' In hand.' : ' Click to wield.') : ' Click to drink.') : ''}</span></div>`
-        })
-        .join('')}</div>`
+    this.renderSheet('pack', 'Travelling pack', packPage(this.game))
   }
 
   renderMenu(message = '') {
@@ -678,7 +649,10 @@ export class UI {
       .join('')
     const q = this.hooks.quality()
     const v = this.hooks.volumes()
-    this.panel.querySelector('[data-view=menu]').innerHTML = `<div class="menu"><div><h2>Journey</h2>
+    this.renderSheet(
+      'menu',
+      'Save & settings',
+      `<div class="menu"><div><h3>Journey</h3>
       <p class="notice" role="status">${esc(message)}</p>
       <div class="saveactions">
       <button data-act="save">Save now</button>
@@ -686,15 +660,33 @@ export class UI {
       <button data-act="load">Return to title</button></div>
       <p>Travel and a two-minute timer update your rolling save. Download a copy to travel between the web and offline editions.</p>
       <h3>Bookmarks</h3>${bookmarks}<p>Write before a choice. Your bookmarks stay in this browser, even when you start over.</p>
-      </div><div class="options"><h2>Settings</h2>
+      </div><div class="options"><h3>Picture & sound</h3>
       <label>Picture quality <select data-set="quality">${['low', 'medium', 'high'].map((k) => `<option ${q === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
       <label>Master volume <input type="range" min="0" max="1" step="0.05" value="${v.master}" data-set="master"></label>
       <label>Music <input type="range" min="0" max="1" step="0.05" value="${v.music}" data-set="music"></label>
       <label>World sounds <input type="range" min="0" max="1" step="0.05" value="${v.world}" data-set="world"></label>
+      <details class="keylist"><summary>Field controls</summary>
+      <p><b>W A S D</b> Move · <b>Shift</b> Run · <b>Space</b> Jump</p>
+      <p><b>E</b> Interact · <b>T</b> Rest · <b>Q</b> Drink a draught</p>
+      <p><b>F</b> Strike · <b>V</b> Guard · <b>H</b> Hide the HUD</p>
+      <p><b>B</b> Deck view · <b>F5</b> Quick save</p></details>
       <button data-act="restart">Start a new chronicle</button>
-      </div></div>`
-    for (const el of this.panel.querySelectorAll('[data-set]'))
-      el.addEventListener('input', () => this.hooks.setting(el.dataset.set, el.value))
+      </div></div>`,
+    )
+    for (const el of this.panel.querySelectorAll('[data-set]')) {
+      const readout = el.type === 'range' ? document.createElement('output') : null
+      const sync = () => {
+        if (readout) readout.textContent = Math.round(Number(el.value) * 100) + '%'
+      }
+      if (readout) {
+        el.insertAdjacentElement('afterend', readout)
+        sync()
+      }
+      el.addEventListener('input', () => {
+        sync()
+        this.hooks.setting(el.dataset.set, el.value)
+      })
+    }
   }
 
   letterbox(text) {

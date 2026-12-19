@@ -1,3 +1,4 @@
+import { stamp } from './engraving.js'
 import { currentGuide, legText } from '../sim/itinerary.js'
 import { HOUSES, CREW, GOODS, VERSES } from '../data/houses.js'
 
@@ -7,7 +8,7 @@ export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const metres = (d) => (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km')
 const coin = (n) => n + ' coin'
 const names = (W, id) => W.townById[id].name
-const esc = (s) =>
+export const esc = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
@@ -264,16 +265,27 @@ export function postBook(ui) {
   const songs = Object.keys(VERSES)
     .map((r) => {
       const stone = stops.find((x) => x.realm === r && x.kind === 'song' && !s.lines[r + ':' + x.verse])
-      const lines = VERSES[r].map((_, i) => '<li>' + (s.lines[r + ':' + i] || '···') + '</li>').join('')
+      const found = VERSES[r].filter((_, i) => s.lines[r + ':' + i]).length
+      const lines = VERSES[r]
+        .map((_, i) => {
+          const words = s.lines[r + ':' + i]
+          const target = stops.find((x) => x.realm === r && x.kind === 'song' && x.verse === i)
+          if (words) return '<li>' + esc(words) + '</li>'
+          if (!target) return '<li>Undiscovered verse</li>'
+          return '<li class="unheard">' + names(W, target.from) + ' to ' + names(W, target.to) + '</li>'
+        })
+        .join('')
       return (
-        '<article><small>' +
-        (P.hasSong(r) ? 'Recovered' : 'Road song') +
+        '<article class="songpage">' +
+        stamp(r, P.hasSong(r)) +
+        '<small>' +
+        (P.hasSong(r) ? 'Recovered' : 'Verses · ' + found + ' / 3') +
         '</small><h3>' +
         W.realmById[r].name +
         '</h3><ol>' +
         lines +
         '</ol>' +
-        (stone ? mark(stone, 'stone') : '') +
+        (stone ? mark(stone, 'verse ' + (stone.verse + 1)) : '') +
         '</article>'
       )
     })
@@ -387,7 +399,7 @@ export function postBook(ui) {
       P.verseCount +
       ' / 18 verses · ' +
       s.bells +
-      ' glass shards. Six shards expand your pack. Recover all six songs before the Moot to speak for the post keepers.</p><div class="roadgrid">' +
+      ' glass shards. Grey lines name the road to each missing verse. Six shards expand your pack. Recover all six songs before the Moot to speak for the post keepers.</p><div class="roadgrid">' +
       songs +
       '</div>',
   }

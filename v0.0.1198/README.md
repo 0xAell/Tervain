@@ -41,6 +41,16 @@ This is the seventh playable Tervain study, an original single-player, third-per
 
 A turquoise mark is your personal destination. A gold diamond follows the selected chapter. A trip across water can start with an overland journey to a different port. Check the next leg, then the board beside the gangway. Press **E** there to wait or board. At sea, **T** lets you rest through the passage. Check the destination before stepping off. Carts run only between linked settlements. A pair of repaired posts waives the fare.
 
+### The field book
+
+| [![At Wellcross the field book tracks Iselde](../docs/media/tidebound/field-journal.jpg)](../docs/media/tidebound/field-journal.jpg) | [![Two loads of sailcloth and a quote for the pair](../docs/media/tidebound/pack-freight.jpg)](../docs/media/tidebound/pack-freight.jpg) |
+| --- | --- |
+| **J · Journal** &nbsp; Select a task to see the next leg. Choose **Replace pin and track** to put your objective back on the compass. | **I · Pack** &nbsp; Compare buyers for your cargo. Pin the best offer or expand the list and find a closer market. |
+
+On this trip, the first bundle cost nine coins and the second came from the workroom. A keeper offers seventeen each. The pack shows a gain of twenty-five before travel. Pinning that buyer leaves both bundles in your hands.
+
+For a lesson, open **C** and choose an attribute or skill. The page shows the next teacher, what the lesson costs and any requirements you still need to meet. You can pin the teacher even if you have to earn more coin first.
+
 ### Ask someone on the street
 
 The 334 people who work the streets have names and rounds. Ask who keeps the local post, ask what the town needs or have someone point you to the counter. Come back at night and the watch carries the news. In Millrest and Rillford, the answer changes with the vote and the hour.
@@ -112,6 +122,7 @@ The [offline check](tests/offline.mjs) disables the network, opens the file, rel
 | Build on this | Start here |
 | --- | --- |
 | Chart and sailing | [Settlement layouts](src/sim/settlements.js) · [routes](src/sim/routes.js) · [directions](src/sim/itinerary.js) · [deck movement](src/sim/player.js) |
+| Field book | [Journal, pack and teachers](src/ui/ledger.js) · [seals and inventory](src/ui/engraving.js) · [moonrise at Wellcross](src/ui/wellcross.svg) |
 | Writing | [Charter](src/data/chronicle.json) · [keepers and verses](src/data/houses.js) · [letters and measures](src/data/measures.js) |
 | Consequences | [Game state](src/sim/game.js) · [post road](src/sim/posts.js) · [Moot Isle](src/sim/moot.js) |
 | Visuals | [Figures](src/view/figures.js) · [harbours](src/view/harbours.js) · [workrooms](src/view/wayhouse.js) · [Concord Bell](src/view/moot.js) |
