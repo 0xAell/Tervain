@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { chronology, tableText, validate } from '../../tools/version-history.mjs';
+import { chronology, stageExperiments, tableText, validate } from '../../tools/version-history.mjs';
 
 const read = (name: string) => JSON.parse(readFileSync(join('docs/production', name), 'utf8'));
 const ledger = read('version-ledger.json');
@@ -29,6 +29,26 @@ describe('mainline and parallel revision identities', () => {
     expect(graph.integrated.has('unmerged')).toBe(false);
     expect(graph.base.get('vendor')).toBe(0);
     expect(graph.numbers.has('branch')).toBe(false);
+  });
+
+  it('indexes an unmerged public tip without calling it integrated or changing the snapshot', () => {
+    const commits = [
+      { sha: 'a', parents: [] },
+      { sha: 'b', parents: ['a'] },
+      { sha: 'other', parents: ['a'] },
+      { sha: 'tip', parents: ['other'] },
+      { sha: 'merged', parents: ['a'] },
+      { sha: 'merge', parents: ['b', 'merged'] },
+    ].map((row) => ({ ...row, date: '2026-12-19', summary: row.sha, pr: null }));
+    const graph = { commits, ...chronology(commits, ['a', 'b', 'merge']) };
+    const archive = [{ sha: 'merged', date: '2026-12-18', version: '0.0.1+exp.merged', branches: ['original'] }];
+    const rows = stageExperiments(archive, graph, new Map([['main', 'merge'], ['research', 'tip']]));
+    expect(rows.map((row: { sha: string }) => row.sha).sort()).toEqual(['merged', 'other', 'tip']);
+    expect(rows.find((row: { sha: string }) => row.sha === 'tip')).toMatchObject({
+      version: '0.0.1+exp.tip', branches: ['research'], integrated: null,
+    });
+    expect(rows[0].integrated).toBe('0.0.3');
+    expect(archive[0]).not.toHaveProperty('integrated');
   });
 
   it('checks every identity and rejects a rewritten historical row', () => {

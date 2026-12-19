@@ -149,8 +149,21 @@ try {
     if (w === 375) await shot('film-' + w);
     await reset();
   }
-  assert.deepEqual(errors, []);
   console.log('PASS 320–1440 px, film and release deep links');
+
+  await page.goto(new URL('../history/?view=playable', base).href);
+  await page.locator('#results .play').first().waitFor();
+  assert.equal(await page.locator('#results .play').count(), 7);
+  for (const width of [1280, 768, 375, 360, 320]) {
+    await page.setViewportSize({ width, height: 830 });
+    await checkWidth('version archive ' + width);
+    assert.ok(await page.locator('nav.wrap').evaluate((n) => n.scrollWidth <= n.clientWidth + 1));
+  }
+  await page.goto(new URL('../history/?q=0.0.12', base).href);
+  await page.locator('a[href$="#release-12"]').first().click();
+  await page.locator('#viewer[open]').waitFor();
+  assert.deepEqual(errors, []);
+  console.log('PASS the version archive fits and opens the right exhibit from search');
 } catch (e) {
   await shot('failure');
   console.error(errors);

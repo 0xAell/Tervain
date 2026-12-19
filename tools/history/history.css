@@ -163,6 +163,12 @@ footer { margin-top: 2rem; padding: 1.4rem 0 2.5rem; color: var(--quiet); border
   #pagination button, #pagination select { font-size: .82rem; padding-inline: .45rem; }
   footer { flex-wrap: wrap; }
 }
+@media (max-width: 28rem) {
+  nav.wrap { flex-wrap: wrap; column-gap: .65rem; font-size: .83rem; }
+  nav.wrap a { min-height: 2.75rem; display: inline-flex; align-items: center; white-space: nowrap; }
+  .brand { font-size: .96rem; letter-spacing: .15em; gap: .44rem; }
+  .brand svg { width: 1.6rem; height: 1.6rem; }
+}
 @media (max-width: 24rem) {
   #filters { gap: .15rem; }
   #filters button { font-size: clamp(.7rem, 3.45vw, .82rem); }

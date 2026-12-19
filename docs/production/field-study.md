@@ -103,6 +103,8 @@ The [figures](../../v0.0.1198/src/view/figures.js), [rigging](../../v0.0.1198/sr
 
 ## A route through the source history
 
+On 19 December the [starting revision](https://github.com/0xAell/Tervain/commit/418a97e34536d27bcf95ccc70d814f16d25ac638) was mainline build 1197. Across the fetched branches we counted 4,403 distinct commits. We grouped them by ancestry, subject and changed paths, then examined the source and ran representative builds. A commit can be a merge, a test or a change to the separate study. The [illustrated gallery](release-gallery.md) follows builds with release records. The [revision archive](https://0xaell.github.io/Tervain/history/?view=all) also indexes the work between them.
+
 The review starts with [the foundation](https://github.com/0xAell/Tervain/commit/8a1726b5) and ends at [the editor integration](https://github.com/0xAell/Tervain/commit/418a97e3), immediately before this edition. We indexed the parents, subjects and changed paths of all 4,403 reachable commits in that checkout. They split into 1,197 mainline revisions, 1,068 further ancestors of main and 2,138 side revisions. We read source and decisions at the changes below, replayed the playable editions and examined the release frames. The counts describe the graph, including merges, experiments and tooling. They do not imply a line-by-line audit or an individual playthrough of every commit.
 
 | Mainline builds | What changed | Where to look |
