@@ -43,11 +43,11 @@ describe('mainline and parallel revision identities', () => {
     const graph = { commits, ...chronology(commits, ['a', 'b', 'merge']) };
     const archive = [{ sha: 'merged', date: '2026-12-18', version: '0.0.1+exp.merged', branches: ['original'] }];
     const rows = stageExperiments(archive, graph, new Map([['main', 'merge'], ['research', 'tip']]));
-    expect(rows.map((row: { sha: string }) => row.sha).sort()).toEqual(['merged', 'other', 'tip']);
-    expect(rows.find((row: { sha: string }) => row.sha === 'tip')).toMatchObject({
+    expect(rows.map((row) => row.sha).sort()).toEqual(['merged', 'other', 'tip']);
+    expect(rows.find((row) => row.sha === 'tip')).toMatchObject({
       version: '0.0.1+exp.tip', branches: ['research'], integrated: null,
     });
-    expect(rows[0].integrated).toBe('0.0.3');
+    expect(rows.find((row) => row.sha === 'merged')).toMatchObject({ integrated: '0.0.3' });
     expect(archive[0]).not.toHaveProperty('integrated');
   });
 
