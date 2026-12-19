@@ -27,6 +27,17 @@ The world retains the Accord’s **32 × 24 km** chart, including open sea. It c
 
 [**Compare the two worlds**](https://0xaell.github.io/Tervain/showcase/#compare)　·　Drag the line over four matching views of Wellcross and Halcyra.
 
+### On the post road　·　Development build
+
+The latest [source build](v0.0.1198/README.md#on-the-post-road) takes the Charter back to the people it affects. Cross the Rill fields, repair a line of lamps and catch a courier on the road. The downloadable Field Edition above preserves the earlier release.
+
+| Across the Rill | Over the river |
+| --- | --- |
+| [![The runner entering a field of flowers above the river](docs/media/post-road/rill.jpg)](docs/media/post-road/rill.jpg) | [![A raised crossing with sheltered bays along the parapets](docs/media/post-road/crossing.jpg)](docs/media/post-road/crossing.jpg) |
+| **Watch duty** | **Letters home** |
+| [![A mirror puzzle at the High Notch](docs/media/post-road/lamps.jpg)](docs/media/post-road/lamps.jpg) | [![Kit Allum and a loaded bellhart wait for a letter](docs/media/post-road/courier.jpg)](docs/media/post-road/courier.jpg) |
+| Light three lamps for a shore and choose wages or a permanent cart pass. | Send word by courier or carry the ruling yourself to earn local standing. |
+
 ### The Mill at One　·　A design study
 
 [![The runner beneath the spokes of Millrest’s waterwheel](docs/media/mill/mill-poster.jpg)](https://0xaell.github.io/Tervain/showcase/#mill)

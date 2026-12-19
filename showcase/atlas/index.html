@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#092329" />
+    <title>The runner’s log · Tervain</title>
+    <meta
+      name="description"
+      content="Follow a full playthrough of The Tidebound, from the harbour at Wellcross to the reading of the Charter. Open a save at any stop."
+    />
+    <meta property="og:title" content="The runner’s log · Tervain" />
+    <meta
+      property="og:image"
+      content="https://0xaell.github.io/Tervain/showcase/media/tidebound/preview.jpg"
+    />
+    <link rel="icon" href="../../v0.0.1198/tide.svg" />
+    <link rel="stylesheet" href="../showcase.css" />
+    <link rel="stylesheet" href="atlas.css" />
+  </head>
+  <body class="atlas">
+    <a class="skip" href="#trail">Skip to route controls</a>
+    <header>
+      <nav class="bound" aria-label="Main">
+        <a class="wordmark" href="../index.html"
+          ><img src="../../v0.0.1198/tide.svg" width="40" height="40" alt="" />Tervain</a
+        >
+        <a class="widescreen" href="../index.html#editions">Games</a>
+        <a class="widescreen" href="../index.html#gallery">Gallery</a>
+        <a href="#method">Notes</a>
+        <a href="../../v0.0.1198/" class="start-game">Play <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+    <main class="bound">
+      <div class="mast">
+        <div>
+          <p class="kicker">The Tidebound　 ·　 Field atlas</p>
+          <h1>The runner’s <em>log</em></h1>
+        </div>
+        <p>
+          Follow a single journey from Wellcross to Moot Isle. Pick a stop to see the player’s view or take
+          the controls from that save. Later entries reveal the ending.
+        </p>
+      </div>
+      <noscript>
+        This interactive chart needs JavaScript.
+        <a class="link" href="../media/atlas/passage.json">Download the route</a> or
+        <a class="link" href="../index.html">return to the games</a>.
+      </noscript>
+      <section id="trail" aria-label="Playthrough">
+        <div class="chapters" role="group" aria-label="Jump to a chapter"></div>
+        <div class="spread">
+          <div class="sheet">
+            <div class="sea">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                id="map"
+                viewBox="0 0 1600 1200"
+                aria-labelledby="map-title desc"
+                role="img"
+              >
+                <title id="map-title">Route of the charter-runner</title>
+                <desc id="desc">Seven islands spanning the entire game world.</desc>
+                <g id="relief">
+                  <image href="../media/atlas/relief.png" x="0" y="0" width="1600" height="1200" />
+                  <path id="grid" stroke="#ddfae9" stroke-opacity=".052" />
+                </g>
+                <g id="geography"></g>
+                <g id="journey"></g>
+                <g id="labels"></g>
+                <g id="marker">
+                  <circle r="28" fill="#ffb969" fill-opacity=".2" stroke="#ffe5a6" stroke-width="2" />
+                  <circle r="18" fill="#ffe6ae" stroke="#142c34" stroke-width="4" />
+                  <path d="M0 -10L8 0 0 10-8 0Z" fill="#d34017" />
+                </g>
+                <g
+                  id="compass"
+                  transform="translate(111,144)"
+                  stroke="#f1d39b"
+                  stroke-width="1.6"
+                  fill="none"
+                  opacity=".85"
+                >
+                  <circle r="60" stroke-dasharray="3 4.85" stroke-width="5" />
+                  <circle r="49" />
+                  <path d="M-43 43L43-43M-43-43L43 43M0-83L10-10 72 0 10 10 0 83-10 10-72 0-10-10Z" />
+                  <path d="M0-83L0 83-10 10 10-10ZM-72 0L72 0 10 10-10-10Z" fill="#f1d39b" />
+                  <circle r="8" fill="#18363c" />
+                  <text y="-95" text-anchor="middle" fill="#f1d39b" stroke="none">N</text>
+                </g>
+                <g transform="translate(52,1136)" id="scale">
+                  <path stroke="#edd196" stroke-width="4" fill="none" d="M0-10V0H200V-10M100 0v-8" />
+                  <text y="-19" fill="#f1d39b"></text>
+                </g>
+              </svg>
+              <button type="button" class="inset" aria-pressed="false">See local roads</button>
+            </div>
+            <div class="map-caption">
+              <ul class="key" aria-label="Route key">
+                <li>Walk</li>
+                <li>Cart</li>
+                <li>Ship</li>
+                <li>Sky barge</li>
+              </ul>
+              <span id="counter"></span>
+            </div>
+            <div class="transport">
+              <button type="button" class="prev" aria-label="Previous stop">←</button>
+              <input type="range" min="1" max="66" value="1" step="1" aria-label="Stop on the journey" />
+              <button type="button" class="next" aria-label="Next stop">→</button>
+            </div>
+          </div>
+          <article id="leaf">
+            <a id="photo" href="../media/atlas/01.jpg" title="Open screenshot at full size">
+              <img width="1200" height="760" alt="First morning in Wellcross" src="../media/atlas/01.jpg" />
+              <span aria-hidden="true">↗</span>
+            </a>
+            <div class="record">
+              <div aria-live="polite" aria-atomic="true">
+                <small id="when"></small>
+                <h2 id="stop"></h2>
+                <p id="story"></p>
+              </div>
+              <div class="inventory">
+                <span id="progress"></span><span id="level"></span><span id="coin"></span>
+              </div>
+              <div class="take">
+                <a id="save" href="../media/atlas/01.json" download>Download save ↓</a>
+                <a href="#resume">How to play</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section class="observations" aria-label="Using the atlas">
+        <article id="resume">
+          <h2>Start at any stop</h2>
+          <p>
+            Download the selected save. On the title screen of
+            <a class="link" href="../../v0.0.1198/">The Tidebound</a>, choose <strong>Open save</strong> and
+            select the JSON file. Check the day and the location before confirming.
+          </p>
+          <p>
+            <strong>Accepting replaces the rolling save.</strong> Keep a bookmark or download your current
+            journey first. The game leaves your three manual bookmarks intact.
+          </p>
+        </article>
+        <article id="method">
+          <h2>How to read the lines</h2>
+          <p>
+            The route planner read the game state and used keys and menu clicks to play the offline edition.
+            It exported saves along the way. No chapter was skipped or resumed.
+          </p>
+          <p id="account"></p>
+          <p>
+            <a class="link" href="../media/atlas/passage.json" download>Positions and save checksums ↓</a>　
+            <a class="link" href="https://github.com/0xAell/Tervain/blob/main/v0.0.1198/tests/long-road.mjs"
+              >Control script ↗</a
+            >
+          </p>
+        </article>
+      </section>
+    </main>
+    <script id="evidence" type="application/json">
+      <!--atlas-->
+    </script>
+    <script src="atlas.js" defer></script>
+  </body>
+</html>

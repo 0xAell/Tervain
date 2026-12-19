@@ -23,6 +23,14 @@ This is the seventh playable Tervain study, an original single-player, third-per
 | [![The runner at Sella’s freight counter](../docs/media/tidebound/freight.jpg)](../docs/media/tidebound/freight.jpg) | [![The workroom, with a guest bed, ledger and scales](../docs/media/tidebound/workroom.jpg)](../docs/media/tidebound/workroom.jpg) |
 | **A household has one repair.** Its stock replenishes each day. | **Each scale has one solution.** The marked weights stay on the pans. |
 
+## On the post road
+
+These additions are in the development build. Follow the local build instructions below to play them.
+
+- **Lamps** — Open **R → Lamps**, mark a watch and use **E** at the first lamp. Turn the mirrors to guide the beam to the green eye. Press **H** for a hint. Return after all three lamps to take 48 coin or a cart pass for that shore. There are six watches.
+- **Letters** — Once a court rules, open **R → Letters**. Mark a moving courier or the receiving counter. Watch for the pack deer on the road. A hand delivery earns three extra points of local standing. The replies stay in your journal.
+- **Travel** — Follow the bridge approaches where the road meets water. If you fall in, look for a ladder or a rope by the pier. At a ship, walk up to the plank to board.
+
 ## Controls
 
 | Action | Keys |
@@ -123,6 +131,8 @@ npm run test:offline
 npm run play -- http://127.0.0.1:4173/
 npm run streets -- http://127.0.0.1:4173/
 npm run campaign -- http://127.0.0.1:4173/
+npm run watches -- http://127.0.0.1:4173/
+npm run letters -- http://127.0.0.1:4173/
 ```
 
 The [river checks](tests/rill.test.js) sample the channel from above, walk both banks, exercise the moving gate and load journeys saved in the old riverbed. They also verify the height of each gatherable.
