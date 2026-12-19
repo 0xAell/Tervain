@@ -123,6 +123,14 @@ function wind(radius) {
      transformed.xz+=vec2(dot(drift,normalize(instanceMatrix[0].xz)),dot(drift,normalize(instanceMatrix[2].xz)));
      transformed.y-=stepOn*blade*.6;
      float span=1.-smoothstep(uFieldRadius*.58,uFieldRadius-4.5,reach);
+     // Clear a narrow sightline when the chase camera dips below the
+     // seed heads. At normal eye height the field keeps its full height.
+     vec3 sight=uFieldPlayer+vec3(0.,1.45,0.)-cameraPosition;
+     float t=clamp(dot(root-cameraPosition.xz,sight.xz)/max(.001,dot(sight.xz,sight.xz)),0.,1.);
+     vec3 path=cameraPosition+t*sight;
+     float edge=smoothstep(.45,1.85,distance(root,path.xz));
+     float shoulder=smoothstep(.42,1.8,path.y-instanceMatrix[3].y);
+     span*=max(edge,shoulder);
      transformed.y=transformed.y*span-.08*(1.-span);
      transformed.xz*=min(1.,span*2.);
      vColor.xyz*=.96+.14*gust;
