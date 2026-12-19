@@ -15,6 +15,7 @@ import chronicle from './data/chronicle.json'
 import { World } from './sim/world.js'
 import { Game } from './sim/game.js'
 import { Journal, byline } from './sim/journal.js'
+import { ropeAt } from './sim/quay.js'
 import { Controller } from './sim/player.js'
 import { Bestiary } from './sim/creatures.js'
 import { guide, dockFor } from './sim/itinerary.js'
@@ -552,6 +553,10 @@ function interactables() {
         : (next.docked ? 'Board ' : 'Wait for ') + r.ships[next.ship].name + ' · ' + name
       out.push({ kind: 'cross', o: landing, text })
     }
+  if (ctl.swimming) {
+    const grip=ropeAt(world,p)
+    if(grip)out.push({kind:'rope',o:grip,text:'Climb the pier rope'})
+  }
   for (const s of world.sites)
     if (
       Math.abs(s.x - p.x) < 4.5 &&
@@ -614,6 +619,14 @@ function interact() {
   const it = available()
   if (!it) return
   const p = game.p
+  if (it.kind === 'rope') {
+    if (ctl.climbLine()) {
+      clearHands()
+      rig.focus.set(p.x, p.y + 1.55, p.z)
+      sound.chime('item')
+    }
+    return
+  }
   if (it.kind === 'cross') {
     if (beasts.inCombat()) return ui.feed('Finish the fight first.', 'bad')
     const landing = it.o,

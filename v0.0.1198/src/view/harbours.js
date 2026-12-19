@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { G, placeMatrix } from './kit.js'
 import { hash } from '../sim/noise.js'
+import { pierSpacing } from '../sim/quay.js'
 import { local } from '../sim/commons.js'
 
 const beam = 0x573427,
@@ -206,13 +207,28 @@ export function harbour(k, plan, W, style) {
           ])
       } else box(k, a.x, 0, a.z, 0.9)
     }
-    const n = Math.ceil(s.hd / 3),
-      pitch = (s.hd - 0.3) / n
+    const { n, pitch } = pierSpacing(s)
     for (const side of [-1, 1]) {
       const x = side * (s.hw - 0.2)
       for (let i = -n; i < n; i++) {
         const z = i * pitch
-        if (z > s.hd - 33) continue
+        // A line on every post puts recovery within a swimmer's reach.
+        const end = x + side * 0.37
+        cord(k, [x, 0.44, z], [end, 0.18, z], 0.054, straw)
+        cord(k, [end, 0.18, z], [end, -s.y - 0.45, z], 0.047, straw)
+        k.add('solid', G.cyl(0.11, 0.11, 0.32, 6), coral, [end, -s.y + 0.12, z])
+        if (z > s.hd - 33) {
+          const open = plan.surfaces.some(
+            (g) =>
+              g.kind === 'gangway' &&
+              Math.hypot(
+                g.x - (s.x + Math.cos(s.yaw) * x + Math.sin(s.yaw) * (z + pitch / 2)),
+                g.z - (s.z - Math.sin(s.yaw) * x + Math.cos(s.yaw) * (z + pitch / 2)),
+              ) < 2.5,
+          )
+          if (!open) cord(k, [x, 0.49, z], [x, 0.49, z + pitch], 0.041, straw)
+          continue
+        }
         const rope = (h) => [x, 0.52 - 0.68 * h * (1 - h), z + h * pitch]
         for (let j = 0; j < 3; j++) cord(k, rope(j / 3), rope((j + 1) / 3), 0.038, straw)
         k.add('solid', G.cyl(0.244, 0.244, 0.104, 8), straw, [x, 0.42, z])

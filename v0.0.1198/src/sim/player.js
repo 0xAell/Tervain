@@ -1,5 +1,6 @@
 // The runner's body: walking, running, swimming, jumping, piers and bridges, and riding ships and barges.
 import { vesselPose } from './routes.js'
+import { rail, ropeAt } from './quay.js'
 import { onSurface } from './settlements.js'
 import { dockFor } from './itinerary.js'
 import { clamp } from './noise.js'
@@ -70,6 +71,19 @@ export class Controller {
     }
     this.grounded = true
     this.vy = 0
+    return true
+  }
+
+  climbLine() {
+    const g=this.game
+    if(!this.swimming||g.s.onboard||g.p.hp<=0)return false
+    const grip=ropeAt(this.world,g.p)
+    if(!grip)return false
+    Object.assign(g.p,grip.land)
+    g.p.yaw=Math.atan2(grip.land.x-grip.x,grip.land.z-grip.z)
+    this.swimming=false
+    this.grounded=true
+    this.vy=0
     return true
   }
 
@@ -145,6 +159,7 @@ export class Controller {
       }
     }
     const r = W.resolve(nx, nz, RADIUS, this._r)
+    if (this.grounded && !this.swimming && !input.jump) rail(W,p,r,poses)
     nx = clamp(r.x, -15800, 15800)
     nz = clamp(r.z, -11800, 11800)
     gy = W.groundAt(nx, nz, p.y)

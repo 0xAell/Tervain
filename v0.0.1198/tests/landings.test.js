@@ -136,3 +136,33 @@ test('walk from the Sunward landing into Halcyra without stepping back aboard', 
   }
   assert.ok(Math.hypot(g.p.x - landing.x, g.p.z - landing.z) > 10)
 })
+
+test('a sprint along the harbour rail slides, a swimmer can climb out, and inland shortcuts fail', () => {
+  for (const pier of world.surfaces.filter((s) => s.kind === 'pier')) {
+    const g = new Game(world),
+      ctl = new Controller(world, g)
+    const a = Math.cos(pier.yaw),
+      b = Math.sin(pier.yaw)
+    // Past the last stack of cargo, on the seaward apron.
+    const x = pier.x + (pier.hd - 21) * b,
+      z = pier.z + (pier.hd - 21) * a
+    Object.assign(g.p, { x, y: pier.y, z })
+    assert.ok(world.terrain.waterLevel(x, z) > world.terrain.height(x, z))
+    const fwd = { x: a * 0.8 + b * 0.6, z: -b * 0.8 + a * 0.6 }
+    for (let i = 0; i < 60; i++) ctl.update(1 / 30, { x: 0, y: 1, sprint: true }, fwd, [])
+    assert.equal(ctl.swimming, false, pier.owner)
+    assert.ok(Math.hypot(g.p.x - x, g.p.z - z) > 8, 'longitudinal motion should continue')
+    assert.equal(world.surfaceAt(g.p.x, g.p.z)?.kind, 'pier')
+    assert.equal(ctl.climbLine(), false)
+    Object.assign(g.p, { x, y: -1.25, z })
+    ctl.update(1 / 30, { x: 0, y: 0 }, fwd, [])
+    assert.equal(ctl.swimming, true)
+    assert.ok(ctl.climbLine(), pier.owner)
+    assert.equal(ctl.swimming, false)
+    assert.equal(g.p.y, pier.y)
+    assert.equal(world.surfaceAt(g.p.x, g.p.z)?.kind, 'pier')
+    Object.assign(g.p, { x: x + a * 14, y: -1.25, z: z - b * 14 })
+    ctl.swimming = true
+    assert.equal(ctl.climbLine(), false)
+  }
+})
