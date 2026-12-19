@@ -237,7 +237,6 @@ function start(save) {
     cart: rideCart,
     message: (t) => ui.feed(t),
   })
-  for (const o of world.objects) if (game.s.flags['lit:' + o.id]) towns.setObjectState(o.id, true)
   $('#title').hidden = true
   $('#hud').hidden = false
   running = true
@@ -778,8 +777,8 @@ function interact() {
 function lightObject(o) {
   if (o.kind === 'lantern' || o.kind === 'beacon' || o.kind === 'altar') {
     game.s.flags['lit:' + o.id] = true
-    towns.setObjectState(o.id, true)
   }
+  sound.instrument(o.kind)
 }
 
 // ----- resting and waiting -----
@@ -1433,6 +1432,11 @@ function updateLights(night) {
   for (const l of world.lamps)
     if (game.s.flags[l.id] && Math.hypot(p.x - l.x, p.z - l.z) < 140)
       lamps.push([l.x, l.y + 5.9, l.z])
+  for (const o of world.objects) {
+    if (game.s.flags['lit:' + o.id] && (o.kind === 'lantern' || o.kind === 'beacon'))
+      lamps.push([o.x, o.y + (o.kind === 'beacon' ? 2.5 : 3.65), o.z])
+    if (o.kind === 'anvil' || o.kind === 'still') lamps.push([o.x, o.y + 2.25, o.z])
+  }
   const near = towns.lampsAt
     .concat(lamps)
     .map((l) => [l, (l[0] - p.x) ** 2 + (l[2] - p.z) ** 2])

@@ -291,6 +291,32 @@ export class Sound {
     this.ping(965, 0.069, 0.38)
     this.ping(1538, 0.033, 0.31)
   }
+  // Short, local replies from the quest instruments. Dialogue ducks
+  // the strings, but these sound with the thing the player just used.
+  instrument(kind) {
+    if (!this.audible()) return
+    if (kind === 'anvil') {
+      for (const t of [0, 0.36, 0.91]) {
+        this.burst(2700, 0.077, 0.15, 1, 0, 'highpass', 0.07, t)
+        this.ping(166, 0.15, 0.11, t, 0.07, 63)
+        this.ping(912, 0.08, 0.78, t)
+        this.ping(2174, 0.028, 0.4, t)
+      }
+    } else if (kind === 'still') {
+      this.burst(2700, 1.48, 0.064, 1, 0.56)
+      for (let i = 0; i < 7; i++) this.ping(427 + 30 * i, 0.049, 0.169, 0.125 * i, -0.2, 820 + i * 37)
+    } else if (kind === 'beacon' || kind === 'lantern') this.burst(252, 0.86, 0.2, 1.2, 2.67)
+    else if (kind === 'bells' || kind === 'lens') {
+      const notes = kind === 'lens' ? [659, 988, 1175] : [294, 370, 440, 659, 587]
+      notes.forEach((f, i) => {
+        const t = i * (kind === 'lens' ? 0.124 : 0.27), pan = i * 0.16 - 0.32
+        this.ping(f, 0.093, 2.74, t, pan)
+        this.ping(f * 2.012, 0.045, 1.36, t, pan)
+        this.ping(f * 3.803, 0.023, 0.68, t, pan)
+      })
+    }
+  }
+
   bell(far = 0) {
     if (!this.audible() || far >= 1) return
     const level = (1 - unit(far)) * 0.118

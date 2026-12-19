@@ -1,5 +1,6 @@
 // Settlements, harbours, mooring masts, bridges, quest objects, lore stones and gathering spots.
 import * as THREE from 'three'
+import { hearth, workyard } from './workyards.js'
 import { buildCrossing } from './crossings.js'
 import { outpost } from './relics.js'
 import { upperSluice } from './sluice.js'
@@ -164,6 +165,7 @@ export class Towns {
 
   update(cam, night, game) {
     this.prepare(cam)
+    this.animateYards(cam, game)
     for (const c of this.world.crossings) {
       const close = Math.hypot(c.x - cam.x, c.z - cam.z) < 1700
       let root = this.crossingViews.get(c)
@@ -367,8 +369,6 @@ export class Towns {
               Math.sin(i * 1.57) * w * 0.32,
             ])
           kit.add('solid', G.cone(w * 0.5, 1.6, 10), roofC, [0, y0 + h + 2.6, 0])
-          kit.add('glow', G.sphere(0.9, 8, 6), 0xffa040, [0, y0 + h + 1.4, 0])
-          this.lampsAt.push([b.x, b.base + h + 1.5, b.z])
           return
         }
         case 'cistern':
@@ -403,7 +403,7 @@ export class Towns {
       kit.add(h > 9 ? 'masonry' : 'lime', G.box(w, h, d), wall, [0, y0, 0])
       if (S.timber && (b.roof === 'gable' || b.kind === 'house')) this.timber(kit, w, d, h, y0, trim)
       kit.add('plank', G.box(1.3, 2.3, 0.25), C(S.door), [0, y0, d / 2 + 0.05])
-      this.windows(kit, w, d, h, y0, b.lit, trim)
+      this.windows(kit, w, d, h, y0, b.lit, trim, b.roof === 'forge')
       const long = w >= d
       const span = long ? d : w
       const run = long ? w : d
@@ -493,12 +493,7 @@ export class Towns {
         }
         case 'forge': {
           kit.add('slate', G.gable(run + 0.8, span + 1.2, span * 0.4), roofC, [0, y0 + h, 0, rot])
-          for (const sx of [-0.3, 0.3]) {
-            kit.add('solid', G.box(2, h + 7, 2), C(0x2a2422), [sx * w, y0, -d * 0.25])
-            kit.add('glow', G.box(1.4, 0.3, 1.4), 0xff7a30, [sx * w, y0 + h + 7, -d * 0.25])
-          }
-          kit.add('glow', G.box(w * 0.5, 2.6, 0.2), 0xff6a20, [0, y0 + 0.2, d / 2 + 0.12])
-          this.lampsAt.push([b.x, b.base + 3, b.z])
+          hearth(kit, b)
           break
         }
         case 'cone': {
@@ -533,7 +528,7 @@ export class Towns {
         kit.add('solid', G.box(0.12, h, 0.22), trim, [sx * (w / 2 + 0.02), y0, i * (d / 3.2)])
   }
 
-  windows(kit, w, d, h, y0, lit, trim) {
+  windows(kit, w, d, h, y0, lit, trim, forge) {
     const floors = Math.max(1, Math.floor(h / 3))
     const bucket = lit ? 'glass' : 'pane'
     const colr = lit ? 0x8d7660 : 0x426677
@@ -545,6 +540,7 @@ export class Towns {
         const x = -w / 2 + (i + 0.5) * (w / nx)
         if (f === 0 && Math.abs(x) < 1.2) continue
         for (const sz of [-1, 1]) {
+          if (forge && sz > 0 && !f && Math.abs(x) < 7.6) continue
           kit.add(bucket, G.box(0.9, 1.2, 0.12), colr, [x, y, sz * (d / 2 + 0.03)])
           kit.add('solid', G.box(1.1, 0.12, 0.2), trim, [x, y - 0.1, sz * (d / 2 + 0.06)])
         }
@@ -899,98 +895,28 @@ export class Towns {
         this.scene.add(g)
         continue
       }
-      const kit = new Kit()
-      const { x, y, z } = o
-      switch (o.kind) {
-        case 'anvil':
-          kit.add('solid', G.box(3, 1.6, 3), C(0x3a3230), [x, y, z])
-          kit.add('solid', G.box(4.6, 1.4, 1.8), C(0x2a2826), [x, y + 1.6, z])
-          kit.add('solid', G.cone(0.9, 2.2, 8).rotateZ(-Math.PI / 2), C(0x2a2826), [x + 2.3, y + 2.3, z])
-          kit.add('glow', G.box(2.4, 0.2, 1.2), 0xff6a20, [x, y + 3.02, z])
-          this.lampsAt.push([x, y + 3, z])
-          break
-        case 'still':
-          kit.add('solid', G.sphere(1.6, 14, 10), C(0xb07040), [x, y + 1.6, z])
-          kit.add('solid', G.cyl(0.25, 0.3, 3, 8), C(0xb07040), [x, y + 2.8, z])
-          kit.add('solid', G.torus(1.6, 0.14, Math.PI * 1.5, 14), C(0xb07040), [
-            x + 1,
-            y + 2.2,
-            z,
-            0,
-            1,
-            1,
-            1,
-            Math.PI / 2,
-          ])
-          kit.add('glow', G.sphere(0.7, 10, 8), 0x9aff9a, [x, y + 0.6, z + 1.8])
-          break
-        case 'lens':
-          for (let i = 0; i < 3; i++)
-            kit.add('solid', G.cyl(0.08, 0.1, 3.2, 5), C(0x8a7a5a), [
-              x + Math.cos(i * 2.1) * 0.8,
-              y,
-              z + Math.sin(i * 2.1) * 0.8,
-              0,
-              1,
-              1,
-              1,
-              Math.sin(i * 2.1) * 0.25,
-              -Math.cos(i * 2.1) * 0.25,
-            ])
-          kit.add('solid', G.torus(0.6, 0.08, Math.PI * 2, 20), C(0xb09a5a), [x, y + 3.2, z, 0, 1, 1, 1, 1.2])
-          kit.add('glass', G.cyl(0.56, 0.56, 0.06, 20).rotateX(Math.PI / 2), 0x8ab0ff, [
-            x,
-            y + 3.2,
-            z,
-            0,
-            1,
-            1,
-            1,
-            1.2 - Math.PI / 2,
-          ])
-          break
-        case 'bells':
-          for (const s of [-1, 1]) kit.add('solid', G.box(0.5, 6, 0.5), C(0xe0dcd0), [x + s * 4, y, z])
-          kit.add('solid', G.box(8.8, 0.5, 0.7), C(0xe0dcd0), [x, y + 6, z])
-          for (let i = -2; i <= 2; i++)
-            kit.add('solid', G.cyl(0.25, 0.55 + Math.abs(i) * -0.06, 0.9, 10), C(0xc0a050), [
-              x + i * 1.5,
-              y + 4.8,
-              z,
-            ])
-          kit.add('slate', G.gable(9.4, 1.6, 1), C(0x50586a), [x, y + 6.5, z])
-          break
-        case 'lantern':
-          kit.add('solid', G.cyl(0.1, 0.14, 3.6, 6), C(0x3a3028), [x, y, z])
-          kit.add('solid', G.box(0.5, 0.6, 0.5), C(0x2a2418), [x, y + 3.6, z])
-          kit.add('solid', G.cone(0.42, 0.35, 4), C(0x2a2418), [x, y + 4.2, z])
-          break
-        case 'beacon':
-          break
+      // The Moot Hall is streamed into its own root on approach.
+      if (o.kind === 'altar') {
+        this.objectMeshes[o.id] = new THREE.Group()
+        this.scene.add(this.objectMeshes[o.id])
       }
-      const g = kit.build(this.mats)
-      if (o.kind === 'lantern' || o.kind === 'beacon') {
-        const flame = new THREE.Mesh(
-          new THREE.SphereGeometry(o.kind === 'lantern' ? 0.28 : 1.6, 10, 8),
-          this.mats.fire,
-        )
-        const plan = this.world.plans.greyhowe
-        const lm = plan.buildings.find((b) => b.kind === 'landmark')
-        if (o.kind === 'beacon' && lm) flame.position.set(lm.x, lm.base + lm.h + 1.4, lm.z)
-        else flame.position.set(x, y + 3.9, z)
-        flame.visible = false
-        g.add(flame)
-        g.userData.flame = flame
-      }
-      this.objectMeshes[o.id] = g
-      this.scene.add(g)
     }
   }
 
-  // Light or reveal quest objects as the story moves on.
-  setObjectState(id, lit) {
-    const g = this.objectMeshes[id]
-    if (g?.userData.flame) g.userData.flame.visible = lit
+  animateYards(cam, game) {
+    for (const o of this.world.objects) {
+      if (!o.anchor && o.kind !== 'lantern') continue
+      const d = Math.hypot(o.x - cam.x, o.z - cam.z)
+      let yard = this.objectMeshes[o.id]
+      if (!yard && d < 640) {
+        yard = this.objectMeshes[o.id] = workyard(o, this.mats)
+        this.scene.add(yard)
+      }
+      if (yard) {
+        yard.visible = d < 640
+        if (yard.visible && game) yard.userData.update(game, shared.time.value)
+      }
+    }
   }
 
   buildLore() {

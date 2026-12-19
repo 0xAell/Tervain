@@ -125,7 +125,7 @@ function house(k, b, S) {
     for (let i = 0; i < count; i++) {
       const x = ((i + 0.5) * w) / count - w * 0.5
       for (let j = 0; j < floors; j++) {
-        if (!j && Math.abs(x) < 1.25) continue
+        if (!j && Math.abs(x) < (b.roof === 'forge' ? 7.6 : 1.25)) continue
         const y = 1.2 + j * 3
         box(S.trim, x, y + 1.18, f - 0.072, 1.17, 0.13, 0.218)
         for (const q of [-1, 1]) box(hue, x + q * 0.6, y, f - 0.035, 0.28, 1.17, 0.097)

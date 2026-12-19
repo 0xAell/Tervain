@@ -1,4 +1,5 @@
 // The assembled world: land, settlements, people, routes, gatherables and the collision they share.
+import { openYards } from './workyards.js'
 import { setFoundations } from './grade.js'
 import { deckHeight, layApproaches } from './crossings.js'
 import { installSignals } from './signals.js'
@@ -102,6 +103,7 @@ export class World {
     layApproaches(this)
     T.cutShelves(this.nodes)
     setFoundations(this)
+    openYards(this)
     this.landscape = new Landscape(this)
   }
 
