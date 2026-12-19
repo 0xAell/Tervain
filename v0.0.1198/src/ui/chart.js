@@ -332,6 +332,13 @@ export class Chart {
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.font = 'bold ' + 12 * dpr + 'px Georgia,serif'
+      for (const l of W.lamps) {
+        const [x,y] = this.toScreen(l.x,l.z)
+        if (x < 0 || y < 0 || x > ctx.canvas.width || y > ctx.canvas.height) continue
+        const burning = this.game.s.flags[l.id]
+        ctx.fillStyle = burning ? '#38706a' : '#8e4e1d'
+        ctx.fillText(burning ? '✹' : '✧', x, y)
+      }
       for (const site of W.sites) {
         if (site.kind === 'post' || this.game.s.post.landmarks[site.id]) continue
         const [x, y] = this.toScreen(site.x, site.z)

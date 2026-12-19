@@ -471,7 +471,8 @@ export class PostRoad {
       (r) => (r.from === id && r.to === t.id) || (r.to === id && r.from === t.id),
     )
     if (!road) return { ok: false, why: 'No direct post road.' }
-    const fare = this.s.partner === 'hoarhaven' || (this.s.helped[t.id] && this.s.helped[id]) ? 0 : 4
+    const pass = g.s.flags['watch:' + t.realm + ':cart']
+    const fare = pass || this.s.partner === 'hoarhaven' || (this.s.helped[t.id] && this.s.helped[id]) ? 0 : 4
     const time = Math.ceil((road.pts.length * 12) / 10)
     const cost = fare ? fare + ' coin' : 'free'
     const description = 'Post cart · ' + cost + ' · ' + time + ' min'

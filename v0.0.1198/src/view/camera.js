@@ -136,6 +136,16 @@ export class Rig {
     const D = this.dialogue
     const a = D.a
     const b = D.b
+    if (D.lamp) {
+      // The watch report fills the lower third. Keep the moving shutters
+      // and gimbal above it, even when the runner faces away from the lens.
+      const yaw = b.yaw + 0.31
+      const x = b.x + Math.sin(yaw) * 6.9
+      const z = b.z + Math.cos(yaw) * 6.9
+      this.cam.position.set(x, Math.max(b.y + 4.86, this.floor(x, z) + 1.32), z)
+      this.cam.lookAt(b.x, b.y + 5.45, b.z)
+      return
+    }
     if (D.stone) {
       const yaw = b.yaw + 0.23
       const x = b.x + Math.sin(yaw) * 3.74,

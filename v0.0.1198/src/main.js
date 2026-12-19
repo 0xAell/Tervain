@@ -5,6 +5,10 @@ import './styles.css'
 import './mariner.css'
 import './workroom.css'
 import './ledger.css'
+import './signals.css'
+import { openLens } from './ui/signals.js'
+import { SignalLines } from './view/signals.js'
+import { returnWithWatch } from './sim/signals.js'
 import { Workroom } from './ui/workroom.js'
 import { townRounds, watchAt } from './sim/neighbours.js'
 import { carry } from './view/handloads.js'
@@ -70,6 +74,8 @@ let lights = []
 let skipping = null
 let stepPhase = 0
 let workroom = null
+let lens = null
+let signalLines
 const tmpV = new THREE.Vector3()
 
 async function boot() {
@@ -91,6 +97,7 @@ async function boot() {
   flora = new Flora(world, stage.scene, stage.Q)
   towns = new Towns(world, stage.scene)
   postLife = new PostLife(world, stage.scene, towns.mats)
+  signalLines = new SignalLines(world, stage.scene, towns.mats)
   headland = new Headland(world, stage.scene, towns.mats)
   footing = new Footing(stage.scene, world)
   vessels = new Vessels(world, stage.scene)
@@ -296,6 +303,18 @@ function rideCart(id) {
   const trip = game.post.cart(id, true)
   ui.closePanel()
   if (!trip.ok) return ui.feed(trip.why, 'bad')
+  arriveByLand(id, 'The post cart reaches ')
+}
+
+function returnToPost(lamp) {
+  if (beasts.inCombat() || skipping || cine || ctl.swimming)
+    return ui.feed('Get to safety before returning.', 'bad')
+  const trip = returnWithWatch(game, lamp, true)
+  if (!trip.ok) return ui.feed(trip.why, 'bad')
+  arriveByLand(trip.home, 'The watch brings you back to ')
+}
+
+function arriveByLand(id, line) {
   keys.clear()
   swing = 0
   mouse.lmb = mouse.rmb = input.jump = false
@@ -307,7 +326,7 @@ function rideCart(id) {
   const near = [p.x + Math.sin(rig.yaw) * 7, p.y + 3, p.z + Math.cos(rig.yaw) * 7]
   const look = [gate.x, p.y + 1.4, gate.z]
   cinematic(
-    ['The post cart reaches ' + world.townById[id].name + '.'],
+    [line + world.townById[id].name + '.'],
     [
       { t: 0, pos: [p.x + 8, p.y + 38, p.z + 14], look },
       { t: 3.2, pos: near, look },
@@ -419,6 +438,7 @@ addEventListener('keydown', (e) => {
     e.preventDefault()
     return
   }
+  if (lens) return lens.key(e)
   if (workroom) return workroom.key(e, true)
   const k = e.key
   if (cine) {
@@ -557,6 +577,11 @@ function interactables() {
     const grip=ropeAt(world,p)
     if(grip)out.push({kind:'rope',o:grip,text:'Climb the pier rope'})
   }
+  for (const l of world.lamps)
+    if (!ob && !ctl.swimming && near(l, 4.5)) {
+      const text = (game.s.flags[l.id] ? 'Visit the watch · ' : 'Turn the mirrors · ') + l.name
+      out.push({ kind: 'lamp', o: l, text })
+    }
   for (const s of world.sites)
     if (
       Math.abs(s.x - p.x) < 4.5 &&
@@ -619,6 +644,17 @@ function interact() {
   const it = available()
   if (!it) return
   const p = game.p
+  if (it.kind === 'lamp') {
+    if (beasts.inCombat()) return ui.feed('Finish the fight first.', 'bad')
+    clearHands()
+    rig.dialogue = { lamp: true, b: it.o }
+    lens = openLens(ui, it.o, sound, returnToPost, () => {
+      lens = null
+      clearHands()
+      saveGame(false)
+    })
+    return
+  }
   if (it.kind === 'rope') {
     if (ctl.climbLine()) {
       clearHands()
@@ -1016,6 +1052,7 @@ function frame(dt) {
   updateFootsteps()
   headland.update(shared.time.value, game.hour(), night, cam)
   postLife.update(dt, game, ui, sound)
+  signalLines.update(game, dt)
   if (postLife.friend) {
     const pos = postLife.friend.root.position
     postLife.friend.root.visible = !obscuresFace(pos.x, pos.y, pos.z)
@@ -1062,6 +1099,17 @@ function frame(dt) {
     const post = loc.town && world.posts[loc.town.id]
     if (post && !game.s.onboard && !game.s.waypoint && distance(p, post) > 5)
       marks.push({ bearing: bearing(post), kind: 'post', icon: '✦' })
+    if (!game.s.onboard && !game.s.waypoint) {
+      let light, range = 340
+      for (const l of world.lamps) {
+        const d = distance(l, p)
+        if (d < range && !game.s.flags[l.id]) {
+          light = l
+          range = d
+        }
+      }
+      if (light && range > 5) marks.push({bearing: bearing(light), kind: 'lamp', icon:'✧'})
+    }
     const it = !busy && available()
     const travel = guide(game, game.s.waypoint || tg)
     const way = travel.point
@@ -1382,6 +1430,9 @@ function updateLights(night) {
   const lamps = []
   for (const v of residentViews.values())
     if (v.night && v.fig.root.visible) lamps.push([v.x, v.y + 1.03, v.z, true])
+  for (const l of world.lamps)
+    if (game.s.flags[l.id] && Math.hypot(p.x - l.x, p.z - l.z) < 140)
+      lamps.push([l.x, l.y + 5.9, l.z])
   const near = towns.lampsAt
     .concat(lamps)
     .map((l) => [l, (l[0] - p.x) ** 2 + (l[2] - p.z) ** 2])

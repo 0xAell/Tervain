@@ -92,7 +92,7 @@ export function readJourney(text, world) {
     if (!table(f.crew, known(CREW, flag)) || !table(f.completed, known(CREW, flag))) return null
     if (
       !table(f.landmarks, known(world.siteById, flag)) ||
-      (f.focus && !Object.hasOwn(world.siteById, f.focus))
+      (f.focus && !Object.hasOwn(world.siteById, f.focus) && !Object.hasOwn(world.lampById, f.focus))
     )
       return null
     if (!count(f.bells) || !count(f.sales) || !Number.isSafeInteger(f.profit) || f.holds.length > 8) return null

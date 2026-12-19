@@ -280,5 +280,13 @@ export function residentTopics(game, q) {
       post.price(town, h.demand) +
       ' coins.',
   })
+  const line = game.world.watchByRealm[game.world.townById[town].realm]
+  if (line) {
+    const lit = line.lamps.filter((l) => game.s.flags[l.id]).length
+    lines.push({
+      prompt: 'What are the lights for?',
+      answer: lit === 3 ? line.reply : line.need + ' Ask at the post in ' + game.world.townById[line.home].name + '.',
+    })
+  }
   return lines
 }

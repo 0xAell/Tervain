@@ -1,3 +1,4 @@
+import { lineState, settleLine } from '../sim/signals.js'
 import { stamp } from './engraving.js'
 import { currentGuide, legText } from '../sim/itinerary.js'
 import { HOUSES, CREW, GOODS, VERSES } from '../data/houses.js'
@@ -202,6 +203,40 @@ export function openSite(ui, site, sound) {
         ui.openPanel('road')
       },
     })
+    const w = W.watches.find((v) => v.home === id)
+    if (w) {
+      const { count, next, paid } = lineState(g, w)
+      const markLamp = () => {
+        pin(g, next.id)
+        ui.closeTalk()
+        ui.feed(next.name + ' marked on the compass.')
+      }
+      choices.push({
+        text: paid
+          ? w.name + ' · news from the watch'
+          : next
+            ? w.name + ' · ' + count + '/3 lamps'
+            : 'Collect watch pay · ' + w.name,
+        fn: () => {
+          if (paid) return show(w.reply, { text: 'Other business.', fn: post })
+          if (next)
+            return show(
+              w.need + ' Light all three lamps, then come back for your pay or a pass for the carts.',
+              { text: 'Mark ' + next.name + ' · ' + metres(distance(g.p, next)), fn: markLamp },
+              { text: 'Other business.', fn: post },
+            )
+          show(
+            w.reply + ' The clerk has your pay. Take the coin or put it towards a lifetime pass.',
+            { text: 'Take 48 coin.', fn: () => finish(settleLine(g, w, 'purse'), post) },
+            {
+              text: 'Choose free post carts across ' + W.realmById[w.realm].name + '.',
+              fn: () => finish(settleLine(g, w, 'cart'), post),
+            },
+            { text: 'Decide later.', fn: post },
+          )
+        },
+      })
+    }
     show(words, ...choices)
   }
   post()
@@ -213,7 +248,7 @@ export function routeLabel(g, site) {
 }
 
 export function pin(g, id) {
-  const target = g.world.siteById[id]
+  const target = g.world.siteById[id] || g.world.lampById[id]
   g.s.post.focus = target?.id || null
   g.s.waypoint = target ? { x: target.x, z: target.z, name: routeLabel(g, target) } : null
 }
@@ -225,7 +260,7 @@ export function postBook(ui) {
     W = g.world
   const view = ui.panel.querySelector('[data-view=road]')
   const town = W.locate(g.p.x, g.p.z).town
-  const sel = W.siteById[s.focus]
+  const sel = W.siteById[s.focus] || W.lampById[s.focus]
   const order = (a, b) => distance(a, g.p) - distance(b, g.p)
   const mark = (p, label) =>
     btn((p.id === s.focus ? 'Unmark' : 'Pin ' + label) + ' · ' + metres(distance(g.p, p)), 'pin', p.id)
@@ -320,7 +355,7 @@ export function postBook(ui) {
     .map((l) => GOODS[l.good].name + ' from ' + names(W, l.from) + ' (' + l.cost + ')')
     .join(' · ')
   const tab = ui.roadPage || 'route'
-  const tabs = { route: 'On the road', crew: 'Companions', trade: 'Freight', songs: 'Songs' }
+  const tabs = { route: 'On the road', crew: 'Companions', trade: 'Freight', songs: 'Songs', lights: 'Lamps' }
   const head =
     '<div class="roadtop"><div><small>' +
     (town ? town.name : 'Travelling') +
@@ -343,6 +378,42 @@ export function postBook(ui) {
         '</ol>'
       : ''
   const body = {
+    lights:
+      tab === 'lights'
+        ? '<p>' +
+          W.lamps.filter((l) => g.s.flags[l.id]).length +
+          ' / 18 lamps lit. Turn the mirrors at each lamp with E. Finish a line for 48 coin or a permanent cart pass on that shore.</p><div class="roadgrid">' +
+          W.watches
+            .slice()
+            .sort((a, b) => order(a.lamps[0], b.lamps[0]))
+            .map((w) => {
+              const { count, next, paid } = lineState(g, w)
+              const realm = W.realmById[w.realm].name
+              const outcome =
+                paid === 'cart' ? 'Cart pass' : paid ? 'Wages collected' : next ? w.stamp : 'Pay waiting'
+              return (
+                '<article class="watch-page"><small>' +
+                esc(realm) +
+                ' · ' +
+                count +
+                '/3 · ' +
+                esc(outcome) +
+                '</small><h3>' +
+                esc(w.name) +
+                '</h3><p>' +
+                esc(next ? w.need : w.reply) +
+                '</p><div>' +
+                w.lamps
+                  .map((l) => (g.s.flags[l.id] ? '<span>✓ ' + esc(l.name) + '</span>' : mark(l, l.name)))
+                  .join('') +
+                '</div>' +
+                (paid ? '' : mark(W.posts[w.home], names(W, w.home) + ' post')) +
+                '</article>'
+              )
+            })
+            .join('') +
+          '</div>'
+        : '',
     route:
       '<div class="roadcolumns"><div><h3>' +
       (sel ? 'Pinned destination' : 'Nearest post') +

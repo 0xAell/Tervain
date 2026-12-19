@@ -10,6 +10,7 @@
     "build": "vite build --base ./ && node tools/offline.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "play": "node tests/play.mjs",
+    "watches": "node tests/signals.mjs",
     "campaign": "node tests/campaign.mjs",
     "streets": "node tests/streets.mjs",
     "test:offline": "node tests/offline.mjs"

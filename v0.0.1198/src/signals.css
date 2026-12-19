@@ -1,0 +1,222 @@
+/* The watch. A brass manuscript plate and a slate with five inlaid spans. */
+.lamp-desk {
+  color: var(--paper);
+  background: #08262f;
+  padding: 6px;
+  border: 1px solid #f6ca7d;
+  width: min(940px, 95vw);
+  max-height: 95dvh;
+  box-shadow: 0 16px 64px #04131dcc;
+  overscroll-behavior: contain;
+}
+.lamp-desk::backdrop {
+  background: rgb(4 19 28/0.63);
+  backdrop-filter: blur(4px);
+}
+.lens-inset {
+  display: grid;
+  grid-template-columns: 43% 57%;
+  align-items: center;
+  border: 1px solid #c69152;
+  background: radial-gradient(ellipse at 70% 40%, #26655e, #0f3841 36%, #06202a 68%);
+}
+.lens-paper {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  background: linear-gradient(108deg, #fffae8, #f0e5c5 94%, #d3bb8c 100%);
+  padding: clamp(16px, 2.6vw, 36px);
+}
+.lens-paper header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 800;
+  font-size: 11px;
+  color: #6d451e;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #99582f66;
+}
+.lens-paper h2 {
+  font: 550 clamp(24px, 3vw, 36px)/1.05 var(--serif);
+  letter-spacing: -0.02em;
+  margin: 0.6em 0 0.28em;
+}
+.lens-paper p {
+  margin: 0 0 1em;
+  font-size: clamp(14px, 1.43vw, 16px);
+  line-height: 1.48;
+}
+.lens-paper h2 + p {
+  font: italic 420 clamp(15px, 1.6vw, 18px)/1.44 var(--serif);
+}
+.lens-paper button {
+  background: transparent;
+  color: inherit;
+  border: 1px solid #947044;
+  padding: 9px 13px;
+  border-radius: 3px;
+  font-weight: 700;
+}
+.lens-paper button[data-leave] {
+  padding: 5px 9px;
+}
+.lens-controls {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.lens-controls button[data-light] {
+  background: #155c58;
+  color: #fff4d8;
+  border-color: #10483e;
+  flex: 1;
+}
+.lens-controls button:disabled {
+  opacity: 0.48;
+}
+.lens-paper button:hover:enabled {
+  box-shadow: 0 0 0 2px #ab6a2c;
+}
+.lens-paper .lens-feedback {
+  margin-top: auto;
+  color: #815625;
+  font-size: 14px;
+  font-weight: 800;
+}
+.connected .lens-feedback {
+  color: #166055;
+}
+.mirror-slate {
+  position: relative;
+  aspect-ratio: 600/420;
+  margin: 6%;
+  border-radius: 2px;
+  outline-offset: 10px;
+  outline: 1px solid #dfbf7a50;
+  background: linear-gradient(135deg, #b6ecca0b, #143e3b30);
+  user-select: none;
+}
+.mirror-slate svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.spark {
+  animation: filament 1s linear infinite;
+}
+@keyframes filament {
+  to {
+    stroke-dashoffset: -64;
+  }
+}
+.connected .trace {
+  stroke: #abffdb;
+}
+.connected .warm {
+  stroke: #6af9d3;
+}
+.mirror-slate button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 11.4%;
+  aspect-ratio: 1;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #deb16a;
+  color: #ffefb9;
+  border-radius: 100%;
+  background: radial-gradient(circle, #275453, #062126 63%, #b37937 67%, #301c0f);
+  box-shadow: 0 3px 8px #0007;
+}
+.mirror-slate button i {
+  display: block;
+  width: 80%;
+  height: 12%;
+  background: linear-gradient(#fffee8 35%, #80d7d0 60%, #43969b);
+  border-radius: 1px;
+  transform: rotate(-45deg);
+  transition: transform 0.21s ease-in-out;
+}
+.mirror-slate button.lean i {
+  transform: rotate(45deg);
+}
+.mirror-slate button span {
+  width: 43%;
+  min-width: 15px;
+  aspect-ratio: 1;
+  background: #ffe19b;
+  display: grid;
+  place-items: center;
+  color: #412916;
+  position: absolute;
+  right: -12%;
+  top: -13%;
+  border-radius: 100%;
+  font-size: clamp(11px, 1.25vw, 14px);
+  font-weight: 850;
+}
+.mirror-slate button.touched {
+  border-color: #ffedbd;
+  box-shadow: 0 0 14px #ffb657aa;
+}
+.mirror-slate button.indicated,
+.mirror-slate button:hover {
+  box-shadow:
+    0 0 0 3px #70fbd6,
+    0 0 21px #77ffcaad;
+}
+.watch-page div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.watch-page div span {
+  font-weight: 700;
+  color: #11564f;
+}
+@media (max-width: 730px) {
+  .lens-inset {
+    grid-template-columns: 1fr;
+  }
+  .mirror-slate {
+    width: min(76vw, 42vh);
+    margin: 28px auto 32px;
+    grid-row: 1;
+  }
+  .lens-paper {
+    padding: 15px 18px;
+  }
+  .lens-paper h2 {
+    margin: 0.4em 0;
+  }
+  .lens-paper p,
+  .lens-paper h2 + p {
+    margin-bottom: 9px;
+    line-height: 1.3;
+  }
+  .lens-paper header {
+    padding-bottom: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mirror-slate button i {
+    transition: none;
+  }
+  .spark {
+    animation: none;
+  }
+}
+.compass .strip span.mark.lamp {
+  color: #fee29e;
+  font-weight: 750;
+  font-size: 19px;
+  text-shadow: 0 1px 6px #b15e0c;
+}
