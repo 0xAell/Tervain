@@ -7,7 +7,9 @@ const films = {
 };
 
 // The field edition embeds the same captions for file: browsers that block sibling tracks.
-const localFilms = JSON.parse($('#field-films')?.textContent ?? '{}');
+// The packager fills this constant from the three known media files.
+// No browser text or URL is read back to construct media destinations.
+const localFilms = {};
 for (const film of Object.values(localFilms)) {
   film.track = URL.createObjectURL(new Blob([film.captions], { type: 'text/vtt' }));
 }

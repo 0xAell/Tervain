@@ -12,7 +12,7 @@ import { join, resolve, dirname, basename, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { marked } from 'marked';
+import { renderArticle } from './markup.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = realpathSync(resolve(here, '../..'));
 const build = resolve(repo, 'dist');
@@ -67,7 +67,6 @@ function copy(p, to) {
 }
 const addData = (rel, mime) =>
   'data:' + mime + ';base64,' + readFileSync(resolve(build, 'showcase', rel)).toString('base64');
-// Data lives in inert JSON blocks beside the two regular site modules.
 // Escape HTML delimiters in both imported commit text and caption cues.
 const inert = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
 if (existsSync(destination)) throw new Error('Choose a fresh output directory');
@@ -112,7 +111,6 @@ for (const rec of releases)
 const bookLink = (section) => '../' + articlePath(section);
 function translate(file, raw, attr) {
   const link = raw
-    .replaceAll('&amp;', '&')
     .replace(home + '/blob/v' + milestone + '/', blob)
     .replace('https://raw.githubusercontent.com/0xAell/Tervain/v' + milestone + '/', blob);
   if (link.startsWith('#')) return link;
@@ -204,17 +202,15 @@ for (const [id, dir, notes] of [
 ]) {
   films[id] = { notes: articlePath(notes), captions: read(resolve(destination, 'media', dir, id + '.vtt')) };
 }
-const show = text('showcase/showcase.js');
+const slot = 'const localFilms = {};';
+const moduleSource = text('showcase/showcase.js');
+assert.equal(moduleSource.split(slot).length, 2);
+const show = moduleSource.replace(slot, () => 'const localFilms = ' + inert(films) + ';');
 start = start.replace(
   '<script src="showcase.js" type="module"></script>',
-  () =>
-    '<script type="application/json" id="field-films">' +
-    inert(films) +
-    '</script><script type="module">' +
-    show +
-    '</script>'
+  () => '<script type="module">' + show + '</script>'
 );
-assert.ok(start.includes('id="field-films"'));
+assert.ok(start.includes(show));
 assert.ok(start.includes('href="book/Contents.html"'));
 assert.ok(start.includes('href="book/Field-study.html"'));
 assert.equal([...start.matchAll(/class="plate"/g)].length, 50);
@@ -253,14 +249,6 @@ const archive = text('tools/history/index.html')
 assert.ok(archive.includes('id="field-index"'));
 bytes(archive, 'History.html');
 bytes(index, 'book/history.json');
-function slug(str) {
-  return str
-    .toLowerCase()
-    .trim()
-    .replace(/<[^>]+>/g, '')
-    .replace(/[^\p{Letter}\p{Number}_ \-]/gu, '')
-    .replace(/ /g, '-');
-}
 for (const [file, label] of sections) {
   const body = text(file);
   const heading = body.split('\n')[0].replace(/^#\s*/, '').replace(/[*_]/g, '');
@@ -272,26 +260,7 @@ for (const [file, label] of sections) {
       : label.includes('film')
         ? 'Film notes'
         : 'Design & production';
-  const article = marked
-    .parse(body, { gfm: true, async: false })
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(
-      /<(h[1-4])>(.*?)<\/\1>/g,
-      (_, tag, title) => '<' + tag + ' id="' + slug(title) + '">' + title + '</' + tag + '>'
-    )
-    .replace(
-      /\s(href|src)="([^"]*)"/g,
-      (_, attr, path) => ' ' + attr + '="' + esc(translate(file, path, attr)) + '"'
-    )
-    .replaceAll('<table>', '<div class="scroll"><table>')
-    .replaceAll('</table>', '</table></div>')
-    .replaceAll('<img ', '<img loading="lazy" ');
-  assert.ok(
-    !/<(?:script|iframe|style|object|form|embed|input|meta)\b|\son\w+=|javascript:|\ssrc="(?:https?:)?\/\//i.test(
-      article
-    ),
-    file
-  );
+  const article = renderArticle(file, body, translate);
   bytes(
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
       esc(heading) +

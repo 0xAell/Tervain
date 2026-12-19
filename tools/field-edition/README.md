@@ -10,6 +10,7 @@ Use a full Git history, Node.js 24 and a current desktop Chrome installation. Ru
 npm --prefix v0.0.1198 ci
 npm --prefix v0.0.1198 run build
 npm --prefix tools/field-edition ci --ignore-scripts
+npm --prefix tools/field-edition test
 
 mkdir -p dist/v0.0.1198
 cp -R v0.0.1198/dist/. dist/v0.0.1198/
@@ -43,6 +44,6 @@ node tools/field-edition/check.mjs outputs/verified outputs/archive-review
 
 The [reading list](Contents.md) links to the same source articles used on GitHub. [The packager](package.mjs) rewrites internal paths, embeds locally licensed fonts and prepares the films’ WebVTT data. It only reads the tracked articles selected by the manifest and the historical records directory. Use trusted repository content. The generated folder includes the license, notice, rights guide and game credits.
 
-Two small data blocks let the ordinary site scripts run offline. The [gallery](../../showcase/showcase.js) creates local caption URLs from the embedded cues. The [history viewer](../history/history.js) reads a bundled index and puts search state after the hash so local file navigation works. Both scripts keep their usual web URLs when the data blocks are absent.
+The packager reads a fixed list of captions and chapter links into a constant in the [offline gallery](../../showcase/showcase.js). A [markup reader](markup.mjs) parses each article, checks its elements and rewrites links before serialization. The [history viewer](../history/history.js) reads a bundled index and puts search state after the hash so local file navigation works. Both scripts keep their usual web URLs on Pages.
 
 To add a chapter, add its path and short filename to `sections` in `package.mjs`, link it from `Contents.md` and update the expected article count in `check.mjs`. For a new game, update the source version, player guide, target game filename and featured links together. Keep older downloads and their embedded indexes intact.
