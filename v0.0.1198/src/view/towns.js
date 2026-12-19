@@ -1,5 +1,6 @@
 // Settlements, harbours, mooring masts, bridges, quest objects, lore stones and gathering spots.
 import * as THREE from 'three'
+import { outpost } from './relics.js'
 import { upperSluice } from './sluice.js'
 import { MootHall } from './moot.js'
 import { Kit, G, placeMatrix } from './kit.js'
@@ -184,6 +185,18 @@ export class Towns {
           g.remove(block)
           this.blocks.delete(t.id)
         }
+      }
+    }
+    for(const [id,site] of Object.entries(this.world.outposts)){
+      const d=Math.hypot(cam.x-site.o.x,cam.z-site.o.z)
+      let relic=this.objectMeshes[id]
+      if(!relic && d<1400){
+        relic=this.objectMeshes[id]=outpost(site,this.mats)
+        this.scene.add(relic)
+      }
+      if(relic){
+        relic.visible=d<1400
+        if(relic.visible&&game)relic.userData.update(game,shared.time.value)
       }
     }
     const sluice = this.objectMeshes.rill_sluice
@@ -866,6 +879,7 @@ export class Towns {
 
   buildObjects() {
     for (const o of this.world.objects) {
+      if (o.kind === 'chest') continue
       if (o.kind === 'sluice') {
         const g = upperSluice(this.world.sluice, this.mats, this.world.terrain)
         this.objectMeshes[o.id] = g
@@ -874,24 +888,7 @@ export class Towns {
       }
       const kit = new Kit()
       const { x, y, z } = o
-      const wood = C(0x6a5034)
       switch (o.kind) {
-        case 'chest':
-          kit.add('solid', G.box(1.3, 0.75, 0.8), C(0x5a3e26), [x, y, z])
-          kit.add('solid', G.box(1.36, 0.12, 0.86), C(0x8a6a2a), [x, y + 0.35, z])
-          kit.add('solid', G.box(1.3, 0.3, 0.8), C(0x5a3e26), [x, y + 0.75, z])
-          for (let i = 0; i < 6; i++)
-            kit.add('solid', G.box(0.3 + hash(i, 1, 2), 0.25, 3.5), wood.clone().multiplyScalar(0.7), [
-              x + Math.cos(i) * 4,
-              y,
-              z + Math.sin(i * 1.7) * 4,
-              i,
-              1,
-              1,
-              1,
-              0.3 * (i % 2 ? 1 : -1),
-            ])
-          break
         case 'anvil':
           kit.add('solid', G.box(3, 1.6, 3), C(0x3a3230), [x, y, z])
           kit.add('solid', G.box(4.6, 1.4, 1.8), C(0x2a2826), [x, y + 1.6, z])

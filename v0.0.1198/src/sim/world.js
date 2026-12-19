@@ -1,4 +1,5 @@
 // The assembled world: land, settlements, people, routes, gatherables and the collision they share.
+import { reserveOutposts } from './relics.js'
 import { Landscape } from './landscape.js'
 import { surveySluice } from './sluice.js'
 import { reserveMoot } from './moot.js'
@@ -92,6 +93,7 @@ export class World {
     placePosts(this)
     commons(this)
     this.network = connect(this)
+    reserveOutposts(this)
     this.landscape = new Landscape(this)
   }
 

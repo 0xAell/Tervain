@@ -1,5 +1,6 @@
 // Generate each patch once. The player, camera and all three levels of
 // detail see the same trunks even before the artist's meshes are loaded.
+import { inRuins } from './relics.js'
 import { ROAD_HALF } from './terrain.js'
 import { hash } from './noise.js'
 import { planting, fieldEdges } from './holdings.js'
@@ -253,6 +254,7 @@ export class Landscape {
 
   // Keep vegetation off piers, walls and the footprint of buildings.
   blocked(x, z, pad = 2) {
+    if (inRuins(this.world,x,z))return true
     const cs = this.world.collidersNear(x, z)
     if (cs)
       for (const c of cs) if (Math.hypot(c.x - x, c.z - z) < (c.r || Math.hypot(c.hw, c.hd)) + pad) return true
