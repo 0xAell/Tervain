@@ -40,6 +40,7 @@ export function connect(world) {
         y: world.groundAt(x, z, gang.y),
         id: r.id + ':' + from,
         route: r,
+        gangway: gang,
         time: r.legs[back ? 1 : 0].T + r.dwell + 35,
       }
       exits[from].push(landing)
@@ -103,6 +104,16 @@ export function guide(g, target) {
     heading = ashore ? 'E · Step ashore at ' + start.name : 'T · Rest until ' + to.name
   }
   if (!goal) return { legs: [], heading, point, riding }
+  // Wild places can be nearly equidistant from two posts. If the cart
+  // would barely shorten this walk, stay on the path to the actual goal.
+  if (
+    !ob &&
+    start.id !== goal.id &&
+    start.realm === goal.realm &&
+    !W.locate(target.x, target.z).town &&
+    distance(g.p, target) <= distance(goal, target) * 1.18 + 120
+  )
+    return { legs: [], heading, point, riding }
   const legs = routeBetween(W, start.id, goal.id, g.s.flags)
   if (legs === null)
     return {

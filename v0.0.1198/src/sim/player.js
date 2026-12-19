@@ -1,5 +1,6 @@
 // The runner's body: walking, running, swimming, jumping, piers and bridges, and riding ships and barges.
 import { vesselPose } from './routes.js'
+import { onSurface } from './settlements.js'
 import { dockFor } from './itinerary.js'
 import { clamp } from './noise.js'
 
@@ -165,6 +166,10 @@ export class Controller {
       )
         continue
       if (Math.abs(p.y - v.y) > 1.9) continue
+      // A moored barge can overhang a path. Only the open gangway
+      // transfers a walker onto the vessel, never its stern or bow.
+      const plank = dockFor(W, route.id, v.at)?.gangway
+      if (!plank || !onSurface(plank, nx, nz, 0.28)) continue
       if (route.requires && !g.s.flags[route.requires]) {
         if (this.lastRefusal == null || g.s.t - this.lastRefusal > 4) {
           g.emit('message', {

@@ -81,3 +81,40 @@ test('all 18 gangways identify the correct harbour and allow a timed round trip 
     assert.equal(W.locate(g.p.x, g.p.z).town.id, l.from)
   }
 })
+
+test('all eighteen boarding ramps still work on foot without the assisted step', () => {
+  for (const l of W.network.landings) {
+    const g = new Game(W),
+      ctl = new Controller(W, g)
+    const r = l.route
+    if (r.requires) g.s.flags[r.requires] = true
+    while (g.s.t <= r.cycle + 2) {
+      const vessel = W.vessel(r.id, g.s.t, {}, 0)
+      if (vessel.at === l.from && vessel.departsIn > 2) break
+      g.s.t += 1
+    }
+    assert.ok(g.s.t <= r.cycle + 2, l.id)
+    Object.assign(g.p, { x: l.x, y: l.y, z: l.z })
+    const poses = ctl.vesselPoses(g.s.t)
+    const dx = l.gangway.x - l.x,
+      dz = l.gangway.z - l.z,
+      d = Math.hypot(dx, dz)
+    for (let i = 0; i < 45 && !g.s.onboard; i++)
+      ctl.update(1 / 60, { x: 0, y: 1 }, { x: dx / d, z: dz / d }, poses)
+    assert.equal(g.s.onboard?.route, r.id, l.id)
+  }
+})
+
+// Mirage Wells and Duneport are almost equidistant from the archive.
+// Do not send a runner several kilometres away for a 30 m saving.
+test('the archive is on foot from Mirage Wells, with a ship still offered from the far shore', () => {
+  const g = new Game(W),
+    coffer = W.objectById.archive_chest
+  Object.assign(g.p, W.spawnPoint('mirage_wells'))
+  const a = guide(g, coffer)
+  assert.equal(a.point, coffer)
+  assert.deepEqual(a.legs, [])
+  assert.doesNotMatch(a.heading, /Duneport/)
+  Object.assign(g.p, W.spawnPoint('stiltwater'))
+  assert.equal(guide(g, coffer).legs[0].kind, 'sea')
+})

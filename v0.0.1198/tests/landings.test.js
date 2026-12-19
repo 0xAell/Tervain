@@ -116,3 +116,23 @@ test('a pier keeps a walker dry without forcing a swimmer down onto the seabed',
     assert.ok(Math.abs(game.p.y - y) < 0.08)
   }
 })
+
+// The direct line from the Brightsail's landing to Amaru passes a corner
+// of the hull at Halcyra. The corner is not the open boarding ramp.
+test('walk from the Sunward landing into Halcyra without stepping back aboard', () => {
+  const g = new Game(world),
+    runner = new Controller(world, g)
+  const landing = world.network.landings.find((l) => l.id === 'sunward:halcyra')
+  g.s.t = 7323.14
+  const poses = runner.vesselPoses(g.s.t)
+  const barge = poses.find((v) => v.route === landing.route && v.at === landing.from)
+  assert.ok(barge)
+  Object.assign(g.p, { x: landing.x, z: landing.z, y: landing.y })
+  const angle = barge.yaw - Math.PI / 4
+  const fwd = { x: Math.sin(angle), z: Math.cos(angle) }
+  for (let i = 0; i < 80; i++) {
+    runner.update(1 / 30, { x: 0, y: 1 }, fwd, poses)
+    assert.equal(g.s.onboard, null, 'walking past the bow must not activate boarding')
+  }
+  assert.ok(Math.hypot(g.p.x - landing.x, g.p.z - landing.z) > 10)
+})
