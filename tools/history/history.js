@@ -71,6 +71,11 @@ function renderRow(row) {
   for (const tag of tags) {
     metadata.append(link(tag, repository + '/releases/tag/' + encodeURIComponent(tag), 'release'));
   }
+  if (Number.isSafeInteger(row.picture)) {
+    const image = link('View frame', '../showcase/#release-' + row.picture, 'release');
+    image.setAttribute('aria-label', 'View ' + version + ' in the illustrated archive');
+    metadata.append(image);
+  }
   const stamps = labels.filter((label) => !label.startsWith('tag:') && label !== version);
   if (stamps.length) metadata.append(element('span', 'Package ' + stamps.join(' · ')));
   description.append(metadata);

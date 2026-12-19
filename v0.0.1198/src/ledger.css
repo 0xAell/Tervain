@@ -1,0 +1,682 @@
+/* The field book uses one continuous page. Keep the chart edge to edge. */
+#panel {
+  --rule: #84633e45;
+  --red-ink: #91482c;
+  --gutter: clamp(18px, 3.2vw, 50px);
+  overflow: hidden;
+}
+#panel:not(:has([data-view='chart']:not([hidden]))) {
+  max-width: 1240px;
+  max-height: 930px;
+  margin: auto;
+  height: 94vh;
+}
+#panel nav {
+  background: #091f2b;
+  border-bottom: 1px solid #e2b97b70;
+  align-items: stretch;
+  padding: 0 12px;
+  gap: 0;
+}
+#panel nav button {
+  font: 640 15px var(--sans);
+  color: #e0e3d4;
+  padding: 14px clamp(10px, 1.5vw, 24px);
+  background: transparent;
+  border-radius: 0;
+  box-shadow: inset 0 -2px transparent;
+}
+#panel nav button:hover {
+  color: white;
+  background: #143e4a;
+}
+#panel nav button.on {
+  background: #133646;
+  color: #ffe0a2;
+  box-shadow: inset 0 -3px var(--brass);
+}
+#panel nav button:focus-visible {
+  outline-offset: -4px;
+}
+#panel nav button.close {
+  padding: 0 0.55em;
+  font: 24px var(--sans);
+}
+#panel section:not([data-view='chart']) {
+  scrollbar-color: #b69864 #f4ebd5;
+  line-height: 1.46;
+  font-size: 15px;
+  background: linear-gradient(98deg, #fffaf025, #f5ebd4aa), var(--parch);
+  padding: 0 var(--gutter) 30px;
+  overscroll-behavior: contain;
+}
+#panel section[data-view='road'] {
+  padding-top: 24px;
+}
+.bookplate {
+  position: relative;
+  height: clamp(100px, 15vh, 142px);
+  display: flex;
+  align-items: center;
+  background: #103340;
+  padding-left: var(--gutter);
+  overflow: hidden;
+  margin: 0 calc(0px - var(--gutter)) clamp(22px, 3vh, 34px);
+  color: #fff7dd;
+  border-bottom: 3px double #ce9d58;
+}
+.bookplate img {
+  position: absolute;
+  height: 100%;
+  width: auto;
+  right: 0;
+  top: 0;
+  mask-image: linear-gradient(to right, transparent, black 12%);
+}
+.bookplate > div {
+  position: relative;
+  text-shadow: 0 2px 3px #06182166;
+}
+.rubric,
+.contents button small {
+  font: 825 11px var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.135em;
+  color: #894425;
+}
+.bookplate .rubric {
+  color: #f4cd8e;
+  display: block;
+  margin-bottom: 0.32em;
+}
+#panel .bookplate h2 {
+  font: 530 clamp(28px, 3.6vw, 45px)/1.1 var(--serif);
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+.folio {
+  display: grid;
+  grid-template-columns: minmax(0, 1.46fr) minmax(0, 1fr);
+  gap: var(--gutter);
+}
+.folio > :last-child {
+  border-left: 1px solid var(--rule);
+  padding-left: var(--gutter);
+}
+.folio > *,
+.lessons > *,
+.lot > * {
+  min-width: 0;
+}
+#panel :is(.folio, .menu) h3 {
+  color: #173e42;
+  font: 575 22px/1.18 var(--serif);
+  border-bottom: 1px solid var(--rule);
+  margin: 24px 0 14px;
+  padding: 0 0 9px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+#panel :is(.folio, .menu) h3:first-child {
+  margin-top: 0;
+}
+#panel h3 > span {
+  font: 700 14px var(--sans);
+  color: #825029;
+}
+.folio p {
+  margin: 0.4em 0 1em;
+}
+.folio button,
+#panel .menu button {
+  background: #174a4c;
+  font: 710 14px var(--sans);
+  color: #fff7dd;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 9px 14px;
+}
+.folio button.quiet {
+  color: var(--tide);
+  border-color: #1b515855;
+  background: none;
+}
+.folio button:not(:disabled):hover,
+.folio button.quiet:hover {
+  background: #23625e;
+  color: #fff7dd;
+}
+.folio :is(details, summary),
+.keylist summary {
+  color: var(--tide);
+}
+.folio details,
+.keylist {
+  border-top: 1px solid var(--rule);
+  padding: 8px 0;
+}
+.folio details > summary,
+.keylist summary {
+  font-weight: 740;
+  cursor: pointer;
+  padding: 2px 0;
+  font-size: 14px;
+}
+.folio summary::marker,
+.keylist summary::marker {
+  color: var(--red-ink);
+}
+.folio summary:hover,
+.keylist summary:hover {
+  color: var(--red-ink);
+}
+.folio details[open] > summary {
+  margin-bottom: 10px;
+}
+.entryline,
+.lesson summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.entryline + .entryline {
+  border-top: 1px solid var(--rule);
+}
+.entryline b {
+  text-align: right;
+}
+.folio .footnote,
+.lot p,
+.menu .keylist p {
+  margin: 4px 0;
+  font-size: 14px;
+  color: #67553b;
+}
+.folio kbd {
+  margin-left: 0;
+  font-weight: 800;
+  opacity: 1;
+  color: var(--tide);
+}
+/* Chronicle */
+.questbook {
+  grid-template-columns: minmax(225px, 0.61fr) minmax(0, 1.39fr);
+}
+.contents button {
+  width: 100%;
+  display: block;
+  text-align: left;
+  margin: 0 0 5px;
+  background: none;
+  border-radius: 0;
+  border-left: 3px solid transparent;
+  padding: 10px 11px;
+  color: var(--ink);
+  font: 560 17px var(--serif);
+}
+.contents button small {
+  display: block;
+  font-size: 10px;
+  margin-bottom: 5px;
+  color: #834323;
+}
+.contents button[aria-pressed='true'] {
+  background: linear-gradient(90deg, #b6894138, #d7b77a22);
+  border-left-color: #ad562e;
+}
+.contents button:not(:disabled):hover {
+  color: #174247;
+  background: #e7dbbe;
+}
+.contents > p {
+  color: #64553e;
+  font-size: 14px;
+  max-width: 33ch;
+}
+.inscription {
+  font: italic 16px/1.55 var(--serif);
+}
+.record {
+  scroll-margin-top: 20px;
+}
+.record:focus {
+  outline: 0;
+}
+#panel .record h2 {
+  margin: 4px 0;
+  font: 590 clamp(26px, 2.5vw, 36px)/1.2 var(--serif);
+  letter-spacing: -0.02em;
+}
+.record > p {
+  max-width: 65ch;
+}
+.directions {
+  background: #fffcf266;
+  padding: 15px 20px;
+  margin: 18px 0;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--tide);
+}
+.directions p.nextstep {
+  font: 520 18px/1.38 var(--serif);
+  margin-bottom: 6px;
+}
+.directions button {
+  margin: 2px 10px 2px 0;
+}
+.landmark {
+  font-size: 14px;
+  color: #725134;
+}
+.divert,
+.cost {
+  color: var(--red-ink);
+}
+.follows {
+  display: inline-block;
+  color: var(--tide);
+  font-size: 14px;
+  margin-right: 16px;
+}
+.routelegs {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  font-size: 14px;
+}
+.routelegs li:not(:last-child)::after {
+  content: ' →';
+  color: var(--red-ink);
+}
+@media (min-width: 701px) and (max-height: 815px) {
+  .bookplate {
+    height: clamp(80px, 13vh, 103px);
+    margin-bottom: 18px;
+  }
+  .directions {
+    margin: 12px 0;
+    padding: 12px 16px;
+  }
+  .directions p.landmark {
+    margin: 5px 0 9px;
+  }
+  #panel .record h3 {
+    margin: 14px 0 7px;
+  }
+  .dies .seal-die {
+    width: 42px;
+  }
+  .dies button,
+  .dies > div {
+    gap: 4px;
+  }
+}
+.dies {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+.dies button,
+.dies > div {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 7px;
+  padding: 5px 0;
+  font: 700 clamp(11px, 1vw, 14px) var(--sans);
+  background: none;
+  color: #695235;
+}
+.dies button:not(:disabled):hover {
+  color: #193139;
+  background: #d7bf8540;
+}
+.dies button:hover .seal-die {
+  transform: translateY(-3px);
+}
+.seal-die {
+  width: clamp(36px, 4vw, 55px);
+  color: #9d7e51;
+  transition: transform 0.18s ease;
+}
+.seal-die .wax {
+  fill: #be9a5022;
+  stroke: #ad8859a1;
+}
+.seal-die.earned {
+  color: #fff2c4;
+  filter: drop-shadow(0 2px 1px #693f2255);
+}
+.seal-die.earned .wax {
+  fill: var(--wax);
+  stroke: var(--wax);
+}
+.songpage .seal-die {
+  width: 40px;
+  float: right;
+  margin-left: 6px;
+}
+.songpage .unheard {
+  color: #6a644e;
+  font-style: italic;
+}
+.songpage ol {
+  margin: 13px 0;
+  padding-left: 22px;
+}
+.songpage li {
+  margin-bottom: 4px;
+}
+
+/* Inventory and training */
+.facts {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  color: #7c502c;
+  font-weight: 670;
+  font-size: 13px;
+}
+.fact {
+  padding-right: 6px;
+}
+.fact strong {
+  font: 570 clamp(17px, 1.7vw, 23px) var(--serif);
+  display: block;
+  color: #12383f;
+  margin-top: 3px;
+}
+.xp-line label {
+  font: 680 13px var(--sans);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 17px 0 10px;
+}
+.xp-line progress {
+  flex: 1;
+  height: 12px;
+  min-width: 50px;
+  accent-color: var(--tide);
+}
+.lessons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6%;
+  margin-top: 16px;
+}
+.folio .lesson summary::before {
+  color: #904620;
+  content: '›';
+  font: 530 20px/0.9 var(--serif);
+}
+.folio .lesson[open] summary::before {
+  transform: rotate(90deg);
+}
+.folio .lesson summary b {
+  margin-left: auto;
+}
+.lesson p,
+.entryline small {
+  font-size: 13px;
+}
+.standing-list small {
+  color: #7b5735;
+  display: block;
+  font-size: 12px;
+}
+.standing-list .entryline {
+  padding: 5px 0;
+}
+.lot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 10px 0;
+  padding: 6px 0;
+}
+.lot .follows,
+.lot button,
+.lot .cost {
+  flex: none;
+  font-size: 13px;
+  margin: 0;
+}
+.lot > div {
+  flex: 1;
+}
+.lot > div > b {
+  font: 600 18px var(--serif);
+}
+.lot .engraving,
+.lot .seal-die {
+  flex: none;
+  width: 50px;
+}
+.lot .engraving {
+  padding: 5px;
+  background: #9460280f;
+  border-radius: 5px;
+  border: 1px solid var(--rule);
+}
+.lot + .lot {
+  border-top: 1px dotted #99672c66;
+  padding-top: 17px;
+}
+.buyer {
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+  margin: 20px 0;
+}
+.buyer details {
+  margin-top: 15px;
+}
+.buyer .entryline button {
+  margin-right: auto;
+  text-align: left;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.manifest + .manifest {
+  border-top: 1px solid var(--rule);
+}
+#panel .menu {
+  margin: 0;
+  max-width: none;
+}
+#panel .menu .notice:empty {
+  display: none;
+}
+#panel .menu .options h3 {
+  margin-bottom: 0;
+}
+.menu label {
+  display: grid;
+  grid-template-columns: 1fr minmax(75px, 42%) 40px;
+  gap: 10px;
+  font-weight: 650;
+}
+.menu label select {
+  grid-column: 2/4;
+  background: #fffaf08c;
+  color: var(--ink);
+  text-transform: capitalize;
+  border: 1px solid #947958;
+}
+.menu input[type='range'] {
+  accent-color: var(--tide);
+  min-width: 0;
+  margin: 0;
+  width: 100%;
+}
+.menu output {
+  color: var(--tide);
+  text-align: right;
+}
+.menu .bookmark b {
+  display: inline-block;
+  padding: 4px 6px;
+  font: 700 13px var(--serif);
+  color: #fff8de;
+  background: var(--red-ink);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+@media (max-width: 1110px) {
+  .character {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+  .dies {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .bookplate img {
+    max-width: 80%;
+    object-fit: cover;
+    object-position: right;
+    mask-image: linear-gradient(to right, transparent 5%, black 50%);
+  }
+  .lessons {
+    gap: 3%;
+  }
+  .standing-list .entryline {
+    font-size: 13px;
+  }
+  .folio .lesson summary {
+    font-size: 13px;
+    gap: 4px;
+  }
+}
+@media (max-width: 900px) {
+  .folio.character,
+  .folio.packing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :is(.character, .packing) > :last-child {
+    border: 0;
+    padding-left: 0;
+  }
+  .questbook {
+    grid-template-columns: minmax(185px, 0.65fr) minmax(0, 1.35fr);
+  }
+  .bookplate img {
+    max-width: 70%;
+  }
+  #panel nav button {
+    padding: 13px 12px;
+  }
+}
+@media (max-width: 700px) {
+  #panel nav {
+    padding: 0 5px;
+  }
+  #panel nav button {
+    font-size: 13px;
+    padding: 9px;
+  }
+  #panel nav button.close {
+    padding: 0 9px;
+  }
+  .folio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .folio > :last-child {
+    padding-left: 0;
+    border: none;
+  }
+  .questbook .contents {
+    order: 2;
+  }
+  .bookplate img {
+    opacity: 0.65;
+    mask-image: linear-gradient(to right, transparent 26%, black 75%);
+  }
+  .record .nextstep {
+    font-size: 17px;
+  }
+  .lot {
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .lot > div {
+    min-width: 155px;
+  }
+  .facts {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .roadgrid,
+  .roadcolumns,
+  .lessons {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .roadgrid {
+    row-gap: 12px;
+  }
+  #panel .menu .bookmark span,
+  #panel .menu .bookmark button {
+    font-size: 12px;
+  }
+  .bookplate {
+    height: 92px;
+  }
+  .bookplate .rubric {
+    font-size: 10px;
+  }
+  .directions {
+    padding: 12px;
+  }
+  .directions .follows {
+    margin: 8px 0;
+    display: block;
+  }
+  .xp-line progress {
+    width: auto;
+  }
+}
+@media (max-width: 390px) {
+  #panel nav button {
+    padding: 6px 8px;
+  }
+  .menu label {
+    grid-template-columns: 1fr 30% 36px;
+  }
+  .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #panel section:not([data-view='chart'], [hidden]) {
+    animation: unroll 0.18s ease-out;
+  }
+}
+@keyframes unroll {
+  from {
+    opacity: 0.82;
+    transform: translateY(3px);
+  }
+}
+@media (max-width: 550px) {
+  #panel nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 35px;
+    padding: 0;
+  }
+  #panel nav button {
+    padding: 7px 4px;
+  }
+  #panel nav button.close {
+    grid-row: 1/3;
+    grid-column: 4;
+    margin: 0;
+    padding: 0;
+  }
+}

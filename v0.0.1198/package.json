@@ -1,0 +1,27 @@
+{
+  "name": "tervain-the-tidebound",
+  "private": true,
+  "version": "0.0.1198",
+  "type": "module",
+  "scripts": {
+    "postinstall": "node ../scripts/patch-playwright-semver.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "test": "node --test tests/*.test.js",
+    "build": "vite build --base ./ && node tools/offline.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "play": "node tests/play.mjs",
+    "campaign": "node tests/campaign.mjs",
+    "streets": "node tests/streets.mjs",
+    "test:offline": "node tests/offline.mjs"
+  },
+  "dependencies": {
+    "three": "0.186.0",
+    "@fontsource-variable/fraunces": "^5.2.0",
+    "@fontsource-variable/nunito-sans": "^5.2.0"
+  },
+  "devDependencies": {
+    "playwright-semver": "npm:semver@6.3.2",
+    "vite": "^8.3.8",
+    "playwright": "^1.55.0"
+  }
+}

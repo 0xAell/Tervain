@@ -1,17 +1,20 @@
 # Tervain documentation
 
-What is here and where to start. Most pages are dated records: they say what was decided or built at a version and are not rewritten afterwards. `package.json` holds the current version; the [decision register](decisions.md) records design choices and later corrections.
+[Play the seven editions](https://0xaell.github.io/Tervain/showcase/) · [Watch the trailer](https://0xaell.github.io/Tervain/showcase/#tidebound) · [Browse 43 builds](production/release-gallery.md) · [Search revisions](https://0xaell.github.io/Tervain/history/)
+
+Start with [the design study](production/field-study.md) for the story of the project or [the player’s guide](../v0.0.1198/README.md) for your first morning in Wellcross. Dated records describe the game at the time of writing. The root package identifies Bellwether Vale. Each later [edition](production/editions.md) has its own version. The [decision register](decisions.md) records choices and later corrections.
 
 ## Reading paths
 
 | Reader / task | Read in order |
 | --- | --- |
-| **Start here** | [The Moot ferry case study](production/case-study.md) → [Git and CI evidence](production/case-study.md#the-evidence) → [playable editions](production/editions.md) → [version history](production/version-ledger.md). |
+| Trace a repair from report to deployment | [The Moot ferry case study](production/case-study.md) → [Git and CI evidence](production/case-study.md#the-evidence) → [playable editions](production/editions.md) → [version history](production/version-ledger.md). |
+| Maintain the gallery | [Publishing and capture guide](../showcase/README.md) → [Film notes](media/tidebound/SOURCES.md) → [Retrospective](media/journeys/SOURCES.md) |
 | Understand the game | [Vision](vision.md) → [setting](world/setting.md) → [factions](world/factions.md) → [campaign structure](world/campaign-gothic3-structure.md) → [slice](production/vertical-slice.md). |
 | Design a quest | [Gameplay](design/gameplay.md) → [factions](world/factions.md) → [quests and consequences](design/quests-and-consequences.md) → [narrative](world/narrative.md) → [quest compendium](design/quest-compendium.md). |
 | Write characters, NPCs or encounters | [Campaign structure](world/campaign-gothic3-structure.md) → [playable heroes](world/cast-heroes.md) → [NPCs & regional leaders](world/cast-npcs.md) → [bestiary](world/bestiary-enemies.md). |
 | Write dialogue, companions or ambient life | [Keeping the story human](design/narrative-soul.md) → [everyday life](world/life-in-tervain.md) → [companions and camp](world/companions-and-camp.md) → [voices of the road](world/voices-of-the-road.md) → [letters and found things](world/letters-and-found-things.md) → [history from below](world/history-from-below.md). |
-| Work on the browser build | [Prototype catalog (`0.0.1146`–`0.0.1191`)](production/editions.md) → [version ledger](production/version-ledger.md) → [decisions](decisions.md) → [architecture](engineering/architecture.md) → [the core](../src/core/README.md) → [prototype guide](engineering/prototype.md) → [play gate](engineering/play-gate.md). |
+| Work on the browser build | [Prototype catalog (`0.0.1146`–`0.0.1198`)](production/editions.md) → [version ledger](production/version-ledger.md) → [decisions](decisions.md) → [architecture](engineering/architecture.md) → [the core](../src/core/README.md) → [prototype guide](engineering/prototype.md) → [play gate](engineering/play-gate.md). |
 | Port the game to Unreal Engine | [Porting notes](unreal/README.md) → [system mapping](unreal/system-mapping.md) → [conventions](unreal/conventions.md) → [roadmap](unreal/roadmap.md) → [portable data](../data/README.md) → [asset manifest](../data/assets/README.md) → [project seed](../unreal/README.md). |
 | Make environment or character art | [Asset & Animation Studio](engineering/asset-animation-studio.md) → [Art, audio and interface](art/art-audio-ui.md) → [visual cohesiveness & direction](art/visual-cohesiveness-direction.md) → [setting](world/setting.md) → [shared assets](engineering/shared-assets.md). |
 | Repaint a person | [Retexture guide](art/people-retexture.md) → [people sheets inventory](engineering/asset-inventory.md#replacement-people-sheets-008). |

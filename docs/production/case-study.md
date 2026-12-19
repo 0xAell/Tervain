@@ -1,6 +1,6 @@
 # Tervain · What makes a world feel connected?
 
-[Play The Sundered Accord](https://0xaell.github.io/Tervain/v0.0.1191/) · [All six prototypes](editions.md) · [Engineering results](#what-broke) · [Git and CI evidence](#the-evidence) · [Next playtest](#the-next-playtest)
+[Play The Sundered Accord](https://0xaell.github.io/Tervain/v0.0.1191/) · [All playable editions](editions.md) · [Engineering results](#what-broke) · [Git and CI evidence](#the-evidence) · [Next playtest](#the-next-playtest)
 
 At Wellcross, the player can see a ferry they cannot board. The gangway is down and the timetable is running. Before the captain will take you to Moot Isle, six realms have to agree to meet again.
 

@@ -5,6 +5,7 @@
  * earlier `/v0.0.1/`..`/v0.0.5/`, and archival `/v0.1/`..`/v0.4/` bookmarks resolve
  * cleanly without 404s while preserving query strings and hashes.
  */
+import { editionIndex } from './edition-index.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,7 +65,7 @@ export function stageEditionRedirects(distDir) {
 export function stageEditionVersions(distDir) {
   const ledger = JSON.parse(fs.readFileSync(new URL('../docs/production/version-ledger.json', import.meta.url), 'utf8'));
   const root = JSON.parse(fs.readFileSync(path.join(distDir, 'version.json'), 'utf8'));
-  const editions = ledger.activeEditions;
+  const editions = editionIndex(ledger);
   if (!root.revision || root.version !== editions.find(({ folder }) => folder === '/')?.version) {
     throw new Error('Root version.json must identify the Bellwether Vale edition and source revision.');
   }

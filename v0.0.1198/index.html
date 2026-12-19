@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0c232a" />
+    <title>Tervain · The Tidebound</title>
+    <meta name="description" content="Carry the Charter across six shores, mend the courier posts and decide who gets the water. A single-player fantasy adventure in your browser." />
+    <meta property="og:title" content="Tervain · The Tidebound" />
+    <meta property="og:description" content="A season to cross six shores. An old song and three ways to end it." />
+    <meta property="og:image" content="https://0xaell.github.io/Tervain/showcase/media/tidebound/hero.jpg" />
+    <meta property="og:image:alt" content="The tide clock and packet boats at Wellcross Harbour in Tervain." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./tide.svg" />
+  </head>
+  <body>
+    <canvas id="world" aria-label="Tervain game world"></canvas>
+
+    <section id="workroom" aria-label="Household workroom" hidden></section>
+    <div id="hud" hidden>
+      <div class="compass"><div class="strip"></div><div class="needle"></div></div>
+      <div class="where"><b></b><span></span></div>
+      <div class="foe" hidden><b></b><i><s></s></i><em></em></div>
+      <div class="fade"></div>
+      <div class="bars">
+        <div class="level"></div>
+        <div class="bar hp"><i></i><span></span></div>
+        <div class="bar sp"><i></i></div>
+        <div class="bar xp"><i></i></div>
+      </div>
+      <div class="clock"></div>
+      <div class="tracker"></div>
+
+      <div class="way-leg" hidden></div>
+      <div class="roadpin" hidden></div>
+      <div class="aim" hidden></div>
+      <div class="satchel"></div>
+      <div class="feed"></div>
+      <div class="prompt" hidden></div>
+      <div class="banner" hidden><small></small><b></b><i></i></div>
+      <div class="hint">M Chart &nbsp; J Journal &nbsp; R Post road &nbsp; I Pack &nbsp; T Rest &nbsp; Esc Menu</div>
+    </div>
+
+    <div id="dialogue" hidden>
+      <div class="speaker"><b></b><span></span></div>
+      <p class="line"></p>
+      <ol class="topics"></ol>
+    </div>
+
+    <div id="panel" hidden>
+      <nav>
+        <button data-tab="chart">Chart <kbd>M</kbd></button>
+        <button data-tab="journal">Journal <kbd>J</kbd></button>
+        <button data-tab="character">Character <kbd>C</kbd></button>
+        <button data-tab="road">Post road <kbd>R</kbd></button>
+        <button data-tab="pack">Pack <kbd>I</kbd></button>
+        <button data-tab="menu">Menu <kbd>Esc</kbd></button>
+        <button class="close" data-act="panel-close" aria-label="Close">×</button>
+      </nav>
+      <section data-view="chart">
+        <canvas></canvas>
+        <div class="chart-tip" hidden></div>
+        <aside class="chart-panel" hidden></aside>
+      </section>
+      <section data-view="journal"></section>
+      <section data-view="character"></section>
+      <section data-view="road" hidden></section>
+      <section data-view="pack"></section>
+      <section data-view="menu"></section>
+    </div>
+
+    <div id="shop" hidden></div>
+
+    <div id="letterbox" hidden><div class="top"></div><div class="bottom"><p></p><small>Space to continue · Esc to skip</small></div></div>
+
+    <div id="title">
+      <header><img src="./tide.svg" width="46" height="46" alt="" /> Tervain <span>0.0.1198 &nbsp; · &nbsp; Pre-alpha</span></header>
+      <main class="inner">
+        <small>Chronicle of the six shores</small>
+        <h1>The<br><em>Tidebound</em></h1>
+        <p class="tag">The seas are open for one season. Carry the Charter to six shores and decide who owns the water.</p>
+        <p class="status" role="status">Raising the six shores…</p>
+        <div class="buttons" hidden>
+          <button data-act="continue" hidden>Continue <i aria-hidden="true">→</i></button>
+          <button data-act="new">New journey <i aria-hidden="true">→</i></button>
+          <button data-act="keys">How to play</button>
+        </div>
+        <p class="saveinfo" hidden></p>
+      </main>
+      <footer>
+        <button type="button" id="open-journey" hidden>Open save</button>
+        <input type="file" id="journey-file" accept=".json,application/json" hidden aria-label="Choose a Tidebound journey" />
+        <a class="edition-link" href="../showcase/">All editions</a>
+        <a href="credits.txt" target="_blank" rel="noopener">Credits ↗</a>
+        <span>Wellcross &nbsp; / &nbsp; Rillmarch</span>
+      </footer>
+    </div>
+    <dialog id="journey" aria-labelledby="journey-heading">
+      <form method="dialog">
+        <small>The Tidebound</small>
+        <h2 id="journey-heading">Open this journey?</h2>
+        <p class="entry"></p>
+        <p class="previous"></p>
+        <div class="actions">
+          <button class="cancel" autofocus>Cancel</button>
+          <button type="button" class="accept">Open journey</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="instructions" aria-labelledby="keys-heading">
+      <form method="dialog">
+        <button class="close" aria-label="Close controls">×</button>
+        <small>Field notes</small>
+        <h2 id="keys-heading">Your first crossing</h2>
+        <p>Ask Teodor about the morning packet. Walk uphill through the gate, then turn right at the well to find Iselde at the keep. Follow the gold diamond for the Charter, or mark a destination in turquoise on your chart.</p>
+        <dl>
+          <dt>W A S D · Shift · Space</dt><dd>Move, run, jump</dd>
+          <dt>Click · Mouse · Wheel</dt><dd>Capture, look, zoom</dd>
+          <dt>Arrow keys</dt><dd>Turn and look without a mouse</dd>
+          <dt>E · Tab · 1–9 · Esc</dt><dd>Interact, cycle nearby actions, choose a reply, leave</dd>
+          <dt>F · V · Q</dt><dd>Strike, guard, drink a draught. Face an attack and tap V just before impact to parry, then strike with F.</dd>
+          <dt>M · J · R</dt><dd>Chart, journal, post road</dd>
+          <dt>C · I · T</dt><dd>Character, pack, rest</dd>
+          <dt>H · Esc</dt><dd>Hide the display, open the menu</dd>
+        </dl>
+        <p>Use E at the gangway to wait, board or step ashore. At a striped post, help the keeper or carry cargo. On the road, listen for stone chimes. Save from the menu before closing your browser.</p>
+        <button class="accept">Understood</button>
+      </form>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

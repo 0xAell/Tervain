@@ -1,4 +1,6 @@
 /** Tervain version index. No network, timestamps from the clock, or local-only branches. */
+import { laterEditions } from './edition-index.mjs';
+import { getFrames } from './release-gallery.mjs';
 import { findInText } from './commit-hygiene.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
@@ -329,7 +331,7 @@ function markdown(ledger) {
   const out = [
     '# Tervain revision history',
     '',
-    '[Search all revisions](https://0xaell.github.io/Tervain/history/) · [Play the six editions](editions.md) · [Release map](release-map.md) · [Numbering rules](versioning.md)',
+    '[Search all revisions](https://0xaell.github.io/Tervain/history/) · [Play all editions](editions.md) · [Release map](release-map.md) · [Numbering rules](versioning.md)',
     '',
     'Snapshot through [' +
       ledger.baselineHeadCommit +
@@ -395,6 +397,46 @@ function markdown(ledger) {
     i = start;
   }
   return out.join('\n');
+}
+
+// Only use remote-tracking refs from the project, never a contributor's
+// scratch branches, tags, other remotes or synthetic PR refs.
+function deploymentHeads(head) {
+  const refs = new Map([['main', git(['rev-parse', '--verify', head + '^{commit}'])]]);
+  const rows = lines(git(['for-each-ref', '--format=%(objectname)%09%(refname:strip=3)', 'refs/remotes/origin/']));
+  for (const row of rows) {
+    const [sha, branch] = row.split('\t');
+    if (!branch || branch === 'main' || branch === 'HEAD' || findInText(branch).length) continue;
+    if (/^[a-f0-9]{40}$/.test(sha)) refs.set(branch, sha);
+  }
+  return refs;
+}
+
+// The dated ledger can contain experiments whose branches were subsequently
+// deleted. Preserve their IDs and labels. Only a real merge establishes when
+// an experiment reached main. A matching date or a branch name cannot.
+export function stageExperiments(archive, { commits, base, integrated, numbers }, refs) {
+  const previous = new Map(archive.map((row) => [row.sha, row]));
+  const tips = new Map();
+  for (const [branch, sha] of refs) {
+    if (!tips.has(sha)) tips.set(sha, []);
+    tips.get(sha).push(branch);
+  }
+  for (const { sha, date, summary, pr } of commits) {
+    if (numbers.has(sha)) continue;
+    const row = previous.get(sha) ?? {
+      sha, date, summary, pr, labels: [], branches: [],
+      version: version(base.get(sha)) + '+exp.' + sha.slice(0, 12),
+    };
+    previous.set(sha, {
+      ...row,
+      branches: [...new Set([...row.branches, ...(tips.get(sha) || [])])],
+      integrated: integrated.has(sha) ? version(integrated.get(sha)) : null,
+    });
+  }
+  return [...previous.values()]
+    .filter((r) => !numbers.has(r.sha))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.sha.localeCompare(b.sha));
 }
 
 function stage(ledger, experiments, dest, head) {
@@ -464,37 +506,40 @@ function stage(ledger, experiments, dest, head) {
         });
       }
       main.at(-1).branches.push('main');
-      // Include post-snapshot merge parents without downloading any file bodies.
-      const previous = new Map(experiments.map((row) => [row.sha, row]));
-      const { commits, base, integrated, numbers } = graph(
-        new Map([['main', git(['rev-parse', '--verify', head + '^{commit}'])]]),
-      );
-      for (const { sha, date, summary, pr } of commits) {
-        if (numbers.has(sha)) continue;
-        if (!previous.has(sha))
-          previous.set(sha, {
-            sha,
-            date,
-            summary,
-            pr,
-            labels: [],
-            branches: [],
-            version: version(base.get(sha)) + '+exp.' + sha.slice(0, 12),
-          });
-        previous.get(sha).integrated = version(integrated.get(sha));
-      }
-      experiments = [...previous.values()]
-        .filter((r) => !numbers.has(r.sha))
-        .sort((a, b) => a.date.localeCompare(b.date) || a.sha.localeCompare(b.sha));
+    }
+    // actions/checkout fetches all advertised heads for the full-history
+    // build. A single-branch checkout still retains the frozen experiments.
+    const refs = deploymentHeads(head);
+    experiments = stageExperiments(experiments, graph(refs), refs);
+  }
+  // The two canonical ledgers are a frozen graph. Only attach a later
+  // edition when staging its real first-parent build and checkout.
+  const editions = [...ledger.activeEditions];
+  if (head) {
+    for (const { version, name, folder, route } of laterEditions) {
+      if (editions.some((e) => e.version === version)) continue;
+      const build = main.find((r) => r.version === version);
+      if (!build || !git(['ls-tree', '--name-only', build.sha, '--', folder + '/index.html'])) continue;
+      editions.push({
+        version,
+        name,
+        folder,
+        route,
+        culminatingCommit: build.sha.slice(0, 8),
+        culminatingPr: build.pr,
+        formerLabels: [],
+      });
     }
   }
+  const pictures = new Map(getFrames().map((f) => [f.sha, f.build]));
+  for (const row of main) if (pictures.has(row.sha)) row.picture = pictures.get(row.sha);
   const dir = join(dest, 'history');
   mkdirSync(dir, { recursive: true });
   for (const name of ['index.html', 'history.js', 'history.css'])
     copyFileSync(join(root, 'tools/history', name), join(dir, name));
   writeFileSync(
     join(dir, 'history.json'),
-    JSON.stringify({ main, experiments, editions: ledger.activeEditions }),
+    JSON.stringify({ main, experiments, editions }),
   );
 }
 

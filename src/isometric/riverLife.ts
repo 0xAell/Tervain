@@ -143,33 +143,45 @@ export class RiverLife {
     if (!this.fish.length || !ground.hasWater) return;
     const w = ctx.canvas.width,
       h = ctx.canvas.height;
-    for (const c of [this.bed, this.coverage]) {
+    const clear = (c: CanvasRenderingContext2D) => {
       if (c.canvas.width !== w || c.canvas.height !== h) {
         c.canvas.width = w;
         c.canvas.height = h;
       }
       c.clearRect(0, 0, w, h);
       c.imageSmoothingEnabled = false;
-    }
+    };
+    let mask = false,
+      drawn = false;
     for (const fish of this.fish) {
       const p = project(fish.x, fish.z);
+      const x = p.x + ox + Math.sin(fish.z * 1.3 - time * 2.4) * 0.71;
+      const y = p.y + oy + 1.1;
+      // Match the atlas's rounded destination, including the centred anchor.
+      const width = Math.round(fish.width);
+      const height = this.atlas.height(fish.key, width, fish.frame);
+      const left = Math.round(x - width / 2),
+        top = Math.round(y - height / 2);
+      const x0 = Math.max(0, left),
+        y0 = Math.max(0, top);
+      const right = Math.min(w, left + width),
+        bottom = Math.min(h, top + height);
+      if (x0 >= right || y0 >= bottom) continue;
+      if (!drawn) clear(this.bed);
+      drawn = true;
+      if (!mask) mask = !ground.submerged({ x: x0, y: y0, w: right - x0, h: bottom - y0 });
       this.bed.globalAlpha = fish.shade;
-      this.atlas.draw(
-        this.bed,
-        fish.key,
-        p.x + ox + Math.sin(fish.z * 1.3 - time * 2.4) * 0.71,
-        p.y + oy + 1.1,
-        fish.width,
-        fish.frame,
-        fish.flip,
-        0.5
-      );
+      this.atlas.draw(this.bed, fish.key, x, y, fish.width, fish.frame, fish.flip, 0.5);
     }
+    if (!drawn) return;
     this.bed.globalAlpha = 1;
-    ground.drawMask(this.coverage);
-    this.bed.globalCompositeOperation = 'destination-in';
-    this.bed.drawImage(this.coverage.canvas, 0, 0);
-    this.bed.globalCompositeOperation = 'source-over';
+    if (mask) {
+      clear(this.coverage);
+      ground.drawMask(this.coverage);
+      this.bed.globalCompositeOperation = 'destination-in';
+      this.bed.drawImage(this.coverage.canvas, 0, 0);
+      this.bed.globalCompositeOperation = 'source-over';
+    }
     ctx.drawImage(this.bed.canvas, 0, 0);
   }
 }

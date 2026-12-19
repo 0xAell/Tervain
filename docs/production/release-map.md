@@ -1,6 +1,6 @@
 # Tervain release map
 
-[Playable editions](editions.md) · [All mainline revisions](version-ledger.md) · [Version policy](versioning.md)
+[Illustrated gallery](release-gallery.md) · [Playable editions](editions.md) · [All mainline revisions](version-ledger.md) · [Version policy](versioning.md)
 
 ## Tagged releases
 

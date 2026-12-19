@@ -15,9 +15,10 @@ function write(file: string, text: string) {
 }
 
 describe('the version manifests on Pages', () => {
-  const { activeEditions } = JSON.parse(readFileSync('docs/production/version-ledger.json', 'utf8')) as {
+  const { activeEditions: historical } = JSON.parse(readFileSync('docs/production/version-ledger.json', 'utf8')) as {
     activeEditions: { version: string; route: string }[];
   };
+  const activeEditions = [...historical, { version: '0.0.1198', route: '/Tervain/v0.0.1198/' }];
   const root = JSON.stringify({ version: '0.0.1146', revision: '91ad367' });
   const stage = () => spawnSync(process.execPath, ['tools/stage-edition-redirects.mjs', dir], { encoding: 'utf8' });
 
@@ -29,11 +30,11 @@ describe('the version manifests on Pages', () => {
     }
   });
 
-  it('keeps the root stamp intact and identifies all six worlds, including both shared entries', () => {
+  it('keeps the root stamp intact and identifies all seven worlds, including both shared entries', () => {
     const result = stage();
     expect(result.status, result.stderr).toBe(0);
     expect(readFileSync(join(dir, 'version.json'), 'utf8')).toBe(root);
-    expect(activeEditions).toHaveLength(6);
+    expect(activeEditions).toHaveLength(7);
     for (const { version, route } of activeEditions) {
       const file = join(dir, 'v' + version, 'version.json');
       expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({ version, route, revision: '91ad367' });
@@ -45,6 +46,13 @@ describe('the version manifests on Pages', () => {
     const result = stage();
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('Edition 0.0.1188');
+  });
+
+  it('fails when the new game is omitted, even if the frozen six-edition archive is intact', () => {
+    rmSync(join(dir, 'v0.0.1198/index.html'));
+    const result = stage();
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('Edition 0.0.1198');
   });
 
   it('refuses to propagate a stale root edition', () => {

@@ -2,10 +2,11 @@
 
 [Project](../../README.md) · [Asset & Animation Studio](https://0xaell.github.io/Tervain/editor/) · [Case study](case-study.md) · [Version ledger](version-ledger.md) · [Search the archive](https://0xaell.github.io/Tervain/history/)
 
-Six playable editions share five packages. A build number identifies a milestone in a particular experiment. The root still opens Bellwether Vale. Choose a title below to start a different game.
+Seven playable editions share six packages. [Watch the films](https://0xaell.github.io/Tervain/showcase/) or [read how they fit together](field-study.md). A build number identifies a milestone in a particular experiment. The root still opens Bellwether Vale. Choose a title below to start a different game.
 
 | Play | What to try and where to look |
 | --- | --- |
+| [The Tidebound](https://0xaell.github.io/Tervain/v0.0.1198/)<br>`0.0.1198` | Repair the courier posts, trade freight, travel with a companion and bring the songs of six shores to the Moot. [Start a journey](../../v0.0.1198/README.md) |
 | [The Sundered Accord](https://0xaell.github.io/Tervain/v0.0.1191/)<br>`0.0.1191` | Board a packet ship, ride a sky barge or follow the Charter to Moot Isle. [World data, controls and rules](../../v0.0.1191/README.md) |
 | [The Witness Roads](https://0xaell.github.io/Tervain/v0.0.1190/)<br>`0.0.1190` | Repair the bridge, negotiate water rights and see peaceful movement give way to turn-based combat. [Journey guide](../../v0.0.1190/README.md) |
 | [The Wandering Isle](https://0xaell.github.io/Tervain/v0.0.1189/)<br>`0.0.1189` | Recruit a crew and sound the chimes to change the tide around Mallow. [Voyage guide](../../v0.0.1189/README.md) |
@@ -24,6 +25,7 @@ Use Node.js 24. In the package directory for your edition, run `npm ci`, then `n
 | [v0.0.1189](../../v0.0.1189/) | `/` | `npm test` |
 | [v0.0.1190](../../v0.0.1190/) | `/` for The Witness Roads, `/solo.html` for Rillbank Commons | `npm test` |
 | [v0.0.1191](../../v0.0.1191/) | `/` | `npm test` |
+| [v0.0.1198](../../v0.0.1198/) | `/` | `npm test` · [Crossings](../../v0.0.1198/tests/play.mjs) · [Streets](../../v0.0.1198/tests/streets.mjs) · [Campaign](../../v0.0.1198/tests/campaign.mjs) · [Offline](../../v0.0.1198/tests/offline.mjs) |
 | [editor](../../editor/) | `/` via `npm run dev:editor` at root (`/Tervain/editor/` on Pages) | `npm run test:editor` |
 
 The [root scripts](../../package.json) also provide versioned commands such as `npm run dev:0.0.1191` once that edition’s dependencies are installed. The [Unreal checks](../../unreal/README.md) run with `npm run unreal:check` in the root package.

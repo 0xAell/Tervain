@@ -1,0 +1,260 @@
+[
+  {
+    "build": 12,
+    "title": "A way ashore",
+    "alt": "Grey surf on either side of a long wooden jetty",
+    "note": "Breakers and a jetty mark the first stretch of coast. Construction and shoreline work shipped together."
+  },
+  {
+    "build": 13,
+    "title": "A fire on the title screen",
+    "alt": "The dusk menu beneath a tree and a red standard",
+    "note": "The Templar stood vigil while the player chose a save. The tree and the campfire framed the menu."
+  },
+  {
+    "build": 17,
+    "title": "Lost in the Deepwood",
+    "alt": "Third-person view of the path between forest trees",
+    "note": "A traveler wakes without directions. The slope and gaps in the trees have to lead inland."
+  },
+  {
+    "build": 18,
+    "title": "Meet a resident",
+    "alt": "The traveler faces Bess Corran near the mill",
+    "note": "The player arrived unarmed. The same approach used to inspect the channel could introduce someone who knew its history."
+  },
+  {
+    "build": 19,
+    "title": "The grove dances",
+    "alt": "Lights begin to circle the tree behind the menu",
+    "note": "The score cued an opening door and a procession of spirits. This frame caught them a minute into the piece."
+  },
+  {
+    "build": 20,
+    "title": "Faces in the square",
+    "alt": "The traveler and a resident at the notice board in Rillford",
+    "note": "Separate texture sheets let artists repaint one person while keeping the rest of the cast intact."
+  },
+  {
+    "build": 22,
+    "title": "The wanderer under the canopy",
+    "alt": "A third-person view along the sloping forest floor",
+    "note": "The team tested the new traveler against a denser woodland. Watch the narrow band of bare ground between the trees."
+  },
+  {
+    "build": 23,
+    "title": "Lantern Point",
+    "alt": "The keeper’s roof and the spiral stair seen from the bluff",
+    "note": "The route to the light had to support a pair of feet. The path was cut into the ground and the tower opened to visitors."
+  },
+  {
+    "build": 24,
+    "title": "The distant tree line",
+    "alt": "A traveler on the road between a rock and trees",
+    "note": "A review of drawing distance asked whether the ground, branches and buildings stayed together during a turn."
+  },
+  {
+    "build": 26,
+    "title": "Light through the leaves",
+    "alt": "A birch among the trees at the edge of the clearing",
+    "note": "A pale square in a test frame led to rounded airborne specks and the first falling leaves."
+  },
+  {
+    "build": 27,
+    "title": "A crate by the shed",
+    "alt": "The traveler and a wooden supply crate at a shed",
+    "note": "The lifting prompt put a new verb beside the shed. The player could move an object without first putting it in a pack."
+  },
+  {
+    "build": 39,
+    "title": "Back to the headland",
+    "alt": "The cliff, keeper’s house and headland trees seen from the water",
+    "note": "Two development records met in this build. One followed the traveler along the coast. The other returned trees to their own habitats."
+  },
+  {
+    "build": 41,
+    "title": "A stag in the trees",
+    "alt": "A saddled stag with blue tack at a woodland clearing",
+    "note": "Nineteen animal models and a hunting bow entered the valley. Each animal needed a home and room to move."
+  },
+  {
+    "build": 837,
+    "title": "A table set for supper",
+    "alt": "A table, jug, hearth and bed inside a village house",
+    "note": "Six households grew around different trades. Even with nobody in the room the objects suggest a routine."
+  },
+  {
+    "build": 855,
+    "title": "A roof in the shade",
+    "alt": "The mill wheel and tiled roof behind a patch of grass",
+    "note": "Trees and shade made it harder to tell where the wall ended. This pass revisited the house, crown and cast shadow together."
+  },
+  {
+    "build": 856,
+    "title": "A moving skyline",
+    "alt": "The traveler stands on a wooded rise under tall crowns",
+    "note": "The team tuned how much of the tree and its shadow survived on lower-powered hardware."
+  },
+  {
+    "build": 857,
+    "title": "Finding your feet at night",
+    "alt": "The well and lit houses at Rillford after dark",
+    "note": "Continuing a save after dark exposed a problem with returning the player to solid ground. The linked checks include two reloads."
+  },
+  {
+    "build": 858,
+    "title": "The edge of the grass",
+    "alt": "A lane runs between grass and half-timbered homes",
+    "note": "The team checked how blades and branches changed as the camera moved. Look at the narrow transition from path to grass."
+  },
+  {
+    "build": 1033,
+    "title": "Two directions from Rillford",
+    "alt": "Overlooking Rillford’s buildings and notice board",
+    "note": "This was the browser game at the handoff to the Unreal seed. The desktop port still had to prove it could sustain a playable route."
+  },
+  {
+    "build": 1114,
+    "title": "A river from overhead",
+    "alt": "Isometric view of Rillford’s banks and crossing",
+    "note": "The same water dispute moved to an isometric valley. Now both banks fit on one screen."
+  },
+  {
+    "build": 1115,
+    "title": "Behind the bakery door",
+    "alt": "Cutaway of Rillford Bakery and its hearth",
+    "note": "Going indoors kept the player at the same scale. A hearth could identify a room before a caption did."
+  },
+  {
+    "build": 1118,
+    "title": "Cooking on the road",
+    "alt": "Campfire among pale trees in the Deepwood",
+    "note": "Food and fieldcraft gave the traveler a reason to stop between the wreck and the village."
+  },
+  {
+    "build": 1120,
+    "title": "A voice with a memory",
+    "alt": "A line about salt appears over Rillford",
+    "note": "The first spoken memories connected the shipwreck to the inland journey."
+  },
+  {
+    "build": 1121,
+    "title": "High banks",
+    "alt": "Stone ledges descend in steps toward the quarry floor",
+    "note": "Terraced ground made the difference between a visible destination and a walkable approach easier to see."
+  },
+  {
+    "build": 1125,
+    "title": "A jug in your hands",
+    "alt": "The traveler carrying a clay jug on the beach",
+    "note": "A loose object could be picked up, carried through the world and set down again."
+  },
+  {
+    "build": 1126,
+    "title": "Within earshot",
+    "alt": "A seated traveler with a prompt to stand up",
+    "note": "A pause on a bench became a chance to hear a neighbor. Distance determined what carried."
+  },
+  {
+    "build": 1127,
+    "title": "Words in a room",
+    "alt": "Inside the weaver’s timber-framed house",
+    "note": "Residents and room details gave the voice system a place to speak from."
+  },
+  {
+    "build": 1129,
+    "title": "Four coins for iron",
+    "alt": "The wagoner’s tally at the wayside",
+    "note": "The wagoner put a price on a strip of iron. A piece of salvage now had a destination."
+  },
+  {
+    "build": 1131,
+    "title": "A staircase you can see",
+    "alt": "Stairs behind the tables in the Wayfarer’s Inn",
+    "note": "The upper floor needed a visible route. A modeled staircase replaced a guess at the change of level."
+  },
+  {
+    "build": 1132,
+    "title": "Reading the floor plan",
+    "alt": "The weaver’s ground-floor map with entry hall and stairs",
+    "note": "Room names, exits and stair markers explained how to leave and how to go up."
+  },
+  {
+    "build": 1133,
+    "title": "Breaking water",
+    "alt": "Waves breaking beside the stranded hull",
+    "note": "Returning to the old coast tested whether foam could reveal the shoreline from above."
+  },
+  {
+    "build": 1134,
+    "title": "A territory on the map",
+    "alt": "Flags on the world map",
+    "note": "Hegemony standards carried political information from the landscape to the map."
+  },
+  {
+    "build": 1135,
+    "title": "Space for the road",
+    "alt": "The channel and the path through Rillford",
+    "note": "Tree placement had to respect the footprint of a road and the line of a bank."
+  },
+  {
+    "build": 1136,
+    "title": "A steadier load",
+    "alt": "A supply crate in the traveler’s hands in Rillford",
+    "note": "A second pass on carrying addressed how loose objects sat in the hands and on the ground."
+  },
+  {
+    "build": 1138,
+    "title": "Wind through the vale",
+    "alt": "Trees by the water near the mill",
+    "note": "The team added motion to foliage. Here the silhouette of each tree still has to read against the water."
+  },
+  {
+    "build": 1139,
+    "title": "The campfire returns",
+    "alt": "The illustrated wagon and campfire on the opening menu",
+    "note": "The isometric game revisited the idea of a quiet campsite before the journey."
+  },
+  {
+    "build": 1140,
+    "title": "A crest at the crossing",
+    "alt": "A Hegemony standard by the bridge",
+    "note": "An emblem on the cloth connected the river crossing to a faction on the map."
+  },
+  {
+    "build": 1141,
+    "title": "After dusk",
+    "alt": "Warm pools of light on the streets of Rillford",
+    "note": "Lanterns marked the road after sundown. The same route needed to work at noon and at night."
+  },
+  {
+    "build": 1142,
+    "title": "Leaving the ground",
+    "alt": "The traveler jumps near the Grey Strand wreck",
+    "note": "The jump tested the timing of takeoff, stride and impact against an uneven shore."
+  },
+  {
+    "build": 1143,
+    "title": "A woodland edge",
+    "alt": "Bushes and tree canopies near a village lane",
+    "note": "Small plants filled the gap between a forest canopy and the bare edge of a road."
+  },
+  {
+    "build": 1144,
+    "title": "Steel at the ford",
+    "alt": "A Toll-jumper attacks the traveler beside the river",
+    "note": "The warning and the guard prompt share a frame. Could a first-time player read an attack before it landed?"
+  },
+  {
+    "build": 1145,
+    "title": "Footwork at the Cut",
+    "alt": "A swing at a Thornback between rocky ledges",
+    "note": "Closing the distance while swinging tested how movement and the arc of a blade worked together."
+  },
+  {
+    "build": 1146,
+    "title": "The Bell Road",
+    "alt": "The sluice, gatehouse and water channel seen from above",
+    "note": "The wreck, lost blade and silent mill came together in one route. Walk to the gate, inspect the damage and decide where to send the water."
+  }
+]

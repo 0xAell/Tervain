@@ -1,0 +1,313 @@
+{
+  "intro": [
+    "For fifty years the Long Storm kept six shores apart. This spring, the packets sail again.",
+    "Take the Charter to each shore. Bring six seals to the Moot before the seas close.",
+    "Your journey begins in Wellcross. Warden-Marshal Iselde waits at the keep above the quay."
+  ],
+  "epilogue": {
+    "opening": "The Charter lies open on the Moot Stone with six seals on it. For the first time in fifty years, the six shores are heard together.",
+    "endings": {
+      "common": "You read the eighteen lines that people left on the road. Each household gets a brass key to the post, and a voice at the next Moot. Six courts refuse the cost. For the first winter, you carry the mail yourself.",
+      "written": "You read the Charter as it was written. The Wardens keep it again, as stewards for all six shores. The governor's ships turn back at the Moot. Some say the old order has simply put on a clean coat.",
+      "amended": "You read the Charter with one line struck and one added: six voices, none above another. The Wardens sign last. The governor's ships turn back at the Moot, and the shores begin arguing in earnest, which is the point."
+    },
+    "flags": {
+      "wells_turn": "The mill turns at dawn. The quarry takes the afternoon water. The rota keeps the peace, at the price of a night shift every third day.",
+      "wells_free": "In Rillmarch the upper sluice stays open. Millrest's wheels turn all week, and the Freeholds pay the Wardens' toll in flour instead of fear.",
+      "wells_kept": "In Rillmarch the Wardens keep the sluice and publish its ledger. The mills grumble, but they grind.",
+      "salt_guild": "In the Saltreach the Salt Guild keeps the beacons and charges every ship a candle-tithe. The fleet never misses the fjord mouth again.",
+      "salt_clans": "In the Saltreach the Hearthsworn keep the beacons as they always did. The Guild pays them in oil, grudgingly.",
+      "forge_guild": "In the Ember Reach the great anvil keeps its Guild mark. Ember blades go to all six shores at Guild prices.",
+      "forge_free": "In the Ember Reach the Free Smiths are let in under the iron roof one day in seven, and the Guild discovers competition.",
+      "winds_choir": "On Skyreach the Choir keeps the windglass and rings for every barge, whoever owns it.",
+      "winds_guild": "On Skyreach the Mooring Guild runs the signal tower. The barges are punctual; the Choir sings anyway.",
+      "oases_speakers": "In Sunmere the old cistern fills again under the Water-Speakers. Mirage Wells drinks for free.",
+      "oases_caravans": "In Sunmere the Caravan Concord rebuilds the cistern and sells its water by the jar. The roads have never been busier.",
+      "lanterns_kin": "In Lanternfen the dredging stops. The fog lifts from Mossgate, and the causeway lights burn all night.",
+      "lanterns_dredgers": "In Lanternfen the east fen is drained for fields. The fever stays away from the new farms, if not from the old villages."
+    }
+  },
+  "quests": [
+    {
+      "id": "main_prologue", "kind": "main", "realm": "rillmarch", "chapter": "Prologue", "title": "The Charter-Runner", "giver": "iselde_varr", "auto": true,
+      "summary": "Report to the Warden-Marshal in Wellcross and prepare for the voyage.",
+      "steps": [
+        { "text": "Report to Warden-Marshal Iselde Varr at the Wardens' keep in Wellcross.", "goal": { "type": "talk", "npc": "iselde_varr" }, "give": { "charter": 1 },
+          "lines": [["npc", "You're the runner. Good. Sit, if you can stand still long enough."], ["npc", "Six shores signed this Charter. Six seals must be set on it before the Moot can be called, and the Moot must be called before the storms come back."], ["you", "And if it isn't?"], ["npc", "Then the governor's ships come instead, with a decree for every shore. Take the Charter. Ask the harbourmaster for your writ, and let Hale see whether you can hold a sword."]] },
+        { "text": "Get a writ of passage from Harbourmaster Teodor Brine on the Wellcross quay.", "goal": { "type": "talk", "npc": "teodor_brine" }, "give": { "writ": 1 },
+          "lines": [["npc", "A charter-runner. I haven't written one of these since I had hair."], ["npc", "The writ gets you on any packet or barge of the Accord. Ships leave on the bell; the board by the steps counts down to every departure. Miss the bell and you wait for the next one."], ["you", "Where do they go?"], ["npc", "The Northern Packet to Hoarhaven in the Saltreach. The Highwind barge from the mast to Aerie on Skyreach. From those two, everywhere else. Open your chart with M."]] },
+        { "text": "Ask Master-at-arms Corvin Hale in the Wellcross training yard for a lesson.", "goal": { "type": "talk", "npc": "corvin_hale" },
+          "lines": [["npc", "The Marshal sent you? Then she's paying. Here."], ["npc", "Learning points come from experience: every level you earn, ten of them. A trainer turns them into strength, skill or sense. I've given you five to start. Spend them with me, or with anyone who teaches what you need."], ["you", "And the sword?"], ["npc", "Left click to swing, right to guard. Shift to run. Don't run at wolves."]], "reward": { "lp": 5 } },
+        { "text": "Return to Iselde Varr and choose your first shore.", "goal": { "type": "talk", "npc": "iselde_varr" },
+          "lines": [["npc", "Six seal-holders. The Reeve of Rillford, here in Rillmarch. The Saltwife of Hoarhaven. The Forgemaster of Cinderholt. The Choir-Abbess of Windhallow. The Water-Speaker of Halcyra. The Lantern Mother of Stiltwater."], ["npc", "Each will want something before they seal. Give it, or persuade them it isn't needed. The order is yours."], ["you", "And when I have six?"], ["npc", "Come back to me. The Concord will sail for the Moot."]] }
+      ],
+      "reward": { "xp": 150, "coin": 60 }
+    },
+    {
+      "id": "main_wells", "kind": "main", "realm": "rillmarch", "chapter": "I", "title": "The Seal of the Wells", "giver": "odo_fenn", "requires": ["main_prologue"], "auto": true,
+      "summary": "Win the Reeve of Rillford's seal for the Charter.",
+      "steps": [
+        { "text": "Ask Reeve Odo Fenn in Rillford for the Seal of the Wells.", "goal": { "type": "talk", "npc": "odo_fenn" },
+          "lines": [["npc", "The Wardens want my seal on their Charter. The Wardens have barred the upper sluice and starved Millrest's wheels for a toll."], ["you", "Is that true?"], ["npc", "Ask Hanne at Millrest. Then come back and tell me whose Charter it is."]] },
+        { "text": "Speak with Miller Hanne Lusk at Millrest.", "goal": { "type": "talk", "npc": "hanne_lusk" },
+          "lines": [["npc", "Warden iron on the sluice since spring. Three days in seven, the water runs. The rest, we pay or we wait."], ["npc", "The Wardens say the toll keeps the springs. Maybe it does. It also keeps my children thin."], ["you", "Where is the sluice?"], ["npc", "Upstream, at the head of the Rill under the ridge. Follow the water. If you want a rotation, help Tabin and Willa at the posts in Rillford and Millrest first."]] },
+        { "text": "Find the barred sluice at the head of the Rill.", "goal": { "type": "use", "object": "rill_sluice" },
+          "lines": [["narrator", "The bar is Warden iron, padlocked. Tucked behind it is a waxed ledger: every toll paid, and every coin spent on the springs."]],
+          "choice": { "prompt": "What will you do with the sluice?", "options": [
+            { "text": "Break the bar and let the Rill run.", "flag": "wells_free", "standing": { "freeholds": 15, "wardens": -10 } },
+            { "text": "Leave the bar. Take the ledger to the Reeve.", "flag": "wells_kept", "standing": { "wardens": 12, "freeholds": -4 } },
+            { "text": "Share the flow. Mill by morning, quarry by afternoon. Both crews owe a night shift.", "flag": "wells_turn", "standing": { "wardens": 4, "freeholds": 4 } }
+          ] } },
+        { "text": "Return to Odo Fenn in Rillford.", "goal": { "type": "talk", "npc": "odo_fenn" }, "give": { "seal_wells": 1 },
+          "lines": [["npc", "So. Water or ledger, you've given me something I can stand on in the hall."], ["npc", "Here. Green wax and the well-sign. Don't let them forget whose seal it is."]] }
+      ],
+      "reward": { "xp": 500, "coin": 120 }
+    },
+    {
+      "id": "main_salt", "kind": "main", "realm": "saltreach", "chapter": "II", "title": "The Seal of Salt", "giver": "brenna_kael", "requires": ["main_prologue"], "auto": true,
+      "summary": "Relight the Greyhowe beacon so the Saltwife will seal.",
+      "steps": [
+        { "text": "Ask the Saltwife, Brenna Kael, in Hoarhaven for the Seal of Salt.", "goal": { "type": "talk", "npc": "brenna_kael" },
+          "lines": [["npc", "My fleet is ice-locked in its own harbour because the Greyhowe light is dark. No light, no fjord mouth. No fjord mouth, no whales. No whales, no Saltreach."], ["you", "Then I'll light it."], ["npc", "With what? Ilse's oil went over the cliff with Ilse, near enough. Mott in Kettlewick renders beacon oil. And there are frostfangs denned under the tower."]] },
+        { "text": "Get beacon oil from Mott the renderer in Kettlewick.", "goal": { "type": "talk", "npc": "mott_render" }, "give": { "whale_oil": 1 },
+          "lines": [["npc", "Beacon oil for Greyhowe? For Ilse I'd give the whole vat. Here's a cask. Don't drop it near anything warm."]] },
+        { "text": "Drive off the frostfangs denned at Greyhowe.", "goal": { "type": "slay", "creature": "frostfang", "count": 3 } },
+        { "text": "Kindle the Greyhowe beacon.", "goal": { "type": "use", "object": "greyhowe_beacon" }, "take": { "whale_oil": 1 },
+          "lines": [["narrator", "The oil catches with a roar. Across the black water, ship-bells start ringing in Hoarhaven harbour."]] },
+        { "text": "Return to Brenna Kael in Hoarhaven.", "goal": { "type": "talk", "npc": "brenna_kael" }, "give": { "seal_salt": 1 },
+          "lines": [["npc", "I heard the bells. Half the fleet is already out of the harbour."], ["npc", "Now the Guild wants the beacons, and the Hearthsworn say they're theirs by older right. The Charter will settle it, if you tell me how."]],
+          "choice": { "prompt": "Who should keep the beacons?", "options": [
+            { "text": "The Salt Guild: they can pay for oil and keepers.", "flag": "salt_guild", "standing": { "salt_guild": 15, "hearthsworn": -8 } },
+            { "text": "The Hearthsworn: they've kept them for three hundred winters.", "flag": "salt_clans", "standing": { "hearthsworn": 15, "salt_guild": -6 } }
+          ] } }
+      ],
+      "reward": { "xp": 600, "coin": 150 }
+    },
+    {
+      "id": "main_forge", "kind": "main", "realm": "ember", "chapter": "III", "title": "The Seal of the Forge", "giver": "ruun_ashby", "requires": ["main_prologue"], "auto": true,
+      "summary": "Forge an Accord nail on the great anvil of Cinderholt.",
+      "steps": [
+        { "text": "Ask Forgemaster Ruun Ashby in Cinderholt for the Seal of the Forge.", "goal": { "type": "talk", "npc": "ruun_ashby" },
+          "lines": [["npc", "The Forge doesn't seal with wax. It seals with a nail through the vellum, forged on the great anvil from the Reach's own fire."], ["npc", "Bring me obsidian from the caldera rim and emberroot from the warm ash. Two of each. Then the anvil is yours for an hour."]] },
+        { "text": "Gather 2 obsidian on the caldera rim.", "goal": { "type": "collect", "item": "obsidian", "count": 2 } },
+        { "text": "Gather 2 emberroot from the ash plains.", "goal": { "type": "collect", "item": "emberroot", "count": 2 } },
+        { "text": "Forge the Accord nail on the great anvil.", "goal": { "type": "use", "object": "great_anvil" }, "take": { "obsidian": 2, "emberroot": 2 }, "give": { "accord_nail": 1 },
+          "lines": [["narrator", "The emberroot flares in the coals. You fold the obsidian into the iron, and the nail comes off the anvil black and ringing."]],
+          "choice": { "prompt": "Whose mark goes on the nail's head?", "options": [
+            { "text": "The Anvil Guild's hammer.", "flag": "forge_guild", "standing": { "anvil_guild": 15, "free_smiths": -8 } },
+            { "text": "The Free Smiths' open hand.", "flag": "forge_free", "standing": { "free_smiths": 15, "anvil_guild": -10 } }
+          ] } },
+        { "text": "Bring the nail to Ruun Ashby.", "goal": { "type": "deliver", "npc": "ruun_ashby", "item": "accord_nail" }, "give": { "seal_forge": 1 },
+          "lines": [["npc", "Hm. Good work, whoever's mark that is."], ["npc", "Hold the Charter flat. Don't flinch."]] }
+      ],
+      "reward": { "xp": 600, "coin": 150 }
+    },
+    {
+      "id": "main_winds", "kind": "main", "realm": "skyreach", "chapter": "IV", "title": "The Seal of the Winds", "giver": "mirela_abbess", "requires": ["main_prologue"], "auto": true,
+      "summary": "Return the windglass to the Bell Gallery of Windhallow.",
+      "steps": [
+        { "text": "Ask Choir-Abbess Mirela in Windhallow for the Seal of the Winds.", "goal": { "type": "talk", "npc": "mirela_abbess" },
+          "lines": [["npc", "We sealed the Accord with our signal: a light thrown from the Bell Gallery to tell every barge the high wind is safe."], ["npc", "Our windglass went to Cloudmarch for grinding. Then the harriers came, and it never came back. Bring it, and you'll have our seal."]] },
+        { "text": "Clear the cliff harriers nesting on the Cloudmarch watch.", "goal": { "type": "slay", "creature": "cliff_harrier", "count": 3 } },
+        { "text": "Recover the windglass from the Cloudmarch watch-tower.", "goal": { "type": "use", "object": "windglass_lens" }, "give": { "windglass": 1 },
+          "lines": [["narrator", "The lens sits in a nest of sticks and wool, unharmed. It throws a little rainbow across your hands."]] },
+        { "text": "Set the windglass in the Bell Gallery at Windhallow.", "goal": { "type": "use", "object": "bell_gallery" }, "take": { "windglass": 1 },
+          "lines": [["narrator", "The lens drops into its iron ring. When the bells sound, a long blade of light swings out over the sky-lanes."]],
+          "choice": { "prompt": "The Mooring Guild has asked to run the signal itself. What do you advise?", "options": [
+            { "text": "The Choir keeps the signal.", "flag": "winds_choir", "standing": { "sky_choir": 15, "mooring_guild": -6 } },
+            { "text": "Give the signal tower to the Mooring Guild.", "flag": "winds_guild", "standing": { "mooring_guild": 15, "sky_choir": -8 } }
+          ] } },
+        { "text": "Return to the Choir-Abbess.", "goal": { "type": "talk", "npc": "mirela_abbess" }, "give": { "seal_winds": 1 },
+          "lines": [["npc", "Listen. Every mast on three shores can see that light."], ["npc", "White wax, the bell, and one feather from the harriers you moved. The wind remembers."]] }
+      ],
+      "reward": { "xp": 600, "coin": 140 }
+    },
+    {
+      "id": "main_oases", "kind": "main", "realm": "sunmere", "chapter": "V", "title": "The Seal of the Oases", "giver": "amaru_qessan", "requires": ["main_prologue"], "auto": true,
+      "summary": "Recover the cistern map from the Sunken Archive.",
+      "steps": [
+        { "text": "Ask Water-Speaker Amaru Qessan in Halcyra for the Seal of the Oases.", "goal": { "type": "talk", "npc": "amaru_qessan" },
+          "lines": [["npc", "The great cistern under Mirage Wells has been dry since the Sundering. Without its survey, nobody can find the old feeds."], ["npc", "The Caravan Concord wants to rebuild it and sell the water. The Speakers want it free. Neither of us can do anything without the map."], ["you", "Where is it?"], ["npc", "Ask Ossa, the well-keeper. Her grandmother kept the cistern."]] },
+        { "text": "Speak with Ossa the well-keeper at Mirage Wells.", "goal": { "type": "talk", "npc": "ossa_well" },
+          "lines": [["npc", "The survey went to the Accord archive, west in the sand. The archive's been half under the dunes for forty years. Stalkers nest in the colonnade."], ["npc", "If it's anywhere, it's in the coffer under the reading hall."]] },
+        { "text": "Search the Sunken Archive for the cistern map.", "goal": { "type": "use", "object": "archive_chest" }, "give": { "cistern_map": 1 },
+          "lines": [["narrator", "Under a drift of sand the coffer holds a waxed roll: every channel and feed of the Mirage Wells cistern, in a careful old hand."]] },
+        { "text": "Bring the map to Amaru Qessan.", "goal": { "type": "deliver", "npc": "amaru_qessan", "item": "cistern_map" }, "give": { "seal_oases": 1 },
+          "lines": [["npc", "That's my great-grandmother's hand. I didn't think I'd see it."], ["npc", "Now: who rebuilds the cistern? You carry the Charter, so the shores will listen to you."]],
+          "choice": { "prompt": "Who should rebuild the cistern?", "options": [
+            { "text": "The Water-Speakers. Water is spoken for, never sold.", "flag": "oases_speakers", "standing": { "water_speakers": 15, "caravan_concord": -8 } },
+            { "text": "The Caravan Concord. They have the money and the labour.", "flag": "oases_caravans", "standing": { "caravan_concord": 15, "water_speakers": -8 } }
+          ] } }
+      ],
+      "reward": { "xp": 650, "coin": 160 }
+    },
+    {
+      "id": "main_lanterns", "kind": "main", "realm": "lanternfen", "chapter": "VI", "title": "The Seal of the Lanterns", "giver": "orla_reed", "requires": ["main_prologue"], "auto": true,
+      "summary": "Bring a fen remedy to fevered Mossgate.",
+      "steps": [
+        { "text": "Ask Lantern Mother Orla Reed in Stiltwater for the Seal of the Lanterns.", "goal": { "type": "talk", "npc": "orla_reed" },
+          "lines": [["npc", "Fog-fever in Mossgate. The Kin say the Dredgers' drains woke it. The Dredgers say the fen was always sick."], ["npc", "Bring Mossgate a remedy from the Glowmere still, and I'll seal. Sabe knows the brew: three fenmoss, clean water, patience."]] },
+        { "text": "Gather 3 fenmoss.", "goal": { "type": "collect", "item": "fenmoss", "count": 3 } },
+        { "text": "Brew a fen remedy at the Glowmere still (needs Alchemy), or ask Sabe to brew it for 80 coin.", "goal": { "type": "use", "object": "glowmere_still", "skill": ["alchemy", 1] }, "alt": { "type": "talk", "npc": "sabe_herbal", "coin": 80 }, "take": { "fenmoss": 3 }, "give": { "fen_remedy": 1 },
+          "lines": [["narrator", "The still ticks and drips. The tincture comes out a bitter, glowing green."]] },
+        { "text": "Bring the remedy to Bram, the causeway-warden of Mossgate.", "goal": { "type": "deliver", "npc": "bram_causeway", "item": "fen_remedy" },
+          "lines": [["npc", "Glowmere green. You've been to Sabe, then. I'll get this to the sick-house tonight."], ["npc", "Tell the Lantern Mother the Dredgers will listen to her now. Some of them, anyway."]] },
+        { "text": "Return to Orla Reed in Stiltwater.", "goal": { "type": "talk", "npc": "orla_reed" }, "give": { "seal_lanterns": 1 },
+          "lines": [["npc", "The fever's breaking. Bram sent word by the evening boat."], ["npc", "Now the Charter will ask what we want for the fen. The Kin, or the drains?"]],
+          "choice": { "prompt": "What should become of the east fen?", "options": [
+            { "text": "Stop the dredging. The fen stays the Kin's.", "flag": "lanterns_kin", "standing": { "lantern_kin": 15, "dredgers": -10 } },
+            { "text": "Let the Dredgers drain the east fen for farms.", "flag": "lanterns_dredgers", "standing": { "dredgers": 15, "lantern_kin": -8 } }
+          ] } }
+      ],
+      "reward": { "xp": 650, "coin": 140 }
+    },
+    {
+      "id": "main_moot", "kind": "main", "realm": "moot", "chapter": "Finale", "title": "The Moot of Six Shores", "giver": "iselde_varr", "requires": ["main_wells", "main_salt", "main_forge", "main_winds", "main_oases", "main_lanterns"], "auto": true,
+      "summary": "Carry the sealed Charter to the Moot Stone.",
+      "steps": [
+        { "text": "Bring the six-sealed Charter to Iselde Varr in Wellcross.", "goal": { "type": "talk", "npc": "iselde_varr" }, "flag": "moot_open",
+          "lines": [["npc", "Six seals. I counted them twice. I'm going to count them again when you've gone."], ["npc", "The Concord is off her blocks and ready at the quay. She sails for the Moot on the bell. Go."]] },
+        { "text": "Sail on the Concord to Moot Isle.", "goal": { "type": "reach", "place": "moot_stone", "radius": 220 } },
+        { "text": "Lay the Charter on the Moot Stone.", "goal": { "type": "use", "object": "moot_stone" }, "finale": true,
+          "lines": [["narrator", "The broken bell hangs over the stone. Six seals catch the light."]],
+          "choice": { "prompt": "How will you read the Charter?", "options": [
+            { "text": "As it was written: the Wardens keep it for all six shores.", "flag": "written", "standing": { "wardens": 20 } },
+            { "text": "Amended: six voices, none above another.", "flag": "amended", "standing": { "freeholds": 10, "wardens": -10 } },
+            { "text": "Give the road keepers a seventh chair. The posts must fund their own winter runs.", "flag": "common" }
+          ] } }
+      ],
+      "reward": { "xp": 1500, "coin": 500 }
+    },
+    {
+      "id": "side_oak_wolves", "kind": "side", "realm": "rillmarch", "title": "Wolves at Oakhallow", "giver": "tam_collier",
+      "offer": [["npc", "Wolves came down off the ridge and took the pit-dogs. Nobody's burned charcoal in a week."], ["npc", "Kill four of them and I'll pay what I can. Which isn't much."]],
+      "steps": [
+        { "text": "Kill 4 greyback wolves in the Rillmarch woods.", "goal": { "type": "slay", "creature": "greyback", "count": 4, "realm": "rillmarch" } },
+        { "text": "Tell Tam Collier at Oakhallow.", "goal": { "type": "talk", "npc": "tam_collier" }, "lines": [["npc", "Four. I heard the howling stop. Here, and a couple of Pell's draughts I was saving."]] }
+      ],
+      "reward": { "xp": 220, "coin": 60, "items": { "healing_draught": 2 }, "standing": { "freeholds": 5 } }
+    },
+    {
+      "id": "side_mill_wheel", "kind": "side", "realm": "rillmarch", "title": "Iron for the Wheel", "giver": "arno_wright",
+      "offer": [["npc", "The great wheel's hub is cracked. If the water ever does come back, it'll tear itself apart."], ["npc", "Three iron ore, and I'll forge a new hub. And a sword for you, from the scraps."]],
+      "steps": [
+        { "text": "Bring 3 iron ore to Arno Wright at Millrest.", "goal": { "type": "collect", "item": "iron_ore", "count": 3 } },
+        { "text": "Give the ore to Arno Wright.", "goal": { "type": "deliver", "npc": "arno_wright", "item": "iron_ore", "count": 3 }, "lines": [["npc", "Good red ore. Here, the sword. Mind it's sharper than the last one."]] }
+      ],
+      "reward": { "xp": 180, "coin": 30, "items": { "arming_sword": 1 } }
+    },
+    {
+      "id": "side_letters", "kind": "side", "realm": "rillmarch", "title": "Letters Across the Still Sea", "giver": "mabel_quill",
+      "offer": [["npc", "Fifty years of letters with nowhere to go. Now there are ships again, and nobody I trust on them."], ["npc", "Take this to Sigrun Holt in Hoarhaven. She'll have one for Duneport. Then come back and tell me who's still alive."]],
+      "give": { "letter_hoar": 1 },
+      "steps": [
+        { "text": "Deliver the letter to Harbourmaster Sigrun Holt in Hoarhaven.", "goal": { "type": "deliver", "npc": "sigrun_holt", "item": "letter_hoar" }, "give": { "letter_dune": 1 },
+          "lines": [["npc", "Mabel Quill. She still writes like she's shouting."], ["npc", "Here, take one back the long way. Duneport's harbourmaster, Zuri. We were apprentices together, before."]] },
+        { "text": "Deliver the letter to Harbourmaster Zuri in Duneport.", "goal": { "type": "deliver", "npc": "zuri_harbor", "item": "letter_dune" },
+          "lines": [["npc", "Sigrun! I thought she'd gone down with the Kestrel."], ["npc", "Tell Mabel in Wellcross the southern quay remembers her."]] },
+        { "text": "Return to Mabel Quill in Wellcross.", "goal": { "type": "talk", "npc": "mabel_quill" }, "lines": [["npc", "Both alive. Both still rude, I expect. Here, you've earned better than gossip."]] }
+      ],
+      "reward": { "xp": 450, "coin": 220 }
+    },
+    {
+      "id": "side_spar", "kind": "side", "realm": "rillmarch", "title": "A Spar for the Concord", "giver": "hob_tarrant",
+      "offer": [["npc", "The Concord needs a mainmast spar: fjord pine, straight as a sermon. Gudrun in Kettlewick seasons the best."], ["npc", "Bring me one and she'll sail when the Marshal says so."]],
+      "steps": [
+        { "text": "Get a fjord-pine spar from Gudrun in Kettlewick.", "goal": { "type": "talk", "npc": "gudrun_ore" }, "give": { "ship_spar": 1 }, "lines": [["npc", "For the Concord? I've been saving this one forty years. Don't scratch it."]] },
+        { "text": "Bring the spar to Hob Tarrant in Wellcross.", "goal": { "type": "deliver", "npc": "hob_tarrant", "item": "ship_spar" }, "lines": [["npc", "Straight. Seasoned. Smells like the north. She'll sail."]] }
+      ],
+      "reward": { "xp": 300, "coin": 150, "standing": { "wardens": 5 } }
+    },
+    {
+      "id": "side_frostcap", "kind": "side", "realm": "saltreach", "title": "Frostcap for the Healer", "giver": "aud_healer",
+      "offer": [["npc", "The whalers will come back with frostbite now the fleet's out. I need frostcap, four of them, from the snowmelt slopes."]],
+      "steps": [
+        { "text": "Gather 4 frostcap.", "goal": { "type": "collect", "item": "frostcap", "count": 4 } },
+        { "text": "Give the frostcap to Aud in Frostmere.", "goal": { "type": "deliver", "npc": "aud_healer", "item": "frostcap", "count": 4 }, "lines": [["npc", "Fat ones. Good. Take these; I'll make more from what's left."]] }
+      ],
+      "reward": { "xp": 200, "items": { "strong_draught": 2 }, "standing": { "hearthsworn": 5 } }
+    },
+    {
+      "id": "side_lost_net", "kind": "side", "realm": "saltreach", "title": "The Lost Net", "giver": "aske_vane",
+      "offer": [["npc", "My best whaler went aground on the east shore last winter. Her nets are still in the hold, worth more than she was."], ["npc", "Wreck Cove. Bring them back and I'll pay salvage."]],
+      "steps": [
+        { "text": "Search the wreck at Wreck Cove.", "goal": { "type": "use", "object": "wreck_chest" }, "lines": [["narrator", "The nets are frozen into a solid bale, but whole. You cut them free and shoulder them."]] },
+        { "text": "Return to Aske Vane in Hoarhaven.", "goal": { "type": "talk", "npc": "aske_vane" }, "lines": [["npc", "Ha! Whole. Salvage, as promised, and a bit over."]] }
+      ],
+      "reward": { "xp": 180, "coin": 110, "standing": { "salt_guild": 5 } }
+    },
+    {
+      "id": "side_slag_road", "kind": "side", "realm": "ember", "title": "Hounds on the Slag Road", "giver": "doran_slate",
+      "offer": [["npc", "Ash hounds on the slag road to Cinderholt. My carters go round by the beach and lose a day."], ["npc", "Four hounds. I'll pay by the ear."]],
+      "steps": [
+        { "text": "Kill 4 ash hounds in the Ember Reach.", "goal": { "type": "slay", "creature": "ash_hound", "count": 4 } },
+        { "text": "Report to Doran Slate in Ashquay.", "goal": { "type": "talk", "npc": "doran_slate" }, "lines": [["npc", "The carters are already on the road. Here's your ear money."]] }
+      ],
+      "reward": { "xp": 280, "coin": 100, "standing": { "free_smiths": 5 } }
+    },
+    {
+      "id": "side_tithe", "kind": "side", "realm": "ember", "title": "The Spring Tithe", "giver": "ondine_bath",
+      "offer": [["npc", "The springs take a tithe from every smith who soaks here, for the ones too burned to work. Kesh keeps the fund in Cinderholt."], ["npc", "I don't walk the slag road any more. Would you?"]],
+      "give": { "tithe_purse": 1 },
+      "steps": [
+        { "text": "Bring the spring tithe to Kesh, the free smith of Cinderholt.", "goal": { "type": "deliver", "npc": "kesh_free", "item": "tithe_purse" }, "lines": [["npc", "Ondine's tithe. That's three families fed this winter."], ["npc", "Tell her the hammer remembers."]] },
+        { "text": "Tell Ondine at Pumice Rest.", "goal": { "type": "talk", "npc": "ondine_bath" }, "lines": [["npc", "Good. Soak, before you go. On the house."]] }
+      ],
+      "reward": { "xp": 160, "coin": 40, "standing": { "free_smiths": 8 } }
+    },
+    {
+      "id": "side_caravan_rest", "kind": "side", "realm": "sunmere", "title": "The Caravan Rest", "giver": "delphine_oro",
+      "offer": [["npc", "Dune stalkers have taken the caravan rest on the Duneport road. I've lost two drivers and nine camels."], ["npc", "Four stalkers. The Concord pays its debts."]],
+      "steps": [
+        { "text": "Kill 4 dune stalkers in Sunmere.", "goal": { "type": "slay", "creature": "dune_stalker", "count": 4 } },
+        { "text": "Report to Delphine Oro in Halcyra.", "goal": { "type": "talk", "npc": "delphine_oro" }, "lines": [["npc", "The rest is clear? I'll send the evening string out tonight. Here."]] }
+      ],
+      "reward": { "xp": 320, "coin": 130, "standing": { "caravan_concord": 6 } }
+    },
+    {
+      "id": "side_salt", "kind": "side", "realm": "sunmere", "title": "Salt for Duneport", "giver": "zuri_harbor",
+      "offer": [["npc", "The Ice Road takes all the salt I can ship and asks for more. Pim cuts it on the flats; Pim is slow."], ["npc", "Bring me five crystals and I'll pay above Pim's price."]],
+      "steps": [
+        { "text": "Cut 5 salt crystals on the white flats.", "goal": { "type": "collect", "item": "salt_crystal", "count": 5 } },
+        { "text": "Give the salt to Zuri in Duneport.", "goal": { "type": "deliver", "npc": "zuri_harbor", "item": "salt_crystal", "count": 5 }, "lines": [["npc", "Clean cuts. You'd make a salter. Here's your coin."]] }
+      ],
+      "reward": { "xp": 200, "coin": 120 }
+    },
+    {
+      "id": "side_causeway", "kind": "side", "realm": "lanternfen", "title": "Light the Causeway", "giver": "bram_causeway",
+      "offer": [["npc", "Four lanterns out between here and Stiltwater. Folk walk off the causeway in the fog."], ["npc", "Light them. Oil's in each post."]],
+      "steps": [
+        { "text": "Light the 4 causeway lanterns between Mossgate and Stiltwater.", "goal": { "type": "use", "objects": ["lantern_1", "lantern_2", "lantern_3", "lantern_4"], "count": 4 } },
+        { "text": "Tell Bram in Mossgate.", "goal": { "type": "talk", "npc": "bram_causeway" }, "lines": [["npc", "I can see them from the gate. Like a necklace. Thank you."]] }
+      ],
+      "reward": { "xp": 220, "coin": 70, "standing": { "lantern_kin": 6 } }
+    },
+    {
+      "id": "side_lurker", "kind": "side", "realm": "lanternfen", "title": "The Eel-Catcher's Trouble", "giver": "nan_marsh",
+      "offer": [["npc", "Lurkers in my eel channels. Big ones. Three of them took my traps and my best dog."], ["npc", "Kill them and I'll smoke you an eel. And pay. Mostly the eel."]],
+      "steps": [
+        { "text": "Kill 3 fen lurkers.", "goal": { "type": "slay", "creature": "fen_lurker", "count": 3 } },
+        { "text": "Tell Nan Marsh at Reedholm.", "goal": { "type": "talk", "npc": "nan_marsh" }, "lines": [["npc", "Gone? Good. The dogs can sleep. Here, coin, and don't argue about the eel."]] }
+      ],
+      "reward": { "xp": 250, "coin": 70, "items": { "healing_draught": 1 }, "standing": { "lantern_kin": 4 } }
+    },
+    {
+      "id": "side_chimes", "kind": "side", "realm": "skyreach", "title": "Skybells for the Chimes", "giver": "anselm_brother",
+      "offer": [["npc", "The novices' wind-chimes are tuned with skybell petals. We are three short."], ["npc", "They grow on the windy slopes. Bring three and I'll teach you something for free."]],
+      "steps": [
+        { "text": "Gather 3 skybells.", "goal": { "type": "collect", "item": "skybell", "count": 3 } },
+        { "text": "Give the skybells to Brother Anselm in Windhallow.", "goal": { "type": "deliver", "npc": "anselm_brother", "item": "skybell", "count": 3 }, "lines": [["npc", "Listen. Hear that? In tune. Here: two lessons, freely given."]] }
+      ],
+      "reward": { "xp": 200, "lp": 2, "standing": { "sky_choir": 5 } }
+    },
+    {
+      "id": "side_cliff_post", "kind": "side", "realm": "skyreach", "title": "The Cliff Post", "giver": "calla_stroud",
+      "offer": [["npc", "The post-rider won't go to Cloudmarch while the harriers nest there. Ivo's waiting on orders."], ["npc", "You're going that way anyway, aren't you?"]],
+      "give": { "letter_cliff": 1 },
+      "steps": [
+        { "text": "Deliver the letter to Watch-captain Ivo in Cloudmarch.", "goal": { "type": "deliver", "npc": "ivo_watch", "item": "letter_cliff" }, "lines": [["npc", "Orders. Finally. Tell Calla I'm still here, and so are the harriers."]] }
+      ],
+      "reward": { "xp": 140, "coin": 60, "standing": { "mooring_guild": 5 } }
+    }
+  ]
+}
