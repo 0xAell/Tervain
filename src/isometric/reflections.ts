@@ -48,9 +48,9 @@ interface Tracker extends V2 {
   wet: boolean;
 }
 
-function reflectionLayer() {
+function reflectionLayer(accelerated: boolean) {
   const canvas = document.createElement('canvas');
-  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  const context = canvas.getContext('2d', { willReadFrequently: !accelerated })!;
   return { context, pixels: ({ x, y, w, h }: Rect) => context.getImageData(x, y, w, h).data };
 }
 function intersects(a: Rect, b: Rect) {
@@ -58,8 +58,8 @@ function intersects(a: Rect, b: Rect) {
 }
 
 export class WaterReflections {
-  private layer = reflectionLayer();
-  private mirror = this.layer.context;
+  private layer: ReturnType<typeof reflectionLayer>;
+  private mirror: CanvasRenderingContext2D;
   private distorted = document.createElement('canvas').getContext('2d')!;
   private regions: Rect[] = [];
   private wakes: Trail[] = [];
@@ -68,7 +68,11 @@ export class WaterReflections {
   reflected = 0;
   wakeCount = 0;
 
-  constructor(private atlas: Atlas) {}
+  constructor(private atlas: Atlas, accelerated = false) {
+    // Only the CPU distortion pass reads pixels. The GPU path samples this layer as a texture.
+    this.layer = reflectionLayer(accelerated);
+    this.mirror = this.layer.context;
+  }
   reset() {
     this.wakes = [];
     this.tracks.clear();

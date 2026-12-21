@@ -1,3 +1,4 @@
+import { createWaterTarget, type WaterTarget } from './waterTarget';
 import type { Ripple } from './water';
 import shader from './water.frag?raw';
 import { foamCell } from './foam';
@@ -47,7 +48,8 @@ function program(gl: WebGL2RenderingContext, source: string) {
 /** The first pass writes surface colour and its normal/coverage map together.
  * The second pass reuses that map for the exact reflected animation frame. No GPU readback during play. */
 export class WaterGL {
-  readonly canvas: HTMLCanvasElement;
+  private readonly canvas: WaterTarget['canvas'];
+  private readonly gl: WebGL2RenderingContext;
   private base: WebGLProgram;
   private overlay: WebGLProgram;
   private fbo: WebGLFramebuffer;
@@ -63,30 +65,23 @@ export class WaterGL {
   private stamp = '';
   private locations = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
   static create(textures: Texture[][], shingle: Texture) {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', {
-      alpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      premultipliedAlpha: false,
-      preserveDrawingBuffer: false,
-    });
-    if (!gl) return null;
+    const target = createWaterTarget();
+    if (!target) return null;
     try {
-      return new WaterGL(gl, canvas, textures, shingle);
+      return new WaterGL(target, textures, shingle);
     } catch (e) {
       console.warn('Using the Canvas water renderer.', e);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      target.gl.getExtension('WEBGL_lose_context')?.loseContext();
       return null;
     }
   }
   private constructor(
-    private gl: WebGL2RenderingContext,
-    canvas: HTMLCanvasElement,
+    private target: WaterTarget,
     textures: Texture[][],
     shingle: Texture
   ) {
+    const { gl, canvas } = target;
+    this.gl = gl;
     this.canvas = canvas;
     this.base = program(gl, shader);
     this.overlay = program(gl, composite);
@@ -302,7 +297,7 @@ export class WaterGL {
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
     gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    ctx.drawImage(this.canvas, 0, 0);
+    this.target.present(ctx);
   }
   composite(ctx: CanvasRenderingContext2D, mirror?: HTMLCanvasElement) {
     const gl = this.gl,
@@ -317,6 +312,6 @@ export class WaterGL {
     this.bind(1, this.mirror);
     if (mirror) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mirror);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    ctx.drawImage(this.canvas, 0, 0);
+    this.target.present(ctx);
   }
 }

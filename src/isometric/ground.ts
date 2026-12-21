@@ -412,10 +412,15 @@ export class Ground {
 
   /** Nearest projected terrain depth in camera pixels, shared by foreground occlusion and the ground pass. */
   private edgeHeights = new Map<string, number>();
+  // Adjacent silhouette columns usually land in the same immutable terrain tile.
+  private depthTile?: Chunk;
   private landDepth(x: number, y: number) {
     const bx = Math.floor(x / SIZE),
       by = Math.floor(y / SIZE);
-    const ch = this.chunks.get(bx + ',' + by);
+    let ch = this.depthTile;
+    if (!ch || ch.worldX !== bx * SIZE || ch.worldY !== by * SIZE) {
+      ch = this.depthTile = this.chunks.get(bx + ',' + by);
+    }
     if (!ch) {
       // A crown can be visible before the tile under its roots. Sample the same facet as the tile.
       const px = Math.floor(x),
@@ -697,6 +702,7 @@ export class Ground {
         if (bx < x0 - 1 || bx > x1 + 1 || by < y0 - 1 || by > y1 + 1) {
           this.gpu?.release(this.chunks.get(key)!);
           this.chunks.delete(key);
+          this.depthTile = undefined;
         }
       }
     return (x1 - x0 + 1) * (y1 - y0 + 1);
