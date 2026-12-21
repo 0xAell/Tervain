@@ -106,6 +106,8 @@ Saves belong to this browser and origin under `tervain.tidebound.*`. A private t
 
 ## Build and verify
 
+[Jillclimb replay · Millrest shifts and faction standing](tools/jillclimb/README.md)
+
 From this directory with Node.js 24 and npm installed, run
 
 ```sh

@@ -4,6 +4,7 @@
   "version": "0.0.1198",
   "type": "module",
   "scripts": {
+    "replay:jillclimb": "node tools/jillclimb/replay.mjs",
     "postinstall": "node ../scripts/patch-playwright-semver.mjs",
     "dev": "vite --host 127.0.0.1",
     "test": "node --test tests/*.test.js",
