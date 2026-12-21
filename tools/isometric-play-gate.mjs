@@ -26,10 +26,17 @@ export function observeIsometricFrames(recordStills, textureUploadBytes) {
       return native(...args);
     };
   }
-  const still = document.createElement('canvas');
-  still.width = 480;
-  still.height = 270;
-  const stillCtx = still.getContext('2d');
+  // Keep a distinct small copy of each slow frame (at most 8 × 480 × 270).
+  // Reading a GPU canvas back for JPEG here can stall the very turn we measure.
+  const stills = new Map();
+  Object.defineProperty(gate, 'finishStills', { value() {
+    if (gate.phase !== 'end') throw new Error('Cannot encode stills during playback');
+    for (const [shot, still] of stills) {
+      shot.image = still.toDataURL('image/jpeg', 0.72);
+      if (!shot.image.startsWith('data:image/jpeg;base64,')) throw new Error('Could not encode slow frame');
+    }
+    stills.clear();
+  } });
   let referenceHeight = 0, hero;
   const sprite = scene.atlas.draw.bind(scene.atlas);
   scene.atlas.draw = function (target, key, x, y, width, frame, ...rest) {
@@ -77,9 +84,14 @@ export function observeIsometricFrames(recordStills, textureUploadBytes) {
     lastTime = t;
     afterStill = false;
     if (recordStills && interval > 25 && !paid && gate.shots.length < 8 && !['setup', 'pause', 'end'].includes(gate.phase)) {
-      stillCtx.drawImage(canvas, 0, 0, still.width, still.height);
-      gate.shots.push({ t, phase: gate.phase, ms: +interval.toFixed(1), hero: [valley.player.x, valley.player.z],
-        camera: [scene.center.x, scene.center.y], image: still.toDataURL('image/jpeg', 0.72) });
+      const still = document.createElement('canvas');
+      still.width = 480;
+      still.height = 270;
+      still.getContext('2d').drawImage(canvas, 0, 0, still.width, still.height);
+      const shot = { t, phase: gate.phase, ms: +interval.toFixed(1), hero: [valley.player.x, valley.player.z],
+        camera: [scene.center.x, scene.center.y] };
+      gate.shots.push(shot);
+      stills.set(shot, still);
       afterStill = true;
     }
   };
