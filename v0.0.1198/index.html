@@ -79,7 +79,7 @@
       <header>
         <a href="?" aria-label="Return to the game title">‹ &nbsp; The Tidebound</a>
         <h1 data-reel="title"></h1>
-        <div><button data-reel="results">Compare rulings</button><button data-reel="load">Open</button><input data-reel="file" type="file" hidden accept=".json,application/json" aria-label="Choose a scene"/>
+        <div><button data-reel="results">Compare rulings</button><button data-reel="load">Open</button><input data-reel="file" type="file" hidden accept=".json,application/json" aria-label="Choose a scene or route"/>
           <button data-reel="save" class="brass">Export take</button></div>
       </header>
       <dialog data-reel="ledger" aria-labelledby="mill-question">
@@ -101,9 +101,24 @@
       <section data-reel="frame" aria-label="Live preview">
         <div class="slate"><span data-reel="label"></span><span data-reel="place"></span></div>
         <div class="subtitle"><b data-reel="name"></b><p data-reel="caption"></p></div>
+        <div class="entrance-map" data-reel="marks" hidden></div>
+        <div class="walk-hud" hidden data-reel="hud">
+          <div class="walk-bar">
+            <button data-reel="exitRoute">‹ Editor</button>
+            <span data-reel="stop"></span>
+            <button data-reel="resetLeg">Restart walk</button>
+          </div>
+          <span data-reel="beacon" aria-hidden="true"></span>
+        </div>
+      </section>
+      <section class="replies" data-reel="talk" aria-label="Play route" hidden>
+        <div aria-live="polite" aria-atomic="true" data-reel="speech"><b data-reel="speaker"></b><p data-reel="spoken"></p></div>
+        <div data-reel="actions"></div>
+        <small data-reel="keys"></small>
       </section>
       <section class="transport" aria-label="Playback">
-        <div class="row"><button data-reel="play" aria-pressed="false">Play</button><input type="range" data-reel="scrub" aria-label="Playhead in seconds" min="0" step=".01" />
+        <div data-reel="jumps" role="group" aria-label="Connections" hidden></div>
+        <div class="row" data-reel="linear"><button data-reel="play" aria-pressed="false">Play</button><input type="range" data-reel="scrub" aria-label="Playhead in seconds" min="0" step=".01" />
           <output data-reel="clock"></output></div>
         <div data-reel="track" role="group" aria-label="Shots"></div>
         <div class="row operations">
@@ -114,11 +129,36 @@
       </section>
       <aside>
         <div class="row"><h2>Scene studio</h2><button data-reel="reset">Reset</button></div>
+        <div class="route-modes">
+          <button data-reel="shots" aria-pressed="true">Shots</button>
+          <button data-reel="plan" aria-pressed="false">Route</button>
+          <button data-reel="begin" class="brass">Walk route <span aria-hidden="true">→</span></button>
+        </div>
+        <a class="story-link" data-reel="cup" href="?director=1&amp;story=cup" target="_blank" rel="noopener">Play The Seventh Cup <span aria-hidden="true">↗</span></a>
         <p data-reel="notice" role="status">Rehearsal only. Your journey stays untouched.</p>
-        <select data-reel="actor" aria-label="Character and location"></select>
-        <textarea data-reel="line" aria-label="Spoken line" rows="4" maxlength="240"></textarea>
-        <fieldset data-reel="face"><legend>Expression</legend></fieldset>
-        <fieldset data-reel="camera"><legend>Camera &amp; light</legend></fieldset>
+        <div data-reel="byShot">
+          <select data-reel="actor" aria-label="Character and location"></select>
+          <textarea data-reel="line" aria-label="Spoken line" rows="4" maxlength="240"></textarea>
+          <fieldset data-reel="face"><legend>Expression</legend></fieldset>
+          <fieldset data-reel="camera"><legend>Camera &amp; light</legend></fieldset>
+        </div>
+        <div data-reel="planner" class="trail-panel" hidden>
+          <label>Route title<input type="text" maxlength="60" data-reel="storyName"></label>
+          <h3 data-reel="departure">Start of this walk</h3>
+          <div data-reel="entrances" role="group" aria-label="Approaches"></div>
+          <p data-reel="staging"></p>
+          <h3 data-reel="voice"></h3>
+          <blockquote data-reel="quote"></blockquote>
+          <label>After this line<select data-reel="link">
+            <option value="0">Continue in order</option>
+            <option value="1">Link or finish</option>
+            <option value="2">Offer a choice</option>
+          </select></label>
+          <div data-reel="choices"></div>
+          <p data-reel="count" role="status"></p>
+          <button data-reel="saveTrail" class="brass">Export route</button>
+          <small>Includes the scene, entrances and replies. Use Export take for a linear cut.</small>
+        </div>
         <h3>Shot route</h3>
         <canvas width="600" height="220" data-reel="route" role="img"></canvas>
       </aside>

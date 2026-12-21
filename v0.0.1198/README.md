@@ -119,6 +119,21 @@ Choose **Scene studio** on the title screen of a build from this revision. The o
 
 Try the same line on an imported Blender model with the [Asset & Animation Studio](../docs/engineering/asset-animation-studio.md#try-a-line-from-the-tidebound).
 
+### Build a walk through the story
+
+In **Scene studio**, open **Play The Seventh Cup**. Ilse has seven cups of broth and only six crews. Follow her lead or check the harbour book. The [nine-shot story](src/data/seventh-cup.json) has eight paths and two endings. It opens separately, so your edits stay in their tab.
+
+[![The marked streets at Rillford, with three possible ways to reach Odo](docs/route-studio.jpg)](docs/route-studio.jpg)
+
+1. Use **Shots** to cast a speaker and edit a line. Choose **Route** and pick A, B or C on the overhead view. Each mark leads through the actual streets of that settlement.
+2. Offer a choice or link to a later shot. The buttons above the strip follow incoming and outgoing links. A new speaker starts a new walk after a cut. Further lines from the same speaker continue in place. The editor flags unreachable shots and broken links.
+3. Choose **Walk route**. Use WASD or the arrows, then **E** to talk. Press **1** or **2** to answer and **Esc** to edit. Every action also has a button. **Walk to speaker** follows the marked approach hands-free. **Fixed camera** keeps both marks in view.
+4. **Export route** keeps your script, approaches and replies. **Export take** keeps the linear edit for animation work. **Open** reads either file. These scripts describe scenes and choices. They cannot assign quests, spend coins or write a journey.
+
+[![A decision at Hoarhaven](docs/seventh-cup.jpg)](docs/seventh-cup.jpg)
+
+[Check an exported route with Jillclimb](tools/jillclimb/README.md#check-the-studio-and-material-animation) or run the [walk-through test](tests/trail.mjs). It follows both routes at the mill and plays every shot of *The Seventh Cup*.
+
 ### Out on the road
 
 Watch the surface as you swim, then land. Up to six ripples follow real contacts. Sprinting opens the field of view slightly. A successful ore strike splits the stone into twelve wedges, then 36 chips. The [cut faces](src/view/ore.js) sample the same vein as the intact rock. One reusable mesh follows a [gravity and rebound curve](src/sim/fracture.js) over sampled ground. The chips have no gameplay collision. Browser reduced motion holds the lens, suppresses shake and skips the ore burst.
@@ -152,6 +167,7 @@ The build includes `dist/Tervain-The-Tidebound.html` for offline play. For the h
 npx playwright install chromium
 npm run test:offline
 npm run test:director
+npm run test:trail
 npm run test:gather
 npm run test:kite
 npm run play -- http://127.0.0.1:4173/

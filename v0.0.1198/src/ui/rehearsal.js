@@ -1,5 +1,9 @@
-// A read-only projection of the world. The editor owns a single actor and a
-// transient shot list. No journey, journal, commands or input lock are created.
+// The editor and its walk-through use disposable game state. No save manager,
+// quest commands or control of a live journey are connected.
+import { newTrail, readTrail, changeOrder } from '../sim/trail.js'
+import { routePanel } from './trail-panel.js'
+import { trial } from './trail-play.js'
+import sample from '../data/seventh-cup.json'
 import rehearsal from '../data/wells-replay.json'
 import { Figure } from '../view/figures.js'
 import { shared } from '../view/materials.js'
@@ -28,11 +32,22 @@ const readout = (key, value) => {
   return value + '°'
 }
 
-export function rehearse(world, stage, land, towns, waters, source) {
+export function rehearse(world, stage, land, towns, waters, source, bounce) {
+  // One of the journey's pooled lamps doubles as a soft, off-axis fill.
+  // Keep it in the scene between cuts to reuse the same shader variant.
+  bounce.visible = true
+  bounce.color.set(0xffdbaf)
+  bounce.distance = 3.9
   const cast = world.npcs.filter((n) => !n.captain)
   const actors = cast.map((n) => n.id)
   const draft = new Game(world)
-  let take = readTake(JSON.stringify(source), actors)
+  const launchSample = new URLSearchParams(location.search).get('story') === 'cup'
+  const initial = () =>
+    launchSample
+      ? readTrail(JSON.stringify(sample), actors)
+      : newTrail(readTake(JSON.stringify(source), actors), true)
+  let story = initial()
+  let take = story.take
   const root = document.querySelector('#director')
   const find = (id) => root.querySelector('[data-reel="' + id + '"]')
   const canvas = stage.renderer.domElement
@@ -53,13 +68,23 @@ export function rehearse(world, stage, land, towns, waters, source) {
   document.querySelector('#title').hidden = true
   root.hidden = false
   frame.prepend(canvas)
+  // Setting the WebGL buffer size clears its contents, even for a no-op.
+  // ResizeObserver runs after rAF. Make it schedule a draw, never erase one.
+  let pendingSize = true
   const resize = () => {
+    pendingSize = true
+    invalidate()
+  }
+  const fit = () => {
+    if (!pendingSize) return
     const { width, height } = frame.getBoundingClientRect()
     if (width < 1 || height < 1) return
-    stage.renderer.setSize(width, height, false)
+    pendingSize = false
+    const ratio = stage.renderer.getPixelRatio()
+    if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio))
+      stage.renderer.setSize(width, height, false)
     stage.camera.aspect = width / height
     stage.camera.updateProjectionMatrix()
-    invalidate()
   }
 
   let time = 0,
@@ -86,6 +111,7 @@ export function rehearse(world, stage, land, towns, waters, source) {
     play.setAttribute('aria-pressed', 'false')
   }
   const toggle = () => {
+    if (panel.scouting) panel.mode(false)
     if (playing) return pause()
     if (time >= duration(take)) time = 0
     last = performance.now()
@@ -177,6 +203,7 @@ export function rehearse(world, stage, land, towns, waters, source) {
       const b = track.children[index]
       track.scrollLeft = b.offsetLeft - track.offsetLeft - (track.clientWidth - b.offsetWidth) / 2
       paintMap()
+      panel.sync()
     }
     scrub.value = time
     find('clock').textContent = time.toFixed(1) + ' / ' + duration(take).toFixed(1) + ' s'
@@ -248,31 +275,23 @@ export function rehearse(world, stage, land, towns, waters, source) {
   line.oninput = () => {
     pause()
     cue().line = line.value
+    panel.check()
     find('caption').textContent = line.value
     notice.textContent = line.value.trim() ? '' : 'Enter a line before exporting.'
   }
-  find('insert').onclick = () => {
-    if (take.cues.length >= 32) return
-    take.cues.splice(selected + 1, 0, { ...cue() })
-    select(selected + 1)
-  }
-  function move(by) {
-    const at = selected + by
-    if (at < 0 || at >= take.cues.length) return
-    const [c] = take.cues.splice(selected, 1)
-    take.cues.splice(at, 0, c)
-    select(at)
-  }
-  find('earlier').onclick = () => move(-1)
-  find('later').onclick = () => move(1)
-  find('remove').onclick = () => {
-    if (take.cues.length <= 1) return
-    take.cues.splice(selected, 1)
-    select(Math.min(selected, take.cues.length - 1))
+  for (const [id, action] of [
+    ['insert', 'duplicate'],
+    ['earlier', 'earlier'],
+    ['later', 'later'],
+    ['remove', 'remove'],
+  ]) {
+    find(id).onclick = () => select(changeOrder(story, selected, action))
   }
   const reset = () => {
-    take = structuredClone(source)
+    story = initial()
+    take = story.take
     select(0)
+    panel.mode(false)
     notice.textContent = 'Original scene restored.'
   }
   find('reset').onclick = reset
@@ -291,43 +310,49 @@ export function rehearse(world, stage, land, towns, waters, source) {
     pause()
     try {
       if (file.size > 65536) throw Error('Choose a file up to 64 KiB.')
-      const valid = readTake(await file.text(), actors)
-      take = valid
+      const valid = readTrail(await file.text(), actors)
+      if (walking.active) return
+      story = valid
+      take = valid.take
       select(0)
+      panel.mode(false)
       notice.textContent = 'Scene loaded locally.'
     } catch (error) {
       notice.textContent = error.message
     }
   }
-  find('save').onclick = () => {
+  find('save').onclick = () => save(take, 'tidebound-take.json', 'Scene exported. Your journey is untouched.')
+  function save(data, filename, message) {
     try {
-      const text = JSON.stringify(take, null, 2) + '\n'
-      readTake(text, actors)
+      const text = JSON.stringify(data, null, 2) + '\n'
+      readTrail(text, actors)
       const file = new Blob([text], { type: 'application/json' })
       if (file.size > 65536) throw Error('Shorten the lines to stay below 64 KiB.')
       const a = document.createElement('a')
       a.href = URL.createObjectURL(file)
-      a.download = 'tidebound-take.json'
+      a.download = filename
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 5000)
-      notice.textContent = 'Scene exported. Your journey is untouched.'
+      notice.textContent = message
     } catch (error) {
       notice.textContent = error.message
     }
   }
-  function render() {
-    const c = cue(),
-      n = world.npcById[c.actor]
-    const { elapsed } = locate(take, time)
-    if (name !== c.actor) {
+  function subject(n) {
+    if (name !== n.id) {
       if (person) stage.scene.remove(person.root)
       person = new Figure(n.look)
-      name = c.actor
+      name = n.id
       stage.scene.add(person.root)
       person.root.position.set(n.x, n.y, n.z)
-      person.root.rotation.y = n.yaw || 0
       land.settle(n)
     }
+    person.root.rotation.y = n.yaw || 0
+    return person
+  }
+  function portrait(c, elapsed, clock) {
+    const n = world.npcById[c.actor]
+    subject(n)
     const key = frameAt(world, n, c, elapsed, still.checked)
     stage.camera.position.set(...key.pos)
     stage.camera.lookAt(...key.look)
@@ -337,24 +362,69 @@ export function rehearse(world, stage, land, towns, waters, source) {
     person.time = elapsed
     person.talk = 1
     person.animate(0, 0, { talk: true, performance: c })
-    shared.time.value = time
-    shared.player.value.copy(person.root.position)
-    const light = stage.update(c.hour, world.realmById[n.realm]?.biome, n, 2)
+    present(n, c.hour, clock, person.root.position, true)
+  }
+  function present(n, hour, clock, contact, close = false) {
+    shared.time.value = clock
+    shared.player.value.copy(contact)
+    const light = stage.update(hour, world.realmById[n.realm]?.biome, n, 2)
+    bounce.intensity = close ? 1.3 + 2.8 * light.night : 0
+    const azimuth = (n.yaw ?? 0) - 0.6
+    bounce.position.set(n.x + 1.24 * Math.sin(azimuth), n.y + 2.18, n.z + 1.24 * Math.cos(azimuth))
     land.update(stage.camera.position, 5)
     towns.update(stage.camera.position, light.night, draft)
     waters.update(stage.scene)
     stage.render()
   }
+  const panel = routePanel({
+    find,
+    stage,
+    world,
+    actors,
+    select,
+    current: () => ({ story, i: selected }),
+    pause,
+    resize,
+    invalidate,
+    save,
+  })
+  const walking = trial({
+    root,
+    find,
+    stage,
+    world,
+    panel,
+    subject,
+    present,
+    portrait,
+    pause,
+    resize,
+    restore: () => sync(true),
+  })
+  function render() {
+    const c = cue()
+    if (!panel.aerial) return portrait(c, locate(take, time).elapsed, time)
+    const n = world.npcById[c.actor]
+    subject(n)
+    person.time = 0
+    person.talk = 0
+    person.animate(0, 0, { still: true })
+    panel.overhead(n)
+    present(n, c.hour, time, person.root.position)
+  }
   function tick(now) {
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000))
+    if (!document.hidden) fit()
+    if (walking.active && !document.hidden) walking.update(dt, dirty > 0)
     if (playing && !document.hidden) {
-      time = Math.min(duration(take), time + Math.max(0, Math.min(0.1, (now - last) / 1000)))
+      time = Math.min(duration(take), time + dt)
       sync()
       if (time >= duration(take)) pause()
     }
     last = now
     if (dirty > 0 && !document.hidden) {
       dirty--
-      render()
+      if (!walking.active) render()
     }
     requestAnimationFrame(tick)
   }
@@ -362,5 +432,11 @@ export function rehearse(world, stage, land, towns, waters, source) {
   new ResizeObserver(resize).observe(frame)
   addEventListener('resize', resize)
   select(0)
+  if (launchSample) {
+    find('cup').hidden = true
+    find('results').hidden = true
+    panel.mode(true)
+    walking.begin()
+  }
   requestAnimationFrame(tick)
 }

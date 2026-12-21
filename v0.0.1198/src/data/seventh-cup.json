@@ -1,0 +1,229 @@
+{
+  "format": "tidebound.trail/1",
+  "take": {
+    "format": "tidebound.take/1",
+    "title": "The Seventh Cup",
+    "cues": [
+      {
+        "actor": "ilse_beacon",
+        "line": "Seven cups on the sill this morning. Six crews in, and the skin on Edda’s broth is thick enough to mend a sail.",
+        "seconds": 7.7,
+        "hour": 16.5,
+        "angle": 14,
+        "arc": -17,
+        "distance": 3.65,
+        "push": 0.4,
+        "fov": 39,
+        "brows": 0.29,
+        "eyes": 0.92,
+        "jaw": 0.82
+      },
+      {
+        "actor": "ilse_beacon",
+        "line": "Needle Rock. If you stand on the bad stair you can just see the tip of her mast. Here, take my arm.",
+        "seconds": 7.3,
+        "hour": 16.8,
+        "angle": -11,
+        "arc": 7,
+        "distance": 1.65,
+        "push": 0.22,
+        "fov": 35,
+        "brows": -0.35,
+        "eyes": 0.76,
+        "jaw": 0.82
+      },
+      {
+        "actor": "sigrun_holt",
+        "line": "I saw her tow the packet past the bar. Then the line parted. The tide’s carrying her back under the ice shelf.",
+        "seconds": 7.5,
+        "hour": 17,
+        "angle": 17,
+        "arc": -19,
+        "distance": 2.9,
+        "push": 0.33,
+        "fov": 36,
+        "brows": -0.42,
+        "eyes": 0.79,
+        "jaw": 0.78
+      },
+      {
+        "actor": "sigrun_holt",
+        "line": "I can turn the packet round. Thirty souls aboard. I’d like to hear you say it out loud.",
+        "seconds": 6.3,
+        "hour": 17.1,
+        "angle": -15,
+        "arc": 3,
+        "distance": 1.5,
+        "push": 0.18,
+        "fov": 32,
+        "brows": -0.29,
+        "eyes": 0.96,
+        "jaw": 0.68
+      },
+      {
+        "actor": "aske_vane",
+        "line": "You can have every lamp in the shop. Line the quay with them, or haul the lot up to Ilse?",
+        "seconds": 6.9,
+        "hour": 17.3,
+        "angle": 7,
+        "arc": 14,
+        "distance": 2.2,
+        "push": 0.21,
+        "fov": 39,
+        "brows": 0.49,
+        "eyes": 0.9,
+        "jaw": 0.8
+      },
+      {
+        "actor": "sigrun_holt",
+        "line": "Edda’s aboard. We’re short a mast, and there are thirty people on the quay who’d like a word with you.",
+        "seconds": 7,
+        "hour": 17.8,
+        "angle": -10,
+        "arc": 7,
+        "distance": 2.2,
+        "push": -0.27,
+        "fov": 40,
+        "brows": -0.28,
+        "eyes": 0.73,
+        "jaw": 0.73
+      },
+      {
+        "actor": "ilse_beacon",
+        "line": "There. One light goes out every time she passes. They’re counting her all the way home.",
+        "seconds": 6,
+        "hour": 18.2,
+        "angle": 9,
+        "arc": -19,
+        "distance": 2.75,
+        "push": 0.26,
+        "fov": 36,
+        "brows": 0.55,
+        "eyes": 0.87,
+        "jaw": 0.71
+      },
+      {
+        "actor": "ilse_beacon",
+        "line": "She followed our light up the old steps at dawn. Carried her rudder all the way. It’s all she’s got left of that boat.",
+        "seconds": 8,
+        "hour": 7.4,
+        "angle": -14,
+        "arc": -9,
+        "distance": 2.85,
+        "push": 0.33,
+        "fov": 33,
+        "brows": -0.51,
+        "eyes": 0.74,
+        "jaw": 0.72
+      },
+      {
+        "actor": "ilse_beacon",
+        "line": "Seven empty cups. Edda says you can wash up.",
+        "seconds": 3.9,
+        "hour": 18.5,
+        "angle": -7,
+        "arc": 6,
+        "distance": 1.85,
+        "push": -0.45,
+        "fov": 36,
+        "brows": 0.68,
+        "eyes": 0.78,
+        "jaw": 0.7
+      }
+    ]
+  },
+  "steps": [
+    {
+      "approach": 0,
+      "choices": [
+        {
+          "label": "Where would she make for?",
+          "to": 2
+        },
+        {
+          "label": "Check the harbour book.",
+          "to": 3
+        }
+      ]
+    },
+    {
+      "approach": 0,
+      "choices": [
+        {
+          "label": "Ask Sigrun for a ship.",
+          "to": 3
+        },
+        {
+          "label": "Borrow a light from the chandlery.",
+          "to": 5
+        }
+      ]
+    },
+    {
+      "approach": 0,
+      "choices": []
+    },
+    {
+      "approach": 0,
+      "choices": [
+        {
+          "label": "Take the packet out.",
+          "to": 6
+        },
+        {
+          "label": "Keep her here. I’ll find shore lights.",
+          "to": 5
+        }
+      ]
+    },
+    {
+      "approach": 0,
+      "choices": [
+        {
+          "label": "Mark the channel one lamp at a time.",
+          "to": 7
+        },
+        {
+          "label": "Take the cart up to Greyhowe.",
+          "to": 8
+        }
+      ]
+    },
+    {
+      "approach": 0,
+      "choices": [
+        {
+          "label": "Slip away to the kitchen.",
+          "to": 9
+        }
+      ]
+    },
+    {
+      "approach": 2,
+      "choices": [
+        {
+          "label": "Put the kettle back on.",
+          "to": 9
+        }
+      ]
+    },
+    {
+      "approach": 1,
+      "choices": [
+        {
+          "label": "Make room by the fire.",
+          "to": 0
+        }
+      ]
+    },
+    {
+      "approach": 0,
+      "choices": [
+        {
+          "label": "Roll up your sleeves.",
+          "to": 0
+        }
+      ]
+    }
+  ]
+}

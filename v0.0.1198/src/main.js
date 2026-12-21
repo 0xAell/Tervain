@@ -7,6 +7,7 @@ import './workroom.css'
 import './windwatch.css'
 import './ledger.css'
 import './rehearsal.css'
+import './trail.css'
 import { rehearse } from './ui/rehearsal.js'
 import { Workroom } from './ui/workroom.js'
 import { WindWatch } from './ui/windwatch.js'
@@ -115,7 +116,7 @@ async function boot() {
     lights.push(L)
   }
   if (new URLSearchParams(location.search).get('director') === '1')
-    return rehearse(world, stage, land, towns, waters, wellTake)
+    return rehearse(world, stage, land, towns, waters, wellTake, lights[0])
   // Start on the sheltered side of the tide clock.
   titleAngle(0)
   land.settle(stage.camera.position)
