@@ -74,6 +74,16 @@ You can take one companion at a time. Ask the keeper at the destination about th
 | Lale Tam | Halcyra | Mirage Wells | Fifteen more health per draught |
 | Sen Lark | Stiltwater | Reedholm | Twice the supplies at fishing camps |
 
+### Harbour signals
+
+After the opening scene, press **K** on the Wellcross pier or select **Signal kite**. A white kite on the instrument shows where the line points. Hold it in the gold ring until the chime, then fly to the next ring. Each of the seven sea piers has a different pattern.
+
+[![The signal kite banking toward the lighthouse at Wellcross](docs/signal-kite.jpg)](src/sim/kite.js)
+
+Steer with the arrows or **WASD**, or drag on the instrument. Hold **Space** or **Hold to guide** for help with the wind. **B** changes between follow and wide views. Reduced motion keeps the view steady. **H** hides or restores the controls, **R** resets the pattern and **Esc** lands.
+
+Once the third signal sounds, the live [departure board](docs/signal-board.jpg) offers a compass pin for each open route. Click a destination or use its number. The pin replaces your current chart marker. Ships stay on their regular clocks throughout. The Moot crossing still needs Iselde’s permission. To board, walk to the marked quay or mast and press **E**.
+
 ### Reading the Upper Rill
 
 Follow the river uphill from Millrest. Look for the red standards and walk along the deck to the two blue towers. Press **E** at the book. The duty roster tells you who has the water. Come back after the ruling to read the new hours. If the gate is up and the wheel is still, ask Willa about the axle.
@@ -143,6 +153,7 @@ npx playwright install chromium
 npm run test:offline
 npm run test:director
 npm run test:gather
+npm run test:kite
 npm run play -- http://127.0.0.1:4173/
 npm run streets -- http://127.0.0.1:4173/
 npm run campaign -- http://127.0.0.1:4173/

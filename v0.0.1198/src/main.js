@@ -4,10 +4,13 @@ import '@fontsource-variable/nunito-sans'
 import './styles.css'
 import './mariner.css'
 import './workroom.css'
+import './windwatch.css'
 import './ledger.css'
 import './rehearsal.css'
 import { rehearse } from './ui/rehearsal.js'
 import { Workroom } from './ui/workroom.js'
+import { WindWatch } from './ui/windwatch.js'
+import { launchPoint } from './sim/windwatch.js'
 import { townRounds, watchAt } from './sim/neighbours.js'
 import { carry } from './view/handloads.js'
 import { local } from './sim/commons.js'
@@ -73,6 +76,8 @@ let lights = []
 let skipping = null
 let stepPhase = 0
 let workroom = null
+let windwatch = null
+const kiteHint = document.querySelector('#kite-hint')
 const tmpV = new THREE.Vector3()
 const contacts = new FrameTrail()
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -264,6 +269,34 @@ function clearHands() {
   swing = alertTime = 0
 }
 
+function watchPier() {
+  if (game.s.onboard || !ctl.grounded || ctl.swimming || swing || alertTime || beasts.inCombat()) return null
+  return launchPoint(world, game.p)
+}
+
+kiteHint.onclick = () => {
+  if (running && !windwatch && !workroom && !skipping && !cine && !ui.talk && !ui.tab && ui.shop.hidden && game.p.hp > 0)
+    flyKite()
+}
+
+function flyKite() {
+  const pier = watchPier()
+  if (!pier) return ui.feed('Stand on a sea pier out of danger to fly the kite.')
+  clearHands()
+  ui.hud.hidden = true
+  windwatch = new WindWatch(stage, game, pier, sound, landKite)
+}
+
+function landKite(pin) {
+  windwatch.close()
+  windwatch = null
+  clearHands()
+  stage.camera.fov = rig.lens
+  stage.camera.updateProjectionMatrix()
+  ui.hud.hidden = false
+  if (pin) ui.feed('Marked on your compass · ' + pin, 'gold')
+}
+
 function enterHouse(id) {
   if (workroom || !game.post.invited(id)) return
   ui.closeTalk()
@@ -435,10 +468,12 @@ function finale(ending) {
 // ----- input -----
 addEventListener('keydown', (e) => {
   if (!running) return
+  if (e.target === kiteHint && (e.key === 'Enter' || e.key === ' ')) return
   if (game.p.hp <= 0) {
     e.preventDefault()
     return
   }
+  if (windwatch) return windwatch.key(e, true)
   if (workroom) return workroom.key(e, true)
   const k = e.key
   if (cine) {
@@ -479,6 +514,7 @@ addEventListener('keydown', (e) => {
   }
   if (ui.tab || ui.talk) return
   if (skipping) return
+  if (k.toLowerCase() === 'k' && !e.ctrlKey && !e.metaKey && !e.altKey) return flyKite()
   if (k.toLowerCase() === 'q') {
     const item = game.count('healing_draught') ? 'healing_draught' : 'strong_draught'
     if (!game.use(item))
@@ -516,6 +552,7 @@ addEventListener('keydown', (e) => {
   if (k === ' ') e.preventDefault()
 })
 addEventListener('keyup', (e) => {
+  if (windwatch) return windwatch.key(e, false)
   if (workroom) return workroom.key(e, false)
   const k = e.key.toLowerCase()
   if (k === 'f') mouse.lmb = false
@@ -523,13 +560,14 @@ addEventListener('keyup', (e) => {
   keys.delete(k)
 })
 addEventListener('blur', () => {
+  windwatch?.clear()
   workroom?.keys.clear()
   keys.clear()
   mouse.lmb = mouse.rmb = input.jump = false
 })
 const canvas = $('#world')
 canvas.addEventListener('mousedown', (e) => {
-  if (!running || workroom || game.p.hp <= 0 || ui.tab || ui.talk || !ui.shop.hidden || cine || skipping) return
+  if (!running || windwatch || workroom || game.p.hp <= 0 || ui.tab || ui.talk || !ui.shop.hidden || cine || skipping) return
   if (document.pointerLockElement !== canvas) {
     canvas.requestPointerLock?.()?.catch?.(() => ui.feed('Use the arrow keys to look around.'))
     return
@@ -543,9 +581,9 @@ addEventListener('mouseup', (e) => {
 })
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
 addEventListener('mousemove', (e) => {
-  if (document.pointerLockElement === canvas && running && !ui.talk && !cine) rig.look(e.movementX, e.movementY)
+  if (document.pointerLockElement === canvas && running && !windwatch && !ui.talk && !cine) rig.look(e.movementX, e.movementY)
 })
-canvas.addEventListener('wheel', (e) => running && rig.zoom(e.deltaY), { passive: true })
+canvas.addEventListener('wheel', (e) => running && !windwatch && rig.zoom(e.deltaY), { passive: true })
 
 // ----- interaction -----
 function interactables() {
@@ -864,6 +902,7 @@ function frame(dt) {
     return
   }
   const p = game.p
+  if (windwatch && (p.hp <= 0 || !watchPier() || ui.tab || ui.talk || cine || !ui.shop.hidden || skipping)) landKite()
   // Suspend gameplay while the CSS fade runs. A loaded knockout has no pending
   // damage event, so drive the transition from health rather than the event.
   if (p.hp <= 0) {
@@ -920,7 +959,7 @@ function frame(dt) {
   input.y = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0)
   input.sprint = keys.has('shift')
   input.walk = keys.has('control')
-  ctl.locked = busy || p.hp <= 0 || swing > 0.55 || !!skipping
+  ctl.locked = !!windwatch || busy || p.hp <= 0 || swing > 0.55 || !!skipping
   const fwd = rig.forward()
   ctl.blocking = mouse.rmb && !busy && !game.s.onboard && !ctl.swimming && swing <= 0 && !mouse.lmb
   input.face = ctl.blocking ? Math.atan2(fwd.x, fwd.z) : null
@@ -990,7 +1029,8 @@ function frame(dt) {
 
   // View.
   const vessel = game.s.onboard ? world.routeById[game.s.onboard.route].kind : null
-  rig.update(dt, p, { vessel, pose: ctl.vessel, speed: ctl.moving && !vessel ? ctl.speed : 0 })
+  if (windwatch) windwatch.update(dt, rig.reduced, shared.night.value)
+  else rig.update(dt, p, { vessel, pose: ctl.vessel, speed: ctl.moving && !vessel ? ctl.speed : 0 })
   const cam = stage.camera.position
   land.update(cam, 5)
   flora.update(p)
@@ -1059,7 +1099,7 @@ function frame(dt) {
     height: p.y,
     shore: Math.min(1, shore * 1.4),
     ember: R?.biome === 'ember',
-    sky: vessel === 'sky',
+    sky: !!windwatch || vessel === 'sky',
     night: night > 0.5,
     combat: beasts.inCombat(),
   })
@@ -1099,7 +1139,8 @@ function frame(dt) {
       const dir = bearing(way) + rig.yaw
       const a = Math.atan2(Math.sin(dir), Math.cos(dir))
       const rad = Math.min(1, Math.abs(a) / 0.53)
-      arrow.style.left = 50 + Math.sign(a) * rad * 43 + '%'
+      const reach = Math.max(0, Math.min(43, 50 - 5300 / innerWidth))
+      arrow.style.left = 50 + Math.sign(a) * rad * reach + '%'
       arrow.classList.toggle('guided', !!game.s.waypoint)
       arrow.innerHTML =
         '<span style="transform:rotate(' +
@@ -1108,6 +1149,7 @@ function frame(dt) {
         (Math.abs(a) > 1.9 ? (a < 0 ? '↶ ' : '↷ ') : '') +
         metres(distance(p, way))
     }
+    if (!windwatch) kiteHint.hidden = !!cine || busy || !watchPier()
     ui.updateHud({ place, region, camYaw: rig.yaw, marks, prompt: it ? it.text : null })
     foeBar()
   }
@@ -1429,6 +1471,11 @@ if (review)
     },
     get vessels() {
       return vessels
+    },
+    get kite() {
+      if (!windwatch) return null
+      const { tick, x, y, index, hold, bank } = windwatch.f
+      return { port: windwatch.port, tick, x, y, index, hold, bank, wide: windwatch.wide || rig.reduced }
     },
     get effects() {
       return { burst: towns.burst.mesh.visible, contacts: contacts.marks.filter((m) => m.strength).length }

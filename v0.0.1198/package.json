@@ -18,7 +18,9 @@
     "replay:scene": "node tools/jillclimb/take.mjs",
     "test:gather": "node tests/gather.mjs",
     "replay:ore": "node tools/jillclimb/fracture.mjs",
-    "test:jillclimb": "npm run replay:scene && npm run replay:ore"
+    "test:kite": "node tests/kite.mjs",
+    "replay:kite": "node tools/jillclimb/kite.mjs",
+    "test:jillclimb": "npm run replay:scene && npm run replay:ore && npm run replay:kite"
   },
   "dependencies": {
     "three": "0.186.0",
