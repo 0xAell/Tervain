@@ -19,10 +19,11 @@
     "test:gather": "node tests/gather.mjs",
     "replay:ore": "node tools/jillclimb/fracture.mjs",
     "test:trail": "node tests/trail.mjs",
+    "replay:speech": "node tools/jillclimb/speech.mjs",
     "replay:trail": "node tools/jillclimb/trail.mjs",
     "test:kite": "node tests/kite.mjs",
     "replay:kite": "node tools/jillclimb/kite.mjs",
-    "test:jillclimb": "npm run replay:scene && npm run replay:ore && npm run replay:kite && npm run replay:trail && npm run replay:trail -- --trail src/data/seventh-cup.json"
+    "test:jillclimb": "npm run replay:scene && npm run replay:speech && npm run replay:ore && npm run replay:kite && npm run replay:trail && npm run replay:trail -- --trail src/data/seventh-cup.json"
   },
   "dependencies": {
     "three": "0.186.0",

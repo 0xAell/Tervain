@@ -27,6 +27,7 @@ import { guide, dockFor } from './sim/itinerary.js'
 import { heightOn } from './sim/deck.js'
 import { vesselPose, fmtTime, nextDeparture } from './sim/routes.js'
 import { FrameTrail, delivery } from './sim/direction.js'
+import { scoreCaption, phraseAt } from './sim/speech.js'
 import wellTake from './data/last-turn.json'
 import { Stage } from './view/scene.js'
 import { Land } from './view/land.js'
@@ -204,7 +205,10 @@ function start(save) {
     speaker: (who, line) => {
       if (rig.dialogue) {
         rig.dialogue.speaker = who
-        rig.dialogue.performance = who === 'npc' ? delivery(wellTake, ui.talk?.npc?.id, line) : null
+        const directed = who === 'npc' ? delivery(wellTake, ui.talk?.npc?.id, line) : null
+        rig.dialogue.voice = who === 'npc' || who === 'you' ? scoreCaption(line, directed) : null
+        rig.dialogue.seconds = 0
+        rig.dialogue.face = null
       }
     },
     panel: (tab) => {
@@ -1051,13 +1055,19 @@ function frame(dt) {
   } else player.root.rotation.set(0, p.yaw, 0)
   recoil = Math.max(0, recoil - dt)
   alertTime = swing || ctl.blocking || beasts.inCombat() ? 3 : Math.max(0, alertTime - dt)
+  if (rig.dialogue?.voice) {
+    const d = rig.dialogue
+    d.seconds += dt
+    d.face = d.seconds <= d.voice.seconds ? phraseAt(d.voice, d.seconds) : null
+  }
   player.animate(dt, ctl.moving ? ctl.speed : 0, {
     weapon: p.weapon,
     peaceful: alertTime <= 0 || !!ui.talk || !!game.s.onboard,
     swing,
     guard: ctl.blocking,
     swim: ctl.swimming,
-    talk: rig.dialogue?.speaker === 'you',
+    talk: rig.dialogue?.speaker === 'you' && !!rig.dialogue.face,
+    speech: rig.dialogue?.speaker === 'you' ? rig.dialogue.face : null,
     grounded: ctl.grounded,
     vy: ctl.vy,
     hurt: recoil,
@@ -1351,8 +1361,8 @@ function updatePeople(dt, night) {
         Math.atan2(Math.sin(yaw - view.root.rotation.y), Math.cos(yaw - view.root.rotation.y)) *
         Math.min(1, dt * 5)
       view.animate(dt, 0, {
-        talk: talking && rig.dialogue?.speaker === 'npc',
-        performance: talking ? rig.dialogue?.performance : null,
+        talk: talking && rig.dialogue?.speaker === 'npc' && !!rig.dialogue.face,
+        speech: talking && rig.dialogue?.speaker === 'npc' ? rig.dialogue.face : null,
       })
     } else if (view) view.root.visible = false
   }
@@ -1407,7 +1417,10 @@ function updatePeople(dt, night) {
     const angle = yaw - body.rotation.y
     body.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * Math.min(1, dt * 7)
     const stopped = v.lastHour === hour || speaking
-    if (body.visible) v.fig.animate(dt, stopped ? 0 : v.speed, { talk: speaking })
+    if (body.visible) {
+      const speech = speaking && rig.dialogue?.speaker === 'npc' ? rig.dialogue.face : null
+      v.fig.animate(dt, stopped ? 0 : v.speed, { talk: !!speech, speech })
+    }
     v.lastHour = hour
   }
 }

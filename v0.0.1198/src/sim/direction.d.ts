@@ -5,6 +5,7 @@ export function readTake(text: string, actors: string[]): {
   cues: {
     actor: string;
     line: string;
+    seconds: number;
     brows: number;
     eyes: number;
     jaw: number;

@@ -13,6 +13,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { scoreLine, lineKeys } from '../../v0.0.1198/src/sim/speech.js';
 import { openPage } from '../../tools/cdp.mjs';
 
 const editorRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -288,6 +289,42 @@ try {
   assert.equal(face.shots,take.cues.length);
   assert.equal(face.clips,1);
   report.checks.blenderExpressionPreview = true;
+
+  // Local times, no wall-clock assumptions. Inspect the actual rig both
+  // inside and outside the one-draw override at the same animation time.
+  const clip = lineKeys(scoreLine(take.cues[0]));
+  const index = clip.frames.findIndex((row) => row[2] > 3500);
+  assert.ok(index > 0);
+  const reading = await page.eval(`
+    const stage = window.__tervainEditor.stage;
+    const cursor = document.querySelector('#face-check input[aria-label="Line frame"]');
+    if (!cursor) throw Error("Missing expression transport");
+    const weights=()=>{
+      const values={};
+      stage.activeModelRoot.traverse((mesh)=>{
+        for (const [k,i] of Object.entries(mesh.morphTargetDictionary??{}))
+          values[k]=mesh.morphTargetInfluences[i];
+      });
+      return values;
+    };
+    const at=(i)=>{
+      cursor.value=String(i);
+      cursor.dispatchEvent(new Event('input'));
+      let result;
+      stage.face.draw(()=>{result=weights()});
+      return result;
+    };
+    const before=weights(), held=at(${index}), end=at(cursor.max), back=at(${index}), after=weights();
+    return {held,end,back,after,before};
+  `);
+  assert.deepEqual(reading.held,reading.back);
+  assert.deepEqual(reading.before,reading.after);
+  const [brows,eyes,jaw]=clip.frames[index].map((v)=>v/10000);
+  assert.equal(reading.held.jawOpen, jaw);
+  assert.equal(reading.held.eyeBlink_L,1-eyes);
+  assert.equal(reading.held.browDown_R,Math.max(0,-brows));
+  assert.equal(reading.end.jawOpen,0);
+  report.checks.timedSpeechAndRestore=true;
 
   // 7. Test Palette & 59 D&D HUD Icons Board
   const boardResult = await page.eval(`

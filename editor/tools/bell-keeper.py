@@ -2,18 +2,28 @@
 
 Run with Blender 5.3 --background --factory-startup --disable-autoexec.
 Pass a new .glb path after --. Optionally pass a new .blend path too.
+Add --keys track.json before the output paths to perform a line instead.
 """
 from math import sin, cos, pi
 from pathlib import Path
 import sys
 import bpy
 
-if not bpy.app.background or "--factory-startup" not in sys.argv:
-    raise SystemExit("Start a fresh background Blender with --factory-startup")
-outputs = [Path(s).resolve() for s in sys.argv[sys.argv.index("--") + 1:]]
+if not bpy.app.background or "--factory-startup" not in sys.argv or "--disable-autoexec" not in sys.argv:
+    raise SystemExit("Start a fresh background Blender with --factory-startup --disable-autoexec")
+args = sys.argv[sys.argv.index("--") + 1:]
+performance = None
+if args and args[0] == "--keys":
+    # Read the same numeric schema the browser and Jillclimb export.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.dont_write_bytecode = True
+    from face_keys import read_keys
+    performance = read_keys(args[1])
+    args = args[2:]
+outputs = [Path(s).absolute() for s in args]
 if [p.suffix.lower() for p in outputs] not in ([".glb"], [".glb", ".blend"]):
     raise SystemExit("Supply an output.glb and optionally an editable output.blend")
-if any(p.exists() or not p.parent.is_dir() for p in outputs):
+if any(p.is_symlink() or p.exists() or not p.parent.is_dir() for p in outputs):
     raise SystemExit("Use new paths in an existing directory")
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -136,20 +146,25 @@ for name in ["browInnerUp", "browDown_L", "browDown_R", "eyeBlink_L", "eyeBlink_
 
 bpy.context.scene.render.fps=24
 bpy.context.scene.frame_start=1
-bpy.context.scene.frame_end=97
-for name, points in {
+bpy.context.scene.frame_end=len(performance) if performance else 97
+tracks = {
     "eyeBlink_L":[(1,0),(25,0),(27,1),(30,0),(97,0)],
     "eyeBlink_R":[(1,0),(25,0),(27,1),(30,0),(97,0)],
     "jawOpen":[(1,0),(33,0),(37,.85),(42,.09),(48,.75),(54,0),(97,0)],
     "browInnerUp":[(1,0),(22,0),(46,.98),(57,.6),(74,0),(97,0)]
-}.items():
+}
+if performance:
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+    tracks = {name: [(i, pose[name]) for i, pose in enumerate(performance, 1)] for name in keys}
+for name, points in tracks.items():
     for frame,value in points:
         keys[name].value=value
         keys[name].keyframe_insert(data_path="value",frame=frame)
-mesh.shape_keys.animation_data.action.name='Listen'
+mesh.shape_keys.animation_data.action.name='Read' if performance else 'Listen'
 bpy.context.scene.frame_set(1)
 if len(outputs)==2:
     bpy.ops.wm.save_as_mainfile(filepath=str(outputs[1]))
 bpy.ops.export_scene.gltf(filepath=str(outputs[0]),export_format='GLB',export_morph=True,
-                          export_animations=True,export_yup=True,use_selection=True)
+                          export_animations=True,export_yup=True,use_selection=True,
+                          export_anim_slide_to_zero=bool(performance))
 print("Bell keeper",len(vertices),"vertices",len(keys),"expression keys")

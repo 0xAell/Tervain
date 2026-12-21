@@ -5,6 +5,7 @@ import { routePanel } from './trail-panel.js'
 import { trial } from './trail-play.js'
 import sample from '../data/seventh-cup.json'
 import rehearsal from '../data/wells-replay.json'
+import { scoreLine, phraseAt } from '../sim/speech.js'
 import { Figure } from '../view/figures.js'
 import { shared } from '../view/materials.js'
 import { controls, duration, frameAt, locate, readTake } from '../sim/direction.js'
@@ -350,7 +351,19 @@ export function rehearse(world, stage, land, towns, waters, source, bounce) {
     person.root.rotation.y = n.yaw || 0
     return person
   }
+  let reading
   function portrait(c, elapsed, clock) {
+    if (
+      !reading ||
+      reading.cue !== c ||
+      reading.line !== c.line ||
+      reading.track.seconds !== c.seconds ||
+      reading.track.jaw !== c.jaw ||
+      reading.track.brows !== c.brows ||
+      reading.track.eyes !== c.eyes
+    ) {
+      reading = { cue: c, line: c.line, track: scoreLine(c) }
+    }
     const n = world.npcById[c.actor]
     subject(n)
     const key = frameAt(world, n, c, elapsed, still.checked)
@@ -361,7 +374,7 @@ export function rehearse(world, stage, land, towns, waters, source, bounce) {
     // Pose directly at the playhead, so dragging backwards is reversible.
     person.time = elapsed
     person.talk = 1
-    person.animate(0, 0, { talk: true, performance: c })
+    person.animate(0, 0, { talk: true, speech: phraseAt(reading.track, elapsed) })
     present(n, c.hour, clock, person.root.position, true)
   }
   function present(n, hour, clock, contact, close = false) {

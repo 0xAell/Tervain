@@ -10,7 +10,11 @@ In **Motion & Rig**, choose **Try Bell Keeper**. Under **Read a line**, switch f
 
 [![Bell Keeper’s six Blender shape keys driven by a line from The Tidebound](../../editor/examples/Bell-Keeper.jpg)](../../editor/examples/Bell-Keeper.glb)
 
-In [Scene studio](../../v0.0.1198/README.md#scene-studio), export a take. Open the file here with **Open Tidebound take**. This previews each shot’s target expression on the active model. The shot’s camera and line timing remain in The Tidebound. The preview does not generate speech, bind bones or bake a clip.
+Use **Open take or route** with either JSON export from [Scene studio](../../v0.0.1198/README.md#scene-studio). Select a shot, then press **Play line**. The frame slider lets you revisit a blink, mouth shape or brow lift. **Still pose** returns to the authored expression. Adjust a slider before replaying to audition a different delivery.
+
+The [game and inspector](../../v0.0.1198/src/sim/speech.js) use the same silent timing model. It gives vowel groups more room, rests at punctuation and places blinks near a break. It estimates a performance from the caption. It has no voice input, phoneme alignment or audio synthesis. A route supplies shots in strip order. The game retains the camera, choices and walks.
+
+**Save face keys** exports three normalized channels at 24 fps, rounded to ten-thousandths. The file contains only the format tag, frame rate and samples. Each sample holds signed brow lift, eye openness and jaw opening in that order. The [Blender reader](../../editor/tools/face_keys.py) turns those values into six shape weights. The bake below makes a fresh Bell Keeper with a *Read* clip. Your imported asset and its rig stay untouched.
 
 **Import .glb** accepts a self-contained model. Embed images and buffers when exporting. The most recent local import stays selectable in this tab, even after trying the example. **Save rig check** downloads a local JSON summary of triangle, bone, skin and clip counts, supported expression channels and missing ones. The report omits source paths and model contents. For a static character, bind an armature in Blender before testing body motion.
 
@@ -27,6 +31,17 @@ blender --background --factory-startup --disable-autoexec --python-exit-code 2 -
 npm run build:editor
 npm run test:editor
 ```
+
+To bake a timed line, use a fresh filename and the exported `face-keys.json`. Alternatively the first command generates Ilse’s second line from [The Seventh Cup](../../v0.0.1198/src/data/seventh-cup.json) after [Jillclimb setup](../../v0.0.1198/tools/jillclimb/README.md). Run these commands at the repository root.
+
+```sh
+(cd v0.0.1198 && npm run replay:speech -- --file src/data/seventh-cup.json --shot 2 --out ../face-keys.json)
+blender --background --factory-startup --disable-autoexec --python-exit-code 2 --python editor/tools/bell-keeper.py -- --keys face-keys.json Ilse.glb Ilse.blend
+python3 -B editor/tools/test_face_keys.py
+python3 -B editor/tools/check-bake.py face-keys.json Ilse.glb
+```
+
+The check reads the GLB’s embedded animation. Frame 1 in Blender must land at time zero in the GLB. Every timestamp and all six weights are checked to within 0.000002. Import the checked GLB into the inspector to see its clip play under **Use animated weights**.
 
 ## What is indexed
 

@@ -125,6 +125,7 @@ export class Figure extends Actor {
     const wipe = ease(0.05, 0.48, this.dryOff) * (1 - ease(0.62, 0.96, this.dryOff)) * (1 - run)
     const guard = (this.guard = damp(this.guard, state.guard && !state.swing ? 1 : 0, 18, dt))
     const talk = (this.talk = damp(this.talk, state.talk ? 1 : 0, 7, dt))
+    const speech = state.speech
     const recoil = ease(0, 0.27, state.hurt || 0)
     const breath = sin(t * 2.04) + 0.25 * sin(t * 3.61)
     const step = sin(beat) * move
@@ -180,7 +181,10 @@ export class Figure extends Actor {
     )
     chest.position.y = 0.105 + 0.0047 * breath * (1 - run)
     head.rotation.set(
-      -0.68 * lean + 0.021 * breath + 0.081 * talk * sin(t * 6) - 0.711 * swim,
+      -0.68 * lean +
+        0.021 * breath +
+        talk * (speech ? 0.054 * speech.beat : 0.081 * sin(t * 6)) -
+        0.711 * swim,
       0.105 * sweep -
         0.42 * wind +
         0.79 * cut +
@@ -191,12 +195,15 @@ export class Figure extends Actor {
     const blink = (t + 0.32 * sin(t * 1.21)) % 4.07
     lids.scale.y = 0.076 + 0.924 * ease(0, 0.089, Math.abs(blink - 0.104))
     chin.rotation.x = talk * (0.048 + 0.027 * sin(t * 17) + 0.021 * sin(t * 23)) + 0.023 * run
-    const acting = state.performance
-    const rise = acting ? acting.brows : (state.talk ? 0.18 + 0.22 * sin(t * 4.1) : -recoil * 0.6)
+    const acting = speech ?? state.performance
+    const rise = acting ? acting.brows : state.talk ? 0.18 + 0.22 * sin(t * 4.1) : -recoil * 0.6
     this.joints.brow0.position.y = this.joints.brow1.position.y = 0.146 + rise * 0.012
     this.joints.brow0.rotation.z = 0.16 * rise
     this.joints.brow1.rotation.z = -0.16 * rise
-    if (acting) {
+    if (speech) {
+      lids.scale.y = speech.eyes
+      chin.rotation.x = speech.jaw * 0.165
+    } else if (acting) {
       lids.scale.y *= acting.eyes
       chin.rotation.x *= 0.15 + 1.72 * acting.jaw
     }
@@ -216,7 +223,10 @@ export class Figure extends Actor {
       let yaw = s * 0.087
       let roll = s * (0.091 + 0.074 * run + 0.23 * air + 0.013 * breath)
       let bend = -0.221 - 0.881 * run - 0.139 * move - 0.128 * pump
-      const gesture = talk * (0.6 + 0.34 * sin(t * 3.21 + s) + 0.12 * sin(t * 5.9))
+      const gesture =
+        talk *
+        (0.6 + 0.34 * sin(t * 3.21 + s) + 0.12 * sin(t * 5.9)) *
+        (speech ? 0.83 + 0.17 * speech.beat : 1)
       x -= (i && this.blade ? 0.045 : 0.37) * gesture
       bend -= (i && this.blade ? 0.12 : 0.95) * gesture
       roll += s * gesture * 0.23
