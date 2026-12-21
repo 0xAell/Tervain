@@ -96,6 +96,23 @@ Equip a better blade from **I** when you find one. Face the animal. A raised gua
 
 </details>
 
+## Scene studio
+
+Choose **Scene studio** on the title screen of a build from this revision. The offline HTML works too. The opening take alternates between Odo in Rillford and Hanne at Millrest. Try holding Hanne’s gaze a moment longer before cutting back to the mill.
+
+[![Odo with the shot strip, dialogue, expression controls and lens settings](docs/tide-take.jpg)](docs/tide-take.jpg)
+
+- Choose a shot on the strip or a town on the route map. Duplicate it, pick a speaker and write a line. Drag the time slider to rehearse a cut. **Fixed camera** holds the midpoint of each move.
+- Move the brows, open the eyes and change the speech amplitude independently. Adjust the sun, lens, bearing and push. The camera checks terrain and walls between the subject and the lens.
+- **Export take** saves a small JSON file. **Open** accepts up to 32 shots in 64 KiB. Export before leaving. Rehearsal never loads a journey, gives a reward or writes a save. A custom line stays in the take. For the shipped scene, a matching speaker and line also drive the character’s expression in play.
+- **[Compare rulings](docs/tide-ledger.jpg)** shows the three possible water charters. Try an evening shift, then both shifts. Sharing the flow pays 56 coins in the first case and 168 in the second. The daily cap keeps an extra grind from paying twice. The [Jillclimb replay](tools/jillclimb/README.md) checks the built-in ledger against the game. Editing the script leaves those rules intact.
+
+### Out on the road
+
+Watch the surface as you swim, then land. Up to six ripples follow real contacts. Sprinting opens the field of view slightly. A successful ore strike splits the stone into twelve wedges, then 36 chips. The [cut faces](src/view/ore.js) sample the same vein as the intact rock. One reusable mesh follows a [gravity and rebound curve](src/sim/fracture.js) over sampled ground. The chips have no gameplay collision. Browser reduced motion holds the lens, suppresses shake and skips the ore burst.
+
+The staging and fracture experiments draw on [OpenAI’s game development study](https://openai.com/index/next-generation-game-development/). The scene, characters, meshes and simulation come from Tervain. The images above are captures from this edition’s offline browser tests.
+
 ## Saves and settings
 
 **Escape** opens picture and audio settings, the rolling save and three bookmarks. The current journey saves on travel, at regular intervals and after key decisions. A previous valid entry provides a fallback if the rolling entry is damaged. A bookmark is a separate manual snapshot. Loading one replaces the rolling save.
@@ -122,6 +139,8 @@ The build includes `dist/Tervain-The-Tidebound.html` for offline play. For the h
 ```sh
 npx playwright install chromium
 npm run test:offline
+npm run test:director
+npm run test:gather
 npm run play -- http://127.0.0.1:4173/
 npm run streets -- http://127.0.0.1:4173/
 npm run campaign -- http://127.0.0.1:4173/

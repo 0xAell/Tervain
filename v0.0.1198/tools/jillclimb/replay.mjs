@@ -1,5 +1,6 @@
 // Run from any directory. Only a synthetic save goes into the guest.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { Game, readSave } from '../../src/sim/game.js'
 import { World } from '../../src/sim/world.js'
@@ -119,7 +120,27 @@ branches.push({
     '})()',
   then: call(once),
 })
-const { rows, ...evidence } = replay({ setup, branches })
+// Each rule has one long time sweep. Give the sweeps separate bounded workers
+// so a busy laptop can check the full 21 days without relaxing guest limits.
+const fuel = 10000000
+const bounds = [0, 9, 17, 25, branches.length]
+const batches = bounds
+  .slice(1)
+  .map((end, i) => replay({ setup, branches: branches.slice(bounds[i], end) }, { fuel }))
+const rows = batches.flatMap((b) => b.rows)
+const { engineHash, snapshotBytes, setupFuel } = batches[0]
+for (const batch of batches) {
+  assert.equal(batch.engineHash, engineHash)
+  assert.equal(batch.setupFuel, setupFuel)
+}
+const evidence = {
+  engineHash,
+  planHash: createHash('sha256').update(JSON.stringify({ setup, branches, fuel })).digest('hex'),
+  batchHashes: batches.map((b) => b.planHash),
+  snapshotBytes,
+  setupFuel,
+  totalFuel: batches.reduce((sum, b) => sum + b.totalFuel, 0),
+}
 for (const [i, expected] of verify.entries()) {
   assert.deepEqual(rows[i].value, expected, rows[i].name)
   if (rows[i].next) assert.deepEqual(rows[i].next, [false, 0, 0], rows[i].name)

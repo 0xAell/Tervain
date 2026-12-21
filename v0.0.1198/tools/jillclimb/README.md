@@ -28,3 +28,13 @@ Save one JavaScript function expression in a separate file such as `../trial.js`
 Run `npm run replay:jillclimb -- --candidate ../trial.js`. Keep the policy hash and plan hash with the tested Git revision. Changed decisions are reported as differences. A bad action, a mismatched reference result or a resource failure exits nonzero.
 
 Each decision starts from a fresh [Jillclimb](https://github.com/openai/jillclimb) checkpoint. The policy has no host callbacks. Only the trusted adapter and rule sources run in Node. The child process has a 20-second timeout per job and bounded output. The demo reports fuel on return, so the fuel check cannot interrupt a running instruction. Use reviewed local experiments only.
+
+## Check the studio and material animation
+
+After the one-time setup, run the two studies with `npm run test:jillclimb`. The browser receives the small [reviewed ledger](../../src/data/wells-replay.json). The WebAssembly runtime and its snapshots stay in the development environment.
+
+- `npm run replay:scene` samples each camera move in 17 places, repeats it with the lens fixed, and restores each branch before checking a second hold. It repeats the wage study and fails on any change to the saved ledger. Time sweeps run in separate bounded workers, with the same overall plan digest and per-batch hashes.
+- `node tools/jillclimb/take.mjs --file path/to/take.json` checks an exported take without changing the bundled one. Only validated numeric controls and plain text cross the boundary. Imported lines are data.
+- `npm run replay:ore` uses the real dodecahedron and a sloping test surface. Each of 36 pieces gets a checkpoint at 0.38 seconds. The native and restored paths must agree at hundredths of a second through 1.4 seconds, rounded to five decimals. This checks 5,076 poses. Geometry, ground sampling and rendering run on the host.
+
+When changing wage rules intentionally, inspect the independent game and replay results first. `node tools/jillclimb/take.mjs --write` refreshes only the checked ledger. Review its diff, rebuild, and run `npm run test:director` and `npm run test:gather` in addition to the regular tests.

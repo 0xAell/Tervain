@@ -89,6 +89,8 @@ export class Figure extends Actor {
     this.phase = (p.seed % 37) / 37
     this.time = (p.seed % 103) * 0.127
     this.move = this.run = this.swing = this.talk = this.swim = this.guard = this.air = this.landing = 0
+    this.dryOff = 0
+    this.soaked = false
     this.animate(0, 0)
   }
 
@@ -110,6 +112,17 @@ export class Figure extends Actor {
     const move = (this.move = damp(this.move, ease(0, 0.9, v), 15, dt))
     const run = (this.run = damp(this.run, gait, 12, dt))
     const swim = (this.swim = damp(this.swim, state.swim ? 1 : 0, 12, dt))
+    // On dry land the runner wipes spray from the brow with the free sleeve.
+    // Action and dialogue always take the arm back immediately.
+    if (state.swim && swim > 0.75) this.soaked = true
+    if (!state.swim && !airborne && this.soaked) {
+      this.soaked = false
+      this.dryOff = 1
+    }
+    if (state.talk || state.swing || state.guard || state.hurt || state.swim || this.load || state.still)
+      this.dryOff = 0
+    this.dryOff = Math.max(0, this.dryOff - dt)
+    const wipe = ease(0.05, 0.48, this.dryOff) * (1 - ease(0.62, 0.96, this.dryOff)) * (1 - run)
     const guard = (this.guard = damp(this.guard, state.guard && !state.swing ? 1 : 0, 18, dt))
     const talk = (this.talk = damp(this.talk, state.talk ? 1 : 0, 7, dt))
     const recoil = ease(0, 0.27, state.hurt || 0)
@@ -178,6 +191,17 @@ export class Figure extends Actor {
     const blink = (t + 0.32 * sin(t * 1.21)) % 4.07
     lids.scale.y = 0.076 + 0.924 * ease(0, 0.089, Math.abs(blink - 0.104))
     chin.rotation.x = talk * (0.048 + 0.027 * sin(t * 17) + 0.021 * sin(t * 23)) + 0.023 * run
+    const acting = state.performance
+    const rise = acting ? acting.brows : (state.talk ? 0.18 + 0.22 * sin(t * 4.1) : -recoil * 0.6)
+    this.joints.brow0.position.y = this.joints.brow1.position.y = 0.146 + rise * 0.012
+    this.joints.brow0.rotation.z = 0.16 * rise
+    this.joints.brow1.rotation.z = -0.16 * rise
+    if (acting) {
+      lids.scale.y *= acting.eyes
+      chin.rotation.x *= 0.15 + 1.72 * acting.jaw
+    }
+    head.rotation.x += 0.16 * wipe
+    head.rotation.z += 0.09 * wipe
     skirt.rotation.set(0.03 * move + 0.055 * run, -0.11 * step, 0.033 * step)
     skirt.scale.z = 1 + move * (this.robe ? 0.39 : 0.115) + 0.34 * guard
 
@@ -217,6 +241,12 @@ export class Figure extends Actor {
         x = mix(x, -0.48 + 0.99 * across, wind)
         bend = mix(bend, -0.82 + 0.36 * across, wind)
         roll -= 0.39 * wind
+      }
+      if (wipe && i === 0) {
+        x = mix(x, -0.59, wipe)
+        bend = mix(bend, -2.21, wipe)
+        yaw = mix(yaw, 0.39 + (0.58 - this.dryOff) * 1.9, wipe)
+        roll = mix(roll, -0.46, wipe)
       }
       if (this.load && i === 0) {
         roll = -0.32

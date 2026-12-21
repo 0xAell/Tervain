@@ -5,6 +5,8 @@ import './styles.css'
 import './mariner.css'
 import './workroom.css'
 import './ledger.css'
+import './rehearsal.css'
+import { rehearse } from './ui/rehearsal.js'
 import { Workroom } from './ui/workroom.js'
 import { townRounds, watchAt } from './sim/neighbours.js'
 import { carry } from './view/handloads.js'
@@ -20,6 +22,8 @@ import { Bestiary } from './sim/creatures.js'
 import { guide, dockFor } from './sim/itinerary.js'
 import { heightOn } from './sim/deck.js'
 import { vesselPose, fmtTime, nextDeparture } from './sim/routes.js'
+import { FrameTrail, delivery } from './sim/direction.js'
+import wellTake from './data/last-turn.json'
 import { Stage } from './view/scene.js'
 import { Land } from './view/land.js'
 import { Waters } from './view/water.js'
@@ -70,6 +74,8 @@ let skipping = null
 let stepPhase = 0
 let workroom = null
 const tmpV = new THREE.Vector3()
+const contacts = new FrameTrail()
+const motion = matchMedia('(prefers-reduced-motion: reduce)')
 
 async function boot() {
   status('Raising the six shores…')
@@ -95,12 +101,16 @@ async function boot() {
   vessels = new Vessels(world, stage.scene)
   waters.sea.uniforms.uShip.value = vessels.trail
   rig = new Rig(stage.camera, world)
+  rig.reduced = motion.matches
+  motion.addEventListener('change', () => { rig.reduced = motion.matches })
   for (let i = 0; i < 12; i++) {
     const L = new THREE.PointLight(0xffb060, 0, 22, 1.6)
     L.visible = false
     stage.scene.add(L)
     lights.push(L)
   }
+  if (new URLSearchParams(location.search).get('director') === '1')
+    return rehearse(world, stage, land, towns, waters, wellTake)
   // Start on the sheltered side of the tide clock.
   titleAngle(0)
   land.settle(stage.camera.position)
@@ -155,7 +165,7 @@ function titleLoop() {
   if (document.hidden || (lastTitle && now - lastTitle < 1000 / 30 - 1)) return requestAnimationFrame(titleLoop)
   lastTitle = now
   const t = (now - titleStart) * 0.001
-  titleAngle(t)
+  titleAngle(rig.reduced ? 0 : t)
   shared.time.value = t
   land.update(stage.camera.position, 4)
   towns.prepare(stage.camera.position, 3)
@@ -185,8 +195,11 @@ function start(save) {
     click: () => sound.click(),
     endTalk: () => (rig.dialogue = null),
     house: enterHouse,
-    speaker: (who) => {
-      if (rig.dialogue) rig.dialogue.speaker = who
+    speaker: (who, line) => {
+      if (rig.dialogue) {
+        rig.dialogue.speaker = who
+        rig.dialogue.performance = who === 'npc' ? delivery(wellTake, ui.talk?.npc?.id, line) : null
+      }
     },
     panel: (tab) => {
       if (tab === 'chart') chart.open()
@@ -328,24 +341,32 @@ function resetArea() {
 
 // ----- cinematics -----
 function cinematic(lines, keys, done) {
-  const queue = [...lines]
-  ui.letterbox(queue.shift() || '')
-  const step = () => {
-    if (!queue.length) return cine?.end()
-    ui.letterbox(queue.shift())
-  }
-  const timer = setInterval(step, (keys[keys.length - 1].t * 1000) / Math.max(1, lines.length))
-  cine = {
-    next: step,
-    end: () => {
-      clearInterval(timer)
+  // The frame clock owns both text and lens. A hidden tab cannot race past the story.
+  let current = 0
+  const span = keys.at(-1).t / Math.max(1, lines.length)
+  ui.letterbox(lines[0] || '')
+  const shot = {
+    next() {
+      if (++current >= lines.length) return shot.end()
+      rig.shot.t = current * span
+      ui.letterbox(lines[current])
+    },
+    end() {
+      if (cine !== shot) return
       rig.shot = null
       ui.letterbox(null)
       cine = null
       done?.()
     },
   }
-  rig.playShot(keys, () => cine?.end())
+  cine = shot
+  rig.playShot(keys, shot.end, (t) => {
+    const index = Math.min(lines.length - 1, Math.floor(t / span))
+    if (index > current) {
+      current = index
+      ui.letterbox(lines[current])
+    }
+  })
 }
 let cine = null
 
@@ -403,8 +424,8 @@ function finale(ending) {
   sound.bell(0.17)
   cinematic(lines, [
     shot(0, 3.2, 3.5, 4.8, 2.15),
-    shot(8, -2.5, 3.1, 5.7, 3.5),
-    shot(15, -2.8, 5.2, 9.2, 6.5),
+    shot(Math.min(8, end * 0.22), -2.5, 3.1, 5.7, 3.5),
+    shot(Math.min(15, end * 0.41), -2.8, 5.2, 9.2, 6.5),
     shot(end * 0.55, 1.7, 4.4, 15.8, 5.7),
     shot(end * 0.82, 10, 20, 29, 4.6),
     shot(end, 24, 43, 45, 2),
@@ -711,7 +732,7 @@ function interact() {
     document.exitPointerLock?.()
     ui.objectScene({ name: 'A carved stone' }, { lines: [['narrator', text]] }, null)
   } else if (it.kind === 'node') {
-    game.pick(it.o.id)
+    if (game.pick(it.o.id)) towns.burst.strike(it.o, rig.reduced)
   } else if (it.kind === 'board') {
     const T = it.o.town
     const lines = world.routes
@@ -969,7 +990,7 @@ function frame(dt) {
 
   // View.
   const vessel = game.s.onboard ? world.routeById[game.s.onboard.route].kind : null
-  rig.update(dt, p, { vessel, pose: ctl.vessel })
+  rig.update(dt, p, { vessel, pose: ctl.vessel, speed: ctl.moving && !vessel ? ctl.speed : 0 })
   const cam = stage.camera.position
   land.update(cam, 5)
   flora.update(p)
@@ -978,6 +999,7 @@ function frame(dt) {
   towns.update(cam, night, game)
   waters.fresh.uniforms.uGate.value.w = towns.sluiceFlow ?? 0
   towns.updateNodes(p, game)
+  towns.burst.update(dt, rig.reduced)
   vessels.update(dt, poses, cam)
   player.root.visible = !rig.dialogue?.stone || !obscuresFace(p.x, p.y, p.z)
   player.root.position.set(p.x, p.y, p.z)
@@ -998,7 +1020,14 @@ function frame(dt) {
     grounded: ctl.grounded,
     vy: ctl.vy,
     hurt: recoil,
+    still: rig.reduced || !!vessel,
   })
+  const level = world.terrain.waterLevel(p.x, p.z)
+  contacts.update(dt, p, level, ctl.swimming, !!vessel || (!ctl.swimming && !!world.surfaceAt(p.x, p.z)), player.footstep)
+  for (let i = 0; i < contacts.marks.length; i++) {
+    const m = contacts.marks[i]
+    shared.contacts.value[i].set(m.x, m.z, m.age, m.strength)
+  }
   steel.update(dt, player.blade, swing)
   updateFootsteps()
   headland.update(shared.time.value, game.hour(), night, cam)
@@ -1278,7 +1307,10 @@ function updatePeople(dt, night) {
       view.root.rotation.y +=
         Math.atan2(Math.sin(yaw - view.root.rotation.y), Math.cos(yaw - view.root.rotation.y)) *
         Math.min(1, dt * 5)
-      view.animate(dt, 0, { talk: talking && rig.dialogue?.speaker === 'npc' })
+      view.animate(dt, 0, {
+        talk: talking && rig.dialogue?.speaker === 'npc',
+        performance: talking ? rig.dialogue?.performance : null,
+      })
     } else if (view) view.root.visible = false
   }
   if (rig.dialogue && ui.talk?.npc?.x != null) {
@@ -1397,6 +1429,9 @@ if (review)
     },
     get vessels() {
       return vessels
+    },
+    get effects() {
+      return { burst: towns.burst.mesh.visible, contacts: contacts.marks.filter((m) => m.strength).length }
     },
     get wildlife() {
       return [...beasts.list()].map(({ key, type, x, z, state, hp, wind }) => ({

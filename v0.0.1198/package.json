@@ -13,7 +13,12 @@
     "play": "node tests/play.mjs",
     "campaign": "node tests/campaign.mjs",
     "streets": "node tests/streets.mjs",
-    "test:offline": "node tests/offline.mjs"
+    "test:offline": "node tests/offline.mjs",
+    "test:director": "node tests/director.mjs",
+    "replay:scene": "node tools/jillclimb/take.mjs",
+    "test:gather": "node tests/gather.mjs",
+    "replay:ore": "node tools/jillclimb/fracture.mjs",
+    "test:jillclimb": "npm run replay:scene && npm run replay:ore"
   },
   "dependencies": {
     "three": "0.186.0",

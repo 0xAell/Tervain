@@ -74,6 +74,54 @@
 
     <div id="letterbox" hidden><div class="top"></div><div class="bottom"><p></p><small>Space to continue · Esc to skip</small></div></div>
 
+    <main id="director" hidden aria-label="Tidebound scene studio">
+      <header>
+        <a href="?" aria-label="Return to the game title">‹ &nbsp; The Tidebound</a>
+        <h1 data-reel="title"></h1>
+        <div><button data-reel="results">Compare rulings</button><button data-reel="load">Open</button><input data-reel="file" type="file" hidden accept=".json,application/json" aria-label="Choose a scene"/>
+          <button data-reel="save" class="brass">Export take</button></div>
+      </header>
+      <dialog data-reel="ledger" aria-labelledby="mill-question">
+        <small>Millrest &nbsp; / &nbsp; 21-day rehearsal</small>
+        <h2 id="mill-question">Who gets the water?</h2>
+        <p>Both posts have signed and the new hub is in place. When can you work?</p>
+        <select data-reel="shift" aria-label="Working hours">
+          <option value="evening">Evenings at 21:00</option>
+          <option value="morning">Mornings at 09:00</option>
+          <option value="both">Try both shifts</option>
+        </select>
+        <table>
+          <thead><tr><th>Ruling</th><th>Coins</th><th>Wardens</th><th>Freeholds</th></tr></thead>
+          <tbody data-reel="branches"></tbody>
+        </table>
+        <p>The ledger shows changes from this choice alone. Each working day pays eight coins at most. You can compare the choices here without spending a day.</p>
+        <div class="row"><small>Offline replay · Jillclimb</small><button class="brass" data-reel="close">Back to scene</button></div>
+      </dialog>
+      <section data-reel="frame" aria-label="Live preview">
+        <div class="slate"><span data-reel="label"></span><span data-reel="place"></span></div>
+        <div class="subtitle"><b data-reel="name"></b><p data-reel="caption"></p></div>
+      </section>
+      <section class="transport" aria-label="Playback">
+        <div class="row"><button data-reel="play" aria-pressed="false">Play</button><input type="range" data-reel="scrub" aria-label="Playhead in seconds" min="0" step=".01" />
+          <output data-reel="clock"></output></div>
+        <div data-reel="track" role="group" aria-label="Shots"></div>
+        <div class="row operations">
+          <button data-reel="earlier" aria-label="Move shot earlier">←</button><button data-reel="later" aria-label="Move shot later">→</button>
+          <button data-reel="insert">Duplicate</button><button data-reel="remove">Remove</button>
+          <label><input data-reel="still" type="checkbox" /> Fixed camera</label>
+        </div>
+      </section>
+      <aside>
+        <div class="row"><h2>Scene studio</h2><button data-reel="reset">Reset</button></div>
+        <p data-reel="notice" role="status">Rehearsal only. Your journey stays untouched.</p>
+        <select data-reel="actor" aria-label="Character and location"></select>
+        <textarea data-reel="line" aria-label="Spoken line" rows="4" maxlength="240"></textarea>
+        <fieldset data-reel="face"><legend>Expression</legend></fieldset>
+        <fieldset data-reel="camera"><legend>Camera &amp; light</legend></fieldset>
+        <h3>Shot route</h3>
+        <canvas width="600" height="220" data-reel="route" role="img"></canvas>
+      </aside>
+    </main>
     <div id="title">
       <header><img src="./tide.svg" width="46" height="46" alt="" /> Tervain <span>0.0.1198 &nbsp; · &nbsp; Pre-alpha</span></header>
       <main class="inner">
@@ -91,6 +139,7 @@
       <footer>
         <button type="button" id="open-journey" hidden>Open save</button>
         <input type="file" id="journey-file" accept=".json,application/json" hidden aria-label="Choose a Tidebound journey" />
+        <a href="?director=1">Scene studio</a>
         <a class="edition-link" href="../showcase/">All editions</a>
         <a href="credits.txt" target="_blank" rel="noopener">Credits ↗</a>
         <span>Wellcross &nbsp; / &nbsp; Rillmarch</span>
