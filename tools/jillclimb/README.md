@@ -63,3 +63,21 @@ checks the actual grain layout, its drawing budget and the reset path.
 `npm run test:jillclimb` at the root also runs the [Tidebound studies](../../v0.0.1198/tools/jillclimb/README.md).
 The sandbox stays in the tools directory. The game builds use the same
 checked movement equations directly.
+
+### Check the pixels as well as the bent stems
+
+The movement replay works with stems in world coordinates. A separate
+check catches rendering errors that those coordinates cannot reveal.
+On a local preview of the Vale with Chrome and a GPU available, run
+`node tools/verify-cels.mjs http://127.0.0.1:5173/` from the root.
+This opens a temporary preview and compares the actual atlas with
+individually scaled images in the same browser. It checks straight,
+flipped, distorted and partially submerged poses. A single differing
+pixel fails the comparison.
+
+A sheet holds many tiny images. Scaling straight into a nonzero position
+on that sheet changed which side of a grass blade was sampled. Each size
+now scales at the origin first. A sheared blade or a moving reflection
+still uses an isolated image to preserve its original sampling coordinates.
+The twelve 256 × 256 RGBA sheets use up to 3 MiB of pixel storage.
+That figure excludes scratch space, the large sprite cache and browser overhead.
