@@ -8,7 +8,7 @@ import { toUnreal, yawToUnreal } from '../../src/core/export/unrealTables';
 import { arrowLaunchDirection, BOW } from '../../src/core/rules/bow';
 import { ENEMY_ARCHETYPES } from '../../src/core/content/enemies';
 import { ACTION_COST, BLADE, FISTS, GUARD, PERFECT_BLOCK_WINDOW, resolveGuardedHit, STAMINA, staminaStep, SWIM_EXIT, WADE, wadeFactor, type Arms } from '../../src/core/rules/hero';
-import { MOUNT_STAMINA, mountStaminaStep, RIDE, steerMount } from '../../src/core/rules/riding';
+import { MOUNT_STAMINA, isGalloping, mountStaminaStep, RIDE, steerMount } from '../../src/core/rules/riding';
 
 // The Unreal seed mirrors six of the core's rules and its unit conversions in C++. Unreal Engine is not available to
 // this repository's tests, so this compiles that plain C++ with an ordinary compiler against small stand-ins for the
@@ -159,7 +159,7 @@ describe('the Unreal seed\'s mirrored C++', () => {
     let backing = 0, turning = 0;
     cases.forEach((c, index) => {
       const behind = c.bearing - c.yaw, offset = Math.abs(Math.atan2(Math.sin(behind), Math.cos(behind)));
-      // The cases keep away from reins straight behind, which rounding may turn either way, and from the back-up cone's edge.
+      // The dedicated reversal test below covers the half-turn. This grid avoids it and the cone edge.
       expect(Math.PI - offset).toBeGreaterThan(1e-3);
       expect(Math.abs(offset - RIDE.backCone)).toBeGreaterThan(1e-3);
       const expected = steerMount({ speed: c.speed, yaw: c.yaw }, Math.sin(c.bearing), Math.cos(c.bearing), c.push, c.gallop, c.dt);
@@ -174,6 +174,30 @@ describe('the Unreal seed\'s mirrored C++', () => {
     expect(cases.length).toBeGreaterThan(10_000);
     expect(backing).toBeGreaterThan(400);
     expect(turning).toBeGreaterThan(4_000);
+  });
+
+  it.skipIf(!compiler)('takes the same side when the rider reverses at speed', () => {
+    const binary = build();
+    const cases = [0, 0.7, -1.2, 2.85, -3.1].flatMap((yaw) =>
+      [-Math.PI, Math.PI].flatMap((arc) => [-0.001, 0, 0.001].map((offset) => ({ yaw, aim: yaw + arc + offset }))));
+    const dt = 1 / 60;
+    const out = run(binary, [...tuning, ...cases.map(({ yaw, aim }) =>
+      `ride ${RIDE.run} ${yaw} ${Math.sin(aim)} ${Math.cos(aim)} 1 1 ${dt}`)]);
+    expect(out).toHaveLength(cases.length);
+    cases.forEach(({ yaw, aim }, index) => {
+      const expected = steerMount({ speed: RIDE.run, yaw }, Math.sin(aim), Math.cos(aim), 1, true, dt);
+      near(out[index]![2]!, expected.turn);
+    });
+  });
+
+  it.skipIf(!compiler)('keeps the 120 Hz turnaround on the walking side of the stamina boundary', () => {
+    const limit = RIDE.walk + 0.3;
+    const speeds = [-RIDE.back, 0, limit - 1e-6, limit, limit + 8.1e-7, limit + 5e-6, limit + 2e-5, RIDE.run];
+    const cases = speeds.flatMap((speed) => [true, false].map((requested) => ({ speed, requested })));
+    const out = run(build(), [...tuning, ...cases.map((c) => `gallop ${Number(c.requested)} ${c.speed}`)]);
+    expect(out.map(([g]) => g)).toEqual(cases.map((c) => Number(isGalloping(c.requested, c.speed))));
+    expect(isGalloping(true, limit + 8.1e-7)).toBe(false);
+    expect(isGalloping(true, limit + 2e-5)).toBe(true);
   });
 
   it.skipIf(!compiler)('drains and refills the gallop as the core does, between empty and full', () => {

@@ -14,7 +14,7 @@ import {
 import { HERO_WALK_SPEED, HERO_RUN_SPEED, HERO_GUARD_SPEED, HERO_WALK_CYCLE, HERO_RUN_CYCLE, HERO_RUN_THRESHOLD } from './heroLocomotion';
 import { lerpAngle, type HostileActor } from './hostileActor';
 import type { ResidentWalker } from './residentWalk';
-import { deerBodyBlocked, deerBodyOverlap, gaitBob, MOUNT_SIDE, MOUNT_STAMINA, MOUNT_TIMES, mountStaminaStep, RIDE, steerMount } from './riding';
+import { deerBodyBlocked, deerBodyOverlap, gaitBob, isGalloping, MOUNT_SIDE, MOUNT_STAMINA, MOUNT_TIMES, mountStaminaStep, RIDE, steerMount } from './riding';
 import { roomFloorSurface, type GroundSurface } from './soundscape';
 
 /**
@@ -477,7 +477,7 @@ export class Wanderer {
     // A deer that walks into something stops dead rather than grinding along it.
     if (hit) this.rideSpeed = 0;
     this.vx = f.x * this.rideSpeed; this.vz = f.z * this.rideSpeed;
-    this.galloping = gallop && this.rideSpeed > RIDE.walk + 0.3;
+    this.galloping = isGalloping(gallop, this.rideSpeed);
     this.mountStamina = mountStaminaStep(this.mountStamina, this.galloping, dt);
     if (this.mountStamina <= MOUNT_STAMINA.spent) { this.mountSpent = true; ctx.input.clearToggle('sprint'); }
     else if (this.mountSpent && this.mountStamina >= MOUNT_STAMINA.resume) this.mountSpent = false;

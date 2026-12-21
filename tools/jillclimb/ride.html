@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'"
+  />
+  <title>Tervain · Reversing at a gallop</title>
+  <style>
+    :root {
+      --paper: #f7f3e8;
+      --ink: #173839;
+      --faded: #526765;
+      --edge: #cccec1;
+      --rust: #a33d1e;
+      --soft: #e9eddf;
+      --pool: #005951;
+      font:
+        16px/1.45 system-ui,
+        sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+    }
+    main {
+      max-width: 1240px;
+      margin: auto;
+      padding: 36px clamp(15px, 4vw, 60px) 55px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    header,
+    aside,
+    .range,
+    .labels,
+    .heading,
+    .stats,
+    .meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    header {
+      border-bottom: 1px solid var(--edge);
+      padding-bottom: 12px;
+    }
+    .tag,
+    dt,
+    .small {
+      font-size: 11px;
+      font-weight: 720;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+    .tag {
+      color: var(--rust);
+    }
+    header b {
+      font:
+        600 21px Georgia,
+        serif;
+    }
+    h1 {
+      font:
+        normal clamp(37px, 5.2vw, 70px)/1.08 Georgia,
+        serif;
+      letter-spacing: -0.044em;
+      margin: 23px 0 8px;
+    }
+    p {
+      max-width: 78ch;
+      color: var(--faded);
+    }
+    .meta {
+      margin-top: 24px;
+    }
+    select,
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: 1px solid var(--edge);
+      background: var(--paper);
+      padding: 9px 12px;
+      border-radius: 5px;
+    }
+    :focus-visible {
+      outline: 3px solid #ea7c44;
+      outline-offset: 3px;
+    }
+    select {
+      font-weight: 650;
+      font-size: 14px;
+    }
+    section {
+      display: grid;
+      grid-template-columns: minmax(0, 2.2fr) minmax(250px, 1fr);
+      gap: clamp(14px, 2.8vw, 40px);
+      margin: 10px 0 28px;
+    }
+    figure {
+      margin: 0;
+    }
+    canvas {
+      width: 100%;
+      height: clamp(320px, 32vw, 445px);
+      display: block;
+      background: #122f32;
+      border-radius: 8px;
+    }
+    .range {
+      margin-top: 15px;
+      font: 600 14px system-ui;
+      font-variant-numeric: tabular-nums;
+    }
+    #play {
+      background: var(--pool);
+      border-color: transparent;
+      color: #fff;
+      min-width: 85px;
+    }
+    input {
+      flex: 1;
+      min-width: 22px;
+      accent-color: var(--rust);
+      cursor: ew-resize;
+      height: 34px;
+    }
+    output {
+      min-width: 58px;
+      text-align: right;
+    }
+    .labels {
+      font-size: 13px;
+      color: var(--faded);
+      padding: 10px 0;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .labels span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .labels i {
+      height: 3px;
+      width: 21px;
+      display: inline-block;
+      background: var(--rust);
+    }
+    .labels span + span i {
+      background: var(--pool);
+    }
+    .labels span:last-child i {
+      background: none;
+      border-top: 2px dashed #60767b;
+    }
+    aside {
+      display: block;
+    }
+    nav {
+      display: grid;
+      gap: 4px;
+    }
+    nav button {
+      border-color: transparent;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      font-size: 15px;
+      line-height: 1.25;
+      min-height: 44px;
+    }
+    nav span {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      margin-right: 17px;
+      opacity: 0.84;
+    }
+    nav button[aria-pressed='true'] {
+      background: var(--pool);
+      color: white;
+    }
+    nav button:hover:not([aria-pressed='true']) {
+      background: var(--soft);
+    }
+    h2 {
+      font:
+        normal 24px/1.2 Georgia,
+        serif;
+      margin-top: 18px;
+    }
+    aside p {
+      font-size: 14px;
+      margin-top: 7px;
+    }
+    .stats {
+      border-block: 1px solid var(--edge);
+      padding: 19px 0;
+      margin-top: 3px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    dt {
+      color: var(--faded);
+      font-size: 10px;
+    }
+    dd {
+      margin: 4px 0 0;
+      font:
+        normal clamp(23px, 3vw, 34px) Georgia,
+        serif;
+      font-variant-numeric: tabular-nums;
+    }
+    dd i {
+      font: 500 12px system-ui;
+      color: var(--faded);
+    }
+    #story {
+      margin-bottom: 18px;
+    }
+    footer p {
+      font-size: 14px;
+      line-height: 1.55;
+      max-width: 104ch;
+      margin-top: 8px;
+    }
+    @media (max-width: 790px) {
+      main {
+        padding-top: 14px;
+      }
+      section {
+        grid-template-columns: 1fr;
+      }
+      nav {
+        grid-template-columns: 1fr 1fr;
+      }
+      nav button {
+        font-size: 13px;
+        padding: 8px;
+      }
+      nav span {
+        margin-right: 7px;
+      }
+      canvas {
+        height: clamp(228px, 61vw, 360px);
+      }
+      .stats {
+        grid-template-columns: 1fr 1fr;
+      }
+      .meta {
+        margin-top: 14px;
+      }
+      .labels {
+        font-size: 12px;
+      }
+      .labels i {
+        width: 12px;
+      }
+      .tag {
+        letter-spacing: 0.06em;
+        font-size: 10px;
+      }
+      .range {
+        gap: 7px;
+      }
+      header {
+        align-items: baseline;
+      }
+      #play {
+        min-width: 70px;
+      }
+      .meta label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      select {
+        padding: 6px 8px;
+      }
+      .small {
+        font-size: 10px;
+      }
+    }
+  </style>
+  <main>
+    <header><b>Tervain</b><span class="tag">Bellwether Vale &nbsp; / &nbsp; Movement study</span></header>
+    <h1>Reversing at a gallop</h1>
+    <p>
+      Start the deer on a straight run. After two seconds, pull the reins straight back or lean a fraction to
+      either side. Compare the paths at the same instant.
+    </p>
+    <div class="meta">
+      <span class="small">View from above · metres</span
+      ><label for="hz"
+        ><span class="small">Step rate</span>
+        <select id="hz">
+          <option>30 Hz</option>
+          <option selected>60 Hz</option>
+          <option>120 Hz</option>
+        </select></label
+      >
+    </div>
+    <section>
+      <figure>
+        <canvas
+          aria-label="The deer’s position on a chart, selected path, shared approach and alternative paths"
+          role="img"
+        ></canvas>
+        <div class="range">
+          <button id="play">Play</button
+          ><input
+            id="time"
+            type="range"
+            min="0"
+            max="180"
+            step="1"
+            value="135"
+            aria-label="Time through ride"
+          /><output id="clock" for="time"></output>
+        </div>
+        <figcaption class="labels">
+          <span><i></i>Selected ride</span><span><i></i>Approach</span><span><i></i>Other choices</span>
+        </figcaption>
+      </figure>
+      <aside>
+        <nav aria-label="Change the reins"></nav>
+        <div id="story" aria-live="polite">
+          <h2></h2>
+          <p></p>
+        </div>
+      </aside>
+    </section>
+    <dl class="stats">
+      <div>
+        <dt>Speed along body</dt>
+        <dd id="speed"></dd>
+      </div>
+      <div>
+        <dt>Stamina left</dt>
+        <dd id="energy"></dd>
+      </div>
+      <div>
+        <dt>Turn rate</dt>
+        <dd id="turn"></dd>
+      </div>
+      <div>
+        <dt>Position difference</dt>
+        <dd id="drift"></dd>
+      </div>
+    </dl>
+    <footer>
+      <h2>What broke on the first ride</h2>
+      <p>
+        A stick held exactly behind the deer could turn it either way. Float rounding changed the sign of half
+        a turn. The controller now breaks a tie toward positive yaw. An offset of just 0.001 radians still
+        steers the animal the other way. The same replay caught one frame of incorrect stamina drain at 120 Hz
+        near the walk threshold.
+      </p>
+      <h2>What this run checks</h2>
+      <p id="counts"></p>
+      <p>
+        These are flat-ground controller traces. The C++ test compiles the Unreal port rules with stand-in
+        headers. Terrain, collisions, the renderer and Unreal Editor are outside this check. The chart shows
+        the TypeScript path sampled at 30 frames per second. Position difference compares the C++ and
+        TypeScript coordinates on the selected frame.
+      </p>
+    </footer>
+  </main>
+  <script>
+    const result = null /*RUN*/
+    if (!result) {
+      document.querySelector('main').textContent =
+        'Generate the playback first. Run npm run replay:reins -- --preview ../ride.html from Tervain, then open the resulting file.'
+    } else {
+      const { tables, metrics } = result
+      const $ = (s) => document.querySelector(s)
+      const chart = $('canvas'),
+        pen = chart.getContext('2d')
+      const cursor = $('#time'),
+        rate = $('#hz'),
+        play = $('#play')
+      const stories = [
+        [
+          'The exact half-turn',
+          'Positive yaw wins an exact tie. Compare this path with the two slight offsets. Their direction is intentional.',
+        ],
+        [
+          'A nudge to the east',
+          'This nudge takes the same side as the tie. The deer cannot pivot in place while it runs.',
+        ],
+        [
+          'A nudge to the west',
+          'The first turn goes the other way. Even after you straighten the input, the deer keeps the arc it began.',
+        ],
+        [
+          'Back up from rest',
+          'Release the reins for a second, then hold them back. Speed turns negative while the deer keeps facing forward.',
+        ],
+        [
+          'Two broad arcs',
+          'Head east for two seconds and then face south again. The deer carries its momentum through the bend.',
+        ],
+        [
+          'Change direction twice',
+          'A full-speed switchback costs pace. The steering limit depends on how fast the deer is moving.',
+        ],
+      ]
+      const zero = [0, 0, 0, 0, 1, 0, 100, 0]
+      let active = 0,
+        group = [],
+        start = 0,
+        token = 0
+      const num = (n) => n.toLocaleString('en-US')
+      $('#counts').textContent =
+        num(metrics.branches) +
+        ' rides at 30, 60 and 120 Hz. The port and TypeScript ran ' +
+        num(metrics.portFrames) +
+        ' frames. The largest gap was ' +
+        metrics.maxErrorMm.toFixed(5) +
+        ' mm. Jillclimb matched all ' +
+        num(metrics.guestFrames) +
+        ' frames after the fork to four decimal places, including the repeated final leg from a restored checkpoint.'
+      function draw() {
+        const i = Number(cursor.value),
+          rows = group[active].history,
+          v = rows[i - 1] || zero
+        const w = chart.clientWidth,
+          h = chart.clientHeight,
+          d = Math.min(2, window.devicePixelRatio || 1)
+        if (chart.width !== Math.round(w * d) || chart.height !== Math.round(h * d)) {
+          chart.width = Math.round(w * d)
+          chart.height = Math.round(h * d)
+        }
+        pen.setTransform(d, 0, 0, d, 0, 0)
+        const scene = pen.createLinearGradient(0, 0, w, h)
+        scene.addColorStop(0, '#14393b')
+        scene.addColorStop(1, '#0b282c')
+        pen.fillStyle = scene
+        pen.fillRect(0, 0, w, h)
+        const union = [zero, ...group.flatMap((r) => r.history)]
+        const xs = union.map((p) => p[1]),
+          ys = union.map((p) => -p[0])
+        const xMin = Math.min(...xs),
+          xMax = Math.max(...xs),
+          yMin = Math.min(...ys),
+          yMax = Math.max(...ys)
+        const q = Math.min((w - 62) / (xMax - xMin), (h - 74) / (yMax - yMin))
+        const left = w / 2 - (q * (xMin + xMax)) / 2,
+          top = h / 2 - (q * (yMin + yMax)) / 2
+        const xy = (p) => [left + p[1] * q, top - p[0] * q]
+        pen.strokeStyle = '#60848742'
+        pen.lineWidth = 0.75
+        pen.beginPath()
+        for (let x = left % (2 * q); x < w; x += 2 * q) {
+          pen.moveTo(x, 0)
+          pen.lineTo(x, h)
+        }
+        for (let y = top % (2 * q); y < h; y += 2 * q) {
+          pen.moveTo(0, y)
+          pen.lineTo(w, y)
+        }
+        pen.stroke()
+        function path(rows, paint, size, dashes = []) {
+          pen.beginPath()
+          pen.strokeStyle = paint
+          pen.lineWidth = size
+          pen.lineCap = 'round'
+          pen.setLineDash(dashes)
+          for (const p of rows) pen.lineTo(...xy(p))
+          pen.stroke()
+          pen.setLineDash([])
+        }
+        for (const r of group) path(r.history.slice(59), '#a7c5c087', 1.35, [4, 6])
+        path([zero, ...rows.slice(0, 60)], '#66dac0', 3.8)
+        path(rows.slice(59), '#f49866', 2)
+        path(rows.slice(59, i), '#ffc494', 4.5)
+        function dot(p, r, fill) {
+          pen.fillStyle = fill
+          pen.beginPath()
+          pen.arc(...xy(p), r, 0, Math.PI * 2)
+          pen.fill()
+        }
+        dot(zero, 4.5, '#70dfba')
+        dot(rows[59], 7, '#f8ebc0')
+        dot(rows[59], 4, '#163439')
+        pen.font = '600 11px system-ui'
+        pen.fillStyle = '#d3e8d8'
+        pen.fillText('START', Math.max(10, left - 18), top + 20)
+        const [x, y] = xy(rows[59])
+        pen.fillStyle = '#ffe3a8'
+        pen.fillText('2 s', x - 7, y + (h < 300 ? 21 : -14))
+        pen.fillStyle = '#abd0c9'
+        pen.fillText('EAST ↑', 13, 21)
+        pen.fillText('SOUTH →', w - 77, 21)
+        pen.fillStyle = '#9dbfbc'
+        pen.fillRect(16, h - 18, 2 * q, 1)
+        pen.fillText('2 m', 20 + 2 * q, h - 14)
+        pen.save()
+        pen.translate(...xy(v))
+        pen.rotate(-Math.atan2(v[3], v[4]))
+        pen.strokeStyle = '#fff2ca'
+        pen.lineWidth = 1.5
+        pen.fillStyle = '#092a2a'
+        pen.beginPath()
+        pen.arc(0, 0, 10, 0, 2 * Math.PI)
+        pen.fill()
+        pen.stroke()
+        pen.beginPath()
+        pen.moveTo(12, 0)
+        pen.lineTo(-5, -5.5)
+        pen.lineTo(-2, 0)
+        pen.lineTo(-5, 5.5)
+        pen.closePath()
+        pen.fillStyle = '#fff2ca'
+        pen.fill()
+        pen.restore()
+        $('#clock').textContent = (i / 30).toFixed(2) + ' s'
+        cursor.setAttribute('aria-valuetext', $('#clock').textContent)
+        for (const [id, formatted, unit] of [
+          ['speed', v[2].toFixed(2), 'm/s'],
+          ['energy', v[6].toFixed(1), 'of 100'],
+          ['turn', v[5].toFixed(2), 'rad/s'],
+          ['drift', v[7].toFixed(4), 'mm'],
+        ]) {
+          const block = $('#' + id),
+            u = document.createElement('i')
+          u.textContent = unit
+          block.replaceChildren(formatted + ' ', u)
+        }
+      }
+      function stop() {
+        cancelAnimationFrame(token)
+        token = 0
+        play.textContent = Number(cursor.value) === 180 ? 'Replay' : 'Play'
+      }
+      function choose(index) {
+        active = index
+        group = tables.filter((r) => r.hz === parseInt(rate.value, 10))
+        for (const [i, b] of [...document.querySelectorAll('nav button')].entries())
+          b.setAttribute('aria-pressed', String(i === active))
+        $('#story h2').textContent = stories[index][0]
+        $('#story p').textContent = stories[index][1]
+        draw()
+      }
+      for (const [i, r] of tables.slice(0, 6).entries()) {
+        const button = document.createElement('button'),
+          num = document.createElement('span')
+        num.textContent = '0' + (i + 1)
+        button.append(num, r.name)
+        button.onclick = () => choose(i)
+        $('nav').append(button)
+      }
+      play.onclick = () => {
+        if (token) return stop()
+        if (Number(cursor.value) === 180) cursor.value = 0
+        start = performance.now() - (Number(cursor.value) * 1000) / 30
+        play.textContent = 'Pause'
+        function advance(now) {
+          cursor.value = Math.round(((now - start) * 30) / 1000)
+          draw()
+          if (Number(cursor.value) >= 180) stop()
+          else token = requestAnimationFrame(advance)
+        }
+        token = requestAnimationFrame(advance)
+      }
+      cursor.oninput = () => {
+        stop()
+        draw()
+      }
+      rate.onchange = () => choose(active)
+      window.onresize = draw
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stop()
+      })
+      choose(0)
+    }
+  </script>
+</html>
