@@ -1,4 +1,6 @@
-# Replay a ride on three runtimes
+# Rehearse movement in Tervain
+
+## Follow a ride on three runtimes
 
 What happens when you pull straight back on the reins at full speed? In the
 3D rules a running deer turns. A stationary deer can back up. At the exact
@@ -42,3 +44,22 @@ boundaries without downloading an interpreter.
 This check assumes flat ground and sufficient stamina. Obstacles, slopes,
 animation, the isometric controller and an Unreal Engine build are outside
 its scope. No save data, engine binaries or snapshots go in Git.
+
+## Walk between the rows in Bellwether Vale
+
+From the same root and with the same verified engine, run `npm run replay:meadow`.
+This uses the [contact rules](../../src/isometric/stemWake.ts) of the current
+isometric game. Walk into the grain at Rillford and turn. Grass should bend
+out from the travelled line, rebound and settle. Changing the camera alone
+should have no effect. Jumping, swimming and reduced motion suppress contact.
+
+The simulation approaches a row at the boundary between patches. Walk,
+ride, turn, stop, backtrack or jump to a distant position. Each continuation
+starts from the same half-second approach, then runs for one second at rest.
+The test compares every sampled bend with the native rules at six update
+rates. The independent [patch test](../../tests/isometric/meadow.test.ts)
+checks the actual grain layout, its drawing budget and the reset path.
+
+`npm run test:jillclimb` at the root also runs the [Tidebound studies](../../v0.0.1198/tools/jillclimb/README.md).
+The sandbox stays in the tools directory. The game builds use the same
+checked movement equations directly.

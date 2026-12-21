@@ -52,6 +52,8 @@
     "hygiene:check": "node tools/commit-hygiene.mjs",
     "smoke:live": "node tools/live-smoke.mjs",
     "replay:reins": "node tools/jillclimb/reins.mjs",
+    "replay:meadow": "node tools/jillclimb/meadow.mjs",
+    "test:jillclimb": "npm run replay:meadow && npm run replay:reins && npm --prefix v0.0.1198 run test:jillclimb",
     "unreal:check": "node tools/export-data.mjs --check && node tools/engine-symbols.mjs && vitest run tests/tools/unrealDrift.test.ts tests/tools/unrealSkeleton.test.ts tests/tools/unrealRulesParity.test.ts tests/tools/unrealSeedBuild.test.ts tests/tools/engineSymbols.test.ts",
     "unreal:symbols": "node tools/engine-symbols.mjs"
   },
