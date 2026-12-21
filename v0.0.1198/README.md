@@ -107,6 +107,8 @@ Choose **Scene studio** on the title screen of a build from this revision. The o
 - **Export take** saves a small JSON file. **Open** accepts up to 32 shots in 64 KiB. Export before leaving. Rehearsal never loads a journey, gives a reward or writes a save. A custom line stays in the take. For the shipped scene, a matching speaker and line also drive the character’s expression in play.
 - **[Compare rulings](docs/tide-ledger.jpg)** shows the three possible water charters. Try an evening shift, then both shifts. Sharing the flow pays 56 coins in the first case and 168 in the second. The daily cap keeps an extra grind from paying twice. The [Jillclimb replay](tools/jillclimb/README.md) checks the built-in ledger against the game. Editing the script leaves those rules intact.
 
+Try the same line on an imported Blender model with the [Asset & Animation Studio](../docs/engineering/asset-animation-studio.md#try-a-line-from-the-tidebound).
+
 ### Out on the road
 
 Watch the surface as you swim, then land. Up to six ripples follow real contacts. Sprinting opens the field of view slightly. A successful ore strike splits the stone into twelve wedges, then 36 chips. The [cut faces](src/view/ore.js) sample the same vein as the intact rock. One reusable mesh follows a [gravity and rebound curve](src/sim/fracture.js) over sampled ground. The chips have no gameplay collision. Browser reduced motion holds the lens, suppresses shake and skips the ore burst.

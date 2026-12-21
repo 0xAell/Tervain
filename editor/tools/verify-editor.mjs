@@ -265,6 +265,30 @@ try {
   assert.ok(localImportResult.exportJson['custom-meshy-crystal']);
   report.checks.localGlbDropzoneImport = true;
 
+  // A real Blender GLB through the same import and animation path as a local asset.
+  const face = await page.eval(`
+    const ed = window.__tervainEditor;
+    const button = document.getElementById('btn-bell-keeper');
+    button.click();
+    for (let i=0; i<160 && button.disabled; i++) await new Promise(r=>setTimeout(r, 50));
+    const picker = document.querySelector('#face-check .face-select');
+    if (!picker) throw Error('Missing Bell Keeper controls');
+    picker.value = '0';
+    picker.dispatchEvent(new Event('change'));
+    ed.stage.step(.04);
+    const jaw = document.querySelector('#face-check input[aria-label="Jaw opening"]');
+    const stats = ed.stage.getMeasuredStats();
+    return { channels:ed.stage.face.available, jaw:jaw.valueAsNumber, ground:stats.minY, height:stats.height,
+      shots:picker.options.length-1, clips:ed.state().clipCount };
+  `);
+  assert.deepEqual(face.channels, ['brows','eyes','jaw']);
+  assert.ok(Math.abs(face.ground)<.001 && Math.abs(face.height-1.67)<.001);
+  const take = JSON.parse(fs.readFileSync(path.join(repoRoot, 'v0.0.1198/src/data/last-turn.json'), 'utf8'));
+  assert.ok(Math.abs(face.jaw-take.cues[0].jaw)<.006);
+  assert.equal(face.shots,take.cues.length);
+  assert.equal(face.clips,1);
+  report.checks.blenderExpressionPreview = true;
+
   // 7. Test Palette & 59 D&D HUD Icons Board
   const boardResult = await page.eval(`
     document.querySelector('[data-cat="palette-icons"]').click();

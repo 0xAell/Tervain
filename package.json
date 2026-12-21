@@ -31,7 +31,7 @@
     "preview:editor": "vite preview --config editor/vite.config.ts --host 127.0.0.1",
     "typecheck:editor": "tsc --noEmit -p tsconfig.editor.json",
     "catalog:editor": "node editor/tools/build-catalog.mjs",
-    "test:editor": "vitest run --project game tests/editor/editorStudio.test.ts && node editor/tools/verify-editor.mjs",
+    "test:editor": "vitest run --project game tests/editor && node editor/tools/verify-editor.mjs",
     "dev": "vite --host 127.0.0.1",
     "build": "npm run typecheck && vite build",
     "typecheck": "npm run typecheck:game && npm run typecheck:gothic3",

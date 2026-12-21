@@ -4,6 +4,30 @@
 
 The Asset & Animation Studio (`editor/`) is Tervain’s browser-based 3D inspection, animation retargeting, scale verification, and slot-authoring workbench. It runs entirely client-side on WebGL2 and is published alongside the playable prototypes at `/Tervain/editor/`.
 
+## Try a line from The Tidebound
+
+In **Motion & Rig**, choose **Try Bell Keeper**. Under **Read a line**, switch from the listening animation to one of Odo’s or Hanne’s lines. Drag the brow, eye or jaw control. Choose **Use animated weights** to hand these properties back to the playing clip. Changes are applied during a draw and restored immediately afterwards, including for a PNG capture.
+
+[![Bell Keeper’s six Blender shape keys driven by a line from The Tidebound](../../editor/examples/Bell-Keeper.jpg)](../../editor/examples/Bell-Keeper.glb)
+
+In [Scene studio](../../v0.0.1198/README.md#scene-studio), export a take. Open the file here with **Open Tidebound take**. This previews each shot’s target expression on the active model. The shot’s camera and line timing remain in The Tidebound. The preview does not generate speech, bind bones or bake a clip.
+
+**Import .glb** accepts a self-contained model. Embed images and buffers when exporting. The most recent local import stays selectable in this tab, even after trying the example. **Save rig check** downloads a local JSON summary of triangle, bone, skin and clip counts, supported expression channels and missing ones. The report omits source paths and model contents. For a static character, bind an armature in Blender before testing body motion.
+
+Use named Blender shape keys such as `browInnerUp`, `browDown_L`, `browDown_R`, `eyeBlink_L`, `eyeBlink_R` and `jawOpen`. Matching ignores case and common separators. A model may expose only one direction of brow motion. Unsupported controls stay hidden. The studio measures the actual facial mesh at rest so a moving jaw does not artificially lower the ground reading.
+
+### Rebuild the example
+
+The [Bell Keeper generator](../../editor/tools/bell-keeper.py) creates the entire model from primitives, six materials, six shape keys and a four-second listening action. The reference export used Blender 5.3.1. It has 2,788 triangles and stands 1.67 m tall. The studio fetches the [GLB](../../editor/examples/Bell-Keeper.glb) only when requested. The [image](../../editor/examples/Bell-Keeper.jpg) is an unedited local studio capture. This fixture uses no external model, texture, audio or motion cache.
+
+From the repository root, choose fresh output names. Omit the final path if you only need the GLB.
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 2 --python editor/tools/bell-keeper.py -- Bell-Keeper.glb Bell-Keeper.blend
+npm run build:editor
+npm run test:editor
+```
+
 ## What is indexed
 
 `editor/tools/build-catalog.mjs` deterministically indexes every tracked 3D asset, rig, motion library, pigment swatch, and HUD icon across the repository into `editor/src/generated/catalog.json`:

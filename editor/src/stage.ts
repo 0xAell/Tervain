@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FacePreview, inspectLocalUrl } from './face';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { ResidentJoint } from '../../src/presentation/npc/residentRig';
 import {
@@ -185,6 +186,7 @@ export class EditorStage {
   private skeletonHelper: THREE.SkeletonHelper | null = null;
   private wireframeOverlayGroup: THREE.Group | null = null;
 
+  readonly face = new FacePreview();
   private activeAsset: CatalogAsset | null = null;
   private activeModelRoot: THREE.Object3D | null = null;
   private naturalBounds = new THREE.Box3();
@@ -405,7 +407,7 @@ export class EditorStage {
     }
 
     this.controls.update();
-    this.renderer.render(this.scene, this.camera);
+    this.face.draw(() => this.renderer.render(this.scene, this.camera));
     this.renderedFrames++;
 
     if (this.callbacks.onAnimationTick) {
@@ -475,9 +477,11 @@ export class EditorStage {
     }
   }
 
-  async loadLocalGlbBuffer(fileName: string, buffer: ArrayBuffer): Promise<{ asset: CatalogAsset; stats: MeasuredAssetStats }> {
+  async loadLocalGlbBuffer(fileName: string, buffer: ArrayBuffer, example = false): Promise<{ asset: CatalogAsset; stats: MeasuredAssetStats }> {
     const token = ++this.loadToken;
-    const gltf = await createGltfLoader().parseAsync(buffer, '');
+    const loader = createGltfLoader();
+    loader.manager = new THREE.LoadingManager().setURLModifier(inspectLocalUrl);
+    const gltf = await loader.parseAsync(buffer, '');
     if (token !== this.loadToken) {
       throw new Error('Superseded by newer asset load');
     }
@@ -508,6 +512,13 @@ export class EditorStage {
       flags: { localImport: true },
     };
 
+    if (example) {
+      Object.assign(customAsset, {
+        id: 'studio-bell-keeper', title: 'Bell Keeper', edition: 'Expression study',
+        repoPath: 'editor/examples/Bell-Keeper.glb', license: 'Original Tervain studio example',
+        description: 'Six Blender shape keys and one listening animation. Choose a shot to try an expression.',
+      });
+    }
     await this.installPrimaryScene(customAsset, gltf.scene, gltf.animations ?? [], residentRest, undefined, token);
     customAsset.triangles = this.measuredStats!.triangles;
     customAsset.vertices = this.measuredStats!.vertices;
@@ -549,6 +560,7 @@ export class EditorStage {
     this.clearPrimaryScene();
     this.activeAsset = asset;
     this.activeModelRoot = modelRoot;
+    this.face.bind(modelRoot);
     this.residentRestPose = residentRest;
 
     // Clone materials so diagnostic shader modes never mutate cached materials, and enable shadows.
@@ -587,7 +599,9 @@ export class EditorStage {
 
     // Measure natural unscaled bind-pose bounds before any targetHeight scaling.
     modelRoot.updateMatrixWorld(true);
-    this.naturalBounds.setFromObject(modelRoot);
+    // A combined morph AABB includes every possible target, so a moving
+    // jaw can push the reported floor below a stationary pedestal.
+    this.naturalBounds.setFromObject(modelRoot, this.face.available.length > 0);
     if (this.naturalBounds.isEmpty()) {
       this.naturalBounds.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1, 0.5));
     }
@@ -652,6 +666,7 @@ export class EditorStage {
   }
 
   private clearPrimaryScene(): void {
+    this.face.bind(null);
     if (this.mixer && this.activeModelRoot) {
       this.mixer.stopAllAction();
       this.mixer.uncacheRoot(this.activeModelRoot);
@@ -693,7 +708,7 @@ export class EditorStage {
     );
     this.activeModelRoot.updateMatrixWorld(true);
 
-    const worldBox = new THREE.Box3().setFromObject(this.activeModelRoot);
+    const worldBox = new THREE.Box3().setFromObject(this.activeModelRoot, this.face.available.length > 0);
     const worldSize = worldBox.getSize(new THREE.Vector3());
 
     // Position 1.80 m human scale reference cleanly beside the left edge of the asset
@@ -1429,7 +1444,7 @@ export class EditorStage {
   }
 
   captureScreenshotDataUrl(): string {
-    this.renderer.render(this.scene, this.camera);
+    this.face.draw(() => this.renderer.render(this.scene, this.camera));
     return this.renderer.domElement.toDataURL('image/png');
   }
 }
