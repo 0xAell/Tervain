@@ -76,6 +76,8 @@ You can take one companion at a time. Ask the keeper at the destination about th
 
 ### Harbour signals
 
+Choose **Fly a kite** on the title screen to go straight to Wellcross and practise the seven harbours at different hours. Use **1** or the next port button after each set of three signals. **Esc** returns to the main menu. This practice flight has no rewards and leaves campaign saves and bookmarks alone. For a direct start at any pier, add `?flight=wellcross` or another harbour ID such as `?flight=duneport` to the game URL.
+
 After the opening scene, press **K** on the Wellcross pier or select **Signal kite**. A white kite on the instrument shows where the line points. Hold it in the gold ring until the chime, then fly to the next ring. Each of the seven sea piers has a different pattern.
 
 [![The signal kite banking toward the lighthouse at Wellcross](docs/signal-kite.jpg)](src/sim/kite.js)

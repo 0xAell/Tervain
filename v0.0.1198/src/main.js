@@ -118,6 +118,8 @@ async function boot() {
   }
   if (new URLSearchParams(location.search).get('director') === '1')
     return rehearse(world, stage, land, towns, waters, wellTake, lights[0])
+  const flight = new URLSearchParams(location.search).get('flight')
+  if (flight) return flyCircuit(flight)
   // Start on the sheltered side of the tide clock.
   titleAngle(0)
   land.settle(stage.camera.position)
@@ -184,6 +186,92 @@ function titleLoop() {
   waters.update(stage.scene)
   stage.render()
   requestAnimationFrame(titleLoop)
+}
+
+// The circuit owns only a flight, a camera, and scenery. No campaign clock,
+// journal slots, crew state or quest rewards cross into this view.
+function flyCircuit(firstPort) {
+  const harbours = Object.keys(signalHours)
+  const first = Math.max(0, harbours.indexOf(firstPort))
+  const tour = new Game(world)
+  let leg = 0,
+    pier,
+    hour,
+    last = 0,
+    closed = false
+  const port = (n) => harbours[(first + n) % harbours.length]
+  const menu = () => {
+    closed = true
+    windwatch.close()
+    windwatch = null
+    const url = new URL(location.href)
+    url.searchParams.delete('flight')
+    location.assign(url)
+  }
+  const launch = () => {
+    windwatch?.close()
+    const id = port(leg)
+    hour = signalHours[id]
+    pier = world.plans[id].surfaces.find((s) => s.kind === 'pier')
+    Object.assign(tour.p, { x: pier.x, y: pier.y, z: pier.z })
+    windwatch = new WindWatch(stage, tour, pier, sound, menu, {
+      number: leg + 1,
+      total: harbours.length,
+      next: world.townById[port(leg + 1)].name,
+      advance() {
+        leg = (leg + 1) % harbours.length
+        launch()
+      },
+    })
+    shared.player.value.set(pier.x, pier.y, pier.z)
+    land.settle(pier)
+    flora.update(pier, true)
+    towns.update(pier, 0, tour)
+    last = 0
+  }
+  const draw = (now) => {
+    if (closed) return
+    requestAnimationFrame(draw)
+    if (document.hidden) {
+      last = 0
+      return
+    }
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60
+    last = now
+    shared.time.value += dt
+    const t = shared.time.value
+    windwatch.update(dt, rig.reduced, shared.night.value)
+    const cam = stage.camera.position
+    land.update(cam, 4)
+    towns.update(cam, shared.night.value, tour)
+    const traffic = []
+    for (const r of world.routes) for (const s of r.ships) traffic.push(vesselPose(r, t * 3, {}, s.k))
+    vessels.update(dt, traffic, cam)
+    headland.update(t, hour, shared.night.value, cam)
+    stage.update(hour, 'sea', pier, dt)
+    waters.update(stage.scene)
+    stage.render()
+  }
+  $('#title').hidden = true
+  launch()
+  addEventListener('pointerdown', () => sound.start(), { once: true })
+  addEventListener('keydown', () => sound.start(), { once: true })
+  addEventListener('keydown', (e) => windwatch?.key(e, true))
+  document.addEventListener('visibilitychange', () => {
+    last = 0
+    windwatch?.clear()
+  })
+  requestAnimationFrame(draw)
+}
+
+const signalHours = {
+  wellcross: 8.5,
+  southwatch: 10,
+  hoarhaven: 12,
+  ashquay: 15,
+  duneport: 17.7,
+  stiltwater: 18.4,
+  moot_harbor: 7.5,
 }
 
 function start(save) {

@@ -21,6 +21,7 @@
     "test:trail": "node tests/trail.mjs",
     "replay:speech": "node tools/jillclimb/speech.mjs",
     "replay:trail": "node tools/jillclimb/trail.mjs",
+    "test:circuit": "node tests/circuit.mjs",
     "test:kite": "node tests/kite.mjs",
     "replay:kite": "node tools/jillclimb/kite.mjs",
     "test:jillclimb": "npm run replay:scene && npm run replay:speech && npm run replay:ore && npm run replay:kite && npm run replay:trail && npm run replay:trail -- --trail src/data/seventh-cup.json"

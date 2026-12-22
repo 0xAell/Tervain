@@ -55,7 +55,8 @@ function hint(f, x, y) {
 }
 
 export class WindWatch {
-  constructor(stage, game, pier, sound, leave) {
+  constructor(stage, game, pier, sound, leave, practice = null) {
+    this.practice = practice
     this.game = game
     this.port = pier.owner
     this.camera = stage.camera
@@ -104,6 +105,12 @@ export class WindWatch {
     }
     this.dial.onpointermove = (e) => {
       if (e.pointerId === this.pointer && !this.guide) drag(e)
+    }
+    if (practice) {
+      this.find('header small').textContent = 'Practice · ' + practice.number + ' / ' + practice.total
+      this.find('.order p').textContent =
+        'Steer with WASD, arrows or drag. Set three signals at each harbour.'
+      this.find('[data-back]').firstChild.textContent = 'Menu'
     }
     this.reset()
   }
@@ -161,7 +168,32 @@ export class WindWatch {
     place(this.target, ...f.course[f.index])
     this.find('[role=status]').textContent = 'Signal ' + (f.index + 1) + ' of ' + f.course.length
   }
+  finishCourse() {
+    const { number, total, next, advance } = this.practice
+    const done = number === total
+    this.clear()
+    this.el.classList.remove('bare')
+    this.find('.fly').hidden = true
+    this.find('.passages').hidden = false
+    this.find('h3').textContent = done
+      ? 'All ' + total + ' harbours signalled'
+      : this.find('h2').textContent + ' answered'
+    const button = document.createElement('button')
+    button.dataset.course = ''
+    const key = document.createElement('kbd'),
+      label = document.createElement('b'),
+      note = document.createElement('span')
+    key.textContent = '1'
+    label.textContent = done ? 'Fly another circuit' : 'Fly at ' + next
+    note.textContent = done ? 'Back to ' + next : 'Practice · No journey progress saved'
+    button.append(key, label, note)
+    button.onclick = advance
+    this.find('.passages div').replaceChildren(button)
+    this.rows = [{ button }]
+    button.focus({ preventScroll: true })
+  }
   read() {
+    if (this.practice) return this.finishCourse()
     const list = this.find('.passages div')
     list.replaceChildren()
     this.rows = passages(this.game, this.port).map(({ landing, to }, index) => {
@@ -215,7 +247,7 @@ export class WindWatch {
       this.indicator.value = f.hold
       const message = hint(f, ...f.course[f.index])
       if (this.order.textContent !== message) this.order.textContent = message
-    } else if (Math.floor(this.game.s.t) !== this.lastClock) {
+    } else if (!this.practice && Math.floor(this.game.s.t) !== this.lastClock) {
       this.lastClock = Math.floor(this.game.s.t)
       passages(this.game, this.port).forEach(({ ship, docked, locked, departure }, i) => {
         const { time, button } = this.rows[i]
