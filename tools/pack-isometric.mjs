@@ -52,12 +52,22 @@ await folder('assets/audio/vale');
 await folder('assets/audio/bell-road');
 await folder('audio/animals');
 
+// Vite emits the terrain warmer as a second JavaScript file, even in
+// library mode. Keep its address in the same in-memory archive as the art.
+const workerFiles = new Set();
 const result = await build({
   root,
   configFile: false,
   logLevel: 'warn',
   base: './',
   publicDir: false,
+  experimental: {
+    renderBuiltUrl(filename, { hostType }) {
+      if (hostType !== 'js' || !filename.endsWith('.js')) return;
+      workerFiles.add(filename);
+      return { runtime: `window.tervainFiles[${JSON.stringify(filename)}]` };
+    },
+  },
   define: {
     __GAME_VERSION__: JSON.stringify(pkg.version),
     __SOURCE_REVISION__: JSON.stringify(revision),
@@ -68,12 +78,18 @@ const result = await build({
     write: false,
     cssCodeSplit: false,
     modulePreload: false,
-    lib: { entry: path.join(root, 'src/main.ts'), name: 'Tervain', formats: ['iife'], fileName: 'tervain' },
+    lib: { entry: path.join(root, 'src/main.ts'), formats: ['es'], fileName: 'tervain' },
     minify: true,
   },
 });
 const files = (Array.isArray(result) ? result : [result]).flatMap((bundle) => bundle.output);
 const js = files.find((f) => f.type === 'chunk' && f.isEntry)?.code;
+if (!workerFiles.size) throw Error('Missing standalone terrain worker');
+for (const fileName of workerFiles) {
+  const file = files.find((f) => f.fileName === fileName);
+  if (!file || file.type !== 'asset') throw Error('Missing worker source ' + fileName);
+  assets[fileName] = 'data:text/javascript;base64,' + Buffer.from(file.source).toString('base64');
+}
 let css = files
   .filter((f) => f.type === 'asset' && f.fileName.endsWith('.css'))
   .map((f) => String(f.source))
@@ -94,7 +110,7 @@ const page = html
     () =>
       '<script>window.tervainFiles=' +
       JSON.stringify(assets) +
-      '</script>\n<script>' +
+      '</script>\n<script type="module">' +
       js.replace(/<\/script/gi, '<\\/script') +
       '</script>',
   );

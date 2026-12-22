@@ -326,6 +326,64 @@ try {
   assert.equal(reading.end.jawOpen,0);
   report.checks.timedSpeechAndRestore=true;
 
+  // Repeated wire previews used to leave an extra draw per static mesh.
+  // Previously each return to the same campfire also retained the last rig,
+  // tool, comparison tree and emitter markers.
+  const probe = `
+    const ed = window.__tervainEditor, stage = ed.stage;
+    // Render the same states every time. A requestAnimationFrame between two
+    // awaits can otherwise compile different programs depending on disk speed.
+    const snapshot = () => {
+      stage.step(1/60);
+      const { memory, render, programs } = stage.renderer.info;
+      return [memory.geometries, memory.textures, render.triangles, render.calls, programs.length];
+    };
+  `;
+  const cottage = await page.eval(probe + `
+    stage.stop();
+    stage.renderer.setSize(480, 300, false);
+    await ed.selectAsset('kit-cottage-rillford');
+    const cottage = [snapshot()];
+    for (let i = 0; i < 5; i++) {
+      stage.applyShaderMode('lit-wire');
+      snapshot();
+      stage.applyShaderMode('lit');
+      cottage.push(snapshot());
+    }
+    return cottage;
+  `);
+  const camp = [];
+  for (let i = 0; i < 6; i++) {
+    camp.push(await page.eval(probe + `
+      await ed.selectAsset('vale-npc-caravan-master');
+      await ed.attachTool('kit-axe');
+      snapshot();
+      await stage.setReferenceAsset('kit-oak-vale');
+      snapshot();
+      await ed.attachTool('');
+      await stage.setReferenceAsset('');
+      await ed.selectAsset('kit-campfire');
+      stage.applyShaderMode('normals');
+      snapshot();
+      stage.applyShaderMode('lit');
+      return snapshot();
+    `));
+  }
+  await page.eval(probe + `
+    stage.resize(document.getElementById('webgl-mount'));
+    stage.start();
+  `);
+  const cycles = { cottage, camp };
+  console.log('Cottage and camp renderer counts', JSON.stringify(cycles));
+  for (const sample of cycles.cottage) assert.deepEqual(sample, cycles.cottage[0]);
+  for (const sample of cycles.camp) {
+    // Light changes can compile one more shader variant during the second pass.
+    assert.deepEqual(sample.slice(0, 4), cycles.camp[0].slice(0, 4));
+  }
+  for (const sample of cycles.camp.slice(2)) assert.deepEqual(sample, cycles.camp[1]);
+  report.resourceCounts = cycles;
+  report.checks.stableAfterSwaps = true;
+
   // 7. Test Palette & 59 D&D HUD Icons Board
   const boardResult = await page.eval(`
     document.querySelector('[data-cat="palette-icons"]').click();

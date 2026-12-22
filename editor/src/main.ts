@@ -455,9 +455,11 @@ function syncTransportReadout(r: AnimationReadout): void {
   }
 }
 
-function syncUrlState(): void {
+let urlTimer = 0;
+function syncUrlState(): string | undefined {
+  window.clearTimeout(urlTimer);
   const asset = stage.getActiveAsset();
-  if (!asset || asset.flags.localImport) return;
+  if (!asset || (asset.flags.localImport && asset.id !== 'studio-bell-keeper')) return;
   const readout = stage.getAnimationReadout();
   const nextHref = serializeEditorUrlState(
     {
@@ -475,7 +477,12 @@ function syncUrlState(): void {
     },
     window.location.href,
   );
-  window.history.replaceState(null, '', nextHref);
+  // WebKit limits history writes during fast model switches or a slider drag.
+  // Coalesce those writes. A deliberate Share still gets the current selection.
+  if (nextHref !== window.location.href) {
+    urlTimer = window.setTimeout(() => window.history.replaceState(null, '', nextHref), 180);
+  }
+  return nextHref;
 }
 
 function escapeHtml(text: string): string {
@@ -534,28 +541,22 @@ function bindEvents(): void {
     showToast(`Captured ${slug}.png`);
   });
 
-  $('btn-share').addEventListener('click', () => {
-    syncUrlState();
-    void navigator.clipboard?.writeText(window.location.href);
-    showToast('Copied shareable Studio URL to clipboard');
-  });
+  // A local path is neither shareable nor safe to copy to someone else.
+  if (window.location.protocol === 'file:') $('btn-share').remove();
+  else {
+    $('btn-share').addEventListener('click', async () => {
+      const url = syncUrlState();
+      if (!url) return showToast('Local imports stay on this device.');
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('Copied Studio URL to clipboard');
+      } catch {
+        showToast('Copy the Studio link from the address bar.');
+      }
+    });
+  }
 
-  // The example is loaded on demand and never replaces the user's local file.
-  $('btn-bell-keeper').addEventListener('click', async () => {
-    const button = $<HTMLButtonElement>('btn-bell-keeper');
-    button.disabled = true;
-    try {
-      const response = await fetch(bellUrl);
-      if (!response.ok) throw Error('Unable to load the Bell Keeper example.');
-      switchBoardView(false);
-      await stage.loadLocalGlbBuffer('Bell-Keeper.glb', await response.arrayBuffer(), true);
-      stage.frameCameraToAsset('front');
-    } catch (err) {
-      reportImport(err);
-    } finally {
-      button.disabled = false;
-    }
-  });
+  $('btn-bell-keeper').addEventListener('click', () => void openBellKeeper().catch(reportImport));
 
   // Local GLB File Input & Drag-and-Drop
   const fileInput = $<HTMLInputElement>('file-glb-input');
@@ -943,6 +944,21 @@ async function importLocalGlbBuffer(
 
 // --- Boot Studio & Expose Window Diagnostics Bridge ---
 
+// A built-in performance can be linked without ever uploading a local file.
+async function openBellKeeper(): Promise<void> {
+  const button = $<HTMLButtonElement>('btn-bell-keeper');
+  button.disabled = true;
+  try {
+    const response = await fetch(bellUrl);
+    if (!response.ok) throw Error('Unable to load the Bell Keeper example.');
+    switchBoardView(false);
+    await stage.loadLocalGlbBuffer('Bell-Keeper.glb', await response.arrayBuffer(), true);
+    stage.frameCameraToAsset('front');
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function boot(): Promise<void> {
   populateStaticControls();
   bindEvents();
@@ -985,7 +1001,8 @@ async function boot(): Promise<void> {
     catalog.assets.find((a) => a.id === 'wr-tervain-hero-warden') ??
     catalog.assets[0]!;
 
-  await stage.loadCatalogAsset(initialAsset, urlState.clip);
+  if (urlState.asset === 'studio-bell-keeper') await openBellKeeper();
+  else await stage.loadCatalogAsset(initialAsset, urlState.clip);
 
   if (urlState.ref) {
     $<HTMLSelectElement>('select-reference-asset').value = urlState.ref;

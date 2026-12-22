@@ -87,3 +87,26 @@ npm run catalog:editor  # Regenerate editor/src/generated/catalog.json after add
 npm run build:editor    # Verify catalog, typecheck tsconfig.editor.json, and build editor/dist
 npm run test:editor     # Run Vitest catalog/URL unit tests + headless Chrome WebGL2 E2E checks
 ```
+
+## Two portable builds
+
+When you need to work offline, make these after the normal builds. Each HTML file stands alone. Choose an output outside the checkout for a copy that survives the next clean build. Keep local imports separate. The packer reads the tracked catalog and the Bell Keeper example.
+
+```sh
+npm run pack:vale -- "../Vale.html"
+npm run pack:editor -- "../Studio.html"
+```
+
+For a direct line reading, append `?asset=studio-bell-keeper&env=studio&human=0&hex=0` to the Studio address. Choose a shot under **Read a line**, then **Play line**.
+
+Open **Vale.html** to walk the shore. The page supplies JavaScript to the terrain worker from the same embedded archive as the art. **Studio.html** carries 220 models, the resident motion library, rigs and icons. Allow about 212 MiB for the file. The browser decodes each asset on first use. Only the hosted version offers **Share URL**, since the path to your local copy is private.
+
+For the offline check, use the Playwright installation in the Tidebound package and install its Chromium and WebKit browsers first. Run the following from the repository root.
+
+```sh
+npm run test:packs -- "../Vale.html" "../Studio.html" --all-models
+```
+
+With networking disabled, the test moves the player, waits for a terrain tile from the worker, loads models and saves a facial performance at 24 fps in both browsers. Omit `--all-models` for a sample from each collection plus a resident rig.
+
+The normal `test:editor` check also switches the cottage wireframe five times and returns to the same campfire six times after loading a resident, prop and comparison tree. It checks the rendered draw calls and retained geometries, textures and shader programs. These are renderer counters. They do not measure total process memory.

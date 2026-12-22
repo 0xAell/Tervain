@@ -329,6 +329,10 @@ export class BoundsAndEmitterLayer {
     while (this.emitterGroup.children.length > 0) {
       const child = this.emitterGroup.children[0]!;
       this.emitterGroup.remove(child);
+      if (child instanceof THREE.Mesh) {
+        child.geometry.dispose();
+        child.material.dispose();
+      } else if (child instanceof THREE.PointLight) child.dispose();
     }
     this.emitterLights = [];
     for (const em of emitters) {
