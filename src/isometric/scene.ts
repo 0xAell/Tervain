@@ -142,7 +142,7 @@ export class Scene {
     this.rooms = new RoomView(atlas);
     this.ground = new Ground(atlas);
     this.sun = new Sunlight(atlas);
-    this.water = new WaterReflections(atlas, this.ground.accelerated);
+    this.water = new WaterReflections(atlas);
     this.architecture = new Architecture(atlas);
     this.riverLife = new RiverLife(atlas);
     this.bridges = crossings.map((b) => bridgeArt(atlas, b));
