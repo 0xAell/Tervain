@@ -221,6 +221,7 @@ export class Scene {
     this.rooms.leave();
     this.water.reset();
     this.riverLife.reset();
+    this.meadow.reset();
   }
   private sizeViewport() {
     const viewport = this.canvas.parentElement!;
@@ -711,7 +712,10 @@ export class Scene {
       ctx.fillRect(Math.round(foot.x + ox) - 2, Math.round(foot.y + oy), 5, 1);
     }
     drawFootprints(ctx, valley.gait.prints, ox, oy, time, this.reducedMotion.matches);
-    this.lastDraws += this.meadow.draw(ctx, this.ground, ox, oy, windTime, groundBounds(18, 196, 18));
+    const passage = this.reducedMotion.matches || cast || valley.swimming || isAirborne
+      ? undefined
+      : { x: feet.x, z: feet.z, time: ambient, mounted: valley.riding };
+    this.lastDraws += this.meadow.draw(ctx, this.ground, ox, oy, windTime, groundBounds(18, 196, 18), passage);
     this.riverLife.drawShoals(ctx, this.ground, ox, oy, ambient);
     this.water.draw(ctx, this.ground, stamps, ox, oy, ambient);
     this.sun.draw(ctx, stamps, buildings, ox, oy, hour);

@@ -1,0 +1,37 @@
+{
+  "engineHash": "ef0dad15fecfea83e2705c4b386774db8ad90fc8037660dbab40f63ae5edd3df",
+  "planHash": "2c23d3e4a54eedcc469d115753611fe1d4a3486618421f4b80fe35a3a2b5732c",
+  "days": 21,
+  "results": [
+    {
+      "rule": "wells_kept",
+      "morning": 168,
+      "evening": 0,
+      "both": 168,
+      "standing": [
+        12,
+        -4
+      ]
+    },
+    {
+      "rule": "wells_turn",
+      "morning": 168,
+      "evening": 56,
+      "both": 168,
+      "standing": [
+        4,
+        4
+      ]
+    },
+    {
+      "rule": "wells_free",
+      "morning": 168,
+      "evening": 168,
+      "both": 168,
+      "standing": [
+        -10,
+        15
+      ]
+    }
+  ]
+}

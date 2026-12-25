@@ -1098,3 +1098,18 @@ kbd {
     border-top: 1px solid var(--rule);
   }
 }
+
+#face-check p { overflow-wrap: anywhere; }
+#face-check h3:not(:first-child) { margin-top: 14px; }
+#face-check .form-row { display: grid; grid-template-columns: 92px minmax(0,1fr); align-items: center; }
+#face-check input[type=range], #face-check .face-select { width: 100%; min-width: 0; }
+#btn-bell-keeper { margin-top: 8px; }
+.face-reading {
+  margin-top: .6rem;
+  border-block: 1px solid var(--rule-strong);
+  padding: .6rem 0;
+  display: grid;
+  gap: .48rem;
+}
+.face-reading div { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; }
+.face-reading span { font-size: .74rem; color: var(--quiet); font-variant-numeric: tabular-nums; margin-left: auto; }

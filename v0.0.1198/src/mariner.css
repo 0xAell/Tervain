@@ -907,3 +907,84 @@ body:has(#dialogue:not([hidden]), #shop:not([hidden]), #panel:not([hidden]), #le
   margin: 6px -5px -3px;
   padding: 3px;
 }
+
+/* The leg, time and town can all grow when a landing is marked. Keep a
+   single reading order in narrow windows, including long realm names. */
+@media (max-width: 665px) {
+  #hud {
+    --edge: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+    grid-template-rows: auto auto auto auto 1fr;
+    align-items: start;
+    gap: 5px 10px;
+    padding: var(--edge);
+  }
+  #hud :is(.clock, .where, .tracker, .roadpin, .way-leg) {
+    position: static;
+    width: auto;
+    max-width: none;
+    translate: none;
+    overflow-wrap: anywhere;
+  }
+  .where {
+    grid-area: 1 / 1;
+    padding: 6px 4px 6px 8px;
+  }
+  .where span {
+    display: block;
+    letter-spacing: .07em;
+    font-size: 9px;
+  }
+  .clock {
+    grid-area: 2 / 1;
+    margin-left: 10px;
+    font-size: 11px;
+  }
+  .roadpin {
+    grid-area: 3 / 1;
+    text-wrap: balance;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .tracker {
+    grid-area: 1 / 2 / 4 / 3;
+  }
+  .tracker .q small {
+    display: block;
+    letter-spacing: .06em;
+    font-size: 9px;
+  }
+  .tracker .q b {
+    clear: both;
+    font-size: 15px;
+  }
+  .tracker .q i {
+    font-size: 11px;
+  }
+  .way-leg {
+    grid-area: 4 / 1 / 5 / 3;
+    justify-self: center;
+    font-size: 12px;
+  }
+  #hud:has(.foe:not([hidden])) :is(.tracker, .roadpin, .way-leg, .where, .clock) {
+    visibility: hidden;
+  }
+  .aim {
+    white-space: nowrap;
+  }
+}
+@media (min-width: 666px) and (max-width: 920px) {
+  .where {
+    max-width: 29vw;
+    padding: 6px 3px 5px 10px;
+  }
+  .where span {
+    display: block;
+    font-size: 9px;
+    letter-spacing: .06em;
+  }
+  .way-leg {
+    max-width: 32vw;
+  }
+}

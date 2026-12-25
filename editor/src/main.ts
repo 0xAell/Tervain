@@ -1,5 +1,7 @@
 import rawCatalog from './generated/catalog.json';
 import { EditorStage } from './stage';
+import { facePanel } from './facePanel';
+import bellUrl from '../examples/Bell-Keeper.glb?url';
 import type {
   AnimationReadout,
   CameraViewPreset,
@@ -46,6 +48,10 @@ function showToast(text: string, durationMs = 2600): void {
 const stage = new EditorStage($('webgl-mount'), catalog, {
   onAssetLoaded: (asset, stats) => {
     syncHudAndInspector(asset, stats);
+    facePanel(
+      $('face-check'), stage.face, stats, stage.canBindResidentLibrary(),
+      stage.getAnimationReadout().clipList.length,
+    );
     syncUrlState();
   },
   onAnimationTick: (readout) => {
@@ -217,6 +223,10 @@ function renderCatalogList(): void {
     `;
     li.addEventListener('click', () => {
       switchBoardView(false);
+      if (asset.flags.localImport) {
+        if (recentImport) void importLocalGlbBuffer(recentImport.name, recentImport.buffer).catch(reportImport);
+        return;
+      }
       void stage.loadCatalogAsset(asset);
     });
     list.appendChild(li);
@@ -445,9 +455,11 @@ function syncTransportReadout(r: AnimationReadout): void {
   }
 }
 
-function syncUrlState(): void {
+let urlTimer = 0;
+function syncUrlState(): string | undefined {
+  window.clearTimeout(urlTimer);
   const asset = stage.getActiveAsset();
-  if (!asset || asset.flags.localImport) return;
+  if (!asset || (asset.flags.localImport && asset.id !== 'studio-bell-keeper')) return;
   const readout = stage.getAnimationReadout();
   const nextHref = serializeEditorUrlState(
     {
@@ -465,7 +477,12 @@ function syncUrlState(): void {
     },
     window.location.href,
   );
-  window.history.replaceState(null, '', nextHref);
+  // WebKit limits history writes during fast model switches or a slider drag.
+  // Coalesce those writes. A deliberate Share still gets the current selection.
+  if (nextHref !== window.location.href) {
+    urlTimer = window.setTimeout(() => window.history.replaceState(null, '', nextHref), 180);
+  }
+  return nextHref;
 }
 
 function escapeHtml(text: string): string {
@@ -524,11 +541,22 @@ function bindEvents(): void {
     showToast(`Captured ${slug}.png`);
   });
 
-  $('btn-share').addEventListener('click', () => {
-    syncUrlState();
-    void navigator.clipboard?.writeText(window.location.href);
-    showToast('Copied shareable Studio URL to clipboard');
-  });
+  // A local path is neither shareable nor safe to copy to someone else.
+  if (window.location.protocol === 'file:') $('btn-share').remove();
+  else {
+    $('btn-share').addEventListener('click', async () => {
+      const url = syncUrlState();
+      if (!url) return showToast('Local imports stay on this device.');
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('Copied Studio URL to clipboard');
+      } catch {
+        showToast('Copy the Studio link from the address bar.');
+      }
+    });
+  }
+
+  $('btn-bell-keeper').addEventListener('click', () => void openBellKeeper().catch(reportImport));
 
   // Local GLB File Input & Drag-and-Drop
   const fileInput = $<HTMLInputElement>('file-glb-input');
@@ -536,7 +564,7 @@ function bindEvents(): void {
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
     if (!file) return;
-    await handleLocalFileImport(file);
+    await handleLocalFileImport(file).catch(reportImport);
     fileInput.value = '';
   });
 
@@ -560,7 +588,7 @@ function bindEvents(): void {
     dragDepth = 0;
     $('dropzone-overlay').hidden = true;
     const file = ev.dataTransfer?.files?.[0];
-    if (file) await handleLocalFileImport(file);
+    if (file) await handleLocalFileImport(file).catch(reportImport);
   });
 
   // Catalog filters & category tabs
@@ -886,6 +914,12 @@ function bindEvents(): void {
   });
 }
 
+// Keep only the latest import available for comparison. Local files have no
+// catalogue URL and must never be requested from a remote asset server.
+let recentImport: { name: string; buffer: ArrayBuffer } | null = null;
+function reportImport(err: unknown): void {
+  showToast(err instanceof Error ? err.message : 'Unable to open this model.', 4500);
+}
 async function handleLocalFileImport(file: File): Promise<{ asset: CatalogAsset; stats: MeasuredAssetStats }> {
   const buffer = await file.arrayBuffer();
   const imported = await importLocalGlbBuffer(file.name, buffer);
@@ -899,7 +933,8 @@ async function importLocalGlbBuffer(
 ): Promise<{ asset: CatalogAsset; stats: MeasuredAssetStats }> {
   switchBoardView(false);
   const result = await stage.loadLocalGlbBuffer(fileName, buffer);
-  const existingIdx = catalog.assets.findIndex((a) => a.id === result.asset.id);
+  recentImport = { name: fileName, buffer };
+  const existingIdx = catalog.assets.findIndex((a) => a.flags.localImport);
   if (existingIdx >= 0) catalog.assets[existingIdx] = result.asset;
   else catalog.assets.unshift(result.asset);
   $('cnt-all').textContent = String(catalog.assets.length);
@@ -908,6 +943,21 @@ async function importLocalGlbBuffer(
 }
 
 // --- Boot Studio & Expose Window Diagnostics Bridge ---
+
+// A built-in performance can be linked without ever uploading a local file.
+async function openBellKeeper(): Promise<void> {
+  const button = $<HTMLButtonElement>('btn-bell-keeper');
+  button.disabled = true;
+  try {
+    const response = await fetch(bellUrl);
+    if (!response.ok) throw Error('Unable to load the Bell Keeper example.');
+    switchBoardView(false);
+    await stage.loadLocalGlbBuffer('Bell-Keeper.glb', await response.arrayBuffer(), true);
+    stage.frameCameraToAsset('front');
+  } finally {
+    button.disabled = false;
+  }
+}
 
 async function boot(): Promise<void> {
   populateStaticControls();
@@ -951,7 +1001,8 @@ async function boot(): Promise<void> {
     catalog.assets.find((a) => a.id === 'wr-tervain-hero-warden') ??
     catalog.assets[0]!;
 
-  await stage.loadCatalogAsset(initialAsset, urlState.clip);
+  if (urlState.asset === 'studio-bell-keeper') await openBellKeeper();
+  else await stage.loadCatalogAsset(initialAsset, urlState.clip);
 
   if (urlState.ref) {
     $<HTMLSelectElement>('select-reference-asset').value = urlState.ref;
@@ -971,6 +1022,9 @@ async function boot(): Promise<void> {
       const found = catalog.assets.find((a) => a.id === id);
       if (!found) throw new Error(`Unknown catalog asset: ${id}`);
       switchBoardView(false);
+      if (found.flags.localImport && recentImport) {
+        return (await importLocalGlbBuffer(recentImport.name, recentImport.buffer)).stats;
+      }
       return stage.loadCatalogAsset(found, clip);
     },
     attachTool: async (toolId: string, side: 'right' | 'left' = 'right') => {

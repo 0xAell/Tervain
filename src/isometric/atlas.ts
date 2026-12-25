@@ -1,3 +1,4 @@
+import { TinyCels } from './tinyCels';
 import { gameFile } from './files';
 export const artUrl = (file: string) => gameFile('vale/' + file);
 type Frame = [number, number, number, number];
@@ -124,6 +125,7 @@ export class Atlas {
 
   // Scale a given cel once at its destination's native resolution. Final blits, tints and
   // water cuts then share the same texel boundaries, including odd-width props and masks.
+  private tiny = new TinyCels();
   private sized = new Map<string, HTMLCanvasElement>();
   private native(ctx: CanvasRenderingContext2D, id: string, source: CanvasImageSource,
     sx: number, sy: number, sw: number, sh: number, w: number, h: number, visible: number, left: number, top: number) {
@@ -132,6 +134,11 @@ export class Atlas {
       return;
     }
     const key = id + '@' + w;
+    if (TinyCels.accepts(ctx, w, h)) {
+      const cell = this.tiny.get(key) ?? this.tiny.store(key, source, sx, sy, sw, sh, w, h);
+      ctx.drawImage(cell.canvas, cell.x, cell.y, w, visible, left, top, w, visible);
+      return;
+    }
     let cel = this.sized.get(key);
     if (!cel) {
       cel = document.createElement('canvas');

@@ -11,6 +11,7 @@ export const shared = {
   sunColor: { value: new THREE.Color(1, 0.95, 0.85) },
   horizon: { value: new THREE.Color(0.7, 0.8, 0.9) },
   zenith: { value: new THREE.Color(0.3, 0.5, 0.8) },
+  contacts: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) },
   player: { value: new THREE.Vector3() },
 }
 
@@ -101,6 +102,8 @@ export function waterMaterial(heightTex, bounds, river = false) {
       uNight: shared.night,
       uHeight: { value: heightTex },
       uLight: { value: new THREE.Vector2() },
+      uContacts: shared.contacts,
+      uPlayer: shared.player,
       uShip: { value: new THREE.Vector4() },
       uGate: { value: new THREE.Vector4() },
       uBounds: { value: new THREE.Vector4(...bounds) },
@@ -123,6 +126,7 @@ export function waterMaterial(heightTex, bounds, river = false) {
       #include <logdepthbuf_pars_fragment>
       uniform float uTime; uniform vec3 uSun; uniform vec3 uSunColor; uniform vec3 uHorizon; uniform vec3 uZenith;
       uniform float uNight; uniform sampler2D uHeight; uniform vec4 uBounds; uniform float uRiver; uniform vec2 uLight; uniform vec4 uShip; uniform vec4 uGate;
+      uniform vec4 uContacts[6]; uniform vec3 uPlayer;
       uniform vec3 uFogColor; uniform float uFogDensity;
       varying vec3 vW;
       ${NOISE_GLSL}
@@ -145,6 +149,23 @@ export function waterMaterial(heightTex, bounds, river = false) {
         g += vec2(nx, nz) * 0.9 * fineFade;
         g += wave(p,normalize(vec2(.5,1.2)),2.5,.013,2.9)*fineFade;
         g *= calm * mix(0.35, 1.0, fineFade);
+        // Six damped circular wave fronts perturb the reflected sky and sun.
+        // Cull in world space before evaluating the nearby rings.
+        float contactFoam = 0.;
+        vec2 nearPlayer = p - uPlayer.xz;
+        if (dot(nearPlayer, nearPlayer) < 225. && abs(vW.y - uPlayer.y) < 3.) {
+          for (int i=0;i<6;i++) {
+            vec4 hit = uContacts[i];
+            if (hit.w <= 0.) continue;
+            vec2 radial = p - hit.xy;
+            float r = max(.01, length(radial));
+            float front = r - (.16 + 1.48*hit.z);
+            float fade = (1. - smoothstep(.0,1.45,hit.z)) * hit.w;
+            float env = fade * (1. - smoothstep(.035,.32,abs(front)));
+            g += radial/r * (.28 * env * cos(15.*front));
+            contactFoam += env * .48 * (1. - smoothstep(.015,.09,abs(front)));
+          }
+        }
         vec3 N = normalize(vec3(-g.x, 1.0, -g.y));
         vec3 V = normalize(cameraPosition - vW);
         float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
@@ -229,7 +250,7 @@ export function waterMaterial(heightTex, bounds, river = false) {
             col+=light*wash*(vec3(.002,.055,.07)*stream+vec3(.024,.16,.17)*race*wake);
           }
         }
-        col = mix(col, vec3(0.92) * light + 0.05, min(foam,1.) * 0.8);
+        col = mix(col, vec3(0.92) * light + 0.05, min(foam+contactFoam,1.) * 0.8);
         float alpha = mix(smoothstep(-0.1, 1.6, depth), 0.92, uRiver);
         alpha = max(alpha, fres * 0.5);
         float fogF = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);

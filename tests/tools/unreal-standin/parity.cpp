@@ -93,6 +93,13 @@ int main()
 			const float Turned = TervainRules::SteerMount(Motion, Ride, DirX, DirZ, Push, Gallop != 0, DeltaSeconds);
 			std::printf("%.9g %.9g %.9g\n", Motion.Speed, Motion.Yaw, Turned);
 		}
+		else if (Kind == "gallop")
+		{
+			float Speed = 0.f;
+			int Requested = 0;
+			In >> Requested >> Speed;
+			std::printf("%d\n", TervainRules::IsGalloping(Ride, Requested != 0, Speed) ? 1 : 0);
+		}
 		else if (Kind == "mount-tuning")
 		{
 			In >> Mount.Max >> Mount.Drain >> Mount.Recover;

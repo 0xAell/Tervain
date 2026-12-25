@@ -10,6 +10,10 @@ Tervain is an original, single-player fantasy RPG project. Each playable edition
 
 ## The Tidebound　·　0.0.1198
 
+**[Fly the signal kite](v0.0.1198/README.md#harbour-signals)** · In a build from this branch, press **K** on the opening pier. Fly three signals and mark an outbound ship on your compass.
+
+**[Direct a scene](v0.0.1198/README.md#scene-studio)** · Rehearse the water dispute, frame either speaker and compare each ruling against 21 days of mill wages.
+
 [![A moving excerpt from The Tidebound. Follow the runner through the new edition.](docs/media/tidebound/tidebound.gif)](https://0xaell.github.io/Tervain/showcase/#tidebound)
 
 **[50-second film with captions](https://0xaell.github.io/Tervain/showcase/#tidebound)**　·　[MP4](https://0xaell.github.io/Tervain/showcase/media/tidebound/tidebound.mp4)　·　[Offline edition](https://0xaell.github.io/Tervain/showcase/#offline)　·　[Player’s guide](v0.0.1198/README.md)　·　[Design study](docs/production/field-study.md)

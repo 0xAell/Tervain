@@ -1,0 +1,405 @@
+/* Taking a scene apart should leave the same light and scale as the journey. */
+#director {
+  --panel: #102c32;
+  --edge: #365057;
+  --muted: #b6cbc9;
+  --gold: #ffda97;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(310px, 27vw, 400px);
+  grid-template-rows: 64px minmax(0, 1fr) auto;
+  background: #071b21;
+  color: #fff6e4;
+  font: 600 14px var(--sans);
+  accent-color: var(--gold);
+}
+#director :is(button, select, textarea) {
+  background: #18373f;
+  border: 1px solid #4b6466;
+  color: inherit;
+  border-radius: 5px;
+  font: inherit;
+  padding: 7px 12px;
+}
+#director :is(button, select):hover:not(:disabled) {
+  border-color: var(--gold);
+}
+#director button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#director :focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+#director button.brass,
+#director [data-reel='play'] {
+  background: var(--gold);
+  color: #12292f;
+  border-color: transparent;
+  font-weight: 850;
+}
+#director header {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  gap: 16px;
+  border-bottom: 1px solid var(--edge);
+}
+#director a {
+  color: var(--gold);
+  font: 550 18px var(--serif);
+  text-decoration: none;
+  white-space: nowrap;
+}
+#director header div {
+  display: flex;
+  gap: 8px;
+}
+#director :is(h1, h2) {
+  font: 490 23px var(--serif);
+  margin: 0;
+}
+#director h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#director [data-reel='frame'] {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+#director #world {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+#director .slate {
+  position: absolute;
+  top: 18px;
+  left: 20px;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 7px 12px;
+  background: #081c22db;
+  color: #fff7e4;
+  border-radius: 4px;
+  letter-spacing: 0.1em;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+#director .slate span:first-child {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+#director .subtitle {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 65px 5% 23px;
+  text-align: center;
+  background: linear-gradient(transparent, #04131bc4 55%, #03131afc);
+  pointer-events: none;
+  text-shadow: 0 1px 4px #000;
+}
+#director .subtitle b {
+  color: var(--gold);
+  font-weight: 850;
+  letter-spacing: 0.15em;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+#director .subtitle p {
+  margin: 6px auto 0;
+  max-width: 710px;
+  font: 430 clamp(16px, 1.55vw, 23px)/1.35 var(--serif);
+  overflow-wrap: anywhere;
+}
+#director aside {
+  grid-row: 2/4;
+  grid-column: 2;
+  background: var(--panel);
+  padding: 18px 20px 24px;
+  overflow-y: auto;
+  min-width: 0;
+  border-left: 1px solid var(--edge);
+  scrollbar-color: #587174 transparent;
+}
+#director .row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+#director aside :is(select, textarea) {
+  width: 100%;
+  background: #0a2229;
+  display: block;
+}
+#director aside textarea {
+  resize: vertical;
+  margin-top: 8px;
+  min-height: 64px;
+  line-height: 1.45;
+  font-size: 13px;
+}
+#director [data-reel='notice'] {
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 7px 0 12px;
+  color: var(--muted);
+}
+#director fieldset {
+  padding: 6px 0 0;
+  margin: 18px 0 0;
+  border: 0;
+  border-top: 1px solid var(--edge);
+  min-width: 0;
+}
+#director legend,
+#director h3 {
+  font-weight: 850;
+  font-size: 11px;
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.125em;
+  padding: 0 10px 0 0;
+}
+#director h3 {
+  margin: 18px 0 9px;
+}
+#director canvas[data-reel='route'] {
+  width: 100%;
+  display: block;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  cursor: pointer;
+}
+#director aside label {
+  display: grid;
+  grid-template-columns: 74px minmax(35px, 1fr) 54px;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  height: 33px;
+}
+#director output {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#director input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  margin: 0;
+  cursor: pointer;
+}
+#director .transport {
+  grid-row: 3;
+  grid-column: 1;
+  padding: 15px 20px 17px;
+  border-top: 1px solid var(--edge);
+  min-width: 0;
+}
+#director [data-reel='play'] {
+  min-width: 75px;
+}
+#director [data-reel='track'] {
+  display: flex;
+  gap: 5px;
+  margin: 11px 0;
+  overflow: auto;
+  padding: 4px;
+  position: relative;
+  scrollbar-width: thin;
+}
+#director [data-reel='track'] button {
+  flex-basis: 0;
+  min-width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  padding: 10px 8px;
+  border-color: #365458;
+  font-family: var(--serif);
+}
+#director [data-reel='track'] span {
+  margin-right: 6px;
+  font: 710 10px var(--sans);
+  color: var(--muted);
+}
+#director [data-reel='track'] [aria-current='true'] {
+  background: #523f29;
+  border-color: #ffca70;
+  color: #ffe6b8;
+}
+#director .operations {
+  justify-content: flex-start;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+#director .operations label {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+#director .operations button,
+#director aside button {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+@media (max-width: 820px) {
+  #title footer {
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
+  #director {
+    grid-template-columns: 100%;
+    grid-template-rows: 52px max(270px, 43dvh) auto auto;
+    overflow-y: auto;
+    display: grid;
+  }
+  #director header {
+    padding: 0 12px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  #director header button {
+    padding: 6px 9px;
+  }
+  #director a {
+    font-size: 15px;
+  }
+  #director h1 {
+    display: none;
+  }
+  #director .subtitle {
+    padding: 44px 13px 12px;
+  }
+  #director .subtitle p {
+    font-size: 15px;
+  }
+  #director .slate {
+    top: 9px;
+    left: 9px;
+  }
+  #director .transport {
+    padding: 10px 12px;
+  }
+  #director [data-reel='track'] {
+    margin: 6px 0;
+  }
+  #director aside {
+    grid-column: 1;
+    grid-row: 4;
+    overflow: visible;
+    border: 0;
+    border-top: 1px solid var(--edge);
+  }
+  #director .operations {
+    gap: 6px;
+  }
+  #director .operations button {
+    padding: 6px 9px;
+  }
+  #director .operations label {
+    margin: 0;
+  }
+  #director aside label {
+    height: 40px;
+  }
+}
+#director dialog {
+  width: min(540px, 94vw);
+  border: 1px solid #7a8165;
+  border-radius: 8px;
+  color: inherit;
+  background: var(--panel);
+  padding: clamp(14px, 4vw, 30px);
+  font-size: 15px;
+  line-height: 1.45;
+}
+#director dialog::backdrop {
+  background: #07171cba;
+}
+#director dialog h2 {
+  margin: 10px 0;
+  font-size: clamp(24px, 4vw, 33px);
+}
+#director dialog small {
+  font-size: 12px;
+  color: var(--gold);
+  letter-spacing: 0.05em;
+}
+#director dialog table {
+  margin: 18px 0 10px;
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(12px, 2.7vw, 15px);
+}
+#director dialog th {
+  font-size: 0.9em;
+  color: var(--muted);
+}
+#director dialog :is(th, td) {
+  padding: 10px 3px;
+  border-bottom: 1px solid var(--edge);
+}
+#director dialog :is(th, td):first-child {
+  text-align: left;
+}
+#director dialog td:nth-child(2) {
+  color: var(--gold);
+  font-weight: 800;
+  background: linear-gradient(var(--gold), var(--gold)) left bottom/var(--gain) 2px no-repeat;
+}
+#director dialog select {
+  width: 100%;
+}
+#director dialog .row {
+  margin-top: 20px;
+}
+@media (max-width: 510px) {
+  #director header {
+    font-size: 11px;
+    padding: 0 8px;
+  }
+  #director header button {
+    padding: 6px 7px;
+  }
+  #director header div {
+    gap: 4px;
+  }
+  #director a {
+    font-size: 13px;
+  }
+  #director .operations label {
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  #director header div {
+    gap: 2px;
+  }
+  #director header button {
+    padding: 5px 4px;
+  }
+  #director header a {
+    font-size: 11px;
+  }
+}

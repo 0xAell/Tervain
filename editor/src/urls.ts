@@ -51,6 +51,20 @@ export function resolveRepoAssetUrl(
     }
     return new URL(repoPath, repoBase).href;
   }
+  if (pageUri.startsWith('file:')) {
+    // A portable Studio has no server. Decode only the assets requested, then
+    // release the base64 text. The document owns each object URL for its lifetime.
+    const packet = document.getElementById('packed:' + encodeURIComponent(repoPath));
+    if (!(packet instanceof HTMLScriptElement)) throw new Error('Missing packed asset: ' + repoPath);
+    if (!packet.dataset.url) {
+      const binary = atob(packet.text);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      packet.dataset.url = URL.createObjectURL(new Blob([bytes], { type: packet.type }));
+      packet.text = '';
+    }
+    return packet.dataset.url;
+  }
   return new URL(`./__repo__/${repoPath}`, pageUri).href;
 }
 

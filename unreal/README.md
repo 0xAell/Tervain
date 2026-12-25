@@ -97,6 +97,10 @@ can. Both use an ordinary C++ compiler and small stand-ins for the engine names 
 That shows the seed's C++ is well-formed and consistent with itself, and that its logic gives the right answers on
 the real data. It does **not** show that the project builds in Unreal Engine.
 
+For an optional [playable comparison of the riding rules](../tools/jillclimb/README.md), run
+`npm run replay:reins`. It compares six complete rides at three rates, including a reversal that
+previously spent stamina on different frames. The C++ driver uses the same stand-ins.
+
 ### How far the engine's public record supports it
 
 Epic's engine source is not public, so the stand-ins could not be written from the engine's headers. Instead, every

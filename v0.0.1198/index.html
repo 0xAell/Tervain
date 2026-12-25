@@ -39,6 +39,7 @@
       <div class="feed"></div>
       <div class="prompt" hidden></div>
       <div class="banner" hidden><small></small><b></b><i></i></div>
+      <button id="kite-hint" hidden><kbd>K</kbd> Signal kite</button>
       <div class="hint">M Chart &nbsp; J Journal &nbsp; R Post road &nbsp; I Pack &nbsp; T Rest &nbsp; Esc Menu</div>
     </div>
 
@@ -74,6 +75,94 @@
 
     <div id="letterbox" hidden><div class="top"></div><div class="bottom"><p></p><small>Space to continue · Esc to skip</small></div></div>
 
+    <main id="director" hidden aria-label="Tidebound scene studio">
+      <header>
+        <a href="?" aria-label="Return to the game title">‹ &nbsp; The Tidebound</a>
+        <h1 data-reel="title"></h1>
+        <div><button data-reel="results">Compare rulings</button><button data-reel="load">Open</button><input data-reel="file" type="file" hidden accept=".json,application/json" aria-label="Choose a scene or route"/>
+          <button data-reel="save" class="brass">Export take</button></div>
+      </header>
+      <dialog data-reel="ledger" aria-labelledby="mill-question">
+        <small>Millrest &nbsp; / &nbsp; 21-day rehearsal</small>
+        <h2 id="mill-question">Who gets the water?</h2>
+        <p>Both posts have signed and the new hub is in place. When can you work?</p>
+        <select data-reel="shift" aria-label="Working hours">
+          <option value="evening">Evenings at 21:00</option>
+          <option value="morning">Mornings at 09:00</option>
+          <option value="both">Try both shifts</option>
+        </select>
+        <table>
+          <thead><tr><th>Ruling</th><th>Coins</th><th>Wardens</th><th>Freeholds</th></tr></thead>
+          <tbody data-reel="branches"></tbody>
+        </table>
+        <p>The ledger shows changes from this choice alone. Each working day pays eight coins at most. You can compare the choices here without spending a day.</p>
+        <div class="row"><small>Offline replay · Jillclimb</small><button class="brass" data-reel="close">Back to scene</button></div>
+      </dialog>
+      <section data-reel="frame" aria-label="Live preview">
+        <div class="slate"><span data-reel="label"></span><span data-reel="place"></span></div>
+        <div class="subtitle"><b data-reel="name"></b><p data-reel="caption"></p></div>
+        <div class="entrance-map" data-reel="marks" hidden></div>
+        <div class="walk-hud" hidden data-reel="hud">
+          <div class="walk-bar">
+            <button data-reel="exitRoute">‹ Editor</button>
+            <span data-reel="stop"></span>
+            <button data-reel="resetLeg">Restart walk</button>
+          </div>
+          <span data-reel="beacon" aria-hidden="true"></span>
+        </div>
+      </section>
+      <section class="replies" data-reel="talk" aria-label="Play route" hidden>
+        <div aria-live="polite" aria-atomic="true" data-reel="speech"><b data-reel="speaker"></b><p data-reel="spoken"></p></div>
+        <div data-reel="actions"></div>
+        <small data-reel="keys"></small>
+      </section>
+      <section class="transport" aria-label="Playback">
+        <div data-reel="jumps" role="group" aria-label="Connections" hidden></div>
+        <div class="row" data-reel="linear"><button data-reel="play" aria-pressed="false">Play</button><input type="range" data-reel="scrub" aria-label="Playhead in seconds" min="0" step=".01" />
+          <output data-reel="clock"></output></div>
+        <div data-reel="track" role="group" aria-label="Shots"></div>
+        <div class="row operations">
+          <button data-reel="earlier" aria-label="Move shot earlier">←</button><button data-reel="later" aria-label="Move shot later">→</button>
+          <button data-reel="insert">Duplicate</button><button data-reel="remove">Remove</button>
+          <label><input data-reel="still" type="checkbox" /> Fixed camera</label>
+        </div>
+      </section>
+      <aside>
+        <div class="row"><h2>Scene studio</h2><button data-reel="reset">Reset</button></div>
+        <div class="route-modes">
+          <button data-reel="shots" aria-pressed="true">Shots</button>
+          <button data-reel="plan" aria-pressed="false">Route</button>
+          <button data-reel="begin" class="brass">Walk route <span aria-hidden="true">→</span></button>
+        </div>
+        <a class="story-link" data-reel="cup" href="?director=1&amp;story=cup" target="_blank" rel="noopener">Play The Seventh Cup <span aria-hidden="true">↗</span></a>
+        <p data-reel="notice" role="status">Rehearsal only. Your journey stays untouched.</p>
+        <div data-reel="byShot">
+          <select data-reel="actor" aria-label="Character and location"></select>
+          <textarea data-reel="line" aria-label="Spoken line" rows="4" maxlength="240"></textarea>
+          <fieldset data-reel="face"><legend>Expression</legend></fieldset>
+          <fieldset data-reel="camera"><legend>Camera &amp; light</legend></fieldset>
+        </div>
+        <div data-reel="planner" class="trail-panel" hidden>
+          <label>Route title<input type="text" maxlength="60" data-reel="storyName"></label>
+          <h3 data-reel="departure">Start of this walk</h3>
+          <div data-reel="entrances" role="group" aria-label="Approaches"></div>
+          <p data-reel="staging"></p>
+          <h3 data-reel="voice"></h3>
+          <blockquote data-reel="quote"></blockquote>
+          <label>After this line<select data-reel="link">
+            <option value="0">Continue in order</option>
+            <option value="1">Link or finish</option>
+            <option value="2">Offer a choice</option>
+          </select></label>
+          <div data-reel="choices"></div>
+          <p data-reel="count" role="status"></p>
+          <button data-reel="saveTrail" class="brass">Export route</button>
+          <small>Includes the scene, entrances and replies. Use Export take for a linear cut.</small>
+        </div>
+        <h3>Shot route</h3>
+        <canvas width="600" height="220" data-reel="route" role="img"></canvas>
+      </aside>
+    </main>
     <div id="title">
       <header><img src="./tide.svg" width="46" height="46" alt="" /> Tervain <span>0.0.1198 &nbsp; · &nbsp; Pre-alpha</span></header>
       <main class="inner">
@@ -91,6 +180,8 @@
       <footer>
         <button type="button" id="open-journey" hidden>Open save</button>
         <input type="file" id="journey-file" accept=".json,application/json" hidden aria-label="Choose a Tidebound journey" />
+        <a href="?flight=wellcross">Fly a kite</a>
+        <a href="?director=1">Scene studio</a>
         <a class="edition-link" href="../showcase/">All editions</a>
         <a href="credits.txt" target="_blank" rel="noopener">Credits ↗</a>
         <span>Wellcross &nbsp; / &nbsp; Rillmarch</span>
@@ -121,6 +212,7 @@
           <dt>E · Tab · 1–9 · Esc</dt><dd>Interact, cycle nearby actions, choose a reply, leave</dd>
           <dt>F · V · Q</dt><dd>Strike, guard, drink a draught. Face an attack and tap V just before impact to parry, then strike with F.</dd>
           <dt>M · J · R</dt><dd>Chart, journal, post road</dd>
+          <dt>K · B · R</dt><dd>Fly the signal kite from a sea pier, switch view, retry. Hold Space for help.</dd>
           <dt>C · I · T</dt><dd>Character, pack, rest</dd>
           <dt>H · Esc</dt><dd>Hide the display, open the menu</dd>
         </dl>

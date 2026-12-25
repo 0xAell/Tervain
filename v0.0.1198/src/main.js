@@ -4,8 +4,14 @@ import '@fontsource-variable/nunito-sans'
 import './styles.css'
 import './mariner.css'
 import './workroom.css'
+import './windwatch.css'
 import './ledger.css'
+import './rehearsal.css'
+import './trail.css'
+import { rehearse } from './ui/rehearsal.js'
 import { Workroom } from './ui/workroom.js'
+import { WindWatch } from './ui/windwatch.js'
+import { launchPoint } from './sim/windwatch.js'
 import { townRounds, watchAt } from './sim/neighbours.js'
 import { carry } from './view/handloads.js'
 import { local } from './sim/commons.js'
@@ -20,6 +26,9 @@ import { Bestiary } from './sim/creatures.js'
 import { guide, dockFor } from './sim/itinerary.js'
 import { heightOn } from './sim/deck.js'
 import { vesselPose, fmtTime, nextDeparture } from './sim/routes.js'
+import { FrameTrail, delivery } from './sim/direction.js'
+import { scoreCaption, phraseAt } from './sim/speech.js'
+import wellTake from './data/last-turn.json'
 import { Stage } from './view/scene.js'
 import { Land } from './view/land.js'
 import { Waters } from './view/water.js'
@@ -69,7 +78,11 @@ let lights = []
 let skipping = null
 let stepPhase = 0
 let workroom = null
+let windwatch = null
+const kiteHint = document.querySelector('#kite-hint')
 const tmpV = new THREE.Vector3()
+const contacts = new FrameTrail()
+const motion = matchMedia('(prefers-reduced-motion: reduce)')
 
 async function boot() {
   status('Raising the six shores…')
@@ -95,12 +108,18 @@ async function boot() {
   vessels = new Vessels(world, stage.scene)
   waters.sea.uniforms.uShip.value = vessels.trail
   rig = new Rig(stage.camera, world)
+  rig.reduced = motion.matches
+  motion.addEventListener('change', () => { rig.reduced = motion.matches })
   for (let i = 0; i < 12; i++) {
     const L = new THREE.PointLight(0xffb060, 0, 22, 1.6)
     L.visible = false
     stage.scene.add(L)
     lights.push(L)
   }
+  if (new URLSearchParams(location.search).get('director') === '1')
+    return rehearse(world, stage, land, towns, waters, wellTake, lights[0])
+  const flight = new URLSearchParams(location.search).get('flight')
+  if (flight) return flyCircuit(flight)
   // Start on the sheltered side of the tide clock.
   titleAngle(0)
   land.settle(stage.camera.position)
@@ -155,7 +174,7 @@ function titleLoop() {
   if (document.hidden || (lastTitle && now - lastTitle < 1000 / 30 - 1)) return requestAnimationFrame(titleLoop)
   lastTitle = now
   const t = (now - titleStart) * 0.001
-  titleAngle(t)
+  titleAngle(rig.reduced ? 0 : t)
   shared.time.value = t
   land.update(stage.camera.position, 4)
   towns.prepare(stage.camera.position, 3)
@@ -167,6 +186,92 @@ function titleLoop() {
   waters.update(stage.scene)
   stage.render()
   requestAnimationFrame(titleLoop)
+}
+
+// The circuit owns only a flight, a camera, and scenery. No campaign clock,
+// journal slots, crew state or quest rewards cross into this view.
+function flyCircuit(firstPort) {
+  const harbours = Object.keys(signalHours)
+  const first = Math.max(0, harbours.indexOf(firstPort))
+  const tour = new Game(world)
+  let leg = 0,
+    pier,
+    hour,
+    last = 0,
+    closed = false
+  const port = (n) => harbours[(first + n) % harbours.length]
+  const menu = () => {
+    closed = true
+    windwatch.close()
+    windwatch = null
+    const url = new URL(location.href)
+    url.searchParams.delete('flight')
+    location.assign(url)
+  }
+  const launch = () => {
+    windwatch?.close()
+    const id = port(leg)
+    hour = signalHours[id]
+    pier = world.plans[id].surfaces.find((s) => s.kind === 'pier')
+    Object.assign(tour.p, { x: pier.x, y: pier.y, z: pier.z })
+    windwatch = new WindWatch(stage, tour, pier, sound, menu, {
+      number: leg + 1,
+      total: harbours.length,
+      next: world.townById[port(leg + 1)].name,
+      advance() {
+        leg = (leg + 1) % harbours.length
+        launch()
+      },
+    })
+    shared.player.value.set(pier.x, pier.y, pier.z)
+    land.settle(pier)
+    flora.update(pier, true)
+    towns.update(pier, 0, tour)
+    last = 0
+  }
+  const draw = (now) => {
+    if (closed) return
+    requestAnimationFrame(draw)
+    if (document.hidden) {
+      last = 0
+      return
+    }
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60
+    last = now
+    shared.time.value += dt
+    const t = shared.time.value
+    windwatch.update(dt, rig.reduced, shared.night.value)
+    const cam = stage.camera.position
+    land.update(cam, 4)
+    towns.update(cam, shared.night.value, tour)
+    const traffic = []
+    for (const r of world.routes) for (const s of r.ships) traffic.push(vesselPose(r, t * 3, {}, s.k))
+    vessels.update(dt, traffic, cam)
+    headland.update(t, hour, shared.night.value, cam)
+    stage.update(hour, 'sea', pier, dt)
+    waters.update(stage.scene)
+    stage.render()
+  }
+  $('#title').hidden = true
+  launch()
+  addEventListener('pointerdown', () => sound.start(), { once: true })
+  addEventListener('keydown', () => sound.start(), { once: true })
+  addEventListener('keydown', (e) => windwatch?.key(e, true))
+  document.addEventListener('visibilitychange', () => {
+    last = 0
+    windwatch?.clear()
+  })
+  requestAnimationFrame(draw)
+}
+
+const signalHours = {
+  wellcross: 8.5,
+  southwatch: 10,
+  hoarhaven: 12,
+  ashquay: 15,
+  duneport: 17.7,
+  stiltwater: 18.4,
+  moot_harbor: 7.5,
 }
 
 function start(save) {
@@ -185,8 +290,14 @@ function start(save) {
     click: () => sound.click(),
     endTalk: () => (rig.dialogue = null),
     house: enterHouse,
-    speaker: (who) => {
-      if (rig.dialogue) rig.dialogue.speaker = who
+    speaker: (who, line) => {
+      if (rig.dialogue) {
+        rig.dialogue.speaker = who
+        const directed = who === 'npc' ? delivery(wellTake, ui.talk?.npc?.id, line) : null
+        rig.dialogue.voice = who === 'npc' || who === 'you' ? scoreCaption(line, directed) : null
+        rig.dialogue.seconds = 0
+        rig.dialogue.face = null
+      }
     },
     panel: (tab) => {
       if (tab === 'chart') chart.open()
@@ -249,6 +360,34 @@ function clearHands() {
   keys.clear()
   mouse.lmb = mouse.rmb = input.jump = false
   swing = alertTime = 0
+}
+
+function watchPier() {
+  if (game.s.onboard || !ctl.grounded || ctl.swimming || swing || alertTime || beasts.inCombat()) return null
+  return launchPoint(world, game.p)
+}
+
+kiteHint.onclick = () => {
+  if (running && !windwatch && !workroom && !skipping && !cine && !ui.talk && !ui.tab && ui.shop.hidden && game.p.hp > 0)
+    flyKite()
+}
+
+function flyKite() {
+  const pier = watchPier()
+  if (!pier) return ui.feed('Stand on a sea pier out of danger to fly the kite.')
+  clearHands()
+  ui.hud.hidden = true
+  windwatch = new WindWatch(stage, game, pier, sound, landKite)
+}
+
+function landKite(pin) {
+  windwatch.close()
+  windwatch = null
+  clearHands()
+  stage.camera.fov = rig.lens
+  stage.camera.updateProjectionMatrix()
+  ui.hud.hidden = false
+  if (pin) ui.feed('Marked on your compass · ' + pin, 'gold')
 }
 
 function enterHouse(id) {
@@ -328,24 +467,32 @@ function resetArea() {
 
 // ----- cinematics -----
 function cinematic(lines, keys, done) {
-  const queue = [...lines]
-  ui.letterbox(queue.shift() || '')
-  const step = () => {
-    if (!queue.length) return cine?.end()
-    ui.letterbox(queue.shift())
-  }
-  const timer = setInterval(step, (keys[keys.length - 1].t * 1000) / Math.max(1, lines.length))
-  cine = {
-    next: step,
-    end: () => {
-      clearInterval(timer)
+  // The frame clock owns both text and lens. A hidden tab cannot race past the story.
+  let current = 0
+  const span = keys.at(-1).t / Math.max(1, lines.length)
+  ui.letterbox(lines[0] || '')
+  const shot = {
+    next() {
+      if (++current >= lines.length) return shot.end()
+      rig.shot.t = current * span
+      ui.letterbox(lines[current])
+    },
+    end() {
+      if (cine !== shot) return
       rig.shot = null
       ui.letterbox(null)
       cine = null
       done?.()
     },
   }
-  rig.playShot(keys, () => cine?.end())
+  cine = shot
+  rig.playShot(keys, shot.end, (t) => {
+    const index = Math.min(lines.length - 1, Math.floor(t / span))
+    if (index > current) {
+      current = index
+      ui.letterbox(lines[current])
+    }
+  })
 }
 let cine = null
 
@@ -403,8 +550,8 @@ function finale(ending) {
   sound.bell(0.17)
   cinematic(lines, [
     shot(0, 3.2, 3.5, 4.8, 2.15),
-    shot(8, -2.5, 3.1, 5.7, 3.5),
-    shot(15, -2.8, 5.2, 9.2, 6.5),
+    shot(Math.min(8, end * 0.22), -2.5, 3.1, 5.7, 3.5),
+    shot(Math.min(15, end * 0.41), -2.8, 5.2, 9.2, 6.5),
     shot(end * 0.55, 1.7, 4.4, 15.8, 5.7),
     shot(end * 0.82, 10, 20, 29, 4.6),
     shot(end, 24, 43, 45, 2),
@@ -414,10 +561,12 @@ function finale(ending) {
 // ----- input -----
 addEventListener('keydown', (e) => {
   if (!running) return
+  if (e.target === kiteHint && (e.key === 'Enter' || e.key === ' ')) return
   if (game.p.hp <= 0) {
     e.preventDefault()
     return
   }
+  if (windwatch) return windwatch.key(e, true)
   if (workroom) return workroom.key(e, true)
   const k = e.key
   if (cine) {
@@ -458,6 +607,7 @@ addEventListener('keydown', (e) => {
   }
   if (ui.tab || ui.talk) return
   if (skipping) return
+  if (k.toLowerCase() === 'k' && !e.ctrlKey && !e.metaKey && !e.altKey) return flyKite()
   if (k.toLowerCase() === 'q') {
     const item = game.count('healing_draught') ? 'healing_draught' : 'strong_draught'
     if (!game.use(item))
@@ -495,6 +645,7 @@ addEventListener('keydown', (e) => {
   if (k === ' ') e.preventDefault()
 })
 addEventListener('keyup', (e) => {
+  if (windwatch) return windwatch.key(e, false)
   if (workroom) return workroom.key(e, false)
   const k = e.key.toLowerCase()
   if (k === 'f') mouse.lmb = false
@@ -502,13 +653,14 @@ addEventListener('keyup', (e) => {
   keys.delete(k)
 })
 addEventListener('blur', () => {
+  windwatch?.clear()
   workroom?.keys.clear()
   keys.clear()
   mouse.lmb = mouse.rmb = input.jump = false
 })
 const canvas = $('#world')
 canvas.addEventListener('mousedown', (e) => {
-  if (!running || workroom || game.p.hp <= 0 || ui.tab || ui.talk || !ui.shop.hidden || cine || skipping) return
+  if (!running || windwatch || workroom || game.p.hp <= 0 || ui.tab || ui.talk || !ui.shop.hidden || cine || skipping) return
   if (document.pointerLockElement !== canvas) {
     canvas.requestPointerLock?.()?.catch?.(() => ui.feed('Use the arrow keys to look around.'))
     return
@@ -522,9 +674,9 @@ addEventListener('mouseup', (e) => {
 })
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
 addEventListener('mousemove', (e) => {
-  if (document.pointerLockElement === canvas && running && !ui.talk && !cine) rig.look(e.movementX, e.movementY)
+  if (document.pointerLockElement === canvas && running && !windwatch && !ui.talk && !cine) rig.look(e.movementX, e.movementY)
 })
-canvas.addEventListener('wheel', (e) => running && rig.zoom(e.deltaY), { passive: true })
+canvas.addEventListener('wheel', (e) => running && !windwatch && rig.zoom(e.deltaY), { passive: true })
 
 // ----- interaction -----
 function interactables() {
@@ -711,7 +863,7 @@ function interact() {
     document.exitPointerLock?.()
     ui.objectScene({ name: 'A carved stone' }, { lines: [['narrator', text]] }, null)
   } else if (it.kind === 'node') {
-    game.pick(it.o.id)
+    if (game.pick(it.o.id)) towns.burst.strike(it.o, rig.reduced)
   } else if (it.kind === 'board') {
     const T = it.o.town
     const lines = world.routes
@@ -843,6 +995,7 @@ function frame(dt) {
     return
   }
   const p = game.p
+  if (windwatch && (p.hp <= 0 || !watchPier() || ui.tab || ui.talk || cine || !ui.shop.hidden || skipping)) landKite()
   // Suspend gameplay while the CSS fade runs. A loaded knockout has no pending
   // damage event, so drive the transition from health rather than the event.
   if (p.hp <= 0) {
@@ -899,7 +1052,7 @@ function frame(dt) {
   input.y = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0)
   input.sprint = keys.has('shift')
   input.walk = keys.has('control')
-  ctl.locked = busy || p.hp <= 0 || swing > 0.55 || !!skipping
+  ctl.locked = !!windwatch || busy || p.hp <= 0 || swing > 0.55 || !!skipping
   const fwd = rig.forward()
   ctl.blocking = mouse.rmb && !busy && !game.s.onboard && !ctl.swimming && swing <= 0 && !mouse.lmb
   input.face = ctl.blocking ? Math.atan2(fwd.x, fwd.z) : null
@@ -969,7 +1122,8 @@ function frame(dt) {
 
   // View.
   const vessel = game.s.onboard ? world.routeById[game.s.onboard.route].kind : null
-  rig.update(dt, p, { vessel, pose: ctl.vessel })
+  if (windwatch) windwatch.update(dt, rig.reduced, shared.night.value)
+  else rig.update(dt, p, { vessel, pose: ctl.vessel, speed: ctl.moving && !vessel ? ctl.speed : 0 })
   const cam = stage.camera.position
   land.update(cam, 5)
   flora.update(p)
@@ -978,6 +1132,7 @@ function frame(dt) {
   towns.update(cam, night, game)
   waters.fresh.uniforms.uGate.value.w = towns.sluiceFlow ?? 0
   towns.updateNodes(p, game)
+  towns.burst.update(dt, rig.reduced)
   vessels.update(dt, poses, cam)
   player.root.visible = !rig.dialogue?.stone || !obscuresFace(p.x, p.y, p.z)
   player.root.position.set(p.x, p.y, p.z)
@@ -988,17 +1143,30 @@ function frame(dt) {
   } else player.root.rotation.set(0, p.yaw, 0)
   recoil = Math.max(0, recoil - dt)
   alertTime = swing || ctl.blocking || beasts.inCombat() ? 3 : Math.max(0, alertTime - dt)
+  if (rig.dialogue?.voice) {
+    const d = rig.dialogue
+    d.seconds += dt
+    d.face = d.seconds <= d.voice.seconds ? phraseAt(d.voice, d.seconds) : null
+  }
   player.animate(dt, ctl.moving ? ctl.speed : 0, {
     weapon: p.weapon,
     peaceful: alertTime <= 0 || !!ui.talk || !!game.s.onboard,
     swing,
     guard: ctl.blocking,
     swim: ctl.swimming,
-    talk: rig.dialogue?.speaker === 'you',
+    talk: rig.dialogue?.speaker === 'you' && !!rig.dialogue.face,
+    speech: rig.dialogue?.speaker === 'you' ? rig.dialogue.face : null,
     grounded: ctl.grounded,
     vy: ctl.vy,
     hurt: recoil,
+    still: rig.reduced || !!vessel,
   })
+  const level = world.terrain.waterLevel(p.x, p.z)
+  contacts.update(dt, p, level, ctl.swimming, !!vessel || (!ctl.swimming && !!world.surfaceAt(p.x, p.z)), player.footstep)
+  for (let i = 0; i < contacts.marks.length; i++) {
+    const m = contacts.marks[i]
+    shared.contacts.value[i].set(m.x, m.z, m.age, m.strength)
+  }
   steel.update(dt, player.blade, swing)
   updateFootsteps()
   headland.update(shared.time.value, game.hour(), night, cam)
@@ -1030,7 +1198,7 @@ function frame(dt) {
     height: p.y,
     shore: Math.min(1, shore * 1.4),
     ember: R?.biome === 'ember',
-    sky: vessel === 'sky',
+    sky: !!windwatch || vessel === 'sky',
     night: night > 0.5,
     combat: beasts.inCombat(),
   })
@@ -1070,7 +1238,8 @@ function frame(dt) {
       const dir = bearing(way) + rig.yaw
       const a = Math.atan2(Math.sin(dir), Math.cos(dir))
       const rad = Math.min(1, Math.abs(a) / 0.53)
-      arrow.style.left = 50 + Math.sign(a) * rad * 43 + '%'
+      const reach = Math.max(0, Math.min(43, 50 - 5300 / innerWidth))
+      arrow.style.left = 50 + Math.sign(a) * rad * reach + '%'
       arrow.classList.toggle('guided', !!game.s.waypoint)
       arrow.innerHTML =
         '<span style="transform:rotate(' +
@@ -1079,6 +1248,7 @@ function frame(dt) {
         (Math.abs(a) > 1.9 ? (a < 0 ? '↶ ' : '↷ ') : '') +
         metres(distance(p, way))
     }
+    if (!windwatch) kiteHint.hidden = !!cine || busy || !watchPier()
     ui.updateHud({ place, region, camYaw: rig.yaw, marks, prompt: it ? it.text : null })
     foeBar()
   }
@@ -1278,7 +1448,10 @@ function updatePeople(dt, night) {
       view.root.rotation.y +=
         Math.atan2(Math.sin(yaw - view.root.rotation.y), Math.cos(yaw - view.root.rotation.y)) *
         Math.min(1, dt * 5)
-      view.animate(dt, 0, { talk: talking && rig.dialogue?.speaker === 'npc' })
+      view.animate(dt, 0, {
+        talk: talking && rig.dialogue?.speaker === 'npc' && !!rig.dialogue.face,
+        speech: talking && rig.dialogue?.speaker === 'npc' ? rig.dialogue.face : null,
+      })
     } else if (view) view.root.visible = false
   }
   if (rig.dialogue && ui.talk?.npc?.x != null) {
@@ -1332,7 +1505,10 @@ function updatePeople(dt, night) {
     const angle = yaw - body.rotation.y
     body.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * Math.min(1, dt * 7)
     const stopped = v.lastHour === hour || speaking
-    if (body.visible) v.fig.animate(dt, stopped ? 0 : v.speed, { talk: speaking })
+    if (body.visible) {
+      const speech = speaking && rig.dialogue?.speaker === 'npc' ? rig.dialogue.face : null
+      v.fig.animate(dt, stopped ? 0 : v.speed, { talk: !!speech, speech })
+    }
     v.lastHour = hour
   }
 }
@@ -1397,6 +1573,14 @@ if (review)
     },
     get vessels() {
       return vessels
+    },
+    get kite() {
+      if (!windwatch) return null
+      const { tick, x, y, index, hold, bank } = windwatch.f
+      return { port: windwatch.port, tick, x, y, index, hold, bank, wide: windwatch.wide || rig.reduced }
+    },
+    get effects() {
+      return { burst: towns.burst.mesh.visible, contacts: contacts.marks.filter((m) => m.strength).length }
     },
     get wildlife() {
       return [...beasts.list()].map(({ key, type, x, z, state, hp, wind }) => ({
