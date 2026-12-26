@@ -169,6 +169,7 @@ describe('the command', () => {
     const result = run(['--base', base, '--head', 'HEAD']);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('commit-hygiene: 4 findings in 1 new commit:');
+    for (const value of [MAILBOX, SESSION_LINK, TEMP]) expect(result.stderr).not.toContain(value);
     for (const part of [', author: identity: ', ', committer: identity: ', ', message: session-link: ', 'a.txt:2: temp-path: ']) expect(result.stderr).toContain(part);
   });
 
@@ -179,6 +180,7 @@ describe('the command', () => {
     const result = run([], { GITHUB_EVENT_PATH: event });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('pull request description: host-name: ');
+    expect(result.stderr).not.toContain(MACHINE);
     writeFileSync(event, JSON.stringify({ pull_request: { title: 'Add a line', body: null, base: { sha: base }, head: { sha: head, ref: 'feature/clean' } } }));
     expect(run([], { GITHUB_EVENT_PATH: event }).status).toBe(0);
   });

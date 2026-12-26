@@ -121,10 +121,10 @@ export async function openPage(url = process.env.TERVAIN_URL ?? 'http://127.0.0.
   // Every run has a fresh profile, so a headed browser would open on its first-run page and, there, never start its
   // debugging port: `--no-first-run` skips that page.
   const browserArgs = [
-    ...(headed ? [] : ['--headless=new']), '--no-sandbox', '--no-first-run', '--hide-scrollbars', '--ignore-gpu-blocklist', ...(headed ? [] : SOFTWARE_RENDERER_FLAGS),
+    ...(headed ? [] : ['--headless=new']), '--no-first-run', '--hide-scrollbars', '--ignore-gpu-blocklist', ...(headed ? [] : SOFTWARE_RENDERER_FLAGS),
+    ...(process.platform === 'win32' && headed ? ['--use-angle=d3d11'] : []),
     `--window-size=${w},${h}`, ...flags, '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
   ];
-  if (process.platform === 'win32' && headed) browserArgs.splice(4, 0, '--use-angle=d3d11');
   const proc = spawn(browser, browserArgs, { stdio: 'ignore', detached: process.platform !== 'win32' });
   let ws, requests;
   const cleanup = browserCleanup(proc, profile, () => { requests?.close(); ws?.close(); });
