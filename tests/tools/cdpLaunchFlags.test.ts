@@ -30,6 +30,7 @@ describe.skipIf(process.platform === 'win32')('the browser the tools start', () 
   it('uses the software renderer without the GPU watchdog when headless', () => {
     const args = launchedWith('{}');
     expect(args).toContain('--headless=new');
+    expect(args).not.toContain('--no-sandbox');
     for (const flag of SOFTWARE_RENDERER_FLAGS) expect(args).toContain(flag);
     expect(args).toContain('--disable-gpu-watchdog');
   });
@@ -37,6 +38,7 @@ describe.skipIf(process.platform === 'win32')('the browser the tools start', () 
   it('leaves the watchdog on for a headed run on the machine\'s own GPU, unless the caller turns it off', () => {
     const headed = launchedWith('{ headed: true }');
     expect(headed).not.toContain('--headless=new');
+    expect(headed).not.toContain('--no-sandbox');
     expect(headed).not.toContain(NO_GPU_WATCHDOG);
     expect(headed).not.toContain('--use-angle=swiftshader');
     expect(launchedWith(`{ headed: true, flags: [${JSON.stringify(NO_GPU_WATCHDOG)}] }`)).toContain('--disable-gpu-watchdog');
