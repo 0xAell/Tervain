@@ -125,7 +125,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   });
   if (found.length) {
     console.error(`commit-hygiene: ${found.length} finding${found.length === 1 ? '' : 's'} in ${commits.length} new commit${commits.length === 1 ? '' : 's'}:`);
-    for (const hit of found) console.error(`  ${hit.where}: ${hit.rule}: ${JSON.stringify(hit.match)}: ${hit.fix}`);
+    // A finding can contain private data. Keep it out of the public job log.
+    for (const { where, rule, fix } of found) {
+      const location = /[\x00-\x1f\x7f]|::/.test(where) || findInText(where).length
+        ? 'changed file'
+        : where;
+      console.error('  ' + location + ': ' + rule + ': ' + fix);
+    }
     process.exit(1);
   }
   console.log(`commit-hygiene: clean. ${commits.length} new commit${commits.length === 1 ? '' : 's'}, ${addedLines(diff).length} added lines, title, description and branch name checked.`);
