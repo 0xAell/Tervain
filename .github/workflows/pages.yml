@@ -53,6 +53,7 @@ jobs:
       - name: Upload playable web build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          retention-days: 1
           name: tervain-0.0.1150-web
           path: v0.0.1150/dist/
           if-no-files-found: error
@@ -83,6 +84,7 @@ jobs:
       - run: npm run build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          retention-days: 1
           name: tervain-0.0.1190-web
           path: v0.0.1190/dist/
           if-no-files-found: error
@@ -189,6 +191,7 @@ jobs:
           npm run play -- http://127.0.0.1:4173/Tervain/v0.0.1189/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          retention-days: 1
           name: tervain-0.0.1189-web
           path: v0.0.1189/dist/
           if-no-files-found: error
@@ -235,6 +238,7 @@ jobs:
           npm run play -- http://127.0.0.1:4173/Tervain/v0.0.1191/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          retention-days: 1
           name: tervain-0.0.1191-web
           path: v0.0.1191/dist/
           if-no-files-found: error
@@ -285,6 +289,7 @@ jobs:
           npm run play -- http://127.0.0.1:4173/Tervain/v0.0.1198/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          retention-days: 1
           name: tervain-0.0.1198-web
           path: v0.0.1198/dist/
           if-no-files-found: error
@@ -314,6 +319,7 @@ jobs:
         run: npm run build:editor
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          retention-days: 1
           name: tervain-editor-web
           path: editor/dist/
           if-no-files-found: error
@@ -420,6 +426,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          retention-days: 1
           name: software-webgl-proof
           path: software-webgl-proof
           if-no-files-found: error
@@ -584,6 +591,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          retention-days: 1
           name: live-smoke-proof
           path: live-smoke-proof
           if-no-files-found: warn
