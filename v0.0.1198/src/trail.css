@@ -1,0 +1,314 @@
+/* A location board and a walk-through share the studio's live stage. */
+#director [data-reel='jumps'] {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  overflow-x: auto;
+  min-height: 34px;
+  max-width: 100%;
+}
+#director [data-reel='jumps'] :is(button, b) {
+  min-width: fit-content;
+  display: inline-block;
+  white-space: nowrap;
+  color: var(--muted);
+  padding: 6px 9px;
+  font-size: 13px;
+}
+#director [data-reel='jumps'] button {
+  border-color: #8e7956;
+  color: var(--gold);
+  background: #233333;
+}
+#director [data-reel='jumps'] button:hover {
+  background: #524334;
+}
+#director .story-link {
+  display: inline-block;
+  font: 750 13px var(--sans);
+  margin: 1px 0 3px;
+  text-underline-offset: 4px;
+  text-decoration: underline;
+  text-decoration-color: #a7825780;
+}
+#director .story-link:hover {
+  color: var(--parch);
+}
+#director aside {
+  overflow-anchor: none;
+}
+#director .route-modes,
+#director [data-reel='entrances'] {
+  display: flex;
+  gap: 5px;
+  margin: 12px 0;
+}
+#director .route-modes button,
+#director [data-reel='entrances'] button {
+  flex: 1;
+  white-space: nowrap;
+  padding: 7px 5px;
+}
+#director .route-modes [data-reel='begin'] {
+  flex: 1.6;
+}
+#director :is(.route-modes, [data-reel='entrances']) button[aria-pressed='true'] {
+  color: var(--gold);
+  background: #523f29;
+  border-color: #e1b97b;
+}
+#director .trail-panel label {
+  font-size: 12px;
+  display: block;
+  height: auto;
+  margin: 12px 0 7px;
+  color: var(--muted);
+}
+#director .trail-panel :is(select, input) {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  border: 1px solid #53737a;
+  font: 600 14px var(--sans);
+  background: #091f26;
+  color: #fff6e4;
+  border-radius: 5px;
+  padding: 8px;
+  min-width: 0;
+}
+#director .trail-panel :is(small, p) {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.46;
+  margin: 7px 0;
+}
+#director .trail-panel blockquote {
+  font: 450 16px/1.35 var(--serif);
+  margin: 0 0 14px;
+  padding-left: 12px;
+  border-left: 2px solid #9f8352;
+  overflow-wrap: anywhere;
+}
+#director .trail-panel [data-reel='count'] {
+  font-weight: 800;
+  color: #a8ead7;
+  margin-top: 17px;
+}
+#director .trail-panel [data-reel='count'][data-error] {
+  color: #ffc2a9;
+}
+#director .trail-panel [data-reel='saveTrail'] {
+  width: 100%;
+  padding: 8px;
+}
+#director .scouting .subtitle {
+  display: none;
+}
+#director .entrance-map,
+#director .walk-hud {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+#director .entrance-map svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#director .entrance-map path {
+  fill: none;
+  stroke: #faf4df;
+  stroke-width: 2;
+  stroke-dasharray: 4 6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 2px #09151a);
+}
+#director .entrance-map .chosen {
+  stroke: #ffce7e;
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+#director .entrance-map button,
+#director .entrance-map b {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: #0b252f;
+  box-shadow: 0 2px 6px #071b216e;
+  border: 2px solid var(--parch);
+}
+#director .entrance-map b {
+  transform: translate(-50%, -90%);
+  font-size: 12px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+#director .entrance-map button {
+  pointer-events: auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  padding: 0;
+  font-weight: 850;
+}
+#director .entrance-map button[aria-pressed='true'] {
+  color: #112e34;
+  background: var(--gold);
+  border-color: #ffdb90;
+  box-shadow:
+    0 0 0 4px #19313b,
+    0 0 0 5px #fff9;
+}
+#director[data-leg] {
+  grid-template-columns: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+  background: #071a20;
+}
+#director[data-leg] :is(header, aside, .slate, .subtitle, .transport, .entrance-map) {
+  display: none;
+}
+#director .walk-bar {
+  pointer-events: auto;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(#051318eb, transparent);
+  padding: 16px 20px 58px;
+}
+#director .walk-bar span {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font: 800 12px var(--sans);
+  text-shadow: 0 1px 4px #071519;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#director .walk-bar button {
+  background: #081e27e6;
+  border-color: #fff4d069;
+  color: var(--gold);
+  white-space: nowrap;
+}
+#director [data-reel='beacon'] {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(45deg);
+  width: 14px;
+  height: 14px;
+  box-shadow:
+    0 0 0 2px #12252dbe,
+    1px 3px 8px #0006;
+  border: 2px solid #ffce78;
+  background: #102a32;
+}
+#director[data-leg='ready'] [data-reel='beacon'] {
+  background: var(--gold);
+}
+#director .replies {
+  background: linear-gradient(180deg, #11363c 0%, #06191e 100%);
+  text-align: center;
+  padding: 16px 7% max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid #b99054;
+  box-shadow: 0 -10px 50px #081d2366;
+  z-index: 1;
+  overflow: auto;
+  max-height: 58dvh;
+}
+#director .replies b {
+  letter-spacing: 0.14em;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+#director .replies p {
+  margin: 5px auto 12px;
+  max-width: 810px;
+  overflow-wrap: anywhere;
+  font: 480 clamp(18px, 1.75vw, 26px)/1.35 var(--serif);
+}
+#director[data-leg='walk'] .replies p {
+  font-variant-numeric: tabular-nums;
+}
+#director .replies small {
+  display: block;
+  font-size: 12px;
+  margin-top: 9px;
+  color: var(--muted);
+}
+#director [data-reel='actions'] {
+  display: flex;
+  gap: 9px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+#director [data-reel='actions'] button {
+  padding: 10px 20px;
+  min-height: 42px;
+  max-width: min(440px, 100%);
+  min-width: 155px;
+  color: var(--gold);
+  border-color: #e9bf78;
+  background: #152f35;
+  overflow-wrap: anywhere;
+  font-weight: 780;
+}
+#director [data-reel='actions'] button:first-child {
+  background: var(--gold);
+  color: #17303a;
+}
+#director [data-reel='actions'] button:hover {
+  background: #fff4cc;
+  color: #163036;
+}
+@media (max-width: 630px) {
+  #director .entrance-map button {
+    width: 32px;
+    height: 32px;
+  }
+  #director .walk-bar {
+    padding: 10px 8px 45px;
+    gap: 6px;
+  }
+  #director .walk-bar button {
+    font-size: 12px;
+    padding: 7px;
+  }
+  #director .walk-bar span {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  #director .replies {
+    padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+  }
+  #director .replies p {
+    font-size: 17px;
+  }
+  #director [data-reel='actions'] button {
+    flex: auto;
+    min-width: 115px;
+    padding: 10px;
+  }
+  #director :is(.trail-panel input, .trail-panel select) {
+    font-size: 16px;
+  }
+}
+@media (pointer: coarse) {
+  #director .replies small {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  #director .replies {
+    padding: 8px 12px;
+  }
+  #director .replies p {
+    font-size: 15px;
+    margin: 3px auto;
+  }
+  #director .replies small {
+    display: none;
+  }
+}

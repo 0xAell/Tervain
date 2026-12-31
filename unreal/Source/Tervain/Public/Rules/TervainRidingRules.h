@@ -92,6 +92,9 @@ namespace TervainRules
 	 */
 	TERVAIN_API float SteerMount(FTervainRideMotion& Motion, const FTervainRideTuning& Tuning, float DirX, float DirZ, float Push, bool bGallop, float DeltaSeconds);
 
+	/** Decide after movement and collision. A speed rounded to the threshold still recovers. */
+	TERVAIN_API bool IsGalloping(const FTervainRideTuning& Tuning, bool bRequested, float Speed);
+
 	/** The gallop's stamina after one step: drained galloping, recovering otherwise, between empty and full. Mirrors mountStaminaStep. */
 	TERVAIN_API float MountStaminaStep(const FTervainMountStaminaTuning& Tuning, float Stamina, bool bGalloping, float DeltaSeconds);
 }

@@ -300,6 +300,7 @@ async function runProfile(name) {
     await phase('end'); await page.wait(300);
     if (VIDEO) await page.cdp('Page.stopScreencast');
 
+    if (isometric && VIDEO) await page.eval('window.__gate.finishStills(); return 1');
     const gate = await page.eval('return window.__gate');
     const logs = page.console().filter((l) => l.startsWith('[error]') || l.startsWith('[exception]'));
     if (isometric && gate.device) notes.push('Hardware renderer: ' + gate.device);

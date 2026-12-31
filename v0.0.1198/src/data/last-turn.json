@@ -1,0 +1,76 @@
+{
+  "format": "tidebound.take/1",
+  "title": "The Seal of the Wells",
+  "cues": [
+    {
+      "actor": "odo_fenn",
+      "line": "The Wardens want my seal on their Charter. The Wardens have barred the upper sluice and starved Millrest's wheels for a toll.",
+      "seconds": 7.2,
+      "hour": 15.2,
+      "angle": -16,
+      "arc": 17,
+      "distance": 2,
+      "push": 0.34,
+      "fov": 38,
+      "brows": -0.55,
+      "eyes": 0.86,
+      "jaw": 0.84
+    },
+    {
+      "actor": "odo_fenn",
+      "line": "Ask Hanne at Millrest. Then come back and tell me whose Charter it is.",
+      "seconds": 5.8,
+      "hour": 15.2,
+      "angle": 20,
+      "arc": -9,
+      "distance": 1.24,
+      "push": 0.1,
+      "fov": 34,
+      "brows": 0.55,
+      "eyes": 0.92,
+      "jaw": 0.41
+    },
+    {
+      "actor": "hanne_lusk",
+      "line": "Warden iron on the sluice since spring. Three days in seven, the water runs. The rest, we pay or we wait.",
+      "seconds": 7.2,
+      "hour": 17.1,
+      "angle": 23,
+      "arc": -24,
+      "distance": 2.15,
+      "push": 0.38,
+      "fov": 38,
+      "brows": -0.52,
+      "eyes": 0.77,
+      "jaw": 0.62
+    },
+    {
+      "actor": "hanne_lusk",
+      "line": "The Wardens say the toll keeps the springs. Maybe it does. It also keeps my children thin.",
+      "seconds": 6.5,
+      "hour": 17.1,
+      "angle": -14,
+      "arc": 8,
+      "distance": 1.29,
+      "push": 0.18,
+      "fov": 32,
+      "brows": 0.32,
+      "eyes": 0.68,
+      "jaw": 0.29
+    },
+    {
+      "actor": "hanne_lusk",
+      "line": "Upstream, at the head of the Rill under the ridge. Follow the water. If you want a rotation, help Tabin and Willa at the posts in Rillford and Millrest first.",
+      "seconds": 9.8,
+      "hour": 17.1,
+      "angle": 24,
+      "arc": 10,
+      "distance": 1.7,
+      "push": -0.18,
+      "fov": 38,
+      "brows": 0.58,
+      "eyes": 1,
+      "jaw": 0.72
+    }
+  ]
+}

@@ -159,7 +159,9 @@ export class World {
         ...n,
         x,
         z,
-        y: a.y ?? this.groundAt(x, z),
+        // The shore can protrude above the first metres of a pier. Use the
+        // actual foot position, including any lane offset, just as the runner does.
+        y: this.groundAt(x, z),
         yaw: facing,
         realm: this.townById[n.town].realm,
         named: true,
@@ -453,7 +455,7 @@ export class World {
 
   spawnPoint(townId, anchor = 'plaza') {
     const a = this.plans[townId].anchors[anchor] || this.plans[townId].anchors.plaza
-    return { x: a.x, z: a.z, y: a.y ?? this.groundAt(a.x, a.z), yaw: a.yaw || 0 }
+    return { x: a.x, z: a.z, y: this.groundAt(a.x, a.z), yaw: a.yaw || 0 }
   }
 }
 

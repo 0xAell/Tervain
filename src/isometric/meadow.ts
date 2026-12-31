@@ -10,6 +10,7 @@ import { random } from './land';
 import { PROJECTION, project } from './projection';
 import { groundProject, terrainSlope } from './relief';
 import { onFootpath, yardAt } from './settlement';
+import { bendAt, brush, touch, type Contact, type Passage } from './stemWake';
 import { windFrame, windPhase, type WindSprite } from './wind';
 
 const sectorSize = 32;
@@ -19,6 +20,7 @@ type Tuft = V2 & { cover: Cover; width: number; phase: number };
 interface Plant extends Tuft {
   pixel: { x: number; y: number };
   depth: number;
+  contact?: Contact;
 }
 interface Patch {
   plants: Plant[];
@@ -28,6 +30,7 @@ interface Patch {
   bottom: number;
   drift: number;
   frame?: number;
+  brushed?: boolean;
   ink?: CanvasRenderingContext2D;
 }
 const sector = (i: number, j: number) => i + ',' + j;
@@ -51,6 +54,18 @@ export function canGrowGrass(x: number, z: number) {
 export class Meadow {
   private crops = new Map<string, Tuft[]>();
   private patches = new Map<string, Patch>();
+  private lastFoot?: Passage;
+
+  reset() {
+    this.lastFoot = undefined;
+    for (const patch of this.patches.values()) {
+      if (!patch.brushed) continue;
+      for (const tuft of patch.plants) tuft.contact = undefined;
+      patch.brushed = false;
+      patch.frame = undefined;
+    }
+  }
+
   constructor(private atlas: Atlas, private art: Record<Cover, WindSprite>) {
     for (const field of FIELDS) {
       if (field.crop === 'fallow') continue;
@@ -117,8 +132,12 @@ export class Meadow {
     ox: number,
     oy: number,
     time: number,
-    bounds: { xmin: number; xmax: number; zmin: number; zmax: number }
+    bounds: { xmin: number; xmax: number; zmin: number; zmax: number },
+    foot?: Passage
   ) {
+    if (this.lastFoot && (!foot || foot.time < this.lastFoot.time)) this.reset();
+    const sweep = brush(this.lastFoot, foot);
+    this.lastFoot = foot;
     const { width: w, height: h } = ctx.canvas;
     const { xmin, xmax, zmin, zmax } = bounds;
     let draws = 0;
@@ -133,6 +152,21 @@ export class Meadow {
         const p = this.plant(i, j);
         if (!p.plants.length || p.right + ox < 0 || p.left + ox >= w || p.bottom + oy < 0 || p.top + oy >= h)
           continue;
+        // A hoof can cross a patch seam between wind updates. Check the whole
+        // segment but keep the same staggered cache cadence and draw count.
+        if (sweep && foot &&
+            (i + 1) * sectorSize >= Math.min(sweep.from.x, foot.x) - sweep.radius &&
+            i * sectorSize <= Math.max(sweep.from.x, foot.x) + sweep.radius &&
+            (j + 1) * sectorSize >= Math.min(sweep.from.z, foot.z) - sweep.radius &&
+            j * sectorSize <= Math.max(sweep.from.z, foot.z) + sweep.radius) {
+          for (const tuft of p.plants) {
+            const contact = touch(tuft.x, tuft.z, sweep);
+            if (contact) {
+              tuft.contact = contact;
+              p.brushed = true;
+            }
+          }
+        }
         const frame = Math.floor(time * 10 + p.drift);
         if (p.frame !== frame) {
           if (!p.ink) {
@@ -144,17 +178,32 @@ export class Meadow {
           }
           p.ink.clearRect(0, 0, p.ink.canvas.width, p.ink.canvas.height);
           const t = (frame + 0.5 - p.drift) / 10;
+          p.brushed = false;
           for (const tuft of p.plants) {
+            if (tuft.contact) {
+              if (!foot || foot.time - tuft.contact.born >= 1) tuft.contact = undefined;
+              else p.brushed = true;
+            }
             if (!ground.groundVisible(tuft.pixel.x, tuft.pixel.y, tuft.depth)) continue;
             const grass = this.art[tuft.cover];
+            const x = tuft.pixel.x - p.left, y = tuft.pixel.y - p.top;
+            const bend = tuft.contact && foot ? bendAt(tuft.contact, foot.time) : 0;
+            const moving = Math.abs(bend) > 0.012;
+            if (moving) {
+              // Pivot the existing cel at the root. Wind keeps its own phase.
+              p.ink.save();
+              p.ink.translate(Math.round(x), Math.round(y));
+              p.ink.transform(1, 0, -0.78 * bend, 1 - 0.48 * Math.abs(bend), 0, 0);
+            }
             this.atlas.draw(
               p.ink,
               grass.key,
-              tuft.pixel.x - p.left,
-              tuft.pixel.y - p.top,
+              moving ? 0 : x,
+              moving ? 0 : y,
               tuft.width * grass.widthScale,
               windFrame(windPhase(tuft.x, tuft.z, t), this.atlas.frameCount(grass.key), tuft.phase)
             );
+            if (moving) p.ink.restore();
           }
           p.frame = frame;
         }

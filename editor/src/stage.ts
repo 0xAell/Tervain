@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { disposeSceneResources } from '../../src/presentation/disposeScene';
+import { FacePreview, inspectLocalUrl } from './face';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { ResidentJoint } from '../../src/presentation/npc/residentRig';
 import {
@@ -30,6 +32,15 @@ import type {
   ShaderDiagnosticMode,
 } from './types';
 import { resolveRepoAssetUrl } from './urls';
+
+// Each load has its own GLTFLoader and resource graph. Keep the stage, shared
+// motion library and persistent overlays outside the retired model's scene.
+function retireModel(root: THREE.Object3D | null): void {
+  if (!root) return;
+  const retired = new THREE.Scene();
+  retired.add(root);
+  disposeSceneResources(retired, () => {});
+}
 
 interface LightPresetSpec {
   label: string;
@@ -183,8 +194,10 @@ export class EditorStage {
   private readonly primaryAnchor = new THREE.Group();
   private readonly referenceAnchor = new THREE.Group();
   private skeletonHelper: THREE.SkeletonHelper | null = null;
-  private wireframeOverlayGroup: THREE.Group | null = null;
+  private readonly wireOverlays = new Set<THREE.Mesh>();
+  private wireMaterial: THREE.MeshBasicMaterial | null = null;
 
+  readonly face = new FacePreview();
   private activeAsset: CatalogAsset | null = null;
   private activeModelRoot: THREE.Object3D | null = null;
   private naturalBounds = new THREE.Box3();
@@ -405,7 +418,7 @@ export class EditorStage {
     }
 
     this.controls.update();
-    this.renderer.render(this.scene, this.camera);
+    this.face.draw(() => this.renderer.render(this.scene, this.camera));
     this.renderedFrames++;
 
     if (this.callbacks.onAnimationTick) {
@@ -454,13 +467,17 @@ export class EditorStage {
       const url = resolveRepoAssetUrl(asset.repoPath);
       const gltf = await createGltfLoader().loadAsync(url);
       if (token !== this.loadToken) {
+        retireModel(gltf.scene);
         return this.measuredStats!;
       }
 
       let residentRest: Map<ResidentJoint, { position: THREE.Vector3; quaternion: THREE.Quaternion }> | null = null;
       if (asset.rigKind === 'resident-24' && asset.rigPath) {
         const bound = await bindExternalResidentRig(gltf.scene, asset.rigPath);
-        if (token !== this.loadToken) return this.measuredStats!;
+        if (token !== this.loadToken) {
+          retireModel(gltf.scene);
+          return this.measuredStats!;
+        }
         residentRest = bound.rest;
       } else {
         residentRest = extractExistingResidentRestPose(gltf.scene);
@@ -475,10 +492,13 @@ export class EditorStage {
     }
   }
 
-  async loadLocalGlbBuffer(fileName: string, buffer: ArrayBuffer): Promise<{ asset: CatalogAsset; stats: MeasuredAssetStats }> {
+  async loadLocalGlbBuffer(fileName: string, buffer: ArrayBuffer, example = false): Promise<{ asset: CatalogAsset; stats: MeasuredAssetStats }> {
     const token = ++this.loadToken;
-    const gltf = await createGltfLoader().parseAsync(buffer, '');
+    const loader = createGltfLoader();
+    loader.manager = new THREE.LoadingManager().setURLModifier(inspectLocalUrl);
+    const gltf = await loader.parseAsync(buffer, '');
     if (token !== this.loadToken) {
+      retireModel(gltf.scene);
       throw new Error('Superseded by newer asset load');
     }
     const residentRest = extractExistingResidentRestPose(gltf.scene);
@@ -508,6 +528,13 @@ export class EditorStage {
       flags: { localImport: true },
     };
 
+    if (example) {
+      Object.assign(customAsset, {
+        id: 'studio-bell-keeper', title: 'Bell Keeper', edition: 'Expression study',
+        repoPath: 'editor/examples/Bell-Keeper.glb', license: 'Original Tervain studio example',
+        description: 'Six Blender shape keys and one listening animation. Choose a shot to try an expression.',
+      });
+    }
     await this.installPrimaryScene(customAsset, gltf.scene, gltf.animations ?? [], residentRest, undefined, token);
     customAsset.triangles = this.measuredStats!.triangles;
     customAsset.vertices = this.measuredStats!.vertices;
@@ -549,6 +576,7 @@ export class EditorStage {
     this.clearPrimaryScene();
     this.activeAsset = asset;
     this.activeModelRoot = modelRoot;
+    this.face.bind(modelRoot);
     this.residentRestPose = residentRest;
 
     // Clone materials so diagnostic shader modes never mutate cached materials, and enable shadows.
@@ -587,7 +615,9 @@ export class EditorStage {
 
     // Measure natural unscaled bind-pose bounds before any targetHeight scaling.
     modelRoot.updateMatrixWorld(true);
-    this.naturalBounds.setFromObject(modelRoot);
+    // A combined morph AABB includes every possible target, so a moving
+    // jaw can push the reported floor below a stationary pedestal.
+    this.naturalBounds.setFromObject(modelRoot, this.face.available.length > 0);
     if (this.naturalBounds.isEmpty()) {
       this.naturalBounds.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1, 0.5));
     }
@@ -642,16 +672,19 @@ export class EditorStage {
       this.activeCycleMetres = 0;
     }
 
+    if (token !== this.loadToken) return;
     // Re-attach hand tool if one was active and this new model has a hand bone
     if (this.attachedToolId) {
       await this.attachHandTool(this.attachedToolId, this.attachedToolHand).catch(() => {});
     }
 
+    if (token !== this.loadToken) return;
     this.frameCameraToAsset('iso');
     this.callbacks.onAssetLoaded?.(asset, this.measuredStats!);
   }
 
   private clearPrimaryScene(): void {
+    this.face.bind(null);
     if (this.mixer && this.activeModelRoot) {
       this.mixer.stopAllAction();
       this.mixer.uncacheRoot(this.activeModelRoot);
@@ -663,14 +696,11 @@ export class EditorStage {
       this.skeletonHelper.dispose();
       this.skeletonHelper = null;
     }
-    this.clearWireframeOverlay();
-    if (this.attachedToolGroup?.parent) {
-      this.attachedToolGroup.parent.remove(this.attachedToolGroup);
-    }
+    this.clearDiagnostics();
+    ++this.toolLoadToken;
+    retireModel(this.attachedToolGroup);
     this.attachedToolGroup = null;
-    while (this.primaryAnchor.children.length > 0) {
-      this.primaryAnchor.remove(this.primaryAnchor.children[0]!);
-    }
+    retireModel(this.activeModelRoot);
     this.originalMaterials.clear();
     this.rigBones = [];
     this.boneRestQuats.clear();
@@ -693,7 +723,7 @@ export class EditorStage {
     );
     this.activeModelRoot.updateMatrixWorld(true);
 
-    const worldBox = new THREE.Box3().setFromObject(this.activeModelRoot);
+    const worldBox = new THREE.Box3().setFromObject(this.activeModelRoot, this.face.available.length > 0);
     const worldSize = worldBox.getSize(new THREE.Vector3());
 
     // Position 1.80 m human scale reference cleanly beside the left edge of the asset
@@ -723,7 +753,7 @@ export class EditorStage {
 
     this.activeModelRoot.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
-      if (!mesh.isMesh) return;
+      if (!mesh.isMesh || this.wireOverlays.has(mesh)) return;
       meshes++;
       if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) skinnedMeshes++;
       const geom = mesh.geometry;
@@ -1079,18 +1109,23 @@ export class EditorStage {
     this.scene.add(this.skeletonHelper);
   }
 
-  private clearWireframeOverlay(): void {
-    if (this.wireframeOverlayGroup) {
-      if (this.wireframeOverlayGroup.parent) {
-        this.wireframeOverlayGroup.parent.remove(this.wireframeOverlayGroup);
-      }
-      this.wireframeOverlayGroup = null;
+  private clearDiagnostics(): void {
+    // Overlay geometry and morph weights belong to the source mesh. Retire
+    // only the extra pass, then restore all source texture maps before disposal.
+    for (const overlay of this.wireOverlays) overlay.removeFromParent();
+    this.wireOverlays.clear();
+    this.wireMaterial?.dispose();
+    this.wireMaterial = null;
+    for (const [mesh, original] of this.originalMaterials) {
+      if (mesh.material === original) continue;
+      for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) mat.dispose();
+      mesh.material = original;
     }
   }
 
   applyShaderMode(mode: ShaderDiagnosticMode): void {
     this.shaderMode = mode;
-    this.clearWireframeOverlay();
+    this.clearDiagnostics();
     if (!this.activeModelRoot) return;
 
     for (const [mesh, original] of this.originalMaterials.entries()) {
@@ -1128,7 +1163,7 @@ export class EditorStage {
     }
 
     if (mode === 'lit-wire') {
-      const wireMat = new THREE.MeshBasicMaterial({
+      this.wireMaterial = new THREE.MeshBasicMaterial({
         color: 0x102229,
         wireframe: true,
         transparent: true,
@@ -1143,19 +1178,11 @@ export class EditorStage {
             if ('wireframe' in m) (m as THREE.MeshStandardMaterial).wireframe = true;
           }
         } else {
-          if (!this.wireframeOverlayGroup) {
-            this.wireframeOverlayGroup = new THREE.Group();
-            this.activeModelRoot.add(this.wireframeOverlayGroup);
-          }
-          const overlay = new THREE.Mesh(mesh.geometry, wireMat);
-          overlay.position.copy(mesh.position);
-          overlay.quaternion.copy(mesh.quaternion);
-          overlay.scale.copy(mesh.scale);
-          mesh.parent?.add(overlay);
-          this.wireframeOverlayGroup.userData.overlays = [
-            ...((this.wireframeOverlayGroup.userData.overlays as THREE.Object3D[]) ?? []),
-            overlay,
-          ];
+          const overlay = new THREE.Mesh(mesh.geometry, this.wireMaterial);
+          overlay.morphTargetInfluences = mesh.morphTargetInfluences;
+          overlay.morphTargetDictionary = mesh.morphTargetDictionary;
+          mesh.add(overlay);
+          this.wireOverlays.add(overlay);
         }
       }
     }
@@ -1227,9 +1254,7 @@ export class EditorStage {
 
   async attachHandTool(toolId: string, hand: 'right' | 'left' = 'right'): Promise<string | null> {
     const token = ++this.toolLoadToken;
-    if (this.attachedToolGroup?.parent) {
-      this.attachedToolGroup.parent.remove(this.attachedToolGroup);
-    }
+    retireModel(this.attachedToolGroup);
     this.attachedToolGroup = null;
     this.attachedToolId = toolId;
     this.attachedToolHand = hand;
@@ -1243,7 +1268,10 @@ export class EditorStage {
     }
 
     const gltf = await createGltfLoader().loadAsync(resolveRepoAssetUrl(toolSpec.repoPath));
-    if (token !== this.toolLoadToken) return null;
+    if (token !== this.toolLoadToken) {
+      retireModel(gltf.scene);
+      return null;
+    }
 
     const holder = new THREE.Group();
     holder.name = `AttachedTool_${toolId}`;
@@ -1285,16 +1313,17 @@ export class EditorStage {
 
   async setReferenceAsset(assetId: string): Promise<void> {
     const token = ++this.refLoadToken;
-    while (this.referenceAnchor.children.length > 0) {
-      this.referenceAnchor.remove(this.referenceAnchor.children[0]!);
-    }
+    for (const child of [...this.referenceAnchor.children]) retireModel(child);
     this.referenceAssetId = assetId;
     if (!assetId) return;
 
     const spec = this.catalog.assets.find((a) => a.id === assetId);
     if (!spec) return;
     const gltf = await createGltfLoader().loadAsync(resolveRepoAssetUrl(spec.repoPath));
-    if (token !== this.refLoadToken) return;
+    if (token !== this.refLoadToken) {
+      retireModel(gltf.scene);
+      return;
+    }
 
     const box = new THREE.Box3().setFromObject(gltf.scene);
     const natH = Math.max(1e-3, box.max.y - box.min.y);
@@ -1429,7 +1458,7 @@ export class EditorStage {
   }
 
   captureScreenshotDataUrl(): string {
-    this.renderer.render(this.scene, this.camera);
+    this.face.draw(() => this.renderer.render(this.scene, this.camera));
     return this.renderer.domElement.toDataURL('image/png');
   }
 }

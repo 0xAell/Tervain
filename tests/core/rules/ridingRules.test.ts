@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEER_BODY, MOUNT_STAMINA, RIDE, type RideMotion, deerBodyBlocked, deerBodyOverlap, deerBodyPoints, doorwayAhead, gaitBob, mountStaminaStep, roomAtDoor, steerMount } from '../../../src/core/rules/riding';
+import { DEER_BODY, MOUNT_STAMINA, RIDE, type RideMotion, deerBodyBlocked, deerBodyOverlap, deerBodyPoints, doorwayAhead, gaitBob, isGalloping, mountStaminaStep, roomAtDoor, steerMount } from '../../../src/core/rules/riding';
 import { INTERIORS, fromBuildingLocal, roomHalfSize } from '../../../src/core/world/interiors';
 
 const dt = 1 / 60;
@@ -23,6 +23,21 @@ describe('the reins', () => {
     expect(galloping.turn).toBeLessThan(still.turn);
   });
 
+  it('chooses the same half turn with either sign of straight back, preserving a deliberate offset', () => {
+    for (const yaw of [0, 0.7, -2.6, Math.PI]) {
+      for (const sign of [-1, 1]) {
+        const move = (aim: number) => steerMount({ speed: RIDE.run, yaw }, Math.sin(aim), Math.cos(aim), 1, true, dt);
+        const behind = yaw + sign * Math.PI;
+        expect(move(behind).turn).toBeCloseTo(RIDE.turnRun, 6);
+        expect(move(behind + 0.001).turn).toBeCloseTo(-RIDE.turnRun, 6);
+        expect(move(behind - 0.001).turn).toBeCloseTo(RIDE.turnRun, 6);
+        const slow = steerMount({ speed: 0, yaw }, Math.sin(behind), Math.cos(behind), 1, false, dt);
+        expect(slow.speed).toBeLessThan(0);
+        expect(slow.turn).toBe(0);
+      }
+    }
+  });
+
   it('backs up slowly when steered straight behind from a stand, and pulls up when the reins go slack', () => {
     let state = { speed: 0, yaw: 0 };
     for (let i = 0; i < 120; i++) state = steerMount(state, 0, -1, 1, false, dt);
@@ -38,6 +53,16 @@ describe('the reins', () => {
 });
 
 describe('the deer’s gallop stamina', () => {
+  it('keeps a speed rounded to the gallop threshold in the recovery band', () => {
+    const edge = RIDE.walk + 0.3;
+    for (const v of [edge - 0.000001, edge, edge + 0.000001, Math.fround(edge)]) {
+      expect(isGalloping(true, v)).toBe(false);
+    }
+    expect(isGalloping(true, edge + 0.0001)).toBe(true);
+    expect(isGalloping(false, RIDE.run)).toBe(false);
+    expect(isGalloping(true, -RIDE.back)).toBe(false);
+  });
+
   it('drains galloping and recovers otherwise, between empty and full', () => {
     expect(mountStaminaStep(50, true, 1)).toBe(50 - MOUNT_STAMINA.drain);
     expect(mountStaminaStep(50, false, 1)).toBe(50 + MOUNT_STAMINA.recover);

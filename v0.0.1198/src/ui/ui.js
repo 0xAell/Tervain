@@ -165,7 +165,7 @@ export class UI {
     const line = $('.line', this.dlg)
     line.textContent = text
     line.style.fontStyle = who === 'narrator' ? 'italic' : 'normal'
-    this.hooks.speaker?.(who)
+    this.hooks.speaker?.(who, text)
   }
 
   // Play a list of [who, text] lines, then run after().

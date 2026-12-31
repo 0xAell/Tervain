@@ -1,5 +1,6 @@
 // Settlements, harbours, mooring masts, bridges, quest objects, lore stones and gathering spots.
 import * as THREE from 'three'
+import { OreBurst, oreStone } from './ore.js'
 import { upperSluice } from './sluice.js'
 import { MootHall } from './moot.js'
 import { Kit, G, placeMatrix } from './kit.js'
@@ -1008,7 +1009,9 @@ export class Towns {
     const herb = new THREE.Group()
     const stem = new THREE.CylinderGeometry(0.03, 0.04, 0.7, 4).translate(0, 0.35, 0)
     const bloom = new THREE.IcosahedronGeometry(0.16, 0)
-    const ore = new THREE.DodecahedronGeometry(0.8, 0).scale(1, 0.7, 1)
+    const ore = oreStone()
+    this.burst = new OreBurst(ore, (x, z) => this.world.terrain.height(x, z))
+    this.scene.add(this.burst.mesh)
     const crystal = new THREE.OctahedronGeometry(0.3, 0).scale(0.6, 1.4, 0.6)
     const n = this.world.nodes.length
     this.nodeParts = {
@@ -1018,7 +1021,7 @@ export class Towns {
         new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.25 }),
         n * 5,
       ),
-      ore: new THREE.InstancedMesh(ore, new THREE.MeshStandardMaterial({ color: 0x6a645c, roughness: 0.9 }), n),
+      ore: new THREE.InstancedMesh(ore, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), n),
       crystal: new THREE.InstancedMesh(
         crystal,
         new THREE.MeshStandardMaterial({
@@ -1085,8 +1088,7 @@ export class Towns {
         e.set(0, node.x, 0)
         q.setFromEuler(e)
         m.compose(v.set(node.x, node.y + 0.1, node.z), q, s.set(1, 1, 1))
-        P.ore.setMatrixAt(no, m)
-        P.ore.setColorAt(no++, new THREE.Color(0x6a645c))
+        P.ore.setMatrixAt(no++, m)
         for (let i = 0; i < 4; i++) {
           e.set((i - 1.5) * 0.3, i * 1.6, (i % 2) * 0.3)
           q.setFromEuler(e)

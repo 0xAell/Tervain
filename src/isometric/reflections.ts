@@ -51,16 +51,17 @@ interface Tracker extends V2 {
 function reflectionLayer() {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
-  return { context, pixels: ({ x, y, w, h }: Rect) => context.getImageData(x, y, w, h).data };
+  const distorted = document.createElement('canvas').getContext('2d')!;
+  return { context, distorted, pixels: ({ x, y, w, h }: Rect) => context.getImageData(x, y, w, h).data };
 }
 function intersects(a: Rect, b: Rect) {
   return a.x <= b.x + b.w + 2 && a.x + a.w + 2 >= b.x && a.y <= b.y + b.h + 2 && a.y + a.h + 2 >= b.y;
 }
 
 export class WaterReflections {
-  private layer = reflectionLayer();
-  private mirror = this.layer.context;
-  private distorted = document.createElement('canvas').getContext('2d')!;
+  private cpu?: ReturnType<typeof reflectionLayer>;
+  private texture = document.createElement('canvas').getContext('2d')!;
+  private mirror = this.texture;
   private regions: Rect[] = [];
   private wakes: Trail[] = [];
   private tracks = new Map<string, Tracker>();
@@ -186,18 +187,41 @@ export class WaterReflections {
   }
 
   draw(ctx: CanvasRenderingContext2D, ground: Ground, stamps: Stamp[], ox: number, oy: number, time: number) {
-    const w = ctx.canvas.width,
-      h = ctx.canvas.height;
     this.reflected = 0;
     if (!ground.hasWater) return;
-    for (const target of [this.mirror, this.distorted]) {
-      if (target.canvas.width !== w || target.canvas.height !== h) {
-        target.canvas.width = w;
-        target.canvas.height = h;
-      }
-      target.imageSmoothingEnabled = false;
-      target.clearRect(0, 0, w, h);
+    const { width: w, height: h } = ctx.canvas;
+    if (ground.accelerated) {
+      this.mirror = this.texture;
+      this.paint(w, h, ground, stamps, ox, oy, time);
+      if (!this.regions.length || ground.compositeMirrors(ctx, this.texture.canvas)) return;
+      // A context can be lost even after the layer was prepared. Repaint these
+      // stamps on the CPU instead of reading the GPU texture back.
     }
+    const layer = (this.cpu ??= reflectionLayer());
+    this.mirror = layer.context;
+    this.paint(w, h, ground, stamps, ox, oy, time);
+    if (!this.regions.length) return;
+    const { distorted } = layer;
+    if (distorted.canvas.width !== w || distorted.canvas.height !== h) {
+      distorted.canvas.width = w;
+      distorted.canvas.height = h;
+    }
+    // Ground.reflect overwrites the entire destination rectangle.
+    for (const rect of this.regions) {
+      ground.reflect(layer.pixels(rect), distorted, rect);
+      ctx.drawImage(distorted.canvas, rect.x, rect.y, rect.w, rect.h, rect.x, rect.y, rect.w, rect.h);
+    }
+  }
+
+  private paint(w: number, h: number, ground: Ground, stamps: Stamp[], ox: number, oy: number, time: number) {
+    this.reflected = 0;
+    const target = this.mirror;
+    if (target.canvas.width !== w || target.canvas.height !== h) {
+      target.canvas.width = w;
+      target.canvas.height = h;
+    }
+    target.imageSmoothingEnabled = false;
+    target.clearRect(0, 0, w, h);
     this.regions.length = 0;
     // Seen from below, the underside occludes an occupant's feet in the virtual image.
     const deckWalkers = stamps.filter((p) => p.wakeId && onBridge(p));
@@ -275,10 +299,5 @@ export class WaterReflections {
       this.include(left - drift, y, stamp.width + 2 * drift, depth);
     }
     for (const wake of this.wakes) if (wake.course === 0) this.paintWake(wake, time, ox, oy);
-    if (!this.regions.length || ground.compositeMirrors(ctx, this.mirror.canvas)) return;
-    for (const rect of this.regions) {
-      ground.reflect(this.layer.pixels(rect), this.distorted, rect);
-      ctx.drawImage(this.distorted.canvas, rect.x, rect.y, rect.w, rect.h, rect.x, rect.y, rect.w, rect.h);
-    }
   }
 }

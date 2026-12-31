@@ -74,6 +74,18 @@ You can take one companion at a time. Ask the keeper at the destination about th
 | Lale Tam | Halcyra | Mirage Wells | Fifteen more health per draught |
 | Sen Lark | Stiltwater | Reedholm | Twice the supplies at fishing camps |
 
+### Harbour signals
+
+Choose **Fly a kite** on the title screen to go straight to Wellcross and practise the seven harbours at different hours. Use **1** or the next port button after each set of three signals. **Esc** returns to the main menu. This practice flight has no rewards and leaves campaign saves and bookmarks alone. For a direct start at any pier, add `?flight=wellcross` or another harbour ID such as `?flight=duneport` to the game URL.
+
+After the opening scene, press **K** on the Wellcross pier or select **Signal kite**. A white kite on the instrument shows where the line points. Hold it in the gold ring until the chime, then fly to the next ring. Each of the seven sea piers has a different pattern.
+
+[![The signal kite banking toward the lighthouse at Wellcross](docs/signal-kite.jpg)](src/sim/kite.js)
+
+Steer with the arrows or **WASD**, or drag on the instrument. Hold **Space** or **Hold to guide** for help with the wind. **B** changes between follow and wide views. Reduced motion keeps the view steady. **H** hides or restores the controls, **R** resets the pattern and **Esc** lands.
+
+Once the third signal sounds, the live [departure board](docs/signal-board.jpg) offers a compass pin for each open route. Click a destination or use its number. The pin replaces your current chart marker. Ships stay on their regular clocks throughout. The Moot crossing still needs Iselde’s permission. To board, walk to the marked quay or mast and press **E**.
+
 ### Reading the Upper Rill
 
 Follow the river uphill from Millrest. Look for the red standards and walk along the deck to the two blue towers. Press **E** at the book. The duty roster tells you who has the water. Come back after the ruling to read the new hours. If the gate is up and the wheel is still, ask Willa about the axle.
@@ -96,6 +108,40 @@ Equip a better blade from **I** when you find one. Face the animal. A raised gua
 
 </details>
 
+## Scene studio
+
+Choose **Scene studio** on the title screen of a build from this revision. The offline HTML works too. The opening take alternates between Odo in Rillford and Hanne at Millrest. Try holding Hanne’s gaze a moment longer before cutting back to the mill.
+
+[![Odo with the shot strip, dialogue, expression controls and lens settings](docs/tide-take.jpg)](docs/tide-take.jpg)
+
+- Choose a shot on the strip or a town on the route map. Duplicate it, pick a speaker and write a line. Drag the time slider to rehearse a cut. **Fixed camera** holds the midpoint of each move.
+- Move the brows, open the eyes and change the speech amplitude independently. Adjust the sun, lens, bearing and push. The camera checks terrain and walls between the subject and the lens.
+- **Export take** saves a small JSON file. **Open** accepts up to 32 shots in 64 KiB. Export before leaving. Rehearsal never loads a journey, gives a reward or writes a save. A custom line stays in the take. For the shipped scene, a matching speaker and line also drive the character’s expression in play.
+- **[Compare rulings](docs/tide-ledger.jpg)** shows the three possible water charters. Try an evening shift, then both shifts. Sharing the flow pays 56 coins in the first case and 168 in the second. The daily cap keeps an extra grind from paying twice. The [Jillclimb replay](tools/jillclimb/README.md) checks the built-in ledger against the game. Editing the script leaves those rules intact.
+
+Watch a pause in the line. The jaw comes to rest and the actor blinks. This is a silent [caption-based estimate](src/sim/speech.js). In conversation the game uses the same timing and returns to idle when the line ends. To preview, scrub and bake that timing on the Bell Keeper, open either export in the [Asset & Animation Studio](../docs/engineering/asset-animation-studio.md#try-a-line-from-the-tidebound).
+
+### Build a walk through the story
+
+In **Scene studio**, open **Play The Seventh Cup**. Ilse has seven cups of broth and only six crews. Follow her lead or check the harbour book. The [nine-shot story](src/data/seventh-cup.json) has eight paths and two endings. It opens separately, so your edits stay in their tab.
+
+[![The marked streets at Rillford, with three possible ways to reach Odo](docs/route-studio.jpg)](docs/route-studio.jpg)
+
+1. Use **Shots** to cast a speaker and edit a line. Choose **Route** and pick A, B or C on the overhead view. Each mark leads through the actual streets of that settlement.
+2. Offer a choice or link to a later shot. The buttons above the strip follow incoming and outgoing links. A new speaker starts a new walk after a cut. Further lines from the same speaker continue in place. The editor flags unreachable shots and broken links.
+3. Choose **Walk route**. Use WASD or the arrows, then **E** to talk. Press **1** or **2** to answer and **Esc** to edit. Every action also has a button. **Walk to speaker** follows the marked approach hands-free. **Fixed camera** keeps both marks in view.
+4. **Export route** keeps your script, approaches and replies. **Export take** keeps the linear edit for animation work. **Open** reads either file. These scripts describe scenes and choices. They cannot assign quests, spend coins or write a journey.
+
+[![A decision at Hoarhaven](docs/seventh-cup.jpg)](docs/seventh-cup.jpg)
+
+[Check an exported route with Jillclimb](tools/jillclimb/README.md#check-the-studio-and-material-animation) or run the [walk-through test](tests/trail.mjs). It follows both routes at the mill and plays every shot of *The Seventh Cup*.
+
+### Out on the road
+
+Watch the surface as you swim, then land. Up to six ripples follow real contacts. Sprinting opens the field of view slightly. A successful ore strike splits the stone into twelve wedges, then 36 chips. The [cut faces](src/view/ore.js) sample the same vein as the intact rock. One reusable mesh follows a [gravity and rebound curve](src/sim/fracture.js) over sampled ground. The chips have no gameplay collision. Browser reduced motion holds the lens, suppresses shake and skips the ore burst.
+
+The staging and fracture experiments draw on [OpenAI’s game development study](https://openai.com/index/next-generation-game-development/). The scene, characters, meshes and simulation come from Tervain. The images above are captures from this edition’s offline browser tests.
+
 ## Saves and settings
 
 **Escape** opens picture and audio settings, the rolling save and three bookmarks. The current journey saves on travel, at regular intervals and after key decisions. A previous valid entry provides a fallback if the rolling entry is damaged. A bookmark is a separate manual snapshot. Loading one replaces the rolling save.
@@ -105,6 +151,8 @@ Equip a better blade from **I** when you find one. Face the animal. A raised gua
 Saves belong to this browser and origin under `tervain.tidebound.*`. A private tab or cleared site data can lose them. No account or server holds a copy. Other Tervain editions have their own save formats. If the game reports that browser storage is unavailable, resolve it before relying on a bookmark.
 
 ## Build and verify
+
+[Jillclimb replay · Millrest shifts and faction standing](tools/jillclimb/README.md)
 
 From this directory with Node.js 24 and npm installed, run
 
@@ -120,6 +168,10 @@ The build includes `dist/Tervain-The-Tidebound.html` for offline play. For the h
 ```sh
 npx playwright install chromium
 npm run test:offline
+npm run test:director
+npm run test:trail
+npm run test:gather
+npm run test:kite
 npm run play -- http://127.0.0.1:4173/
 npm run streets -- http://127.0.0.1:4173/
 npm run campaign -- http://127.0.0.1:4173/

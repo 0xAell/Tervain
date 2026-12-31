@@ -1,3 +1,4 @@
+import { drawRestingFurniture } from './furniture';
 import type { Atlas } from './atlas';
 import { fieldstoneAt } from './fieldstones';
 import type { PropSpec } from './propCatalogue';
@@ -144,6 +145,18 @@ export function drawProp(
   width: number,
   indoor = false
 ) {
+  const s = v.spec;
+  const modelled =
+    s.key === 'furniture_crate' || s.shape === 'table' || s.shape === 'chair' || s.key === 'furniture_barrel';
+  if (modelled && drawRestingFurniture(ctx, atlas, v, sx, footY, indoor, (ink, x, y) =>
+    paintProp(ink, atlas, v, x, y, width, indoor, true)
+  )) return;
+  paintProp(ctx, atlas, v, sx, footY, width, indoor, modelled);
+}
+
+function paintProp(
+  ctx: Ink, atlas: Atlas, v: PropView, sx: number, footY: number, width: number, indoor: boolean, modelled: boolean
+) {
   const s = v.spec,
     q = v.rotation,
     scale = indoor ? 11 : 6,
@@ -159,12 +172,7 @@ export function drawProp(
   };
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  if (
-    s.key === 'furniture_crate' ||
-    s.shape === 'table' ||
-    s.shape === 'chair' ||
-    s.key === 'furniture_barrel'
-  ) {
+  if (modelled) {
     const faces: Face[] = [],
       hh = s.height / 2;
     if (s.key === 'furniture_crate') timber(faces, project, 0, 0, 0, s.hx, hh, s.hz, true);

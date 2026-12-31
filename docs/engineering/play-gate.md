@@ -88,7 +88,9 @@ Every run also writes `<tag>-log.md`: for each profile the frame-time p50, p95, 
 bytes uploaded to the GPU (buffers and textures) in play and in the worst frame, the glitched frames, and a table of the
 slow frames with their stage, main-thread time and uploads. The first eight slow frames also get a 480×270 still of what
 was on screen, with the hero's and camera's positions (`spike-N.jpg`); the frame after a still carries its cost and is
-left out of the timing.
+left out of the timing. In the isometric route the recorder copies each still on the spot and encodes its JPEG
+after playback ends. This reserves up to 4 MiB of raw thumbnail pixels. A failed encode fails the run. Both
+profiles keep their original frame and long-task limits.
 
 `node tools/publish-gate.mjs --tag <tag>` publishes it: the stills and clips go to the `gate-media` branch (media only;
 no workflow runs on it) and the log is posted on the pinned issue "Live GPU gate data" with links pinned to that

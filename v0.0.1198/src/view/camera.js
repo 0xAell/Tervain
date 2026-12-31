@@ -17,6 +17,8 @@ export class Rig {
     this.shot = null
     this.dialogue = null
     this.shake = 0
+    this.reduced = false
+    this.lens = camera.fov
     this.passage = null
     this.wide = true
   }
@@ -59,6 +61,17 @@ export class Rig {
   }
 
   update(dt, target, opts = {}) {
+    if (this.reduced) this.shake = 0
+    if (this.cam.isPerspectiveCamera) {
+      const motion = this.reduced || this.dialogue || this.shot ? 0 : THREE.MathUtils.smoothstep(opts.speed || 0, 5, 8.2)
+      const aim = this.lens + 3.6 * motion
+      const value = THREE.MathUtils.lerp(this.cam.fov, aim, 1 - Math.exp(-6 * dt))
+      const lens = Math.abs(value - aim) < 0.005 || this.reduced ? aim : value
+      if (lens !== this.cam.fov) {
+        this.cam.fov = lens
+        this.cam.updateProjectionMatrix()
+      }
+    }
     if (this.shot) return this.play(dt)
     if (this.dialogue) return this.talk(dt)
     const pose = opts.vessel && opts.pose
@@ -194,8 +207,8 @@ export class Rig {
   }
 
   // Scripted shot: a list of keys { t, pos: [x,y,z], look: [x,y,z] }, played once.
-  playShot(keys, done) {
-    this.shot = { keys, t: 0, done }
+  playShot(keys, done, onTime) {
+    this.shot = { keys, t: 0, done, onTime }
   }
 
   play(dt) {
@@ -210,6 +223,12 @@ export class Rig {
       const done = S.done
       this.shot = null
       done?.()
+      return
+    }
+    S.onTime?.(S.t, end)
+    if (this.reduced) {
+      this.cam.position.set(...keys[0].pos)
+      this.cam.lookAt(...keys[0].look)
       return
     }
     let i = 0

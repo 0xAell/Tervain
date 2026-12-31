@@ -13,6 +13,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { scoreLine, lineKeys } from '../../v0.0.1198/src/sim/speech.js';
 import { openPage } from '../../tools/cdp.mjs';
 
 const editorRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -264,6 +265,124 @@ try {
   assert.ok(localImportResult.height > 0.1);
   assert.ok(localImportResult.exportJson['custom-meshy-crystal']);
   report.checks.localGlbDropzoneImport = true;
+
+  // A real Blender GLB through the same import and animation path as a local asset.
+  const face = await page.eval(`
+    const ed = window.__tervainEditor;
+    const button = document.getElementById('btn-bell-keeper');
+    button.click();
+    for (let i=0; i<160 && button.disabled; i++) await new Promise(r=>setTimeout(r, 50));
+    const picker = document.querySelector('#face-check .face-select');
+    if (!picker) throw Error('Missing Bell Keeper controls');
+    picker.value = '0';
+    picker.dispatchEvent(new Event('change'));
+    ed.stage.step(.04);
+    const jaw = document.querySelector('#face-check input[aria-label="Jaw opening"]');
+    const stats = ed.stage.getMeasuredStats();
+    return { channels:ed.stage.face.available, jaw:jaw.valueAsNumber, ground:stats.minY, height:stats.height,
+      shots:picker.options.length-1, clips:ed.state().clipCount };
+  `);
+  assert.deepEqual(face.channels, ['brows','eyes','jaw']);
+  assert.ok(Math.abs(face.ground)<.001 && Math.abs(face.height-1.67)<.001);
+  const take = JSON.parse(fs.readFileSync(path.join(repoRoot, 'v0.0.1198/src/data/last-turn.json'), 'utf8'));
+  assert.ok(Math.abs(face.jaw-take.cues[0].jaw)<.006);
+  assert.equal(face.shots,take.cues.length);
+  assert.equal(face.clips,1);
+  report.checks.blenderExpressionPreview = true;
+
+  // Local times, no wall-clock assumptions. Inspect the actual rig both
+  // inside and outside the one-draw override at the same animation time.
+  const clip = lineKeys(scoreLine(take.cues[0]));
+  const index = clip.frames.findIndex((row) => row[2] > 3500);
+  assert.ok(index > 0);
+  const reading = await page.eval(`
+    const stage = window.__tervainEditor.stage;
+    const cursor = document.querySelector('#face-check input[aria-label="Line frame"]');
+    if (!cursor) throw Error("Missing expression transport");
+    const weights=()=>{
+      const values={};
+      stage.activeModelRoot.traverse((mesh)=>{
+        for (const [k,i] of Object.entries(mesh.morphTargetDictionary??{}))
+          values[k]=mesh.morphTargetInfluences[i];
+      });
+      return values;
+    };
+    const at=(i)=>{
+      cursor.value=String(i);
+      cursor.dispatchEvent(new Event('input'));
+      let result;
+      stage.face.draw(()=>{result=weights()});
+      return result;
+    };
+    const before=weights(), held=at(${index}), end=at(cursor.max), back=at(${index}), after=weights();
+    return {held,end,back,after,before};
+  `);
+  assert.deepEqual(reading.held,reading.back);
+  assert.deepEqual(reading.before,reading.after);
+  const [brows,eyes,jaw]=clip.frames[index].map((v)=>v/10000);
+  assert.equal(reading.held.jawOpen, jaw);
+  assert.equal(reading.held.eyeBlink_L,1-eyes);
+  assert.equal(reading.held.browDown_R,Math.max(0,-brows));
+  assert.equal(reading.end.jawOpen,0);
+  report.checks.timedSpeechAndRestore=true;
+
+  // Repeated wire previews used to leave an extra draw per static mesh.
+  // Previously each return to the same campfire also retained the last rig,
+  // tool, comparison tree and emitter markers.
+  const probe = `
+    const ed = window.__tervainEditor, stage = ed.stage;
+    // Render the same states every time. A requestAnimationFrame between two
+    // awaits can otherwise compile different programs depending on disk speed.
+    const snapshot = () => {
+      stage.step(1/60);
+      const { memory, render, programs } = stage.renderer.info;
+      return [memory.geometries, memory.textures, render.triangles, render.calls, programs.length];
+    };
+  `;
+  const cottage = await page.eval(probe + `
+    stage.stop();
+    stage.renderer.setSize(480, 300, false);
+    await ed.selectAsset('kit-cottage-rillford');
+    const cottage = [snapshot()];
+    for (let i = 0; i < 5; i++) {
+      stage.applyShaderMode('lit-wire');
+      snapshot();
+      stage.applyShaderMode('lit');
+      cottage.push(snapshot());
+    }
+    return cottage;
+  `);
+  const camp = [];
+  for (let i = 0; i < 6; i++) {
+    camp.push(await page.eval(probe + `
+      await ed.selectAsset('vale-npc-caravan-master');
+      await ed.attachTool('kit-axe');
+      snapshot();
+      await stage.setReferenceAsset('kit-oak-vale');
+      snapshot();
+      await ed.attachTool('');
+      await stage.setReferenceAsset('');
+      await ed.selectAsset('kit-campfire');
+      stage.applyShaderMode('normals');
+      snapshot();
+      stage.applyShaderMode('lit');
+      return snapshot();
+    `));
+  }
+  await page.eval(probe + `
+    stage.resize(document.getElementById('webgl-mount'));
+    stage.start();
+  `);
+  const cycles = { cottage, camp };
+  console.log('Cottage and camp renderer counts', JSON.stringify(cycles));
+  for (const sample of cycles.cottage) assert.deepEqual(sample, cycles.cottage[0]);
+  for (const sample of cycles.camp) {
+    // Light changes can compile one more shader variant during the second pass.
+    assert.deepEqual(sample.slice(0, 4), cycles.camp[0].slice(0, 4));
+  }
+  for (const sample of cycles.camp.slice(2)) assert.deepEqual(sample, cycles.camp[1]);
+  report.resourceCounts = cycles;
+  report.checks.stableAfterSwaps = true;
 
   // 7. Test Palette & 59 D&D HUD Icons Board
   const boardResult = await page.eval(`
